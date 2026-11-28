@@ -506,7 +506,8 @@ def crunch_artifacts(
     logfunc(f'{leapp.name} v{leapp.version}: {leapp.description}')
     logfunc(f'Objective: {leapp.objective}')
     logfunc('By: Alexis Brignoni | @AlexisBrignoni | abrignoni.com')
-    logfunc('By: Yogesh Khatri   | @SwiftForensics | swiftforensics.com\n')
+    logfunc('By: Yogesh Khatri   | @SwiftForensics | swiftforensics.com')
+    logfunc('--------------------------------------------------------------------------------------')
     signal_backup.report_supplied_recovery_key()
     logdevinfo()
     
@@ -542,12 +543,14 @@ def crunch_artifacts(
         # usagestatsVersion is added at the start, whatever was chosen, in the list it was
         # given: the window reads that list to know how many artifacts the run has
         plugins.insert(0, loader['usagestatsVersion'])
-        logfunc(f'Info: {len(loader) - 1} modules loaded.') # excluding usagestatsVersion
+        logfunc('--------------------------------------------------------------------------------------')
+        logfunc('Run')
+        logfunc(f'  Modules loaded: {len(loader) - 1:,}') # excluding usagestatsVersion
         if profile_filename:
-            logfunc(f'Loaded profile: {profile_filename}')
-        logfunc(f'Artifact categories to parse: {selected_count}')
+            logfunc(f'  Profile: {profile_filename}')
+        logfunc(f'  Artifact categories to parse: {selected_count:,}')
         input_path = input_text(input_path, found_members)
-        logfunc(f'File/Directory selected: {input_path}')
+        logfunc(f'  Input: {input_path}')
         hashes = None
         if hash_files:
             # opt in (--hash): each staged file is hashed once, after it is staged and
