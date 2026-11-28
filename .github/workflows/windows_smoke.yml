@@ -73,6 +73,12 @@ jobs:
       - name: Keep the seeker's paths in Opera's source columns
         run: python -m unittest admin.test.scripts.test_opera_row_sources
 
+      # The seeker stages a ':' in a name as '_', so the mail artifacts have to find an
+      # attachment by its evidence name. The zips hold the apps' own names, which Windows
+      # cannot write as files, so these run here from a zip.
+      - name: Find mail attachments whose staged names were rewritten
+        run: python -m unittest admin.test.scripts.test_telekom_mail.TelekomMailZipTest admin.test.scripts.test_mailru.MailRuZipTest
+
       # The entry points hand a directory input to the seeker with the extended-length
       # prefix on Windows, so the recorded evidence path and the staged path are
       # checked here with that prefix as well as without it.
