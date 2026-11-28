@@ -9,6 +9,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -18,7 +19,8 @@ sys.path.insert(0, str(REPO_ROOT))
 
 # pylint: disable=wrong-import-position
 from scripts.artifacts import telekomMail as tk
-from scripts.search_files import FileSeekerDir
+from scripts.context import Context
+from scripts.search_files import FileSeekerDir, FileSeekerZip
 
 PKG = 'de.telekom.mail'
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
@@ -186,6 +188,60 @@ class TelekomMailTest(unittest.TestCase):
             'content://de.telekom.mail.fileprovider/internal_files/../databases/x'))
         self.assertIsNone(tk._provider_tail(  # pylint: disable=protected-access
             'content://de.telekom.mail.fileprovider/cache/x'))
+
+
+class TelekomMailZipTest(unittest.TestCase):
+    """The same app folder staged from a zip, where the seeker writes mail:: folders as mail__.
+
+    Runs on every platform: the zip holds the app's names, and only the staged copies are
+    renamed, so the artifact has to link them by the evidence name."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+
+    def tearDown(self):
+        Context.clear()
+        self.temp.cleanup()
+
+    def run_artifact(self, function, members):
+        run = Path(tempfile.mkdtemp(dir=self.root))
+        archive = run / 'evidence.zip'
+        with zipfile.ZipFile(archive, 'w') as zf:
+            for name, data in members.items():
+                zf.writestr(name, data)
+        staging = run / 'staged'
+        staging.mkdir()
+        seeker = FileSeekerZip(str(archive), str(staging))
+        try:
+            files = [path for pattern in tk.__artifacts_v2__[function.__name__]['paths']
+                     for path in seeker.search(pattern)]
+            self.assertTrue(any('mail__2' in path for path in files))
+            Context.set_seeker(seeker)
+            Context.set_data_folder(str(staging))
+            Context.set_files_found(files)
+            with patch.object(tk, 'check_in_media', side_effect=lambda path, _name: 'media:' + Path(path).name):
+                headers, rows, _source = function.__wrapped__(Context)
+        finally:
+            seeker.cleanup()
+        names = [header[0] if isinstance(header, tuple) else header for header in headers]
+        return [dict(zip(names, row)) for row in rows]
+
+    def members(self):
+        db = self.root / 'telekom-database'
+        database(db)
+        base = f'data/data/{PKG}'
+        return {f'{base}/databases/telekom-database': db.read_bytes(),
+                f'{base}/files/attachments/{ACCOUNT}/INBOX/mail::2/fulls/0/logo': PNG}
+
+    def test_a_renamed_staged_folder_still_links_the_attachment(self):
+        members = self.members()
+        rows = self.run_artifact(tk.telekom_mail_attachments, members)
+        named = {row['File Name']: row for row in rows}
+        self.assertEqual((named['logo']['Media'], named['logo']['Named by a Mail']), ('media:logo', 'Yes'))
+        self.assertEqual(named['gone']['Media Format'], 'File not in extraction')
+        self.assertEqual([row['Attachment'] for row in self.run_artifact(tk.telekom_mail_messages, members)],
+                         ['media:logo'])
 
 
 if __name__ == '__main__':

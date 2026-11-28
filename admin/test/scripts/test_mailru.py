@@ -4,10 +4,12 @@ Each test builds a small app data folder with a subset of the columns the app's 
 and runs the artifacts through the folder seeker. The values are made up for the test.
 """
 import fnmatch
+import os
 import sqlite3
 import sys
 import tempfile
 import unittest
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -17,7 +19,8 @@ sys.path.insert(0, str(REPO_ROOT))
 
 # pylint: disable=wrong-import-position
 from scripts.artifacts import mailRu as mr
-from scripts.search_files import FileSeekerDir
+from scripts.context import Context
+from scripts.search_files import FileSeekerDir, FileSeekerZip
 
 PKG = 'ru.mail.mailapp'
 JPEG = b'\xff\xd8\xff\xe0' + b'\x00' * 32
@@ -166,6 +169,70 @@ class MailRuTest(unittest.TestCase):
         self.assertEqual([(r['Email'], r['Display Name'], r['Priority (as stored)']) for r in rows],
                          [('c@example.com', 'C', 3)])
         self.assertIn('Name', rows[0])
+
+
+class MailRuZipTest(unittest.TestCase):
+    """The app's files staged from a zip, where the seeker writes ':' in a name as '_'.
+
+    The saved attachment and the draft's attached file both carry a ':' in their evidence
+    names, so the artifacts have to find them by those names, not by the staged ones."""
+
+    COLON = 'accounts/aaaa/attachments/bbbb/7/124/photo:2.jpg'
+    DRAFT = '/storage/emulated/0/Android/data/ru.mail.mailapp/files/Pictures/p:1.jpg'
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+
+    def tearDown(self):
+        Context.clear()
+        self.temp.cleanup()
+
+    def members(self):
+        db = Path(tempfile.mkdtemp(dir=self.root)) / 'mailbox_db'
+        mailbox(db)
+        con = sqlite3.connect(db)
+        con.execute('UPDATE mails_attachments SET name = ?, path_to_prefetch = ?', ('photo:2.jpg', self.COLON))
+        con.execute('UPDATE attach_persist_info SET file_path = ?, full_name = ?', (self.DRAFT, 'p:1.jpg'))
+        con.commit()
+        con.close()
+        ext = f'data/media/0/Android/data/{PKG}/files'
+        return {f'data/data/{PKG}/databases/mailbox_db': db.read_bytes(),
+                f'{ext}/{self.COLON}': JPEG, f'{ext}/Pictures/p:1.jpg': JPEG}
+
+    def run_artifact(self, function):
+        run = Path(tempfile.mkdtemp(dir=self.root))
+        archive = run / 'evidence.zip'
+        with zipfile.ZipFile(archive, 'w') as zf:
+            for name, data in self.members().items():
+                zf.writestr(name, data)
+        staging = run / 'staged'
+        staging.mkdir()
+        seeker = FileSeekerZip(str(archive), str(staging))
+        try:
+            files = [path for pattern in mr.__artifacts_v2__[function.__name__]['paths']
+                     for path in seeker.search(pattern)]
+            self.assertFalse(any(':' in os.path.basename(path) for path in files))
+            Context.set_seeker(seeker)
+            Context.set_data_folder(str(staging))
+            Context.set_files_found(files)
+            with patch.object(mr, 'check_in_media', side_effect=lambda path, _name: 'media:' + Path(path).name):
+                headers, rows, _source = function.__wrapped__(Context)
+        finally:
+            seeker.cleanup()
+        names = [header[0] if isinstance(header, tuple) else header for header in headers]
+        return [dict(zip(names, row)) for row in rows]
+
+    def test_a_renamed_staged_attachment_is_still_found(self):
+        rows = self.run_artifact(mr.mailru_attachments)
+        self.assertEqual([(row['Named by a Row'], row['Media Format']) for row in rows], [('Yes', 'JPEG')])
+        self.assertTrue(rows[0]['Media'].startswith('media:photo'))
+        message = self.run_artifact(mr.mailru_messages)[0]
+        self.assertTrue(message['Attachment'].startswith('media:photo'))
+
+    def test_a_renamed_staged_draft_file_is_still_found(self):
+        rows = self.run_artifact(mr.mailru_send_message_records)
+        self.assertTrue(rows[0]['Attachment'].startswith('media:p'))
 
 
 if __name__ == '__main__':
