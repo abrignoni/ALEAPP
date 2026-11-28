@@ -18,10 +18,9 @@ __artifacts_v2__ = {
             "traced. A write-ahead log beside a database is applied; a database with no log beside it is "
             "read alone. When one database is present under more than one storage path (data/data and "
             "data/user/0), a copy is also read when its database file, or the content of its -wal or "
-            "-journal, matches no copy already read. Rows are compared on the columns read from their own "
-            "table: a row equal in all of them is reported once, and a row that differs in any is "
-            "reported once per version. Names, attachment types and message counts are looked up across "
-            "the copies and are not versioned. A query that fails on a copy is logged and gives no rows "
+            "-journal, matches no copy already read. Names, attachment types and message counts are looked up in "
+            "the copy each row was read from. A row equal in every column but Database is reported once, "
+            "and a row that differs in any is reported once per version. A query that fails on a copy is logged and gives no rows "
             "from that copy; the other copies are still reported. Android User is read from the path, "
             "including a rollback snapshot under data/misc_ce/<n>/rollback; a path that names no user is "
             "shown as 0, which is an assumption. Timestamp is time, which the app reads into the message "
@@ -209,10 +208,6 @@ def _stores(context):
     return dict(sorted(stores.items()))
 
 
-def _union(context, entry, query):
-    return union_view_rows(context, [(path, _rows(path, query)) for path in entry['paths']])
-
-
 def _union_with_source(context, entry, query):
     """Rows joined across copies, each ending with the database it was read from.
 
@@ -261,18 +256,27 @@ def _dialog_kind(dialog_id):
     return 'Group' if dialog_id < 0 else 'Unknown'
 
 
-def _names(context, entry):
-    """(user names by id, group titles by id, chat titles by dialog id) from the first copy."""
+def _names(path):
+    """(user names by id, group titles by id, chat titles by dialog id) of one database copy."""
     users, groups, chats = {}, {}, {}
-    for uid, first, last in _union(context, entry,
-                                   'SELECT id, first_name_nom, last_name_nom FROM users'):
+    for uid, first, last in _rows(path, 'SELECT id, first_name_nom, last_name_nom FROM users'):
         users.setdefault(uid, ' '.join(part for part in (first, last) if part))
-    for gid, title in _union(context, entry, 'SELECT id, title FROM groups'):
+    for gid, title in _rows(path, 'SELECT id, title FROM groups'):
         groups.setdefault(gid, title or '')
-    for did, title in _union(context, entry, 'SELECT id, chat_settings_title FROM dialogs'):
+    for did, title in _rows(path, 'SELECT id, chat_settings_title FROM dialogs'):
         if title:
             chats.setdefault(did, title)
     return users, groups, chats
+
+
+def _per_copy(context, entry, build):
+    """Rows built from each copy with that copy's own lookups, joined across copies.
+
+    build(path, relative) returns the rows of one copy, each ending with its database path,
+    which differs between copies and is left out when their rows are compared."""
+    file_rows = [(path, build(path, context.get_relative_path(path))) for path in entry['paths']]
+    width = max((len(rows[0]) for _, rows in file_rows if rows), default=0)
+    return union_view_rows(context, file_rows, ignore=(width - 1,) if width else ())
 
 
 def _conversation(names, dialog_id):
@@ -293,43 +297,62 @@ def vk_messages(context):
     sources = []
     for entry in _stores(context).values():
         sources.extend(entry['paths'])
-        names = _names(context, entry)
-        attaches = {}
-        for msg_id, content_type in _union(context, entry,
-                                           'SELECT msg_local_id, content_type FROM message_attaches '
-                                           'ORDER BY msg_local_id, position'):
-            attaches.setdefault(msg_id, []).append(
-                ATTACH_TYPES.get(content_type, str(content_type)))
-        for (local_id, dialog_id, cnv_id, stamp, member_type, member_id, incoming, msg_type, body,
-             edited, hidden, expire_ttl, delete_ttl, database) in _union_with_source(context, entry, '''
-                SELECT local_id, dialog_id, cnv_msg_id, time, from_member_type, from_member_id,
-                       is_incoming, type, body, is_edited, is_hidden, expire_ttl, delete_ttl
-                FROM messages ORDER BY time'''):
-            type_name = MSG_TYPES.get(msg_type, '' if msg_type is None else str(msg_type))
-            sender_type = PEER_TYPES.get(member_type, '' if member_type is None else str(member_type))
-            if sender_type == 'USER':
-                sender = names[0].get(member_id, '')
-            elif sender_type == 'GROUP':
-                sender = names[1].get(member_id, '')
-            else:
-                sender = ''
-            direction = 'Incoming' if incoming == 1 else 'Outgoing' if incoming == 0 else str(incoming)
-            message = body or ''
-            if not message and type_name and type_name != 'FROM_USER':
-                message = f'[{type_name}]'
-            data_list.append((
-                _ms_to_utc(stamp), direction, sender, _conversation(names, dialog_id), message,
-                ', '.join(attaches.get(local_id, [])), type_name, sender_id_or_blank(member_id),
-                sender_type, dialog_id, _dialog_kind(dialog_id),
-                _conversation_key(entry, dialog_id), _yes_no(edited), _yes_no(hidden),
-                '' if expire_ttl is None else expire_ttl, '' if delete_ttl is None else delete_ttl,
-                entry['account'], entry['user'], local_id, cnv_id, database))
+        data_list.extend(_per_copy(context, entry, lambda path, relative, entry=entry:
+                                   _message_rows(entry, path, relative)))
     data_headers = (
         ('Timestamp', 'datetime'), 'Direction', 'Sender', 'Conversation', 'Message', 'Attachments',
         'Message Type', 'Sender ID', 'Sender Type', 'Dialog ID', 'Dialog Kind', 'Conversation Key',
         'Edited', 'Hidden', 'Expire TTL (as stored)', 'Delete TTL (as stored)', 'Account Number',
         'Android User', 'Local ID', 'Conversation Message ID', 'Database')
     return data_headers, data_list, '\n'.join(sources)
+
+
+def _message_rows(entry, path, relative):
+    """The message rows of one database copy, named from that copy's own tables."""
+    rows = []
+    names = _names(path)
+    attaches = {}
+    for msg_id, content_type in _rows(path, 'SELECT msg_local_id, content_type FROM message_attaches '
+                                            'ORDER BY msg_local_id, position'):
+        attaches.setdefault(msg_id, []).append(ATTACH_TYPES.get(content_type, str(content_type)))
+    for (local_id, dialog_id, cnv_id, stamp, member_type, member_id, incoming, msg_type, body,
+         edited, hidden, expire_ttl, delete_ttl) in _rows(path, '''
+            SELECT local_id, dialog_id, cnv_msg_id, time, from_member_type, from_member_id,
+                   is_incoming, type, body, is_edited, is_hidden, expire_ttl, delete_ttl
+            FROM messages ORDER BY time'''):
+        type_name = MSG_TYPES.get(msg_type, '' if msg_type is None else str(msg_type))
+        sender_type = PEER_TYPES.get(member_type, '' if member_type is None else str(member_type))
+        if sender_type == 'USER':
+            sender = names[0].get(member_id, '')
+        elif sender_type == 'GROUP':
+            sender = names[1].get(member_id, '')
+        else:
+            sender = ''
+        direction = 'Incoming' if incoming == 1 else 'Outgoing' if incoming == 0 else str(incoming)
+        message = body or ''
+        if not message and type_name and type_name != 'FROM_USER':
+            message = f'[{type_name}]'
+        rows.append((
+            _ms_to_utc(stamp), direction, sender, _conversation(names, dialog_id), message,
+            ', '.join(attaches.get(local_id, [])), type_name, sender_id_or_blank(member_id),
+            sender_type, dialog_id, _dialog_kind(dialog_id),
+            _conversation_key(entry, dialog_id), _yes_no(edited), _yes_no(hidden),
+            '' if expire_ttl is None else expire_ttl, '' if delete_ttl is None else delete_ttl,
+            entry['account'], entry['user'], local_id, cnv_id, relative))
+    return rows
+
+
+def _dialog_rows(entry, path, relative):
+    """The dialog rows of one database copy, with that copy's own names and message counts."""
+    names = _names(path)
+    counts = dict(_rows(path, 'SELECT dialog_id, COUNT(*) FROM messages GROUP BY dialog_id'))
+    return [(_conversation(names, dialog_id), dialog_id, _dialog_kind(dialog_id),
+             counts.get(dialog_id, 0), '' if unread is None else unread,
+             '' if last_msg is None else last_msg, '' if members is None else members,
+             entry['account'], entry['user'], relative)
+            for dialog_id, unread, last_msg, members in _rows(path, '''
+                SELECT id, count_unread, last_msg_cnv_id, chat_settings_members_count FROM dialogs
+                ORDER BY id''')]
 
 
 def _conversation_key(entry, dialog_id):
@@ -352,17 +375,8 @@ def vk_dialogs(context):
     sources = []
     for entry in _stores(context).values():
         sources.extend(entry['paths'])
-        names = _names(context, entry)
-        counts = dict(_union(context, entry,
-                             'SELECT dialog_id, COUNT(*) FROM messages GROUP BY dialog_id'))
-        for dialog_id, unread, last_msg, members, database in _union_with_source(context, entry, '''
-                SELECT id, count_unread, last_msg_cnv_id, chat_settings_members_count FROM dialogs
-                ORDER BY id'''):
-            data_list.append((
-                _conversation(names, dialog_id), dialog_id, _dialog_kind(dialog_id),
-                counts.get(dialog_id, 0), '' if unread is None else unread,
-                '' if last_msg is None else last_msg, '' if members is None else members,
-                entry['account'], entry['user'], database))
+        data_list.extend(_per_copy(context, entry, lambda path, relative, entry=entry:
+                                   _dialog_rows(entry, path, relative)))
     data_headers = ('Conversation', 'Dialog ID', 'Dialog Kind', 'Messages in Database',
                     'Unread Count', 'Last Conversation Message ID', 'Members Count', 'Account Number',
                     'Android User', 'Database')

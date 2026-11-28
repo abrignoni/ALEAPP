@@ -119,6 +119,22 @@ class VkTests(unittest.TestCase):
         self.assertEqual(len(self.run_artifact(vk.vk_messages)), 5)
 
 
+    def test_each_copy_uses_its_own_names(self):
+        vkim(self.root / 'data/data/com.vkontakte.android/databases/vkim-123.sqlite')
+        other = self.root / 'data/user/0/com.vkontakte.android/databases/vkim-123.sqlite'
+        vkim(other)
+        db = sqlite3.connect(other)
+        db.execute("UPDATE users SET first_name_nom = 'Renamed' WHERE id = 10")
+        db.execute("UPDATE messages SET body = 'edited' WHERE local_id = 1")
+        db.commit()
+        db.close()
+        rows = {row['Message']: row for row in self.run_artifact(vk.vk_messages)}
+        self.assertEqual(rows['hello']['Sender'], 'Ann Example')
+        self.assertEqual(rows['edited']['Sender'], 'Renamed Example')
+        dialogs = [row for row in self.run_artifact(vk.vk_dialogs) if row['Dialog ID'] == 10]
+        self.assertEqual(sorted(row['Conversation'] for row in dialogs),
+                         ['Ann Example', 'Renamed Example'])
+
     def test_dialog_kind_follows_the_app_ranges(self):
         cases = {5: 'User', 2147483648: 'User', 2000000001: 'Chat', 1900000005: 'Contact',
                  -20: 'Group', -2000000001: 'Email', -2147483649: 'Group', 0: 'Unknown'}

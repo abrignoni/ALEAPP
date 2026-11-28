@@ -206,6 +206,23 @@ class UnitedInternetMailTests(unittest.TestCase):
         self.assertTrue(all(row['Account Email'] == 'owner@example.com'
                             for row in rows if row['Subject'] != 'Only here'))
 
+    def test_each_copy_uses_its_own_folder_names(self):
+        mail_room(self.app('data/data') / 'databases' / 'mail_room.db',
+                  [(1, 'Kept', MS, None)], folders=((1, 'INBOX', 0),))
+        mail_room(self.app('data/user/0') / 'databases' / 'mail_room.db',
+                  [(1, 'Renamed', MS, None)], folders=((1, 'Archive folder', 8),))
+        rows = {row['Subject']: row for row in self.run_artifact(uimail.ui_mail_messages)}
+        self.assertEqual((rows['Kept']['Folder'], rows['Kept']['Folder Type']), ('INBOX', 'Inbox'))
+        self.assertEqual((rows['Renamed']['Folder'], rows['Renamed']['Folder Type']),
+                         ('Archive folder', 'Archive'))
+        attachments_db = self.app('data/user/0') / 'databases' / 'mail_room.db'
+        db = sqlite3.connect(attachments_db)
+        db.execute("INSERT INTO attachment VALUES (5, 1, 'image/jpeg', 'x.jpg', 1, 0, NULL, 'u', 0)")
+        db.commit()
+        db.close()
+        rows = self.run_artifact(uimail.ui_mail_attachments)
+        self.assertEqual([row['Mail Subject'] for row in rows if row['Attachment ID'] == 5], ['Renamed'])
+
     def test_a_rollback_snapshot_keeps_its_user(self):
         mail_room(self.root / f'data/misc_ce/10/rollback/42/{PKG}/databases/mail_room.db',
                   [(1, 'Snapshot', MS, None)])

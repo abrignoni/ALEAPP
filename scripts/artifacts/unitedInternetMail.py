@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "on the row.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-28",
         "requirements": "none",
         "category": "Email",
         "notes": (
@@ -22,8 +22,9 @@ __artifacts_v2__ = {
             "present under more than one storage path (data/data and data/user/0), a copy is also read when "
             "its database file, or the content of its -wal or -journal, matches no copy already read; a row "
             "equal in every column the query reads is reported once, and a row that differs in any of them "
-            "once per version, with no column naming the copy. Folder, Account Email and Attachment come "
-            "from lookups in which the first version read wins. Values are compared as read. When a copy "
+            "once per version, with no column naming the copy. Folder, Account Email and Attachment are "
+            "looked up in the copy the mail row was read from; Account Email reads the identitiy_db in the "
+            "same databases folder, or every copy kept when that folder has none that gives rows. Values are compared as read. When a copy "
             "cannot be read as a SQLite database, the failed read is logged, it gives no rows, and the "
             "other copies are still reported; a zero-byte copy gives no rows and the run log gets a no such "
             "table error (read from the code, not run). A rollback snapshot that differs from the live "
@@ -99,7 +100,7 @@ __artifacts_v2__ = {
                        "cached file and thumbnail, and cached attachment files no row names.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-28",
         "requirements": "none",
         "category": "Email",
         "notes": (
@@ -141,7 +142,7 @@ __artifacts_v2__ = {
                        "that names each.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-28",
         "requirements": "none",
         "category": "Email",
         "notes": (
@@ -155,7 +156,8 @@ __artifacts_v2__ = {
             "19 digits in the test data. BodyFileHelper also has a method that names a file by the current "
             "time (BodyFileHelper.java:77-79); no caller was found. The name is not read as a date. Named "
             "by a Mail is Yes when a row of the mail table names the file in its body column, and Mail "
-            "Header Date, Mail Subject and Mail ID are then that mail's; No marks a file that no row of the "
+            "Header Date, Mail Subject and Mail ID are then that mail's (when copies of the database name one file from "
+            "different mails, the first copy read gives them); No marks a file that no row of the "
             "mail table read names. The HTML is not rendered here and the report does not link to it; every "
             "value is escaped, so no link or image in a body is live in the report. The files are copied "
             "into the report's data folder as evidence. In the test data 122 of the 142 files referenced "
@@ -414,19 +416,27 @@ def _media(cache, path, name):
     return cache[path]
 
 
-def _identities(context, entry):
-    """{account id: email of its default sender identity, else of its first identity}."""
+def _identities(context, entry, db_path):
+    """{account id: email of its default sender identity, else of its first identity}.
+
+    Read from the identitiy_db in the same databases folder as the mail_room.db copy, else
+    (none there, or it gives no rows) from every kept copy: unique_files drops a copy that is
+    byte-identical to one already kept."""
+    folder = os.path.dirname(db_path)
+    paths = entry['dbs'].get('identitiy_db', [])
+    same = [path for path in paths if os.path.dirname(path) == folder]
+    query = 'SELECT accountId, email, isDefaultSender FROM Identity ORDER BY id'
+    rows = union_view_rows(context, [(path, _rows(path, query)) for path in same])
+    if not rows:
+        rows = union_view_rows(context, [(path, _rows(path, query)) for path in paths])
     emails = {}
-    for account, email, _default in sorted(
-            _union(context, entry, 'identitiy_db',
-                   'SELECT accountId, email, isDefaultSender FROM Identity ORDER BY id'),
-            key=lambda row: (row[0], not row[2])):
+    for account, email, _default in sorted(rows, key=lambda row: (row[0], not row[2])):
         emails.setdefault(account, email)
     return emails
 
 
-def _attachment_rows(context, entry):
-    return _union(context, entry, 'mail_room.db', '''
+def _attachment_rows(path):
+    return _rows(path, '''
         SELECT _id, mailId, name, contentType, size, inline, status, localPathUri, uri
         FROM attachment ORDER BY mailId, _id''')
 
@@ -439,46 +449,10 @@ def ui_mail_messages(context):
     for entry in _stores(context).values():
         sources.extend(path for name in ('mail_room.db', 'identitiy_db')
                        for path in entry['dbs'].get(name, []))
-        emails = _identities(context, entry)
-        folders = {}
-        for folder_id, name, folder_type in _union(
-                context, entry, 'mail_room.db', 'SELECT _id, name, type FROM folder'):
-            folders.setdefault(folder_id, (name, folder_type))
-        attachments = {}
-        for _att_id, mail_id, name, _ctype, _size_value, _inline, _status, local, uri in \
-                _attachment_rows(context, entry):
-            attachments.setdefault(mail_id, []).append((name, local, uri))
-        for (mail_id, header, internal, account_id, folder_id, subject, sender, from_, to, cc,
-             bcc, reply_to, text, preview, body, unread, answered, forwarded, starred, mail_type,
-             priority) in _union(context, entry, 'mail_room.db', '''
-                SELECT _id, date, internalDate, account_id, folderId, subject, sender, email_from,
-                       email_to, cc, bcc, replyTo, textbody, preview, body, isUnread, isAnswered,
-                       isForwarded, isStarred, mailType, priority
-                FROM mail ORDER BY date'''):
-            folder_name, folder_type = folders.get(folder_id, ('', None))
-            media = ''
-            for name, local, uri in attachments.get(mail_id, []):
-                tail = _local_tail(local, entry['package'])
-                copies = entry['files'].get(tail, []) if tail else []
-                if not copies:
-                    thumbs = _thumbnails(entry, uri)
-                    copies = entry['files'][thumbs[0]] if thumbs else []
-                if copies:
-                    sources.append(copies[0])
-                    media = _media(cache, copies[0], name or os.path.basename(copies[0]))[0]
-                    break
-            body_tail = _local_tail(body, entry['package'])
-            html = ('' if not body_tail else 'Found' if entry['files'].get(body_tail)
-                    else 'File not in extraction')
-            data_list.append((
-                _ms_to_utc(header), _ms_to_utc(internal), entry['package'],
-                emails.get(account_id, ''), folder_name or '',
-                FOLDER_TYPES.get(folder_type, '' if folder_type is None else str(folder_type)),
-                sender or '', from_ or '', to or '', cc or '', bcc or '', reply_to or '',
-                subject or '', text or '', preview or '', media, len(attachments.get(mail_id, [])),
-                html,
-                _yes_no(unread), _yes_no(answered), _yes_no(forwarded), _yes_no(starred),
-                mail_type or '', '' if priority is None else priority, entry['user'], mail_id))
+        per_copy = []
+        for db_path in entry['dbs'].get('mail_room.db', []):
+            per_copy.append((db_path, _message_rows(context, entry, db_path, sources, cache)))
+        data_list.extend(union_view_rows(context, per_copy))
     data_list.sort(key=lambda row: (row[0] == '', row[0] or _EPOCH))
     data_headers = (
         ('Header Date', 'datetime'), ('Server Internal Date', 'datetime'), 'App', 'Account Email',
@@ -489,6 +463,51 @@ def ui_mail_messages(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
+def _message_rows(context, entry, db_path, sources, cache):
+    """The message rows of one mail_room.db copy, joined with that copy's own lookups."""
+    rows = []
+    emails = _identities(context, entry, db_path)
+    folders = {}
+    for folder_id, name, folder_type in _rows(db_path, 'SELECT _id, name, type FROM folder'):
+        folders.setdefault(folder_id, (name, folder_type))
+    attachments = {}
+    for _att_id, mail_id, name, _ctype, _size_value, _inline, _status, local, uri in \
+            _attachment_rows(db_path):
+        attachments.setdefault(mail_id, []).append((name, local, uri))
+    for (mail_id, header, internal, account_id, folder_id, subject, sender, from_, to, cc,
+         bcc, reply_to, text, preview, body, unread, answered, forwarded, starred, mail_type,
+         priority) in _rows(db_path, '''
+            SELECT _id, date, internalDate, account_id, folderId, subject, sender, email_from,
+                   email_to, cc, bcc, replyTo, textbody, preview, body, isUnread, isAnswered,
+                   isForwarded, isStarred, mailType, priority
+            FROM mail ORDER BY date'''):
+        folder_name, folder_type = folders.get(folder_id, ('', None))
+        media = ''
+        for name, local, uri in attachments.get(mail_id, []):
+            tail = _local_tail(local, entry['package'])
+            copies = entry['files'].get(tail, []) if tail else []
+            if not copies:
+                thumbs = _thumbnails(entry, uri)
+                copies = entry['files'][thumbs[0]] if thumbs else []
+            if copies:
+                sources.append(copies[0])
+                media = _media(cache, copies[0], name or os.path.basename(copies[0]))[0]
+                break
+        body_tail = _local_tail(body, entry['package'])
+        html = ('' if not body_tail else 'Found' if entry['files'].get(body_tail)
+                else 'File not in extraction')
+        rows.append((
+            _ms_to_utc(header), _ms_to_utc(internal), entry['package'],
+            emails.get(account_id, ''), folder_name or '',
+            FOLDER_TYPES.get(folder_type, '' if folder_type is None else str(folder_type)),
+            sender or '', from_ or '', to or '', cc or '', bcc or '', reply_to or '',
+            subject or '', text or '', preview or '', media, len(attachments.get(mail_id, [])),
+            html,
+            _yes_no(unread), _yes_no(answered), _yes_no(forwarded), _yes_no(starred),
+            mail_type or '', '' if priority is None else priority, entry['user'], mail_id))
+    return rows
+
+
 @artifact_processor
 def ui_mail_attachments(context):
     data_list = []
@@ -497,41 +516,12 @@ def ui_mail_attachments(context):
     for entry in _stores(context).values():
         sources.extend(path for name in ('mail_room.db', 'identitiy_db')
                        for path in entry['dbs'].get(name, []))
-        emails = _identities(context, entry)
-        mails = {}
-        for mail_id, header, subject, account_id in _union(
-                context, entry, 'mail_room.db', 'SELECT _id, date, subject, account_id FROM mail'):
-            mails.setdefault(mail_id, (header, subject, account_id))
         named = set()
-        for att_id, mail_id, name, ctype, size_value, inline, status, local, uri in \
-                _attachment_rows(context, entry):
-            header, subject, account_id = mails.get(mail_id, (None, '', None))
-            tail = _local_tail(local, entry['package'])
-            copies = entry['files'].get(tail, []) if tail else []
-            thumbs = _thumbnails(entry, uri)
-            named.update(thumbs)
-            if tail:
-                named.add(tail)
-            # Every cached size and every differing copy of the thumbnail gets a row.
-            thumb_copies = [copy for thumb_tail in thumbs for copy in entry['files'][thumb_tail]]
-            for copy in copies or [None]:
-                if copy:
-                    sources.append(copy)
-                    media, media_format = _media(cache, copy, name or os.path.basename(copy))
-                    file_size = _size(copy)
-                else:
-                    media, file_size = '', ''
-                    media_format = 'File not in extraction' if tail else ''
-                for thumb_copy in thumb_copies or [None]:
-                    thumb = ''
-                    if thumb_copy:
-                        sources.append(thumb_copy)
-                        thumb = _media(cache, thumb_copy, os.path.basename(thumb_copy))[0]
-                    data_list.append((
-                        _ms_to_utc(header), media, thumb, media_format, name or '', ctype or '',
-                        '' if size_value is None else size_value, file_size, _yes_no(inline),
-                        '' if status is None else status, subject or '', entry['package'],
-                        emails.get(account_id, ''), 'Yes', entry['user'], mail_id, att_id))
+        per_copy = []
+        for db_path in entry['dbs'].get('mail_room.db', []):
+            per_copy.append((db_path, _attachment_copy_rows(
+                context, entry, db_path, named, sources, cache)))
+        data_list.extend(union_view_rows(context, per_copy))
         for tail, copies in sorted(entry['files'].items()):
             if tail in named or not tail.startswith('cache/attachment_'):
                 continue
@@ -549,6 +539,46 @@ def ui_mail_attachments(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
+def _attachment_copy_rows(context, entry, db_path, named, sources, cache):
+    """The attachment rows of one mail_room.db copy, joined with that copy's own mails."""
+    data_list = []
+    emails = _identities(context, entry, db_path)
+    mails = {}
+    for mail_id, header, subject, account_id in _rows(
+            db_path, 'SELECT _id, date, subject, account_id FROM mail'):
+        mails.setdefault(mail_id, (header, subject, account_id))
+    for att_id, mail_id, name, ctype, size_value, inline, status, local, uri in \
+            _attachment_rows(db_path):
+        header, subject, account_id = mails.get(mail_id, (None, '', None))
+        tail = _local_tail(local, entry['package'])
+        copies = entry['files'].get(tail, []) if tail else []
+        thumbs = _thumbnails(entry, uri)
+        named.update(thumbs)
+        if tail:
+            named.add(tail)
+        # Every cached size and every differing copy of the thumbnail gets a row.
+        thumb_copies = [copy for thumb_tail in thumbs for copy in entry['files'][thumb_tail]]
+        for copy in copies or [None]:
+            if copy:
+                sources.append(copy)
+                media, media_format = _media(cache, copy, name or os.path.basename(copy))
+                file_size = _size(copy)
+            else:
+                media, file_size = '', ''
+                media_format = 'File not in extraction' if tail else ''
+            for thumb_copy in thumb_copies or [None]:
+                thumb = ''
+                if thumb_copy:
+                    sources.append(thumb_copy)
+                    thumb = _media(cache, thumb_copy, os.path.basename(thumb_copy))[0]
+                data_list.append((
+                    _ms_to_utc(header), media, thumb, media_format, name or '', ctype or '',
+                    '' if size_value is None else size_value, file_size, _yes_no(inline),
+                    '' if status is None else status, subject or '', entry['package'],
+                    emails.get(account_id, ''), 'Yes', entry['user'], mail_id, att_id))
+    return data_list
+
+
 @artifact_processor
 def ui_mail_body_files(context):
     data_list = []
@@ -556,12 +586,12 @@ def ui_mail_body_files(context):
     for entry in _stores(context).values():
         sources.extend(entry['dbs'].get('mail_room.db', []))
         named = {}
-        for mail_id, header, subject, body in _union(
-                context, entry, 'mail_room.db',
-                "SELECT _id, date, subject, body FROM mail WHERE body LIKE 'file://%'"):
-            tail = _local_tail(body, entry['package'])
-            if tail:
-                named.setdefault(tail, (mail_id, header, subject))
+        for db_path in entry['dbs'].get('mail_room.db', []):
+            for mail_id, header, subject, body in _rows(
+                    db_path, "SELECT _id, date, subject, body FROM mail WHERE body LIKE 'file://%'"):
+                tail = _local_tail(body, entry['package'])
+                if tail:
+                    named.setdefault(tail, (mail_id, header, subject))
         for tail, copies in sorted(entry['files'].items()):
             if not tail.startswith('cache/room_mail_bodies/'):
                 continue
