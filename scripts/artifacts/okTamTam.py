@@ -46,7 +46,13 @@ __artifacts_v2__ = {
             "chat and contact rows, and the copies are then joined: a copy under another storage "
             "spelling is read when it differs, and a row both hold appears once; a rollback snapshot "
             "that differs is read separately, so a row both hold appears twice. The test data held one "
-            "copy. Android User is read from the database's path; a path that names no user shows 0."),
+            "copy. Android User is read from the database's path; a path that names no user shows 0. "
+            "Database is the path, inside the extraction, of the database copy a row was read from; it "
+            "is left out when copies are compared. A row that two storage spellings share appears once "
+            "and names the copy under the preferred spelling (data/data first); a row that a rollback "
+            "snapshot shares with the live copy appears twice, each naming its own copy. Database held "
+            "one value in the test data. It stays because Android User does not separate a rollback "
+            "snapshot, or a second storage spelling, from the live copy of the same user."),
         "paths": ('*/ru.ok.android/databases/tamtam_messages*',),
         "output_types": "standard",
         "multiline_columns": ["Sender", "Text", "Attachments"],
@@ -83,7 +89,13 @@ __artifacts_v2__ = {
             "joined: a copy under another storage spelling is read when it differs, and a row both hold "
             "appears once; a rollback snapshot that differs is read separately, so a row both hold "
             "appears twice. The test data held one copy. Android User is read from the database's path; "
-            "a path that names no user shows 0."),
+            "a path that names no user shows 0. Database is the path, inside the extraction, of the "
+            "database copy a row was read from; it is left out when copies are compared. A row that two "
+            "storage spellings share appears once and names the copy under the preferred spelling "
+            "(data/data first); a row that a rollback snapshot shares with the live copy appears twice, "
+            "each naming its own copy. Database held one value in the test data. It stays because "
+            "Android User does not separate a rollback snapshot, or a second storage spelling, from the "
+            "live copy of the same user."),
         "paths": ('*/ru.ok.android/databases/tamtam_messages*',),
         "output_types": "standard",
         "multiline_columns": ["Participants"],
@@ -120,7 +132,13 @@ __artifacts_v2__ = {
             "are then joined: a copy under another storage spelling is read when it differs, and a row "
             "both hold appears once; a rollback snapshot that differs is read separately, so a row both "
             "hold appears twice. The test data held one copy. Android User is read from the database's "
-            "path; a path that names no user shows 0."),
+            "path; a path that names no user shows 0. Database is the path, inside the extraction, of "
+            "the database copy a row was read from; it is left out when copies are compared. A row that "
+            "two storage spellings share appears once and names the copy under the preferred spelling "
+            "(data/data first); a row that a rollback snapshot shares with the live copy appears twice, "
+            "each naming its own copy. Database held one value in the test data. It stays because "
+            "Android User does not separate a rollback snapshot, or a second storage spelling, from the "
+            "live copy of the same user."),
         "paths": ('*/ru.ok.android/databases/tamtam_messages*',),
         "output_types": "standard",
         "multiline_columns": ["Names"],
@@ -338,6 +356,12 @@ def _attachments(blob, path):
     return out
 
 
+def _joined(context, per_copy):
+    """The copies' rows joined, leaving out the last position (Database), which names the copy."""
+    width = max((len(rows[0]) for _, rows in per_copy if rows), default=0)
+    return union_view_rows(context, per_copy, ignore=(width - 1,) if width else ())
+
+
 @artifact_processor
 def ok_tamtam_messages(context):
     data_list = []
@@ -361,13 +385,14 @@ def ok_tamtam_messages(context):
                 rows.append((
                     _ms_to_utc(time), _ms_to_utc(updated), title, chat_type, sender_name, _blank(sender),
                     _blank(text), '\n'.join(listed), _named(DELIVERY, delivered), _named(STATUS, status),
-                    _named(MESSAGE_TYPES, mtype), user, _blank(chat_id), _blank(server_id), _blank(row_id)))
+                    _named(MESSAGE_TYPES, mtype), user, _blank(chat_id), _blank(server_id), _blank(row_id),
+                    context.get_relative_path(path)))
             per_copy.append((path, rows))
-        data_list.extend(union_view_rows(context, per_copy))
+        data_list.extend(_joined(context, per_copy))
     data_headers = (
         ('Time', 'datetime'), ('Update Time', 'datetime'), 'Chat Title', 'Chat Type', 'Sender',
         'Sender ID', 'Text', 'Attachments', 'Delivery Status', 'Status', 'Message Type', 'Android User',
-        'Chat Row ID', 'Server ID', 'Row ID')
+        'Chat Row ID', 'Server ID', 'Row ID', 'Database')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -386,13 +411,14 @@ def ok_tamtam_chats(context):
                     _ms_to_utc(_first(fields, 11)), title, chat_type,
                     _named(CHAT_STATUSES, _first(fields, 3, 0)), participants,
                     _blank(_first(fields, 29)), _blank(_signed(_first(fields, 4))), _text(fields, 30),
-                    _text(fields, 25), user, _blank(_signed(_first(fields, 1))), row_id))
+                    _text(fields, 25), user, _blank(_signed(_first(fields, 1))), row_id,
+                    context.get_relative_path(path)))
             per_copy.append((path, rows))
-        data_list.extend(union_view_rows(context, per_copy))
+        data_list.extend(_joined(context, per_copy))
     data_headers = (
         ('Last Event Time', 'datetime'), 'Title', 'Type', 'Status',
         'Participants', 'Participants Count', 'Owner ID', 'Description', 'Link', 'Android User',
-        'Server ID', 'Row ID')
+        'Server ID', 'Row ID', 'Database')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -409,10 +435,10 @@ def ok_tamtam_contacts(context):
                 rows.append((
                     _ms_to_utc(_first(fields, 8)), names, _blank(_signed(_first(fields, 9))),
                     _text(fields, 18), _text(fields, 16), _text(fields, 7), _text(fields, 17), user,
-                    _blank(server_id), row_id))
+                    _blank(server_id), row_id, context.get_relative_path(path)))
             per_copy.append((path, rows))
-        data_list.extend(union_view_rows(context, per_copy))
+        data_list.extend(_joined(context, per_copy))
     data_headers = (
         ('Last Update Time', 'datetime'), 'Names', 'Phone (serverPhone)', 'Birthday',
-        'Description', 'OK Profile URL', 'Link', 'Android User', 'Server ID', 'Row ID')
+        'Description', 'OK Profile URL', 'Link', 'Android User', 'Server ID', 'Row ID', 'Database')
     return data_headers, data_list, '\n'.join(sources)

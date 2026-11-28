@@ -123,6 +123,9 @@ class TelekomMailTest(unittest.TestCase):
         self.assertEqual(len(unnamed), 1)
         self.assertEqual((unnamed[0]['Copy'], unnamed[0]['Mail Folder Path'], unnamed[0]['Attachment Index'],
                           unnamed[0]['Media Format']), ('Preview', 'INBOX/Sent', '3', 'PNG'))
+        self.assertEqual(unnamed[0]['Database'], '')
+        live = Path('data', 'data', PKG, 'databases', 'telekom-database')
+        self.assertTrue(all(Path(row['Database']) == live for row in named.values()))
 
     def test_rollback_copy_keeps_its_own_identical_attachment(self):
         app = self.root / 'data' / 'misc_ce' / '0' / 'rollback' / '7' / PKG
@@ -149,6 +152,8 @@ class TelekomMailTest(unittest.TestCase):
         rows = self.run_artifact(tk.telekom_mail_messages)
         self.assertEqual(sorted((row['Subject'], row['Folder Name']) for row in rows),
                          [('Changed', 'Renamed'), ('Hi', 'Posteingang')])
+        self.assertEqual(sorted((row['Subject'], Path(row['Database']).parts[1]) for row in rows),
+                         [('Changed', 'user'), ('Hi', 'data')])
 
     def test_identical_rollback_copy_adds_no_unnamed_files(self):
         app = self.root / 'data' / 'misc_ce' / '0' / 'rollback' / '7' / PKG
@@ -169,6 +174,10 @@ class TelekomMailTest(unittest.TestCase):
         rows = [row for row in self.run_artifact(tk.telekom_mail_attachments) if row['File Name'] == 'logo']
         self.assertEqual(sorted((row['Named by a Mail'], row['Mail Subject'], row['File Size (bytes)']) for row in rows),
                          [('Yes', 'Hi', 40), ('Yes', 'Hi', 49)])
+        # The snapshot's database repeated the live one and was not kept, so its file is listed
+        # with the live database's mail and names that database.
+        live = Path('data', 'data', PKG, 'databases', 'telekom-database')
+        self.assertEqual([Path(row['Database']) for row in rows], [live, live])
 
     def test_provider_uri_outside_its_roots_is_not_followed(self):
         self.assertIsNone(tk._provider_tail(  # pylint: disable=protected-access

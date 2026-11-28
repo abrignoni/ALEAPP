@@ -46,13 +46,19 @@ __artifacts_v2__ = {
             "Locally, Answered, Forwarded, Outbox State, Priority and Body Format each held one value "
             "across the three mails, so their other outputs did not run. Each database copy is read on "
             "its own, with its folder and account rows, and the copies are then joined: a copy under "
-            "another storage spelling is read when it differs, and a mail whose report row is the same "
-            "in both copies appears once, while a mail whose folder name, account email or any other "
-            "shown value differs between them appears once per copy. A rollback snapshot is read "
-            "separately unless it reads the same as the live copy, so a row both hold then appears "
-            "twice. Neither case was present in the test data. Android User is read from the path of "
-            "the app folder; a path that names no user shows 0. In the test data the path named no "
-            "user, so the 0 shown is that default and the user is not established by it."),
+            "another storage spelling is read when it differs, and a mail whose shown values other than "
+            "Database are the same in both copies appears once, while a mail whose folder name, account "
+            "email or any other shown value except Database differs between them appears once per copy. "
+            "A rollback snapshot is read separately unless it reads the same as the live copy, so a row "
+            "both hold then appears twice. Neither case was present in the test data. Database is the "
+            "path, inside the extraction, of the database copy a row was read from; it is left out when "
+            "copies are compared. A row that two storage spellings share appears once and names the "
+            "copy under the preferred spelling (data/data first); a row that a rollback snapshot shares "
+            "with the live copy appears twice, each naming its own copy. Database held one value in the "
+            "test data. It stays because Android User does not separate a rollback snapshot, or a "
+            "second storage spelling, from the live copy of the same user. Android User is read from "
+            "the path of the app folder; a path that names no user shows 0. In the test data the path "
+            "named no user, so the 0 shown is that default and the user is not established by it."),
         "paths": ('*/de.telekom.mail/databases/telekom-database*',
                   '*/de.telekom.mail/files/attachments/*'),
         "output_types": "standard",
@@ -87,23 +93,27 @@ __artifacts_v2__ = {
             "extraction, a file in that folder that differs from the live file, at a path the mails of "
             "a kept database of the same user name, is listed with those mails, while a file identical "
             "to the live one is not listed again; within one folder, byte-identical copies under "
-            "different storage spellings are listed once. File not in extraction marks an entry none of "
-            "whose copies the extraction holds and whose full URI names a file under that root; a "
-            "missing preview beside a held full copy gets no row. No entry was in that state in the "
-            "test data. Media Format is read from the file's first bytes. File Name, Media Type, Size "
-            "(as stored), Inline and Status (as stored) are the entry's fileName, mediaType and "
-            "subType, sizeInBytes, isInline (shown as Yes or No) and the status of its copy. For a file "
-            "no entry names, File Name is the file's own name. Status and stored size are not checked "
-            "against the file: in the test data all four held copies had status NotAvailable and two "
-            "had a stored size different from the file's. For a file no entry names, Mail Folder Path "
-            "and Attachment Index are read from its path, and the mail key in the path is not looked "
-            "up. In the test data the 8 such files carried 5 keys of 24 letters and digits, none equal "
-            "to a Mail id, messageId or xguid, while the keys of the 4 named files were the mail's row "
-            "id. Such a file may belong to a mail the app no longer holds; that is not established. "
-            "Mail Date is the mail's dateAndTime, read as in Telekom Mail - Messages. Android User is "
-            "read from the path of the app folder; a path that names no user shows 0. In the test data "
-            "the path named no user, so the 0 shown is that default and the user is not established by "
-            "it. Rollback snapshots and second storage spellings were not present in the test data."),
+            "different storage spellings are listed once. Database is the path, inside the extraction, "
+            "of the database copy holding the mail whose attachment entry the row shows (left out when "
+            "the rows of two database copies are compared); for a file listed with the mails of another "
+            "folder's database, it is that database, and it is blank for a file no mail names. In the "
+            "test data it held one value and blank. File not in extraction marks an entry none of whose "
+            "copies the extraction holds and whose full URI names a file under that root; a missing "
+            "preview beside a held full copy gets no row. No entry was in that state in the test data. "
+            "Media Format is read from the file's first bytes. File Name, Media Type, Size (as stored), "
+            "Inline and Status (as stored) are the entry's fileName, mediaType and subType, "
+            "sizeInBytes, isInline (shown as Yes or No) and the status of its copy. For a file no entry "
+            "names, File Name is the file's own name. Status and stored size are not checked against "
+            "the file: in the test data all four held copies had status NotAvailable and two had a "
+            "stored size different from the file's. For a file no entry names, Mail Folder Path and "
+            "Attachment Index are read from its path, and the mail key in the path is not looked up. In "
+            "the test data the 8 such files carried 5 keys of 24 letters and digits, none equal to a "
+            "Mail id, messageId or xguid, while the keys of the 4 named files were the mail's row id. "
+            "Such a file may belong to a mail the app no longer holds; that is not established. Mail "
+            "Date is the mail's dateAndTime, read as in Telekom Mail - Messages. Android User is read "
+            "from the path of the app folder; a path that names no user shows 0. In the test data the "
+            "path named no user, so the 0 shown is that default and the user is not established by it. "
+            "Rollback snapshots and second storage spellings were not present in the test data."),
         "paths": ('*/de.telekom.mail/databases/telekom-database*',
                   '*/de.telekom.mail/files/attachments/*'),
         "output_types": "standard",
@@ -415,6 +425,12 @@ def _part(item, key):
     return part if isinstance(part, dict) else {}
 
 
+def _joined(context, per_copy):
+    """The copies' rows joined, leaving out the last position (Database), which names the copy."""
+    width = max((len(rows[0]) for _, rows in per_copy if rows), default=0)
+    return union_view_rows(context, per_copy, ignore=(width - 1,) if width else ())
+
+
 @artifact_processor
 def telekom_mail_messages(context):
     data_list = []
@@ -455,15 +471,16 @@ def telekom_mail_messages(context):
                     'Plain' if plain else 'HTML' if html else '', media, len(listed), _yes_no(has_att),
                     _yes_no(is_read), _yes_no(read_locally), _yes_no(deleted_locally),
                     _yes_no(answered), _yes_no(forwarded), _blank(outbox), _blank(priority),
-                    entry['user'], _blank(message_id), _blank(xguid), _blank(mail_id)))
+                    entry['user'], _blank(message_id), _blank(xguid), _blank(mail_id),
+                    context.get_relative_path(path)))
             per_copy.append((path, rows))
-        data_list.extend(union_view_rows(context, per_copy))
+        data_list.extend(_joined(context, per_copy))
     data_headers = (
         ('Date', 'datetime'), 'Folder Path', 'Folder Name', 'Account Email', 'Sender', 'Reply To',
         'To', 'Cc', 'Bcc', 'Other Recipients', 'Subject', 'Preview', 'Body Text', 'Body Format',
         ('Attachment', 'media'), 'Attachments Listed', 'Has Attachments', 'Read',
         'Read Locally', 'Deleted Locally', 'Answered', 'Forwarded', 'Outbox State (as stored)',
-        'Priority (as stored)', 'Android User', 'Message ID', 'XGUID', 'Row ID')
+        'Priority (as stored)', 'Android User', 'Message ID', 'XGUID', 'Row ID', 'Database')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -492,7 +509,8 @@ def telekom_mail_attachments(context):
                         if tail:
                             named.add(tail)
                             naming.setdefault((entry['user'], tail), []).append(
-                                (date, item, key, part.get('status'), subject, folder_path, mail_id))
+                                (date, item, key, part.get('status'), subject, folder_path, mail_id,
+                                 context.get_relative_path(path)))
                         for copy in _copies(entry, tail):
                             found.append((key, copy, part.get('status')))
                     if not found:
@@ -516,9 +534,9 @@ def telekom_mail_attachments(context):
                             '/'.join(str(v) for v in (item.get('mediaType'), item.get('subType')) if v),
                             _blank(item.get('sizeInBytes')), file_size, _yes_no(item.get('isInline')),
                             _blank(status), _blank(subject), _blank(folder_path), 'Yes', entry['user'],
-                            _blank(mail_id), _blank(item.get('index'))))
+                            _blank(mail_id), _blank(item.get('index')), context.get_relative_path(path)))
             per_copy.append((path, rows))
-        data_list.extend(union_view_rows(context, per_copy))
+        data_list.extend(_joined(context, per_copy))
         entry['named'] = named
     for entry in stores.values():
         for tail, copies in sorted(entry['files'].items()):
@@ -529,7 +547,7 @@ def telekom_mail_attachments(context):
                 # path that copy's mails name is listed with those mails.
                 for copy in copies:
                     sources.append(copy)
-                    for date, item, key, status, subject, folder_path, mail_id in naming[(entry['user'], tail)]:
+                    for date, item, key, status, subject, folder_path, mail_id, database in naming[(entry['user'], tail)]:
                         media, media_format = _media(cache, copy, item.get('fileName') or os.path.basename(copy))
                         data_list.append((
                             _ms_to_utc(date), media, media_format, 'Preview' if key == 'preview' else 'Full',
@@ -537,7 +555,7 @@ def telekom_mail_attachments(context):
                             '/'.join(str(v) for v in (item.get('mediaType'), item.get('subType')) if v),
                             _blank(item.get('sizeInBytes')), _size(copy), _yes_no(item.get('isInline')),
                             _blank(status), _blank(subject), _blank(folder_path), 'Yes', entry['user'],
-                            _blank(mail_id), _blank(item.get('index'))))
+                            _blank(mail_id), _blank(item.get('index')), database))
                 continue
             parts = tail.split('/')
             kind = 'Preview' if 'previews' in parts else 'Full' if 'fulls' in parts else ''
@@ -555,10 +573,10 @@ def telekom_mail_attachments(context):
                     file_size = ''
                 data_list.append((
                     '', media, media_format, kind, parts[-1], '', '', file_size, '', '',
-                    '', folder, 'No', entry['user'], '', index))
+                    '', folder, 'No', entry['user'], '', index, ''))
     data_headers = (
         ('Mail Date', 'datetime'), ('Media', 'media'), 'Media Format', 'Copy', 'File Name',
         'Media Type', 'Size (as stored)', 'File Size (bytes)', 'Inline', 'Status (as stored)',
         'Mail Subject', 'Mail Folder Path', 'Named by a Mail', 'Android User', 'Mail Row ID',
-        'Attachment Index')
+        'Attachment Index', 'Database')
     return data_headers, data_list, '\n'.join(sources)
