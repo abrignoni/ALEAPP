@@ -29,20 +29,23 @@ __artifacts_v2__ = {
             "copy. Folder, Folder Type, Attachment and Attachment Count use the folder and attachment "
             "rows of the copy the mail row was read from; the attachment file is looked up in the app's "
             "cache folder, which the copies share. Account Email reads the identitiy_db in the same "
-            "databases folder as that copy; when that folder has none that gives rows, every kept "
-            "identitiy_db copy is read and the first one read gives the email (the same-folder case was "
-            "read from the code, not run in the tests). For Messages and Attachments values are "
-            "compared as shown in the report, so a NULL and an empty text compare equal; for Identities "
-            "and Known Receivers they are compared as read. When a copy cannot be read as a SQLite "
-            "database, the failed read is logged, it gives no rows, and the other copies are still "
-            "reported; a zero-byte copy gives no rows and the run log gets a no such table error (read "
-            "from the code, not run). A rollback snapshot that differs from the live database is read "
-            "separately, so a row both hold appears twice. Android User is read from the path, "
-            "including a rollback snapshot under data/misc_ce/<n>/rollback or "
-            "data/misc_de/<n>/rollback; a path that names no user is read as user 0. The copy handling "
-            "was run only on made-up databases in the module's tests. Header Date is the date column, "
-            "the date field of the mail header object the server returned, which the app's code calls "
-            "the sent date (android/mail/mailsync/data/MessageDataExtractor.java:126-132, "
+            "databases folder as that copy; when that folder has none that gives rows, every "
+            "identitiy_db copy is read and the first one read gives the email. For Messages and "
+            "Attachments, an app folder whose mail_room.db is kept reads every staged copy of "
+            "mail_room.db and identitiy_db under its storage spellings, including a copy identical to "
+            "another, so each copy is paired with its own folder's identity file and rows the copies "
+            "share are then joined. For Messages and Attachments values are compared as shown in the "
+            "report, so a NULL and an empty text compare equal; for Identities and Known Receivers they "
+            "are compared as read. When a copy cannot be read as a SQLite database, the failed read is "
+            "logged, it gives no rows, and the other copies are still reported; a zero-byte copy gives "
+            "no rows and the run log gets a no such table error (read from the code, not run). A "
+            "rollback snapshot that differs from the live database is read separately, so a row both "
+            "hold appears twice. Android User is read from the path, including a rollback snapshot "
+            "under data/misc_ce/<n>/rollback or data/misc_de/<n>/rollback; a path that names no user is "
+            "read as user 0. The copy handling was run only on made-up databases in the module's tests. "
+            "Header Date is the date column, the date field of the mail header object the server "
+            "returned, which the app's code calls the sent date "
+            "(android/mail/mailsync/data/MessageDataExtractor.java:126-132, "
             "android/mail/mailsync/data/RestMessageHeaderResponseConverter.java:38 and 58). The app "
             "stores 0 when the field is absent, shown blank; whether the server copies the mail's Date "
             "header unchanged was not established. Server Internal Date is internalDate, an attribute "
@@ -353,9 +356,32 @@ def _stores(context):
                 (len(parts) == 2 and parts[1].startswith('attachment_'))
                 or (len(parts) == 4 and parts[1] == 'room_mail_bodies')):
             entry['files'].setdefault(tail, []).append(path)
+    # A store whose mail_room.db was kept reads every staged copy of mail_room.db and
+    # identitiy_db, so each copy is paired with the identity file of its own folder even when
+    # unique_files dropped one as identical to another; rows the copies share are then joined.
+    for file_found in context.get_files_found():
+        path = str(file_found)
+        if os.path.isdir(path) or is_sqlite_sidecar(path):
+            continue
+        container, _package = _container(path)
+        if not container:
+            continue
+        parts = path[len(container):].replace('\\', '/').strip('/').split('/')
+        if len(parts) != 2 or parts[0] != 'databases' or parts[1] not in ('mail_room.db', 'identitiy_db'):
+            continue
+        entry = stores.get(canonical_path(context.get_relative_path(container))[0])
+        if entry is not None and entry['dbs'].get('mail_room.db'):
+            copies = entry.setdefault('copies', {}).setdefault(parts[1], list(entry['dbs'].get(parts[1], [])))
+            if path not in copies:
+                copies.append(path)
     for entry in stores.values():
         entry['files'] = {tail: _distinct(paths) for tail, paths in entry['files'].items()}
     return dict(sorted(stores.items()))
+
+
+def _all_copies(entry, name):
+    """Every staged copy of a database of a store whose mail_room.db was kept, kept ones first."""
+    return entry.get('copies', {}).get(name, entry['dbs'].get(name, []))
 
 
 def _union(context, entry, name, query):
@@ -434,7 +460,7 @@ def _identities(context, entry, db_path):
     (none there, or it gives no rows) from every kept copy: unique_files drops a copy that is
     byte-identical to one already kept."""
     folder = os.path.dirname(db_path)
-    paths = entry['dbs'].get('identitiy_db', [])
+    paths = _all_copies(entry, 'identitiy_db')
     same = [path for path in paths if os.path.dirname(path) == folder]
     query = 'SELECT accountId, email, isDefaultSender FROM Identity ORDER BY id'
     rows = union_view_rows(context, [(path, _rows(path, query)) for path in same])
@@ -459,9 +485,9 @@ def ui_mail_messages(context):
     cache = {}
     for entry in _stores(context).values():
         sources.extend(path for name in ('mail_room.db', 'identitiy_db')
-                       for path in entry['dbs'].get(name, []))
+                       for path in _all_copies(entry, name))
         per_copy = []
-        for db_path in entry['dbs'].get('mail_room.db', []):
+        for db_path in _all_copies(entry, 'mail_room.db'):
             per_copy.append((db_path, _message_rows(context, entry, db_path, sources, cache)))
         data_list.extend(union_view_rows(context, per_copy))
     data_list.sort(key=lambda row: (row[0] == '', row[0] or _EPOCH))
@@ -526,10 +552,10 @@ def ui_mail_attachments(context):
     cache = {}
     for entry in _stores(context).values():
         sources.extend(path for name in ('mail_room.db', 'identitiy_db')
-                       for path in entry['dbs'].get(name, []))
+                       for path in _all_copies(entry, name))
         named = set()
         per_copy = []
-        for db_path in entry['dbs'].get('mail_room.db', []):
+        for db_path in _all_copies(entry, 'mail_room.db'):
             per_copy.append((db_path, _attachment_copy_rows(
                 context, entry, db_path, named, sources, cache)))
         data_list.extend(union_view_rows(context, per_copy))
