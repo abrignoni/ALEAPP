@@ -93,8 +93,8 @@ class OkTamTamTest(unittest.TestCase):
         db.commit()
         db.close()
         rows = self.run_artifact(ok.ok_tamtam_messages, extra=[second])
-        live = 'data/data/ru.ok.android/databases/tamtam_messages'
-        other = 'data/user/0/ru.ok.android/databases/tamtam_messages'
+        live = str(Path('data/data/ru.ok.android/databases/tamtam_messages'))
+        other = str(Path('data/user/0/ru.ok.android/databases/tamtam_messages'))
         self.assertEqual(sorted((row['Text'], row['Database']) for row in rows),
                          [('changed', other), ('hello', live), ('hi', live)])
 
