@@ -70,6 +70,7 @@ class AppOpsHistoryXmlTest(unittest.TestCase):
         files = [self.write(BASE, history(0, 900000, code=120))]
         self.assertEqual(self.rows(files, num_ops=121)[0][6:8], (ah.APP_OP_NAMES[120], '120'))
         self.assertEqual(self.rows(files, num_ops=116)[0][6:8], ('', '120'))
+        self.assertEqual(self.rows(files, num_ops=120)[0][6:8], ('', '120'))
 
     def test_an_unreadable_file_blanks_the_files_after_it(self):
         files = [self.write(BASE, history(0, 900000)),
