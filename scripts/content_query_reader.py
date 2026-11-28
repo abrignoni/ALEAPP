@@ -179,10 +179,11 @@ def _sequence_test(candidates):
 
     Cost, with D0 the distinct 'Row: 0' names: time linear in the number of candidates (each
     side reads every candidate once, plus one more read of the candidate it stopped at per
-    round); memory of at most D0 + max(SEQUENCE_INDEX_CAP, 4 * D0) names in all. The 'Row: 0'
-    side never holds more than D0. The 'Row: 1' side holds at most the current cap, and the
-    last round's cap is SEQUENCE_INDEX_CAP or under four times the smaller name count, since
-    both sides went past the cap of the round before."""
+    round); memory of at most 2 * D0 + max(SEQUENCE_INDEX_CAP, 4 * D0) names in all. The
+    'Row: 0' side holds at most D0 names in ``first`` and as many in ``in_sequence``, which
+    only takes names already in ``first``. The 'Row: 1' side holds at most the current cap,
+    and the last round's cap is SEQUENCE_INDEX_CAP or under four times the smaller name
+    count, since both sides went past the cap of the round before."""
     row_one, row_zero = _LastRowOne(candidates), _RowZeroInSequence(candidates)
     cap = SEQUENCE_INDEX_CAP
     while True:

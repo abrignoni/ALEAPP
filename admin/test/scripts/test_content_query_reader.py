@@ -203,7 +203,7 @@ class ParseRowsTest(unittest.TestCase):
     def test_ranking_cost_is_linear_and_bounded_by_distinct_row_zero_names(self):
         # The cost written in _sequence_test, on every shape the reviews of #2172 raised, with a
         # small cap so that several rounds run: names held by the two sides at most
-        # D0 + max(cap, 4 * D0), and at most four reads per candidate (plus one per round).
+        # 2 * D0 + max(cap, 4 * D0), and at most four reads per candidate (plus one per round).
         cap = 4
 
         def row_zero(names, repeat=1):
@@ -221,6 +221,8 @@ class ParseRowsTest(unittest.TestCase):
             'many on both sides': row_zero(distinct('a', 2000)) + row_one(distinct('m', 2000)),
             'few Row: 0 repeated past many Row: 1': row_zero(distinct('a', 4), 600) + row_one(distinct('m', 2000)),
             'Row: 0 just past a cap, Row: 1 far past it': row_zero(distinct('a', 4 ** 4)) + row_one(distinct('m', 4 ** 5 + 1)),
+            'many matching pairs, more unrelated Row: 1': row_zero(distinct('a', 2000)) + row_one(distinct('a', 2000))
+                                                          + row_one(distinct('m', 4000)),
             'repeated prefix, then many on both sides': ''.join(f'Row: {i % 2} p{i % 4}=x\n' for i in range(4000))
                                                         + row_zero(distinct('a', 600)) + row_one(distinct('m', 600)),
         }
@@ -235,7 +237,7 @@ class ParseRowsTest(unittest.TestCase):
         class RowZeroInSequence(reader._RowZeroInSequence):  # pylint: disable=protected-access
             def scan(self, cap):
                 done = super().scan(cap)
-                held.append(('zero', len(self.first)))
+                held.append(('zero', len(self.first) + len(self.in_sequence)))
                 return done
 
         class CountingList(list):
@@ -265,7 +267,7 @@ class ParseRowsTest(unittest.TestCase):
                     most = max(most, sum(latest.values()))
                 d0 = len(row_zero_names)
                 self.assertTrue(held)
-                self.assertLessEqual(most, d0 + max(cap, 4 * d0))
+                self.assertLessEqual(most, 2 * d0 + max(cap, 4 * d0))
                 self.assertLessEqual(reads, 4 * len(candidates) + len(held))
 
     def test_row_zero_name_forming_a_sequence_is_tried_after_many_leading_lines(self):
