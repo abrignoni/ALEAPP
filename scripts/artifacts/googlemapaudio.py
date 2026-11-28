@@ -1,12 +1,12 @@
 __artifacts_v2__ = {
     "get_googlemapaudio": {
         "name": "Google Maps Voice Guidance",
-        "description": "Google Maps text-to-speech voice guidance audio (app_tts-cache)",
+        "description": "Audio files in the Google Maps app_tts-cache folder. Timestamp is the number after the underscore in the file name, read as Unix milliseconds; what it marks is not established. Empty files and names not shaped number_number are not reported.",
         "author": "@kibaffo33",
         "creation_date": "2021-12-27",
         "last_update_date": "2021-12-27",
         "requirements": "none",
-        "category": "Google Maps Voice Guidance",
+        "category": "Locations & Maps",
         "notes": "",
         "paths": ('*/com.google.android.apps.maps/app_tts-cache/*_*',),
         "output_types": "standard",
@@ -18,7 +18,7 @@ __artifacts_v2__ = {
             "pixel7a_a14": "Android 14 | com.google.android.apps.maps vc 1067620099 | 301 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.maps vc 1067648704 | 362 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.maps vc 1067057900 | 252 rows",
-            "userb2_a13": "Android 13 | com.google.android.apps.maps vc 1067804533 | 26 rows",
+            "userb2_a13": "Android 13 | com.google.android.apps.maps vc 1067804533 | 13 rows",
         },
     }
 }

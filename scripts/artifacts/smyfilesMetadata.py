@@ -23,7 +23,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-14",
         "last_update_date": "2026-08-14",
         "requirements": "none",
-        "category": "My Files",
+        "category": "Cloud & Files",
         "notes": "The local_files table is the app's index of local storage. is_hidden and is_trashed "
                  "are integer flags reported as stored. The Cached Thumbnail column shows the app's "
                  "cached preview when FileCache.db links one to the file's path; the preview is a "
@@ -47,8 +47,9 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-14",
         "last_update_date": "2026-08-14",
         "requirements": "none",
-        "category": "My Files",
-        "notes": "analyze_storage is the file list the app's storage-analysis feature builds. as_type "
+        "category": "Cloud & Files",
+        "notes": "analyze_storage rows are reported as stored; what populates the table was not "
+                 "exercised, since it was empty on the registered corpora. as_type "
                  "and mediaType are integer category codes reported as stored. The Cached Thumbnail "
                  "column shows the app's cached preview when FileCache.db links one to the file's "
                  "path; the preview is a cache and its presence does not establish that the original "
@@ -67,13 +68,15 @@ __artifacts_v2__ = {
     },
     "get_smyfiles_frequent_folders": {
         "name": "My Files - Frequent Folders",
-        "description": "Frequently accessed folders with an access count from the Samsung My Files Frequency.db",
+        "description": "Folder entries with a count from the frequently_folder table of the "
+                       "Samsung My Files Frequency.db",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-14",
         "last_update_date": "2026-08-14",
         "requirements": "none",
-        "category": "My Files",
-        "notes": "frequently_folder records folders the user opens often; mCount is the access count.",
+        "category": "Cloud & Files",
+        "notes": "frequently_folder rows are reported as stored. Access Count is the mCount "
+                 "column as stored; its meaning as a count of folder openings is not established.",
         "paths": ('*/com.sec.android.app.myfiles/databases/Frequency.db*',),
         "output_types": "standard",
         "artifact_icon": "folder",
@@ -87,10 +90,11 @@ __artifacts_v2__ = {
         "description": "File search terms and timestamps from the Samsung My Files FileInfo.db search_history table",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-08-14",
+        "last_update_date": "2026-08-29",
         "requirements": "none",
-        "category": "My Files",
-        "notes": "search_history records terms the user typed into the My Files search box. Empty on the "
+        "category": "Cloud & Files",
+        "notes": "search_history rows are reported as stored; the table was empty on the "
+                 "registered corpora. Empty on the "
                  "registered corpora; the layout was mapped against a private Android 16 sample.",
         "paths": ('*/com.sec.android.app.myfiles/databases/FileInfo.db*',),
         "output_types": "standard",
@@ -108,11 +112,10 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-14",
         "last_update_date": "2026-08-14",
         "requirements": "none",
-        "category": "My Files",
-        "notes": "home_item holds the categories and shortcuts shown on the My Files home screen. "
-                 "item_type is an integer code reported as stored. last_used_time is a small integer "
-                 "(observed -1 to 3), an ordering rank rather than a timestamp, so it is reported as "
-                 "stored.",
+        "category": "Cloud & Files",
+        "notes": "home_item rows are reported as stored. item_type is an integer code reported "
+                 "as stored. last_used_time is a small integer (observed -1 to 3), not a "
+                 "timestamp, and is reported as stored; its meaning is not established.",
         "paths": ('*/com.sec.android.app.myfiles/databases/HomeItem.db*',),
         "output_types": "standard",
         "artifact_icon": "home",
@@ -129,8 +132,9 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-14",
         "last_update_date": "2026-08-14",
         "requirements": "none",
-        "category": "My Files",
-        "notes": "trash_apps records how many items each app has in the trash and their size. Empty on "
+        "category": "Cloud & Files",
+        "notes": "trash_apps rows (a per-app count and size) are reported as stored; the table "
+                 "was empty on the registered corpora. Empty on "
                  "the registered corpora; the layout was mapped against a private Android 16 sample.",
         "paths": ('*/com.sec.android.app.myfiles/databases/TrashAppInfo.db*',),
         "output_types": "standard",
@@ -147,7 +151,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-14",
         "last_update_date": "2026-08-14",
         "requirements": "none",
-        "category": "My Files",
+        "category": "Cloud & Files",
         "notes": "Joins operation_history (date, operation type, page) to operation_history_data (source "
                  "and destination paths, in cleartext). This is separate from the My Files Operation "
                  "History artifact, whose paths are encoded and which is limited to Android 10-12: the "
@@ -253,7 +257,7 @@ def _collect(context, basename, table, query, shape):
             seen = True
         if seen:
             sources.append(rel_path)
-    return data_list, ', '.join(dict.fromkeys(sources))
+    return data_list, '\n'.join(dict.fromkeys(sources))
 
 
 @artifact_processor
@@ -363,4 +367,4 @@ def get_smyfiles_operations(context):
             seen = True
         if seen:
             sources.append(rel_path)
-    return data_headers, data_list, ', '.join(dict.fromkeys(sources))
+    return data_headers, data_list, '\n'.join(dict.fromkeys(sources))

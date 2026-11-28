@@ -7,20 +7,21 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Tinder",
+        "category": "Dating",
         "notes": "Direction is derived, not stored. The match_person table holds the profiles of "
                  "matched accounts and the match table links each match to one of them through "
-                 "person_id. A message whose from_id equals that person_id is reported as Incoming; "
-                 "a message whose to_id equals it is reported as Outgoing. In the tested images "
-                 "every message row satisfied exactly one of the two comparisons, and on Outgoing "
-                 "rows from_id equalled the account identifier held in files/datastore/id. A row "
-                 "matching neither comparison is reported with a blank Direction.\n"
-                 "Sender Name is the matched person's stored name on Incoming rows and the profile "
-                 "name from files/datastore/user on Outgoing rows; it is blank when those sources "
-                 "are absent. Timestamps are stored as epoch milliseconds. The type and "
-                 "delivery_status columns are reported as stored; in the tested images type was "
-                 "'UNKNOWN' and delivery_status was 'SUCCESS' on every row, and nothing in the "
-                 "extraction documents their other values.\n"
+                 "person_id. A message whose from_id equals that person_id is reported as "
+                 "Incoming; a message whose to_id equals it is reported as Outgoing. On the "
+                 "tested image (cookbook_a11, 15 message rows) every message row satisfied "
+                 "exactly one of the two comparisons, and on Outgoing rows from_id equalled the "
+                 "account identifier held in files/datastore/id. A row matching neither "
+                 "comparison is reported with a blank Direction.\n"
+                 "Sender Name is the matched person's stored name on Incoming rows and the "
+                 "profile name from files/datastore/user on Outgoing rows; it is blank when "
+                 "those sources are absent. Timestamps are stored as epoch milliseconds. The "
+                 "type and delivery_status columns are reported as stored; on the tested image "
+                 "type was 'UNKNOWN' and delivery_status was 'SUCCESS' on every row, and nothing "
+                 "in the extraction documents their other values.\n"
                  "Each row also carries a raw_message_data JSON copy of the message. Its _id, "
                  "match_id, from, to and message fields agreed with the SQL columns on every "
                  "tested row, and its ISO sent_date agreed with the sent_date column on every "
@@ -29,17 +30,19 @@ __artifacts_v2__ = {
                  "not used. Content Type is the JSON type field as stored: 'gif' was the only "
                  "value observed, on rows whose Message column holds the media.tenor.com URL of "
                  "the GIF (the JSON fixed_height field holds a smaller rendition of the same "
-                 "GIF). A blank Content Type means the JSON carried no type field, which on "
-                 "every tested row accompanied plain message text; it is not a statement that "
-                 "other content types do not exist.\n"
+                 "GIF). A blank Content Type means the JSON carried no type field, which on 14 "
+                 "of the 15 tested rows accompanied plain message text, the one typed row being "
+                 "a gif that also carried text; it is not a statement that other content types "
+                 "do not exist.\n"
                  "GIF content is reported as its URL, not rendered: the tested extractions "
                  "record no reproducible link from these URLs to cached bytes. The Glide cache "
                  "file names in cache/image_manager_disk_cache are not derivable from the URL, "
                  "and the ExoPlayer cache index in databases/exoplayer_internal.db held only "
-                 "profile loop and marketing video URLs, none from media.tenor.com. The URLs "
-                 "are not fetched. No message row with empty text was observed in the tested "
-                 "images. A match whose messages were removed reports no rows here; an empty "
-                 "result is not evidence no messages were ever exchanged.",
+                 "profile loop and marketing video URLs, none from media.tenor.com. The URLs are "
+                 "not fetched. No message row with empty text was observed on the tested image. "
+                 "A match whose "
+                 "messages were removed reports no rows here; an empty result is not evidence no "
+                 "messages were ever exchanged.",
         "paths": ('*/com.tinder/databases/tinder-3.db*',
                   '*/com.tinder/files/datastore/id',
                   '*/com.tinder/files/datastore/user'),
@@ -67,7 +70,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Tinder",
+        "category": "Dating",
         "notes": "One row per match table entry, joined to the matched person's match_person row. "
                  "creation_date and last_activity_date are stored as epoch milliseconds and are "
                  "reported under those names; this artifact does not interpret what activity "
@@ -77,8 +80,9 @@ __artifacts_v2__ = {
                  "Gender is a small protobuf whose single varint field is reported as stored; "
                  "nothing in the extraction maps those integers to labels, so none are applied. "
                  "The is_blocked, is_muted, type and attribution columns are also reported as "
-                 "stored. Photo URLs are the full-size image URLs from the photos protobuf of the "
-                 "match_person row; the URLs are reported as text and are not fetched.\n"
+                 "stored. Photo URLs are the URLs held in field 1 of each entry of the photos "
+                 "protobuf of the match_person row. Which rendition a URL points to was not "
+                 "established here. The URLs are reported as text and are not fetched.\n"
                  "The jobs, schools and city columns of match_person were empty in every tested "
                  "image and are not reported. A sample with them populated would be welcome.",
         "paths": ('*/com.tinder/databases/tinder-3.db*',),
@@ -96,18 +100,22 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Tinder",
+        "category": "Dating",
         "notes": "One row per com.tinder data directory. The files/datastore files are Jetpack "
                  "DataStore protobufs with no published schema, so fields are reported by "
-                 "position: the email and phone number come from files/datastore/account, the "
-                 "account identifier from files/datastore/id, and the name, birth date, bio, "
-                 "gender, sexual orientation, job, school, city and photo URLs from "
-                 "files/datastore/user. Where the store pairs a code with a display string (for "
-                 "example gen_1 with a gender label) both are reported as stored.\n"
-                 "Accountinfo Timestamp 1-1 and 1-2-1 name the protobuf field paths they are read "
-                 "from; their meaning is not documented in the extraction. In the three tested "
-                 "images the 1-1 value equalled, to the second, the timestamp embedded in the "
-                 "first four bytes of the account identifier, and the 1-2-1 value fell within "
+                 "position: the email comes from files/datastore/account; the phone number comes "
+                 "from files/datastore/account and, where that is empty, from "
+                 "files/datastore/accountinfo; the account identifier comes from "
+                 "files/datastore/id and, where that is empty, from files/datastore/user; and "
+                 "the name, birth date, bio, gender, sexual orientation, job, school, city and "
+                 "photo URLs come from files/datastore/user. Where the store pairs a code with a "
+                 "display string (for example gen_1 with a gender label) both are reported as "
+                 "stored.\n"
+                 "Accountinfo Timestamp 1-1 and 1-2-1 name the protobuf field paths they are "
+                 "read from; their meaning is not documented in the extraction. In three tested "
+                 "images (only cookbook_a11 is recorded in sample_data) the 1-1 value equalled, "
+                 "to the second, the first four bytes of the account identifier read as a Unix "
+                 "seconds count, and the 1-2-1 value fell within "
                  "hours of the newest activity elsewhere in the extraction. Both observations are "
                  "reported here so the reader can weigh them; neither is a documented meaning.\n"
                  "Last Activity Date is the single value of the last_activity_date table in "
@@ -132,7 +140,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Tinder",
+        "category": "Dating",
         "notes": "These are not user-to-user chat messages; those are in the Tinder - Messages "
                  "artifact. In the tested public image the inbox_message bodies were notices "
                  "from Tinder itself, carrying campaign and experiment identifiers. sent_date is "
@@ -146,13 +154,13 @@ __artifacts_v2__ = {
     },
     "tinderProfilePhotos": {
         "name": "Tinder - Profile Photos",
-        "description": "Image files from the Tinder files/ProfilePhotos directory, checked in as "
+        "description": "Files from the Tinder files/ProfilePhotos directory, checked in as "
                        "media with their file names and sizes",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Tinder",
+        "category": "Dating",
         "notes": "A listing of the files present in files/ProfilePhotos, with the content shown. "
                  "File names are UUIDs with no extension; the content is sniffed from the file "
                  "header, and every tested file was a JPEG. In the tested images these file "

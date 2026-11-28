@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         "last_updated": "2025-07-31",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "",
+        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
         "paths": ("*/fcm_queued_messages.ldb/*"),
         "output_types": "standard",  # or ["html", "tsv", "timeline", "lava"]
         "artifact_icon": "database",
@@ -92,7 +92,7 @@ def fcm_outlook(context):
         logfunc(f'{failures} records could not be parsed')
 
     data_headers = ["FCM Timestamp", "Received / Renew Time", "FCM Key", "Tenant / Mailbox GUID", "Sender", "Topic", "Preview"]
-    source_files = " ".join(str(x) for x in in_dirs)
+    source_files = "\n".join(str(x) for x in in_dirs)
 
 
     return data_headers, rows, source_files

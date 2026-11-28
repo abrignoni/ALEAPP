@@ -2,7 +2,7 @@
 __artifacts_v2__ = {
     "get_fcm_dump": {
         "name": "FCM Dump",
-        "description": "Records recovered from the fcm_queued_messages.ldb leveldb (com.google.android.gms)",
+        "description": "One row per payload key of each value record read from the fcm_queued_messages.ldb table files (com.google.android.gms). Records are read without resolving the store's current state, so a record that a later deletion marker removed is still listed.",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
         "last_update_date": "2026-08-01",
@@ -18,11 +18,11 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 31046 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 38204 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 35523 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.gms | 5010 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.gms | 1670 rows",
             "samsungs20_a13": "Android 13 | com.google.android.gms | 3914 rows",
             "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 36746 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 11408 rows",
-            "userb2_a13": "Android 13 | com.google.android.gms | 2016 rows",
+            "userb2_a13": "Android 13 | com.google.android.gms | 1008 rows",
         },
     },
     "get_fcm_dump_verizon": {
@@ -33,7 +33,7 @@ __artifacts_v2__ = {
         "last_update_date": "2022-07-28",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "",
+        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data, so its base64 decoding was not run on real records.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -68,11 +68,11 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 475 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 433 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.gms | 102 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.gms | 34 rows",
             "samsungs20_a13": "Android 13 | com.google.android.gms | 40 rows",
             "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 391 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 86 rows",
-            "userb2_a13": "Android 13 | com.google.android.gms | 142 rows",
+            "userb2_a13": "Android 13 | com.google.android.gms | 71 rows",
         },
     },
     "get_fcm_dump_instagram": {
@@ -101,14 +101,14 @@ __artifacts_v2__ = {
         },
     },
     "get_fcm_dump_gqsb": {
-        "name": "FCM Decoded - Geolocation",
-        "description": "Geolocation recovered from Google Quick Search Box FCM queued messages",
-        "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
+        "name": "FCM Decoded - Coordinate Payloads (Google Quick Search Box)",
+        "description": "Latitude, longitude and place text carried in Google Quick Search Box push payloads (key casp) in fcm_queued_messages.ldb. What the coordinates refer to is not established; they are reported as stored.",
+        "author": "Alex Caithness (research [at] cclsolutionsgroup.com), @AlexisBrignoni, Codex",
         "creation_date": "2022-07-28",
-        "last_update_date": "2022-07-28",
+        "last_update_date": "2026-10-05",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "",
+        "notes": "Coordinates and URL or place text are decoded from Google Quick Search Box casp push payloads. The coordinates' referent is not established; these records do not by themselves establish the phone's position.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
@@ -290,5 +290,5 @@ def get_fcm_dump_gqsb(context):
         except Exception:
             pass
 
-    data_headers = (('Timestamp', 'datetime'), 'Latitude', 'Longitude', 'URL or Location', 'Originating File')
+    data_headers = (('Timestamp', 'datetime'), 'Latitude', 'Longitude', 'URL or Place Text', 'Originating File')
     return data_headers, data_list, source

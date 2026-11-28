@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "module_name": "PrivatePhotoVault",
+    "artifact_name": "Private Photo Vault - Account Usage",
+    "function_name": "private_photo_vault_account",
+    "case_number": "pixel7a_a14",
+    "number_of_columns": 6,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 27,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/PrivatePhotoVault/testdata.PrivatePhotoVault.private_photo_vault_account.pixel7a_a14.zip",
+    "start_time": "2026-11-26T16:13:14.067991+00:00",
+    "end_time": "2026-11-26T16:13:14.088243+00:00",
+    "run_time_seconds": 0.0006649494171142578,
+    "last_commit": {
+      "hash": "286c551df6bf02ec88cd438fc559d5c9ef5b29b8",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-26T10:59:24-05:00",
+      "message": "Soften the original file name notes"
+    }
+  },
+  "headers": [
+    "Install Date",
+    "Last Key Event",
+    "Imported Media Count",
+    "Minutes Spent In App",
+    "Key Event Count",
+    "Uses Encrypted Preferences"
+  ],
+  "data": [
+    [
+      1714253608,
+      1714253692,
+      "3",
+      "3",
+      "1",
+      "true"
+    ]
+  ]
+}

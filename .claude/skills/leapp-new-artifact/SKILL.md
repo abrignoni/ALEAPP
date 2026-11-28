@@ -35,29 +35,19 @@ differ the sidecars are load-bearing and must be in your `paths` glob.
 
 ## 2. Decide what is worth reporting
 
-Ask of each candidate table and column: **what question does this let an examiner answer,
-and what would they do with a row?** If the honest answer is "nothing", it does not ship.
-Having decoded something is not a reason to report it.
+**The `leapp-artifact-value` rule is the bar. Read it before deciding anything here.** This
+section is only the order of operations for clearing that bar with the extraction open.
 
-Four things that look like user activity and are not:
-
-- **A server-supplied catalogue.** Suggestion dictionaries, trending feeds, rate tables,
-  help articles, device lists, effect libraries. Ask "could this row exist if the user had
-  never touched the feature?" Tells: the app's own preferences name the fetch, ids are
-  contiguous with no gaps, there is a relevance or score column, or a sibling table records
-  when it was downloaded. Report the fetch time and the row count, never the contents.
-- **A shipped candidate list.** A table of paths or names the app *looks for*, which reads
-  as a list of what the device *has*. Directory names in a language the device does not use,
-  or paths belonging to apps that need not be installed, are the tell.
-- **Prefetched content.** A feed row whose own column says it arrived by background prefetch
-  records that the app fetched it, not that anyone saw it.
-- **A constant column.** Uniformly null or uniformly identical across every row is noise, and
-  it is also a bug tell: a derivation that never ran looks exactly like this. Drop it, or keep
-  it and say in the notes that it was uniform and why it still earns its place.
-
-Aggregate what should be aggregated. A cache of 800 files belonging to 70 titles is 70 rows
-with a file count, not 800 rows. When you summarise rather than enumerate, say so in the
-notes and name the path, so the next examiner who needs the detail knows where it is.
+1. **Enumerate every store in the extraction, across all file types**, not just the ones
+   that enumerate themselves. Inventory by extension with sizes alongside the magic-byte
+   scan from step 1, so a format class you have not considered is visible.
+2. **List every table with its row count and its full schema.** Both, because the ranking
+   that matters is what the columns promise and the counts rank it backwards.
+3. **Sort the candidates by what a row would let an examiner do**, then draw the line.
+4. **Write down which side each table fell on, the excluded ones included**, in the notes
+   and in the PR body. Nothing else in the diff records that a table was considered, so an
+   omission and a reasoned exclusion are indistinguishable without it.
+5. Turn every zero-row table you kept into a checked absence in `sample_data`.
 
 ## 3. Check the siblings first
 
@@ -73,16 +63,49 @@ processing function's name, or the loader will not associate them.
 Get these right, because they are the ones most often wrong:
 
 - **`paths`** is `fnmatch`, not glob. `*` crosses `/`. Matching is case-sensitive off
-  Windows. See the `leapp-artifact-paths` rule and validate before committing.
+  Windows, except on the NTFS, ReFS, exFAT and FAT volumes of a raw image. See the `leapp-artifact-paths` rule and validate before committing.
 - **`author`** is unversioned: `@YourHandle`, or `@YourHandle, Claude` if an agent helped.
+- **`category`** comes from the agreed list in `admin/data/artifact_categories.json`. The GUI
+  category picker, the report sidebar and the LAVA manifest all group by it, so a new name
+  becomes a new group of one. Use the category whose purpose fits (iLEAPP, ALEAPP), the
+  provider (RLEAPP), the make (VLEAPP), or in DLEAPP the platform-prefixed one for system
+  artifacts and the shared one for apps. When none fits, add the category to the list in the
+  same PR and say why in the PR body. The New Category Alert workflow comments on any PR whose
+  category is not on the list, and it does not fail the build.
 - **`description` and `notes`** are examiner-facing and reach the report and the LAVA
   manifest. Say only what the data proves. See the `leapp-claims` rule.
 - **`output_types`**: `"standard"` for the usual fan-out, `"all"` to add KML when the
   artifact has coordinates, `"lava_only"` for a producer another module reads.
+- **`platforms`** (DLEAPP, required): a tuple of the operating systems the artifact's
+  files come from, from `"Windows"`, `"macOS"` and `"Linux"`, or `("Device",)` alone for a
+  store read from the firmware of a TV, camera, doorbell or similar. The category decides
+  when it names a system. Otherwise the docstring and notes decide when they say where the
+  application keeps the files. Otherwise the paths decide, and a glob with no system root
+  (`*/.bash_history`, `*.pst`) gets all three. It says where the files are found, not where
+  you tested: `sample_data` records that. Put it right after `category`. DLEAPP's
+  `admin/test/scripts/test_artifact_platforms.py` fails any block without a valid value,
+  and leapps.org/artifacts filters DLEAPP by it. The other cores do not use the key.
 - **Column order**: most relevant event timestamp first, any other timestamps immediately
   after, then identifiers, then descriptive fields.
 - **Never write to evidence.** Use `open_sqlite_db_readonly()`, and
   `attach_sqlite_db_readonly()` if you attach. See the `leapp-evidence-readonly` rule.
+- **Use the helpers that already exist.** `admin/docs/generated/helper_functions_index.md`
+  lists every helper artifact modules import in the repo you are in: the signature, the first
+  line of the docstring and how many modules use it. The documentation workflow rebuilds it
+  after a merge that changes `scripts/`, and the five cores' lists differ, so read the one in
+  the repo you are working in.
+  `admin/docs/helper_functions.md` explains where the cores differ. Look there before writing
+  your own reader, timestamp conversion, path shortener or storage-view collapse.
+- **Prefer a reader to a scan.** When a library that reads the store's format is already
+  available, vendored in the core under `scripts/` (the `ccl` readers, `ccl_leveldb`,
+  `blackboxprotobuf`) or used by another module, parse the store with it. Do not run a
+  regex or byte scan over the raw file. A reader knows the framing a scan cannot see: a
+  LevelDB log record split across 32 KiB blocks, a key whose latest record is a deletion,
+  a value that only means something next to its key. Grep `scripts/` and the other cores'
+  artifacts for the format before writing a parser. Write your own only when no reader
+  exists, and then from the format's published source. ALEAPP #1758 read a WebView Local
+  Storage value with a regex over the `.log` bytes while `scripts/ccl/ccl_leveldb.py` sat
+  vendored in the same repo.
 
 If the app has attachments, surface the media itself rather than its filename. See the
 `lava-media` rule. Link media by something the extraction **records** — a content hash, a
@@ -90,6 +113,39 @@ foreign key, a cache index mapping address to file — not by correlating size a
 An exact match can fail, and a failure is a real result; a ranked guess always returns
 something. When no recorded link exists, say so and say what you checked, so the next person
 does not re-derive the same dead ends.
+
+### The framework shortens one path and no others
+
+Every seeker copies matched evidence into `<report folder>/data/`, so each `files_found`
+entry is an absolute path on the machine running the tool. `artifact_processor` splits the
+**third element** of your return tuple on `\n` and passes each piece through
+`Context.get_relative_path`. Nothing else is touched. A staged path placed in a data row goes
+verbatim into the HTML, the TSV, the timeline, the KML and the LAVA database, publishing the
+examiner's home directory, case folder and report layout to everyone who reads the report.
+
+Shorten the path where it enters the row, not centrally afterwards:
+
+```python
+data_list.append((timestamp, name, context.get_relative_path(file_found)))
+```
+
+Two things stop this showing up on its own:
+
+- `get_relative_path` returns its input unchanged when the data folder is unset, so wherever
+  that state is missing a leaking artifact and a correct one produce byte-identical output.
+  The committed test harness is one such place, which is why a fixture comparison cannot tell
+  them apart. Read a report from a real run instead.
+- A module that builds its own `ArtifactHtmlReport` rather than returning to the wrapper skips
+  the normalization entirely, including its own "located at" line.
+
+The third element itself has to be real paths, newline joined, because that is what the
+wrapper splits. Placeholder prose (`'see the Source File column'`), several paths joined with
+`'; '` or `', '`, and an empty string on a run that parsed data are all silent defects: the
+report's "located at" line then points nowhere. Return `''` only from a branch where no file
+was found. A file that exists but lacks the expected table still reports its path.
+
+`admin/scripts/check_report_local_paths.py` and `admin/scripts/check_source_path.py` gate both
+halves in CI. Run them before opening the PR.
 
 ### Three failure modes that are silent by construction
 
@@ -126,6 +182,13 @@ Build a focused profile containing only the artifacts you changed so the run is 
 
 Record what you verified in `sample_data` as `"<corpus key>": "<OS> <ver> | <n> rows"`.
 Record zero-row corpora too: that a corpus was checked and had none is useful.
+
+`python3 admin/scripts/validate_sample_data.py --emit <image> --key <corpus key>` prints
+these values for you: it runs the tool on a zip, tar, gz or extraction directory, asserts
+the completion marker and greps the error vocabulary itself, and emits paste-ready blocks
+for the modules changed on the branch (or `--modules`), with every zero flagged as
+unverified. Add the app name and version yourself, and confirm a zero against the source
+store before recording it. The two checks below still apply to any run you scrape by hand.
 
 **Assert the run finished.** Scrape counts only from a log containing the tool's own
 end-of-work marker, and record a sentinel rather than zero when it is absent. A default of
@@ -187,11 +250,76 @@ Pass `--compare MULTI_REPORT_DIR` to add the multi-container arithmetic above as
 than a manual diff.
 
 It is not a gate. A finding is a prompt, and the answer is usually one of two things: fix the
-column, or, when the blank or the constant is a real result, **name that column in the notes**.
-A column the notes name is not reported, so the documented way to keep a uniform column, saying
-it was uniform and why it still earns its place, is exactly what clears the finding. An empty
-column on a messages or location artifact is frequently a forensic negative worth stating (no
-group chats, no disappearing timers, coarse location denied), not a column to delete.
+column, or, when the blank or the constant is a real result, **write that finding into the
+notes**. What clears it is a sentence naming the column and saying what the checker says, so
+"ChargeLimit held 100 on all 247 rows" clears it and "ChargeLimit is an integer code reported
+as stored" does not. The key is the finding, not the column: naming a column for an unrelated
+reason does not silence a defect, and the name has to appear as a word, so "timestamp" and
+"timezone" do not stand in for a column named TIME. A one-word header has to be written as the
+header spells it, because most one-word headers are ordinary words: "Name held an empty string"
+clears an empty Name column, "a name not applied" does not. An empty column on a messages or location
+artifact is frequently a forensic negative worth stating (no group chats, no disappearing
+timers, coarse location denied), not a column to delete.
+
+### Optional: the LEAPP quality kit
+
+The LEAPP quality kit (`leapps-org/leapp-quality-kit`) adds checks to an artifact's corpus run. Not
+everyone has it. Use this section only when the kit is installed and its config file exists
+(`$LEAPP_QUALITY_CONFIG`, or else `~/.config/leapp-quality-kit/config.json`). Otherwise skip the
+whole section and do not mention it. Nothing here blocks a PR: a step that is missing, fails or finds
+nothing leaves the PR as it was, apart from what the step itself says to add.
+
+#### List the columns the artifact leaves unread
+
+Run the kit's unread-column list on the same corpus keys:
+
+    python3 <kit>/unread-columns/unread_columns.py --core <core> --modules <module> --keys <key> [<key> ...] --tree <this checkout>
+
+`--modules` takes the module file name in `scripts/artifacts/` without `.py`, not the artifact
+function name. It takes the input type from the key's file name: zip, tar and gz files and
+folders run, and a raw image or E01 key comes back as could not check. A key that needs another
+input type, such as an iTunes backup, would run as a plain zip or folder, so do not use one.
+
+It runs the tool with SQLite reporting every column each statement reads, and lists, for each
+SQLite table the artifact reads, the columns no statement read. It gives counts only: rows, rows
+where the column is set, distinct values, and any read column it equals on every row. Sort every
+listed column yourself:
+
+- Skip it, with the reason, when it is the same field as a column you already show: the code or
+  the schema shows one is a copy or an alias of the other. Equal values on every corpus row do not
+  show that on their own, because two times can agree on untouched records and differ once one is
+  edited.
+- Otherwise report it as stored when it is clear evidence: a name, a time, a path, user text, a
+  file name. A constant value is not a reason to drop it: a column that is clear evidence is
+  reported even when it holds one value on every corpus row.
+- Skip any other column, with the reason, when it holds one value or NULL on every corpus row, or
+  is plain bookkeeping (row ids, sync flags, version or retry counters).
+- Ask the maintainer only about a column that varies and has no sourced meaning, one that needs a
+  new artifact, or one that touches credentials or keys.
+
+Put one line per decision in the PR body; columns that share a decision can share the line. The
+list is a warning, not a gate.
+
+An empty list does not mean nothing was left out. A column used only in a JOIN or WHERE counts as
+read, and a `SELECT *` is flagged rather than resolved. Only SQLite opened through Python's
+`sqlite3` is traced: a plist, protobuf, JSON, LevelDB or sqlcipher store is not covered, so an
+artifact that also reads one gets no list for it, and an artifact that reads only such stores shows
+as "no SQLite read traced". Read what "Could not measure" lists before saying nothing was left
+unread.
+
+#### Spot-check the notes auditor
+
+If you ran the kit's `leapp-notes-auditor` agent on the artifact, ask whether this run gets a
+spot-check:
+
+    python3 <kit>/auditor-spot-check/spotcheck.py should <core> <module> <commit>
+
+`<module>` is the module file name without `.py` and `<commit>` is this checkout's HEAD. About one
+run in ten answers yes, and the same module at the same commit always gets the same answer. On yes,
+follow the kit's `auditor-spot-check/README.md`: it makes a copy of the module with one false
+sentence in its notes, you give the prompt it writes to a second auditor run, and the result goes to
+the kit's local ledger. It costs about one more auditor run. It never changes your module or PR, and
+nothing about it goes in the PR body.
 
 ## 6. Before opening the PR
 
@@ -208,6 +336,8 @@ group chats, no disappearing timers, coarse location denied), not a column to de
   sample that would close the gap.
 - Run the full tool once. Duplicate artifact `name` values are rejected at load and nothing
   else catches it.
+- In DLEAPP, check each new or changed block's `platforms` against its paths and notes. A
+  narrower value hides the artifact from an examiner filtering by the system it was left off.
 - Reproduce lint locally. Warnings fail the build. See the `leapp-ci` rule.
 - Reread the PR body for values copied out of someone's real data.
 

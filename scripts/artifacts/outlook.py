@@ -1,13 +1,14 @@
 __artifacts_v2__ = {
     "outlook_accounts": {
         "name": "Outlook - Accounts",
-        "description": "Parses the signed in account recorded by the OneAuth component of "
+        "description": "Parses the account entries held in the OneAuth accounts "
+                       "preferences file of "
                        "the Microsoft Outlook Android app.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Outlook",
+        "category": "Email",
         "notes": "Each entry in the OneAuth accounts preferences file holds a JSON value "
                  "carrying the account identifiers and, on some entries, an "
                  "additional_properties member holding the claims of a token the component "
@@ -20,9 +21,10 @@ __artifacts_v2__ = {
                  "claim is opaque token material and is not written to the report. Account "
                  "type, age group, sovereignty and association status are reported as "
                  "stored. Reading a claim here is not evidence the token was accepted by "
-                 "any service. This file records the credential broker's view of the "
-                 "signed in account and is separate from the Outlook account store in "
-                 "acompliAcct.db. Field mapping was done against private samples provided "
+                 "any service. This file is separate from the Outlook account store in "
+                 "acompliAcct.db, which this module does not read. Whether an entry here "
+                 "means the account was signed in at the time of extraction was not "
+                 "established. Field mapping was done against private samples provided "
                  "by Mattia; no sample data is recorded for them.",
         "paths": ('*/com.microsoft.office.outlook/shared_prefs/com.microsoft.oneauth.accounts.xml',),
         "output_types": ["html", "tsv", "timeline", "lava"],
@@ -36,7 +38,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Outlook",
+        "category": "Email",
         "notes": "The appUpdates log is tab delimited and carries a level, an ISO 8601 "
                  "timestamp with a UTC offset, a correlation identifier, a thread, a "
                  "component and a message. Three message forms were seen across the tested "
@@ -48,7 +50,9 @@ __artifacts_v2__ = {
                  "parsed. The correlation identifier matched the pref_install_id value in "
                  "the app's own preferences on each tested sample, so it is reported as the "
                  "install identifier. Timestamps are converted from the offset the line "
-                 "carries. A line here records what the app logged when it initialised, not "
+                 "carries; a timestamp with no offset is treated as UTC. Lines with fewer "
+                 "than six tab separated fields are not reported. A line here records what "
+                 "the app logged when it initialised, not "
                  "an interaction. Field mapping was done against private samples provided "
                  "by Mattia; no sample data is recorded for them.",
         "paths": ('*/com.microsoft.office.outlook/app_logs/appUpdates.log*',),
@@ -63,7 +67,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Outlook",
+        "category": "Email",
         "notes": "The versions preferences file holds an initial, a previous and a last run "
                  "version name and version code. The install identifier comes from the "
                  "pref_install_id value in the acompli preferences file and matched the "
@@ -87,23 +91,23 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Outlook",
+        "category": "Email",
         "notes": "Each preference is reported as a row carrying its key, the type the file "
-                 "declares for it and its value as stored. The tested samples ranged from "
-                 "7 to 85 keys and the sets differ between them, so no key is required to "
-                 "be present. Two keys hold epoch values and they do not share a unit: "
-                 "officeConfigLastFetchedTime is thirteen digits and is Unix milliseconds, "
-                 "and wearUpsellLastCheck is ten digits and is Unix seconds. Both were "
-                 "established from the values themselves, each resolving inside the range "
-                 "covered by the app's own logs on the sample carrying it while the other "
-                 "unit did not, and the milliseconds reading agrees to within five minutes "
-                 "with a token claim read independently by the accounts artifact. A "
-                 "Resolved Timestamp is emitted for those two keys only; any other key is "
-                 "reported with its value as stored and no conversion. Keys under the "
-                 "NetworkOverrides and DynamicConfigSettings branches are configuration "
-                 "the app received rather than choices made on the device. Field mapping "
-                 "was done against private samples provided by Mattia; no sample data is "
-                 "recorded for them.",
+                 "declares for it and its value as stored. The tested samples ranged from 1 to "
+                 "164 keys and the sets differ between them, so no key is required to be present. "
+                 "Two keys hold epoch values and they do not share a unit: "
+                 "officeConfigLastFetchedTime is thirteen digits and is Unix milliseconds, and "
+                 "wearUpsellLastCheck is ten digits and is Unix seconds. Both were established "
+                 "from the values themselves, each resolving inside the range covered by the "
+                 "app's own logs on the sample carrying it while the other unit did not, and the "
+                 "milliseconds reading agrees to within five minutes with a token claim read "
+                 "independently by the accounts artifact. A Resolved Timestamp is emitted for "
+                 "those two keys only; any other key is reported with its value as stored and no "
+                 "conversion. Keys under the NetworkOverrides and DynamicConfigSettings branches "
+                 "are reported as stored; whether they were received by the app or set on the "
+                 "device was not established. "
+                 "Field mapping was done against private samples provided by Mattia; no sample "
+                 "data is recorded for them.",
         "paths": ('*/com.microsoft.office.outlook/shared_prefs/com.microsoft.office.outlook_preferences.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "settings"

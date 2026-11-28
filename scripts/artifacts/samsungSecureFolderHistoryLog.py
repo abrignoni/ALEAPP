@@ -3,25 +3,56 @@ __artifacts_v2__ = {
         "name": "Samsung Secure Folder - History Log",
         "description": (
             "Parses the Samsung Secure Folder HistoryLog database "
-            "(com.samsung.knox.securefolder, Android user 150) and reconstructs "
-            "folder move-in/move-out activity between the personal profile "
-            "(user 0) and the Secure Folder. Request/result records are paired "
-            "into events that show direction, source app, requested vs. moved "
-            "file counts, and the source/destination folder paths."
+            "(com.samsung.knox.securefolder; the upstream tool describes the Secure Folder as "
+            "Android user 150, and this parser reads any database under that package's databases "
+            "folder that holds a HistoryLog table) and reconstructs folder move-in/move-out "
+            "activity between the two profile ids each message names. Request and result records "
+            "are paired by this parser: a result is matched to an earlier request with the same "
+            "direction no more than 30 minutes before it, scored on the time gap and on whether the "
+            "counts agree. The parser uses no stored link between the two. Each event shows "
+            "direction, source app, requested and moved counts and folder paths. Moved Count is the "
+            "Total value when the result gives no moved count. The Status, Source Path Note and "
+            "Warnings columns say when a record was not paired or a source path was derived."
         ),
-        "author": "4n6Wizard",
+        "author": "4n6Wizard, @AlexisBrignoni, Codex",
         "creation_date": "2026-06-30",
-        "last_update_date": "2026-08-09",
+        "last_update_date": "2026-11-18",
         "requirements": "none",
-        "category": "Knox Secure Folder",
+        "category": "Cloud & Files",
         "notes": (
             "Ported from the Samsung Secure Folder History Log Parser by 4n6Wizard: "
-            "https://github.com/4n6Wizard/Samsung-HistoryLog-Parser . "
-            "Triage tool: it reports live HistoryLog records only and performs no "
-            "carving or deleted-record recovery. The HistoryLog stores the folders "
-            "and the number of files moved, NOT the individual file names. "
-            "Timestamps are stored in the device's LOCAL time zone and are "
-            "reported as recorded (no UTC conversion is applied)."
+            "https://github.com/4n6Wizard/Samsung-HistoryLog-Parser (its README was read at "
+            "commit 8d60793652bb8708173ffd4ae4fbbb605676b900). The statements below about "
+            "carving and file names come from the upstream tool's README. Triage tool: it "
+            "reports live HistoryLog records only and performs no carving or deleted-record "
+            "recovery. The HistoryLog stores the folders and the number of files moved, NOT the "
+            "individual file names; on samsung_a166u_a16_known_20261117 the Samsung Secure Folder - File "
+            "Operation Log artifact named the moved file. The timestamp column is text with no zone recorded. It is "
+            "reported as stored and no conversion is applied. Request Time and Result Time are "
+            "that stored text. Duration and the pairing compare the two stored readings as they "
+            "are, with no zone applied. The Samsung Knox History Log artifact (shistorylog.py) "
+            "reads the same column and also shows it as stored. Known data "
+            "(samsung_a166u_a16_known_20261117, phone zone UTC-5 on that date): one file was "
+            "moved from Android user 0's Download folder into the Secure Folder with My Files "
+            "between 14:59:49 and 15:00:46 UTC, per the session record, The session record puts "
+            "the creation of the Secure Folder at about 14:53:57 UTC. The HistoryLog held a "
+            "request record stored as 10:00:32 and a result record stored as 10:00:36, both "
+            "naming [0 -> 150]. Read as phone local time these are 15:00:32 and 15:00:36 UTC, "
+            "inside the move window; read as UTC they would fall before the Secure Folder "
+            "existed. On this known data the stored text agrees with phone local time and does "
+            "not agree with UTC. The app's code was not read. One device and one move: other "
+            "devices and app versions are not exercised. That move gave one Paired Event: "
+            "source app MyFiles, direction [0 -> 150], requested and moved count 1, Transferred "
+            "Path the user-150 Download folder, and Source Path derived from it as the user-0 "
+            "Download folder, which matches the folder the file was moved from. Not exercised "
+            "on a registered image: a move out of the Secure Folder, an unpaired record, a "
+            "count mismatch, a choice between several candidate requests, the 30 minute limit, "
+            "a record that matches neither pattern, and a request that carries its own path. Of "
+            "the registered zip images, only samsung_a166u_a16_known_20261117 holds "
+            "history_log_database (under data/data, the user 0 path, not under user 150); "
+            "registered tar images were not checked. galaxys10_a10 and samsungs20_a13 carry "
+            "other databases in the package's databases folder, and anne_a15, samsunga53_a14 "
+            "and sharon_a14 carry no file in it."
         ),
         "paths": (
             "*/com.samsung.knox.securefolder/databases/*",
@@ -29,15 +60,17 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "lock",
         "sample_data": {
-            "anne_a15": "Android 15 | com.samsung.knox.securefolder vc 192100000 | 0 rows",
-            "galaxys10_a10": "Android 10 | com.samsung.knox.securefolder | 0 rows",
-            "samsunga53_a14": "Android 14 | com.samsung.knox.securefolder | 0 rows",
-            "samsungs20_a13": "Android 13 | com.samsung.knox.securefolder | 0 rows",
-            "sharon_a14": "Android 14 | com.samsung.knox.securefolder vc 191200000 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.knox.securefolder | history_log_database, 2 records | 1 row",
+            "anne_a15": "Android 15 | com.samsung.knox.securefolder vc 192100000 | no file in the databases folder | 0 rows",
+            "galaxys10_a10": "Android 10 | com.samsung.knox.securefolder | no HistoryLog table | 0 rows",
+            "samsunga53_a14": "Android 14 | com.samsung.knox.securefolder | no file in the databases folder | 0 rows",
+            "samsungs20_a13": "Android 13 | com.samsung.knox.securefolder | no HistoryLog table | 0 rows",
+            "sharon_a14": "Android 14 | com.samsung.knox.securefolder vc 191200000 | no file in the databases folder | 0 rows",
         },
     }
 }
 
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -47,7 +80,7 @@ from scripts.ilapfuncs import (
     artifact_processor,
     does_table_exist_in_db,
     get_sqlite_db_records,
-    logfunc,
+    logfunc, is_sqlite_sidecar,
 )
 
 HISTORY_TABLE = "HistoryLog"
@@ -461,9 +494,9 @@ def samsungSecureFolderHistoryLog(context):
         "Event",
         "Status",
         "Status Note",
-        # Local device time, reported verbatim. Plain text (not 'datetime') so
-        # LAVA stores it as-is and does not offer a time-zone offset that would
-        # wrongly shift these local timestamps.
+        # Stored text with no zone recorded, reported verbatim. Plain text (not
+        # 'datetime') so no instant is asserted for a reading whose zone is not
+        # established.
         "Request Time",
         "Result Time",
         "Duration",
@@ -480,21 +513,22 @@ def samsungSecureFolderHistoryLog(context):
 
     query = f"SELECT timestamp, tag, message FROM {HISTORY_TABLE} ORDER BY id"
     data_list = []
-    source_path = ""
+    source_paths = []
 
     for file_found in context.get_files_found():
         file_found = str(file_found)
         # The glob matches every file in the databases directory, so skip the
         # SQLite sidecars before probing; opening a -wal/-shm/-journal file
         # logs "file is not a database" without ever holding the table.
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found) or not os.path.isfile(file_found):
             continue
         if not does_table_exist_in_db(file_found, HISTORY_TABLE):
             continue
 
         db_records = get_sqlite_db_records(file_found, query)
 
-        source_path = context.get_relative_path(file_found)
+        relative_path = context.get_relative_path(file_found)
+        source_paths.append(relative_path)
         records = [
             _parse_record(sequence, row[0], row[1], row[2])
             for sequence, row in enumerate(db_records, start=1)
@@ -502,11 +536,11 @@ def samsungSecureFolderHistoryLog(context):
         events = _pair_records(records)
         _assign_event_path_fields(events)
         for event in events:
-            data_list.append(_event_to_row(event, source_path))
+            data_list.append(_event_to_row(event, relative_path))
 
         logfunc(
             f"Samsung Secure Folder HistoryLog: {len(events)} event(s) "
-            f"from {len(records)} record(s) in {source_path}"
+            f"from {len(records)} record(s) in {relative_path}"
         )
 
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(source_paths)

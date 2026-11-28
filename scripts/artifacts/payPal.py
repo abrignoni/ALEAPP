@@ -7,12 +7,13 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "PayPal",
+        "category": "Finance & Payments",
         "notes": "One row per session recorded in the tracking store. The store holds one "
                  "row per event, and events are grouped onto their session rather than "
-                 "listed, because every event payload is encrypted: each row carries a flag "
-                 "marking it encrypted and that flag was set on every row of both tested "
-                 "samples, so no event content is available. First Event and Last Event are "
+                 "listed, and event content is not reported: each row carries an "
+                 "is_encrypted value, which was set on every row of both tested samples. "
+                 "This artifact does not read the event content, and whether it is readable "
+                 "was not established here. First Event and Last Event are "
                  "reported as stored and Session Date as a date, because the stored value "
                  "carries no time zone and nothing in the extraction establishes which one "
                  "the app used; a millisecond timestamp elsewhere in the app was months "
@@ -33,23 +34,28 @@ __artifacts_v2__ = {
                        "app records, with a count of the encrypted account stores it holds.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-08-19",
+        "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "PayPal",
-        "notes": "One row per app data directory. Configuration Cached is Unix "
-                 "milliseconds. The account itself is not reported because it is not "
-                 "readable: the app keeps its account state in AndroidX "
-                 "EncryptedSharedPreferences files, whose entry names and values are both "
-                 "encrypted under a Tink keyset that is itself wrapped by an Android "
-                 "Keystore key the extraction does not contain, and it holds its tokens in "
-                 "separately encrypted values beside them. Encrypted Preference Files and "
-                 "Encrypted Entries count what is present and unreadable, so an examiner "
-                 "can see how much account state the device holds rather than inferring it "
-                 "from an empty report; the keyset entry itself is not counted as an entry. "
-                 "Keep Me Logged In Opt Out is the one account state value stored in the "
-                 "clear beside the encrypted ones, as stored. The app's home and hub "
-                 "databases are not reported: they hold the server supplied templates that "
-                 "lay out the app's home screen rather than anything the account holder "
+        "category": "Finance & Payments",
+        "notes": "One row per app data directory. The elmo_cache_time column is the elmo_cache_time "
+                 "value of PayPal.xml, read as Unix milliseconds and shown in UTC. What the app "
+                 "records at that time is not established here. The account itself is not "
+                 "reported because it is not "
+                 "readable: the app keeps its account state in preference files laid out like "
+                 "AndroidX EncryptedSharedPreferences, whose entry names and values are both "
+                 "encrypted, with a keyset entry stored beside them, which this artifact does "
+                 "not attempt to unwrap. Encrypted Preference Files and Encrypted Entries count "
+                 "what is "
+                 "present and unreadable, so an examiner can see how much account state the "
+                 "device holds rather than inferring it from an empty report; the keyset entry "
+                 "itself is not counted as an entry. kmliOptOutFlag (as stored) is the "
+                 "kmliOptOutFlag value of FoundationAccount.AccountState.xml. The "
+                 "column is named after the stored key, and what the key means or what the app does "
+                 "with the value is not established here. On the tested samples it was the one "
+                 "account state value stored in the clear beside the encrypted ones. The app's "
+                 "home and hub databases are not reported: "
+                 "on the tested samples they held layout templates for the app's home screen "
+                 "rather than any record of what the account holder "
                  "did. Field mapping was done against two private samples provided by "
                  "Mattia; no sample data is recorded for them.",
         "paths": (
@@ -72,7 +78,6 @@ from datetime import datetime, timedelta, timezone
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import (
     artifact_processor,
-    get_sqlite_db_path,
     logfunc,
     open_sqlite_db_readonly,
 )
@@ -155,7 +160,7 @@ def paypal_app_sessions(context):
             if os.path.basename(path) != 'tracking':
                 continue
             try:
-                database = open_sqlite_db_readonly(get_sqlite_db_path(path))
+                database = open_sqlite_db_readonly(path)
             except sqlite3.Error as ex:
                 logfunc(f'PayPal: could not open the tracking store: {ex}')
                 continue
@@ -192,7 +197,7 @@ def paypal_app_sessions(context):
         'Events Encrypted (as stored)',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
 
 @artifact_processor
@@ -240,13 +245,13 @@ def paypal_device(context):
         ))
 
     data_headers = (
-        ('Configuration Cached', 'datetime'),
+        ('elmo_cache_time', 'datetime'),
         'Device ID',
         'App Installation GUID',
         'App Version',
         'Encrypted Preference Files',
         'Encrypted Entries',
-        'Keep Me Logged In Opt Out (as stored)',
+        'kmliOptOutFlag (as stored)',
         'Source Files',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))

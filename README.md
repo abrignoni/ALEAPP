@@ -1,14 +1,58 @@
 ![ALEAPP](assets/ALEAPP_logo.png)
 
-# Android Logs Events And Protobuf Parser
+# Android Logs, Events and Protobuf Parser
 
 If you want to contribute hit me up here: https://abrignoni.github.io
 
 Blog posts here: https://leapps.org/blog
 
+## Download
+
+Pre-built releases need no Python installation: [ALEAPP GitHub Releases](https://github.com/abrignoni/ALEAPP/releases),
+or [LEAPPs Releases](https://leapps.org/releases) for the whole LEAPP family.
+
+| Platform | Download |
+| -------- | -------- |
+| Windows (Intel/AMD) | `ALEAPP-*-windows-x64-portable.zip` |
+| Windows (ARM) | `ALEAPP-*-windows-arm64-portable.zip` |
+| macOS (Apple Silicon) | `ALEAPP-*-macos-arm64.dmg` |
+| macOS (Intel) | `ALEAPP-*-macos-x64.dmg` |
+| Linux (Intel/AMD) | `ALEAPP-*-linux-x64.AppImage` |
+| Linux (ARM) | `ALEAPP-*-linux-arm64.AppImage` |
+| Debian, Ubuntu (Intel/AMD, ARM) | `ALEAPP-*-linux-x64.deb`, `ALEAPP-*-linux-arm64.deb` |
+| Fedora and other RPM-based Linux (Intel/AMD, ARM) | `ALEAPP-*-linux-x64.rpm`, `ALEAPP-*-linux-arm64.rpm` |
+
+Each download holds one program, `aleapp`. `SHA256SUMS.txt` in each release lets you check a download.
+
+The `.deb` and `.rpm` hold the same build as the AppImage and put `aleapp` on the PATH,
+with a menu entry. Install one with your package manager, from the folder you downloaded it to:
+
+```
+sudo apt install ./ALEAPP-<version>-linux-x64.deb
+sudo dnf install ./ALEAPP-<version>-linux-x64.rpm
+```
+
+**GUI**: open ALEAPP the usual way: by double-clicking `aleapp.exe` from the zip on
+Windows, ALEAPP in Applications on macOS, or the AppImage on Linux. Started without
+arguments, it opens the window.
+
+**CLI**: give `aleapp` arguments in a terminal and it runs as a command line instead. The
+output folder must already exist. On Windows, use `aleapp.exe` from the zip.
+
+```
+aleapp.exe -t zip -i C:\path\to\extraction.zip -o C:\path\to\output\
+```
+
+On Linux, run the AppImage with the same arguments, or `aleapp` itself once the `.deb` or `.rpm` is installed. On macOS it is inside the app; to
+type just `aleapp` in a terminal, link it onto your PATH once:
+
+```
+sudo ln -s /Applications/ALEAPP.app/Contents/MacOS/aleapp /usr/local/bin/aleapp
+```
+
 ## Requirements
 
-**Python 3.10 or above**
+**Python 3.11 or above**
 
 ### Dependencies
 
@@ -19,63 +63,90 @@ the `py` part is correct for your environment, eg `py`, `python`, or `python3`, 
 or
 `pip3 install -r requirements.txt`
 
+For the exact mister_skinnylegs dependency chain the releases are built with, use this
+instead. It installs `requirements.txt` without the mister_skinnylegs line, then
+`requirements-msl-lock.txt` without dependencies, and stops if Brotli is older than 1.2.1.
+It also works on a day when one of the ccl readers' default branches will not install:
+
+`python3 admin/scripts/install_requirements.py`
+
 To run on **Linux**, you will also need to install `tkinter` separately like so:
 
 `sudo apt-get install python3-tk`
 
-## Compile to executable
+## Building the binaries
 
-To compile to an executable so you can run this on a system without python installed.
-
-_Windows OS_
-
-To create aleapp.exe, run:
+`packaging/build.py` builds `aleapp` with PyInstaller for the machine it runs on, from the
+same virtual environment. It installs the pinned build tools, then `requirements.txt` and
+`requirements-msl-lock.txt` with `admin/scripts/install_requirements.py`, first.
 
 ```
-pyinstaller scripts\pyinstaller\aleapp.spec
+python packaging/build.py exe          # dist/ALEAPP/, and dist/ALEAPP.app on macOS
+python packaging/build.py smoke        # run what it built, without opening a window
+python packaging/build.py installer    # Windows: Inno Setup installer; macOS: .dmg; Linux: AppImage
+python packaging/build.py linux-packages  # Linux: .deb and .rpm around dist/ALEAPP/ (dpkg-deb, rpmbuild)
 ```
 
-To create aleappGUI.exe, run:
-
-```
-pyinstaller scripts\pyinstaller\aleappGUI.spec
-```
-
-_macOS_
-
-To create aleapp, run:
-
-```
-pyinstaller scripts/pyinstaller/aleapp_macOS.spec
-```
-
-To create aleappGUI.app, run:
-
-```
-pyinstaller scripts/pyinstaller/aleappGUI_macOS.spec
-```
-
-_Linux_
-
-To create aleapp, run:
-
-```
-pyinstaller scripts/pyinstaller/aleapp_Linux.spec
-```
-
-To create aleappGUI, run:
-
-```
-pyinstaller scripts/pyinstaller/aleappGUI_Linux.spec
-```
+`exe --onefile` makes `dist/aleapp` (`dist\aleapp.exe` on Windows) as a single file
+instead. The Windows installer needs [Inno Setup](https://jrsoftware.org/isdl.php); on
+Linux, `smoke` needs a display, which `xvfb-run` provides. `python packaging/build.py --help`
+has the rest.
 
 ## Usage
 
 ### CLI
 
 ```
-$ python aleapp.py -t <zip | tar | fs | gz> -i <path_to_extraction> -o <path_for_report_output>
+$ python aleapp.py -t <zip | tar | fs | gz | raw> -i <path_to_extraction> -o <path_for_report_output>
 ```
+
+`raw` reads a disk image (`.img`, `.dd`, `.bin`, or any numbered `.001` segment of
+a split set), or an acquisition and the segments or files beside it (EnCase/EWF
+`.E01`, SMART `.s01`, EWF2 `.Ex01`, AFF `.aff`, AFM `.afm`, any `.aff` in an AFD folder,
+AFF4 `.aff4`, an Apple `.dmg`, with any `.dmgpart` files beside it, `.sparseimage` or
+`.sparsebundle` folder, or a virtual machine disk, `.vhd`, `.vhdx`, `.vmdk` or `.qcow2`), in
+place: no mounting and no administrator rights. Its NTFS, FAT32, FAT16, FAT12, exFAT, ext2/3/4,
+F2FS, HFS+, APFS, QNX6, QNX4, ETFS, EFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS and QNX IFS
+volumes are searched directly (and a U-Boot environment or Belkin NVRM store is read as one
+file), and
+only the files an artifact asks for are read out of the image. Logical evidence, an
+EnCase `.L01` or `.Lx01` or an FTK Imager `.ad1`, is read as the files it holds. The GUI picks
+`raw` on its own for those extensions, and for a sparse bundle or AFD folder chosen with
+its folder button. See `admin/docs/raw_image_input.md`.
+
+An encrypted image opens with its password (`--image_password_file` or
+`--image_password_env`), or, when it is sealed to a certificate, with that certificate's
+RSA private key (`--image_private_key`). A BitLocker volume in an image opens with its
+password or recovery password, given the same way, or its startup key
+(`--bitlocker_key`, repeatable), an APFS volume macOS encrypted in software with its
+password or personal recovery key, and a LUKS container with its passphrase, each given
+the same way. At a terminal whatever is missing is asked for, and the GUI asks for it in the
+DETECTED card of the Source screen as soon as the image is chosen; a BitLocker, APFS or LUKS
+volume nothing opens is reported and not searched.
+
+A Signal on-device backup is listed without a key. Its messages, recipients and
+attachments open with the account's 64-character recovery key, given with
+`--signal_recovery_key_file` or `--signal_recovery_key_env`, or in the GUI in the Signal
+recovery key card of the Source screen. The key is held in memory for the run and saved
+nowhere, but the log of the run records it, in clear, at its start.
+
+The disk images of a Linux software RAID set (md, or LVM2 across disks) are read
+together: give them all to `-i` with `-t raw`, or pick them together in the GUI's file
+dialog. Given one image that holds a member, the other members are looked for in its
+folder by what each file records about itself, not by its name; the command line lists
+what it found and what it left out and why before reading the set (`--no-find-members`
+reads only the image given), and the GUI asks before reading files it found. The report
+names every image read and marks the ones found automatically. One image that holds an
+md member is read with its arrays too: a lone RAID1 member with metadata 1.1 or 1.2
+now reads its filesystem through the array, and its volume names gain the image's or
+the array's name in front. One disk given twice is read once. An image in which no
+RAID metadata is found is read as before; see `admin/docs/raw_image_input.md` for what
+qnxprobe 1.71 does with DDF, IMSM and md member images read alone.
+
+`tar` also reads an xz-compressed tar (`.tar.xz`), and the GUI picks `tar` for that
+extension. A compressed tar, `.tar.gz` included, is decompressed once into the report folder
+before any file is read, so the run needs free space there for the uncompressed tar. The
+copy is deleted when the run ends, and the run log says how long the step took.
 
 ### GUI
 
@@ -91,117 +162,183 @@ $ python aleapp.py --help
 
 ## Contributing artifact plugins
 
-Each plugin is a Python source file which should be added to the `scripts/artifacts` folder which will be loaded dynamically each time ALEAPP is run.
+Artifact modules live in `scripts/artifacts/` and are loaded each time ALEAPP runs.
 
-The plugin source file must contain a dictionary named `__artifacts_v2__` at the very beginning of the module, which defines the artifacts that the plugin processes. The keys in the `__artifacts_v2__` dictionary should be IDs for the artifact(s) which must be unique within ALEAPP. The values should be dictionaries containing the following keys:
+**New modules:** start with [How to Write an iLEAPP Module](https://leapps.org/blog-post?post=2026-06-14-how-to-write-an-ileapp-module). It uses iLEAPP as its reference, and ALEAPP modules use the same `__artifacts_v2__` block and `@artifact_processor` decorator. The helpers are not identical across the tools, so check that one exists in ALEAPP's `scripts/ilapfuncs.py` before you import it.
 
-- `name`: The name of the artifact as a string.
-- `description`: A description of the artifact as a string.
-- `author`: The author of the plugin as a string.
-- `version`: The version of the artifact as a string.
-- `date`: The date of the last update to the artifact as a string.
-- `requirements`: Any requirements for processing the artifact as a string.
-- `category`: The category of the artifact as a string.
-- `notes`: Any additional notes as a string.
-- `paths`: A tuple of strings containing glob search patterns to match the path of the data that the plugin expects for the artifact.
-- `function`: The name of the function which is the entry point for the artifact's processing as a string.
+The helper functions a module calls to find files, read SQLite, check in media and convert timestamps are described in [Helper Functions for Artifact Modules](admin/docs/helper_functions.md).
 
-For example:
+A module has two parts: an `__artifacts_v2__` dictionary at the top of the file, and one function per artifact decorated with `@artifact_processor`. For example:
 
 ```python
 __artifacts_v2__ = {
-    "cool_artifact_1": {
-        "name": "Cool Artifact 1",
-        "description": "Extracts cool data from database files",
+    "get_cool_messages": {
+        "name": "Cool App Messages",
+        "description": "Messages from the Cool App database",
         "author": "@username",
-        "version": "0.1",
-        "date": "2022-10-25",
+        "creation_date": "2026-10-14",
+        "last_update_date": "2026-10-14",
         "requirements": "none",
-        "category": "Really cool artifacts",
+        "category": "Cool App",
         "notes": "",
-        "paths": ('*/com.android.cooldata/databases/database*.db',),
-        "function": "get_cool_data1"
-    },
-    "cool_artifact_2": {
-        "name": "Cool Artifact 2",
-        "description": "Extracts cool data from XML files",
-        "author": "@username",
-        "version": "0.1",
-        "date": "2022-10-25",
-        "requirements": "none",
-        "category": "Really cool artifacts",
-        "notes": "",
-        "paths": ('*/com.android.cooldata/files/cool.xml',),
-        "function": "get_cool_data2"
-    }
-}
-```
-
-The functions referenced as entry points in the `__artifacts__` dictionary must take the following arguments:
-
-- An iterable of the files found which are to be processed (as strings)
-- The path of ALEAPP's output folder(as a string)
-- The seeker (of type FileSeekerBase) which found the files
-- A Boolean value indicating whether or not the plugin is expected to wrap text
-
-For example:
-
-```python
-def get_cool_data1(files_found, report_folder, seeker, wrap_text):
-    pass  # do processing here
-```
-
-Plugins are generally expected to provide output in ALEAPP's HTML output format, TSV, and optionally submit records to
-the timeline. Functions for generating this output can be found in the `artifact_report` and `ilapfuncs` modules.
-At a high level, an example might resemble:
-
-```python
-__artifacts_v2__ = {
-    "cool_artifact_1": {
-        "name": "Cool Artifact 1",
-        "description": "Extracts cool data from database files",
-        "author": "@username",  # Replace with the actual author's username or name
-        "version": "0.1",  # Version number
-        "date": "2022-10-25",  # Date of the latest version
-        "requirements": "none",
-        "category": "Really cool artifacts",
-        "notes": "",
-        "paths": ('*/com.android.cooldata/databases/database*.db',),
-        "function": "get_cool_data1"
+        "paths": ('*/CoolApp/cool.db*',),
+        "output_types": "standard",
+        "artifact_icon": "message",
     }
 }
 
-import datetime
-from scripts.artifact_report import ArtifactHtmlReport
-import scripts.ilapfuncs
+from scripts.ilapfuncs import (
+    artifact_processor, convert_unix_ts_to_utc, get_file_path, get_sqlite_db_records)
 
-def get_cool_data1(files_found, report_folder, seeker, wrap_text):
-    # let's pretend we actually got this data from somewhere:
-    rows = [
-     (datetime.datetime.now(), "Cool data col 1, value 1", "Cool data col 1, value 2", "Cool data col 1, value 3"),
-     (datetime.datetime.now(), "Cool data col 2, value 1", "Cool data col 2, value 2", "Cool data col 2, value 3"),
-    ]
 
-    headers = ["Timestamp", "Data 1", "Data 2", "Data 3"]
+@artifact_processor
+def get_cool_messages(context):
+    source_path = get_file_path(context.get_files_found(), 'cool.db')
+    if not source_path:
+        return (), [], ''
 
-    # HTML output:
-    report = ArtifactHtmlReport("Cool stuff")
-    report_name = "Cool DFIR Data"
-    report.start_artifact_report(report_folder, report_name)
-    report.add_script()
-    report.write_artifact_data_table(headers, rows, files_found[0])  # assuming only the first file was processed
-    report.end_artifact_report()
+    query = 'SELECT sent_at, sender, body FROM messages'
+    data_list = []
+    for row in get_sqlite_db_records(source_path, query):
+        data_list.append((convert_unix_ts_to_utc(row[0]), row[1], row[2]))
 
-    # TSV output:
-    scripts.ilapfuncs.tsv(report_folder, headers, rows, report_name, files_found[0])  # assuming first file only
+    data_headers = (('Sent', 'datetime'), 'Sender', 'Message')
+    return data_headers, data_list, source_path
+```
 
-    # Timeline:
-    scripts.ilapfuncs.timeline(report_folder, report_name, rows, headers)
+The key of each entry (`get_cool_messages` above) must match the name of its decorated function. That is how the loader and the decorator find each other. The entry holds:
+
+- `name`: the artifact name shown in the report. It must be unique within ALEAPP; the loader stops on a duplicate.
+- `description`, `author`, `notes`: text about the artifact. `notes` can be empty.
+- `creation_date`, `last_update_date`: dates in `YYYY-MM-DD` form. Both are written to the LAVA output. Bump `last_update_date` when you change the module.
+- `requirements`: a note on anything the artifact needs, or `"none"`.
+- `category`: groups artifacts in the report.
+- `paths`: a tuple of patterns for the files the artifact reads. They are matched with Python's `fnmatch`, so `*` can cross `/`.
+- `output_types`: `"standard"` (every output except KML), `"all"`, or a list taken from `html`, `tsv`, `timeline`, `lava` and `kml`.
+- `artifact_icon`: a Tabler icon name that appears in `scripts/_elements/tabler-icons.css`.
+
+Optional keys:
+
+- `html_columns`: columns written to the HTML report without escaping. Pass any value that comes from the evidence through the helpers in `scripts/html_safe.py`.
+- `multiline_columns`: Header names, as plain strings, whose line breaks show as `<br>` on the HTML report page. The cell is still escaped, and LAVA, TSV and timeline keep the plain newlines. A column also listed in `html_columns` follows `html_columns`.
+- `data_views`: alternate LAVA views, such as a conversation view for message artifacts. Column order for those is in [Conversation Column Order](admin/docs/conversation_column_order.md).
+- `sample_data`: a mapping of test corpus name to a short note about what that corpus produced. The artifact processor ignores it. See [Test data and sample_data for your PR](#test-data-and-sample_data-for-your-pr).
+
+The function takes one argument, `context`, which gives it the files its `paths` matched (`context.get_files_found()`) and the rest of the run. It returns three things: the column headers, a list of row tuples, and the path of the file the rows came from. The decorator writes the HTML, TSV, timeline, KML and LAVA output from them, as `output_types` asks. An empty list writes no table.
+
+A header can be a tuple that names a column type: `('Sent', 'datetime')`, `('Day', 'date')`, `('Number', 'phonenumber')` or `('Photo', 'media')`. A plain string is a text column.
+
+## Test data and sample_data for your PR
+
+A PR that adds or changes an artifact is easiest to review and merge when it arrives with
+two things: a small test fixture cut from a real extraction, and `sample_data` values that
+record what the module produced. Scripts generate both. Here is the whole flow.
+
+One rule before anything else: whatever you commit here becomes public. Only use data you
+are allowed to share, like a test device you populated yourself, a public research image,
+or a file you sanitized by hand. Never casework.
+
+**1. Cut a fixture from your extraction**
 
 ```
+python admin/test/scripts/make_test_data.py <module> --case 1 --input <extraction.zip>
+```
+
+This pulls the files your module's `paths` patterns match out of the extraction and writes
+the case file `admin/test/cases/testdata.<module>.json` plus one small zip per artifact
+under `admin/test/cases/data/<module>/`.
+
+Size rules: under 10 MB per zip, commit it with the PR. Between 10 and 25 MB, commit the
+case file and attach the zip to a PR comment. Bigger than that, say so in the PR and a
+maintainer will arrange a handoff.
+
+**2. Record the expected output**
+
+```
+TZ=UTC python admin/test/scripts/test_module.py <module> -a all -c all
+```
+
+This runs the module against the fixture and writes a snapshot of the output under
+`admin/test/results/<module>/`. Commit the snapshot too. It becomes the baseline that
+guards the module after merge. Keep the `TZ=UTC` part: the committed snapshots are UTC
+and CI runs UTC.
+
+**3. Run the same comparison CI will run**
+
+```
+python admin/test/scripts/run_test_cases.py --module <module>
+```
+
+**4. Generate the sample_data values**
+
+```
+python admin/scripts/validate_sample_data.py --emit <extraction.zip> --key <image_name>
+```
+
+This runs ALEAPP end to end on your extraction and prints ready-to-paste `sample_data`
+blocks for the modules changed on your branch. Paste them into your module's
+`__artifacts_v2__` and add the app name and version you saw on the image. If a count is
+zero, check the source file really is empty before recording it.
+
+**5. Commit it all and open the PR**
+
+Commit the module, the case file, the fixture zips, and the recorded snapshot together.
+More detail lives in
+[admin/docs/testing/create_module_test_cases.md](admin/docs/testing/create_module_test_cases.md).
+
+If your extraction cannot be shared, open the PR anyway and say so. A fixture can often be
+cut from a public research image instead, or the real file can be sanitized by hand. The
+review does not stop while we work that out.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/).
+
+The Windows builds are not signed yet. ALEAPP is applying to SignPath Foundation's free code
+signing program for open source projects, and this policy applies to every Windows release
+signed under it.
+
+The Windows executables attached to
+[GitHub Releases](https://github.com/abrignoni/ALEAPP/releases) are built from this
+repository by GitHub Actions, on GitHub-hosted runners
+([`release.yml`](.github/workflows/release.yml)). Under this policy, SignPath signs only
+what that workflow built. The macOS disk images are signed separately, with an Apple
+Developer ID, and notarised by Apple.
+
+SignPath signs `aleapp.exe`, the single-file program in the portable zip. Third-party files
+packed inside it are not signed on their own.
+
+### Team roles
+
+- Committers and reviewers: [@abrignoni](https://github.com/abrignoni),
+  [@JamesHabben](https://github.com/JamesHabben),
+  [@Johann-PLW](https://github.com/Johann-PLW), [@stark4n6](https://github.com/stark4n6)
+- Approvers: [@abrignoni](https://github.com/abrignoni),
+  [@Johann-PLW](https://github.com/Johann-PLW)
+
+Changes proposed by people who are not committers are reviewed by a committer before they
+are merged. Every release signing request is approved by an approver.
+
+### Privacy policy
+
+ALEAPP processes extractions locally, on the machine it runs on. This program will not
+transfer any information to other networked systems unless specifically requested by the
+user or the person installing or operating it.
+
+The same policy covers the other LEAPPs:
+[leapps.org/releases#code-signing-policy](https://leapps.org/releases#code-signing-policy).
+
+## Licence
+
+ALEAPP's code is under the MIT licence (`LICENSE`). To show HEIC images the packaged programs on
+the releases page include heicreader, which is MIT and built from MIT and BSD-3-Clause code. Its
+licence texts are in [`LICENSES/`](LICENSES/THIRD-PARTY-NOTICES.md). Every packaged program also
+carries, in `LICENSES/bundled/`, the licence of each Python package it holds and of each library it takes from the build machine, and names the ones
+under copyleft terms, such as simplekml (LGPL), with a link to their source.
 
 ## Acknowledgements
 
 This tool is the result of a collaborative effort of many people in the DFIR community.
 
-ALEAPP logo courtesy of Derek Eiri.
+ALEAPP logo courtesy of Kevin Pagano. The earlier ALEAPP logo was by Derek Eiri.

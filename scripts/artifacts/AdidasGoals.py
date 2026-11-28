@@ -1,18 +1,18 @@
 __artifacts_v2__ = {
     "get_adidas_goals": {
         "name": "AdidasGoals",
-        "description": "Get Information related to user defined goals from the Adidas Running app stored in goals",
+        "description": "Parses the rows of the goalV2 table in the Adidas Running app's goals database.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-04-21",
         "last_update_date": "2026-08-01",
         "requirements": "Python 3.7 or higher",
-        "category": "Adidas-Running",
+        "category": "Health & Fitness",
         "notes": "Columns of goalV2 are read by position over 'Select * from goalV2'; the mapping was "
-                 "established against the app version this parser was written for and may not hold on "
-                 "other versions. The eighth column of the table is not reported. The Start Date and "
-                 "End Date values are stored as plain integers and are split into YYYY-MM-DD by this "
-                 "parser; that interpretation comes from the observed values and is not confirmed by "
-                 "app documentation.",
+                 "written against one app version, which is not recorded here, and may not hold "
+                 "on other versions. The eighth column of the table is not reported. The Start "
+                 "Date and End Date values are stored as plain integers and are split into "
+                 "YYYY-MM-DD by this parser; that interpretation is not documented by the app "
+                 "and is not established.",
         "paths": ('*/com.runtastic.android/databases/goals*',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -21,7 +21,7 @@ __artifacts_v2__ = {
 
 import datetime
 
-from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _ms_to_utc(value):
@@ -41,7 +41,7 @@ def _yyyymmdd(value):
 def get_adidas_goals(context):
     files_found = context.get_files_found()
     logfunc("Processing data for Adidas Goals")
-    files_found = [x for x in files_found if not str(x).endswith('-journal')]
+    files_found = [x for x in files_found if not is_sqlite_sidecar(x)]
     source_path = str(files_found[0])
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()

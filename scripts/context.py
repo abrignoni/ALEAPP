@@ -1,7 +1,11 @@
 """Context class"""
 
+import re
 from os.path import basename
 from pathlib import Path
+
+from leapp_functions.app.artifact_result import ArtifactResult
+from leapp_functions.app.platform import sanitize_file_path
 
 
 class Context:
@@ -20,9 +24,12 @@ class Context:
     _module_name = None
     _module_file_path = None
     _artifact_name = None
+    _artifact_func_name = None
+    _artifact_result = None
     _files_found = []
     _filename_lookup_map = {}
     _data_folder = None
+    _output_folder_base = None
 
     @staticmethod
     def set_output_params(output_params):
@@ -35,6 +42,26 @@ class Context:
         """
         Context._output_params = output_params
         Context._data_folder = getattr(output_params, 'data_folder', None)
+        Context._output_folder_base = getattr(
+            output_params, 'output_folder_base', None)
+
+    @staticmethod
+    def set_data_folder(data_folder):
+        """
+        Sets the folder the seeker stages evidence into, without the rest of the
+        output parameters.
+
+        A normal run gets this from set_output_params. The test harness has no
+        OutputParameters: it extracts a case zip into its own temporary directory
+        and runs artifacts against that. Without this, _data_folder stays None and
+        get_relative_path returns every path unchanged, so an artifact that leaks
+        an absolute path and one that reports a relative path record identical
+        output and no fixture can tell them apart.
+
+        Args:
+            data_folder (str): The folder evidence is staged into.
+        """
+        Context._data_folder = data_folder
 
     @staticmethod
     def set_report_folder(report_folder):
@@ -102,6 +129,17 @@ class Context:
         """
 
         Context._artifact_name = artifact_name
+
+    @staticmethod
+    def set_artifact_func_name(artifact_func_name):
+        """
+        Sets the function name for the current artifact in the Context.
+
+        Args:
+            artifact_func_name (str): The artifact processor function name.
+        """
+
+        Context._artifact_func_name = artifact_func_name
 
     @staticmethod
     def set_files_found(files_found):
@@ -261,6 +299,23 @@ class Context:
         return Context._artifact_name
 
     @staticmethod
+    def get_artifact_func_name():
+        """
+        Retrieves the current artifact processor function name from the Context.
+
+        Raises:
+            ValueError: If the function name has not been set in the Context.
+
+        Returns:
+            str: The function name of the current artifact.
+        """
+
+        if not Context._artifact_func_name:
+            raise ValueError("Context not set. This function should be" +
+                             " called from within an artifact.")
+        return Context._artifact_func_name
+
+    @staticmethod
     def get_files_found():
         """
         Retrieves the list of files found in the current context.
@@ -346,29 +401,182 @@ class Context:
         return Context._data_folder
 
     @staticmethod
+    def create_artifact_result(
+        headers=None,
+        source_path=None,
+        estimated_row_count=None,
+        async_write=False,
+        queue_size=5000,
+        batch_size=10000,
+        rows=None,
+    ):
+        """
+        Create an artifact result wrapper for modules with large row sets.
+
+        Headers, source_path, and estimated_row_count are optional and can be
+        set later by the module before returning the result.
+        """
+        artifact_info = Context._artifact_info or {}
+        source_path_formatter = Context._normalize_source_path
+        writer_metadata = {
+            "category": artifact_info.get("category", ""),
+            "module_name": Context._module_name or "",
+            "artifact_name": Context._artifact_name or Context._module_name or "",
+            "func_name": Context._artifact_func_name,
+            "data_views": artifact_info.get("data_views"),
+            "artifact_icon": artifact_info.get("artifact_icon"),
+        }
+        result = ArtifactResult(
+            headers=headers,
+            source_path=source_path,
+            estimated_row_count=estimated_row_count,
+            async_write=async_write,
+            queue_size=queue_size,
+            batch_size=batch_size,
+            rows=rows,
+            writer_metadata=writer_metadata,
+            source_path_formatter=source_path_formatter,
+        )
+        # Kept so the core can discard a result whose module raised before returning it.
+        Context._artifact_result = result
+        return result
+
+    @staticmethod
+    def get_artifact_result():
+        """Return the ArtifactResult the current artifact created, or None."""
+        return Context._artifact_result
+
+    @staticmethod
+    def _normalize_source_path(source_path):
+        """Return extraction-relative source path metadata for reports and LAVA."""
+        return '\n'.join(
+            Context.get_relative_path(p) for p in str(source_path).split('\n'))
+
+    @staticmethod
     def get_relative_path(full_path):
         """
-        Converts a full on-disk path (from files_found) to a relative
-        extraction path by removing the global data_folder prefix.
+        Converts a full on-disk path into one that carries none of the
+        examiner's own filesystem layout, and that names a staged file as the
+        evidence names it.
+
+        Two prefixes are stripped, in this order:
+
+          1. the data folder, where the seeker stages evidence, so a staged
+             file is reported by its path inside the extraction;
+          2. the report folder, so a file the run itself writes is reported by
+             its path inside the report.
+
+        The second case exists for artifacts that declare no search paths. The
+        main script hands those '<report folder>/_lava_artifacts.db' as their
+        source file, because they read the rows a previous artifact wrote
+        rather than any file in the extraction. That path is outside the data
+        folder, so before this it was reported unchanged and the examiner's own
+        report directory reached both the "located at" line and the LAVA
+        manifest's source_path.
+
+        The data folder is tried first because it sits inside the report
+        folder: stripping the report folder first would leave every staged
+        evidence path prefixed with 'data/'.
+
+        Each prefix is matched as the run spells it, with its backslashes
+        turned into '/', and without the Windows long-path prefix '\\\\?\\'. An
+        artifact that rewrites a seeker path to forward slashes, or drops that
+        prefix, before reporting it would otherwise, on Windows, publish the
+        examiner's own folders, because those spellings never matched.
+
+        The seeker stages a file whose evidence name holds a character Windows
+        cannot write (':', '|', '?', a control character) under that name with
+        the character replaced, and on every platform. For a staged file the
+        seeker recorded, the evidence name is reported instead of the staged
+        one, so an examiner can find the file in the extraction by the path the
+        report gives. Only the replaced characters change. A path the artifact
+        built from a staged one (its folder, a joined list) is not a staged file
+        and keeps the staged spelling, and so does a copy staged under another
+        name because its name differs only in case from one already staged, and
+        a file whose evidence name holds a line break.
 
         Args:
             full_path (str): The full path to the file.
 
         Returns:
-            str: The relative extraction path, or the original path if
-                 the data_folder is not available.
+            str: The relative path, or the original path if neither prefix is
+                 known or present.
         """
-        if not full_path or not Context._data_folder:
+        if not full_path:
             return full_path
 
-        if Context._data_folder in full_path:
-            # Strip the base path everywhere it appears, including inside path
-            # strings concatenated with arbitrary separators (', ', '; ', ...)
-            base = Context._data_folder
-            return (full_path.replace(base + '/', '')
-                             .replace(base + '\\', '')
-                             .replace(base, '')
-                             .lstrip('/\\'))
+        relative = Context._strip_run_folders(full_path)
+        evidence_name = Context._evidence_name(full_path, relative)
+        return relative if evidence_name is None else evidence_name
+
+    @staticmethod
+    def _staged_file_info(full_path):
+        """The FileInfo the seeker recorded for a staged path, in any spelling a run uses."""
+        seeker = Context._seeker
+        infos = getattr(seeker, 'file_infos', None) if seeker is not None else None
+        if not isinstance(infos, dict) or not infos:
+            return None
+        windows = full_path.replace('/', '\\')
+        bare = windows.removeprefix('\\\\?\\')
+        for spelling in dict.fromkeys((full_path, windows, bare, '\\\\?\\' + bare)):
+            info = infos.get(spelling)
+            if info is not None:
+                return info
+        return None
+
+    @staticmethod
+    def _evidence_name(full_path, relative):
+        """
+        The evidence name of a staged file, spelled with relative's separators, when
+        relative is that name with only the seeker's replacements made; otherwise None.
+        """
+        if not isinstance(full_path, str) or not isinstance(relative, str):
+            return None
+        info = Context._staged_file_info(full_path)
+        source = getattr(info, 'source_path', None)
+        if not isinstance(source, str):
+            return None
+        source = source.lstrip('/\\')
+        if source == relative:
+            return None
+        # A report separates several source files with a line break, so a name
+        # holding one would read as two files.
+        if '\n' in source or '\r' in source:
+            return None
+        relative_parts = re.split(r'([\\/])', relative)
+        source_parts = source.split('/')
+        names = relative_parts[0::2]
+        if len(names) != len(source_parts):
+            return None
+        for staged, evidence in zip(names, source_parts):
+            if sanitize_file_path(evidence) != staged:
+                return None
+        relative_parts[0::2] = source_parts
+        return ''.join(relative_parts)
+
+    @staticmethod
+    def _strip_run_folders(full_path):
+        """full_path without the data folder or report folder in it, in any spelling a run uses."""
+        for base in (Context._data_folder, Context._output_folder_base):
+            if not base:
+                continue
+            # On Windows the base is spelled with backslashes and usually carries the
+            # long-path prefix. An artifact that rewrote a seeker path to '/', or
+            # dropped the prefix, hands back the same path spelled differently, so
+            # every spelling is stripped, the prefixed ones first because the bare
+            # ones are part of them.
+            bare = base.removeprefix('\\\\?\\')
+            spellings = [s for s in dict.fromkeys((base, base.replace('\\', '/'),
+                                                   bare, bare.replace('\\', '/')))
+                         if s in full_path]
+            if spellings:
+                # Strip the base path everywhere it appears, including inside path
+                # strings concatenated with arbitrary separators (', ', '; ', ...)
+                for spelling in spellings:
+                    full_path = (full_path.replace(spelling + '/', '')
+                                          .replace(spelling + '\\', '')
+                                          .replace(spelling, ''))
+                return full_path.lstrip('/\\')
 
         return full_path
 
@@ -386,5 +594,7 @@ class Context:
         Context._module_name = None
         Context._module_file_path = None
         Context._artifact_name = None
+        Context._artifact_func_name = None
+        Context._artifact_result = None
         Context._files_found = []
         Context._filename_lookup_map = {}

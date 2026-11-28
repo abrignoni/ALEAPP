@@ -1,13 +1,13 @@
 # pylint: disable=W0702
 __artifacts_v2__ = {
     "get_chromeTopSites": {
-        "name": "Top Sites",
+        "name": "Chromium - Top Sites",
         "description": "Parses Top Sites from Chromium Based Browsers",
         "author": "@abrignoni",
         "creation_date": "2020-03-21",
         "last_update_date": "2020-03-21",
         "requirements": "none",
-        "category": "Chromium",
+        "category": "Browsers",
         "notes": "",
         "paths": ('*/app_chrome/Default/Top Sites*', '*/app_sbrowser/Default/Top Sites*', '*/app_opera/Top Sites*', '*/app_webview/Default/Top Sites*'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -43,7 +43,7 @@ def get_chromeTopSites(context):
     lava_data_headers = data_headers.copy()
     all_data_headers = lava_data_headers + ['Browser Name']
 
-    report_file = 'Unknown'
+    report_files = []
 
     for file_found in files_found:
         file_found = str(file_found)
@@ -72,7 +72,7 @@ def get_chromeTopSites(context):
             all_rows = []
 
         if len(all_rows) > 0:
-            report_file = file_found if report_file == 'Unknown' else report_file + ', ' + file_found
+            report_files.append(file_found)
 
             data_list = []
             for row in all_rows:
@@ -85,4 +85,4 @@ def get_chromeTopSites(context):
 
         db.close()
 
-    return all_data_headers, all_data, report_file
+    return all_data_headers, all_data, '\n'.join(report_files)

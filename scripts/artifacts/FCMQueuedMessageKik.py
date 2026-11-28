@@ -27,7 +27,7 @@ __artifacts_v2__ = {
     },
     "fcm_kik_blanks": {
         "name": "FCM-KIK Notifications Blanks",
-        "description": "Kik Notifications from FCM",
+        "description": 'Kik records from the FCM queued messages store whose only payload key is google.c.sender.id, reported with the FCM timestamp and that sender id',
         "author": "@jfhyla",
         "creation_date": "2025-07-31",
         "last_update_date": "2025-07-31",
@@ -101,7 +101,7 @@ def fcm_kik(context):
 
 
     data_headers = ["FCM Timestamp", "Body", "Bin ID", "STS", "ID", "google.c.sender.id"]
-    source_files = " ".join(str(x) for x in in_dirs)
+    source_files = "\n".join(str(x) for x in in_dirs)
 
     return data_headers, rows, source_files
 
@@ -123,6 +123,6 @@ def fcm_kik_blanks(context):
                         ])
 
     data_headers = ["FCM Timestamp", "google.c.sender.id"]
-    source_files = " ".join(str(x) for x in in_dirs)
+    source_files = "\n".join(str(x) for x in in_dirs)
 
     return data_headers, rows, source_files

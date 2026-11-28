@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Uber",
+        "category": "Travel & Vehicles",
         "notes": "Read from the app's base key value store. Values are stored as JSON preceded by a "
                  "single byte, which held 0x2d on every file in the tested sample; the parser reads from "
                  "the first JSON token. The two timestamps are the lastModifiedTimeMs and originTimeMs "
@@ -23,7 +23,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Uber",
+        "category": "Travel & Vehicles",
         "notes": "Three record types are reported and the Record Type column says which store each row "
                  "came from. CACHED_UBER_LOCATION is a protobuf carrying no schema; field 2>1 and field "
                  "2>2 are reported as latitude and longitude because they differ by less than 0.0001 "
@@ -32,8 +32,10 @@ __artifacts_v2__ = {
                  "because it falls within one second of the lastModifiedTimeMs recorded by other stores "
                  "in the same sample. No source was found for the record's remaining fields, so they are "
                  "reported as stored under their field numbers. KEY_TARGET_LOCATION_SYNCED carries "
-                 "coordinates with no timestamp. The home screen layout record carries the coordinates "
-                 "its request was made from together with its own creation and expiration times. Field "
+                 "coordinates with no timestamp. The home screen layout record carries a "
+                 "requestLocation member with coordinates, together with creationTime and "
+                 "expirationTime members. What position requestLocation represents was not "
+                 "established here. Field "
                  "mapping was done against a private sample provided by Mattia; no sample data is "
                  "recorded for it.",
         "paths": (
@@ -46,14 +48,16 @@ __artifacts_v2__ = {
     },
     "uber_shortcuts": {
         "name": "Uber - Suggested Destinations",
-        "description": "Parses the shortcuts cache, which holds destinations offered to the rider.",
+        "description": "Parses the shortcuts cache of destination entries held by the Uber "
+                       "Android app.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Uber",
+        "category": "Travel & Vehicles",
         "notes": "The cache is keyed by a cell identifier that is reported as stored. Each entry carries "
-                 "a timestamp in Unix milliseconds, the coordinates the entry was triggered from, and a "
+                 "a timestamp in Unix milliseconds, a triggerLocation member with coordinates, "
+                 "reported as stored under Trigger Latitude and Trigger Longitude, and a "
                  "list of destinations. Latitude and Longitude are the destination coordinates. Presence "
                  "of a destination in this cache does not establish that the rider selected or travelled "
                  "to it. Field mapping was done against a private sample provided by Mattia; no sample "
@@ -69,7 +73,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Uber",
+        "category": "Travel & Vehicles",
         "notes": "Status, token type, use case and authentication type are reported as stored. The "
                  "supportedUseCases member is a list of opaque identifiers and is reported as a count "
                  "only. Field mapping was done against a private sample provided by Mattia; no sample "
@@ -85,8 +89,9 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Uber",
-        "notes": "The record describes the service area the app last loaded products for. Vehicle views "
+        "category": "Travel & Vehicles",
+        "notes": "The record describes a service area; whether it is the one the app last loaded "
+                 "products for is not established. Vehicle views "
                  "are reported as a count and a comma separated list of the identifiers the record "
                  "orders them by. Field mapping was done against a private sample provided by Mattia; no "
                  "sample data is recorded for it.",
@@ -97,13 +102,23 @@ __artifacts_v2__ = {
     "uber_sessions": {
         "name": "Uber - Sessions",
         "description": "Parses session identifiers and token expiry times from the Uber Android app.",
-        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
+        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-08-18",
+        "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Uber",
-        "notes": "Token and session values held in the shared preferences are reported by presence and "
-                 "expiry time; the token strings themselves are not written to the report. "
+        "category": "Travel & Vehicles",
+        "notes": "From oauth_tokens.xml the access and refresh tokens are reported by presence "
+                 "only and the token strings are not written to the report. That file's "
+                 "expire_time_ms and rt_expire_time_ms values are read as Unix milliseconds and "
+                 "shown in the columns of those names, not in Timestamp or Second Timestamp, "
+                 "because they are not event times; both columns are blank on rows from the other "
+                 "files, and Timestamp and Second Timestamp are blank on the oauth_tokens.xml row. "
+                 "No source was found for which token each value applies to. Timestamp is "
+                 "sessionStartTimeMs on a session_LAST_SESSION row and the meta object's "
+                 "lastModifiedTimeMs on a KEY_CLIENT_STATUS row, where Second Timestamp is its "
+                 "originTimeMs. The session identifier and user UUID from that file, "
+                 "and the session and device identifiers from unified_session_swap_store.xml, are "
+                 "written as stored. "
                  "session_LAST_SESSION stores sessionStartTimeMs in Unix milliseconds. Its "
                  "sessionBackgroundedTimeNanos member is reported as stored and not converted: in the "
                  "tested sample it was exactly sessionStartTimeMs multiplied by one million, which one "
@@ -121,15 +136,17 @@ __artifacts_v2__ = {
     },
     "uber_telemetry": {
         "name": "Uber - Telemetry Messages",
-        "description": "Parses queued telemetry messages from the Uber Android message database.",
+        "description": "Parses telemetry messages from the Uber Android message database.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Uber",
-        "notes": "Rows are messages the app had queued for upload. Each content payload carries a "
-                 "contextual_data.prod_meta block describing the app, device, carrier, network, city and "
-                 "session at the time the message was sealed. createdAt and createdAtNtp are the table's "
+        "category": "Travel & Vehicles",
+        "notes": "Rows are messages from the message table of ur_message.db; whether a row was "
+                 "queued for upload or uploaded is not established. In the tested sample the "
+                 "content payloads carried a contextual_data.prod_meta block describing the app, "
+                 "device, carrier, network, city and session; those columns are blank where a "
+                 "payload has none. createdAt and createdAtNtp are the table's "
                  "own columns in Unix milliseconds; createdAtNtp was empty on every row of the tested "
                  "sample. The message_type value is reported as stored. Field mapping was done against a "
                  "private sample provided by Mattia; no sample data is recorded for it.",
@@ -140,14 +157,18 @@ __artifacts_v2__ = {
     "uber_cached_images": {
         "name": "Uber - Cached Images",
         "description": "Recovers images from the Uber Android app image cache.",
-        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
+        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-08-18",
+        "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Uber",
+        "category": "Travel & Vehicles",
         "notes": "Each cache entry is a pair of files sharing a base name: a .0 metadata file whose "
-                 "first two lines are Unix millisecond timestamps and which also carries the stored HTTP "
-                 "response headers, and a .1 file holding the bytes. The entry base name is a 64 "
+                 "first two lines are read as Unix millisecond values and shown as Metadata "
+                 "Line 1 and Metadata Line 2, and which also carries the stored HTTP response "
+                 "headers, and a .1 file holding the bytes. What each of the two lines records "
+                 "was not established, so the columns are named for the line's position. Entries with no .1 file, or whose "
+                 ".1 file is not a WebP, PNG, JPEG or GIF image, are not reported. The entry base "
+                 "name is a 64 "
                  "character hex string reported as stored; it did not reproduce as MD5, SHA-1 or SHA-256 "
                  "of the one image URL recoverable from the tested sample, and the cache carries no "
                  "journal mapping entries to URLs, so no source URL is reported. Media type is taken "
@@ -164,7 +185,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-18",
         "last_update_date": "2026-08-18",
         "requirements": "none",
-        "category": "Uber",
+        "category": "Travel & Vehicles",
         "notes": "Values are reported as stored. Absence of a key is not evidence a feature was unused "
                  "or a setting was never changed. Field mapping was done against a private sample "
                  "provided by Mattia; no sample data is recorded for it.",
@@ -628,6 +649,8 @@ def uber_sessions(context):
             data_list.append((
                 _ms(record.get('sessionStartTimeMs')),
                 '',
+                '',
+                '',
                 'session_LAST_SESSION',
                 record.get('sessionId', ''),
                 '',
@@ -645,6 +668,8 @@ def uber_sessions(context):
             data_list.append((
                 _ms(meta.get('lastModifiedTimeMs')),
                 _ms(meta.get('originTimeMs')),
+                '',
+                '',
                 'KEY_CLIENT_STATUS',
                 record.get('lastRequestJobUUID', ''),
                 '',
@@ -659,7 +684,11 @@ def uber_sessions(context):
             if not values:
                 continue
             present = [key for key in ('access_token', 'refresh_token') if values.get(key)]
+            # expire_time_ms and rt_expire_time_ms are not event times, so they
+            # stay out of the Timestamp columns and get columns of their own.
             data_list.append((
+                '',
+                '',
                 _ms(values.get('expire_time_ms')),
                 _ms(values.get('rt_expire_time_ms')),
                 'oauth_tokens.xml',
@@ -682,6 +711,8 @@ def uber_sessions(context):
                 data_list.append((
                     '',
                     '',
+                    '',
+                    '',
                     key,
                     session.get('sessionId', ''),
                     '',
@@ -694,6 +725,8 @@ def uber_sessions(context):
     data_headers = (
         ('Timestamp', 'datetime'),
         ('Second Timestamp', 'datetime'),
+        ('expire_time_ms', 'datetime'),
+        ('rt_expire_time_ms', 'datetime'),
         'Record Type',
         'Session or Job UUID',
         'User UUID',
@@ -882,8 +915,8 @@ def uber_cached_images(context):
         sources.append(body)
 
     data_headers = (
-        ('Cached At', 'datetime'),
-        ('Response Stored At', 'datetime'),
+        ('Metadata Line 1', 'datetime'),
+        ('Metadata Line 2', 'datetime'),
         ('Image', 'media'),
         'Detected Media Type',
         'Size (bytes)',

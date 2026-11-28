@@ -6,8 +6,11 @@ __artifacts_v2__ = {
         "creation_date": "2023-02-24",
         "last_update_date": "2023-02-24",
         "requirements": "none",
-        "category": "Garmin",
-        "notes": "Parses on-device cached data only; the original's live Facebook Graph API lookup was removed.",
+        "category": "Health & Fitness",
+        "notes": "Parses the cached values in the com.facebook shared_prefs XML only. No online "
+                 "lookup is made. The last_refresh, data_access_expiration_time and expires_at "
+                 "values are converted to UTC, read as milliseconds when 13 digits long and as "
+                 "seconds otherwise.",
         "paths": ('*/com.garmin.android.apps.connectmobile/shared_prefs/com.facebook*',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -55,10 +58,10 @@ def _s(value):
 def get_garminFB(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
+    source_paths = []
     for file_found in files_found:
         file_found = str(file_found)
-        source_path = file_found
+        source_paths.append(file_found)
         try:
             root = ET.parse(file_found).getroot()
         except (ET.ParseError, OSError, ValueError) as exc:
@@ -95,4 +98,4 @@ def get_garminFB(context):
                 data_list.append((key, _s(value)))
 
     data_headers = ('Name', 'Value')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(source_paths)

@@ -1,14 +1,14 @@
 __artifacts_v2__ = {
     "gmsIcingContacts": {
         "name": "Icing Contacts",
-        "description": "Snapshot of device contacts kept by Google Play services "
-                       "(icing_contacts.db, contacts table). Kept independently "
-                       "of the Contacts database, so the two may diverge.",
+        "description": "Rows of the contacts table in Google Play services' icing_contacts.db. "
+                       "Kept separately from the Contacts "
+                       "database.",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
         "last_update_date": "2026-07-30",
         "requirements": "none",
-        "category": "Contacts",
+        "category": "Calls & Contacts",
         "notes": "",
         "paths": ('*/com.google.android.gms/databases/icing_contacts.db*',),
         "output_types": "standard",
@@ -36,7 +36,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-07-30",
         "last_update_date": "2026-07-30",
         "requirements": "none",
-        "category": "Contacts",
+        "category": "Calls & Contacts",
         "notes": "",
         "paths": ('*/com.google.android.gms/databases/icing_contacts.db*',),
         "output_types": "standard",
@@ -158,7 +158,7 @@ def gmsIcingContactMethods(context):
                 SELECT 'Postal' AS kind, postal AS value, label, type, contact_id FROM postals
             ) AS m
             LEFT JOIN contacts AS c ON c.contact_id = m.contact_id
-            ORDER BY c.display_name, m.kind
+            ORDER BY c.display_name, m.kind, m.contact_id, m.value, m.label, m.type
         ''')
 
         for row in db_records:

@@ -1,13 +1,15 @@
 __artifacts_v2__ = {
     "get_usageapps": {
         "name": "usageapps",
-        "description": "App usage events from the Device Personalization Services "
-                       "reflection_gel_events database (includes deleted apps)",
+        "description": "Rows of the reflection_event table of the reflection_gel_events "
+                       "database of com.google.android.as, with the package string decoded from "
+                       "the proto column, with rows whose id carries a deleted_app "
+                       "marker flagged",
         "author": "@abrignoni",
         "creation_date": "2020-04-11",
         "last_update_date": "2020-04-11",
         "requirements": "none",
-        "category": "App Interaction",
+        "category": "Device Activity",
         "notes": "",
         "paths": ('*/com.google.android.as/databases/reflection_gel_events.db*',),
         "output_types": "standard",

@@ -2,12 +2,12 @@
 __artifacts_v2__ = {
     "get_googleLastTrip": {
         "name": "Google Maps Last Trip",
-        "description": "Last saved trip start/end from Google Maps (saved_directions.data.cs)",
+        "description": "Values decoded from Google Maps' saved_directions.data.cs: two places with coordinates (rows marked Start and End) and two timestamps, protobuf field 5.1 on the Start row and field 4 on the End row, read as Unix milliseconds. No source for the field meanings is cited; what the times mark is not established.",
         "author": "@abrignoni",
         "creation_date": "2023-10-16",
         "last_update_date": "2023-10-16",
         "requirements": "none",
-        "category": "GEO Location",
+        "category": "Locations & Maps",
         "notes": "",
         "paths": ('*/com.google.android.apps.maps/files/saved_directions.data.cs',),
         "output_types": "all",
@@ -19,7 +19,7 @@ __artifacts_v2__ = {
             "pixel7a_a14": "Android 14 | com.google.android.apps.maps vc 1067620099 | 2 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.maps vc 1067648704 | 2 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.maps vc 1067057900 | 2 rows",
-            "userb2_a13": "Android 13 | com.google.android.apps.maps vc 1067804533 | 4 rows",
+            "userb2_a13": "Android 13 | com.google.android.apps.maps vc 1067804533 | 2 rows",
         },
     }
 }

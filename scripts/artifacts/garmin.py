@@ -1,12 +1,12 @@
 __artifacts_v2__ = {
     "get_garmin_gcm_cache_activities": {
         "name": "Garmin - GCM Cache Activities",
-        "description": "Parses parsed activity details from the Garmin Connect Mobile gcm_cache.db",
-        "author": "@KevinPagano3 (Twitter) / stark4n6@infosec.exchange (Mastodon)",
+        "description": "Parses activity details (json_activities rows of type ACTIVITY_DETAILS) from the Garmin Connect Mobile gcm_cache.db. The end time is computed from the start time and duration.",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/gcm_cache.db*',),
         "output_types": "all",
@@ -17,12 +17,12 @@ __artifacts_v2__ = {
     },
     "get_garmin_devices": {
         "name": "Garmin - Devices",
-        "description": "Parses paired devices from the Garmin Connect Mobile gcm_cache.db",
-        "author": "@KevinPagano3 (Twitter) / stark4n6@infosec.exchange (Mastodon)",
+        "description": "Parses the devices table from the Garmin Connect Mobile gcm_cache.db",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/gcm_cache.db*',),
         "output_types": "standard",
@@ -34,11 +34,11 @@ __artifacts_v2__ = {
     "get_garmin_weather": {
         "name": "Garmin - Weather",
         "description": "Parses cached weather records from the Garmin Connect Mobile gcm_cache.db",
-        "author": "@KevinPagano3 (Twitter) / stark4n6@infosec.exchange (Mastodon)",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/gcm_cache.db*',),
         "output_types": "all",
@@ -51,11 +51,11 @@ __artifacts_v2__ = {
         "name": "Garmin - Notification Details",
         "description": "Parses the full notification_info records (incl. phone number and actions) "
                        "from the Garmin Connect Mobile notification-database",
-        "author": "@KevinPagano3 (Twitter) / stark4n6@infosec.exchange (Mastodon)",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "Detailed companion to 'Garmin - Notifications'; keeps the extra columns "
                  "(subtitle, positive/negative action, phone number, post/when timestamps).",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/notification-database*',),
@@ -68,11 +68,11 @@ __artifacts_v2__ = {
     "get_garmin_cache_db_activities": {
         "name": "Garmin - Cache DB Activities",
         "description": "Parses activity_summaries from the Garmin Connect Mobile cache-database",
-        "author": "@KevinPagano3 (Twitter) / stark4n6@infosec.exchange (Mastodon)",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "all",
@@ -85,11 +85,11 @@ __artifacts_v2__ = {
         "name": "Garmin - Sleep Activities",
         "description": "Parses sleep_detail (incl. auto-sleep and respiration) from the Garmin "
                        "Connect Mobile cache-database",
-        "author": "@KevinPagano3 (Twitter) / stark4n6@infosec.exchange (Mastodon)",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
@@ -105,7 +105,7 @@ import datetime
 import sqlite3
 import time
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _str_to_utc(value):
@@ -139,7 +139,7 @@ def _add_seconds_str(ts_str, seconds):
 def _find(files_found, suffix):
     for file_found in files_found:
         file_found = str(file_found)
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found):
             continue
         if file_found.endswith(suffix):
             return file_found

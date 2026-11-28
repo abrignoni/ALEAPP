@@ -6,29 +6,33 @@ __artifacts_v2__ = {
                        "for media messages",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Instagram",
-        "notes": "Each messages row holds a JSON copy of the message; the text, sender, item "
-                 "type and media fields are read from it. Its thread_key and timestamp fields "
-                 "agreed with the table's own thread_id and timestamp columns on every tested "
-                 "row. Timestamps are stored as epoch microseconds.\n"
-                 "Direction is derived: the session table of the same database holds the "
-                 "signed-in account's user id, and a message whose JSON user_id equals it is "
-                 "reported as Outgoing, otherwise Incoming. Sender Username resolves the JSON "
-                 "user_id against the participant list in the thread's thread_info JSON, and "
-                 "for the signed-in account against the preferences file named in the paths; "
+        "category": "Social Media",
+        "notes": "Each messages row holds a JSON copy of the message; the sender, content type "
+                 "and media fields are read from it. Message and Item Type are the table's own "
+                 "text and message_type columns. Its thread_key and timestamp fields agreed with "
+                 "the table's own thread_id and timestamp columns on every row of the tested "
+                 "images that held messages. Timestamps are stored as epoch microseconds.\n"
+                 "Direction is derived: the session table of the same database holds a user_id, "
+                 "which this artifact takes as the account's own id; no "
+                 "source for that reading is cited. A message whose JSON user_id equals it is "
+                 "reported as Outgoing, otherwise Incoming. Where the session table holds no "
+                 "user_id, or more than one distinct user_id, Direction is left blank. Sender Username resolves the JSON "
+                 "user_id against the participant list in the thread's thread_info JSON, and for "
+                 "the account the session table names against the preferences file named in the "
+                 "paths; "
                  "it is blank when neither source carries the id.\n"
                  "Item Type is reported as stored. Rows typed video_call_event are reported by "
-                 "the Instagram - Direct Call Events artifact, not here. Rows typed media carry "
-                 "no text; their Media URL column holds the first image or video candidate URL "
-                 "from the JSON, with the media's stored taken_at time and owner where present. "
-                 "The URLs are reported as text and are not fetched. No cached copy of any "
-                 "direct-message media was locatable in the tested images by media id or URL "
-                 "file name, so no media is rendered; absence of a cached copy is a property "
-                 "of these extractions, not proof the media never existed on the device.\n"
-                 "In newer images the app stores direct messages elsewhere and this database "
-                 "holds none; a zero-row result is not evidence no messages existed.",
+                 "the Instagram - Direct Call Events artifact, not here. Rows typed media "
+                 "carried no text on the tested images; their Media URL column holds the first "
+                 "image or video candidate URL from the JSON, with the media's stored taken_at "
+                 "time and owner where present. The URLs are reported as text and are not "
+                 "fetched. No cached copy of any direct-message media was locatable in the "
+                 "tested images by media id or URL file name, so no media is rendered; absence "
+                 "of a cached copy is a property of these extractions, not proof the media never "
+                 "existed on the device.\nOn some tested images this database held no messages; a "
+                 "zero-row result is not evidence no messages existed.",
         "paths": ('*/com.instagram.android/databases/direct.db*',
                   '*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml'),
         "output_types": "standard",
@@ -64,12 +68,13 @@ __artifacts_v2__ = {
                        "direct.db, with the stored action, description and joined flag",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Instagram",
+        "category": "Social Media",
         "notes": "Rows of the messages table whose type is video_call_event. Action, "
                  "Description and Did Join are the stored values of the event JSON; the "
-                 "description is the app's own wording (for example 'You started a video "
+                 "description is the text stored in the event JSON (for example 'You "
+                 "started a video "
                  "chat'). Timestamps are epoch microseconds. Direction follows the same "
                  "session-table derivation as the Instagram - Direct Messages artifact. An "
                  "event row is not a call log; start and end appear as separate rows where "
@@ -100,14 +105,16 @@ __artifacts_v2__ = {
                        "time",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Instagram",
+        "category": "Social Media",
         "notes": "One row per threads table entry. Participants and the inviter are read from "
-                 "the thread_info JSON as username (full name) pairs; the signed-in account is "
-                 "not listed among the participants by the app. Last Activity Time is the "
-                 "table's own column, stored as epoch microseconds. Thread Title is the stored "
-                 "title, which the app may derive from the participant names.",
+                 "the thread_info JSON as username (full name) pairs. Participants is the stored "
+                 "recipients (or users) list, each id once; the inviter appears there only "
+                 "where that list holds it, and is also shown in Inviter Username. Last "
+                 "Activity Time is "
+                 "the table's own column, stored as epoch microseconds. Thread Title is the "
+                 "stored title, reported as stored.",
         "paths": ('*/com.instagram.android/databases/direct.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -128,21 +135,23 @@ __artifacts_v2__ = {
     },
     "instagramAccounts": {
         "name": "Instagram - Accounts",
-        "description": "Signed-in account profiles from the Instagram shared preferences file "
+        "description": "Account profiles from the 'current' and 'user_access_map' keys of "
+                       "the Instagram shared preferences file "
                        "com.instagram.android_preferences.xml, with the username, user id and "
                        "profile fields",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Instagram",
+        "category": "Social Media",
         "notes": "Parses the account JSON the app keeps in the 'current' and 'user_access_map' "
                  "preference keys; entries from both are reported and the Source Key column "
                  "says which one a row came from, so the same account can appear twice with "
                  "different levels of detail. The user id is the JSON id, instagram_pk or pk "
                  "field, whichever is present. Follower Count, Following Count, Biography and "
-                 "External URL are only stored in the user_access_map entries of some app "
-                 "versions and are blank elsewhere; a blank is absence from the file, not a "
+                 "External URL are filled only where the entry carries them, which on tested "
+                 "images was some user_access_map entries; a blank is absence from the file, not "
+                 "a "
                  "zero. Account Type is reported as stored; nothing in the extraction maps "
                  "its values.",
         "paths": ('*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml',),
@@ -172,15 +181,15 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Instagram",
+        "category": "Social Media",
         "notes": "The per-account ig_msys_database_<number> is plain SQLite in the tested "
                  "images and its contacts table carries named columns, which are reported "
                  "under their own names. The integer columns contact_type, "
                  "blocked_by_viewer_status and gender are reported as stored; nothing in the "
                  "extraction maps their values. Blocked Since converts "
-                 "blocked_since_timestamp_ms where present. The WAL sidecar is load-bearing "
-                 "for this database: in one tested image five contacts existed only in the "
-                 "WAL, so the sidecars must travel with the database.\n"
+                 "blocked_since_timestamp_ms where present. In one tested image five "
+                 "contacts were present only in the write-ahead log, so the database must "
+                 "be read with its -wal file beside it.\n"
                  "A contact row is an entry in the app's local contact store. Its presence "
                  "does not establish that the account holder communicated with, followed or "
                  "knew the listed account.",
@@ -204,19 +213,20 @@ __artifacts_v2__ = {
     },
     "instagramTimeInApp": {
         "name": "Instagram - Time In App",
-        "description": "App usage intervals from the intervals table of the Instagram database "
+        "description": "Rows from the intervals table of the Instagram database "
                        "time_in_app_<user id>.db, with the start and end times and the stored "
                        "event codes",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Instagram",
+        "category": "Social Media",
         "notes": "One row per intervals table entry. start_walltime and end_walltime are "
                  "stored as epoch seconds. The start_event and end_event integers are "
                  "reported as stored; nothing in the extraction maps them. The user id in "
-                 "the User ID column is taken from the database file name. An interval is a "
-                 "record the app wrote about its own foreground time; this artifact does not "
+                 "the User ID column is taken from the database file name. What an interval "
+                 "measures is taken from the database and table names and is not sourced; this "
+                 "artifact does not "
                  "interpret what activity occurred within it.",
         "paths": ('*/com.instagram.android/databases/time_in_app_*.db*',),
         "output_types": "standard",
@@ -245,7 +255,7 @@ import re
 import sqlite3
 import xml.etree.ElementTree as ET
 
-from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
 from scripts.artifacts.storagePathViews import unique_files
 
 _EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
@@ -349,8 +359,11 @@ def _account_username_map(context):
 
 
 def _session_user_id(source_path):
-    rows = _rows(source_path, 'SELECT user_id FROM session')
-    return str(rows[0][0]) if rows else ''
+    '''The one user_id the session table holds, or blank when it holds none or
+    more than one distinct value, so that no row is picked by return order.'''
+    rows = _rows(source_path,
+                 'SELECT DISTINCT user_id FROM session WHERE user_id IS NOT NULL')
+    return str(rows[0][0]) if len(rows) == 1 else ''
 
 
 def _participants(info):
@@ -542,11 +555,15 @@ def instagramDirectThreads(context):
             participants = []
             inviter = info.get('inviter')
             inviter = inviter if isinstance(inviter, dict) else {}
-            inviter_id = _participant_id(inviter)
             seen = set()
-            for user in _participants(info):
+            stored = []
+            for key in ('recipients', 'users'):
+                value = info.get(key)
+                if isinstance(value, list):
+                    stored.extend(user for user in value if isinstance(user, dict))
+            for user in stored:
                 pk = _participant_id(user)
-                if pk and (pk in seen or pk == inviter_id):
+                if pk and pk in seen:
                     continue
                 seen.add(pk)
                 username = user.get('username', '')
@@ -622,7 +639,7 @@ def instagramContacts(context):
     sources = []
 
     for source_path in unique_files(context):
-        if source_path.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(source_path):
             continue
         rows = _rows(source_path, '''
             SELECT id, name, first_name, last_name, username, phone_number,
@@ -685,7 +702,7 @@ def instagramTimeInApp(context):
         user_id = match.group(1)
         rows = _rows(source_path, '''
             SELECT start_walltime, end_walltime, start_event, end_event, seq_num
-            FROM intervals ORDER BY start_walltime
+            FROM intervals ORDER BY start_walltime, intervals.rowid
         ''')
         if rows:
             sources.append(source_path)

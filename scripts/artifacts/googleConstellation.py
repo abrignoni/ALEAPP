@@ -1,16 +1,16 @@
 __artifacts_v2__ = {
     "constellationSimVerifications": {
         "name": "Constellation SIM Verifications",
-        "description": "Phone numbers of SIM cards verified on the device by Google Play "
-                       "services (constellation.db, sim_verifications table), with the IMSI "
-                       "and verification time and method.",
+        "description": "Rows of the sim_verifications table kept by Google Play services "
+                       "(constellation.db), with the phone number, IMSI and verification "
+                       "time and method.",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
         "last_update_date": "2026-07-30",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "The sim_slot column does not exist on older Play services versions and "
-                 "is reported empty there. The state column is stored as a raw integer "
+        "notes": "The sim_slot column can be absent and is reported empty when it is. The state "
+                 "column is stored as a raw integer "
                  "and is reported as-is.",
         "paths": ('*/com.google.android.gms/databases/constellation.db*',),
         "output_types": "standard",

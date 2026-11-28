@@ -1,12 +1,12 @@
 __artifacts_v2__ = {
     "get_ChessWithFriends": {
         "name": "Chess With Friends",
-        "description": "Parses Chess With Friends game data",
+        "description": "Parses chat messages from the Chess With Friends database, with the name and email address of the users row each message points to",
         "author": "@mastenp",
         "creation_date": "2020-03-21",
         "last_update_date": "2020-03-21",
         "requirements": "none",
-        "category": "Chats",
+        "category": "Messaging",
         "notes": "",
         "paths": ('*/com.zynga.chess.googleplay/databases/wf_database.sqlite*', '*/data/com.zynga.chess.googleplay/db/wf_database.sqlite*'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -14,14 +14,14 @@ __artifacts_v2__ = {
     }
 }
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, sqlite_databases
 
 
 @artifact_processor
 def get_ChessWithFriends(context):
     files_found = context.get_files_found()
 
-    source_path = str(files_found[0])
+    source_path = sqlite_databases(files_found)[0]
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()
     cursor.execute('''

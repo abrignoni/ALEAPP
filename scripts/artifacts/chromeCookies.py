@@ -1,12 +1,12 @@
 __artifacts_v2__ = {
     "get_chromeCookies": {
-        "name": "Cookies",
+        "name": "Chromium - Cookies",
         "description": "Parses Cookies from Chromium Based Browsers",
         "author": "@abrignoni",
         "creation_date": "2020-03-21",
         "last_update_date": "2020-03-21",
         "requirements": "none",
-        "category": "Chromium",
+        "category": "Browsers",
         "notes": "",
         "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/Cookies*', '*/app_webview/Default/Cookies*'),
         "output_types": "standard",
@@ -17,16 +17,17 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | 474 rows",
             "kevin_pocox7_a15": "Android 15 | 4170 rows",
             "pixel7a_a14": "Android 14 | 1554 rows",
-            "samsunga53_a14": "Android 14 | 1491 rows",
+            "samsunga53_a14": "Android 14 | 497 rows",
             "samsungs20_a13": "Android 13 | 670 rows",
             "sharon_a14": "Android 14 | 1842 rows",
             "russell_pixel6a_a13": "Android 13 | 1420 rows",
-            "userb2_a13": "Android 13 | 632 rows",
+            "userb2_a13": "Android 13 | 316 rows",
         },
     }
 }
 
 import os
+import sqlite3
 
 from scripts.ilapfuncs import logfunc, open_sqlite_db_readonly, artifact_processor, convert_human_ts_to_utc
 from scripts.artifacts.chrome import get_browser_name
@@ -45,7 +46,7 @@ def get_chromeCookies(context):
     lava_data_headers[5] = (lava_data_headers[5], 'datetime')
     all_data_headers = lava_data_headers + ['Browser Name']
 
-    report_file = 'Unknown'
+    report_files = []
 
     for file_found in files_found:
         file_found = str(file_found)
@@ -58,8 +59,15 @@ def get_chromeCookies(context):
             continue  # Skip sbin/.magisk/mirror/data/.. , it should be duplicate data
 
         db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
-        cursor.execute('''
+        if db is None:
+            continue
+
+        # One unreadable database must not end the artifact: a Cookies file left
+        # with a non-empty rollback journal cannot be read through a read-only
+        # handle, because SQLite has to write to replay and clear the journal.
+        try:
+            cursor = db.cursor()
+            cursor.execute('''
         SELECT
         CASE
             last_access_utc
@@ -95,10 +103,15 @@ def get_chromeCookies(context):
         FROM
         cookies
         ''')
+            all_rows = cursor.fetchall()
+        except sqlite3.Error as ex:
+            logfunc(f'Unable to read {browser_name} cookies in {file_found}: {ex}')
+            continue
+        finally:
+            db.close()
 
-        all_rows = cursor.fetchall()
         if len(all_rows) > 0:
-            report_file = file_found if report_file == 'Unknown' else report_file + ', ' + file_found
+            report_files.append(file_found)
 
             data_list = []
             for row in all_rows:
@@ -109,6 +122,4 @@ def get_chromeCookies(context):
         else:
             logfunc(f'No {browser_name} - Cookies data available')
 
-        db.close()
-
-    return all_data_headers, all_data, report_file
+    return all_data_headers, all_data, '\n'.join(report_files)

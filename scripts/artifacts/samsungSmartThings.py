@@ -1,13 +1,13 @@
 __artifacts_v2__ = {
     "get_samsungSmartThings": {
         "name": "samsungSmartThings",
-        "description": "Samsung SmartThings",
-        "author": "Kevin Pagano (@KevinPagno3)",
+        "description": "Rows of the devices table in the Samsung SmartThings QcDB.db: timeStamp (as UTC), device name, type, network type and MAC addresses as stored. What event timeStamp marks is not established.",
+        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2022-06-13",
-        "last_update_date": "2022-06-13",
+        "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Samsung SmartThings",
-        "notes": "",
+        "category": "Smart Home & Connected Devices",
+        "notes": "The first column is the devices table's timeStamp column, read as Unix milliseconds and shown as UTC. What event that value marks is not established, and the column carries the stored field's name for that reason. No registered corpus holds this database (20 zip listings and 24 tar indexes checked on 2026-10-04), so the millisecond reading is the module's existing conversion and was not measured.",
         "paths": ('*/com.samsung.android.oneconnect/databases/QcDB.db*',),
         "output_types": "standard",
         "artifact_icon": "file",
@@ -15,7 +15,7 @@ __artifacts_v2__ = {
 }
 
 # Samsung SmartThings
-# Author: Kevin Pagano (@KevinPagno3)
+# Author: Kevin Pagano (@stark4n6)
 # Date: 2022-06-13
 # Artifact version: 0.0.1
 # Requirements: none
@@ -55,7 +55,7 @@ def get_samsungSmartThings(context):
         db.close()
 
     data_headers = (
-        ('Connection Timestamp', 'datetime'),
+        ('timeStamp', 'datetime'),
         'Device Name',
         'Device Type',
         'Net Type',

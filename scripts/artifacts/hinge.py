@@ -8,15 +8,19 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "Hinge",
+        "category": "Dating",
         "notes": "One row per app data directory. The values come from the app's own "
-                 "basic_choices table, which holds one row per profile attribute with the "
-                 "chosen value marked selected. Birthday is Unix milliseconds. Latitude and "
+                 "basic_choices table, which holds rows keyed by attribute and apiId with the "
+                 "chosen values marked selected. Where an attribute has more than one selected "
+                 "row and is read by attribute alone, only the first row returned is reported. "
+                 "Birthday is read as Unix milliseconds and shown in UTC. Which midnight the "
+                 "stored value marks was not established. Latitude and "
                  "Longitude are the coordinates the app stored for the account's location "
                  "alongside the place name; the table also records that the location came "
-                 "from a geocoding provider, reported here as stored, so the coordinates "
-                 "describe the place the account is set to rather than an observed device "
-                 "position. The remaining attributes are integer codes and are reported as "
+                 "from a geocoding provider, reported here as stored. Whether the coordinates "
+                 "come from a device "
+                 "position was not established. The remaining attributes are integer codes and "
+                 "are reported as "
                  "stored: the same table's display column repeats the numeric identifier "
                  "instead of a label, and the extraction carries no app binary, so no "
                  "mapping from those codes to their meanings could be sourced. Field "
@@ -30,21 +34,21 @@ __artifacts_v2__ = {
     },
     "hinge_account_preferences": {
         "name": "Hinge - Account Preferences",
-        "description": "Parses the match preferences the Hinge account holder selected, "
-                       "including which of them are marked as deal breakers.",
+        "description": "Parses the match preferences recorded by the Hinge app, including which of them are marked "
+                       "as deal breakers.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "Hinge",
-        "notes": "One row per selected preference. The preference_choices table holds every "
-                 "option the app offers and marks the chosen ones, so only the selected rows "
+        "category": "Dating",
+        "notes": "One row per selected preference. The preference_choices table holds option rows "
+                 "and marks some of them selected, so only the selected rows "
                  "are reported; on the tested device that was 22 of 89. Values are reported "
                  "as stored, because the table's display column repeats the numeric "
                  "identifier rather than naming the option and the extraction carries no app "
-                 "binary to source a mapping from. A value of -1 is the value the app stores "
-                 "for an attribute the account holder left open, which is why several rows "
-                 "carry it. Deal Breaker is the flag the row carries. Field mapping was done "
+                 "binary to source a mapping from. A value of -1 appeared on several rows; its "
+                 "meaning is not established. Deal Breaker is the flag the row carries. Field "
+                 "mapping was done "
                  "against a private sample provided by Mattia; no sample data is recorded "
                  "for it.",
         "paths": (
@@ -57,12 +61,12 @@ __artifacts_v2__ = {
         "name": "Hinge - Profiles",
         "description": "Parses the profiles of other people that the Hinge Android app "
                        "cached, including age, home town, location and the profile "
-                       "attributes each person recorded.",
+                       "attributes stored for each.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "Hinge",
+        "category": "Dating",
         "notes": "One row per cached profile. These are profiles the app held locally, which "
                  "records that the app received them rather than that the account holder "
                  "looked at any particular one. Row Created and Row Updated are Unix "
@@ -91,10 +95,14 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "Hinge",
-        "notes": "One row per media entry. Owner separates the account holder's own media "
-                 "from media belonging to a cached profile, and carries the profile's user "
-                 "id in the second case. Row Created is Unix milliseconds and records when "
+        "category": "Dating",
+        "notes": "One row per media entry. Owner reads Account Holder for rows of the "
+                 "player_media table. For rows of the subject_media table it carries the "
+                 "profile's user "
+                 "id, with the first name from the profiles table where one is held. The label is "
+                 "assigned by the module from the table a row sits in; what ties player_media to "
+                 "the account holder was not sourced. Row Created is Unix milliseconds and "
+                 "records when "
                  "the app wrote the row. The rows carry the address of the image on the "
                  "app's media host rather than the bytes; the app's image cache is reported "
                  "separately and only one of its entries could be tied back to a stored "
@@ -116,10 +124,13 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "Hinge",
-        "notes": "One row per answer. Owner separates the account holder's own answers from "
-                 "answers belonging to a cached profile, and carries the profile's user id "
-                 "in the second case. Answer is the text the answer record carries, taken "
+        "category": "Dating",
+        "notes": "One row per answer. Owner reads Account Holder for rows of the player_answers "
+                 "table. For rows of the subject_answers table it carries the profile's user id, "
+                 "with the first name from the profiles table where one is held. The label is "
+                 "assigned by the module from the table a row sits in; what ties player_answers "
+                 "to the account holder was not sourced. Answer is the text the answer record "
+                 "carries, taken "
                  "from the response field of its stored document; where the record holds a "
                  "different shape the document is reported as stored instead, so no answer "
                  "is dropped for not matching the expected form. Answer Type is the value "
@@ -143,15 +154,15 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "Hinge",
+        "category": "Dating",
         "notes": "One row per recorded event. Timestamp is an ISO 8601 value stored with a "
                  "trailing Z, reported as the UTC time it states. Event names are the "
                  "app's own labels, as stored. Subject is the profile identifier the event "
                  "names where it carries one, which lets an event be tied to a cached "
                  "profile. Event Data is the record's own document, as stored, because its "
-                 "fields vary by event name. These are events the app queued for its own "
-                 "reporting, so the set present is what had not yet been cleared rather than "
-                 "a complete history of app use. Field mapping was done against a private "
+                 "fields vary by event name. The set present is not a complete history of app "
+                 "use; how the app manages this table was not sourced. Field mapping was done "
+                 "against a private "
                  "sample provided by Mattia; no sample data is recorded for it.",
         "paths": (
             '*/co.hinge.app/databases/db*',
@@ -165,9 +176,9 @@ __artifacts_v2__ = {
                        "the times the app requested and received each one.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-08-19",
+        "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Hinge",
+        "category": "Dating",
         "notes": "One row per cache entry. The cache is a libcore.io.DiskLruCache in which "
                  "each entry is a pair of files, a metadata file holding the response "
                  "headers and a payload file holding the bytes; the bytes are checked in and "
@@ -175,16 +186,22 @@ __artifacts_v2__ = {
                  "times the request was sent and the response received as Unix "
                  "milliseconds, then a header count, then the headers; the three leading "
                  "values are read by position because each is a bare number on its own "
-                 "line. The remaining columns are the response headers as stored. Source "
-                 "Address is filled only where the entry name is the SHA-256 of an image "
-                 "address the app also stored in its database, which on the tested device "
-                 "was 1 of 20 entries; the other 19 were served as WebP and their request "
-                 "address is not recorded anywhere in the extraction, so they could not be "
-                 "tied to a profile. Hashing every address the database holds, and a sweep "
-                 "of size and format variations of those addresses, produced no further "
+                 "line. That layout is the one Coil 3.0.0 writes in CacheNetworkResponse.writeTo; "
+                 "which Coil release the app ships was not established. The remaining columns are "
+                 "the response headers as stored. Source "
+                 "Address is filled only where the entry name is the SHA-256 of an address in "
+                 "the photoUrl, thumbnailUrl or videoUrl column of subject_media or player_media. "
+                 "With subject_media's three columns and player_media photoUrl, that on the "
+                 "tested device "
+                 "was 1 of 20 entries; the other 19 were served as WebP and none of those "
+                 "addresses hashed to their entry names, so they could not be "
+                 "tied to a profile. A sweep "
+                 "of size and format variations of those addresses produced no further "
                  "match. The entry name is reported so the check can be repeated. Field "
                  "mapping was done against a private sample provided by Mattia; no sample "
-                 "data is recorded for it.",
+                 "data is recorded for it. Reference for the metadata layout: Coil 3.0.0, "
+                 "CacheNetworkResponse.kt, "
+                 "https://github.com/coil-kt/coil/blob/3.0.0/coil-network-core/src/commonMain/kotlin/coil3/network/CacheNetworkResponse.kt#L31-L46",
         "paths": (
             '*/co.hinge.app/cache/coil3_disk_cache/*',
             '*/co.hinge.app/databases/db*',
@@ -205,7 +222,6 @@ from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import (
     artifact_processor,
     check_in_media,
-    get_sqlite_db_path,
     logfunc,
     open_sqlite_db_readonly,
 )
@@ -290,7 +306,7 @@ def _databases(paths):
         if os.path.basename(path) != _DATABASE:
             continue
         try:
-            database = open_sqlite_db_readonly(get_sqlite_db_path(path))
+            database = open_sqlite_db_readonly(path)
         except sqlite3.Error as ex:
             logfunc(f'Hinge: could not open {_DATABASE}: {ex}')
             continue
@@ -440,7 +456,7 @@ def hinge_account(context):
         'Education Attained (as stored)',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
 
 @artifact_processor
@@ -477,7 +493,7 @@ def hinge_account_preferences(context):
         'Sort Order',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
 
 @artifact_processor
@@ -604,7 +620,7 @@ def hinge_profiles(context):
         'User ID',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
 
 @artifact_processor
@@ -678,7 +694,7 @@ def hinge_media(context):
         'Content ID',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
 
 @artifact_processor
@@ -732,7 +748,7 @@ def hinge_answers(context):
         'Question ID',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
 
 @artifact_processor
@@ -787,7 +803,7 @@ def hinge_activity(context):
         'Event ID',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
 
 @artifact_processor
@@ -802,8 +818,10 @@ def hinge_cached_images(context):
         for _, database in _databases(paths):
             for statement in ('SELECT photoUrl FROM subject_media',
                               'SELECT thumbnailUrl FROM subject_media',
+                              'SELECT videoUrl FROM subject_media',
                               'SELECT photoUrl FROM player_media',
-                              'SELECT videoUrl FROM subject_media'):
+                              'SELECT thumbnailUrl FROM player_media',
+                              'SELECT videoUrl FROM player_media'):
                 for (address,) in _rows(database, statement):
                     if address:
                         addresses[hashlib.sha256(address.encode()).hexdigest()] = address
@@ -893,4 +911,4 @@ def hinge_cached_images(context):
         'Cache Entry Name',
         'Source File',
     )
-    return data_headers, data_list, '; '.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(sorted(set(source_files)))

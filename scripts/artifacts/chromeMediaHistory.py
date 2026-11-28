@@ -1,12 +1,12 @@
 __artifacts_v2__ = {
     "get_chromeMediaHistorySessions": {
-        "name": "Media History - Sessions",
+        "name": "Chromium - Media History - Sessions",
         "description": "Parses Media History playback sessions from Chromium Based Browsers",
-        "author": "@stark4n6",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-01-26",
         "last_update_date": "2021-01-26",
         "requirements": "none",
-        "category": "Chromium",
+        "category": "Browsers",
         "notes": "",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
@@ -16,13 +16,13 @@ __artifacts_v2__ = {
         },
     },
     "get_chromeMediaHistoryPlaybacks": {
-        "name": "Media History - Playbacks",
+        "name": "Chromium - Media History - Playbacks",
         "description": "Parses Media History playbacks from Chromium Based Browsers",
-        "author": "@stark4n6",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-01-26",
         "last_update_date": "2021-01-26",
         "requirements": "none",
-        "category": "Chromium",
+        "category": "Browsers",
         "notes": "",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
@@ -32,13 +32,13 @@ __artifacts_v2__ = {
         },
     },
     "get_chromeMediaHistoryOrigins": {
-        "name": "Media History - Origins",
+        "name": "Chromium - Media History - Origins",
         "description": "Parses Media History origins from Chromium Based Browsers",
-        "author": "@stark4n6",
+        "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-01-26",
         "last_update_date": "2021-01-26",
         "requirements": "none",
-        "category": "Chromium",
+        "category": "Browsers",
         "notes": "",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
@@ -49,8 +49,11 @@ __artifacts_v2__ = {
     }
 }
 
+import sqlite3
+
 from scripts.ilapfuncs import logfunc, open_sqlite_db_readonly, artifact_processor, convert_human_ts_to_utc
 from scripts.artifacts.chrome import get_browser_name
+from scripts.artifacts.storagePathViews import unique_files
 
 
 def _media_history_files(files_found):
@@ -66,20 +69,40 @@ def _media_history_files(files_found):
         yield file_found, browser_name
 
 
+def _media_history_rows(file_found, browser_name, query):
+    '''Run one query against a Media History database.
+
+    Returns None when the database cannot be read, so the caller skips that
+    file instead of ending the whole artifact. A Media History file left with
+    a non-empty rollback journal is the case to expect: SQLite has to write to
+    replay and clear the journal, which a read-only handle cannot do.
+    '''
+    db = open_sqlite_db_readonly(file_found)
+    if db is None:
+        return None
+    try:
+        cursor = db.cursor()
+        cursor.execute(query)
+        return cursor.fetchall()
+    except sqlite3.Error as ex:
+        logfunc(f'Unable to read {browser_name} media history in {file_found}: {ex}')
+        return None
+    finally:
+        db.close()
+
+
 @artifact_processor
 def get_chromeMediaHistorySessions(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     all_data = []
     data_headers = ['Last Updated', 'Origin ID', 'URL', 'Position', 'Duration', 'Title', 'Artist', 'Album', 'Source Title']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
     all_data_headers = lava_data_headers + ['Browser Name']
-    report_file = 'Unknown'
+    report_files = []
 
     for file_found, browser_name in _media_history_files(files_found):
-        db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
-        cursor.execute('''
+        all_rows = _media_history_rows(file_found, browser_name, '''
         select
         datetime(last_updated_time_s-11644473600, 'unixepoch') as last_updated_time_s,
             origin_id,
@@ -92,10 +115,11 @@ def get_chromeMediaHistorySessions(context):
             source_title
         from playbackSession
         ''')
+        if all_rows is None:
+            continue
 
-        all_rows = cursor.fetchall()
         if len(all_rows) > 0:
-            report_file = file_found if report_file == 'Unknown' else report_file + ', ' + file_found
+            report_files.append(file_found)
             data_list = []
             for row in all_rows:
                 data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3],row[4],row[5],row[6],row[7],row[8]))
@@ -104,25 +128,22 @@ def get_chromeMediaHistorySessions(context):
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Media History - Sessions data available')
-        db.close()
 
-    return all_data_headers, all_data, report_file
+    return all_data_headers, all_data, '\n'.join(report_files)
 
 
 @artifact_processor
 def get_chromeMediaHistoryPlaybacks(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     all_data = []
     data_headers = ['Last Updated', 'ID', 'Origin ID', 'URL', 'Watch Time', 'Has Audio', 'Has Video']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
     all_data_headers = lava_data_headers + ['Browser Name']
-    report_file = 'Unknown'
+    report_files = []
 
     for file_found, browser_name in _media_history_files(files_found):
-        db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
-        cursor.execute('''
+        all_rows = _media_history_rows(file_found, browser_name, '''
         select
             datetime(last_updated_time_s-11644473600, 'unixepoch') as last_updated_time_s,
             id,
@@ -139,10 +160,11 @@ def get_chromeMediaHistoryPlaybacks(context):
             end as has_video
         from playback
         ''')
+        if all_rows is None:
+            continue
 
-        all_rows = cursor.fetchall()
         if len(all_rows) > 0:
-            report_file = file_found if report_file == 'Unknown' else report_file + ', ' + file_found
+            report_files.append(file_found)
             data_list = []
             for row in all_rows:
                 data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3],row[4],row[5],row[6]))
@@ -151,25 +173,22 @@ def get_chromeMediaHistoryPlaybacks(context):
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Media History - Playbacks data available')
-        db.close()
 
-    return all_data_headers, all_data, report_file
+    return all_data_headers, all_data, '\n'.join(report_files)
 
 
 @artifact_processor
 def get_chromeMediaHistoryOrigins(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     all_data = []
     data_headers = ['Last Updated', 'ID', 'Origin', 'Aggregate Watchtime']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
     all_data_headers = lava_data_headers + ['Browser Name']
-    report_file = 'Unknown'
+    report_files = []
 
     for file_found, browser_name in _media_history_files(files_found):
-        db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
-        cursor.execute('''
+        all_rows = _media_history_rows(file_found, browser_name, '''
         select
             datetime(last_updated_time_s-11644473600, 'unixepoch') as last_updated_time_s,
             id,
@@ -177,10 +196,11 @@ def get_chromeMediaHistoryOrigins(context):
             cast(aggregate_watchtime_audio_video_s/86400 as integer) || ':' || strftime('%H:%M:%S', aggregate_watchtime_audio_video_s ,'unixepoch') as aggregate_watchtime_audio_video_s
         from origin
         ''')
+        if all_rows is None:
+            continue
 
-        all_rows = cursor.fetchall()
         if len(all_rows) > 0:
-            report_file = file_found if report_file == 'Unknown' else report_file + ', ' + file_found
+            report_files.append(file_found)
             data_list = []
             for row in all_rows:
                 data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3]))
@@ -189,6 +209,5 @@ def get_chromeMediaHistoryOrigins(context):
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Media History - Origins data available')
-        db.close()
 
-    return all_data_headers, all_data, report_file
+    return all_data_headers, all_data, '\n'.join(report_files)

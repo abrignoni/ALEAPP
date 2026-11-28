@@ -3,26 +3,64 @@ __artifacts_v2__ = {
     "get_recentactivity": {
         "name": "Recent Activity",
         "description": "Recent task records correlated with task snapshots, low-resolution previews and Android's TaskSnapshot protobuf metadata.",
-        "author": "Alexis Brignoni",
+        "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
         "creation_date": "2020-02-25",
-        "last_update_date": "2026-07-31",
+        "last_update_date": "2026-11-27",
         "requirements": "none",
-        "category": "Recent Activity",
+        "category": "Device Activity",
         "notes": (
-            "Recent Tasks is a mutable system list, not a complete application-use history. "
-            "A task snapshot may be a real screen capture or a theme-generated substitute; "
-            "consult Is Real Snapshot before interpreting the image. Snapshot files are "
-            "credential-encrypted and may be removed when a task leaves recents. Android sources: "
-            "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/"
-            "services/core/java/com/android/server/wm/TaskPersister.java and "
-            "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/"
-            "proto/src/windowmanager.proto"
+            "Recent Tasks is a mutable system list, not a complete "
+            "application-use history. A task snapshot may be a real screen "
+            "capture or a theme-generated substitute; consult Is Real "
+            "Snapshot before interpreting the image. Snapshot ID Time is the "
+            "snapshot record's id field read as Unix milliseconds. AOSP sets "
+            "that id from the system clock when a snapshot is built, real or "
+            "theme-generated, at the android-11.0.0_r1, android-12.0.0_r1 and "
+            "android-13.0.0_r1 tags "
+            "(https://android.googlesource.com/platform/frameworks/base/+/"
+            "34a1b9c951c38537ab96b69bc308f6e0884823f5/services/core/java/com/"
+            "android/server/wm/TaskSnapshotController.java#314 and line 512 "
+            "of the same file at that tag), at the android-14.0.0_r1, "
+            "android-15.0.0_r1 and android-16.0.0_r1 tags and at the commit "
+            "cited below (AbsAppSnapshotController.java). The record has no "
+            "id field at the android-9.0.0_r1 and android-10.0.0_r1 tags "
+            "(https://android.googlesource.com/platform/frameworks/base/+/"
+            "57bb140be9e48cf08acba131f7463e461777bb8e/proto/src/"
+            "task_snapshot.proto); a record that stores no id, or an id of "
+            "0, is reported with Snapshot ID and Snapshot ID Time blank. "
+            "Measured on pixel7a_a14, russell_pixel6a_a13, hc_pixel8pro_a16, "
+            "sharon_a14, samsungs20_a13, anne_a15 and samsunga53_a14: all 137 "
+            "snapshot records held a 13 digit id, 11 of them on "
+            "theme-generated snapshots, and each id was within 2 seconds of "
+            "the record file's modified time in the extraction archive once "
+            "a whole number of quarter hours was set aside (the archive "
+            "time carries no zone). On galaxys10_a10 none of the 39 records "
+            "held an id. Vendor builds were not read. "
+            "Snapshot files are kept under credential-encrypted storage; a "
+            "task record can be present without a snapshot file, and when the "
+            "platform removes snapshots is not established here. Android "
+            "sources: "
+            "https://android.googlesource.com/platform/frameworks/base/+/"
+            "1cdfff555f4a21f71ccc978290e2e212e2f8b168/services/core/java/com/"
+            "android/server/wm/TaskPersister.java "
+            "(recent_tasks and recent_images under the system_ce user "
+            "directory), "
+            "https://android.googlesource.com/platform/frameworks/base/+/"
+            "1cdfff555f4a21f71ccc978290e2e212e2f8b168/proto/src/"
+            "windowmanager.proto "
+            "(the TaskSnapshotProto fields), "
+            "https://android.googlesource.com/platform/frameworks/base/+/"
+            "1cdfff555f4a21f71ccc978290e2e212e2f8b168/services/core/java/com/"
+            "android/server/wm/AbsAppSnapshotController.java "
+            "(real and theme snapshots, and the id set from the system clock) "
+            "and "
+            "https://android.googlesource.com/platform/frameworks/base/+/"
+            "1cdfff555f4a21f71ccc978290e2e212e2f8b168/services/core/java/com/"
+            "android/server/wm/TaskSnapshotController.java "
+            "(the snapshots directory under system_ce). Apart from the id "
+            "field, the sources were read at that commit only."
         ),
-        "paths": ('*/system_ce/*',
-                  '*/system_ce/*/recent_tasks/*',
-                  '*/system_ce/*/snapshots/*',
-                  '*/system_ce/*/recent_images/*',
-                  '*/system_ce/*/recent_images/*/*'),
+        "paths": ('*/system_ce/*',),
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
@@ -121,7 +159,7 @@ def _snapshot_metadata(folder, task_id):
     return (
         high_image,
         low_image,
-        snapshot.id,
+        snapshot.id or '',
         _ms_to_utc(snapshot.id),
         snapshot.top_activity_component,
         'Yes' if snapshot.is_real_snapshot else 'No',
@@ -138,13 +176,43 @@ def _snapshot_metadata(folder, task_id):
     )
 
 
+def _data_folder(context):
+    """The folder evidence is staged into, or None when the context does not say."""
+    getter = getattr(context, 'get_data_folder', None)
+    return getter() if getter else None
+
+def _folders_and_parents(files_found, data_folder=None):
+    """Each folder hit, and each folder above a hit, once, in first-seen order.
+
+    A zip that stores no folder entries gives only file hits, so the system_ce/<n>
+    folder this artifact reads is never a hit itself; it is found as a parent of its
+    files. The walk stops at the staging folder, so the examiner's own folder names are
+    never tested."""
+    root = os.path.normcase(os.path.abspath(data_folder)) if data_folder else None
+    seen = set()
+    for file_found in files_found:
+        path = str(file_found)
+        if not os.path.isdir(path):
+            path = os.path.dirname(path)
+        while path and path not in seen:
+            if root is not None:
+                full = os.path.normcase(os.path.abspath(path))
+                # Stop at the staging folder: the examiner's folders above it are not evidence.
+                if full == root or not full.startswith(root + os.sep):
+                    break
+            seen.add(path)
+            yield path
+            parent = os.path.dirname(path)
+            if parent == path:
+                break
+            path = parent
+
 @artifact_processor
 def get_recentactivity(context):
     files_found = context.get_files_found()
     data_list = []
-    source_path = ''
-    for file_found in files_found:
-        file_found = str(file_found)
+    source_paths = []
+    for file_found in _folders_and_parents(files_found, _data_folder(context)):
         norm = file_found.replace('\\', '/')
         parts = norm.split('/')
         # only the system_ce/<numeric-uid> profile directories
@@ -152,7 +220,7 @@ def get_recentactivity(context):
             continue
         uid = parts[-1]
         folder = file_found
-        source_path = folder
+        source_paths.append(folder)
         for filename in glob.iglob(os.path.join(folder, 'recent_tasks', '**'), recursive=True):
             if not os.path.isfile(filename):
                 continue
@@ -192,10 +260,10 @@ def get_recentactivity(context):
                     ('Last Time Moved', 'datetime'), 'Calling Package', 'User ID', 'Action',
                     'Component', ('Snapshot Image', 'media'),
                     ('Low Resolution Snapshot', 'media'), 'Snapshot ID',
-                    ('Snapshot Capture Time', 'datetime'), 'Snapshot Top Activity',
+                    ('Snapshot ID Time', 'datetime'), 'Snapshot Top Activity',
                     'Is Real Snapshot', 'Snapshot Orientation', 'Snapshot Rotation',
                     'Original Task Size', 'Windowing Mode', 'Is Translucent',
                     'Content Insets (L, T, R, B)', 'Letterbox Insets (L, T, R, B)',
                     'Appearance', 'UI Mode', ('Recent Image', 'media'),
                     'Task Attributes', 'Activity Attributes')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(source_paths)

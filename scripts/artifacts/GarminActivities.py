@@ -1,13 +1,15 @@
 __artifacts_v2__ = {
     "get_garmin_activities": {
         "name": "GarminActivities",
-        "description": "Get Information related to Garmin activities from the cache-database",
+        "description": "Reads the activity_details and activity_summaries tables of the Garmin Connect cache-database, one row per activityId. Where a summary JSON exists its values are used, otherwise the activity_details columns. No tested image produced a row.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
         "last_update_date": "2026-07-10",
         "requirements": "Python 3.7 or higher",
-        "category": "Garmin",
-        "notes": "Newer Garmin Connect versions no longer populate cache-database; current app data lives in gcm_cache.db and garmin.api files (parsed by the GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts).",
+        "category": "Health & Fitness",
+        "notes": "Whether a given Garmin Connect version still populates cache-database is not "
+                 "established here; gcm_cache.db and garmin.api files are parsed by the "
+                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
