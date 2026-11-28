@@ -6,78 +6,92 @@ __artifacts_v2__ = {
                        "on the row.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-28",
         "requirements": "none",
         "category": "Email",
         "notes": (
             (
             "Reads the mail table of databases/mail_room.db for de.web.mobile.android.mail, "
-            "de.gmx.mobile.android.mail and de.eue.mobile.android.mail; App is the package. Class and line "
-            "references are to the WEB.DE Mail 9.21.1 APK (version code 405221, base.apk SHA-256 "
-            "d6479f844639452f981341c44d363e1bb0fbd1fab1a44d3619869870c0ea00a1) decompiled with jadx 1.5.6, "
-            "in com/unitedinternet/portal unless named in full. The GMX and 1&1 apps' mail_room.db has the "
-            "same Room identity hash and schema version 30 as WEB.DE's in the test data, so the citations "
-            "are read as covering all three; their own APKs were not decompiled. A write-ahead log beside a "
-            "database is applied; a database with no log beside it is read alone. When one database is "
-            "present under more than one storage path (data/data and data/user/0), a copy is also read when "
-            "its database file, or the content of its -wal or -journal, matches no copy already read; a row "
-            "equal in every column the query reads is reported once, and a row that differs in any of them "
-            "once per version, with no column naming the copy. Folder, Account Email and Attachment come "
-            "from lookups in which the first version read wins. Values are compared as read. When a copy "
-            "cannot be read as a SQLite database, the failed read is logged, it gives no rows, and the "
-            "other copies are still reported; a zero-byte copy gives no rows and the run log gets a no such "
-            "table error (read from the code, not run). A rollback snapshot that differs from the live "
-            "database is read separately, so a row both hold appears twice. Android User is read from the "
-            "path, including a rollback snapshot under data/misc_ce/<n>/rollback or "
-            "data/misc_de/<n>/rollback; a path that names no user is read as user 0. The copy handling was "
-            "run only on made-up databases in the module's tests. Header Date is the date column, the date "
-            "field of the mail header object the server returned, which the app's code calls the sent date "
+            "de.gmx.mobile.android.mail and de.eue.mobile.android.mail; App is the package. Class and "
+            "line references are to the WEB.DE Mail 9.21.1 APK (version code 405221, base.apk SHA-256 "
+            "d6479f844639452f981341c44d363e1bb0fbd1fab1a44d3619869870c0ea00a1) decompiled with jadx "
+            "1.5.6, in com/unitedinternet/portal unless named in full. The GMX and 1&1 apps' "
+            "mail_room.db has the same Room identity hash and schema version 30 as WEB.DE's in the test "
+            "data, so the citations are read as covering all three; their own APKs were not decompiled. "
+            "A write-ahead log beside a database is applied; a database with no log beside it is read "
+            "alone. When one database is present under more than one storage path (data/data and "
+            "data/user/0), a copy is also read when its database file, or the content of its -wal or "
+            "-journal, matches no copy already read; for Messages and Attachments a row equal in every "
+            "reported column is reported once, and a row that differs in any reported column once per "
+            "version, so a difference only in a column that is not reported (folderId, account_id, or a "
+            "body value that gives the same HTML Body) does not give a second row. For Identities and "
+            "Known Receivers the comparison is on the columns the query reads. No column names the "
+            "copy. Folder, Folder Type, Attachment and Attachment Count use the folder and attachment "
+            "rows of the copy the mail row was read from; the attachment file is looked up in the app's "
+            "cache folder, which the copies share. Account Email reads the identitiy_db in the same "
+            "databases folder as that copy; when that folder has none that gives rows, every "
+            "identitiy_db copy is read and the first one read gives the email. For Messages and "
+            "Attachments, an app folder whose mail_room.db is kept reads every staged copy of "
+            "mail_room.db and identitiy_db under its storage spellings, including a copy identical to "
+            "another, so each copy is paired with its own folder's identity file and rows the copies "
+            "share are then joined. For Messages and Attachments values are compared as shown in the "
+            "report, so a NULL and an empty text compare equal; for Identities and Known Receivers they "
+            "are compared as read. When a copy cannot be read as a SQLite database, the failed read is "
+            "logged, it gives no rows, and the other copies are still reported; a zero-byte copy gives "
+            "no rows and the run log gets a no such table error (read from the code, not run). A "
+            "rollback snapshot that differs from the live database is read separately, so a row both "
+            "hold appears twice. Android User is read from the path, including a rollback snapshot "
+            "under data/misc_ce/<n>/rollback or data/misc_de/<n>/rollback; a path that names no user is "
+            "read as user 0. The copy handling was run only on made-up databases in the module's tests. "
+            "Header Date is the date column, the date field of the mail header object the server "
+            "returned, which the app's code calls the sent date "
             "(android/mail/mailsync/data/MessageDataExtractor.java:126-132, "
-            "android/mail/mailsync/data/RestMessageHeaderResponseConverter.java:38 and 58). The app stores "
-            "0 when the field is absent, shown blank; whether the server copies the mail's Date header "
-            "unchanged was not established. Server Internal Date is internalDate, an attribute the server "
-            "returns with the mail (MessageDataExtractor.java:134-136, "
+            "android/mail/mailsync/data/RestMessageHeaderResponseConverter.java:38 and 58). The app "
+            "stores 0 when the field is absent, shown blank; whether the server copies the mail's Date "
+            "header unchanged was not established. Server Internal Date is internalDate, an attribute "
+            "the server returns with the mail (MessageDataExtractor.java:134-136, "
             "RestMessageHeaderResponseConverter.java:49). Both are read as Unix milliseconds, which the "
-            "stored 13-digit values fit. Sender is sender, the sender address in display form, and From is "
-            "email_from, the same address in full form, both from the header's from field "
+            "stored 13-digit values fit. Sender is sender, the sender address in display form, and From "
+            "is email_from, the same address in full form, both from the header's from field "
             "(MessageDataExtractor.java:31-52 and 180-191); when the header has no from value the app "
             "stores a fixed no-sender text in both. At sync the app sets isUnread to the inverse of the "
             "server's seen flag and isAnswered, isForwarded and isStarred to its replied, forwarded and "
             "flagged flags (RestMessageHeaderResponseConverter.java:54-58), shown as Unread, Answered, "
             "Forwarded and Starred. The app also updates these four columns with its own statements "
-            "(android/database/room/dao/MailDao_Impl.java:5070-5331); what calls them was not traced, so a "
-            "value can be the server's or the app's. None of them records who acted on the mail or when. "
-            "Folder and Folder Type are the name and type of the folder row the mail's folderId names; "
-            "Folder Type is the folder's type number with the name FolderType gives it "
-            "(android/mail/types/FolderType.java:128-136, 187-367, 768 and 797-801): 0 Inbox, 1 Drafts, 2 "
-            "Sent, 3 Trash, 4 Outbox, 5 Spam, 6 Unknown, 7 Default, 8 Archive, 9 Favorites; any other "
-            "number is shown as stored. Both are blank when the database holds no folder row with that id. "
-            "Account Email is the email of the account's default sender identity in identitiy_db (the file "
-            "name is spelled so), or of its first identity when none is marked default; it is blank when "
-            "that database or identity is absent. Text Body is textbody and Preview is preview, both as "
-            "stored; whether textbody holds the whole plain-text part or a shortened text was not traced. "
-            "In the test data preview was at most 300 characters and matched the start of textbody in 116 "
-            "of 591 rows that have one. HTML Body is Found or File not in extraction when the body column "
-            "names a file in the app's folder, and blank otherwise; the file is the one BodyFileHelper "
-            "writes (core/BodyFileHelper.java:17 and 69-83), and WEB.DE, GMX and 1&1 Mail - Body Files "
-            "lists those files. Attachment is the file of the mail's first attachment row that has a cached "
-            "file or thumbnail in the extraction: the file when present, else that row's first thumbnail, "
-            "as in WEB.DE, GMX and 1&1 Mail - Attachments. Attachment Count counts the mail's attachment "
-            "rows. Mail Type is mailType as stored. Synced mail is written as email "
-            "(RestMessageHeaderResponseConverter.java:58); the other values in the test data are names in "
-            "the app's MessageType list (model/MessageType.java:17-26), which its inbox advertising code "
-            "also reads (android/mail/advertising/data/network/inboxad/InboxAdResponseConverterKt.java:14 "
-            "and 20). What writes those rows was not traced, so they are reported with the mails. Priority "
-            "is as stored. Not reported, with the reason: the drafts and outbox databases, user content "
-            "that held no rows in the test data, so there was nothing to check a reader against; the "
-            "cloud storage databases (<account>_resources.db, <account>_timeline.db, transfer.db), "
-            "which belong to the provider's online storage feature and are left for an artifact of "
-            "their own; the full-text index mailSearch, which repeats mail fields and was empty; the "
-            "virtual folder tables, which group the same mails into app views such as unread and "
-            "favorites; and the app's advertising, in-app purchase, monitoring and tracking stores, "
-            "which hold app content and telemetry rather than mail. Other databases in the folder, "
-            "among them mail_search_suggestions.db, track_and_trace_v3.db, mail_pcl.db, "
-            "operation_store.db and draft_operation_store.db, were not examined.")),
+            "(android/database/room/dao/MailDao_Impl.java:5070-5331); what calls them was not traced, "
+            "so a value can be the server's or the app's. None of them records who acted on the mail or "
+            "when. Folder and Folder Type are the name and type of the folder row the mail's folderId "
+            "names; Folder Type is the folder's type number with the name FolderType gives it "
+            "(android/mail/types/FolderType.java:128-136, 187-367, 768 and 797-801): 0 Inbox, 1 Drafts, "
+            "2 Sent, 3 Trash, 4 Outbox, 5 Spam, 6 Unknown, 7 Default, 8 Archive, 9 Favorites; any other "
+            "number is shown as stored. Both are blank when the database holds no folder row with that "
+            "id. Account Email is the email of the account's default sender identity in identitiy_db "
+            "(the file name is spelled so), or of its first identity when none is marked default; it is "
+            "blank when that database or identity is absent. Text Body is textbody and Preview is "
+            "preview, both as stored; whether textbody holds the whole plain-text part or a shortened "
+            "text was not traced. In the test data preview was at most 300 characters and matched the "
+            "start of textbody in 116 of 591 rows that have one. HTML Body is Found or File not in "
+            "extraction when the body column names a file in the app's folder, and blank otherwise; the "
+            "file is the one BodyFileHelper writes (core/BodyFileHelper.java:17 and 69-83), and WEB.DE, "
+            "GMX and 1&1 Mail - Body Files lists those files. Attachment is the file of the mail's "
+            "first attachment row that has a cached file or thumbnail in the extraction: the file when "
+            "present, else that row's first thumbnail, as in WEB.DE, GMX and 1&1 Mail - Attachments. "
+            "Attachment Count counts the mail's attachment rows. Mail Type is mailType as stored. "
+            "Synced mail is written as email (RestMessageHeaderResponseConverter.java:58); the other "
+            "values in the test data are names in the app's MessageType list "
+            "(model/MessageType.java:17-26), which its inbox advertising code also reads "
+            "(android/mail/advertising/data/network/inboxad/InboxAdResponseConverterKt.java:14 and 20). "
+            "What writes those rows was not traced, so they are reported with the mails. Priority is as "
+            "stored. Not reported, with the reason: the drafts and outbox databases, user content that "
+            "held no rows in the test data, so there was nothing to check a reader against; the cloud "
+            "storage databases (<account>_resources.db, <account>_timeline.db, transfer.db), which "
+            "belong to the provider's online storage feature and are left for an artifact of their own; "
+            "the full-text index mailSearch, which repeats mail fields and was empty; the virtual "
+            "folder tables, which group the same mails into app views such as unread and favorites; and "
+            "the app's advertising, in-app purchase, monitoring and tracking stores, which hold app "
+            "content and telemetry rather than mail. Other databases in the folder, among them "
+            "mail_search_suggestions.db, track_and_trace_v3.db, mail_pcl.db, operation_store.db and "
+            "draft_operation_store.db, were not examined.")),
         "paths": ('*/de.web.mobile.android.mail/databases/mail_room.db*',
                   '*/de.gmx.mobile.android.mail/databases/mail_room.db*',
                   '*/de.eue.mobile.android.mail/databases/mail_room.db*',
@@ -99,7 +113,7 @@ __artifacts_v2__ = {
                        "cached file and thumbnail, and cached attachment files no row names.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-28",
         "requirements": "none",
         "category": "Email",
         "notes": (
@@ -141,26 +155,28 @@ __artifacts_v2__ = {
                        "that names each.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-28",
         "requirements": "none",
         "category": "Email",
         "notes": (
             (
             (
             "Class and line references and the reading of database copies are as in WEB.DE, GMX and 1&1 "
-            "Mail - Messages. One row per file in cache/room_mail_bodies/<account uuid>/, the folder the "
-            "app writes mail bodies to as .html files (core/BodyFileHelper.java:17 and 69-83). The app "
-            "names a body file by the last segment of the mail's remote_mail_uid "
-            "(commands/mail/rest/DownloadBodyRestCommand.java:85 and 156-159, BodyFileHelper.java:81-83), "
-            "19 digits in the test data. BodyFileHelper also has a method that names a file by the current "
-            "time (BodyFileHelper.java:77-79); no caller was found. The name is not read as a date. Named "
-            "by a Mail is Yes when a row of the mail table names the file in its body column, and Mail "
-            "Header Date, Mail Subject and Mail ID are then that mail's; No marks a file that no row of the "
-            "mail table read names. The HTML is not rendered here and the report does not link to it; every "
-            "value is escaped, so no link or image in a body is live in the report. The files are copied "
-            "into the report's data folder as evidence. In the test data 122 of the 142 files referenced "
-            "remote addresses, so opening one directly in a browser can contact those hosts; open them with "
-            "remote content blocked. Size is the file size."))),
+            "Mail - Messages. One row per file in cache/room_mail_bodies/<account uuid>/, the folder "
+            "the app writes mail bodies to as .html files (core/BodyFileHelper.java:17 and 69-83). The "
+            "app names a body file by the last segment of the mail's remote_mail_uid "
+            "(commands/mail/rest/DownloadBodyRestCommand.java:85 and 156-159, "
+            "BodyFileHelper.java:81-83), 19 digits in the test data. BodyFileHelper also has a method "
+            "that names a file by the current time (BodyFileHelper.java:77-79); no caller was found. "
+            "The name is not read as a date. Named by a Mail is Yes when a row of the mail table names "
+            "the file in its body column, and Mail Header Date, Mail Subject and Mail ID are then that "
+            "mail's (when copies of the database name one file from different mails, the first copy "
+            "read gives them; read from the code, not run in the tests); No marks a file that no row of "
+            "the mail table read names. The HTML is not rendered here and the report does not link to "
+            "it; every value is escaped, so no link or image in a body is live in the report. The files "
+            "are copied into the report's data folder as evidence. In the test data 122 of the 142 "
+            "files referenced remote addresses, so opening one directly in a browser can contact those "
+            "hosts; open them with remote content blocked. Size is the file size."))),
         "paths": ('*/de.web.mobile.android.mail/databases/mail_room.db*',
                   '*/de.gmx.mobile.android.mail/databases/mail_room.db*',
                   '*/de.eue.mobile.android.mail/databases/mail_room.db*',
@@ -340,9 +356,32 @@ def _stores(context):
                 (len(parts) == 2 and parts[1].startswith('attachment_'))
                 or (len(parts) == 4 and parts[1] == 'room_mail_bodies')):
             entry['files'].setdefault(tail, []).append(path)
+    # A store whose mail_room.db was kept reads every staged copy of mail_room.db and
+    # identitiy_db, so each copy is paired with the identity file of its own folder even when
+    # unique_files dropped one as identical to another; rows the copies share are then joined.
+    for file_found in context.get_files_found():
+        path = str(file_found)
+        if os.path.isdir(path) or is_sqlite_sidecar(path):
+            continue
+        container, _package = _container(path)
+        if not container:
+            continue
+        parts = path[len(container):].replace('\\', '/').strip('/').split('/')
+        if len(parts) != 2 or parts[0] != 'databases' or parts[1] not in ('mail_room.db', 'identitiy_db'):
+            continue
+        entry = stores.get(canonical_path(context.get_relative_path(container))[0])
+        if entry is not None and entry['dbs'].get('mail_room.db'):
+            copies = entry.setdefault('copies', {}).setdefault(parts[1], list(entry['dbs'].get(parts[1], [])))
+            if path not in copies:
+                copies.append(path)
     for entry in stores.values():
         entry['files'] = {tail: _distinct(paths) for tail, paths in entry['files'].items()}
     return dict(sorted(stores.items()))
+
+
+def _all_copies(entry, name):
+    """Every staged copy of a database of a store whose mail_room.db was kept, kept ones first."""
+    return entry.get('copies', {}).get(name, entry['dbs'].get(name, []))
 
 
 def _union(context, entry, name, query):
@@ -414,19 +453,27 @@ def _media(cache, path, name):
     return cache[path]
 
 
-def _identities(context, entry):
-    """{account id: email of its default sender identity, else of its first identity}."""
+def _identities(context, entry, db_path):
+    """{account id: email of its default sender identity, else of its first identity}.
+
+    Read from the identitiy_db in the same databases folder as the mail_room.db copy, else
+    (none there, or it gives no rows) from every kept copy: unique_files drops a copy that is
+    byte-identical to one already kept."""
+    folder = os.path.dirname(db_path)
+    paths = _all_copies(entry, 'identitiy_db')
+    same = [path for path in paths if os.path.dirname(path) == folder]
+    query = 'SELECT accountId, email, isDefaultSender FROM Identity ORDER BY id'
+    rows = union_view_rows(context, [(path, _rows(path, query)) for path in same])
+    if not rows:
+        rows = union_view_rows(context, [(path, _rows(path, query)) for path in paths])
     emails = {}
-    for account, email, _default in sorted(
-            _union(context, entry, 'identitiy_db',
-                   'SELECT accountId, email, isDefaultSender FROM Identity ORDER BY id'),
-            key=lambda row: (row[0], not row[2])):
+    for account, email, _default in sorted(rows, key=lambda row: (row[0], not row[2])):
         emails.setdefault(account, email)
     return emails
 
 
-def _attachment_rows(context, entry):
-    return _union(context, entry, 'mail_room.db', '''
+def _attachment_rows(path):
+    return _rows(path, '''
         SELECT _id, mailId, name, contentType, size, inline, status, localPathUri, uri
         FROM attachment ORDER BY mailId, _id''')
 
@@ -438,47 +485,11 @@ def ui_mail_messages(context):
     cache = {}
     for entry in _stores(context).values():
         sources.extend(path for name in ('mail_room.db', 'identitiy_db')
-                       for path in entry['dbs'].get(name, []))
-        emails = _identities(context, entry)
-        folders = {}
-        for folder_id, name, folder_type in _union(
-                context, entry, 'mail_room.db', 'SELECT _id, name, type FROM folder'):
-            folders.setdefault(folder_id, (name, folder_type))
-        attachments = {}
-        for _att_id, mail_id, name, _ctype, _size_value, _inline, _status, local, uri in \
-                _attachment_rows(context, entry):
-            attachments.setdefault(mail_id, []).append((name, local, uri))
-        for (mail_id, header, internal, account_id, folder_id, subject, sender, from_, to, cc,
-             bcc, reply_to, text, preview, body, unread, answered, forwarded, starred, mail_type,
-             priority) in _union(context, entry, 'mail_room.db', '''
-                SELECT _id, date, internalDate, account_id, folderId, subject, sender, email_from,
-                       email_to, cc, bcc, replyTo, textbody, preview, body, isUnread, isAnswered,
-                       isForwarded, isStarred, mailType, priority
-                FROM mail ORDER BY date'''):
-            folder_name, folder_type = folders.get(folder_id, ('', None))
-            media = ''
-            for name, local, uri in attachments.get(mail_id, []):
-                tail = _local_tail(local, entry['package'])
-                copies = entry['files'].get(tail, []) if tail else []
-                if not copies:
-                    thumbs = _thumbnails(entry, uri)
-                    copies = entry['files'][thumbs[0]] if thumbs else []
-                if copies:
-                    sources.append(copies[0])
-                    media = _media(cache, copies[0], name or os.path.basename(copies[0]))[0]
-                    break
-            body_tail = _local_tail(body, entry['package'])
-            html = ('' if not body_tail else 'Found' if entry['files'].get(body_tail)
-                    else 'File not in extraction')
-            data_list.append((
-                _ms_to_utc(header), _ms_to_utc(internal), entry['package'],
-                emails.get(account_id, ''), folder_name or '',
-                FOLDER_TYPES.get(folder_type, '' if folder_type is None else str(folder_type)),
-                sender or '', from_ or '', to or '', cc or '', bcc or '', reply_to or '',
-                subject or '', text or '', preview or '', media, len(attachments.get(mail_id, [])),
-                html,
-                _yes_no(unread), _yes_no(answered), _yes_no(forwarded), _yes_no(starred),
-                mail_type or '', '' if priority is None else priority, entry['user'], mail_id))
+                       for path in _all_copies(entry, name))
+        per_copy = []
+        for db_path in _all_copies(entry, 'mail_room.db'):
+            per_copy.append((db_path, _message_rows(context, entry, db_path, sources, cache)))
+        data_list.extend(union_view_rows(context, per_copy))
     data_list.sort(key=lambda row: (row[0] == '', row[0] or _EPOCH))
     data_headers = (
         ('Header Date', 'datetime'), ('Server Internal Date', 'datetime'), 'App', 'Account Email',
@@ -489,6 +500,51 @@ def ui_mail_messages(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
+def _message_rows(context, entry, db_path, sources, cache):
+    """The message rows of one mail_room.db copy, joined with that copy's own lookups."""
+    rows = []
+    emails = _identities(context, entry, db_path)
+    folders = {}
+    for folder_id, name, folder_type in _rows(db_path, 'SELECT _id, name, type FROM folder'):
+        folders.setdefault(folder_id, (name, folder_type))
+    attachments = {}
+    for _att_id, mail_id, name, _ctype, _size_value, _inline, _status, local, uri in \
+            _attachment_rows(db_path):
+        attachments.setdefault(mail_id, []).append((name, local, uri))
+    for (mail_id, header, internal, account_id, folder_id, subject, sender, from_, to, cc,
+         bcc, reply_to, text, preview, body, unread, answered, forwarded, starred, mail_type,
+         priority) in _rows(db_path, '''
+            SELECT _id, date, internalDate, account_id, folderId, subject, sender, email_from,
+                   email_to, cc, bcc, replyTo, textbody, preview, body, isUnread, isAnswered,
+                   isForwarded, isStarred, mailType, priority
+            FROM mail ORDER BY date'''):
+        folder_name, folder_type = folders.get(folder_id, ('', None))
+        media = ''
+        for name, local, uri in attachments.get(mail_id, []):
+            tail = _local_tail(local, entry['package'])
+            copies = entry['files'].get(tail, []) if tail else []
+            if not copies:
+                thumbs = _thumbnails(entry, uri)
+                copies = entry['files'][thumbs[0]] if thumbs else []
+            if copies:
+                sources.append(copies[0])
+                media = _media(cache, copies[0], name or os.path.basename(copies[0]))[0]
+                break
+        body_tail = _local_tail(body, entry['package'])
+        html = ('' if not body_tail else 'Found' if entry['files'].get(body_tail)
+                else 'File not in extraction')
+        rows.append((
+            _ms_to_utc(header), _ms_to_utc(internal), entry['package'],
+            emails.get(account_id, ''), folder_name or '',
+            FOLDER_TYPES.get(folder_type, '' if folder_type is None else str(folder_type)),
+            sender or '', from_ or '', to or '', cc or '', bcc or '', reply_to or '',
+            subject or '', text or '', preview or '', media, len(attachments.get(mail_id, [])),
+            html,
+            _yes_no(unread), _yes_no(answered), _yes_no(forwarded), _yes_no(starred),
+            mail_type or '', '' if priority is None else priority, entry['user'], mail_id))
+    return rows
+
+
 @artifact_processor
 def ui_mail_attachments(context):
     data_list = []
@@ -496,42 +552,13 @@ def ui_mail_attachments(context):
     cache = {}
     for entry in _stores(context).values():
         sources.extend(path for name in ('mail_room.db', 'identitiy_db')
-                       for path in entry['dbs'].get(name, []))
-        emails = _identities(context, entry)
-        mails = {}
-        for mail_id, header, subject, account_id in _union(
-                context, entry, 'mail_room.db', 'SELECT _id, date, subject, account_id FROM mail'):
-            mails.setdefault(mail_id, (header, subject, account_id))
+                       for path in _all_copies(entry, name))
         named = set()
-        for att_id, mail_id, name, ctype, size_value, inline, status, local, uri in \
-                _attachment_rows(context, entry):
-            header, subject, account_id = mails.get(mail_id, (None, '', None))
-            tail = _local_tail(local, entry['package'])
-            copies = entry['files'].get(tail, []) if tail else []
-            thumbs = _thumbnails(entry, uri)
-            named.update(thumbs)
-            if tail:
-                named.add(tail)
-            # Every cached size and every differing copy of the thumbnail gets a row.
-            thumb_copies = [copy for thumb_tail in thumbs for copy in entry['files'][thumb_tail]]
-            for copy in copies or [None]:
-                if copy:
-                    sources.append(copy)
-                    media, media_format = _media(cache, copy, name or os.path.basename(copy))
-                    file_size = _size(copy)
-                else:
-                    media, file_size = '', ''
-                    media_format = 'File not in extraction' if tail else ''
-                for thumb_copy in thumb_copies or [None]:
-                    thumb = ''
-                    if thumb_copy:
-                        sources.append(thumb_copy)
-                        thumb = _media(cache, thumb_copy, os.path.basename(thumb_copy))[0]
-                    data_list.append((
-                        _ms_to_utc(header), media, thumb, media_format, name or '', ctype or '',
-                        '' if size_value is None else size_value, file_size, _yes_no(inline),
-                        '' if status is None else status, subject or '', entry['package'],
-                        emails.get(account_id, ''), 'Yes', entry['user'], mail_id, att_id))
+        per_copy = []
+        for db_path in _all_copies(entry, 'mail_room.db'):
+            per_copy.append((db_path, _attachment_copy_rows(
+                context, entry, db_path, named, sources, cache)))
+        data_list.extend(union_view_rows(context, per_copy))
         for tail, copies in sorted(entry['files'].items()):
             if tail in named or not tail.startswith('cache/attachment_'):
                 continue
@@ -549,6 +576,46 @@ def ui_mail_attachments(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
+def _attachment_copy_rows(context, entry, db_path, named, sources, cache):
+    """The attachment rows of one mail_room.db copy, joined with that copy's own mails."""
+    data_list = []
+    emails = _identities(context, entry, db_path)
+    mails = {}
+    for mail_id, header, subject, account_id in _rows(
+            db_path, 'SELECT _id, date, subject, account_id FROM mail'):
+        mails.setdefault(mail_id, (header, subject, account_id))
+    for att_id, mail_id, name, ctype, size_value, inline, status, local, uri in \
+            _attachment_rows(db_path):
+        header, subject, account_id = mails.get(mail_id, (None, '', None))
+        tail = _local_tail(local, entry['package'])
+        copies = entry['files'].get(tail, []) if tail else []
+        thumbs = _thumbnails(entry, uri)
+        named.update(thumbs)
+        if tail:
+            named.add(tail)
+        # Every cached size and every differing copy of the thumbnail gets a row.
+        thumb_copies = [copy for thumb_tail in thumbs for copy in entry['files'][thumb_tail]]
+        for copy in copies or [None]:
+            if copy:
+                sources.append(copy)
+                media, media_format = _media(cache, copy, name or os.path.basename(copy))
+                file_size = _size(copy)
+            else:
+                media, file_size = '', ''
+                media_format = 'File not in extraction' if tail else ''
+            for thumb_copy in thumb_copies or [None]:
+                thumb = ''
+                if thumb_copy:
+                    sources.append(thumb_copy)
+                    thumb = _media(cache, thumb_copy, os.path.basename(thumb_copy))[0]
+                data_list.append((
+                    _ms_to_utc(header), media, thumb, media_format, name or '', ctype or '',
+                    '' if size_value is None else size_value, file_size, _yes_no(inline),
+                    '' if status is None else status, subject or '', entry['package'],
+                    emails.get(account_id, ''), 'Yes', entry['user'], mail_id, att_id))
+    return data_list
+
+
 @artifact_processor
 def ui_mail_body_files(context):
     data_list = []
@@ -556,12 +623,12 @@ def ui_mail_body_files(context):
     for entry in _stores(context).values():
         sources.extend(entry['dbs'].get('mail_room.db', []))
         named = {}
-        for mail_id, header, subject, body in _union(
-                context, entry, 'mail_room.db',
-                "SELECT _id, date, subject, body FROM mail WHERE body LIKE 'file://%'"):
-            tail = _local_tail(body, entry['package'])
-            if tail:
-                named.setdefault(tail, (mail_id, header, subject))
+        for db_path in entry['dbs'].get('mail_room.db', []):
+            for mail_id, header, subject, body in _rows(
+                    db_path, "SELECT _id, date, subject, body FROM mail WHERE body LIKE 'file://%'"):
+                tail = _local_tail(body, entry['package'])
+                if tail:
+                    named.setdefault(tail, (mail_id, header, subject))
         for tail, copies in sorted(entry['files'].items()):
             if not tail.startswith('cache/room_mail_bodies/'):
                 continue
