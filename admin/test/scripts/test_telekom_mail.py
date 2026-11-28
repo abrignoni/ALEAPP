@@ -149,6 +149,8 @@ class TelekomMailTest(unittest.TestCase):
         rows = self.run_artifact(tk.telekom_mail_messages)
         self.assertEqual(sorted((row['Subject'], row['Folder Name']) for row in rows),
                          [('Changed', 'Renamed'), ('Hi', 'Posteingang')])
+        self.assertEqual(sorted((row['Subject'], row['Database'].split('/')[1]) for row in rows),
+                         [('Changed', 'user'), ('Hi', 'data')])
 
     def test_identical_rollback_copy_adds_no_unnamed_files(self):
         app = self.root / 'data' / 'misc_ce' / '0' / 'rollback' / '7' / PKG

@@ -68,8 +68,8 @@ class OkTamTamTest(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_artifact(self, function):
-        context = SimpleNamespace(get_files_found=lambda: [str(self.path)],
+    def run_artifact(self, function, extra=()):
+        context = SimpleNamespace(get_files_found=lambda: [str(self.path), *map(str, extra)],
                                   get_relative_path=lambda p: str(Path(p).relative_to(self.temp.name)))
         headers, rows, _source = function.__wrapped__(context)
         names = [header[0] if isinstance(header, tuple) else header for header in headers]
@@ -84,6 +84,19 @@ class OkTamTamTest(unittest.TestCase):
         self.assertEqual(first['Attachments'], 'PHOTO /storage/emulated/0/x.jpg\nCALL')
         self.assertEqual((first['Delivery Status'], first['Status'], first['Message Type']), ('READ', 'DELETED', 'USER'))
         self.assertEqual((rows[1]['Chat Title'], rows[1]['Chat Type'], rows[1]['Sender']), ('Group', 'GROUP_CHAT', ''))
+
+    def test_each_row_names_the_copy_it_was_read_from(self):
+        second = Path(self.temp.name) / 'data' / 'user' / '0' / 'ru.ok.android' / 'databases' / 'tamtam_messages'
+        database(second)
+        db = sqlite3.connect(second)
+        db.execute("UPDATE messages SET msg_text = 'changed' WHERE _id = 2")
+        db.commit()
+        db.close()
+        rows = self.run_artifact(ok.ok_tamtam_messages, extra=[second])
+        live = 'data/data/ru.ok.android/databases/tamtam_messages'
+        other = 'data/user/0/ru.ok.android/databases/tamtam_messages'
+        self.assertEqual(sorted((row['Text'], row['Database']) for row in rows),
+                         [('changed', other), ('hello', live), ('hi', live)])
 
     def test_chats(self):
         rows = {row['Server ID']: row for row in self.run_artifact(ok.ok_tamtam_chats)}
