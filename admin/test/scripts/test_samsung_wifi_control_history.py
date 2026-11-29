@@ -69,6 +69,21 @@ class SamsungWifiControlHistoryTest(unittest.TestCase):
         self.assertEqual((row[0], row[1]), ('', ''))
         self.assertEqual(row[3], 7)
 
+    def test_every_database_read_is_named_as_a_source(self):
+        second = Path(self.temp.name) / 'other' / 'data' / 'system' / 'WifiHistory.db'
+        second.parent.mkdir(parents=True)
+        con = sqlite3.connect(second)
+        con.execute(SCHEMA)
+        con.execute('INSERT INTO WifiHistory (package_name, time_stamp, enable_number, '
+                    'disable_number, first_control, last_control) '
+                    "VALUES ('com.example.other', ?, 1, 0, ?, 1)", (FIRST, FIRST))
+        con.commit()
+        con.close()
+        self.files.append(str(second))
+        _, rows, source = self.run_artifact()
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(source.split('\n'), [str(self.db), str(second)])
+
     def test_rows_are_ordered_by_last_toggle_time(self):
         callers = [row[2] for row in self.run_artifact()[1]]
         self.assertEqual(callers, ['com.example.caller', 'android', 'com.android.settings'])

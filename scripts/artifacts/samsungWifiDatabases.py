@@ -234,7 +234,7 @@ LAST_TOGGLE = {1: 'Enabled', 0: 'Disabled'}
 @artifact_processor
 def samsungWifiControlHistory(context):
     data_list = []
-    source_path = ''
+    source_paths = []
 
     for file_found in _db_files(context, 'WifiHistory.db'):
         db_records = get_sqlite_db_records(file_found, '''
@@ -244,7 +244,7 @@ def samsungWifiControlHistory(context):
             ORDER BY time_stamp
         ''')
 
-        source_path = file_found
+        source_paths.append(file_found)
         for row in db_records:
             data_list.append((
                 _ts(row[0]),
@@ -263,4 +263,4 @@ def samsungWifiControlHistory(context):
         ('Enable Count', 'number'),
         ('Disable Count', 'number'),
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(source_paths)
