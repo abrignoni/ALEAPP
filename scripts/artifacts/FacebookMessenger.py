@@ -75,8 +75,9 @@ __artifacts_v2__ = {
     "get_fb_msys_client_chats": {
         "name": "Facebook Messenger - Chats (msys_database client_messages)",
         "description": "Facebook/Messenger chat messages held in the client_messages table of "
-                       "msys_database, where Messenger keeps its end-to-end encrypted chats, "
-                       "with the attachment file where the media bank holds it.",
+                       "msys_database, with the attachment file when a store key names a file "
+                       "found in the media bank. On the tested images every thread of this "
+                       "table had transport_key AdvancedCrypto.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
         "last_update_date": "2026-11-29",
@@ -84,60 +85,69 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "Reads client_messages from msys_database in the Messenger sandbox "
                  "(com.facebook.orca/databases) and the Facebook app sandbox "
-                 "(com.facebook.katana/app_mib_msys). On the four images with rows every "
-                 "client_threads row had transport_key AdvancedCrypto. The messages table of the "
-                 "same database is read by the Chats (msys_database) artifact. The two tables "
-                 "shared no offline_threading_id on these images, so a message held in both is not "
-                 "merged and appears in both artifacts; a text match found this for 1 message in "
-                 "the Messenger copy and 2 in the Facebook copy on sharon_a14 and none on the "
-                 "other three. Message Timestamp is client_messages.display_ts_ms read as "
-                 "milliseconds since the Unix epoch in UTC. On the 35 rows of the database copies "
-                 "read that also have a "
+                 "(com.facebook.katana/app_mib_msys). The messages table of the same database is read "
+                 "by the Chats (msys_database) artifact, and the two tables are not merged. client_messages "
+                 "has no offline_threading_id; advanced_crypto_transport_messages carries one for some of "
+                 "its rows, and none of those equalled a messages.offline_threading_id on these images "
+                 "(messages was empty on hc_pixel8pro_a16). On sharon_a14 the Facebook copy held 1 "
+                 "client_messages row with the same text and time as a messages row; no other image had "
+                 "one. Message Timestamp is client_messages.authoritative_ts_ms read as milliseconds since "
+                 "the Unix epoch in UTC, or display_ts_ms where authoritative_ts_ms is not positive. On "
+                 "these images authoritative_ts_ms was positive on every row whose display_ts_ms was, so "
+                 "the fallback never applied. On the 35 rows of the database copies read that also have a "
                  "reverb_db local_message_persistence_store row, joined through "
-                 "advanced_crypto_transport_messages.offline_threading_id, the two times agree to "
-                 "the second. display_ts_ms equalled authoritative_ts_ms wherever both were "
-                 "positive, except 2 rows of the Messenger copy on hc_pixel8pro_a16 that differ by "
-                 "less than a second. display_ts_ms is declared NOT NULL, and rows the store holds "
-                 "no time for carry the signed 64-bit minimum or that value plus one, with "
-                 "authoritative_ts_ms null. Those rows are reported with no Message Timestamp. On "
-                 "these images every row holding the minimum plus one carried Messenger's "
-                 "end-to-end encryption notice as its text and every row holding the minimum "
-                 "carried no text and a message_content_type of 4; none of them has an "
-                 "advanced_crypto_transport_messages row, so reverb_db holds no time for them and "
-                 "it is not read. Message Timestamp is filled on 18 of 22 rows on "
-                 "hc_pixel8pro_a16, 28 of 49 on anne_a15, 22 of 26 on pixel7a_a14 and 3 of 14 on "
-                 "sharon_a14. sender_contact_pk is a foreign key to client_contacts, a key local "
-                 "to the file. Sender ID is the Facebook user id fb_transport_contacts maps it to, "
-                 "and Sender is contacts.name for that id, else client_contacts.displayed_name; "
-                 "both were found for every row on these images, and displayed_name was empty on "
-                 "every sender row on three of the four. Direction is Outgoing when Sender ID "
-                 "equals _user_info.facebook_user_id and Incoming otherwise, and blank when "
-                 "either is missing. client_threads.pk is assigned locally and differs between "
-                 "the two copies of one conversation, and client_threads.thread_key held -1 on "
-                 "every thread, so a conversation is identified by Thread Participant IDs, the "
-                 "sorted Facebook user ids of its client_participants rows. Thread Name is "
-                 "thread_name, else default_thread_name; thread_name was empty on every thread. "
-                 "Reply To Text is reply_message_text as stored and was empty on every row except "
-                 "1 on pixel7a_a14. One row is reported per attachment; no message on these "
+                 "advanced_crypto_transport_messages.offline_threading_id, authoritative_ts_ms equalled "
+                 "that row's message_timestamp_ms on all 35. display_ts_ms equalled authoritative_ts_ms "
+                 "wherever both were positive, except 2 rows of the Messenger copy on hc_pixel8pro_a16 that "
+                 "differ by less than a second. display_ts_ms is declared NOT NULL. Some rows carry the "
+                 "signed 64-bit minimum or that value plus one there, with authoritative_ts_ms null, and "
+                 "they are reported with no Message Timestamp. On these images every row holding the "
+                 "minimum plus one carried Messenger's end-to-end encryption notice as its text and every "
+                 "row holding the minimum carried no text and a message_content_type of 4. None of them has "
+                 "an advanced_crypto_transport_messages row, so they cannot be joined to reverb_db this way; "
+                 "reverb_db is not read. Message Timestamp is filled on 16 of 20 rows on hc_pixel8pro_a16, "
+                 "28 of 49 on anne_a15, 22 of 26 on pixel7a_a14 and 3 of 14 on sharon_a14. Local Send "
+                 "Timestamp is local_send_ts_ms read the same way. It was set on 7, 6, 10 and 1 rows of "
+                 "those images, every one of them Outgoing and within a second of Message Timestamp, and "
+                 "it can be set in one copy and not the other. sender_contact_pk is a foreign key to "
+                 "client_contacts, a key local to the file. Sender ID is "
+                 "fb_transport_contacts.server_contact_id for that key, blank when the key maps to more "
+                 "than one; on these images it equalled _user_info.facebook_user_id on the account's own "
+                 "rows and a contacts.id on every row. Sender is contacts.name for that id, else "
+                 "client_contacts.displayed_name; both were found for every row on these images, and "
+                 "displayed_name was empty on every sender row on three of the four. Direction is Outgoing "
+                 "when Sender ID equals _user_info.facebook_user_id and Incoming otherwise, and blank when "
+                 "either is missing or _user_info does not hold exactly one row. client_threads.pk is "
+                 "assigned locally and differs between the two copies of one conversation, and "
+                 "client_threads.thread_key held -1 on every thread, so the conversation view groups rows by "
+                 "Thread Participant IDs, the server_contact_id values of the thread's client_participants "
+                 "rows, sorted as text. Two threads with the same participants would share a value; none "
+                 "did on these images. Thread Name is thread_name, else default_thread_name; thread_name "
+                 "was empty on every thread. Reply To Text is reply_message_text as stored and was empty on "
+                 "every row except 1 on pixel7a_a14. One row is reported per attachment; no message on these "
                  "images had more than one. Attachment Persisted Path is "
-                 "client_attachment_store_keys.persisted_path for the attachment, the key whose "
-                 "content_token equals the attachment's content_token preferred over its preview. "
-                 "The file is looked up at files/bankAndEcho/ plus that path in the same app "
-                 "container and Android user, not by file name. 6 attachments carried a path and "
-                 "5 of those files were in the images; the Facebook app copies held no store "
-                 "keys. Attachment Size is client_attachments.filesize and equalled the byte "
-                 "count of the found file on the 4 attachments carrying both. Attachment Type "
-                 "(as stored) is attachment_type with no sourced meaning; values 1, 2, 3 and 7 "
-                 "were seen, and the 6 rows with 7 had no MIME type and no store key. A record "
-                 "read from both copies is reported once with both files in Source File. A row "
-                 "merges only with a row from another file, one to one, so identical rows of one "
-                 "file are all kept, and Attachment and Attachment Persisted Path are left out of "
-                 "the comparison. Records differing in any other value are reported once per "
-                 "copy: on sharon_a14 the Messenger copy maps one participant fewer for one "
-                 "conversation and names it differently, so its 2 rows appear from each copy. "
-                 "Not read: client_reactions_v2 (rows on pixel7a_a14 and sharon_a14), edit "
-                 "history, polls, the is_edited, is_forwarded, is_hidden and is_tombstoned flags "
-                 "(0 on every row), the bankAndEcho/echo folder and reverb_db.",
+                 "client_attachment_store_keys.persisted_path for the attachment: the key whose "
+                 "content_token equals the attachment's content_token, else its preview_content_token, else "
+                 "the first key stored for the attachment. Only the first two cases occurred on these "
+                 "images. The file is looked up at files/bankAndEcho/ plus that path in the same app "
+                 "container and Android user, not by file name. 6 attachments carried a path and 5 of those "
+                 "files were in the images; the Facebook app copies held no store keys. Media bank files "
+                 "that no reported store key names are not reported: 1 on hc_pixel8pro_a16, 1 on anne_a15 "
+                 "and 2 preview files on pixel7a_a14. Attachment Size is client_attachments.filesize and "
+                 "equalled the byte count of the found file on the 4 attachments carrying both. Attachment "
+                 "Type (as stored) is attachment_type with no sourced meaning; values 1, 2, 3 and 7 were "
+                 "seen, and the 6 rows with 7 had no MIME type and no store key. A row read from both copies "
+                 "with every compared value equal is reported once with both files in Source File, within "
+                 "one evidence root, storage class and Android user. A row merges only with a row from "
+                 "another file, one to one, so identical rows of one file are all kept, and Local Send "
+                 "Timestamp, Attachment and Attachment Persisted Path are left out of the comparison. Rows "
+                 "differing in any other value are reported once per copy: on sharon_a14 the Messenger copy "
+                 "holds one client_participants row fewer for one conversation and names it differently, so "
+                 "its 2 rows appear from each copy, and on hc_pixel8pro_a16 1 message carrying the same "
+                 "offline_threading_id in both copies has different text in each and appears from each "
+                 "copy. Not read: client_reactions_v2 (rows on pixel7a_a14 and sharon_a14), edit history, "
+                 "polls, the is_edited, is_forwarded, is_hidden and is_tombstoned flags (0 on every row), "
+                 "the bankAndEcho/echo folder and reverb_db.",
         "paths": (
             '*/com.facebook.orca/databases/msys_database_*',
             '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
@@ -148,7 +158,7 @@ __artifacts_v2__ = {
         "artifact_icon": "message",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 49 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 22 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 20 rows",
             "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 26 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 0 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 14 rows",
@@ -661,9 +671,14 @@ def get_fb_msys_client_chats(context):
                 ORDER BY rowid'''):
             store_keys.setdefault(attachment_pk, []).append((token, persisted))
 
-        rows = _q(cursor, '''
+        message_columns = {row[1] for row in _q(cursor, 'PRAGMA table_info(client_messages)')}
+        optional = {name: f'client_messages.{name}' if name in message_columns else 'NULL'
+                    for name in ('authoritative_ts_ms', 'local_send_ts_ms')}
+        rows = _q(cursor, f'''
             SELECT
                 client_messages.display_ts_ms,
+                {optional['authoritative_ts_ms']},
+                {optional['local_send_ts_ms']},
                 client_messages.sender_contact_pk,
                 client_contacts.displayed_name,
                 client_messages.text,
@@ -685,7 +700,7 @@ def get_fb_msys_client_chats(context):
                 client_attachments.attachment_index, client_attachments.pk
         ''')
         for row in rows:
-            (ts, sender_pk, sender_name, text, reply_text, thread_pk, thread_name,
+            (display_ts, authoritative_ts, local_send_ts, sender_pk, sender_name, text, reply_text, thread_pk, thread_name,
              default_thread_name, attachment_pk, attachment_type, mime_type, filesize,
              content_token, preview_token) = row
             sender_id = server_id.get(sender_pk, '')
@@ -707,7 +722,8 @@ def get_fb_msys_client_chats(context):
                 if media_file:
                     media_ref = check_in_media(media_file, os.path.basename(media_file)) or ''
             data_list.append((
-                _ms_to_utc(ts),
+                _ms_to_utc(authoritative_ts) or _ms_to_utc(display_ts),
+                _ms_to_utc(local_send_ts),
                 direction,
                 contact_names.get(sender_id, '') or sender_name or '',
                 text or '',
@@ -726,6 +742,7 @@ def get_fb_msys_client_chats(context):
 
     data_headers = (
         ('Message Timestamp', 'datetime'),
+        ('Local Send Timestamp', 'datetime'),
         'Direction',
         'Sender',
         'Message',
@@ -740,9 +757,9 @@ def get_fb_msys_client_chats(context):
         'Attachment Persisted Path',
         'Source File',
     )
-    # Attachment (4) and Attachment Persisted Path (12): the media bank is kept by
-    # Messenger's copy only, so the Facebook app's copy of the same message has neither.
-    return data_headers, _merge_across_copies(data_list, volatile=(4, 12)), '\n'.join(sources)
+    # Local Send Timestamp (1), Attachment (5) and Attachment Persisted Path (13) can be
+    # recorded in one mailbox copy and not the other, so they do not decide a merge.
+    return data_headers, _merge_across_copies(data_list, volatile=(1, 5, 13)), '\n'.join(sources)
 
 
 @artifact_processor
