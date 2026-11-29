@@ -19,12 +19,12 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 633 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 411 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 258 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 634 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 412 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 259 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 170 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 134 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
-| 107 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
+| 108 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 75 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
 | 50 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
 | 40 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
@@ -35,7 +35,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 24 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
 | 22 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
 | 22 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
-| 13 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
+| 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 9 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
 | 8 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
 | 6 | `logdevinfo` | `logdevinfo(message='')` | (no docstring) |
@@ -93,13 +93,13 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 312 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False)` | The context's files with the duplicate storage views of each file removed. |
-| 69 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 33 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 313 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False)` | The context's files with the duplicate storage views of each file removed. |
+| 70 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 34 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 31 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 13 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 4 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
-| 2 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
+| 3 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 
 ## `scripts.html_safe`
 
@@ -232,7 +232,7 @@ Imported as a module by 6 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 7 | `guess_mime` | `guess_mime(obj)` | Infers the file type of the given input |
+| 8 | `guess_mime` | `guess_mime(obj)` | Infers the file type of the given input |
 | 2 | `guess_extension` | `guess_extension(obj)` | Infers the file type of the given input |
 | 0 | `application_match` | `application_match(obj)` | Matches the given input against the available |
 | 0 | `archive_match` | `archive_match(obj)` | Matches the given input against the available |
