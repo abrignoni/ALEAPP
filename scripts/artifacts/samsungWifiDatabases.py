@@ -50,35 +50,42 @@ __artifacts_v2__ = {
     },
     "samsungWifiControlHistory": {
         "name": "Samsung WiFi Control History",
-        "description": "Which callers turned Wi-Fi on or off, from the Samsung WifiHistory.db "
-                       "(WifiHistory table): one row per caller with the time of its most "
-                       "recent recorded toggle, the time of its first, how many times it "
-                       "enabled and disabled Wi-Fi, and the direction of its last toggle.",
+        "description": "The caller names recorded for Wi-Fi on and off changes, from the "
+                       "Samsung WifiHistory.db (WifiHistory table): one row per caller name "
+                       "with the time of its most recent recorded toggle, the time of its "
+                       "first, how many enables and disables were recorded under that name, "
+                       "and the direction of its last recorded toggle.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
         "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "Meanings come from the writer in the Samsung framework.jar of the "
-                 "s20fe_a13 image (DatabaseHelperForHistory and ContentProviderHelper): a "
-                 "toggle by a caller already in the table updates its row, so the counts "
+        "notes": "Meanings come from Samsung code read on the s20fe_a13 image (Android 13): "
+                 "DatabaseHelperForHistory and ContentProviderHelper in framework.jar, and "
+                 "WifiControlMonitor, SemWifiServiceImpl and AutoWifiController in "
+                 "semwifi-service.jar. Other Android versions were not read. A toggle "
+                 "recorded under a name already in the table updates its row, so the counts "
                  "are totals and the individual earlier toggles are not kept. Last Toggle "
                  "maps last_control 1 to Enabled and 0 to Disabled, as the writer defines "
-                 "them; any other value is shown as stored. Both times are written from "
-                 "the system clock in milliseconds and shown in UTC. The Wi-Fi service "
-                 "records the caller as android when it gets no name or the named caller's "
-                 "request does not match the state Wi-Fi reached, and Samsung's "
-                 "Auto Wi-Fi feature records itself as samsung.wifi.autowifi (source-read; "
-                 "not seen in the tested images). A caller holding the network settings "
-                 "permission can also record a name of its choosing through a system API. "
-                 "The table is cleared when the Wi-Fi service runs its factory reset. On "
-                 "samsung_a166u_a16_known_20261117 a logged Settings switch Off and then On "
-                 "added one to each count on the com.android.settings row, set Last Toggle "
-                 "to Enabled and set Last Toggle Time to the logged On tap, to the second. "
-                 "In the Android 13 code read, the Wi-Fi state listener writes once Wi-Fi "
-                 "reports enabled or disabled, so on that path the time can trail the tap. "
-                 "The conrol_id key (spelled so in the schema) is not shown; it only orders "
-                 "rows by when each caller was first recorded.",
+                 "them; any other value is shown as stored. On the write paths read, both "
+                 "times come from the system clock in milliseconds. They are shown in UTC "
+                 "to the whole second. The Wi-Fi service records the caller as android when "
+                 "it gets no name or the named caller's request does not match the state "
+                 "Wi-Fi reached. Samsung's Auto Wi-Fi feature records itself as "
+                 "samsung.wifi.autowifi; that name comes from the code only and is not "
+                 "present in the 12 sample images. A caller holding "
+                 "android.permission.NETWORK_SETTINGS can also record a name and direction "
+                 "of its choosing through the Samsung Wi-Fi service "
+                 "(addOrUpdateWifiControlHistory). The table is cleared when the Wi-Fi "
+                 "service runs its factory reset. Between samsung_a166u_a16_known_20261116 "
+                 "and samsung_a166u_a16_known_20261117, a logged Settings switch Off and "
+                 "then On took the com.android.settings row from 1 enable and 0 disables to "
+                 "2 enables and 1 disable, with Last Toggle Enabled, and its Last Toggle "
+                 "Time matched the logged time of the On tap, which the log gives as "
+                 "approximate. In the Android 13 code read, the Wi-Fi state listener writes "
+                 "once Wi-Fi reports enabled or disabled, so on that path the time can trail "
+                 "the tap. The conrol_id key (spelled so in the schema) is not shown; it is "
+                 "an autoincrement row id assigned when a caller's row is first inserted.",
         "paths": ('*/system/WifiHistory.db*',),
         "output_types": "standard",
         "artifact_icon": "wifi",
@@ -253,7 +260,7 @@ def samsungWifiControlHistory(context):
         ('First Toggle Time', 'datetime'),
         'Caller',
         'Last Toggle',
-        'Enable Count',
-        'Disable Count',
+        ('Enable Count', 'number'),
+        ('Disable Count', 'number'),
     )
     return data_headers, data_list, source_path
