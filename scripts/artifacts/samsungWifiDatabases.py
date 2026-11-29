@@ -1,17 +1,23 @@
 __artifacts_v2__ = {
     "samsungWifiConfigStoreDb": {
         "name": "Samsung WiFi Config Store DB",
-        "description": "Saved Wi-Fi networks recorded in the Samsung WifiConfigStore.db "
-                       "(configs table): the CONFIG_KEY value as stored and, where present, "
-                       "the creation time.",
+        "description": "Rows of the configs table in the Samsung WifiConfigStore.db, one row "
+                       "per CONFIG_KEY as stored, with the CREATION_TIME value where the "
+                       "column exists.",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
         "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "The CREATION_TIME column does not exist in every schema observed and is "
-                 "reported empty there; where it exists, entries holding 0 are also "
-                 "reported empty.",
+        "notes": "One network name can sit on more than one row. CREATION_TIME is read as "
+                 "Unix milliseconds and shown in UTC; the unit is taken from the size of the "
+                 "value, and the writer's code was not read, so what the time marks is not "
+                 "established. When the configs table has no CREATION_TIME column, Creation "
+                 "Time is empty. Where it exists, entries that are NULL, empty, 0, negative or "
+                 "not a number are reported empty. When the input holds more than one copy of "
+                 "the database, the rows of all copies are listed together in file order and "
+                 "every copy is named as a source. No column says which database a row came "
+                 "from.",
         "paths": ('*/system/WifiConfigStore.db*',),
         "output_types": "standard",
         "artifact_icon": "wifi",
@@ -24,19 +30,27 @@ __artifacts_v2__ = {
     },
     "samsungWifiGeofence": {
         "name": "Samsung WiFi Geofence",
-        "description": "Wi-Fi networks with the geographic coordinates recorded for them in "
-                       "the Samsung wifigeofence.db (geofence_wifi table). The latitude and "
-                       "longitude come from the base columns when set and from the "
-                       "*_major columns otherwise; the Coordinate Source column names which "
-                       "pair supplied them.",
+        "description": "Rows of the geofence_wifi table in the Samsung wifigeofence.db: a "
+                       "Wi-Fi config key with the latitude and longitude stored on its row. "
+                       "Latitude and Longitude come from the latitude and longitude columns "
+                       "when both are set and from latitude_major and longitude_major "
+                       "otherwise; the Coordinate Source column names which pair supplied "
+                       "them.",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
         "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "Locations & Maps",
-        "notes": "Coordinates of 1000.0 (the declared column default) or -1.0 (held on rows "
-                 "of the tested images and treated by this parser as unset) are reported "
-                 "empty.",
+        "notes": "What position the coordinates describe is not established. On anne_a15 "
+                 "and sharon_a14 every row took the major pair. Coordinates of 1000.0 (the "
+                 "declared column default) or -1.0 (held by latitude and longitude on all 11 "
+                 "rows of anne_a15 and all 14 rows of sharon_a14, and treated by this parser "
+                 "as unset; its meaning is not established) are reported empty, as are NULL "
+                 "coordinates. A time or time_major of 0 or less is reported empty; time held "
+                 "-1 on every row of anne_a15 and sharon_a14, so Time is empty there. When the "
+                 "input holds more than one copy of the database, the rows of all copies are "
+                 "listed together in file order and every copy is named as a source. No column "
+                 "says which database a row came from.",
         "paths": ('*/system/wifigeofence.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
