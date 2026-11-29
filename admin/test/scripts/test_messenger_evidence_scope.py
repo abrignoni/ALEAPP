@@ -30,6 +30,18 @@ CREATE TABLE reactions(message_id,reaction,reaction_creation_timestamp_ms);
 INSERT INTO reactions VALUES('m1','like',1700000001000);
 CREATE TABLE call_log(call_timestamp_ms,call_duration,call_direction,call_media_type,has_been_seen,thread_key);
 INSERT INTO call_log VALUES(1700000000000,5,1,2,0,42);
+CREATE TABLE client_contacts(pk,displayed_name);
+INSERT INTO client_contacts VALUES(7,''); INSERT INTO client_contacts VALUES(8,'peer');
+CREATE TABLE fb_transport_contacts(client_contact_pk,server_contact_id);
+INSERT INTO fb_transport_contacts VALUES(7,42); INSERT INTO fb_transport_contacts VALUES(8,43);
+CREATE TABLE client_threads(pk,thread_name,default_thread_name);
+INSERT INTO client_threads VALUES(3,NULL,'peer');
+CREATE TABLE client_participants(thread_pk,contact_pk);
+INSERT INTO client_participants VALUES(3,7); INSERT INTO client_participants VALUES(3,8);
+CREATE TABLE client_messages(pk,thread_pk,display_ts_ms,sender_contact_pk,text,reply_message_text);
+INSERT INTO client_messages VALUES(1,3,1700000000000,7,'client <message>',NULL);
+CREATE TABLE client_attachments(pk,message_pk,attachment_type,mime_type,filesize,content_token,preview_content_token,attachment_index);
+CREATE TABLE client_attachment_store_keys(attachment_pk,content_token,persisted_path);
 ''')
         db.close()
         db = sqlite3.connect(folder/'threads_db2')
@@ -112,6 +124,7 @@ class TestMessengerEvidenceScope(unittest.TestCase):
             db = sqlite3.connect(copied)
             db.execute("INSERT INTO messages VALUES(1700000002000,42,'thread','only in copy',0,'m2')")
             db.execute("INSERT INTO call_log VALUES(1700000002000,9,2,1,1,42)")
+            db.execute("INSERT INTO client_messages VALUES(2,3,1700000002000,8,'only in copy',NULL)")
             db.execute("INSERT INTO contacts SELECT 43,'other',normalized_name_for_search,"
                        "username,profile_picture_large_url,email_address,phone_number,"
                        "is_messenger_user,friendship_status,birthday_timestamp FROM contacts")
@@ -124,7 +137,7 @@ class TestMessengerEvidenceScope(unittest.TestCase):
                 self.assertEqual(len(rows), 6)
                 exclusive = [row for row in rows if 'katana/' in row[-1] and '; ' not in row[-1]]
                 self.assertEqual(len(exclusive), 1)
-                if key == 'get_fb_msys_chats':
+                if key in ('get_fb_msys_chats', 'get_fb_msys_client_chats'):
                     self.assertEqual(exclusive[0][headers.index('Message')], 'only in copy')
 
     def test_mirror_only_and_dates_keep_values(self):
@@ -141,6 +154,169 @@ class TestMessengerEvidenceScope(unittest.TestCase):
                 if key == 'get_fb_msys_contacts':
                     self.assertEqual(headers[:2], ['Birthdate (MM-DD)', 'Birthday Timestamp (as stored)'])
                     self.assertEqual(rows[0][:2], ('01-01', 0))
+
+
+class TestMessengerClientMessages(unittest.TestCase):
+    KEY = 'get_fb_msys_client_chats'
+
+    def _store(self, folder, rows=()):
+        folder.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(folder/'msys_database_42')
+        db.executescript('''
+CREATE TABLE _user_info(facebook_user_id); INSERT INTO _user_info VALUES(42);
+CREATE TABLE contacts(id,name); INSERT INTO contacts VALUES(43,'peer name');
+CREATE TABLE client_contacts(pk,displayed_name);
+CREATE TABLE fb_transport_contacts(client_contact_pk,server_contact_id);
+INSERT INTO fb_transport_contacts VALUES(7,42); INSERT INTO fb_transport_contacts VALUES(8,43);
+CREATE TABLE client_threads(pk,thread_name,default_thread_name);
+INSERT INTO client_threads VALUES(3,NULL,'peer');
+CREATE TABLE client_participants(thread_pk,contact_pk);
+INSERT INTO client_participants VALUES(3,8); INSERT INTO client_participants VALUES(3,7);
+CREATE TABLE client_messages(pk,thread_pk,display_ts_ms,sender_contact_pk,text,reply_message_text,
+    authoritative_ts_ms,local_send_ts_ms);
+CREATE TABLE client_attachments(pk,message_pk,attachment_type,mime_type,filesize,content_token,preview_content_token,attachment_index);
+CREATE TABLE client_attachment_store_keys(attachment_pk,content_token,persisted_path);
+''')
+        # rows: (pk, thread_pk, display_ts_ms, sender_contact_pk, text, reply, authoritative, local send)
+        db.executemany('INSERT INTO client_messages VALUES(?,?,?,?,?,?,?,?)',
+                       [tuple(row) + (None,) * (8 - len(row)) for row in rows])
+        db.commit()
+        db.close()
+        return db
+
+    def _run(self, root, files):
+        with patch.object(messenger, 'check_in_media', side_effect=lambda path, _name: 'media:' + str(path)):
+            headers, rows = run(root, files, self.KEY)
+        return headers, rows
+
+    def test_sender_direction_participants_and_sentinel_time(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root/'A/data/data/com.facebook.orca/databases'
+            self._store(folder, [(1, 3, 1700000000000, 8, 'in', None),
+                                 (2, 3, 1700000001000, 7, 'out', 'in'),
+                                 (3, 3, -9223372036854775807, 8, 'notice', None)])
+            headers, rows = self._run(root, list(folder.iterdir()))
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 3)
+            first = next(r for r in rows if r[col['Message']] == 'in')
+            self.assertEqual(first[col['Direction']], 'Incoming')
+            self.assertEqual(first[col['Sender']], 'peer name')
+            self.assertEqual(first[col['Sender ID']], '43')
+            self.assertEqual(first[col['Thread Participant IDs']], '42, 43')
+            self.assertEqual(first[col['Message Timestamp']].timestamp(), 1700000000)
+            out = next(r for r in rows if r[col['Message']] == 'out')
+            self.assertEqual(out[col['Direction']], 'Outgoing')
+            self.assertEqual(out[col['Reply To Text']], 'in')
+            notice = next(r for r in rows if r[col['Message']] == 'notice')
+            self.assertEqual(notice[col['Message Timestamp']], '')
+
+    def test_media_is_found_by_container_and_recorded_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            orca = root/'A/data/data/com.facebook.orca'
+            self._store(orca/'databases', [(1, 3, 1700000000000, 8, 'photo', None)])
+            db = sqlite3.connect(orca/'databases/msys_database_42')
+            db.execute("INSERT INTO client_attachments VALUES(5,1,2,'image/jpeg',3,'full','prev',0)")
+            db.execute("INSERT INTO client_attachment_store_keys VALUES(5,'prev','media_bank/AdvancedCrypto/42/persistent/prev.x.jpg')")
+            db.execute("INSERT INTO client_attachment_store_keys VALUES(5,'full','media_bank/AdvancedCrypto/42/persistent/att.x.jpg')")
+            db.commit()
+            db.close()
+            media = orca/'files/bankAndEcho/media_bank/AdvancedCrypto/42/persistent'
+            media.mkdir(parents=True)
+            (media/'att.x.jpg').write_bytes(b'abc')
+            (media/'prev.x.jpg').write_bytes(b'a')
+            # the same recorded path in another user's container must not be linked
+            other = root/'A/data/user/10/com.facebook.orca/files/bankAndEcho/media_bank/AdvancedCrypto/42/persistent'
+            other.mkdir(parents=True)
+            (other/'att.x.jpg').write_bytes(b'xyz')
+            # the other container's file comes first, so only the container can reject it
+            files = sorted((p for p in root.rglob('*') if p.is_file()),
+                           key=lambda p: 'data/user/10/' not in str(p))
+            headers, rows = self._run(root, files)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0][col['Attachment Persisted Path']],
+                             'media_bank/AdvancedCrypto/42/persistent/att.x.jpg')
+            self.assertEqual(rows[0][col['Attachment']], 'media:' + str(media/'att.x.jpg'))
+
+    def test_authoritative_time_leads_and_local_send_fills_from_other_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            orca = root/'A/data/data/com.facebook.orca/databases'
+            katana = root/'A/data/data/com.facebook.katana/app_mib_msys/v2/42'
+            # authoritative differs from display; only the orca copy records a local send time
+            self._store(orca, [(1, 3, 1700000004700, 7, 'out', None, 1700000005000, 1700000005000),
+                               (2, 3, 1700000009000, 8, 'fallback', None, -1, None)])
+            self._store(katana, [(1, 3, 1700000005000, 7, 'out', None, 1700000005000, None)])
+            files = list(katana.iterdir()) + list(orca.iterdir())
+            headers, rows = self._run(root, files)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 2)
+            out = next(r for r in rows if r[col['Message']] == 'out')
+            self.assertEqual(out[col['Message Timestamp']].timestamp(), 1700000005)
+            self.assertEqual(out[col['Local Send Timestamp']].timestamp(), 1700000005)
+            self.assertIn('; ', out[-1])
+            fallback = next(r for r in rows if r[col['Message']] == 'fallback')
+            self.assertEqual(fallback[col['Message Timestamp']].timestamp(), 1700000009)
+            self.assertEqual(fallback[col['Local Send Timestamp']], '')
+
+    def test_merged_attachment_and_path_come_from_one_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            copies = {}
+            for name, folder, persisted in (
+                    ('katana', 'A/data/data/com.facebook.katana/app_mib_msys/v2/42', 'prev.x.jpg'),
+                    ('orca', 'A/data/data/com.facebook.orca/databases', 'att.x.jpg')):
+                path = root/folder
+                self._store(path, [(1, 3, 1700000000000, 8, 'photo', None, 1700000000000)])
+                db = sqlite3.connect(path/'msys_database_42')
+                db.execute("INSERT INTO client_attachments VALUES(5,1,2,'image/jpeg',3,'t','p',0)")
+                db.execute("INSERT INTO client_attachment_store_keys VALUES(5,'t',?)",
+                           ('media_bank/AdvancedCrypto/42/persistent/' + persisted,))
+                db.commit()
+                db.close()
+                copies[name] = path
+            # only the orca copy's file exists, and the katana copy is read first
+            media = root/'A/data/data/com.facebook.orca/files/bankAndEcho/media_bank/AdvancedCrypto/42/persistent'
+            media.mkdir(parents=True)
+            (media/'att.x.jpg').write_bytes(b'abc')
+            files = (list(copies['katana'].iterdir()) + list(copies['orca'].iterdir())
+                     + [media/'att.x.jpg'])
+            headers, rows = self._run(root, files)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0][col['Attachment']], 'media:' + str(media/'att.x.jpg'))
+            self.assertTrue(rows[0][col['Attachment Persisted Path']].endswith('att.x.jpg'))
+
+    def test_a_failed_main_query_is_logged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root/'A/data/data/com.facebook.orca/databases'
+            self._store(folder, [(1, 3, 1700000000000, 8, 'x', None)])
+            db = sqlite3.connect(folder/'msys_database_42')
+            db.execute('DROP TABLE client_threads')
+            db.commit()
+            db.close()
+            with patch.object(messenger, 'logfunc') as log:
+                _headers, rows = self._run(root, list(folder.iterdir()))
+            self.assertEqual(rows, [])
+            self.assertTrue(any('could not read' in str(c) for c in log.call_args_list))
+
+    def test_merge_is_one_to_one_across_copies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            same = [(1, 3, -9223372036854775808, 8, None, None),
+                    (2, 3, -9223372036854775808, 8, None, None)]
+            orca = root/'A/data/data/com.facebook.orca/databases'
+            katana = root/'A/data/data/com.facebook.katana/app_mib_msys/v2/42'
+            self._store(orca, same)
+            self._store(katana, same[:1])
+            files = list(orca.iterdir()) + list(katana.iterdir())
+            _headers, rows = self._run(root, files)
+            # two identical rows in one file stay two; the single copy row merges into one
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(sum('; ' in r[-1] for r in rows), 1)
 
 
 if __name__ == '__main__':
