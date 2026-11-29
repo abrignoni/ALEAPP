@@ -141,6 +141,32 @@ class ForkStores(unittest.TestCase):
         names = [h[0] if isinstance(h, tuple) else h for h in headers]
         self.assertEqual([row[names.index('Message')] for row in rows], ['legacy row'])
 
+    def test_declared_paths_stage_a_forks_numbered_account_files(self):
+        """The client keeps account 0 in userconfing.xml and slots 1 to 3 in userconfig<n>.xml,
+        so a fork that names them the same way needs both forms staged."""
+        import fnmatch  # pylint: disable=import-outside-toplevel
+        paths = telegramAndroid.__artifacts_v2__['get_telegramMessages']['paths']
+        for name in ('userconfing.xml', 'userconfig1.xml', 'userconfig3.xml'):
+            staged = f'root/data/data/{PACKAGE}/shared_prefs/{name}'
+            self.assertTrue(any(fnmatch.fnmatch(staged, p) for p in paths), name)
+        other = f'root/data/data/{PACKAGE}/shared_prefs/userconfig_backup_settings.json'
+        self.assertFalse(any(fnmatch.fnmatch(other, p) for p in paths))
+
+    def test_a_forks_numbered_account_gets_its_own_user_id(self):
+        prefs = self.root / f'data/data/{PACKAGE}/shared_prefs'
+        prefs.mkdir(parents=True)
+        for name, record in (('userconfing.xml', 'zero'), ('userconfig1.xml', 'one')):
+            (prefs / name).write_text(
+                f'<map><string name="user">{record}</string></map>', encoding='utf-8')
+        ids = {'zero': 100, 'one': 101}
+        with unittest.mock.patch.object(telegramAndroid, '_decode_account_user',
+                                        side_effect=lambda value: {'id': ids[value]}):
+            own = telegramAndroid._own_user_ids(Context(self.root))
+        base = str(self.root / f'data/data/{PACKAGE}').replace('\\', '/')
+        self.assertEqual(telegramAndroid._own_id_for_db(f'{base}/files/cache4.db', own), 100)
+        self.assertEqual(
+            telegramAndroid._own_id_for_db(f'{base}/files/account1/cache4.db', own), 101)
+
     def test_fourth_account_maps_to_its_userconfing_slot(self):
         own = {'root': {4: 999}}
         self.assertEqual(telegramAndroid._own_id_for_db('root/files/account4/cache4.db', own), 999)

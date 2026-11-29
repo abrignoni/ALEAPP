@@ -17,7 +17,7 @@ __artifacts_v2__ = {
         ),
         "author": "Alexis Brignoni, John Hyla, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-03",
-        "last_update_date": "2026-11-28",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
@@ -209,12 +209,20 @@ __artifacts_v2__ = {
             'owner\'s own user id is the chat with the owner, which the client titles Saved Messages; this '
             'parser writes Saved Messages in the Chat column for it, a label and not a stored value. The '
             'own user id is read from the user record under the user key of the userconf* preference file '
-            'in the same package folder as the database (userconfing.xml for the first account, '
-            'userconfig1.xml to userconfig3.xml for slots 1 to 3); with no such file in that folder, or a '
-            'user record this parser does not decode, the chat keeps the users-table name. Labelling a '
+            'in the same package folder as the database (as the Telegram client names them: '
+            'userconfing.xml for the first account, userconfig1.xml to userconfig3.xml for slots 1 to 3). '
+            'The slot is the number in the file name, and a name with no number is slot 0; a client under '
+            'another package may name these files differently, and files/account4 is matched to slot 4. '
+            'With no such file in that folder, or a user record this parser does not decode, the chat '
+            'keeps the users-table name, so a Chat that is not Saved Messages does not establish that the '
+            'dialog is not the owner\'s own. On pixel3_a12 the user record is stored under a constructor '
+            'this parser does not decode, so no row is labelled there. Labelling a '
             'row of account slots 1 to 3 was not exercised on an image: on '
             'samsung_a166u_a16_known_20261116 userconfig1.xml to userconfig3.xml held no user record, and '
-            'the slot mapping is covered by a unit test on constructed paths. Direction is Outgoing when '
+            'the slot mapping is covered by a unit test on constructed paths. For a client under another '
+            'package, staging of userconfig1.xml to userconfig3.xml and their slot mapping are covered by '
+            'unit tests on constructed files, with the record decoder replaced; no scanned image holds such '
+            'files under another package. Direction is Outgoing when '
             'the out column is nonzero and Incoming otherwise, and does not establish who wrote a Saved '
             'Messages row: on samsung_a166u_a16_known_20261116 the one row in that chat had out 0 and so '
             'showed Incoming. Reference: Telegram-Android, \'MessageObject.java (isOutOwner: a dialog id '
@@ -232,7 +240,7 @@ __artifacts_v2__ = {
             'org.telegram.messenger packages only. When a database has no messages_v2 table its older '
             'messages table is read, keyed on mid alone for recovery. pixel3_a11, an '
             'org.telegram.messenger install that keeps only the older table, gives 41 rows from it, 4 of '
-            'them Recovered from the write-ahead log; before this change it gave none. Two message '
+            'them Recovered from the write-ahead log; before the older table was read it gave none. Two message '
             'classes of a client whose code is under org.potato (version 2.47.200101, version code 13892, '
             'decompiled with jadx 1.5.6) are read as that code reads them (org/potato/tgnet/d0.java). '
             '0x81FF9C4A (d0.java:16772-16805) reads flags, a second flags integer, the id, from_id as an '
@@ -251,7 +259,7 @@ __artifacts_v2__ = {
             'and 1 of those found text, and every record with an empty text carried the media flag (bit '
             '9). 19 more records of that client are under the secret chat class 0x555555fa: 13 were '
             'walked to the text, and 6 carry a date that differs from the date column and are shown as '
-            'Message text not recovered. Files of other packages are not indexed; a recorded path is '
+            'Message text not recovered. Media files of other packages are not indexed; a recorded path is '
             'still matched by file name against the org.telegram.messenger files in the extraction, and '
             'no row of the test data linked one. Recorded Media Path is read only where the path is the '
             'last field of the record; the client\'s 0x81FF9C4A reader takes further fields after it '
@@ -264,7 +272,7 @@ __artifacts_v2__ = {
         ),
         "paths": ('*/files/cache4.db*',
                   '*/files/account[1234]/cache4.db*',
-                  '*/shared_prefs/userconfing*.xml',
+                  '*/shared_prefs/userconfi[gn]*.xml',
                   '*/org.telegram.messenger*/files/file_to_path.db*',
                   '*/org.telegram.messenger*/files/account[123]/file_to_path.db*',
                   '*/org.telegram.messenger*/shared_prefs/userconf*.xml',
