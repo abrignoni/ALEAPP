@@ -76,8 +76,7 @@ __artifacts_v2__ = {
         "name": "Facebook Messenger - Chats (msys_database client_messages)",
         "description": "Facebook/Messenger chat messages held in the client_messages table of "
                        "msys_database, with the attachment file when a store key names a file "
-                       "found in the media bank. On the tested images every thread of this "
-                       "table had transport_key AdvancedCrypto.",
+                       "found in the media bank.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
         "last_update_date": "2026-11-29",
@@ -85,7 +84,8 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "Reads client_messages from msys_database in the Messenger sandbox "
                  "(com.facebook.orca/databases) and the Facebook app sandbox "
-                 "(com.facebook.katana/app_mib_msys). The messages table of the same database is read "
+                 "(com.facebook.katana/app_mib_msys). On the four images with rows every client_threads "
+                 "row had transport_key AdvancedCrypto. The messages table of the same database is read "
                  "by the Chats (msys_database) artifact, and the two tables are not merged. client_messages "
                  "has no offline_threading_id; advanced_crypto_transport_messages carries one for some of "
                  "its rows, and none of those equalled a messages.offline_threading_id on these images "
@@ -141,7 +141,8 @@ __artifacts_v2__ = {
                  "with every compared value equal is reported once with both files in Source File, within "
                  "one evidence root, storage class and Android user. A row merges only with a row from "
                  "another file, one to one, so identical rows of one file are all kept, and Local Send "
-                 "Timestamp, Attachment and Attachment Persisted Path are left out of the comparison. Rows "
+                 "Timestamp, Attachment and Attachment Persisted Path are left out of the comparison; "
+                 "Attachment and its path are taken together from one copy. Rows "
                  "differing in any other value are reported once per copy: on sharon_a14 the Messenger copy "
                  "holds one client_participants row fewer for one conversation and names it differently, so "
                  "its 2 rows appear from each copy, and on hc_pixel8pro_a16 1 message carrying the same "
@@ -593,10 +594,17 @@ def _merge_across_copies(data_list, volatile=()):
 
     A row merges only into a row read from a different file, and each kept row takes at
     most one row from each other file, so two identical rows read from one file are both
-    kept. Columns in volatile are left out of the comparison, and an empty value in the
-    kept row takes the merged row's value. Source File, last, lists every file.
+    kept. volatile holds groups of column indexes left out of the comparison. A group is
+    filled as a whole from the merged row when that row has more of the group's values,
+    so values that belong together (a media file and its path) always come from one
+    copy. Source File, last, lists every file.
     """
-    skip = set(volatile)
+    groups = [tuple(group) for group in volatile]
+    skip = {index for group in groups for index in group}
+
+    def filled(row, group):
+        return sum(row[index] not in ('', None) for index in group)
+
     kept = []
     by_key = {}
     for row in data_list:
@@ -614,9 +622,10 @@ def _merge_across_copies(data_list, volatile=()):
             by_key.setdefault(key, []).append(entry)
             continue
         target['sources'].append(source)
-        for index in skip:
-            if target['row'][index] in ('', None) and row[index] not in ('', None):
-                target['row'][index] = row[index]
+        for group in groups:
+            if filled(row, group) > filled(target['row'], group):
+                for index in group:
+                    target['row'][index] = row[index]
     for entry in kept:
         entry['row'][-1] = '; '.join(entry['sources'])
     return [tuple(entry['row']) for entry in kept]
@@ -679,7 +688,7 @@ def get_fb_msys_client_chats(context):
         message_columns = {row[1] for row in _q(cursor, 'PRAGMA table_info(client_messages)')}
         optional = {name: f'client_messages.{name}' if name in message_columns else 'NULL'
                     for name in ('authoritative_ts_ms', 'local_send_ts_ms')}
-        rows = _q(cursor, f'''
+        query = f'''
             SELECT
                 client_messages.display_ts_ms,
                 {optional['authoritative_ts_ms']},
@@ -703,7 +712,12 @@ def get_fb_msys_client_chats(context):
             LEFT JOIN client_attachments ON client_attachments.message_pk = client_messages.pk
             ORDER BY client_messages.display_ts_ms, client_messages.pk,
                 client_attachments.attachment_index, client_attachments.pk
-        ''')
+        '''
+        try:
+            rows = cursor.execute(query).fetchall()
+        except sqlite3.Error as error:
+            logfunc(f'Facebook Messenger client_messages: could not read {rel}: {error}')
+            rows = []
         for row in rows:
             (display_ts, authoritative_ts, local_send_ts, sender_pk, sender_name, text, reply_text, thread_pk, thread_name,
              default_thread_name, attachment_pk, attachment_type, mime_type, filesize,
@@ -763,8 +777,9 @@ def get_fb_msys_client_chats(context):
         'Source File',
     )
     # Local Send Timestamp (1), Attachment (5) and Attachment Persisted Path (13) can be
-    # recorded in one mailbox copy and not the other, so they do not decide a merge.
-    return data_headers, _merge_across_copies(data_list, volatile=(1, 5, 13)), '\n'.join(sources)
+    # recorded in one mailbox copy and not the other, so they do not decide a merge. The
+    # media file and its path are one group, so both always come from the same copy.
+    return data_headers, _merge_across_copies(data_list, volatile=((1,), (5, 13))), '\n'.join(sources)
 
 
 @artifact_processor

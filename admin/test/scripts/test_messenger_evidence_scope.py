@@ -172,11 +172,14 @@ CREATE TABLE client_threads(pk,thread_name,default_thread_name);
 INSERT INTO client_threads VALUES(3,NULL,'peer');
 CREATE TABLE client_participants(thread_pk,contact_pk);
 INSERT INTO client_participants VALUES(3,8); INSERT INTO client_participants VALUES(3,7);
-CREATE TABLE client_messages(pk,thread_pk,display_ts_ms,sender_contact_pk,text,reply_message_text);
+CREATE TABLE client_messages(pk,thread_pk,display_ts_ms,sender_contact_pk,text,reply_message_text,
+    authoritative_ts_ms,local_send_ts_ms);
 CREATE TABLE client_attachments(pk,message_pk,attachment_type,mime_type,filesize,content_token,preview_content_token,attachment_index);
 CREATE TABLE client_attachment_store_keys(attachment_pk,content_token,persisted_path);
 ''')
-        db.executemany('INSERT INTO client_messages VALUES(?,?,?,?,?,?)', rows)
+        # rows: (pk, thread_pk, display_ts_ms, sender_contact_pk, text, reply, authoritative, local send)
+        db.executemany('INSERT INTO client_messages VALUES(?,?,?,?,?,?,?,?)',
+                       [tuple(row) + (None,) * (8 - len(row)) for row in rows])
         db.commit()
         db.close()
         return db
@@ -236,6 +239,69 @@ CREATE TABLE client_attachment_store_keys(attachment_pk,content_token,persisted_
             self.assertEqual(rows[0][col['Attachment Persisted Path']],
                              'media_bank/AdvancedCrypto/42/persistent/att.x.jpg')
             self.assertEqual(rows[0][col['Attachment']], 'media:' + str(media/'att.x.jpg'))
+
+    def test_authoritative_time_leads_and_local_send_fills_from_other_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            orca = root/'A/data/data/com.facebook.orca/databases'
+            katana = root/'A/data/data/com.facebook.katana/app_mib_msys/v2/42'
+            # authoritative differs from display; only the orca copy records a local send time
+            self._store(orca, [(1, 3, 1700000004700, 7, 'out', None, 1700000005000, 1700000005000),
+                               (2, 3, 1700000009000, 8, 'fallback', None, -1, None)])
+            self._store(katana, [(1, 3, 1700000005000, 7, 'out', None, 1700000005000, None)])
+            files = list(katana.iterdir()) + list(orca.iterdir())
+            headers, rows = self._run(root, files)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 2)
+            out = next(r for r in rows if r[col['Message']] == 'out')
+            self.assertEqual(out[col['Message Timestamp']].timestamp(), 1700000005)
+            self.assertEqual(out[col['Local Send Timestamp']].timestamp(), 1700000005)
+            self.assertIn('; ', out[-1])
+            fallback = next(r for r in rows if r[col['Message']] == 'fallback')
+            self.assertEqual(fallback[col['Message Timestamp']].timestamp(), 1700000009)
+            self.assertEqual(fallback[col['Local Send Timestamp']], '')
+
+    def test_merged_attachment_and_path_come_from_one_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            copies = {}
+            for name, folder, persisted in (
+                    ('katana', 'A/data/data/com.facebook.katana/app_mib_msys/v2/42', 'prev.x.jpg'),
+                    ('orca', 'A/data/data/com.facebook.orca/databases', 'att.x.jpg')):
+                path = root/folder
+                self._store(path, [(1, 3, 1700000000000, 8, 'photo', None, 1700000000000)])
+                db = sqlite3.connect(path/'msys_database_42')
+                db.execute("INSERT INTO client_attachments VALUES(5,1,2,'image/jpeg',3,'t','p',0)")
+                db.execute("INSERT INTO client_attachment_store_keys VALUES(5,'t',?)",
+                           ('media_bank/AdvancedCrypto/42/persistent/' + persisted,))
+                db.commit()
+                db.close()
+                copies[name] = path
+            # only the orca copy's file exists, and the katana copy is read first
+            media = root/'A/data/data/com.facebook.orca/files/bankAndEcho/media_bank/AdvancedCrypto/42/persistent'
+            media.mkdir(parents=True)
+            (media/'att.x.jpg').write_bytes(b'abc')
+            files = (list(copies['katana'].iterdir()) + list(copies['orca'].iterdir())
+                     + [media/'att.x.jpg'])
+            headers, rows = self._run(root, files)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0][col['Attachment']], 'media:' + str(media/'att.x.jpg'))
+            self.assertTrue(rows[0][col['Attachment Persisted Path']].endswith('att.x.jpg'))
+
+    def test_a_failed_main_query_is_logged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root/'A/data/data/com.facebook.orca/databases'
+            self._store(folder, [(1, 3, 1700000000000, 8, 'x', None)])
+            db = sqlite3.connect(folder/'msys_database_42')
+            db.execute('DROP TABLE client_threads')
+            db.commit()
+            db.close()
+            with patch.object(messenger, 'logfunc') as log:
+                _headers, rows = self._run(root, list(folder.iterdir()))
+            self.assertEqual(rows, [])
+            self.assertTrue(any('could not read' in str(c) for c in log.call_args_list))
 
     def test_merge_is_one_to_one_across_copies(self):
         with tempfile.TemporaryDirectory() as directory:
