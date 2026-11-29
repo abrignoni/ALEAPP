@@ -22,35 +22,10 @@ __artifacts_v2__ = {
     },
 }
 
-import re
 
+from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, does_table_exist_in_db
-
-
-def _unique_db_files(context, name_suffix):
-    '''Database files matching the suffix, without -wal/-shm sidecars and without the
-    duplicates extractions carry for the same file (data_mirror, and /data/data next
-    to /data/user/0).
-
-    The dedupe key is the evidence-relative path, not the extracted path: the report's own
-    data folder ends in /data, so a raw-path replace can rewrite the harness boundary
-    instead of the evidence path on archives whose members start with data/.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(name_suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
 
 
 @artifact_processor
@@ -58,7 +33,7 @@ def samsungScpmDevices(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'scpmv2.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('scpmv2.db')]:
         # some One UI builds (seen on an SM-G991B image) ship scpmv2.db without a
         # devices table; skip those rather than raising "no such table: devices"
         if not does_table_exist_in_db(file_found, 'devices'):

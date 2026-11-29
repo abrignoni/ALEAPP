@@ -80,7 +80,6 @@ __artifacts_v2__ = {
 }
 
 import json
-import re
 import xml.etree.ElementTree as ET
 
 from scripts.artifacts.storagePathViews import android_user, unique_files
@@ -88,37 +87,12 @@ from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, logfunc
 
 
-def _unique_db_files(context, name_suffix):
-    '''Database files matching the suffix, without -wal/-shm sidecars and without the
-    duplicates extractions carry for the same file (data_mirror, and /data/data next
-    to /data/user/0).
-
-    The dedupe key is the evidence-relative path, not the extracted path: the report's own
-    data folder ends in /data, so a raw-path replace can rewrite the harness boundary
-    instead of the evidence path on archives whose members start with data/.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(name_suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
-
-
 @artifact_processor
 def samsungLauncherItems(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'OneUI.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('OneUI.db')]:
         db_records = get_sqlite_db_records(file_found, '''
             SELECT title, component, type, item_position, position_x, position_y, rank,
                    container_type, container_id, hidden, profile_id, restored,
@@ -154,7 +128,7 @@ def samsungLauncherIcons(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'Icon.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('Icon.db')]:
         db_records = get_sqlite_db_records(file_found, '''
             SELECT last_updated, label, component_name, profile_id, version
             FROM icon

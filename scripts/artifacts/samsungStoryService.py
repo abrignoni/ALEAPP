@@ -46,35 +46,10 @@ __artifacts_v2__ = {
     },
 }
 
-import re
 
+from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, null_absent_columns, \
     convert_unix_ts_to_utc
-
-
-def _unique_db_files(context, name_suffix):
-    '''Database files matching the suffix, without -wal/-shm sidecars and without the
-    duplicates extractions carry for the same file (data_mirror, and /data/data next
-    to /data/user/0).
-
-    The dedupe key is the evidence-relative path, not the extracted path: the report's own
-    data folder ends in /data, so a raw-path replace can rewrite the harness boundary
-    instead of the evidence path on archives whose members start with data/.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(name_suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
 
 
 def _ts(value):
@@ -97,7 +72,7 @@ def samsungStoryServiceInfo(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'dme.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('dme.db')]:
         db_records = get_sqlite_db_records(file_found, null_absent_columns(file_found, '''
             SELECT datetaken, date_added, title, _data, media_type, latitude, longitude,
                    country_name, locality, poi_name, poi_city, street_name, scene_names,
@@ -154,7 +129,7 @@ def samsungStoryServiceMoments(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'dme.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('dme.db')]:
         db_records = get_sqlite_db_records(file_found, null_absent_columns(file_found, '''
             SELECT start_time, end_time, creation_time, title, media_count, country_name,
                    location, poi_info, street_name_info, type, story_id, moment_id

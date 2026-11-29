@@ -124,6 +124,7 @@ import xml.etree.ElementTree as ET
 
 from os.path import isfile
 
+from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
 
 _MS_KEY_RE = re.compile(r'(TIME_IN_MS|Timestamp)$', re.IGNORECASE)
@@ -154,27 +155,6 @@ def _rows(source_path, sql):
     return rows
 
 
-def _unique_files(context, suffix):
-    '''The context's files matching suffix, without the duplicate paths extractions carry
-    for the same file (data_mirror, and /data/data next to /data/user/0), keyed on the
-    evidence-relative path so the report's own data folder cannot be rewritten instead.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
-
-
 def _yes_no(value):
     return 'YES' if value else 'NO'
 
@@ -183,7 +163,7 @@ def _yes_no(value):
 def get_amazon_account_store(context):
     data_list = []
     source_path = ''
-    for file_found in _unique_files(context, 'map_data_storage.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('map_data_storage.db')]:
         source_path = source_path or file_found
         source_file = context.get_relative_path(file_found)
         display_names = {row[0]: row[1] or '' for row in _rows(
@@ -223,7 +203,7 @@ def get_amazon_preferences(context):
     source_path = ''
     for suffix in ('DataStore.xml', 'account_change_observer.xml',
                    'MobileGrowthMetricsDataStore.xml'):
-        for file_found in _unique_files(context, suffix):
+        for file_found in [f for f in unique_files(context) if f.endswith(suffix)]:
             source_path = source_path or file_found
             source_file = context.get_relative_path(file_found)
             try:
@@ -250,7 +230,7 @@ def get_amazon_preferences(context):
 def get_amazon_image_cache_registry(context):
     data_list = []
     source_path = ''
-    for file_found in _unique_files(context, 'ssnapImageCacheRegistry.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('ssnapImageCacheRegistry.db')]:
         source_path = source_path or file_found
         source_file = context.get_relative_path(file_found)
         for (url, feature, size, file_path, last_accessed, expiry, last_modified,
@@ -276,7 +256,7 @@ _URL_RE = re.compile(rb'https?://[\x20-\x7e]{4,500}')
 def get_amazon_webview_state(context):
     data_list = []
     source_path = ''
-    for file_found in _unique_files(context, ''):
+    for file_found in unique_files(context):
         name = file_found.replace('\\', '/').rsplit('/', 1)[-1]
         match = _STATE_NAME_RE.match(name)
         if not match or not isfile(file_found):
