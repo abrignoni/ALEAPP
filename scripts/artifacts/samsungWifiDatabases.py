@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "the creation time.",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "Network & Connectivity",
         "notes": "The CREATION_TIME column does not exist in every schema observed and is "
@@ -31,7 +31,7 @@ __artifacts_v2__ = {
                        "pair supplied them.",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "Coordinates of 1000.0 (the declared column default) or -1.0 (held on rows "
@@ -138,7 +138,7 @@ def _coord(value):
 @artifact_processor
 def samsungWifiConfigStoreDb(context):
     data_list = []
-    source_path = ''
+    source_paths = []
 
     for file_found in _db_files(context, 'WifiConfigStore.db'):
         # older One UI versions do not have the CREATION_TIME column
@@ -154,8 +154,8 @@ def samsungWifiConfigStoreDb(context):
             ORDER BY _ID
         ''')
 
+        source_paths.append(file_found)
         for row in db_records:
-            source_path = file_found
             data_list.append((
                 _ts(row[0]),
                 row[1],
@@ -175,13 +175,13 @@ def samsungWifiConfigStoreDb(context):
         'No Internet Access Expected',
         'Network Disable Reason',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(source_paths)
 
 
 @artifact_processor
 def samsungWifiGeofence(context):
     data_list = []
-    source_path = ''
+    source_paths = []
 
     for file_found in _db_files(context, 'wifigeofence.db'):
         db_records = get_sqlite_db_records(file_found, '''
@@ -191,8 +191,8 @@ def samsungWifiGeofence(context):
             ORDER BY _id
         ''')
 
+        source_paths.append(file_found)
         for row in db_records:
-            source_path = file_found
             latitude, longitude = _coord(row[4]), _coord(row[5])
             coord_source = 'latitude/longitude'
             if latitude == '' or longitude == '':
@@ -225,7 +225,7 @@ def samsungWifiGeofence(context):
         'Location ID',
         'Network ID',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(source_paths)
 
 
 LAST_TOGGLE = {1: 'Enabled', 0: 'Disabled'}
