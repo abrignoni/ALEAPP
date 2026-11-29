@@ -111,6 +111,10 @@ def detect_backup(path, kind, supported):
     if "itunes" not in supported:
         return Detected("", label, problem=f"iLEAPP reads iPhone and iPad backups, {leapp.name} does not.")
     if not is_encrypted(path, kind):
+        if kind == "db" and not manifest_db_is_sqlite(path):
+            # Encrypted, with a Manifest.plist that does not say so, or damaged: neither is read
+            return Detected("", label, problem="Manifest.db is not a SQLite database and Manifest.plist "
+                            "does not say the backup is encrypted, so it cannot be read.")
         return Detected("itunes", label)
     if kind == "mbdb":
         return Detected("", f"{label}, encrypted", problem="iTunes Legacy Encrypted Backup not supported",
@@ -130,12 +134,24 @@ def is_encrypted(path, kind):
     """ Whether the backup is encrypted, as Manifest.plist says. """
     try:
         with open(os.path.join(path, "Manifest.plist"), "rb") as manifest:
-            encrypted = bool(plistlib.load(manifest).get("IsEncrypted"))
+            content = plistlib.load(manifest)
     except (OSError, ValueError, ExpatError):  # missing, or not a plist
         return False
+    if not isinstance(content, dict):  # a plist, but not the dictionary a backup writes
+        return False
+    encrypted = bool(content.get("IsEncrypted"))
     if encrypted and kind == "db":
-        return guess_mime(os.path.join(path, "Manifest.db")) != "application/x-sqlite3"
+        return not manifest_db_is_sqlite(path)
     return encrypted
+
+
+def manifest_db_is_sqlite(path):
+    """ Whether the Manifest.db of a backup folder is a SQLite database, as it is unless the
+    backup is encrypted. One that cannot be read is not. """
+    try:
+        return guess_mime(os.path.join(path, "Manifest.db")) == "application/x-sqlite3"
+    except OSError:
+        return False
 
 
 def keybag_classes(keybag):
@@ -201,6 +217,8 @@ def decrypt_itunes_backup(directory, passcode):
     """
     with open(os.path.join(directory, "Manifest.plist"), "rb") as manifest_file:
         manifest = plistlib.load(manifest_file)
+    if not isinstance(manifest, dict):  # a plist, but not the dictionary a backup writes
+        manifest = {}
     manifest_key = manifest.get("ManifestKey")
     keybag = manifest.get("BackupKeyBag")
     if not isinstance(manifest_key, bytes) or len(manifest_key) < 4 or not isinstance(keybag, bytes):
@@ -242,7 +260,8 @@ def cli_backup_keys(directory, password=None, at_terminal=False, ask=getpass.get
     """
     Open an iTunes backup for a command line run, before the run creates its output folder.
     An encrypted backup is opened with the password given, or one typed at a terminal (three
-    tries). With neither, or when the backup cannot be read as one, this refuses.
+    tries; an end of input, Ctrl-D, gives up). With neither, or when the backup cannot be read
+    as one, this refuses.
     Args:
         directory (str): the backup folder.
         password (str): the value of --itunes_password, or None.
@@ -271,7 +290,10 @@ def cli_backup_keys(directory, password=None, at_terminal=False, ask=getpass.get
         raise ValueError('The iTunes backup is encrypted and opens only with its password; give it '
                          'with --itunes_password, or run at a terminal to be asked for it.')
     for _ in range(3):
-        typed = ask('iTunes Backup password: ')
+        try:
+            typed = ask('iTunes Backup password: ')
+        except EOFError:
+            raise ValueError('No password was typed for the iTunes backup.') from None
         keys, message = _open_backup(directory, typed)
         if keys:
             return keys, typed
