@@ -56,35 +56,10 @@ __artifacts_v2__ = {
     },
 }
 
-import re
 
+from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, does_column_exist_in_db
-
-
-def _unique_db_files(context, name_suffix):
-    '''Database files matching the suffix, without -journal/-wal/-shm sidecars and
-    without the duplicates extractions carry for the same file (data_mirror, and
-    /data/data next to /data/user/0).
-
-    The dedupe key is the evidence-relative path, not the extracted path: the report's own
-    data folder ends in /data, so a raw-path replace can rewrite the harness boundary
-    instead of the evidence path on archives whose members start with data/.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(name_suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
 
 
 @artifact_processor
@@ -92,7 +67,7 @@ def gmsIcingContacts(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'icing_contacts.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('icing_contacts.db')]:
         # older Play services versions lack the last_updated_timestamp and starred columns
         updated_column = 'last_updated_timestamp' if does_column_exist_in_db(
             file_found, 'contacts', 'last_updated_timestamp') else "''"
@@ -147,7 +122,7 @@ def gmsIcingContactMethods(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'icing_contacts.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('icing_contacts.db')]:
         db_records = get_sqlite_db_records(file_found, '''
             SELECT m.kind, m.value, m.label, m.type, m.contact_id, c.display_name
             FROM (

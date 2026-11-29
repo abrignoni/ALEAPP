@@ -30,34 +30,9 @@ __artifacts_v2__ = {
     },
 }
 
-import re
 
+from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
-
-
-def _unique_db_files(context, name_suffix):
-    '''Database files matching the suffix, without -journal/-wal/-shm sidecars and
-    without the duplicates extractions carry for the same file (data_mirror, and
-    /data/data next to /data/user/0).
-
-    The dedupe key is the evidence-relative path, not the extracted path: the report's own
-    data folder ends in /data, so a raw-path replace can rewrite the harness boundary
-    instead of the evidence path on archives whose members start with data/.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(name_suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
 
 
 @artifact_processor
@@ -65,7 +40,7 @@ def gmsAccountHistory(context):
     data_list = []
     source_path = ''
 
-    for file_found in _unique_db_files(context, 'google_account_history.db'):
+    for file_found in [f for f in unique_files(context) if f.endswith('google_account_history.db')]:
         db_records = get_sqlite_db_records(file_found, '''
             SELECT account_name, change_type, event_index, change_data
             FROM AccountHistory
