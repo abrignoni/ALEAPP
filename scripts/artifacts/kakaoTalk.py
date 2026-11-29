@@ -50,27 +50,29 @@ __artifacts_v2__ = {
                  "nickname where known, else by id (active_member_ids is not read). 'Message "
                  "Type' is the type column with its name from the app's message type enum; "
                  "where the stored type carries one of the flag bits the app folds into it "
-                 "(16384, 32768, 268435456), the flag is named and the type the app reads "
-                 "after removing it, as ChatMessageType.Companion.c does, is the one named. "
-                 "'Attachment' is the attachment text after decryption. 'Media' is the file "
-                 "the app stores for the message under Android/data/com.kakao.talk/contents or "
-                 "app_contents (app_contents is not exercised): the app names it by the "
-                 "SHA-256 of 'relay://' plus the attachment's rsc, k, tkh or tk value plus "
-                 "'.content' (k and tk exercised; rsc and tkh are not), or '.thumbnail' for "
-                 "the relay thumbnail (not exercised, and the app's other thumbnail names are "
-                 "not implemented), or of the url, urlh or path value (this url route is not "
-                 "exercised), inside a folder named for the chat id (ResourceFileStorage and "
-                 "ChatLog in the same build), so the link is the recorded value, not a match "
-                 "on size or time. 'Media Status' says which file was found and its type as "
-                 "read from the bytes, 'Named file not found' when no file has the expected "
-                 "name in that chat's folder, or that multi-photo media is not resolved; it is "
-                 "blank when the attachment names no file. KakaoTalk - Media lists every file "
-                 "in those folders, including files no message names. A multi-photo message "
-                 "(type 27) names one file per photo by another route that is not implemented, "
-                 "so its media is not shown. 'Found In' is Live database, or Backup file for a "
-                 "row only the dated KakaoTalk.db_<hash>_<date>.backup beside it holds. Stores "
-                 "not read: crypto_database (a SQLCipher search copy of message text whose key "
-                 "the app derives with an HMAC key it generates in the Android Keystore, which "
+                 "(16384, 32768, 268435456), each flag set is named; for 16384 or 268435456 "
+                 "the type named is the one ChatMessageType.Companion.c leaves after removing "
+                 "that bit, and a value with 32768, which that function does not remove, is "
+                 "shown as the number. 'Attachment' is the attachment text after decryption. "
+                 "'Media' is the file the app stores for the message under "
+                 "Android/data/com.kakao.talk/contents or app_contents (app_contents is not "
+                 "exercised): the app names it by the SHA-256 of 'relay://' plus the "
+                 "attachment's rsc, k, tkh or tk value plus '.content' (k and tk exercised; "
+                 "rsc and tkh are not), or '.thumbnail' for the relay thumbnail (not "
+                 "exercised, and the app's other thumbnail names are not implemented), or of "
+                 "the url, urlh or path value (this url route is not exercised), inside a "
+                 "folder named for the chat id (ResourceFileStorage and ChatLog in the same "
+                 "build), so the link is the recorded value, not a match on size or time. "
+                 "'Media Status' says which file was found and its type as read from the "
+                 "bytes, 'Named file not found' when no file has the expected name in that "
+                 "chat's folder, or that multi-photo media is not resolved; it is blank when "
+                 "the attachment names no file. KakaoTalk - Media lists every file in those "
+                 "folders, including files no message names. A multi-photo message (type 27) "
+                 "names one file per photo by another route that is not implemented, so its "
+                 "media is not shown. 'Found In' is Live database, or Backup file for a row "
+                 "only the dated KakaoTalk.db_<hash>_<date>.backup beside it holds. Stores not "
+                 "read: crypto_database (a SQLCipher search copy of message text whose key the "
+                 "app derives with an HMAC key it generates in the Android Keystore, which "
                  "this module does not read), cecall_history_database.db (call history with a "
                  "caller id and duration, and call recording tables; keyed the same way), the "
                  "emoticon SQLCipher stores, and call_log in KakaoTalk2.db, which the app "
@@ -641,13 +643,18 @@ def _type_label(value):
         return ''
     if not isinstance(value, int):
         return str(value)
+    flags = [flag for bit, flag in _TYPE_FLAGS if value > 0 and value & bit]
+    if not flags:
+        name = _MESSAGE_TYPES.get(value)
+        return f'{name} ({value})' if name else f'{value} (no name mapped)'
     base = base_type(value)
-    name = _MESSAGE_TYPES.get(base)
-    label = f'{name} ({base})' if name else f'{base} (no name mapped)'
     if base != value:
-        flags = [flag for bit, flag in _TYPE_FLAGS if value > 0 and value & bit]
-        label += f", stored {value} with {' and '.join(flags)}"
-    return label
+        name = _MESSAGE_TYPES.get(base)
+        label = f'{name} ({base})' if name else f'{base} (no name mapped)'
+    else:
+        # OPENLINK_ILLEGAL_BLIND is not removed by ChatMessageType.Companion.c.
+        label = f'{value} (no name mapped)'
+    return f"{label}, stored {value} with {' and '.join(flags)}"
 
 
 def _participants(members, nicknames):

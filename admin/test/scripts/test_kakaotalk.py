@@ -384,5 +384,16 @@ class ArtifactTest(unittest.TestCase):
         self.assertEqual(snapshot_rows[0][names.index('Sender')], 'Older Nick')
 
 
+    def test_type_labels_name_every_flag(self):
+        label = kakaoTalk._type_label  # pylint: disable=protected-access
+        self.assertEqual(label(1), 'Text (1)')
+        self.assertEqual(label(51 | 16384), 'Mvoip (51), stored 16435 with DELETED_ALL_CHAT_TYPE')
+        self.assertEqual(label(1 | 268435456),
+                         'Text (1), stored 268435457 with SECRET_CHAT_TYPE')
+        self.assertEqual(label(32769),
+                         '32769 (no name mapped), stored 32769 with OPENLINK_ILLEGAL_BLIND')
+        self.assertEqual(label(-5), 'LostChatLogsFeed (-5)')
+
+
 if __name__ == '__main__':
     unittest.main()
