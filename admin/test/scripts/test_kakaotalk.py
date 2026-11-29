@@ -353,7 +353,35 @@ class ArtifactTest(unittest.TestCase):
             copy.write_bytes(b'different bytes')
             _, rows, _ = run(kakaoTalk.kakaotalk_media, files + [copy], folder)
         self.assertEqual(len(rows), 2)
-        self.assertEqual({r[-1].split('/')[3] for r in rows}, {'app_contents', 'data'})
+        self.assertEqual({pathlib.Path(r[-1]).parts[3] for r in rows}, {'app_contents', 'data'})
+
+
+    def test_snapshot_user_database_pairs_with_identical_datastore(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            files = make_fixture(folder)
+            live = root / 'data/data/com.kakao.talk'
+            snap = root / 'data/misc_ce/0/rollback/77/com.kakao.talk'
+            (snap / 'databases').mkdir(parents=True)
+            (snap / 'files/datastore').mkdir(parents=True)
+            write_kakaotalk_db(snap / 'databases/KakaoTalk.db', [
+                (1, 1, CHAT, FRIEND, encrypt('snapshot only row', FRIEND), '{}', 1690000000, 0,
+                 v())])
+            users = snap / 'databases/crypto_user_database'
+            con = sqlcipher.connect(str(users))  # pylint: disable=no-member
+            con.execute(f"PRAGMA hexkey = '{kakaoTalk.user_db_passphrase(SALT_SEED).hex()}'")
+            con.execute('CREATE TABLE user (_id INTEGER PRIMARY KEY, id INTEGER, nickname TEXT)')
+            con.execute("INSERT INTO user (id, nickname) VALUES (?, 'Older Nick')", (FRIEND,))
+            con.commit()
+            con.close()
+            store = 'files/datastore/Feature_DataStore.pref.preferences_pb'
+            (snap / store).write_bytes((live / store).read_bytes())
+            extra = [snap / 'databases/KakaoTalk.db', users, snap / store]
+            headers, rows, _ = run(kakaoTalk.kakaotalk_messages, files + extra, folder)
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        snapshot_rows = [r for r in rows if r[names.index('Message')] == 'snapshot only row']
+        self.assertEqual(len(snapshot_rows), 1)
+        self.assertEqual(snapshot_rows[0][names.index('Sender')], 'Older Nick')
 
 
 if __name__ == '__main__':

@@ -507,12 +507,14 @@ def _collect(context, with_media=False):
             continue
         folder = _account_dir(norm)
         account = f'Android user {user}'
-        if snapshot_key(relative_container.lstrip('/') + '/') is not None:
+        live_key = snapshot_key(relative_container.lstrip('/') + '/')
+        if live_key is not None:
             account += ', rollback snapshot'
         if not folder.endswith('/databases'):
             account += ', account folder ' + folder.rsplit('/', 1)[-1]
         entry = accounts.setdefault((container_key, folder.rsplit('/databases', 1)[-1]), {
-            'container': container_key, 'user': user, 'account': account,
+            'container': container_key, 'live_container': (live_key or '').rstrip('/'),
+            'user': user, 'account': account,
             'live': None, 'backups': [], 'users_db': None})
         if name == 'KakaoTalk.db':
             entry['live'] = path
@@ -521,7 +523,10 @@ def _collect(context, with_media=False):
         elif name == 'crypto_user_database':
             entry['users_db'] = path
     for entry in accounts.values():
-        entry['datastore'] = datastores.get(entry['container'])
+        # unique_files drops a snapshot's DataStore file when it is identical to the
+        # live one, so a snapshot falls back to the live directory's copy.
+        entry['datastore'] = (datastores.get(entry['container'])
+                              or datastores.get(entry['live_container']))
         entry['backups'].sort()
     return dict(sorted(accounts.items())), media
 
