@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-07-30",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "",
+        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.google.android.gms/databases/icing_contacts.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -37,7 +37,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-07-30",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "",
+        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.google.android.gms/databases/icing_contacts.db*',),
         "output_types": "standard",
         "artifact_icon": "book",
@@ -57,47 +57,56 @@ __artifacts_v2__ = {
 }
 
 
-from scripts.artifacts.storagePathViews import unique_files
+import sqlite3
+
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_column_exist_in_db
+    convert_unix_ts_to_utc, does_column_exist_in_db, logfunc
 
 
 @artifact_processor
 def gmsIcingContacts(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('icing_contacts.db')]:
-        # older Play services versions lack the last_updated_timestamp and starred columns
-        updated_column = 'last_updated_timestamp' if does_column_exist_in_db(
-            file_found, 'contacts', 'last_updated_timestamp') else "''"
-        starred_column = 'starred' if does_column_exist_in_db(
-            file_found, 'contacts', 'starred') else "''"
-        db_records = get_sqlite_db_records(file_found, f'''
-            SELECT {updated_column}, contact_id, display_name, given_names, nickname,
-                   organization, note, emails, phone_numbers, postal_address,
-                   times_contacted, {starred_column}, lookup_key
-            FROM contacts
-            ORDER BY display_name
-        ''')
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('icing_contacts.db')]:
+        copy_rows = []
+        try:
+            # older Play services versions lack the last_updated_timestamp and starred columns
+            updated_column = 'last_updated_timestamp' if does_column_exist_in_db(
+                file_found, 'contacts', 'last_updated_timestamp') else "''"
+            starred_column = 'starred' if does_column_exist_in_db(
+                file_found, 'contacts', 'starred') else "''"
+            db_records = get_sqlite_db_records(file_found, f'''
+                SELECT {updated_column}, contact_id, display_name, given_names, nickname,
+                       organization, note, emails, phone_numbers, postal_address,
+                       times_contacted, {starred_column}, lookup_key
+                FROM contacts
+                ORDER BY display_name
+            ''')
 
-        for row in db_records:
-            source_path = file_found
-            data_list.append((
-                convert_unix_ts_to_utc(row[0]) if row[0] else '',
-                row[1],
-                row[2],
-                row[3],
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-                row[8],
-                row[9],
-                row[10],
-                row[11],
-                row[12],
-            ))
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]) if row[0] else '',
+                    row[1],
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                    row[8],
+                    row[9],
+                    row[10],
+                    row[11],
+                    row[12],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsIcingContacts: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Last Updated', 'datetime'),
@@ -114,31 +123,38 @@ def gmsIcingContacts(context):
         'Starred',
         'Lookup Key',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def gmsIcingContactMethods(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('icing_contacts.db')]:
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT m.kind, m.value, m.label, m.type, m.contact_id, c.display_name
-            FROM (
-                SELECT 'Phone' AS kind, phone AS value, label, type, contact_id FROM phones
-                UNION ALL
-                SELECT 'Email' AS kind, email AS value, label, type, contact_id FROM emails
-                UNION ALL
-                SELECT 'Postal' AS kind, postal AS value, label, type, contact_id FROM postals
-            ) AS m
-            LEFT JOIN contacts AS c ON c.contact_id = m.contact_id
-            ORDER BY c.display_name, m.kind, m.contact_id, m.value, m.label, m.type
-        ''')
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('icing_contacts.db')]:
+        copy_rows = []
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT m.kind, m.value, m.label, m.type, m.contact_id, c.display_name
+                FROM (
+                    SELECT 'Phone' AS kind, phone AS value, label, type, contact_id FROM phones
+                    UNION ALL
+                    SELECT 'Email' AS kind, email AS value, label, type, contact_id FROM emails
+                    UNION ALL
+                    SELECT 'Postal' AS kind, postal AS value, label, type, contact_id FROM postals
+                ) AS m
+                LEFT JOIN contacts AS c ON c.contact_id = m.contact_id
+                ORDER BY c.display_name, m.kind, m.contact_id, m.value, m.label, m.type
+            ''')
 
-        for row in db_records:
-            source_path = file_found
-            data_list.append((row[5], row[0], row[1], row[2], row[3], row[4]))
+            for row in db_records:
+                copy_rows.append((row[5], row[0], row[1], row[2], row[3], row[4]))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsIcingContactMethods: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         'Display Name',
@@ -148,4 +164,4 @@ def gmsIcingContactMethods(context):
         'Type',
         'Contact ID',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)

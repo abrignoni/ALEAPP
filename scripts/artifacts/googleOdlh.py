@@ -48,7 +48,8 @@ __artifacts_v2__ = {
                  "Finalized held no value (NULL) on every row, and Obfuscated GAIA ID "
                  "held one value per image. "
                  "Reference: Cellebrite, 'Location Booklet 2025'; no URL or page is "
-                 "recorded here for it.",
+                 "recorded here for it."
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.google.android.gms/databases/odlh-storage.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
@@ -74,7 +75,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-07-30",
         "requirements": "none",
         "category": "Locations & Maps",
-        "notes": "",
+        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.google.android.gms/databases/odlh-storage.db*',),
         "output_types": "standard",
         "artifact_icon": "edit",
@@ -116,7 +117,8 @@ __artifacts_v2__ = {
                  "The protobuf's own start second (field 1.1) equalled "
                  "start_timestamp_seconds on every path segment. Obfuscated GAIA ID held one value per image. The points "
                  "are what the segment stores; whether they are every fix Google "
-                 "recorded or a reduced route is not established here.",
+                 "recorded or a reduced route is not established here."
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.google.android.gms/databases/odlh-storage.db*',),
         "output_types": "all",
         "artifact_icon": "route",
@@ -136,9 +138,11 @@ __artifacts_v2__ = {
 
 import struct
 
-from scripts.artifacts.storagePathViews import unique_files
+import sqlite3
+
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, decode_protobuf
+    convert_unix_ts_to_utc, decode_protobuf, logfunc
 
 
 def _pb_get(node, *path):
@@ -324,36 +328,43 @@ def _path_points(blob):
 
 @artifact_processor
 def gmsOdlhSemanticSegments(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('odlh-storage.db')]:
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT start_timestamp_seconds, end_timestamp_seconds, segment_type,
-                   semantic_segment, shown_in_timeline, is_finalized, hierarchy_level,
-                   segment_id, obfuscated_gaia_id
-            FROM semantic_segment_table
-            ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
-        ''')
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
+        copy_rows = []
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT start_timestamp_seconds, end_timestamp_seconds, segment_type,
+                       semantic_segment, shown_in_timeline, is_finalized, hierarchy_level,
+                       segment_id, obfuscated_gaia_id
+                FROM semantic_segment_table
+                ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
+            ''')
 
-        for row in db_records:
-            source_path = file_found
-            latitude, longitude = _segment_coordinates(row[3])
-            points = _path_points(row[3])
-            data_list.append((
-                convert_unix_ts_to_utc(row[0]),
-                convert_unix_ts_to_utc(row[1]),
-                row[2],
-                latitude,
-                longitude,
-                *_activity_columns(row[3]),
-                len(points) if points else '',
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-                row[8],
-            ))
+            for row in db_records:
+                latitude, longitude = _segment_coordinates(row[3])
+                points = _path_points(row[3])
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    convert_unix_ts_to_utc(row[1]),
+                    row[2],
+                    latitude,
+                    longitude,
+                    *_activity_columns(row[3]),
+                    len(points) if points else '',
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                    row[8],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsOdlhSemanticSegments: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Start Time', 'datetime'),
@@ -376,44 +387,51 @@ def gmsOdlhSemanticSegments(context):
         'Segment ID',
         'Obfuscated GAIA ID',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def gmsOdlhPathPoints(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('odlh-storage.db')]:
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT start_timestamp_seconds, end_timestamp_seconds, semantic_segment,
-                   segment_id, obfuscated_gaia_id
-            FROM semantic_segment_table
-            ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
-        ''')
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
+        copy_rows = []
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT start_timestamp_seconds, end_timestamp_seconds, semantic_segment,
+                       segment_id, obfuscated_gaia_id
+                FROM semantic_segment_table
+                ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
+            ''')
 
-        for row in db_records:
-            source_path = file_found
-            points = _path_points(row[2])
-            try:
-                start = int(row[0])
-            except (TypeError, ValueError):
-                start = None
-            for number, (latitude, longitude, offset) in enumerate(points, 1):
-                point_time = convert_unix_ts_to_utc(start + offset * 60) \
-                    if start is not None and offset is not None else ''
-                data_list.append((
-                    point_time,
-                    convert_unix_ts_to_utc(row[0]),
-                    convert_unix_ts_to_utc(row[1]),
-                    latitude,
-                    longitude,
-                    offset if offset is not None else '',
-                    number,
-                    len(points),
-                    row[3],
-                    row[4],
-                ))
+            for row in db_records:
+                points = _path_points(row[2])
+                try:
+                    start = int(row[0])
+                except (TypeError, ValueError):
+                    start = None
+                for number, (latitude, longitude, offset) in enumerate(points, 1):
+                    point_time = convert_unix_ts_to_utc(start + offset * 60) \
+                        if start is not None and offset is not None else ''
+                    copy_rows.append((
+                        point_time,
+                        convert_unix_ts_to_utc(row[0]),
+                        convert_unix_ts_to_utc(row[1]),
+                        latitude,
+                        longitude,
+                        offset if offset is not None else '',
+                        number,
+                        len(points),
+                        row[3],
+                        row[4],
+                    ))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsOdlhPathPoints: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Point Time', 'datetime'),
@@ -427,35 +445,42 @@ def gmsOdlhPathPoints(context):
         'Segment ID',
         'Obfuscated GAIA ID',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def gmsOdlhEditedSegments(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('odlh-storage.db')]:
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT start_timestamp_seconds, end_timestamp_seconds,
-                   block_start_timestamp_seconds, block_end_timestamp_seconds,
-                   segment_type, is_edit_uploaded, segment_id, obfuscated_gaia_id
-            FROM edited_segment_table
-            ORDER BY start_timestamp_seconds DESC
-        ''')
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
+        copy_rows = []
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT start_timestamp_seconds, end_timestamp_seconds,
+                       block_start_timestamp_seconds, block_end_timestamp_seconds,
+                       segment_type, is_edit_uploaded, segment_id, obfuscated_gaia_id
+                FROM edited_segment_table
+                ORDER BY start_timestamp_seconds DESC
+            ''')
 
-        for row in db_records:
-            source_path = file_found
-            data_list.append((
-                convert_unix_ts_to_utc(row[0]),
-                convert_unix_ts_to_utc(row[1]),
-                convert_unix_ts_to_utc(row[2]),
-                convert_unix_ts_to_utc(row[3]),
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-            ))
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    convert_unix_ts_to_utc(row[1]),
+                    convert_unix_ts_to_utc(row[2]),
+                    convert_unix_ts_to_utc(row[3]),
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsOdlhEditedSegments: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Start Time', 'datetime'),
@@ -467,4 +492,4 @@ def gmsOdlhEditedSegments(context):
         'Segment ID',
         'Obfuscated GAIA ID',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
