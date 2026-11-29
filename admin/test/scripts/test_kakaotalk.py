@@ -323,5 +323,38 @@ class ArtifactTest(unittest.TestCase):
         self.assertEqual(kakaoTalk._ts(1700000000).year, 2023)  # pylint: disable=protected-access
 
 
+    def test_rollback_snapshot_kept_beside_live_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            files = make_fixture(folder)
+            snap = root / 'data/misc_ce/0/rollback/77/com.kakao.talk/databases'
+            snap.mkdir(parents=True)
+            write_kakaotalk_db(snap / 'KakaoTalk.db', [
+                (1, 1, CHAT, FRIEND, encrypt('snapshot only row', FRIEND), '{}', 1690000000, 0,
+                 v())])
+            headers, rows, _ = run(kakaoTalk.kakaotalk_messages, files + [snap / 'KakaoTalk.db'],
+                                   folder)
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        texts = [r[names.index('Message')] for r in rows]
+        self.assertEqual(len(rows), 12)
+        self.assertIn('snapshot only row', texts)
+        self.assertIn('hello from friend', texts)
+        accounts = {r[names.index('Account')] for r in rows}
+        self.assertEqual(accounts, {'Android user 0', 'Android user 0, rollback snapshot'})
+
+    def test_same_media_name_in_both_folders_listed_twice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            files = make_fixture(folder)
+            media = next(p for p in files if '/contents/' in p.as_posix())
+            rel = media.as_posix().split('/contents/', 1)[1]
+            copy = root / 'data/data/com.kakao.talk/app_contents' / rel
+            copy.parent.mkdir(parents=True)
+            copy.write_bytes(b'different bytes')
+            _, rows, _ = run(kakaoTalk.kakaotalk_media, files + [copy], folder)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual({r[-1].split('/')[3] for r in rows}, {'app_contents', 'data'})
+
+
 if __name__ == '__main__':
     unittest.main()

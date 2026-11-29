@@ -34,29 +34,31 @@ __artifacts_v2__ = {
                  "iterations) over a password fixed in the app and a salt built from "
                  "userDbPassPhraseSalt in "
                  "files/datastore/Feature_DataStore.pref.preferences_pb (paired with the "
-                 "database by Android user), or the stored fallback userDbPassPhraseWhenFailed "
+                 "database in the same app directory, whichever of its path spellings each "
+                 "file was found under), or the stored fallback userDbPassPhraseWhenFailed "
                  "when present (the fallback path is not exercised by any test, synthetic or "
                  "image). 'Sender' is blank when that database cannot be opened or holds no "
                  "row for the id; the account's own id can have no row there, which leaves "
                  "Sender blank on Sent rows. 'Conversation' is the account and the chat id, so "
                  "two accounts' copies of one chat stay apart; 'Account' is the Android user "
-                 "of the app directory and, where the database sits in an account folder under "
-                 "databases/, that folder's name. 'Chat ID' is chat_logs.chat_id. 'Room Type' "
-                 "(as stored, for example DirectChat or MultiChat) and 'Participants' come "
-                 "from the chat_rooms row with that id and are blank when there is none; "
-                 "'Participants' is the id list in chat_rooms.members, shown by nickname where "
-                 "known, else by id (active_member_ids is not read). 'Message Type' is the "
-                 "type column with its name from the app's message type enum; where the stored "
-                 "type carries one of the flag bits the app folds into it (16384, 32768, "
-                 "268435456), the flag is named and the type the app reads after removing it, "
-                 "as ChatMessageType.Companion.c does, is the one named. 'Attachment' is the "
-                 "attachment text after decryption. 'Media' is the file the app stores for the "
-                 "message under Android/data/com.kakao.talk/contents or app_contents "
-                 "(app_contents is not exercised): the app names it by the SHA-256 of "
-                 "'relay://' plus the attachment's rsc, k, tkh or tk value plus '.content' (k "
-                 "and tk exercised; rsc and tkh are not), or '.thumbnail' for the relay "
-                 "thumbnail (not exercised, and the app's other thumbnail names are not "
-                 "implemented), or of the url, urlh or path value (this url route is not "
+                 "of the app directory, 'rollback snapshot' for a copy under "
+                 "data/misc_ce/<user>/rollback/, and, where the database sits in an account "
+                 "folder under databases/, that folder's name. 'Chat ID' is chat_logs.chat_id. "
+                 "'Room Type' (as stored, for example DirectChat or MultiChat) and "
+                 "'Participants' come from the chat_rooms row with that id and are blank when "
+                 "there is none; 'Participants' is the id list in chat_rooms.members, shown by "
+                 "nickname where known, else by id (active_member_ids is not read). 'Message "
+                 "Type' is the type column with its name from the app's message type enum; "
+                 "where the stored type carries one of the flag bits the app folds into it "
+                 "(16384, 32768, 268435456), the flag is named and the type the app reads "
+                 "after removing it, as ChatMessageType.Companion.c does, is the one named. "
+                 "'Attachment' is the attachment text after decryption. 'Media' is the file "
+                 "the app stores for the message under Android/data/com.kakao.talk/contents or "
+                 "app_contents (app_contents is not exercised): the app names it by the "
+                 "SHA-256 of 'relay://' plus the attachment's rsc, k, tkh or tk value plus "
+                 "'.content' (k and tk exercised; rsc and tkh are not), or '.thumbnail' for "
+                 "the relay thumbnail (not exercised, and the app's other thumbnail names are "
+                 "not implemented), or of the url, urlh or path value (this url route is not "
                  "exercised), inside a folder named for the chat id (ResourceFileStorage and "
                  "ChatLog in the same build), so the link is the recorded value, not a match "
                  "on size or time. 'Media Status' says which file was found and its type as "
@@ -190,8 +192,9 @@ __artifacts_v2__ = {
                  "or thumbnail; it is blank for a file no message in the extraction names. "
                  "'Type From Bytes' is the type read from the file's first bytes. 'Account' is "
                  "the Android user of the storage the file is in. 'Path' is the file's path in "
-                 "the extraction. No test image is listed in sample_data: the module is "
-                 "exercised by a synthetic test case.",
+                 "the extraction; a file with the same name in both folders gets a row each. "
+                 "No test image is listed in sample_data: the module is exercised by a "
+                 "synthetic test case.",
         "paths": (
             '*/com.kakao.talk/databases/KakaoTalk.db*',
             '*/com.kakao.talk/databases/*/KakaoTalk.db*',
@@ -216,7 +219,8 @@ from Crypto.Cipher import AES
 
 from scripts.ilapfuncs import (artifact_processor, check_in_media, get_sqlite_db_path,
                                logfunc, open_sqlite_db_readonly)
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key,
+                                               unique_files)
 from scripts.filetype import guess_mime
 
 try:
@@ -486,25 +490,29 @@ def _collect(context, with_media=False):
                 match = _MEDIA_USER.search(relative)
                 user = match.group(1) if match else (
                     android_user(relative) or '0')
-                media[(user, parts[-3], name)] = (path, parts[-4])
+                media.setdefault((user, parts[-3], name), []).append((path, parts[-4]))
             continue
         container = _container_of(norm)
-        if container is None:
+        relative_container = _container_of(relative)
+        if container is None or relative_container is None:
             continue
         user = android_user(relative) or '0'
+        # Every spelling of one app directory (data/data, data/user/0) shares this key;
+        # a rollback snapshot or another user's directory does not.
+        container_key = canonical_path(relative_container.lstrip('/'))[0]
         if name.endswith('Feature_DataStore.pref.preferences_pb'):
-            # Paired by Android user, so a copy under another spelling of the same
-            # app directory (data/data and data/user/0) still pairs.
-            datastores.setdefault(user, path)
+            datastores.setdefault(container_key, path)
             continue
         if name.endswith(('-wal', '-shm', '-journal')):
             continue
         folder = _account_dir(norm)
         account = f'Android user {user}'
+        if snapshot_key(relative_container.lstrip('/') + '/') is not None:
+            account += ', rollback snapshot'
         if not folder.endswith('/databases'):
             account += ', account folder ' + folder.rsplit('/', 1)[-1]
-        entry = accounts.setdefault((user, folder.rsplit('/databases', 1)[-1]), {
-            'container': container, 'user': user, 'account': account,
+        entry = accounts.setdefault((container_key, folder.rsplit('/databases', 1)[-1]), {
+            'container': container_key, 'user': user, 'account': account,
             'live': None, 'backups': [], 'users_db': None})
         if name == 'KakaoTalk.db':
             entry['live'] = path
@@ -513,7 +521,7 @@ def _collect(context, with_media=False):
         elif name == 'crypto_user_database':
             entry['users_db'] = path
     for entry in accounts.values():
-        entry['datastore'] = datastores.get(entry['user'])
+        entry['datastore'] = datastores.get(entry['container'])
         entry['backups'].sort()
     return dict(sorted(accounts.items())), media
 
@@ -706,7 +714,7 @@ def _media_for(decoded, user, media_index):
     chat = str(decoded['chat_id'])
     for kind, names in (('Content file', content), ('Thumbnail', thumbnail)):
         for name in names:
-            path = media_index.get((user, chat, name), (None,))[0]
+            path = next((p for p, _ in media_index.get((user, chat, name), [])), None)
             if path:
                 mime = guess_mime(path) or 'type not recognised'
                 return check_in_media(path, name), f'{kind} ({mime})'
@@ -830,21 +838,27 @@ def kakaotalk_media(context):
                     linked.setdefault((entry['user'], str(decoded['chat_id']), name), []).append(
                         f"{decoded['log_id']} ({kind})")
     data_list = []
-    for (user, chat, name), (path, type_folder) in sorted(media_index.items()):
-        try:
-            folder_type = base64.b64decode(type_folder, validate=True).decode('ascii')
-        except (ValueError, UnicodeDecodeError):
-            folder_type = ''
-        type_label = _type_label(int(folder_type)) if folder_type.lstrip('-').isdigit() else ''
-        try:
-            size = os.path.getsize(path)
-        except OSError:
-            size = ''
-        data_list.append((
-            check_in_media(path, name), f'Android user {user}', chat, type_label,
-            ', '.join(linked.get((user, chat, name), [])), guess_mime(path) or '', size,
-            context.get_relative_path(path)))
+    for (user, chat, name), copies in sorted(media_index.items()):
+        for path, type_folder in copies:
+            data_list.append(_media_row(context, user, chat, name, path, type_folder,
+                                        linked))
     headers = (('Media', 'media'), 'Account', 'Chat ID (folder)', 'Message Type (folder)',
                'Linked Log ID', 'Type From Bytes', ('Size (bytes)', 'number'), 'Path')
-    return headers, data_list, '\n'.join(sorted({os.path.dirname(os.path.dirname(v[0]))
-                                                 for v in media_index.values()}))
+    return headers, data_list, '\n'.join(sorted({os.path.dirname(os.path.dirname(p))
+                                                 for copies in media_index.values()
+                                                 for p, _ in copies}))
+
+
+def _media_row(context, user, chat, name, path, type_folder, linked):
+    try:
+        folder_type = base64.b64decode(type_folder, validate=True).decode('ascii')
+    except (ValueError, UnicodeDecodeError):
+        folder_type = ''
+    type_label = _type_label(int(folder_type)) if folder_type.lstrip('-').isdigit() else ''
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        size = ''
+    return (check_in_media(path, name), f'Android user {user}', chat, type_label,
+            ', '.join(linked.get((user, chat, name), [])), guess_mime(path) or '', size,
+            context.get_relative_path(path))
