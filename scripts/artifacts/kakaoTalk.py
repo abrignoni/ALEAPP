@@ -33,20 +33,23 @@ __artifacts_v2__ = {
                  "CryptoUserDatabasePassPhraseProvider does: PBKDF2-HMAC-SHA256 (4096 "
                  "iterations) over a password fixed in the app and a salt built from "
                  "userDbPassPhraseSalt in "
-                 "files/datastore/Feature_DataStore.pref.preferences_pb, or the stored "
-                 "fallback userDbPassPhraseWhenFailed when present (the fallback path is not "
-                 "exercised by any test, synthetic or image). 'Sender' is blank when that "
-                 "database cannot be opened or holds no row for the id; the account's own id "
-                 "can have no row there, which leaves Sender blank on Sent rows. 'Chat ID' is "
-                 "chat_logs.chat_id. 'Room Type' (as stored, for example DirectChat or "
-                 "MultiChat) and 'Participants' come from the chat_rooms row with that id and "
-                 "are blank when there is none; 'Participants' is the id list in "
-                 "chat_rooms.members, shown by nickname where known, else by id "
-                 "(active_member_ids is not read). 'Message Type' is the type column with its "
-                 "name from the app's message type enum; where the stored type carries one of "
-                 "the flag bits the app folds into it (16384, 32768, 268435456), the flag is "
-                 "named and the type the app reads after removing it, as "
-                 "ChatMessageType.Companion.c does, is the one named. 'Attachment' is the "
+                 "files/datastore/Feature_DataStore.pref.preferences_pb (paired with the "
+                 "database by Android user), or the stored fallback userDbPassPhraseWhenFailed "
+                 "when present (the fallback path is not exercised by any test, synthetic or "
+                 "image). 'Sender' is blank when that database cannot be opened or holds no "
+                 "row for the id; the account's own id can have no row there, which leaves "
+                 "Sender blank on Sent rows. 'Conversation' is the account and the chat id, so "
+                 "two accounts' copies of one chat stay apart; 'Account' is the Android user "
+                 "of the app directory and, where the database sits in an account folder under "
+                 "databases/, that folder's name. 'Chat ID' is chat_logs.chat_id. 'Room Type' "
+                 "(as stored, for example DirectChat or MultiChat) and 'Participants' come "
+                 "from the chat_rooms row with that id and are blank when there is none; "
+                 "'Participants' is the id list in chat_rooms.members, shown by nickname where "
+                 "known, else by id (active_member_ids is not read). 'Message Type' is the "
+                 "type column with its name from the app's message type enum; where the stored "
+                 "type carries one of the flag bits the app folds into it (16384, 32768, "
+                 "268435456), the flag is named and the type the app reads after removing it, "
+                 "as ChatMessageType.Companion.c does, is the one named. 'Attachment' is the "
                  "attachment text after decryption. 'Media' is the file the app stores for the "
                  "message under Android/data/com.kakao.talk/contents or app_contents "
                  "(app_contents is not exercised): the app names it by the SHA-256 of "
@@ -59,12 +62,13 @@ __artifacts_v2__ = {
                  "on size or time. 'Media Status' says which file was found and its type as "
                  "read from the bytes, 'Named file not found' when no file has the expected "
                  "name in that chat's folder, or that multi-photo media is not resolved; it is "
-                 "blank when the attachment names no file. A multi-photo message (type 27) "
-                 "names one file per photo by another route that is not implemented, so its "
-                 "media is not shown. 'Found In' is Live database, or Backup file for a row "
-                 "only the dated KakaoTalk.db_<hash>_<date>.backup beside it holds. Stores not "
-                 "read: crypto_database (a SQLCipher search copy of message text whose key the "
-                 "app derives with an HMAC key it generates in the Android Keystore, which "
+                 "blank when the attachment names no file. KakaoTalk - Media lists every file "
+                 "in those folders, including files no message names. A multi-photo message "
+                 "(type 27) names one file per photo by another route that is not implemented, "
+                 "so its media is not shown. 'Found In' is Live database, or Backup file for a "
+                 "row only the dated KakaoTalk.db_<hash>_<date>.backup beside it holds. Stores "
+                 "not read: crypto_database (a SQLCipher search copy of message text whose key "
+                 "the app derives with an HMAC key it generates in the Android Keystore, which "
                  "this module does not read), cecall_history_database.db (call history with a "
                  "caller id and duration, and call recording tables; keyed the same way), the "
                  "emoticon SQLCipher stores, and call_log in KakaoTalk2.db, which the app "
@@ -88,7 +92,7 @@ __artifacts_v2__ = {
         "sample_data": {},
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Chat ID",
+                "conversationDiscriminatorColumn": "Conversation",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Sent",
@@ -117,12 +121,12 @@ __artifacts_v2__ = {
                  "maintenance); what each event means is not set out here. 'Duration (s)' is "
                  "the attachment's duration, which the app formats as elapsed seconds "
                  "(MvoipChatLog, DateUtils.formatElapsedTime). 'Call ID' is the attachment's "
-                 "callId. 'Time' is the row's created_at in Unix seconds. The call_log table "
-                 "in KakaoTalk2.db is not reported: the app fills it from these same rows "
-                 "(CecallLogManager): when the table is empty it loads the last 14 days, then "
-                 "adds calls as they arrive, with created_at times 1000 as last_call_time. No "
-                 "test image is listed in sample_data: the module is exercised by a synthetic "
-                 "test case.",
+                 "callId. 'Time' is the row's created_at in Unix seconds, and 'Account' is as "
+                 "in Messages. The call_log table in KakaoTalk2.db is not reported: the app "
+                 "fills it from these same rows (CecallLogManager): when the table is empty it "
+                 "loads the last 14 days, then adds calls as they arrive, with created_at "
+                 "times 1000 as last_call_time. No test image is listed in sample_data: the "
+                 "module is exercised by a synthetic test case.",
         "paths": (
             '*/com.kakao.talk/databases/KakaoTalk.db*',
             '*/com.kakao.talk/databases/*/KakaoTalk.db*',
@@ -165,6 +169,37 @@ __artifacts_v2__ = {
         ),
         "output_types": ["standard"],
         "artifact_icon": "users",
+        "sample_data": {},
+    },
+    "kakaotalk_media": {
+        "name": "KakaoTalk - Media",
+        "description": "Files found in KakaoTalk's message media folders, with the messages "
+                       "that name each one, including files no message in the extraction "
+                       "names.",
+        "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
+        "creation_date": "2026-11-29",
+        "last_update_date": "2026-11-29",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": "One row per file under Android/data/com.kakao.talk/contents or app_contents, "
+                 "in the layout ResourceFileStorage writes: a folder named by the message type "
+                 "in base64, then the chat id, then the first two characters of the file name. "
+                 "'Chat ID (folder)' and 'Message Type (folder)' are read from those folder "
+                 "names. 'Linked Log ID' lists the chat_logs ids whose attachment gives this "
+                 "file's name, by the naming described for KakaoTalk - Messages, with content "
+                 "or thumbnail; it is blank for a file no message in the extraction names. "
+                 "'Type From Bytes' is the type read from the file's first bytes. 'Account' is "
+                 "the Android user of the storage the file is in. 'Path' is the file's path in "
+                 "the extraction. No test image is listed in sample_data: the module is "
+                 "exercised by a synthetic test case.",
+        "paths": (
+            '*/com.kakao.talk/databases/KakaoTalk.db*',
+            '*/com.kakao.talk/databases/*/KakaoTalk.db*',
+            '*/Android/data/com.kakao.talk/contents/*',
+            '*/com.kakao.talk/app_contents/*',
+        ),
+        "output_types": ["standard"],
+        "artifact_icon": "image",
         "sample_data": {},
     },
 }
@@ -443,26 +478,33 @@ def _collect(context, with_media=False):
         path = str(path)
         norm = path.replace('\\', '/')
         name = norm.rsplit('/', 1)[-1]
-        relative = context.get_relative_path(path).replace('\\', '/')
-        if with_media and ('/Android/data/' + _PACKAGE + '/contents/' in relative
-                           or '/' + _PACKAGE + '/app_contents/' in relative):
+        relative = '/' + context.get_relative_path(path).replace('\\', '/').lstrip('/')
+        if ('/Android/data/' + _PACKAGE + '/contents/' in relative
+                or '/' + _PACKAGE + '/app_contents/' in relative):
             parts = relative.split('/')
-            if len(parts) >= 3 and os.path.isfile(path):
+            if with_media and len(parts) >= 5 and os.path.isfile(path):
                 match = _MEDIA_USER.search(relative)
                 user = match.group(1) if match else (
                     android_user(relative) or '0')
-                media[(user, parts[-3], name)] = path
+                media[(user, parts[-3], name)] = (path, parts[-4])
             continue
         container = _container_of(norm)
         if container is None:
             continue
+        user = android_user(relative) or '0'
         if name.endswith('Feature_DataStore.pref.preferences_pb'):
-            datastores.setdefault(container, path)
+            # Paired by Android user, so a copy under another spelling of the same
+            # app directory (data/data and data/user/0) still pairs.
+            datastores.setdefault(user, path)
             continue
         if name.endswith(('-wal', '-shm', '-journal')):
             continue
-        entry = accounts.setdefault(_account_dir(norm), {
-            'container': container, 'user': android_user(relative) or '0',
+        folder = _account_dir(norm)
+        account = f'Android user {user}'
+        if not folder.endswith('/databases'):
+            account += ', account folder ' + folder.rsplit('/', 1)[-1]
+        entry = accounts.setdefault((user, folder.rsplit('/databases', 1)[-1]), {
+            'container': container, 'user': user, 'account': account,
             'live': None, 'backups': [], 'users_db': None})
         if name == 'KakaoTalk.db':
             entry['live'] = path
@@ -471,7 +513,7 @@ def _collect(context, with_media=False):
         elif name == 'crypto_user_database':
             entry['users_db'] = path
     for entry in accounts.values():
-        entry['datastore'] = datastores.get(entry['container'])
+        entry['datastore'] = datastores.get(entry['user'])
         entry['backups'].sort()
     return dict(sorted(accounts.items())), media
 
@@ -612,7 +654,11 @@ def _ts(seconds):
     """A Unix time in seconds as UTC; blank for 0 or NULL."""
     if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) or not seconds:
         return ''
-    return _EPOCH + timedelta(seconds=seconds)
+    try:
+        return _EPOCH + timedelta(seconds=seconds)
+    except (OverflowError, ValueError):
+        logfunc(f'KakaoTalk: time value out of range: {seconds}')
+        return ''
 
 
 def _decode_row(row):
@@ -660,7 +706,7 @@ def _media_for(decoded, user, media_index):
     chat = str(decoded['chat_id'])
     for kind, names in (('Content file', content), ('Thumbnail', thumbnail)):
         for name in names:
-            path = media_index.get((user, chat, name))
+            path = media_index.get((user, chat, name), (None,))[0]
             if path:
                 mime = guess_mime(path) or 'type not recognised'
                 return check_in_media(path, name), f'{kind} ({mime})'
@@ -683,14 +729,14 @@ def kakaotalk_messages(context):
             media_ref, media_status = _media_for(decoded, entry['user'], media_index)
             data_list.append((
                 _ts(decoded['created']), 'Yes' if (decoded['deleted'] or 0) > 0 else 'No',
-                decoded['deleted'] or '', decoded['chat_id'],
-                room_type or '', _participants(members, nicknames), decoded['direction'],
+                decoded['deleted'] or '', f"{entry['account']}: chat {decoded['chat_id']}",
+                entry['account'], decoded['chat_id'], room_type or '', _participants(members, nicknames), decoded['direction'],
                 nicknames.get(decoded['user_id'], ''), decoded['user_id'],
                 decoded['text'], _type_label(decoded['type']), decoded['attachment'],
                 media_ref, media_status, decoded['decryption'], decoded['log_id'],
                 decoded['found']))
     headers = (('Created', 'datetime'), 'Deleted', ('Deleted At (as stored)', 'number'),
-               'Chat ID', 'Room Type',
+               'Conversation', 'Account', 'Chat ID', 'Room Type',
                'Participants', 'Direction', 'Sender', 'Sender ID', 'Message', 'Message Type',
                'Attachment', ('Media', 'media'), 'Media Status', 'Decryption', 'Log ID',
                'Found In')
@@ -715,12 +761,12 @@ def kakaotalk_calls(context):
                                                            dict) else {}
             room_type, members = rooms.get(decoded['chat_id'], ('', ''))
             data_list.append((
-                _ts(decoded['created']), decoded['chat_id'], room_type or '',
+                _ts(decoded['created']), entry['account'], decoded['chat_id'], room_type or '',
                 _participants(members, nicknames), decoded['direction'],
                 nicknames.get(decoded['user_id'], ''), decoded['user_id'],
                 att.get('type', ''), att.get('duration', ''), att.get('callId', ''),
                 decoded['decryption'], decoded['log_id'], decoded['found']))
-    headers = (('Time', 'datetime'), 'Chat ID', 'Room Type', 'Participants', 'Direction',
+    headers = (('Time', 'datetime'), 'Account', 'Chat ID', 'Room Type', 'Participants', 'Direction',
                'Sender', 'Sender ID', 'Call Event', ('Duration (s)', 'number'), 'Call ID',
                'Decryption', 'Log ID', 'Found In')
     return headers, data_list, '\n'.join(sources)
@@ -766,3 +812,39 @@ def kakaotalk_contacts(context):
                'Status Message', 'Relation', 'User Type', 'Blocked', 'Hidden', 'Favorite',
                'Profile Image URL')
     return headers, data_list, '\n'.join(sources)
+
+
+@artifact_processor
+def kakaotalk_media(context):
+    accounts, media_index = _collect(context, with_media=True)
+    linked = {}
+    for entry in accounts.values():
+        if not entry['live'] and not entry['backups']:
+            continue
+        rows, _, _ = _chat_logs(entry)
+        for row in rows:
+            decoded = _decode_row(row)
+            content, thumbnail = media_names(decoded['attachment_json'])
+            for kind, names in (('content', content), ('thumbnail', thumbnail)):
+                for name in names:
+                    linked.setdefault((entry['user'], str(decoded['chat_id']), name), []).append(
+                        f"{decoded['log_id']} ({kind})")
+    data_list = []
+    for (user, chat, name), (path, type_folder) in sorted(media_index.items()):
+        try:
+            folder_type = base64.b64decode(type_folder, validate=True).decode('ascii')
+        except (ValueError, UnicodeDecodeError):
+            folder_type = ''
+        type_label = _type_label(int(folder_type)) if folder_type.lstrip('-').isdigit() else ''
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            size = ''
+        data_list.append((
+            check_in_media(path, name), f'Android user {user}', chat, type_label,
+            ', '.join(linked.get((user, chat, name), [])), guess_mime(path) or '', size,
+            context.get_relative_path(path)))
+    headers = (('Media', 'media'), 'Account', 'Chat ID (folder)', 'Message Type (folder)',
+               'Linked Log ID', 'Type From Bytes', ('Size (bytes)', 'number'), 'Path')
+    return headers, data_list, '\n'.join(sorted({os.path.dirname(os.path.dirname(v[0]))
+                                                 for v in media_index.values()}))

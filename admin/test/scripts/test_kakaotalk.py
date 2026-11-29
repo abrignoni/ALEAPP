@@ -271,7 +271,56 @@ class ArtifactTest(unittest.TestCase):
         texts = [r[names.index('Message')] for r in rows]
         self.assertEqual(len(rows), 12)
         self.assertIn('second user row', texts)
+        conversations = {r[names.index('Conversation')] for r in rows}
+        self.assertEqual(conversations, {f'Android user 0: chat {CHAT}',
+                                         f'Android user 10: chat {CHAT}'})
         self.assertNotIn('decoy row', texts)
+
+
+    def test_media_lists_linked_and_orphaned_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            files = make_fixture(folder)
+            orphan = (pathlib.Path(folder) / 'media/0/Android/data/com.kakao.talk/contents'
+                      / base64.b64encode(b'3').decode() / str(CHAT) / 'ff' / ('ff' * 32))
+            orphan.parent.mkdir(parents=True)
+            orphan.write_bytes(b'not an image')
+            headers, rows, _ = run(kakaoTalk.kakaotalk_media, files + [orphan], folder)
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        by_name = {pathlib.Path(r[names.index('Path')]).name: dict(zip(names, r)) for r in rows}
+        self.assertEqual(len(rows), 2)
+        orphan_row = by_name['ff' * 32]
+        self.assertEqual(orphan_row['Linked Log ID'], '')
+        self.assertEqual(orphan_row['Message Type (folder)'], 'Video (3)')
+        linked = next(r for n, r in by_name.items() if n != 'ff' * 32)
+        self.assertEqual(linked['Linked Log ID'], '3 (content)')
+        self.assertEqual(linked['Type From Bytes'], 'image/jpeg')
+
+    def test_root_level_media_path_and_datastore_under_other_spelling(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            files = make_fixture(folder)
+            moved = []
+            for path in files:
+                rel = path.relative_to(root).as_posix()
+                if rel.startswith('media/0/'):
+                    target = root / rel[len('media/0/'):]
+                elif rel.endswith('preferences_pb'):
+                    target = root / rel.replace('data/data/', 'data/user/0/')
+                else:
+                    moved.append(path)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                path.rename(target)
+                moved.append(target)
+            headers, rows, _ = run(kakaoTalk.kakaotalk_messages, moved, folder)
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        by_id = {r[names.index('Log ID')]: dict(zip(names, r)) for r in rows}
+        self.assertEqual(by_id[3]['Media Status'], 'Content file (image/jpeg)')
+        self.assertEqual(by_id[1]['Sender'], 'Friend Nick')
+
+    def test_out_of_range_time_leaves_one_cell_blank(self):
+        self.assertEqual(kakaoTalk._ts(9223372036854775807), '')  # pylint: disable=protected-access
+        self.assertEqual(kakaoTalk._ts(1700000000).year, 2023)  # pylint: disable=protected-access
 
 
 if __name__ == '__main__':
