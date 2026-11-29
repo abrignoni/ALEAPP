@@ -11,7 +11,8 @@ __artifacts_v2__ = {
         "category": "Device Information",
         "notes": "The sim_slot column can be absent and is reported empty when it is. The state "
                  "column is stored as a raw integer "
-                 "and is reported as-is.",
+                 "and is reported as-is."
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.google.android.gms/databases/constellation.db*',),
         "output_types": "standard",
         "artifact_icon": "smartphone",
@@ -31,17 +32,18 @@ __artifacts_v2__ = {
 }
 
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, does_column_exist_in_db
 
 
 @artifact_processor
 def constellationSimVerifications(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('constellation.db')]:
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('constellation.db')]:
+        copy_rows = []
         # older Play services versions do not have the sim_slot column
         slot_column = 'sim_slot' if does_column_exist_in_db(
             file_found, 'sim_verifications', 'sim_slot') else "''"
@@ -53,8 +55,7 @@ def constellationSimVerifications(context):
         ''')
 
         for row in db_records:
-            source_path = file_found
-            data_list.append((
+            copy_rows.append((
                 convert_unix_ts_to_utc(row[0]),
                 row[1],
                 row[2],
@@ -63,6 +64,11 @@ def constellationSimVerifications(context):
                 row[5],
                 row[6],
             ))
+        if copy_rows:
+            sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Verification Time', 'datetime'),
@@ -73,4 +79,4 @@ def constellationSimVerifications(context):
         'Verification Method',
         'SIM Slot',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)

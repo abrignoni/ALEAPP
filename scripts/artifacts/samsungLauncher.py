@@ -10,7 +10,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-07-30",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "",
+        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.sec.android.app.launcher/databases/OneUI.db*',),
         "output_types": "standard",
         "artifact_icon": "grid",
@@ -31,7 +31,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-07-30",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "",
+        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.sec.android.app.launcher/databases/Icon.db*',),
         "output_types": "standard",
         "artifact_icon": "package",
@@ -50,7 +50,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-11-01",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "Reads pref_search_history.xml from the Samsung One UI launcher's shared_prefs (com.sec.android.app.launcher). No published source for the launcher was found; what is said here comes from its own code, decompiled with jadx from the launcher APKs on two of the tested images (version 15.1.03.75 on samsunga53_a14 and 15.0.09.1 on sharon_a14), class com.honeyspace.search.datamodel.datasources.HistoryDataManager. The file holds one string preference, pref_search_history, a JSON list of strings. In both versions the launcher adds an entry when the keyboard's Enter key is pressed in its search box, taking the text in the box and skipping an empty one, and a second code path adds a value named searchKeyword; a new entry is put first, an entry already in the list moves to the front instead of being added again, and at most 20 are kept. The code also removes a single entry and clears the list on other paths, and a backup restore path (SearchBackupAndRestoreProvider) writes the whole list from a backup. Position is the entry's place in the list, 1 first. On the add path 1 is the entry added or repeated last; a list written by a backup restore keeps the order it had in the backup. Search Keyword is the entry's string value, decoded from the XML and the JSON, with nothing trimmed or changed. The file stores no times. This was read from the code, not tested on a device: no known-data case was made, because that needs a Samsung phone. Other launcher versions were not read, and anne_a15 holds no launcher bytecode to read. Android User is the Android user whose app data directory holds the file, read from its path; the storage views one extraction can hold for an app data directory (data/data, data/user/0, data_mirror) are read once, and the files read are listed in the report's source paths. On the tested images: 17 rows on 3 of 20 images (anne_a15 9, sharon_a14 6, samsunga53_a14 2), all on Android 14 and 15; every entry was distinct within its list and none was empty. Android User held 0 on every row. The other five Samsung images (Android 10, 11 and 13) have the launcher's shared_prefs folder but no such file.",
+        "notes": "Reads pref_search_history.xml from the Samsung One UI launcher's shared_prefs (com.sec.android.app.launcher). No published source for the launcher was found; what is said here comes from its own code, decompiled with jadx from the launcher APKs on two of the tested images (version 15.1.03.75 on samsunga53_a14 and 15.0.09.1 on sharon_a14), class com.honeyspace.search.datamodel.datasources.HistoryDataManager. The file holds one string preference, pref_search_history, a JSON list of strings. In both versions the launcher adds an entry when the keyboard's Enter key is pressed in its search box, taking the text in the box and skipping an empty one, and a second code path adds a value named searchKeyword; a new entry is put first, an entry already in the list moves to the front instead of being added again, and at most 20 are kept. The code also removes a single entry and clears the list on other paths, and a backup restore path (SearchBackupAndRestoreProvider) writes the whole list from a backup. Position is the entry's place in the list, 1 first. On the add path 1 is the entry added or repeated last; a list written by a backup restore keeps the order it had in the backup. Search Keyword is the entry's string value, decoded from the XML and the JSON, with nothing trimmed or changed. The file stores no times. This was read from the code, not tested on a device: no known-data case was made, because that needs a Samsung phone. Other launcher versions were not read, and anne_a15 holds no launcher bytecode to read. Android User is the Android user whose app data directory holds the file, read from its path; when the extraction holds the file under more than one storage path of one app data directory (for example data/data, data/user/0 and data_mirror), copies with the same bytes are read once and a copy whose bytes differ is read as well. An entry the copies share at the same Position is reported once, and an entry only one copy holds, or one at a different Position, appears once per version. The files read are listed in the report's source paths. On the tested images: 17 rows on 3 of 20 images (anne_a15 9, sharon_a14 6, samsunga53_a14 2), all on Android 14 and 15; every entry was distinct within its list and none was empty. Android User held 0 on every row. The other five Samsung images (Android 10, 11 and 13) have the launcher's shared_prefs folder but no such file.",
         "paths": ('*/com.sec.android.app.launcher/shared_prefs/pref_search_history.xml',),
         "output_types": "standard",
         "artifact_icon": "search",
@@ -82,17 +82,18 @@ __artifacts_v2__ = {
 import json
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, logfunc
 
 
 @artifact_processor
 def samsungLauncherItems(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('OneUI.db')]:
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('OneUI.db')]:
+        copy_rows = []
         db_records = get_sqlite_db_records(file_found, '''
             SELECT title, component, type, item_position, position_x, position_y, rank,
                    container_type, container_id, hidden, profile_id, restored,
@@ -102,8 +103,12 @@ def samsungLauncherItems(context):
         ''')
 
         for row in db_records:
-            source_path = file_found
-            data_list.append(tuple(row))
+            copy_rows.append(tuple(row))
+        if copy_rows:
+            sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         'Title',
@@ -120,15 +125,16 @@ def samsungLauncherItems(context):
         'Restored',
         'Reference Package',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def samsungLauncherIcons(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in [f for f in unique_files(context) if f.endswith('Icon.db')]:
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('Icon.db')]:
+        copy_rows = []
         db_records = get_sqlite_db_records(file_found, '''
             SELECT last_updated, label, component_name, profile_id, version
             FROM icon
@@ -136,14 +142,18 @@ def samsungLauncherIcons(context):
         ''')
 
         for row in db_records:
-            source_path = file_found
-            data_list.append((
+            copy_rows.append((
                 convert_unix_ts_to_utc(row[0]),
                 row[1],
                 row[2],
                 row[3],
                 row[4],
             ))
+        if copy_rows:
+            sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Last Updated', 'datetime'),
@@ -152,14 +162,14 @@ def samsungLauncherIcons(context):
         'Profile ID',
         'Version',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def samsungLauncherSearchHistory(context):
     data_headers = ('Position', 'Search Keyword', 'Android User')
-    data_list, sources = [], []
-    for file_found in unique_files(context):
+    file_rows, sources = [], []
+    for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         if not file_found.replace('\\', '/').endswith('/pref_search_history.xml'):
             continue
@@ -182,7 +192,9 @@ def samsungLauncherSearchHistory(context):
         if not isinstance(keywords, list):
             keywords = [keywords]
         user = android_user(relative)
-        for position, keyword in enumerate(keywords, 1):
-            data_list.append((position, keyword if isinstance(keyword, str) else json.dumps(keyword), user))
+        file_rows.append((file_found, [
+            (position, keyword if isinstance(keyword, str) else json.dumps(keyword), user)
+            for position, keyword in enumerate(keywords, 1)]))
+    data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(sources)
 
