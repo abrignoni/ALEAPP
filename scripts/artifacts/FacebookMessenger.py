@@ -72,6 +72,99 @@ __artifacts_v2__ = {
             }
         },
     },
+    "get_fb_msys_client_chats": {
+        "name": "Facebook Messenger - Chats (msys_database client_messages)",
+        "description": "Facebook/Messenger chat messages held in the client_messages table of "
+                       "msys_database, where Messenger keeps its end-to-end encrypted chats, "
+                       "with the attachment file where the media bank holds it.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-11-29",
+        "last_update_date": "2026-11-29",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": "Reads client_messages from msys_database in the Messenger sandbox "
+                 "(com.facebook.orca/databases) and the Facebook app sandbox "
+                 "(com.facebook.katana/app_mib_msys). On the four images with rows every "
+                 "client_threads row had transport_key AdvancedCrypto. The messages table of the "
+                 "same database is read by the Chats (msys_database) artifact. The two tables "
+                 "shared no offline_threading_id on these images, so a message held in both is not "
+                 "merged and appears in both artifacts; a text match found this for 1 message in "
+                 "the Messenger copy and 2 in the Facebook copy on sharon_a14 and none on the "
+                 "other three. Message Timestamp is client_messages.display_ts_ms read as "
+                 "milliseconds since the Unix epoch in UTC. On the 35 rows of the database copies "
+                 "read that also have a "
+                 "reverb_db local_message_persistence_store row, joined through "
+                 "advanced_crypto_transport_messages.offline_threading_id, the two times agree to "
+                 "the second. display_ts_ms equalled authoritative_ts_ms wherever both were "
+                 "positive, except 2 rows of the Messenger copy on hc_pixel8pro_a16 that differ by "
+                 "less than a second. display_ts_ms is declared NOT NULL, and rows the store holds "
+                 "no time for carry the signed 64-bit minimum or that value plus one, with "
+                 "authoritative_ts_ms null. Those rows are reported with no Message Timestamp. On "
+                 "these images every row holding the minimum plus one carried Messenger's "
+                 "end-to-end encryption notice as its text and every row holding the minimum "
+                 "carried no text and a message_content_type of 4; none of them has an "
+                 "advanced_crypto_transport_messages row, so reverb_db holds no time for them and "
+                 "it is not read. Message Timestamp is filled on 18 of 22 rows on "
+                 "hc_pixel8pro_a16, 28 of 49 on anne_a15, 22 of 26 on pixel7a_a14 and 3 of 14 on "
+                 "sharon_a14. sender_contact_pk is a foreign key to client_contacts, a key local "
+                 "to the file. Sender ID is the Facebook user id fb_transport_contacts maps it to, "
+                 "and Sender is contacts.name for that id, else client_contacts.displayed_name; "
+                 "both were found for every row on these images, and displayed_name was empty on "
+                 "every sender row on three of the four. Direction is Outgoing when Sender ID "
+                 "equals _user_info.facebook_user_id and Incoming otherwise, and blank when "
+                 "either is missing. client_threads.pk is assigned locally and differs between "
+                 "the two copies of one conversation, and client_threads.thread_key held -1 on "
+                 "every thread, so a conversation is identified by Thread Participant IDs, the "
+                 "sorted Facebook user ids of its client_participants rows. Thread Name is "
+                 "thread_name, else default_thread_name; thread_name was empty on every thread. "
+                 "Reply To Text is reply_message_text as stored and was empty on every row except "
+                 "1 on pixel7a_a14. One row is reported per attachment; no message on these "
+                 "images had more than one. Attachment Persisted Path is "
+                 "client_attachment_store_keys.persisted_path for the attachment, the key whose "
+                 "content_token equals the attachment's content_token preferred over its preview. "
+                 "The file is looked up at files/bankAndEcho/ plus that path in the same app "
+                 "container and Android user, not by file name. 6 attachments carried a path and "
+                 "5 of those files were in the images; the Facebook app copies held no store "
+                 "keys. Attachment Size is client_attachments.filesize and equalled the byte "
+                 "count of the found file on the 4 attachments carrying both. Attachment Type "
+                 "(as stored) is attachment_type with no sourced meaning; values 1, 2, 3 and 7 "
+                 "were seen, and the 6 rows with 7 had no MIME type and no store key. A record "
+                 "read from both copies is reported once with both files in Source File. A row "
+                 "merges only with a row from another file, one to one, so identical rows of one "
+                 "file are all kept, and Attachment and Attachment Persisted Path are left out of "
+                 "the comparison. Records differing in any other value are reported once per "
+                 "copy: on sharon_a14 the Messenger copy maps one participant fewer for one "
+                 "conversation and names it differently, so its 2 rows appear from each copy. "
+                 "Not read: client_reactions_v2 (rows on pixel7a_a14 and sharon_a14), edit "
+                 "history, polls, the is_edited, is_forwarded, is_hidden and is_tombstoned flags "
+                 "(0 on every row), the bankAndEcho/echo folder and reverb_db.",
+        "paths": (
+            '*/com.facebook.orca/databases/msys_database_*',
+            '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
+            '*/com.facebook.orca/files/bankAndEcho/media_bank/AdvancedCrypto/*/persistent/*',
+            '*/com.facebook.katana/files/bankAndEcho/media_bank/AdvancedCrypto/*/persistent/*',
+        ),
+        "output_types": "standard",
+        "artifact_icon": "message",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 49 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 22 rows",
+            "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 26 rows",
+            "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 0 rows",
+            "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 14 rows",
+        },
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Thread Participant IDs",
+                "textColumn": "Message",
+                "directionColumn": "Direction",
+                "directionSentValue": "Outgoing",
+                "timeColumn": "Message Timestamp",
+                "senderColumn": "Sender",
+                "mediaColumn": "Attachment",
+            }
+        },
+    },
     "get_fb_msys_calls": {
         "name": "Facebook Messenger - Calls (msys_database)",
         "description": "Facebook/Messenger call log (msys_database)",
@@ -229,11 +322,12 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import os
 import sqlite3
 
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.context import Context
-from scripts.ilapfuncs import artifact_processor, logfunc, null_absent_columns, open_sqlite_db_readonly, is_sqlite_sidecar
+from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, null_absent_columns, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _str_to_utc(value):
@@ -428,6 +522,227 @@ def get_fb_msys_chats(context):
     )
     # index 11 is Attachment URL, a per-app signed CDN link
     return data_headers, _merge_by_source(data_list, volatile=(11,)), source
+
+
+def _container_key(relative_path):
+    """(evidence root, storage class and user, package) of a path under an app data
+    directory, or None when the path is not under one."""
+    key, _rank = canonical_path(relative_path)
+    parts = key.split('\x00')
+    if len(parts) != 3:
+        return None
+    package = parts[2].lstrip('/').split('/', 1)[0]
+    return (parts[0], parts[1], package)
+
+
+_MEDIA_BANK_ROOT = '/files/bankAndEcho/'
+
+
+def _media_bank_index(files_found):
+    """{(container, path under bankAndEcho): staged file} for the media bank files found.
+
+    client_attachment_store_keys.persisted_path is relative to the app's
+    files/bankAndEcho/ folder, so a file is found by that folder's container and the
+    recorded path, never by its file name alone.
+    """
+    index = {}
+    for file_found in files_found:
+        file_found = str(file_found)
+        relative = Context.get_relative_path(file_found).replace('\\', '/')
+        if _MEDIA_BANK_ROOT not in relative:
+            continue
+        container = _container_key(relative)
+        if container is None:
+            continue
+        persisted = relative.split(_MEDIA_BANK_ROOT, 1)[1]
+        index.setdefault((container, persisted), file_found)
+    return index
+
+
+def _ms_to_utc(value):
+    """A positive millisecond Unix time as an aware UTC datetime, else ''."""
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return ''
+    if value <= 0:
+        return ''
+    try:
+        return datetime.datetime.fromtimestamp(value / 1000, tz=datetime.timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return ''
+
+
+def _merge_across_copies(data_list, volatile=()):
+    """Report a record held in both mailbox copies once.
+
+    A row merges only into a row read from a different file, and each kept row takes at
+    most one row from each other file, so two identical rows read from one file are both
+    kept. Columns in volatile are left out of the comparison, and an empty value in the
+    kept row takes the merged row's value. Source File, last, lists every file.
+    """
+    skip = set(volatile)
+    kept = []
+    by_key = {}
+    for row in data_list:
+        source = row[-1]
+        key = (tuple(_namespace(source)),
+               tuple(v for i, v in enumerate(row[:-1]) if i not in skip))
+        target = None
+        for candidate in by_key.get(key, []):
+            if source not in candidate['sources']:
+                target = candidate
+                break
+        if target is None:
+            entry = {'row': list(row), 'sources': [source]}
+            kept.append(entry)
+            by_key.setdefault(key, []).append(entry)
+            continue
+        target['sources'].append(source)
+        for index in skip:
+            if target['row'][index] in ('', None) and row[index] not in ('', None):
+                target['row'][index] = row[index]
+    for entry in kept:
+        entry['row'][-1] = '; '.join(entry['sources'])
+    return [tuple(entry['row']) for entry in kept]
+
+
+@artifact_processor
+def get_fb_msys_client_chats(context):
+    files_found = unique_files(context)
+    media_index = _media_bank_index(files_found)
+    data_list = []
+    sources = []
+    for file_found in files_found:
+        file_found = str(file_found)
+        if is_sqlite_sidecar(file_found):
+            continue
+        if not os.path.basename(file_found).startswith('msys_database_'):
+            continue
+        rel = Context.get_relative_path(file_found)
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        cursor = db.cursor()
+        if not _q(cursor, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'"):
+            db.close()
+            continue
+        sources.append(file_found)
+        container = _container_key(rel)
+
+        uid_rows = _q(cursor, 'SELECT facebook_user_id FROM _user_info')
+        fb_uid = str(uid_rows[0][0]) if len(uid_rows) == 1 and uid_rows[0][0] is not None else ''
+
+        # client_messages.sender_contact_pk and client_participants.contact_pk are
+        # foreign keys to client_contacts (pk), a key local to this file.
+        # fb_transport_contacts maps that key to the Facebook user id.
+        server_id = {}
+        for client_pk, server_pk in _q(
+                cursor, 'SELECT client_contact_pk, server_contact_id FROM fb_transport_contacts'):
+            server_id.setdefault(client_pk, set()).add(server_pk)
+        server_id = {k: str(next(iter(v))) for k, v in server_id.items() if len(v) == 1}
+
+        contact_names = {}
+        for contact_id, name in _q(cursor, 'SELECT id, name FROM contacts'):
+            if name:
+                contact_names.setdefault(str(contact_id), name)
+
+        participants = {}
+        for thread_pk, contact_pk in _q(
+                cursor, 'SELECT thread_pk, contact_pk FROM client_participants'):
+            if contact_pk in server_id:
+                participants.setdefault(thread_pk, set()).add(server_id[contact_pk])
+
+        store_keys = {}
+        for attachment_pk, token, persisted in _q(cursor, '''
+                SELECT attachment_pk, content_token, persisted_path
+                FROM client_attachment_store_keys
+                WHERE persisted_path IS NOT NULL AND persisted_path <> ''
+                ORDER BY rowid'''):
+            store_keys.setdefault(attachment_pk, []).append((token, persisted))
+
+        rows = _q(cursor, '''
+            SELECT
+                client_messages.display_ts_ms,
+                client_messages.sender_contact_pk,
+                client_contacts.displayed_name,
+                client_messages.text,
+                client_messages.reply_message_text,
+                client_messages.thread_pk,
+                client_threads.thread_name,
+                client_threads.default_thread_name,
+                client_attachments.pk,
+                client_attachments.attachment_type,
+                client_attachments.mime_type,
+                client_attachments.filesize,
+                client_attachments.content_token,
+                client_attachments.preview_content_token
+            FROM client_messages
+            LEFT JOIN client_contacts ON client_contacts.pk = client_messages.sender_contact_pk
+            LEFT JOIN client_threads ON client_threads.pk = client_messages.thread_pk
+            LEFT JOIN client_attachments ON client_attachments.message_pk = client_messages.pk
+            ORDER BY client_messages.display_ts_ms, client_messages.pk,
+                client_attachments.attachment_index, client_attachments.pk
+        ''')
+        for row in rows:
+            (ts, sender_pk, sender_name, text, reply_text, thread_pk, thread_name,
+             default_thread_name, attachment_pk, attachment_type, mime_type, filesize,
+             content_token, preview_token) = row
+            sender_id = server_id.get(sender_pk, '')
+            if fb_uid and sender_id:
+                direction = 'Outgoing' if sender_id == fb_uid else 'Incoming'
+            else:
+                direction = ''
+            persisted = ''
+            candidates = store_keys.get(attachment_pk, []) if attachment_pk is not None else []
+            for wanted in (content_token, preview_token):
+                persisted = next((p for t, p in candidates if wanted and t == wanted), '')
+                if persisted:
+                    break
+            if not persisted and candidates:
+                persisted = candidates[0][1]
+            media_ref = ''
+            if persisted and container is not None:
+                media_file = media_index.get((container, persisted))
+                if media_file:
+                    media_ref = check_in_media(media_file, os.path.basename(media_file)) or ''
+            data_list.append((
+                _ms_to_utc(ts),
+                direction,
+                contact_names.get(sender_id, '') or sender_name or '',
+                text or '',
+                media_ref,
+                reply_text or '',
+                thread_name or default_thread_name or '',
+                ', '.join(sorted(participants.get(thread_pk, ()))),
+                sender_id,
+                mime_type or '',
+                '' if attachment_type is None else attachment_type,
+                '' if filesize is None else filesize,
+                persisted,
+                rel,
+            ))
+        db.close()
+
+    data_headers = (
+        ('Message Timestamp', 'datetime'),
+        'Direction',
+        'Sender',
+        'Message',
+        ('Attachment', 'media'),
+        'Reply To Text',
+        'Thread Name',
+        'Thread Participant IDs',
+        'Sender ID',
+        'Attachment MIME Type',
+        'Attachment Type (as stored)',
+        ('Attachment Size', 'number'),
+        'Attachment Persisted Path',
+        'Source File',
+    )
+    # Attachment (4) and Attachment Persisted Path (12): the media bank is kept by
+    # Messenger's copy only, so the Facebook app's copy of the same message has neither.
+    return data_headers, _merge_across_copies(data_list, volatile=(4, 12)), '\n'.join(sources)
 
 
 @artifact_processor
