@@ -25,8 +25,10 @@ __artifacts_v2__ = {
 }
 
 
+import sqlite3
+
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
 
 
 @artifact_processor
@@ -36,16 +38,18 @@ def samsungBadgeApps(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('badge.db')]:
         copy_rows = []
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT package, class, badgecount, hidden, extraData
-            FROM apps
-            ORDER BY package
-        ''')
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT package, class, badgecount, hidden, extraData
+                FROM apps
+                ORDER BY package
+            ''')
 
-        for row in db_records:
-            copy_rows.append((row[0], row[1], row[2], row[3], row[4]))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append((row[0], row[1], row[2], row[3], row[4]))
+        except sqlite3.Error as ex:
+            logfunc(f'samsungBadgeApps: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)

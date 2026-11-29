@@ -131,7 +131,7 @@ import sqlite3
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files, user_files
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, \
     get_sqlite_db_records, convert_unix_ts_to_utc, decode_protobuf, does_column_exist_in_db, \
-    alex_default_row_filter
+    alex_default_row_filter, logfunc
 
 
 def _ms_to_utc(value):
@@ -247,53 +247,55 @@ def googleCalendarAppEvents(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('cal_v2a')]:
         copy_rows = []
-        # older Google Calendar versions do not have the EventType column
-        event_type_column = 'e.EventType' if does_column_exist_in_db(
-            file_found, 'Events', 'EventType') else "''"
-        db_records = get_sqlite_db_records(file_found, f'''
-            SELECT e.Proto, e.EventId, {event_type_column}, e.ToBeRemoved,
-                   a.PlatformAccountName
-            FROM Events AS e
-            LEFT JOIN Accounts AS a ON a.AccountId = e.AccountId
-            ORDER BY e.StartDayUtc DESC
-        ''')
+        try:
+            # older Google Calendar versions do not have the EventType column
+            event_type_column = 'e.EventType' if does_column_exist_in_db(
+                file_found, 'Events', 'EventType') else "''"
+            db_records = get_sqlite_db_records(file_found, f'''
+                SELECT e.Proto, e.EventId, {event_type_column}, e.ToBeRemoved,
+                       a.PlatformAccountName
+                FROM Events AS e
+                LEFT JOIN Accounts AS a ON a.AccountId = e.AccountId
+                ORDER BY e.StartDayUtc DESC
+            ''')
 
-        for row in db_records:
-            title = description = link = ical_uid = ''
-            calendar_id = calendar_name = ''
-            start = end = created = updated = ''
-            try:
-                event, _ = decode_protobuf(row[0])
-                title = _pb_str(event, '6')
-                description = _pb_str(event, '7')
-                link = _pb_str(event, '3')
-                ical_uid = _pb_str(event, '19')
-                calendar_id = _pb_str(event, '10', '1') or _pb_str(event, '35', '1')
-                calendar_name = _pb_str(event, '10', '2') or _pb_str(event, '35', '2')
-                start = _pb_ts(event, '36', '1')
-                end = _pb_ts(event, '37', '1')
-                created = _pb_ts(event, '4')
-                updated = _pb_ts(event, '5')
-            except Exception:  # pylint: disable=broad-exception-caught
-                pass  # unparseable protobuf; keep the row with the table columns only
-            copy_rows.append((
-                start,
-                end,
-                title,
-                description,
-                row[4],
-                calendar_name,
-                calendar_id,
-                created,
-                updated,
-                row[2],
-                row[3],
-                link,
-                ical_uid,
-                row[1],
-            ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                title = description = link = ical_uid = ''
+                calendar_id = calendar_name = ''
+                start = end = created = updated = ''
+                try:
+                    event, _ = decode_protobuf(row[0])
+                    title = _pb_str(event, '6')
+                    description = _pb_str(event, '7')
+                    link = _pb_str(event, '3')
+                    ical_uid = _pb_str(event, '19')
+                    calendar_id = _pb_str(event, '10', '1') or _pb_str(event, '35', '1')
+                    calendar_name = _pb_str(event, '10', '2') or _pb_str(event, '35', '2')
+                    start = _pb_ts(event, '36', '1')
+                    end = _pb_ts(event, '37', '1')
+                    created = _pb_ts(event, '4')
+                    updated = _pb_ts(event, '5')
+                except Exception:  # pylint: disable=broad-exception-caught
+                    pass  # unparseable protobuf; keep the row with the table columns only
+                copy_rows.append((
+                    start,
+                    end,
+                    title,
+                    description,
+                    row[4],
+                    calendar_name,
+                    calendar_id,
+                    created,
+                    updated,
+                    row[2],
+                    row[3],
+                    link,
+                    ical_uid,
+                    row[1],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'googleCalendarAppEvents: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)

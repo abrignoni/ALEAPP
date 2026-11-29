@@ -26,9 +26,11 @@ __artifacts_v2__ = {
 }
 
 
+import sqlite3
+
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_column_exist_in_db
+    convert_unix_ts_to_utc, does_column_exist_in_db, logfunc
 
 
 @artifact_processor
@@ -38,29 +40,31 @@ def samsungPrivacyDashboardAccess(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('permission_db')]:
         copy_rows = []
-        # older One UI versions do not have the UID column
-        uid_column = 'UID' if does_column_exist_in_db(
-            file_found, 'permissionAccessInformations', 'UID') else "''"
-        db_records = get_sqlite_db_records(file_found, f'''
-            SELECT ACCESS_TIME, PACKAGE_NAME, PERMISSION_GROUP_ID, OPERATION_CODE,
-                   BACKGROUND, PROXY_NAME, PROXY_ATTRIBUTION_TAG, {uid_column}
-            FROM permissionAccessInformations
-            ORDER BY ACCESS_TIME DESC, permissionAccessInformations.rowid
-        ''')
+        try:
+            # older One UI versions do not have the UID column
+            uid_column = 'UID' if does_column_exist_in_db(
+                file_found, 'permissionAccessInformations', 'UID') else "''"
+            db_records = get_sqlite_db_records(file_found, f'''
+                SELECT ACCESS_TIME, PACKAGE_NAME, PERMISSION_GROUP_ID, OPERATION_CODE,
+                       BACKGROUND, PROXY_NAME, PROXY_ATTRIBUTION_TAG, {uid_column}
+                FROM permissionAccessInformations
+                ORDER BY ACCESS_TIME DESC, permissionAccessInformations.rowid
+            ''')
 
-        for row in db_records:
-            copy_rows.append((
-                convert_unix_ts_to_utc(row[0]),
-                row[1],
-                row[2],
-                row[3],
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-            ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    row[1],
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'samsungPrivacyDashboardAccess: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)

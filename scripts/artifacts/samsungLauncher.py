@@ -82,6 +82,8 @@ __artifacts_v2__ = {
 import json
 import xml.etree.ElementTree as ET
 
+import sqlite3
+
 from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, logfunc
@@ -94,18 +96,20 @@ def samsungLauncherItems(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('OneUI.db')]:
         copy_rows = []
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT title, component, type, item_position, position_x, position_y, rank,
-                   container_type, container_id, hidden, profile_id, restored,
-                   reference_package_name
-            FROM item
-            ORDER BY container_type, container_id, rank, item.rowid
-        ''')
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT title, component, type, item_position, position_x, position_y, rank,
+                       container_type, container_id, hidden, profile_id, restored,
+                       reference_package_name
+                FROM item
+                ORDER BY container_type, container_id, rank, item.rowid
+            ''')
 
-        for row in db_records:
-            copy_rows.append(tuple(row))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append(tuple(row))
+        except sqlite3.Error as ex:
+            logfunc(f'samsungLauncherItems: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)
@@ -135,22 +139,24 @@ def samsungLauncherIcons(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('Icon.db')]:
         copy_rows = []
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT last_updated, label, component_name, profile_id, version
-            FROM icon
-            ORDER BY last_updated DESC, icon.rowid
-        ''')
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT last_updated, label, component_name, profile_id, version
+                FROM icon
+                ORDER BY last_updated DESC, icon.rowid
+            ''')
 
-        for row in db_records:
-            copy_rows.append((
-                convert_unix_ts_to_utc(row[0]),
-                row[1],
-                row[2],
-                row[3],
-                row[4],
-            ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    row[1],
+                    row[2],
+                    row[3],
+                    row[4],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'samsungLauncherIcons: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)

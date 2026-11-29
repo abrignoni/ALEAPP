@@ -32,9 +32,11 @@ __artifacts_v2__ = {
 }
 
 
+import sqlite3
+
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_column_exist_in_db
+    convert_unix_ts_to_utc, does_column_exist_in_db, logfunc
 
 
 @artifact_processor
@@ -44,28 +46,30 @@ def constellationSimVerifications(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('constellation.db')]:
         copy_rows = []
-        # older Play services versions do not have the sim_slot column
-        slot_column = 'sim_slot' if does_column_exist_in_db(
-            file_found, 'sim_verifications', 'sim_slot') else "''"
-        db_records = get_sqlite_db_records(file_found, f'''
-            SELECT verification_time, phone_number, imsi, sim_readable_number, state,
-                   verification_method, {slot_column}
-            FROM sim_verifications
-            ORDER BY verification_time DESC
-        ''')
+        try:
+            # older Play services versions do not have the sim_slot column
+            slot_column = 'sim_slot' if does_column_exist_in_db(
+                file_found, 'sim_verifications', 'sim_slot') else "''"
+            db_records = get_sqlite_db_records(file_found, f'''
+                SELECT verification_time, phone_number, imsi, sim_readable_number, state,
+                       verification_method, {slot_column}
+                FROM sim_verifications
+                ORDER BY verification_time DESC
+            ''')
 
-        for row in db_records:
-            copy_rows.append((
-                convert_unix_ts_to_utc(row[0]),
-                row[1],
-                row[2],
-                row[3],
-                row[4],
-                row[5],
-                row[6],
-            ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    row[1],
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'constellationSimVerifications: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)

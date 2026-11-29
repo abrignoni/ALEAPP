@@ -8,6 +8,8 @@ copies that read. Samsung Badge Provider, Amazon's image cache registry and the 
 launcher's search history stand in for the modules that moved onto it later: a SQLite
 store, a store with a Source File column that differs between copies, and an XML file.
 """
+import base64
+import gzip
 import json
 import pathlib
 import shutil
@@ -20,7 +22,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.artifacts.Spotify import spotify_playback_activity  # pylint: disable=wrong-import-position
-from scripts.artifacts.amazonShopping import get_amazon_image_cache_registry, get_amazon_preferences  # pylint: disable=wrong-import-position
+from scripts.artifacts.amazonShopping import get_amazon_image_cache_registry, get_amazon_preferences, \
+    get_amazon_webview_state  # pylint: disable=wrong-import-position
 from scripts.artifacts.googleCast import googleCast  # pylint: disable=wrong-import-position
 from scripts.artifacts.samsungBadgeProvider import samsungBadgeApps  # pylint: disable=wrong-import-position
 from scripts.artifacts.samsungLauncher import samsungLauncherSearchHistory  # pylint: disable=wrong-import-position
@@ -172,6 +175,34 @@ class TestStorageViewAdopters(unittest.TestCase):
         Context.set_files_found(files)
         _headers, rows, _source = samsungLauncherSearchHistory.__wrapped__(Context)
         self.assertEqual(sorted((row[0], row[1]) for row in rows), [(1, 'x'), (2, 'y'), (2, 'z')])
+
+    def test_badge_damaged_copy_does_not_cost_the_good_copys_rows(self):
+        good = self._badge('Dump/data/data', ['a', 'b'])
+        bad = self.data / 'Dump/data/user/0/com.sec.android.provider.badge/databases/badge.db'
+        bad.parent.mkdir(parents=True)
+        bad.write_bytes(b'SQLite format 3\x00' + b'\xff' * 4080)
+        Context.set_files_found([good, str(bad)])
+        _headers, rows, _source = samsungBadgeApps.__wrapped__(Context)
+        self.assertEqual(sorted(row[0] for row in rows), ['a', 'b'])
+
+    def test_badge_copy_with_no_rows_is_still_a_source(self):
+        files = [self._badge('Dump/data/data', ['a']), self._badge('Dump/data/user/0', [])]
+        Context.set_files_found(files)
+        _headers, rows, source = samsungBadgeApps.__wrapped__(Context)
+        self.assertEqual([row[0] for row in rows], ['a'])
+        self.assertEqual(source.split('\n'), files)
+
+    def test_amazon_truncated_state_copy_does_not_cost_the_good_copys_rows(self):
+        name = 'com.amazon.mShop.android.shopping/app_mashWebViewState/1700000000123MASHWebFragment1'
+        good = self.data / 'Dump/data/data' / name
+        good.parent.mkdir(parents=True)
+        good.write_bytes(base64.b64encode(gzip.compress(b'\x00https://example.test/one\x00', mtime=0)))
+        bad = self.data / 'Dump/data/user/0' / name
+        bad.parent.mkdir(parents=True)
+        bad.write_bytes(base64.b64encode(gzip.compress(b'\x00https://example.test/two\x00', mtime=0)[:20]))
+        Context.set_files_found([str(good), str(bad)])
+        _headers, rows, _source = get_amazon_webview_state.__wrapped__(Context)
+        self.assertEqual([row[5] for row in rows], ['https://example.test/one'])
 
 
 if __name__ == '__main__':

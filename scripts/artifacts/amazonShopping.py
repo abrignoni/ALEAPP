@@ -127,12 +127,13 @@ import datetime
 import gzip
 import re
 import sqlite3
+import zlib
 import xml.etree.ElementTree as ET
 
 from os.path import isfile
 
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 _MS_KEY_RE = re.compile(r'(TIME_IN_MS|Timestamp)$', re.IGNORECASE)
 
@@ -285,7 +286,8 @@ def get_amazon_webview_state(context):
         try:
             with open(file_found, 'rb') as handle:
                 data = gzip.decompress(base64.b64decode(handle.read()))
-        except (OSError, ValueError, gzip.BadGzipFile):
+        except (OSError, ValueError, EOFError, zlib.error) as ex:
+            logfunc(f'get_amazon_webview_state: could not decode {source_file}: {type(ex).__name__}')
             continue
         copy_rows = []
         for position, found in enumerate(_URL_RE.finditer(data), 1):

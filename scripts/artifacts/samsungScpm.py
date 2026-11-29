@@ -23,9 +23,11 @@ __artifacts_v2__ = {
 }
 
 
+import sqlite3
+
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_table_exist_in_db
+    convert_unix_ts_to_utc, does_table_exist_in_db, logfunc
 
 
 @artifact_processor
@@ -35,37 +37,39 @@ def samsungScpmDevices(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('scpmv2.db')]:
         copy_rows = []
-        # some One UI builds (seen on an SM-G991B image) ship scpmv2.db without a
-        # devices table; skip those rather than raising "no such table: devices"
-        if not does_table_exist_in_db(file_found, 'devices'):
-            continue
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT registration_time, last_access_time, alias, type, model_name,
-                   model_code, os_type, os_version, platform_version, country_code,
-                   sim_mcc, sim_mnc, csc, id
-            FROM devices
-            ORDER BY registration_time DESC
-        ''')
+        try:
+            # some One UI builds (seen on an SM-G991B image) ship scpmv2.db without a
+            # devices table; skip those rather than raising "no such table: devices"
+            if not does_table_exist_in_db(file_found, 'devices'):
+                continue
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT registration_time, last_access_time, alias, type, model_name,
+                       model_code, os_type, os_version, platform_version, country_code,
+                       sim_mcc, sim_mnc, csc, id
+                FROM devices
+                ORDER BY registration_time DESC
+            ''')
 
-        for row in db_records:
-            copy_rows.append((
-                convert_unix_ts_to_utc(row[0]),
-                convert_unix_ts_to_utc(row[1]),
-                row[2],
-                row[3],
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-                row[8],
-                row[9],
-                row[10],
-                row[11],
-                row[12],
-                row[13],
-            ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    convert_unix_ts_to_utc(row[1]),
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                    row[8],
+                    row[9],
+                    row[10],
+                    row[11],
+                    row[12],
+                    row[13],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'samsungScpmDevices: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)

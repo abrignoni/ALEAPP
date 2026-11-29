@@ -138,9 +138,11 @@ __artifacts_v2__ = {
 
 import struct
 
+import sqlite3
+
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, decode_protobuf
+    convert_unix_ts_to_utc, decode_protobuf, logfunc
 
 
 def _pb_get(node, *path):
@@ -331,33 +333,35 @@ def gmsOdlhSemanticSegments(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
         copy_rows = []
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT start_timestamp_seconds, end_timestamp_seconds, segment_type,
-                   semantic_segment, shown_in_timeline, is_finalized, hierarchy_level,
-                   segment_id, obfuscated_gaia_id
-            FROM semantic_segment_table
-            ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
-        ''')
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT start_timestamp_seconds, end_timestamp_seconds, segment_type,
+                       semantic_segment, shown_in_timeline, is_finalized, hierarchy_level,
+                       segment_id, obfuscated_gaia_id
+                FROM semantic_segment_table
+                ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
+            ''')
 
-        for row in db_records:
-            latitude, longitude = _segment_coordinates(row[3])
-            points = _path_points(row[3])
-            copy_rows.append((
-                convert_unix_ts_to_utc(row[0]),
-                convert_unix_ts_to_utc(row[1]),
-                row[2],
-                latitude,
-                longitude,
-                *_activity_columns(row[3]),
-                len(points) if points else '',
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-                row[8],
-            ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                latitude, longitude = _segment_coordinates(row[3])
+                points = _path_points(row[3])
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    convert_unix_ts_to_utc(row[1]),
+                    row[2],
+                    latitude,
+                    longitude,
+                    *_activity_columns(row[3]),
+                    len(points) if points else '',
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                    row[8],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsOdlhSemanticSegments: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)
@@ -393,36 +397,38 @@ def gmsOdlhPathPoints(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
         copy_rows = []
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT start_timestamp_seconds, end_timestamp_seconds, semantic_segment,
-                   segment_id, obfuscated_gaia_id
-            FROM semantic_segment_table
-            ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
-        ''')
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT start_timestamp_seconds, end_timestamp_seconds, semantic_segment,
+                       segment_id, obfuscated_gaia_id
+                FROM semantic_segment_table
+                ORDER BY start_timestamp_seconds DESC, semantic_segment_table.rowid
+            ''')
 
-        for row in db_records:
-            points = _path_points(row[2])
-            try:
-                start = int(row[0])
-            except (TypeError, ValueError):
-                start = None
-            for number, (latitude, longitude, offset) in enumerate(points, 1):
-                point_time = convert_unix_ts_to_utc(start + offset * 60) \
-                    if start is not None and offset is not None else ''
-                copy_rows.append((
-                    point_time,
-                    convert_unix_ts_to_utc(row[0]),
-                    convert_unix_ts_to_utc(row[1]),
-                    latitude,
-                    longitude,
-                    offset if offset is not None else '',
-                    number,
-                    len(points),
-                    row[3],
-                    row[4],
-                ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                points = _path_points(row[2])
+                try:
+                    start = int(row[0])
+                except (TypeError, ValueError):
+                    start = None
+                for number, (latitude, longitude, offset) in enumerate(points, 1):
+                    point_time = convert_unix_ts_to_utc(start + offset * 60) \
+                        if start is not None and offset is not None else ''
+                    copy_rows.append((
+                        point_time,
+                        convert_unix_ts_to_utc(row[0]),
+                        convert_unix_ts_to_utc(row[1]),
+                        latitude,
+                        longitude,
+                        offset if offset is not None else '',
+                        number,
+                        len(points),
+                        row[3],
+                        row[4],
+                    ))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsOdlhPathPoints: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)
@@ -449,27 +455,29 @@ def gmsOdlhEditedSegments(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
         copy_rows = []
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT start_timestamp_seconds, end_timestamp_seconds,
-                   block_start_timestamp_seconds, block_end_timestamp_seconds,
-                   segment_type, is_edit_uploaded, segment_id, obfuscated_gaia_id
-            FROM edited_segment_table
-            ORDER BY start_timestamp_seconds DESC
-        ''')
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT start_timestamp_seconds, end_timestamp_seconds,
+                       block_start_timestamp_seconds, block_end_timestamp_seconds,
+                       segment_type, is_edit_uploaded, segment_id, obfuscated_gaia_id
+                FROM edited_segment_table
+                ORDER BY start_timestamp_seconds DESC
+            ''')
 
-        for row in db_records:
-            copy_rows.append((
-                convert_unix_ts_to_utc(row[0]),
-                convert_unix_ts_to_utc(row[1]),
-                convert_unix_ts_to_utc(row[2]),
-                convert_unix_ts_to_utc(row[3]),
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-            ))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    convert_unix_ts_to_utc(row[1]),
+                    convert_unix_ts_to_utc(row[2]),
+                    convert_unix_ts_to_utc(row[3]),
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsOdlhEditedSegments: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)

@@ -32,8 +32,10 @@ __artifacts_v2__ = {
 }
 
 
+import sqlite3
+
 from scripts.artifacts.storagePathViews import union_view_rows, unique_files
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
 
 
 @artifact_processor
@@ -43,16 +45,18 @@ def gmsAccountHistory(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('google_account_history.db')]:
         copy_rows = []
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT account_name, change_type, event_index, change_data
-            FROM AccountHistory
-            ORDER BY id
-        ''')
+        try:
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT account_name, change_type, event_index, change_data
+                FROM AccountHistory
+                ORDER BY id
+            ''')
 
-        for row in db_records:
-            copy_rows.append((row[0], row[1], row[2], row[3]))
-        if copy_rows:
-            sources.append(file_found)
+            for row in db_records:
+                copy_rows.append((row[0], row[1], row[2], row[3]))
+        except sqlite3.Error as ex:
+            logfunc(f'gmsAccountHistory: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
         file_rows.append((file_found, copy_rows))
 
     data_list = union_view_rows(context, file_rows)
