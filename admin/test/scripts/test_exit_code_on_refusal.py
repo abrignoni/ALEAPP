@@ -4,6 +4,7 @@ tell. Before, a refused profile or case data file, a raw image that could not be
 run that crunch_artifacts reported as failed all exited 0.
 """
 
+import copy
 import os
 import pathlib
 import site
@@ -24,7 +25,11 @@ def keep_run_state(test, module):
     params = module.OutputParameters
     prefix = 'screen_output_file_path'
     saved = {name: getattr(params, name) for name in dir(params) if name.startswith(prefix)}
-    saved_context = module.Context._output_params  # pylint: disable=protected-access
+    # Every class attribute, copied, since main() sets several and some are dicts and lists
+    context = module.Context
+    saved_context = {name: copy.copy(value) for name, value in vars(context).items()
+                     if not name.startswith('__') and not callable(value)
+                     and not isinstance(value, (staticmethod, classmethod))}
 
     def restore():
         for name in [name for name in dir(params) if name.startswith(prefix)]:
@@ -32,7 +37,8 @@ def keep_run_state(test, module):
                 setattr(params, name, saved[name])
             else:
                 delattr(params, name)
-        module.Context._output_params = saved_context  # pylint: disable=protected-access
+        for name, value in saved_context.items():
+            setattr(context, name, value)
 
     test.addCleanup(restore)
 
