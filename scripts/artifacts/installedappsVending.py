@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses application records (package, title, first download and last updated times, install reason and account) from the appstate table of the Play Store localappstate.db.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "A row records an application known to the appstate table. Auto Update? shows "
@@ -12,7 +12,14 @@ __artifacts_v2__ = {
                  "shown as stored, and a NULL is blank. Install Reason is reported as stored and is blank where the table has no "
                  "install_reason column. Whether the application "
                  "was still installed at the time of extraction is not established by its presence "
-                 "here.",
+                 "here. Known data (Android 16 emulator, Play Store 54.4.11, one free app, one "
+                 "Google account): First Download did not change when the app was uninstalled "
+                 "(from the Play Store or with Android's package manager) and reinstalled from "
+                 "the Play Store (its page or the library), and the row stayed in the table while "
+                 "the app was uninstalled. After the Play Store's own data was "
+                 "cleared, with the app still installed, the row came back with First Download "
+                 "blank (stored as 0). Not tested: app updates, a second account, a device "
+                 "restore and other Play Store versions.",
         "paths": ('*/com.android.vending/databases/localappstate.db*',),
         "output_types": "standard",
         "artifact_icon": "package",
