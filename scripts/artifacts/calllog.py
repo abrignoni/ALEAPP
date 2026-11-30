@@ -1,13 +1,14 @@
 __artifacts_v2__ = {
     "get_calllog": {
         "name": "Call logs ",
-        "description": "Parses the call log (date, number, type, duration, the geocoded location stored for the number and transcription) from the contacts provider calllog.db, with the ICCID of the SIM account each call was placed or received on, where the extraction records the link.",
+        "description": "Parses the call log (date, number, type, the call features bit mask with its bits named, duration, the geocoded location stored for the number and transcription) from the contacts provider calllog.db, with the ICCID of the SIM account each call was placed or received on, where the extraction records the link.",
         "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2020-03-02",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "The Android reference documents the DATE column as milliseconds since epoch and DURATION as seconds, and this parser decodes them that way, so the Call Date column is a converted millisecond timestamp and Duration in Secs is the stored value unchanged. The Type column decodes the AOSP CallLog.Calls codes 1 Incoming, 2 Outgoing, 3 Missed, 4 Voicemail, 5 Rejected, 6 Blocked and 7 Answered Externally. Any other stored value is shown as Unknown. Raw Call Type (as stored) preserves the source value beside the interpreted label. The same codes are applied to the Samsung contacts provider's calllog.db; whether Samsung stores other type values there is not established. That provider's calls table also holds SMS and MMS log rows, logtype 300 and 200, each carrying a telephony provider message id in messageid; in a calllog.db under com.samsung.android.providers.contacts they are left out here and reported by the Samsung Message Logs artifact. Rows with any other logtype (1000 and 100 on the images in sample_data; what 100 records is not established) or no logtype column are kept as calls. Versions of this artifact before 2026-11-16 listed those message rows as calls: 324 of 397 rows on sharon_a14. Reference: Android Developers, 'CallLog.Calls' API reference, https://developer.android.com/reference/android/provider/CallLog.Calls (read 2026-10-03)\n\nSIM ICCID and Phone Account Package. SIM ICCID is the ICCID of the SIM account the call was placed or received on, filled only where the extraction records the link (the stored phone account id equals a siminfo icc_id, equals one once a trailing F is removed from both, or is a subscription id under com.android.phone's TelephonyConnectionService that equals a siminfo _id); otherwise it is blank, and a blank means no recorded link was found, not that no SIM was used. Phone Account Package is the package part (before the slash) of subscription_component_name, the component of the account used to place or receive the call; In AOSP this is the ConnectionService that handles calls for the account (PhoneAccountHandle). The package is not necessarily the app the user dialled from. Phone Account Package held com.android.phone on all 73 rows of sharon_a14. A NULL is shown blank. How each ICCID was resolved, with the stored id, the full component and the first and last call per account, is in the Call Log Phone Accounts artifact."
+        "notes": "The Android reference documents the DATE column as milliseconds since epoch and DURATION as seconds, and this parser decodes them that way, so the Call Date column is a converted millisecond timestamp and Duration in Secs is the stored value unchanged. The Type column decodes the AOSP CallLog.Calls codes 1 Incoming, 2 Outgoing, 3 Missed, 4 Voicemail, 5 Rejected, 6 Blocked and 7 Answered Externally. Any other stored value is shown as Unknown. Raw Call Type (as stored) preserves the source value beside the interpreted label. The same codes are applied to the Samsung contacts provider's calllog.db; whether Samsung stores other type values there is not established. That provider's calls table also holds SMS and MMS log rows, logtype 300 and 200, each carrying a telephony provider message id in messageid; in a calllog.db under com.samsung.android.providers.contacts they are left out here and reported by the Samsung Message Logs artifact. Rows with any other logtype (1000 and 100 on the images in sample_data; what 100 records is not established) or no logtype column are kept as calls. Versions of this artifact before 2026-11-16 listed those message rows as calls: 324 of 397 rows on sharon_a14. Reference: Android Developers, 'CallLog.Calls' API reference, https://developer.android.com/reference/android/provider/CallLog.Calls (read 2026-10-03)\n\nSIM ICCID and Phone Account Package. SIM ICCID is the ICCID of the SIM account the call was placed or received on, filled only where the extraction records the link (the stored phone account id equals a siminfo icc_id, equals one once a trailing F is removed from both, or is a subscription id under com.android.phone's TelephonyConnectionService that equals a siminfo _id); otherwise it is blank, and a blank means no recorded link was found, not that no SIM was used. Phone Account Package is the package part (before the slash) of subscription_component_name, the component of the account used to place or receive the call; In AOSP this is the ConnectionService that handles calls for the account (PhoneAccountHandle). The package is not necessarily the app the user dialled from. Phone Account Package held com.android.phone on all 73 rows of sharon_a14. A NULL is shown blank. How each ICCID was resolved, with the stored id, the full component and the first and last call per account, is in the Call Log Phone Accounts artifact.\n\n"
+                 "Call Features names the bits set in the calls table's features column, which AOSP's CallLog.Calls defines as a bit mask describing features of the call. The names are those of the FEATURES_ constants at tag android-14.0.0_r50 (https://android.googlesource.com/platform/frameworks/base/+/ae7c8db0495fc8f83ed91aba9c610a3f7fb03e67/core/java/android/provider/CallLog.java#965, lines 965 to 993): 1 Video, 2 Pulled Externally, 4 HD, 8 Wi-Fi, 16 Assisted Dialing (FEATURES_ASSISTED_DIALING_USED), 32 RTT and 64 VoLTE. AOSP main, read 2026-11-30, defines the same seven and no others. Several bits are listed together, separated by commas, and 0 is shown as None set. A set bit that AOSP does not define is listed as Other bits with its hexadecimal value: 0x100 on 6 of the 12 rows of kevin_pocox7_a15 and 0x80 on 1 of the 712 rows of hc_pixel8pro_a17, both under com.android.providers.contacts. What those bits record is not established. Raw Call Features (as stored) keeps the stored value beside the names. Where a calls table has no features column, as in the calllog.db of anne_a15, galaxys10_a10, samsunga53_a14 and samsungs20_a13, both columns are blank. The same names are applied to the Samsung contacts provider's calllog.db; whether Samsung sets these bits with the AOSP meanings is not established. The names say which bits are set, not why: a call with both Wi-Fi and VoLTE set (stored 76, on 2 rows of russell_a14) is reported as stored."
                  " A calllog.db that ALEX (Android Logical Extractor) rebuilt from content provider queries, recognised by user_version 0 and calls._id declared TEXT, is read with the same queries as a device copy, except that rows with _id 0 are left out of calls and their number is written to the log. ALEX from v0.6 to commit 9ef34bf0 (prosch88/ALEX, 2026-11-21) writes such a row, filled with its default values, when the provider returned no rows: the parser returns one empty row for the 'No result found.' text (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4406) and insert_data fills it with the defaults (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4926); commit 8f27e7a (2026-11-25) stopped that (https://github.com/prosch88/ALEX/blob/8f27e7aca2d8b0a6acd1c7918cfe4582963dead2/alex.py#L4932). ALEX from v0.6 to 8f27e7a also writes one when a text value held 'Row: <number>': that value is cut there and the columns after it go to the _id 0 row (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4392). From v0.6 to 8f27e7a its parsing of the query output can also trim text and store an empty value as NULL (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4401-L4402). From v0.6 to ed3d41eb it stores the text NULL as NULL (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4357). At ed3d41eb, when the query output has two or more rows, it cuts a text value at ', <column name>=' if that column is in every row, and moves the rest into that column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4331-L4357); with a single row it cuts at any ', <word>=', except that for sms and mms it checks the word against its bundled schema after a free-text column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4336-L4355). The NULL and the ', <column name>=' cases were reproduced on emu_a15_alex_prfs_nullcut_20261125. At ed3d41eb a value holding a line break followed by 'Row: <number> <column name>=' breaks the split of every row in that query's output (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4326): on emu_a15_alex_prfs_rowsplit_20261125 all 9 messages lost their body and their _id held row text, and one extra _id 0 row was written. Rows of a rebuilt table whose _id is not a whole number are therefore also left out, with a log line. A broken split that leaves _id a whole number is not detected; the raw query text, where the backup keeps it, is under extra/content_provider/. From v0.6 to ed3d41eb ALEX declares every column TEXT (https://github.com/prosch88/ALEX/blob/07ef1c1790152283d3fb83dcf52e2f87f91ed01b/alex.py#L3975, https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4877); on the known data backups every stored value is text or NULL. The rebuilt database is a new file written by ALEX, so it carries no free pages or write-ahead log from the device database. A time stored as the text 0 is shown blank, as a stored 0 is. No real call row from an ALEX rebuild was available to test this. On the known data emu_a15_alex_prfs_empty_20261125 and emu_a15_alex_prfs_sms_20261125 (ALEX backups of an Android 15 emulator, ALEAPP #2076) this left out one default calls row each time, so no rows were reported, where the version before this change reported 1 call dated 1970-01-01 with Type Unknown."
                  " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 0 rows.",
         "paths": ('*/com.android.providers.contacts/databases/calllog.db*', '*/com.samsung.android.providers.contacts/databases/calllog.db*',
@@ -18,12 +19,14 @@ __artifacts_v2__ = {
             "anne_a15": "Android 15 | com.samsung.android.providers.contacts | 11 rows",
             "galaxys10_a10": "Android 10 | com.samsung.android.providers.contacts | 5 rows",
             "hc_pixel8pro_a16": "Android 16 | com.android.providers.contacts | 705 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.android.providers.contacts | 712 rows",
             "kevin_pocox7_a15": "Android 15 | com.android.providers.contacts | 12 rows",
             "pixel7a_a14": "Android 14 | com.android.providers.contacts | 2655 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.contacts | 23 rows",
             "samsungs20_a13": "Android 13 | com.samsung.android.providers.contacts | 2 rows",
             "sharon_a14": "Android 14 | com.samsung.android.providers.contacts | 73 rows",
             "russell_pixel6a_a13": "Android 13 | com.android.providers.contacts | 42 rows",
+            "russell_a14": "Android 14 | com.android.providers.contacts | 228 rows",
             "userb2_a13": "Android 13 | com.android.providers.contacts | 0 rows",
             "cookbook_a11": "Android 11 | com.samsung.android.providers.contacts | 1 row",
             "falken_a326u_a13": "Android 13 | com.samsung.android.providers.contacts | 1 row",
@@ -56,12 +59,14 @@ __artifacts_v2__ = {
             "anne_a15": "Android 15 | com.samsung.android.providers.contacts | 1 row",
             "galaxys10_a10": "Android 10 | com.samsung.android.providers.contacts | 1 row",
             "hc_pixel8pro_a16": "Android 16 | com.android.providers.contacts | 1 row",
+            "hc_pixel8pro_a17": "Android 17 | com.android.providers.contacts | 1 row",
             "kevin_pocox7_a15": "Android 15 | com.android.providers.contacts | 2 rows",
             "pixel7a_a14": "Android 14 | com.android.providers.contacts | 3 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.contacts | 2 rows",
             "samsungs20_a13": "Android 13 | com.samsung.android.providers.contacts | 1 row",
             "sharon_a14": "Android 14 | com.samsung.android.providers.contacts | 2 rows",
             "russell_pixel6a_a13": "Android 13 | com.android.providers.contacts | 1 row",
+            "russell_a14": "Android 14 | com.android.providers.contacts | 2 rows",
             "userb2_a13": "Android 13 | com.android.providers.contacts | 0 rows",
             "cookbook_a11": "Android 11 | com.samsung.android.providers.contacts | 1 row",
             "falken_a326u_a13": "Android 13 | com.samsung.android.providers.contacts | 1 row",
@@ -86,6 +91,9 @@ TELEPHONY_COMPONENT = 'com.android.phone/com.android.services.telephony.Telephon
 # Samsung Message Logs artifact reports them, so they are not calls here
 MESSAGE_LOGTYPES = (200, 300)
 SAMSUNG_PROVIDER = '/com.samsung.android.providers.contacts/'
+# CallLog.Calls FEATURES_* bits, android-14.0.0_r50 core/java/android/provider/CallLog.java lines 972-993
+CALL_FEATURE_BITS = ((1, 'Video'), (2, 'Pulled Externally'), (4, 'HD'), (8, 'Wi-Fi'),
+                     (16, 'Assisted Dialing'), (32, 'RTT'), (64, 'VoLTE'))
 
 CALL_TYPE_ICONS = {
     'Incoming': ' <i data-feather="phone-incoming" stroke="green"></i>',
@@ -146,6 +154,26 @@ def _ms(value):
         return 0
 
 
+def decode_features(value):
+    """Name the CallLog.Calls FEATURES bits set in a stored value. Bits AOSP does not define are
+    listed as other bits; a value that is not a whole number of 0 or more is left blank."""
+    if isinstance(value, bool):
+        return ''
+    try:
+        number = int(value) if not isinstance(value, float) or value.is_integer() else None
+    except (TypeError, ValueError):
+        return ''
+    if number is None or number < 0:
+        return ''
+    if number == 0:
+        return 'None set'
+    names = [name for bit, name in CALL_FEATURE_BITS if number & bit]
+    other = number & ~sum(bit for bit, _ in CALL_FEATURE_BITS)
+    if other:
+        names.append(f'Other bits 0x{other:X}')
+    return ', '.join(names)
+
+
 def _utc(value):
     value = _ms(value)
     return datetime.datetime.fromtimestamp(value / 1000, datetime.timezone.utc) if value else ''
@@ -169,6 +197,7 @@ def read_calls(context):
         account_id = 'subscription_id' if 'subscription_id' in columns else 'NULL'
         component = 'subscription_component_name' if 'subscription_component_name' in columns else 'NULL'
         logtype = 'logtype' if 'logtype' in columns else 'NULL'
+        features = 'features' if 'features' in columns else 'NULL'
         keep = alex_default_row_filter(file_found, 'calls')
         cursor.execute(f'''
             SELECT
@@ -195,7 +224,8 @@ def read_calls(context):
             type,
             {account_id} as subscription_id,
             {component} as subscription_component_name,
-            {logtype} as logtype
+            {logtype} as logtype,
+            {features} as features
             FROM calls
             WHERE {keep}
         ''')
@@ -220,11 +250,13 @@ def get_calllog(context):
         call_type = row[3]
         call_type_html = call_type + CALL_TYPE_ICONS.get(call_type, '')
         package = row[13].split('/')[0] if row[13] else ''
-        data_list.append((_utc(row[0]), row[1], iccid, package, row[2], row[11], call_type_html, str(row[4]),
+        data_list.append((_utc(row[0]), row[1], iccid, package, row[2], row[11], call_type_html,
+                          row[15], decode_features(row[15]), str(row[4]),
                           row[5], row[6], row[7], row[8], row[9], str(row[10])))
 
     data_headers = (('Call Date', 'datetime'), 'Phone Account Address', 'SIM ICCID', 'Phone Account Package',
-                    ('Partner', 'phonenumber'), 'Raw Call Type (as stored)', 'Type', 'Duration in Secs',
+                    ('Partner', 'phonenumber'), 'Raw Call Type (as stored)', 'Type',
+                    'Raw Call Features (as stored)', 'Call Features', 'Duration in Secs',
                     'Partner Location', 'Country ISO', 'Data', 'Mime Type', 'Transcription', 'Deleted')
     return data_headers, data_list, '\n'.join(source_paths + siminfo_paths)
 
