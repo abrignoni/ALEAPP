@@ -29,9 +29,14 @@ __artifacts_v2__ = {
                   "says which rule, or which notification category, inferred it "
                   "(https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L271-L274 and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L339-L342). Time is the device clock when the "
                   "entry was stamped, stored in Unix milliseconds (utc_ms, known-data-logger v0.3.0, "
-                  "https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/docs/SPEC.md?plain=1#L48); Time Quality says how that stamp relates to the act (exact, after, before or "
-                  "approximate). A tester can change the clock as a test step, so the app orders entries by "
-                  "Boot Count, then Time Since Boot (ms). LAVA keeps whole seconds; the HTML and TSV keep the "
+                  "https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/docs/SPEC.md?plain=1#L48); Time Quality says how that stamp relates to the act "
+                  "(https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/docs/SPEC.md?plain=1#L117), one of exact, after, before or "
+                  "approximate (https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Model.kt#L116-L122). A tester can change the "
+                  "clock as a test step (https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/README.md?plain=1#L21-L22), so the "
+                  "app's timeline sorts entries by Boot Count, then Time Since Boot (ms), then the order they "
+                  "were written (Timeline.ORDER, known-data-logger v0.3.0, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Model.kt#L186-L188). "
+                  "In kl.db and actions.jsonl the rows are in seq order, the order they were written "
+                  "(https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Db.kt#L48 and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Json.kt#L64-L65). LAVA keeps whole seconds; the HTML and TSV keep the "
                   "milliseconds. The app also stores network_time_ms, gnss_time_ms, tz_offset_min, account "
                   "and profile_id on each entry; they are not reported here. On emu_a15_kdl_v1 network_time_ms "
                   "and tz_offset_min were set on all 68 stored rows and gnss_time_ms and account on none. "
@@ -175,15 +180,21 @@ __artifacts_v2__ = {
                   "reads intact. A line the module could not parse is skipped and Detail gives the count. If "
                   "that line was a stored row, the chain breaks at the next row, unless it was the last; an "
                   "extra line that was never a row leaves the chain intact. Neither was run on data. A live copy that began "
-                  "before KDL 0.3 has early rows with no hash and reads BROKEN, and a log with no hashes at all "
-                  "reads not present; neither case was run on data. "
+                  "before KDL 0.3 has early rows with no hash: KDL 0.2.0 wrote each live row without one "
+                  "(https://github.com/abrignoni/known-data-logger/blob/fd1bb48812893fa8e875f0b21372dc10b491da13/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L120 and https://github.com/abrignoni/known-data-logger/blob/fd1bb48812893fa8e875f0b21372dc10b491da13/app/src/main/java/com/abrignoni/knowndatalogger/Json.kt#L9-L45), "
+                  "and the 0.3.0 upgrade adds hashes to the rows already in kl.db and does not rewrite the live "
+                  "copy, which KDL 0.3.0 only appends to (https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L203-L223 and "
+                  "https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L247-L249). Such a copy reads BROKEN, and a log with no hashes at "
+                  "all reads not present; neither case was run on data. "
                   "On emu_a15_kdl_v1 "
                   "the chains of kl.db and actions-live.jsonl were intact over 68 rows, and a test tree with "
                   "one row added by hand reported BROKEN at that row. Settings are listed as stored; "
                   "capture_session_active 1 means a capture session was started and not stopped "
                   "(known-data-logger v0.3.0, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L41 with https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L108-L109 "
-                  "and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L82-L95). App to capture rows give the version the app read when the app "
-                  "was added. Profile notes and carrier are typed by the tester. Time is filled only on rows "
+                  "and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L82-L95). App to capture rows give the version name, version code, first install and last update "
+                  "times KDL read from Android when that app was last added to the list "
+                  "(https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L370-L380). Profile notes and carrier are typed by the "
+                  "tester (https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/SetupUi.kt#L196-L207 and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L345-L353). Time is filled only on rows "
                   "that carry a time (session_start, apps, device snapshots): 4 of 13 rows on emu_a15_kdl_v1, "
                   "where Android User held 0 on all 13 rows."),
         "paths": (
@@ -479,8 +490,13 @@ def _load(context):
                 state.rows = list(merged.values())
                 state.read_from = 'exports'
                 state.read_path = '\n'.join(e['actions_path'] for e in newest if e['actions_path'])
-        # The live copy is written before a screenshot exists, so its rows carry none. The
-        # screenshot records an export kept fill in what the log itself did not record.
+        # The app writes each live row without its screenshot record and takes the screenshot
+        # after the row is written, so live rows carry none:
+        # https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L247-L249
+        # https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Json.kt#L44-L46
+        # https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L349-L351
+        # https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L356-L365
+        # The screenshot records an export kept fill in what the log itself did not record.
         for export in sorted(state.exports, key=lambda e: _export_time_ms(e) or 0, reverse=True):
             for shot in export['manifest'].get('screenshots') or []:
                 if isinstance(shot, dict) and shot.get('entry_id'):
