@@ -82,7 +82,7 @@ __artifacts_v2__ = {
 
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -100,10 +100,18 @@ __artifacts_v2__ = {
                   "cleared (https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L204-L208). "
                   "On a phone where KDL ran, this table can hold what was typed and shown in the captured apps. "
                   "Detail is as stored, for example the view id or class the service reported. A MARK row "
-                  "carries the screenshot taken when it was pressed, checked against the SHA-256 the app stored "
-                  "at capture. A tap row no rule matched carries one too when the app was set to screenshot "
+                  "carries the screenshot the app took right after it was pressed (known-data-logger v0.3.0, "
+                  "https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L346-L351 and "
+                  "https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L365), "
+                  "when its record names a PNG that is in the extraction. Screenshot Check gives the result of "
+                  "checking it against the SHA-256 the app stored at capture, or says that no hash was stored. "
+                  "When the app took none it records pending, unsupported, or failed with a reason, and no file "
+                  "name (https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L356-L361 and "
+                  "https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L384-L392); "
+                  "Screenshot is then blank and Screenshot Check gives that status. That case was not run on "
+                  "data. A tap row no rule matched gets a screenshot the same way when the app was set to screenshot "
                   "every tap (https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L265); that case was not run on data. Tested on emu_a15_kdl_v1 "
-                  "(KDL 0.3.0): 51 rows, 5 of them marks with a screenshot matching its stored hash. In that "
+                  "(KDL 0.3.0): 51 rows; all 5 mark rows had a screenshot matching its stored hash. In that "
                   "sample Time Zone, Boot Count, Scenario, Device Label and Android User each held one value on "
                   "all 51 rows."),
         "paths": (
