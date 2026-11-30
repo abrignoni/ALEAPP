@@ -144,6 +144,54 @@ class SamsungFinderAppLaunchesTest(unittest.TestCase):
         self.assertEqual(rows, [])
         self.assertEqual(source, str(self.db))
 
+    def test_a_launch_two_views_share_is_listed_once_when_names_differ(self):
+        other = finder_db(self.temp.name, 'data', 'user', '0')
+        make_db(other, LAUNCHES, [('com.example.one', 'com.example.one.Main', 0, 'Renamed')])
+        self.files.append(str(other))
+        rows = self.run_artifact()[1]
+        self.assertEqual(len(rows), 4)
+        self.assertNotIn('Renamed', {row[1] for row in rows})  # the first copy's names
+
+    def test_an_error_while_reading_rows_skips_only_that_copy(self):
+        second = finder_db(self.temp.name, 'data', 'user', '10')
+        make_db(second, [('com.example.work', 'com.example.work.Main', 10, FIRST)], [])
+        self.files.append(str(second))
+        real = sf.get_sqlite_db_records
+
+        def failing(path, query, *args):
+            if 'user/10' not in str(path).replace('\\', '/'):
+                return real(path, query, *args)
+
+            def rows():
+                raise sqlite3.DatabaseError('database disk image is malformed')
+                yield  # pylint: disable=unreachable
+            return rows()
+        sf.get_sqlite_db_records = failing
+        try:
+            rows = self.run_artifact()[1]
+        finally:
+            sf.get_sqlite_db_records = real
+        self.assertEqual(len(rows), 4)
+        self.assertNotIn('com.example.work', {row[2] for row in rows})
+
+    def test_an_error_while_reading_names_keeps_the_launches(self):
+        real = sf.get_sqlite_db_records
+
+        def failing(path, query, *args):
+            if 'package_list' not in query:
+                return real(path, query, *args)
+
+            def rows():
+                yield ('com.example.one', 'com.example.one.Main', 0, 'One')
+                raise sqlite3.DatabaseError('database disk image is malformed')
+            return rows()
+        sf.get_sqlite_db_records = failing
+        try:
+            rows = self.run_artifact()[1]
+        finally:
+            sf.get_sqlite_db_records = real
+        self.assertEqual(len(rows), 4)
+        self.assertEqual({row[1] for row in rows}, {''})
 
 if __name__ == '__main__':
     unittest.main()

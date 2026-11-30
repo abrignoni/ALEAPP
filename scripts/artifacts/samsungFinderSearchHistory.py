@@ -124,10 +124,12 @@ __artifacts_v2__ = {
                  "decompiled Finder 11.1.00.0 from sharon_a14, and its manifest declares no "
                  "applications provider. The 4 rows on sharon_a14 end on 2023-09-01, so they may "
                  "have been written by an earlier build. A database that cannot be read is named "
-                 "in the log and gives no rows. When an extraction holds differing copies of user "
-                 "0's database under data/data and data/user/0, both are read and a row they "
-                 "share is listed once; no image read has two copies, and a unit test covers the "
-                 "case.",
+                 "in the log and gives no rows, and the other copies are still read; when only "
+                 "package_list cannot be read, App Name is blank. When an extraction holds "
+                 "differing copies of user 0's database under data/data and data/user/0, both "
+                 "are read and a row they share is listed once, compared without App Name and "
+                 "shown with the name from the first copy read; no image read has two copies, "
+                 "and unit tests cover these cases.",
         "paths": ('*/com.samsung.android.app.galaxyfinder/databases/Application.db*',),
         "output_types": "standard",
         "artifact_icon": "layout-grid",
@@ -197,9 +199,9 @@ def _names(file_found):
     '''
     names = {}
     try:
-        records = get_sqlite_db_records(file_found, '''
+        records = list(get_sqlite_db_records(file_found, '''
             SELECT package, class, user, name FROM package_list ORDER BY _id
-        ''')
+        '''))
     except sqlite3.DatabaseError as ex:
         logfunc(f'Samsung Finder - App Launches: package_list in {file_found} '
                 f'not read ({ex})')
@@ -218,11 +220,11 @@ def samsungFinderAppLaunches(context):
     for file_found, user in user_files(context, 'Application.db', keep_differing_views=True):
         source_paths.append(file_found)
         try:
-            records = get_sqlite_db_records(file_found, '''
+            records = list(get_sqlite_db_records(file_found, '''
                 SELECT launch_time, package, class, user
                 FROM launch_app_info
                 ORDER BY launch_time DESC
-            ''')
+            '''))
         except sqlite3.DatabaseError as ex:
             logfunc(f'Samsung Finder - App Launches: {file_found} not read ({ex})')
             records = []
@@ -230,8 +232,9 @@ def samsungFinderAppLaunches(context):
         rows = [(row[0], names.get((row[1], row[2], row[3]), ''), row[1], row[2],
                  '' if row[3] is None else row[3], user) for row in records]
         file_rows.append((file_found, rows))
+    # App Name is looked up per copy, so it is left out when copies are compared.
     data_list = [(_searched(row[0]),) + tuple(row[1:])
-                 for row in union_view_rows(context, file_rows)]
+                 for row in union_view_rows(context, file_rows, ignore=(1,))]
     data_list.sort(key=lambda row: row[0] or _UNIX_EPOCH, reverse=True)
 
     data_headers = (('Launch Time', 'datetime'), 'App Name', 'Package', 'Activity Class',
