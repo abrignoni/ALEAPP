@@ -88,6 +88,23 @@ class SamsungFinderSearchHistoryTest(unittest.TestCase):
         self.assertEqual(words.count('alpha'), 1)
         self.assertIn('only in mirror', words)
 
+    def test_a_damaged_copy_keeps_the_other_users_rows(self):
+        damaged = finder_db(self.temp.name, 'data', 'user', '10')
+        damaged.parent.mkdir(parents=True)
+        damaged.write_bytes(b'not a database' * 400)
+        self.files.insert(0, str(damaged))
+        _, rows, source = self.run_artifact()
+        self.assertEqual(sorted(r[1] for r in rows), ['alpha', 'beta', 'gamma'])
+        self.assertIn(str(damaged), source.split('\n'))
+
+    def test_copies_differing_below_the_second_are_both_kept(self):
+        mirror = finder_db(self.temp.name, 'data', 'user', '0')
+        make_db(mirror, [('alpha', FIRST + 400), ('beta', LATER), ('gamma', 0)])
+        self.files.append(str(mirror))
+        words = [r[1] for r in self.run_artifact()[1]]
+        self.assertEqual(words.count('alpha'), 2)
+        self.assertEqual(words.count('beta'), 1)
+
     def test_a_database_without_the_table_gives_no_rows_and_is_named(self):
         empty = finder_db(self.temp.name, 'other', 'data', 'data')
         empty.parent.mkdir(parents=True)

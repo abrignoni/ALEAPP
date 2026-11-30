@@ -45,7 +45,13 @@ __artifacts_v2__ = {
                  "and request_time; written by more than one caller, not mapped), "
                  "Application.db (alias_info held 867 rows on each of five of the six "
                  "images; launch_app_info, whose writer's caller was not traced), "
-                 "analogy.db, packages.db, recent_tags.db and suggestion_apps.db. Android "
+                 "analogy.db (alias_word, 3,402 rows on each of five images; not mapped), "
+                 "packages.db (providers and searchable; not mapped), recent_tags.db "
+                 "(galaxys10_a10 only, 0 rows) and suggestion_apps.db (installed_app and "
+                 "hidden_app; not mapped). A database that cannot be read is named in the "
+                 "log and as a source and gives no rows; the other copies are still read. "
+                 "Rows of two copies are compared on the stored time before it is cut to "
+                 "the second. Android "
                  "User is the user whose storage holds the database (0 under data/data); "
                  "Android User held 0 on every row of the five images with rows. When "
                  "an extraction holds differing copies of user 0's database under data/data "
@@ -67,10 +73,11 @@ __artifacts_v2__ = {
     },
 }
 
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from scripts.artifacts.storagePathViews import union_view_rows, user_files
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
 
 _UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
@@ -95,14 +102,19 @@ def samsungFinderSearchHistory(context):
     source_paths = []
     for file_found, user in user_files(context, 'Indexing.db', keep_differing_views=True):
         source_paths.append(file_found)
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT time, word
-            FROM history_word_data
-            ORDER BY time DESC
-        ''')
-        file_rows.append((file_found, [(_searched(row[0]), row[1], user)
-                                       for row in db_records]))
-    data_list = union_view_rows(context, file_rows)
+        try:
+            # Raw time values, so copies that differ only below the second stay apart.
+            rows = [(row[0], row[1], user) for row in get_sqlite_db_records(file_found, '''
+                SELECT time, word
+                FROM history_word_data
+                ORDER BY time DESC
+            ''')]
+        except sqlite3.DatabaseError as ex:
+            logfunc(f'Samsung Finder - History Words: {file_found} not read ({ex})')
+            rows = []
+        file_rows.append((file_found, rows))
+    data_list = [(_searched(row[0]),) + tuple(row[1:])
+                 for row in union_view_rows(context, file_rows)]
 
     data_headers = (('Last Added', 'datetime'), 'Word', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
