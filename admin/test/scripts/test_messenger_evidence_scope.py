@@ -1,5 +1,6 @@
 """Messenger storage aliases and source-scoped record identity regressions."""
 from pathlib import Path
+import json
 import shutil
 import sqlite3
 import tempfile
@@ -7,7 +8,8 @@ import unittest
 from unittest.mock import patch
 from scripts.artifacts import FacebookMessenger as messenger
 
-KEYS = tuple(messenger.__artifacts_v2__)
+# The media bank artifact reports files, and this fixture holds none; its own tests are below.
+KEYS = tuple(key for key in messenger.__artifacts_v2__ if key != 'facebook_messenger_media_bank')
 
 
 def create_fixture(root):
@@ -156,13 +158,10 @@ class TestMessengerEvidenceScope(unittest.TestCase):
                     self.assertEqual(rows[0][:2], ('01-01', 0))
 
 
-class TestMessengerClientMessages(unittest.TestCase):
-    KEY = 'get_fb_msys_client_chats'
-
-    def _store(self, folder, rows=()):
-        folder.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(folder/'msys_database_42')
-        db.executescript('''
+def build_client_store(folder, rows=()):
+    folder.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(folder/'msys_database_42')
+    db.executescript('''
 CREATE TABLE _user_info(facebook_user_id); INSERT INTO _user_info VALUES(42);
 CREATE TABLE contacts(id,name); INSERT INTO contacts VALUES(43,'peer name');
 CREATE TABLE client_contacts(pk,displayed_name);
@@ -173,16 +172,23 @@ INSERT INTO client_threads VALUES(3,NULL,'peer');
 CREATE TABLE client_participants(thread_pk,contact_pk);
 INSERT INTO client_participants VALUES(3,8); INSERT INTO client_participants VALUES(3,7);
 CREATE TABLE client_messages(pk,thread_pk,display_ts_ms,sender_contact_pk,text,reply_message_text,
-    authoritative_ts_ms,local_send_ts_ms);
+authoritative_ts_ms,local_send_ts_ms);
 CREATE TABLE client_attachments(pk,message_pk,attachment_type,mime_type,filesize,content_token,preview_content_token,attachment_index);
 CREATE TABLE client_attachment_store_keys(attachment_pk,content_token,persisted_path);
 ''')
-        # rows: (pk, thread_pk, display_ts_ms, sender_contact_pk, text, reply, authoritative, local send)
-        db.executemany('INSERT INTO client_messages VALUES(?,?,?,?,?,?,?,?)',
-                       [tuple(row) + (None,) * (8 - len(row)) for row in rows])
-        db.commit()
-        db.close()
-        return db
+    # rows: (pk, thread_pk, display_ts_ms, sender_contact_pk, text, reply, authoritative, local send)
+    db.executemany('INSERT INTO client_messages VALUES(?,?,?,?,?,?,?,?)',
+                   [tuple(row) + (None,) * (8 - len(row)) for row in rows])
+    db.commit()
+    db.close()
+    return db
+
+
+class TestMessengerClientMessages(unittest.TestCase):
+    KEY = 'get_fb_msys_client_chats'
+
+    def _store(self, folder, rows=()):
+        return build_client_store(folder, rows)
 
     def _run(self, root, files):
         with patch.object(messenger, 'check_in_media', side_effect=lambda path, _name: 'media:' + str(path)):
@@ -317,6 +323,135 @@ CREATE TABLE client_attachment_store_keys(attachment_pk,content_token,persisted_
             # two identical rows in one file stay two; the single copy row merges into one
             self.assertEqual(len(rows), 2)
             self.assertEqual(sum('; ' in r[-1] for r in rows), 1)
+
+
+def _hash_name(data):
+    import base64
+    import hashlib
+    return base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode().rstrip('=')
+
+
+class TestMessengerMediaByHash(unittest.TestCase):
+    """A media bank file is linked by a hash the store records when no store key names it."""
+
+    def _fixture(self, root, account='42', transport=True, metadata=None, store_key=False):
+        root = Path(root)
+        orca = root/'A/data/data/com.facebook.orca'
+        build_client_store(orca/'databases', [(1, 3, 1700000000000, 8, 'photo', None)])
+        image = b'image bytes'
+        value = _hash_name(image)
+        db = sqlite3.connect(orca/'databases/msys_database_42')
+        db.execute('ALTER TABLE client_attachments ADD COLUMN metadata_v2')
+        db.execute("INSERT INTO client_attachments VALUES(5,1,2,'image/jpeg',99,'t','p',0,?)",
+                   (metadata,))
+        db.execute('CREATE TABLE advanced_crypto_transport_attachments('
+                   'pk, client_attachment_pk, plaintext_hash)')
+        if transport:
+            import base64
+            raw = base64.urlsafe_b64decode(value + '=')
+            db.execute('INSERT INTO advanced_crypto_transport_attachments VALUES(1,5,?)', (raw,))
+        if store_key:
+            db.execute("INSERT INTO client_attachment_store_keys VALUES(5,'t',?)",
+                       (f'media_bank/AdvancedCrypto/{account}/persistent/att.{value}.jpg',))
+        db.commit()
+        db.close()
+        media = orca/f'files/bankAndEcho/media_bank/AdvancedCrypto/{account}/persistent'
+        media.mkdir(parents=True)
+        (media/f'att.{value}.jpg').write_bytes(image)
+        (media/f'prev.{value}.jpg').write_bytes(b'preview')
+        (media/'unnamed').write_bytes(b'other')
+        return [p for p in root.rglob('*') if p.is_file()], media, value
+
+    def _run(self, root, files, key):
+        with patch.object(messenger, 'check_in_media', side_effect=lambda path, _name: 'media:' + str(path)):
+            return run(root, files, key)
+
+    def test_transport_hash_links_the_att_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files, media, value = self._fixture(directory)
+            headers, rows = self._run(directory, files, 'get_fb_msys_client_chats')
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0][col['Attachment']], 'media:' + str(media/f'att.{value}.jpg'))
+            self.assertEqual(rows[0][col['Attachment Persisted Path']], '')
+
+    def test_metadata_v2_hash_links_when_the_transport_table_has_none(self):
+        with tempfile.TemporaryDirectory() as directory:
+            import base64
+            image_hash = base64.b64encode(base64.urlsafe_b64decode(
+                _hash_name(b'image bytes') + '=')).decode()
+            files, media, value = self._fixture(
+                directory, transport=False, metadata=json.dumps({'0': {'plaintext_hash': image_hash}}))
+            headers, rows = self._run(directory, files, 'get_fb_msys_client_chats')
+            self.assertEqual(rows[0][headers.index('Attachment')], 'media:' + str(media/f'att.{value}.jpg'))
+
+    def test_a_hash_in_another_account_folder_is_not_linked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files, _media, _value = self._fixture(directory, account='77')
+            headers, rows = self._run(directory, files, 'get_fb_msys_client_chats')
+            self.assertEqual(rows[0][headers.index('Attachment')], '')
+            headers, rows = self._run(directory, files, 'facebook_messenger_media_bank')
+            self.assertEqual(len(rows), 3)
+            self.assertTrue(all(row[headers.index('Linked By')] == '' for row in rows))
+
+    def test_media_bank_lists_every_file_with_its_link(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files, _media, value = self._fixture(directory, store_key=True)
+            headers, rows = self._run(directory, files, 'facebook_messenger_media_bank')
+            by_name = {row[headers.index('File Name')]: dict(zip(headers, row)) for row in rows}
+            self.assertEqual(len(rows), 3)
+            att = by_name[f'att.{value}.jpg']
+            self.assertEqual(att['Linked By'], 'store key persisted_path; '
+                             'advanced_crypto_transport_attachments plaintext_hash')
+            self.assertEqual(att['Name Hash Matches Content'], 'Yes')
+            self.assertEqual(att['Attachment PK'], 5)
+            self.assertEqual(att['Sender ID'], '43')
+            self.assertEqual(att['Account ID'], '42')
+            self.assertEqual(att['Message Timestamp'].timestamp(), 1700000000)
+            prev = by_name[f'prev.{value}.jpg']
+            self.assertEqual(prev['Name Hash Matches Content'], 'No')
+            self.assertEqual(prev['Linked By'], 'advanced_crypto_transport_attachments plaintext_hash')
+            other = by_name['unnamed']
+            self.assertEqual((other['Name Hash Matches Content'], other['Linked By']), ('', ''))
+            self.assertTrue(all(not Path(row[-1]).is_absolute() for row in rows))
+
+    def test_media_bank_rows_name_the_linked_store(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files, _media, value = self._fixture(directory)
+            headers, rows = self._run(directory, files, 'facebook_messenger_media_bank')
+            att = next(r for r in rows if r[headers.index('File Name')] == f'att.{value}.jpg')
+            self.assertTrue(att[-1].endswith('; A/data/data/com.facebook.orca/databases/msys_database_42'))
+
+    def test_an_unreadable_file_does_not_drop_the_others(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files, _media, value = self._fixture(directory)
+            real = messenger._sha256_url_safe  # pylint: disable=protected-access
+
+            def fail_on_unnamed(path):
+                if str(path).endswith('unnamed'):
+                    raise PermissionError(13, 'Permission denied')
+                return real(path)
+            with patch.object(messenger, '_sha256_url_safe', side_effect=fail_on_unnamed), \
+                    patch.object(messenger, 'logfunc') as log:
+                headers, rows = self._run(directory, files, 'facebook_messenger_media_bank')
+            self.assertEqual(len(rows), 3)
+            other = next(r for r in rows if r[headers.index('File Name')] == 'unnamed')
+            self.assertEqual(other[headers.index('File Size')], '')
+            self.assertTrue(any('could not read' in str(c) for c in log.call_args_list))
+            att = next(r for r in rows if r[headers.index('File Name')] == f'att.{value}.jpg')
+            self.assertEqual(att[headers.index('Name Hash Matches Content')], 'Yes')
+
+    def test_a_found_image_wins_the_merge_over_a_path_to_a_missing_file(self):
+        for found_first in (True, False):
+            rows = [('t', 'media:x', ''), ('t', '', 'media_bank/missing.jpg')]
+            if not found_first:
+                rows.reverse()
+            sourced = [row + (f'A/data/data/com.facebook.{name}/databases/msys_database_42',)
+                       for row, name in zip(rows, ('orca', 'katana'))]
+            merged = messenger._merge_across_copies(  # pylint: disable=protected-access
+                sourced, volatile=((1, 2),))
+            self.assertEqual(len(merged), 1)
+            self.assertEqual(merged[0][1:3], ('media:x', ''))
 
 
 if __name__ == '__main__':

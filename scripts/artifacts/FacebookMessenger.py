@@ -75,8 +75,8 @@ __artifacts_v2__ = {
     "get_fb_msys_client_chats": {
         "name": "Facebook Messenger - Chats (msys_database client_messages)",
         "description": "Facebook/Messenger chat messages held in the client_messages table of "
-                       "msys_database, with the attachment file when a store key names a file "
-                       "found in the media bank.",
+                       "msys_database, with the attachment file when a store key or a hash the "
+                       "store records names a file found in the media bank.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
         "last_update_date": "2026-11-29",
@@ -84,26 +84,34 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "Reads client_messages from msys_database in the Messenger sandbox "
                  "(com.facebook.orca/databases) and the Facebook app sandbox "
-                 "(com.facebook.katana/app_mib_msys). On the four images with rows every client_threads "
-                 "row had transport_key AdvancedCrypto. The messages table of the same database is read "
+                 "(com.facebook.katana/app_mib_msys). Unless another image is named, the observations in "
+                 "these notes are from anne_a15, hc_pixel8pro_a16, pixel7a_a14 and sharon_a14. On those "
+                 "four every client_threads row had transport_key AdvancedCrypto. The messages table of the same database is read "
                  "by the Chats (msys_database) artifact, and the two tables are not merged. client_messages "
-                 "has no offline_threading_id; advanced_crypto_transport_messages carries one for some of "
-                 "its rows, and none of those equalled a messages.offline_threading_id on these images "
+                 "has no offline_threading_id column. advanced_crypto_transport_messages records one on each "
+                 "of its rows, and only some client_messages rows have a row there. None of those values "
+                 "equalled a messages.offline_threading_id on these images "
                  "(messages was empty on hc_pixel8pro_a16). On sharon_a14 the Facebook copy held 1 "
                  "client_messages row with the same text and time as a messages row; no other image had "
                  "one. Message Timestamp is client_messages.authoritative_ts_ms read as milliseconds since "
                  "the Unix epoch in UTC, or display_ts_ms where authoritative_ts_ms is not positive. On "
                  "these images authoritative_ts_ms was positive on every row whose display_ts_ms was, so "
-                 "the fallback never applied. On the 35 rows of the database copies read that also have a "
+                 "the fallback never applied. On hickman_a13 and pixel3_a12 authoritative_ts_ms was null on 3 "
+                 "and 2 rows with a positive display_ts_ms, so Message Timestamp is display_ts_ms on those "
+                 "rows. On the 35 rows of the database copies read that also have a "
                  "reverb_db local_message_persistence_store row, joined through "
                  "advanced_crypto_transport_messages.offline_threading_id, authoritative_ts_ms equalled "
                  "that row's message_timestamp_ms on all 35. display_ts_ms equalled authoritative_ts_ms "
                  "wherever both were positive, except 2 rows of the Messenger copy on hc_pixel8pro_a16 that "
-                 "differ by less than a second. display_ts_ms is declared NOT NULL. Some rows carry the "
-                 "signed 64-bit minimum or that value plus one there, with authoritative_ts_ms null, and "
+                 "differ by less than a second; on hickman_a13 8 rows and on pixel3_a12 3 rows differ, by up "
+                 "to 1455 ms. display_ts_ms is declared NOT NULL. Some rows carry the "
+                 "signed 64-bit minimum or that value plus one there, with authoritative_ts_ms null (on "
+                 "hickman_a13 and pixel3_a12 authoritative_ts_ms holds the same value), and "
                  "they are reported with no Message Timestamp. On these images every row holding the "
                  "minimum plus one carried Messenger's end-to-end encryption notice as its text and every "
-                 "row holding the minimum carried no text and a message_content_type of 4. None of them has "
+                 "row holding the minimum carried no text and a message_content_type of 4. On pixel3_a12 the "
+                 "2 rows holding the minimum plus one carried no text and a message_content_type of 4. None "
+                 "of them has "
                  "an advanced_crypto_transport_messages row, so they cannot be joined to reverb_db this way; "
                  "reverb_db is not read. Message Timestamp is filled on 16 of 20 rows on hc_pixel8pro_a16, "
                  "28 of 49 on anne_a15, 22 of 26 on pixel7a_a14 and 3 of 14 on sharon_a14. Local Send "
@@ -115,8 +123,9 @@ __artifacts_v2__ = {
                  "fb_transport_contacts.server_contact_id for that key, blank when the key maps to more "
                  "than one; on these images it equalled _user_info.facebook_user_id on the account's own "
                  "rows and a contacts.id on every row. Sender is contacts.name for that id, else "
-                 "client_contacts.displayed_name; both were found for every row on these images, and "
-                 "displayed_name was empty on every sender row on three of the four. Direction is Outgoing "
+                 "client_contacts.displayed_name. contacts.name was found for every row on these images, "
+                 "and displayed_name was empty on every sender row on three of the four, so it would have "
+                 "given no name there. Direction is Outgoing "
                  "when Sender ID equals _user_info.facebook_user_id and Incoming otherwise, and blank when "
                  "either is missing or _user_info does not hold exactly one row. client_threads.pk is "
                  "assigned locally and differs between the two copies of one conversation, and "
@@ -129,15 +138,40 @@ __artifacts_v2__ = {
                  "images had more than one. Attachment Persisted Path is "
                  "client_attachment_store_keys.persisted_path for the attachment: the key whose "
                  "content_token equals the attachment's content_token, else its preview_content_token, else "
-                 "the first key stored for the attachment. Only the first two cases occurred on these "
-                 "images. The file is looked up at files/bankAndEcho/ plus that path in the same app "
+                 "the first key stored for the attachment. Every attachment with store keys had a key for "
+                 "each of the two tokens, so the content_token key was the one reported on these images. "
+                 "The file is looked up at files/bankAndEcho/ plus that path in the same app "
                  "container and Android user, not by file name. 6 attachments carried a path and 5 of those "
-                 "files were in the images; the Facebook app copies held no store keys. Media bank files "
-                 "that no reported store key names are not reported: 1 on hc_pixel8pro_a16, 1 on anne_a15 "
-                 "and 2 preview files on pixel7a_a14. Attachment Size is client_attachments.filesize and "
-                 "equalled the byte count of the found file on the 4 attachments carrying both. Attachment "
+                 "files were in the images; the Facebook app copies held no store keys. An attachment with "
+                 "no store key is matched by a hash the store records for it: "
+                 "advanced_crypto_transport_attachments.plaintext_hash, a 32-byte BLOB keyed by "
+                 "client_attachment_pk, which the schema declares a foreign key to client_attachments, "
+                 "and each plaintext_hash in the client_attachments.metadata_v2 JSON object, stored in "
+                 "standard base64. Both are written in URL-safe base64 without padding to compare them "
+                 "with file names. The file used is one named att. or prev. plus that "
+                 "value and an extension, in the same container and in the account folder named by the "
+                 "store's own msys_database_<id> file name, att. first; Attachment Persisted Path then "
+                 "stays blank. This found 1 GIF on each of hc_pixel8pro_a16, hc_pixel8pro_a17 and "
+                 "hc_pixel8pro_a17_20261104, where its attachment has no store key and a NULL "
+                 "metadata_v2, and 2 images on each of samsung_a166u_a16_known_20261116 and "
+                 "samsung_a166u_a16_known_20261117, where metadata_v2 held the same hashes as the "
+                 "transport table. metadata_v2 held a plaintext_hash only on those two images. On every "
+                 "attachment that had a store key and a file named by one of its hashes (9 across "
+                 "anne_a15, pixel7a_a14, the three hc_pixel8pro images and the two samsung_a166u images), "
+                 "the att. file the hash named was a file a store key named. On anne_a15 the hash also "
+                 "named a prev. file that no store key names. The Facebook app copies' hashes named files "
+                 "only in the Messenger container, so no file is linked from a Facebook app copy; a merged "
+                 "row takes its image from the Messenger copy. Every file found under "
+                 "media_bank/AdvancedCrypto/<account>/persistent, linked or not, is "
+                 "listed in Facebook Messenger - Media Bank, among them the 1 file on hc_pixel8pro_a16, the "
+                 "1 on anne_a15 and the 2 preview files on pixel7a_a14 that no reported store key names. "
+                 "Attachment Size is client_attachments.filesize as stored. It equalled the byte count of "
+                 "the found file on the 5 attachments carrying both on the four images, and differed on 2 "
+                 "of 2 on pixel3_a12, 1 video of 3 on hc_pixel8pro_a17_20261104 and 3 of 3 on each "
+                 "samsung_a166u image; what the value measures is not established. Attachment "
                  "Type (as stored) is attachment_type with no sourced meaning; values 1, 2, 3 and 7 were "
-                 "seen, and the 6 rows with 7 had no MIME type and no store key. A row read from both copies "
+                 "seen, and the 6 rows with 7 had no MIME type and no store key. Value 4 was seen on the "
+                 "video on hc_pixel8pro_a17_20261104. A row read from both copies "
                  "with every compared value equal is reported once with both files in Source File, within "
                  "one evidence root, storage class and Android user. A row merges only with a row from "
                  "another file, one to one, so identical rows of one file are all kept, and Local Send "
@@ -164,9 +198,18 @@ __artifacts_v2__ = {
         "artifact_icon": "message",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 49 rows",
+            "cookbook_a11": "Android 11 | com.facebook.katana vc 447626370, com.facebook.orca vc 317412704 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 20 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.facebook.katana vc 473224492, com.facebook.orca vc 344211717 | 20 rows",
+            "hc_pixel8pro_a17_20261104": "Android 17 | com.facebook.katana vc 476015655, com.facebook.orca vc 347015066 | 26 rows",
+            "hickman_a13": "Android 13 | com.facebook.orca vc 304612195 | 20 rows",
+            "pixel3_a11": "Android 11 | com.facebook.orca vc 243644802 | 0 rows",
+            "pixel3_a12": "Android 12 | com.facebook.orca vc 297217591 | 14 rows",
             "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 26 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.facebook.katana vc 707414481, com.facebook.orca vc 347415280 | 169 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.facebook.katana vc 707414481, com.facebook.orca vc 347415280 | 169 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 0 rows",
+            "sharon_a13": "Android 13 | com.facebook.katana vc 443010651, com.facebook.orca vc 312804954 | 0 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 14 rows",
         },
         "data_views": {
@@ -179,6 +222,89 @@ __artifacts_v2__ = {
                 "senderColumn": "Sender",
                 "mediaColumn": "Attachment",
             }
+        },
+    },
+    "facebook_messenger_media_bank": {
+        "name": "Facebook Messenger - Media Bank",
+        "description": "The files in the media bank under files/bankAndEcho of the Messenger and "
+                       "Facebook app sandboxes, one row each, with the msys_database attachment "
+                       "a store key or a recorded hash links it to.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-11-29",
+        "last_update_date": "2026-11-29",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": "One row per file found under files/bankAndEcho/media_bank/AdvancedCrypto/<account>/"
+                 "persistent/ in the Messenger (com.facebook.orca) and Facebook app (com.facebook.katana) "
+                 "sandboxes, or one row per attachment when a file is linked to more than one; no file was "
+                 "linked to more than one on the nine images holding media bank files. Copies of one file under /data/data, "
+                 "/data/user/0 and data_mirror are reported once. Linked By says how the file is tied to a "
+                 "client_attachments row of an msys_database in the same app container, Android user and "
+                 "evidence root. 'store key persisted_path': that attachment's "
+                 "client_attachment_store_keys.persisted_path equals the file's path under "
+                 "files/bankAndEcho/. 'advanced_crypto_transport_attachments plaintext_hash': the file is "
+                 "named att. or prev., 43 characters and an extension, and those characters equal the "
+                 "plaintext_hash BLOB of an advanced_crypto_transport_attachments row for that attachment "
+                 "(client_attachment_pk, which the schema declares a foreign key to client_attachments), "
+                 "written in URL-safe base64 without padding. 'metadata_v2 plaintext_hash': the same for a "
+                 "plaintext_hash in the attachment's client_attachments.metadata_v2 JSON object, converted "
+                 "from standard base64. A hash names no folder, so a hash link also requires the account "
+                 "folder in the file's path to equal the id in the store's msys_database_<id> file name. "
+                 "Several bases are joined with '; '. A file nothing links is reported with the attachment "
+                 "columns blank. Name Hash Matches Content is Yes when those 43 characters equal the "
+                 "URL-safe base64 SHA-256 of the file's bytes, No when they do not, and blank for a file "
+                 "not named that way. Message Timestamp, Thread Participant IDs and Sender ID are read for "
+                 "the linked attachment's message as in Facebook Messenger - Chats (msys_database "
+                 "client_messages), and were filled on every linked row on these images. Attachment PK is "
+                 "client_attachments.pk, a key local to the file, and Attachment Size is "
+                 "client_attachments.filesize as stored. Account ID is the account folder in the file's "
+                 "path and held one value per image. Source File names the media file and, on a linked row, "
+                 "the store it is linked from. A file that cannot be read is logged and listed with no "
+                 "File Size and no Name Hash Matches Content. Thread Participant IDs held one value on every image "
+                 "on its linked rows: every linked file on an image is tied to a message in a thread with the "
+                 "same participants. Linked By and "
+                 "Attachment MIME Type each held one value on hickman_a13, pixel3_a12 and pixel7a_a14, and "
+                 "Name Hash Matches Content held Yes on every pixel7a_a14 row. Measured on the nine images holding media bank "
+                 "files, 36 files: 11 linked by store key only (the 8 on hickman_a13 and pixel3_a12, named "
+                 "<time>.att.<uuid>.jpg or <time>.prev.<uuid>.jpg in dated subfolders, and 1 file with no "
+                 "extension on each hc_pixel8pro image), 10 by store key and the transport hash, 2 by all "
+                 "three, 4 by the transport hash alone (1 GIF on each hc_pixel8pro image and 1 prev. file "
+                 "on anne_a15), 8 by both hashes without a store key (on the two samsung_a166u images), "
+                 "and 1 not linked, a 0-byte file named with 16 hexadecimal characters and .uid on "
+                 "hc_pixel8pro_a17_20261104. Name Hash Matches Content was Yes on 21 of the 24 files named "
+                 "with a hash and No on 3 prev. files, 1 on anne_a15 and 1 on each samsung_a166u image; "
+                 "each of the three carries the hash of the att. file of the same attachment, which is also "
+                 "in the media bank. Attachment Size equalled the linked att. file's byte count, where both are present, except on "
+                 "pixel3_a12 (2 of 2), the video on hc_pixel8pro_a17_20261104 and the three attachments on "
+                 "each samsung_a166u image; what the value measures is not established. No file was found "
+                 "under com.facebook.katana/files/bankAndEcho on these images. Not read: the media bank "
+                 "staging folders and com.facebook.katana/files/mib_msys/<account>/media_bank, which held "
+                 "no file with data on these images, the bankAndEcho/echo folder, bankAndEcho/mms_media_manager "
+                 "(2 files on hc_pixel8pro_a17_20261104) and bankAndEcho/mms_media_key_store (1 file on that "
+                 "image and on each samsung_a166u image).",
+        "paths": (
+            '*/com.facebook.orca/databases/msys_database_*',
+            '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
+            '*/com.facebook.orca/files/bankAndEcho/media_bank/AdvancedCrypto/*/persistent/*',
+            '*/com.facebook.katana/files/bankAndEcho/media_bank/AdvancedCrypto/*/persistent/*',
+        ),
+        "output_types": "standard",
+        "artifact_icon": "image",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.facebook.orca vc 335215725 | 2 rows",
+            "cookbook_a11": "Android 11 | com.facebook.orca vc 317412704 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.facebook.orca vc 343213368 | 3 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.facebook.orca vc 344211717 | 3 rows",
+            "hc_pixel8pro_a17_20261104": "Android 17 | com.facebook.orca vc 347015066 | 6 rows",
+            "hickman_a13": "Android 13 | com.facebook.orca vc 304612195 | 4 rows",
+            "pixel3_a11": "Android 11 | com.facebook.orca vc 243644802 | 0 rows",
+            "pixel3_a12": "Android 12 | com.facebook.orca vc 297217591 | 4 rows",
+            "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 4 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.facebook.orca vc 347415280 | 5 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.facebook.orca vc 347415280 | 5 rows",
+            "samsungs20_a13": "Android 13 | com.facebook.orca vc 337415659 | 0 rows",
+            "sharon_a13": "Android 13 | com.facebook.orca vc 312804954 | 0 rows",
+            "sharon_a14": "Android 14 | com.facebook.orca vc 324209509 | 0 rows",
         },
     },
     "get_fb_msys_calls": {
@@ -337,8 +463,12 @@ __artifacts_v2__ = {
     }
 }
 
+import base64
 import datetime
+import hashlib
+import json
 import os
+import re
 import sqlite3
 
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
@@ -575,6 +705,156 @@ def _media_bank_index(files_found):
     return index
 
 
+# A media bank file named att.<hash>.<ext> or prev.<hash>.<ext>, where <hash> is 43
+# characters of URL-safe base64 without padding (the length of a SHA-256). Only this form
+# is linked by a recorded hash; other names are linked by a store key or not at all.
+_HASH_NAMED_FILE = re.compile(r'^(att|prev)\.([A-Za-z0-9_-]{43})\.[A-Za-z0-9]+$')
+_STORE_ACCOUNT = re.compile(r'^msys_database_(\d+)$')
+_TRANSPORT_HASH_BASIS = 'advanced_crypto_transport_attachments plaintext_hash'
+_METADATA_HASH_BASIS = 'metadata_v2 plaintext_hash'
+_STORE_KEY_BASIS = 'store key persisted_path'
+
+
+def _store_account(file_found):
+    """The account id in a store file name, msys_database_<id>, else None."""
+    match = _STORE_ACCOUNT.match(os.path.basename(str(file_found)))
+    return match.group(1) if match else None
+
+
+def _media_bank_account(persisted_path):
+    """The account folder of a path under bankAndEcho, media_bank/<transport>/<account>/..."""
+    parts = persisted_path.split('/')
+    if len(parts) >= 4 and parts[0] == 'media_bank':
+        return parts[2]
+    return None
+
+
+def _url_safe_bytes(value):
+    """A 32-byte BLOB as URL-safe base64 without padding, the form a file name carries."""
+    if isinstance(value, bytes) and len(value) == 32:
+        return base64.urlsafe_b64encode(value).decode('ascii').rstrip('=')
+    return None
+
+
+def _url_safe_text(value):
+    """A standard base64 string as URL-safe base64 without padding."""
+    if not isinstance(value, str) or not value:
+        return None
+    return value.replace('+', '-').replace('/', '_').rstrip('=')
+
+
+def _attachment_hashes(cursor):
+    """{attachment pk: [(URL-safe hash, basis), ...]} from the hashes a store records.
+
+    advanced_crypto_transport_attachments.plaintext_hash is a BLOB keyed by
+    client_attachment_pk, declared a foreign key to client_attachments (pk).
+    client_attachments.metadata_v2, where present, is a JSON object whose entries can
+    carry plaintext_hash in standard base64. A value of another type or shape gives none.
+    """
+    hashes = {}
+
+    def add(attachment_pk, value, basis):
+        if value and (value, basis) not in hashes.setdefault(attachment_pk, []):
+            hashes[attachment_pk].append((value, basis))
+
+    tables = {row[0] for row in _q(cursor, "SELECT name FROM sqlite_master WHERE type='table'")}
+    if 'advanced_crypto_transport_attachments' in tables:
+        for attachment_pk, value in _q(cursor, '''
+                SELECT client_attachment_pk, plaintext_hash
+                FROM advanced_crypto_transport_attachments ORDER BY pk'''):
+            add(attachment_pk, _url_safe_bytes(value), _TRANSPORT_HASH_BASIS)
+    columns = {row[1] for row in _q(cursor, 'PRAGMA table_info(client_attachments)')}
+    if 'metadata_v2' in columns:
+        for attachment_pk, metadata in _q(
+                cursor, 'SELECT pk, metadata_v2 FROM client_attachments ORDER BY pk'):
+            if not isinstance(metadata, str) or not metadata:
+                continue
+            try:
+                parsed = json.loads(metadata)
+            except ValueError:
+                continue
+            if not isinstance(parsed, dict):
+                continue
+            for _slot, entry in sorted(parsed.items()):
+                if isinstance(entry, dict):
+                    add(attachment_pk, _url_safe_text(entry.get('plaintext_hash')),
+                        _METADATA_HASH_BASIS)
+    return hashes
+
+
+def _hash_named_index(media_index):
+    """{(container, account, hash): [staged file, ...]} for att. and prev. files, att.
+    first, so a lookup by a recorded hash stays inside one container and account."""
+    index = {}
+    for (container, persisted), media_file in media_index.items():
+        match = _HASH_NAMED_FILE.match(persisted.rsplit('/', 1)[-1])
+        account = _media_bank_account(persisted)
+        if not match or account is None:
+            continue
+        index.setdefault((container, account, match.group(2)), []).append(
+            (match.group(1) != 'att', persisted, media_file))
+    return {key: [media_file for _order, _path, media_file in sorted(files)]
+            for key, files in index.items()}
+
+
+def _media_by_hash(hashes, container, account, hash_index):
+    """The first att., else prev., file named by one of an attachment's recorded hashes."""
+    if container is None or account is None:
+        return None
+    found = []
+    for value, _basis in hashes:
+        for media_file in hash_index.get((container, account, value), []):
+            if media_file not in found:
+                found.append(media_file)
+    found.sort(key=lambda path: not os.path.basename(path).startswith('att.'))
+    return found[0] if found else None
+
+
+def _store_people(cursor):
+    """(account user id, {client contact pk: Facebook user id}, {thread pk: {user ids}}).
+
+    client_messages.sender_contact_pk and client_participants.contact_pk are foreign keys
+    to client_contacts (pk), a key local to the file. fb_transport_contacts maps that key
+    to the Facebook user id; a key mapping to more than one id is left out.
+    """
+    uid_rows = _q(cursor, 'SELECT facebook_user_id FROM _user_info')
+    fb_uid = str(uid_rows[0][0]) if len(uid_rows) == 1 and uid_rows[0][0] is not None else ''
+    server_id = {}
+    for client_pk, server_pk in _q(
+            cursor, 'SELECT client_contact_pk, server_contact_id FROM fb_transport_contacts'):
+        server_id.setdefault(client_pk, set()).add(server_pk)
+    server_id = {k: str(next(iter(v))) for k, v in server_id.items() if len(v) == 1}
+    participants = {}
+    for thread_pk, contact_pk in _q(
+            cursor, 'SELECT thread_pk, contact_pk FROM client_participants'):
+        if contact_pk in server_id:
+            participants.setdefault(thread_pk, set()).add(server_id[contact_pk])
+    return fb_uid, server_id, participants
+
+
+def _store_keys(cursor):
+    """{attachment pk: [(content token, persisted path), ...]} in stored order."""
+    store_keys = {}
+    for attachment_pk, token, persisted in _q(cursor, '''
+            SELECT attachment_pk, content_token, persisted_path
+            FROM client_attachment_store_keys
+            WHERE persisted_path IS NOT NULL AND persisted_path <> ''
+            ORDER BY rowid'''):
+        store_keys.setdefault(attachment_pk, []).append((token, persisted))
+    return store_keys
+
+
+def _sha256_url_safe(file_path):
+    """URL-safe base64 SHA-256 without padding of a file's bytes, and its size."""
+    digest = hashlib.sha256()
+    size = 0
+    with open(file_path, 'rb') as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b''):
+            digest.update(chunk)
+            size += len(chunk)
+    return base64.urlsafe_b64encode(digest.digest()).decode('ascii').rstrip('='), size
+
+
 def _ms_to_utc(value):
     """A positive millisecond Unix time as an aware UTC datetime, else ''."""
     try:
@@ -603,7 +883,10 @@ def _merge_across_copies(data_list, volatile=()):
     skip = {index for group in groups for index in group}
 
     def filled(row, group):
-        return sum(row[index] not in ('', None) for index in group)
+        # The group's first column decides a tie, so a copy whose media file was found
+        # wins over a copy that holds only a path to a file that is not there.
+        return (sum(row[index] not in ('', None) for index in group),
+                row[group[0]] not in ('', None))
 
     kept = []
     by_key = {}
@@ -635,6 +918,7 @@ def _merge_across_copies(data_list, volatile=()):
 def get_fb_msys_client_chats(context):
     files_found = unique_files(context)
     media_index = _media_bank_index(files_found)
+    hash_index = _hash_named_index(media_index)
     data_list = []
     sources = []
     for file_found in files_found:
@@ -653,37 +937,15 @@ def get_fb_msys_client_chats(context):
             continue
         sources.append(file_found)
         container = _container_key(rel)
+        account = _store_account(file_found)
 
-        uid_rows = _q(cursor, 'SELECT facebook_user_id FROM _user_info')
-        fb_uid = str(uid_rows[0][0]) if len(uid_rows) == 1 and uid_rows[0][0] is not None else ''
-
-        # client_messages.sender_contact_pk and client_participants.contact_pk are
-        # foreign keys to client_contacts (pk), a key local to this file.
-        # fb_transport_contacts maps that key to the Facebook user id.
-        server_id = {}
-        for client_pk, server_pk in _q(
-                cursor, 'SELECT client_contact_pk, server_contact_id FROM fb_transport_contacts'):
-            server_id.setdefault(client_pk, set()).add(server_pk)
-        server_id = {k: str(next(iter(v))) for k, v in server_id.items() if len(v) == 1}
-
+        fb_uid, server_id, participants = _store_people(cursor)
         contact_names = {}
         for contact_id, name in _q(cursor, 'SELECT id, name FROM contacts'):
             if name:
                 contact_names.setdefault(str(contact_id), name)
-
-        participants = {}
-        for thread_pk, contact_pk in _q(
-                cursor, 'SELECT thread_pk, contact_pk FROM client_participants'):
-            if contact_pk in server_id:
-                participants.setdefault(thread_pk, set()).add(server_id[contact_pk])
-
-        store_keys = {}
-        for attachment_pk, token, persisted in _q(cursor, '''
-                SELECT attachment_pk, content_token, persisted_path
-                FROM client_attachment_store_keys
-                WHERE persisted_path IS NOT NULL AND persisted_path <> ''
-                ORDER BY rowid'''):
-            store_keys.setdefault(attachment_pk, []).append((token, persisted))
+        store_keys = _store_keys(cursor)
+        attachment_hashes = _attachment_hashes(cursor)
 
         message_columns = {row[1] for row in _q(cursor, 'PRAGMA table_info(client_messages)')}
         optional = {name: f'client_messages.{name}' if name in message_columns else 'NULL'
@@ -735,11 +997,18 @@ def get_fb_msys_client_chats(context):
                     break
             if not persisted and candidates:
                 persisted = candidates[0][1]
-            media_ref = ''
+            media_file = None
             if persisted and container is not None:
                 media_file = media_index.get((container, persisted))
-                if media_file:
-                    media_ref = check_in_media(media_file, os.path.basename(media_file)) or ''
+            if media_file is None and not candidates and attachment_pk is not None:
+                # No store key: a media bank file named after a hash the store records
+                # for this attachment, in the same container and account folder.
+                # Attachment Persisted Path is the store key's, so it stays blank.
+                media_file = _media_by_hash(
+                    attachment_hashes.get(attachment_pk, []), container, account, hash_index)
+            media_ref = ''
+            if media_file:
+                media_ref = check_in_media(media_file, os.path.basename(media_file)) or ''
             data_list.append((
                 _ms_to_utc(authoritative_ts) or _ms_to_utc(display_ts),
                 _ms_to_utc(local_send_ts),
@@ -780,6 +1049,142 @@ def get_fb_msys_client_chats(context):
     # recorded in one mailbox copy and not the other, so they do not decide a merge. The
     # media file and its path are one group, so both always come from the same copy.
     return data_headers, _merge_across_copies(data_list, volatile=((1,), (5, 13))), '\n'.join(sources)
+
+
+@artifact_processor
+def facebook_messenger_media_bank(context):
+    files_found = unique_files(context)
+    data_headers = (
+        ('Message Timestamp', 'datetime'),
+        ('Media', 'media'),
+        'File Name',
+        ('File Size', 'number'),
+        'Name Hash Matches Content',
+        'Linked By',
+        'Attachment PK',
+        'Attachment MIME Type',
+        ('Attachment Size', 'number'),
+        'Thread Participant IDs',
+        'Sender ID',
+        'Account ID',
+        'Source File',
+    )
+    media_index = _media_bank_index(
+        file_found for file_found in files_found if os.path.isfile(str(file_found)))
+    if not media_index:
+        return data_headers, [], ''
+
+    # The stores a media bank file can be linked from: those in the same app container.
+    stores = {}
+    for file_found in files_found:
+        file_found = str(file_found)
+        if is_sqlite_sidecar(file_found):
+            continue
+        if not os.path.basename(file_found).startswith('msys_database_'):
+            continue
+        container = _container_key(Context.get_relative_path(file_found))
+        if container is None:
+            continue
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        cursor = db.cursor()
+        if not _q(cursor, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_attachments'"):
+            db.close()
+            continue
+        _fb_uid, server_id, participants = _store_people(cursor)
+        message_columns = {row[1] for row in _q(cursor, 'PRAGMA table_info(client_messages)')}
+        authoritative = ('client_messages.authoritative_ts_ms'
+                         if 'authoritative_ts_ms' in message_columns else 'NULL')
+        attachments = {}
+        try:
+            attachment_rows = cursor.execute(f'''
+                SELECT client_attachments.pk, client_attachments.mime_type,
+                    client_attachments.filesize, {authoritative},
+                    client_messages.display_ts_ms, client_messages.thread_pk,
+                    client_messages.sender_contact_pk
+                FROM client_attachments
+                LEFT JOIN client_messages ON client_messages.pk = client_attachments.message_pk
+                ORDER BY client_attachments.pk''').fetchall()
+        except sqlite3.Error as error:
+            logfunc(f'Facebook Messenger media bank: could not read the attachments of '
+                    f'{Context.get_relative_path(file_found)}: {error}')
+            attachment_rows = []
+        for attachment_pk, mime_type, filesize, authoritative_ts, display_ts, thread_pk, sender_pk in attachment_rows:
+            attachments[attachment_pk] = (
+                _ms_to_utc(authoritative_ts) or _ms_to_utc(display_ts),
+                mime_type or '',
+                '' if filesize is None else filesize,
+                ', '.join(sorted(participants.get(thread_pk, ()))),
+                server_id.get(sender_pk, ''),
+            )
+        # Reverse maps, built once per store, so each file is a lookup rather than a scan.
+        by_path = {}
+        for attachment_pk, keys in _store_keys(cursor).items():
+            for _token, persisted in keys:
+                if attachment_pk not in by_path.setdefault(persisted, []):
+                    by_path[persisted].append(attachment_pk)
+        by_hash = {}
+        for attachment_pk, values in _attachment_hashes(cursor).items():
+            for value, basis in values:
+                by_hash.setdefault(value, []).append((attachment_pk, basis))
+        db.close()
+        stores.setdefault(container, []).append({
+            'file': file_found,
+            'account': _store_account(file_found),
+            'attachments': attachments,
+            'by_path': by_path,
+            'by_hash': by_hash,
+        })
+
+    data_list = []
+    used = []
+    for (container, persisted), media_file in sorted(media_index.items(), key=lambda item: item[1]):
+        file_name = persisted.rsplit('/', 1)[-1]
+        account = _media_bank_account(persisted) or ''
+        match = _HASH_NAMED_FILE.match(file_name)
+        source = Context.get_relative_path(media_file)
+        matches = ''
+        try:
+            content_hash, file_size = _sha256_url_safe(media_file)
+        except OSError as error:
+            # One unreadable file is logged and listed without a size or hash check.
+            logfunc(f'Facebook Messenger media bank: could not read {source}: {error.strerror}')
+            content_hash, file_size = None, ''
+        if match and content_hash is not None:
+            matches = 'Yes' if content_hash == match.group(2) else 'No'
+        media_ref = check_in_media(media_file, file_name) or ''
+
+        links = []
+        for store in stores.get(container, []):
+            linked = {}
+            # A store key records the whole path, account folder included.
+            for attachment_pk in store['by_path'].get(persisted, []):
+                linked.setdefault(attachment_pk, []).append(_STORE_KEY_BASIS)
+            # A hash names no folder, so it links only within the store's own account.
+            if match and store['account'] is not None and store['account'] == account:
+                for attachment_pk, basis in store['by_hash'].get(match.group(2), []):
+                    if basis not in linked.setdefault(attachment_pk, []):
+                        linked[attachment_pk].append(basis)
+            for attachment_pk, basis in linked.items():
+                links.append((store, attachment_pk, '; '.join(basis)))
+
+        if not links:
+            data_list.append(('', media_ref, file_name, file_size, matches, '', '', '', '', '',
+                              '', account, source))
+            continue
+        for store, attachment_pk, basis in links:
+            if store['file'] not in used:
+                used.append(store['file'])
+            timestamp, mime_type, size, thread, sender = store['attachments'].get(
+                attachment_pk, ('', '', '', '', ''))
+            # Attachment PK is local to its store, so the store is named on the row too.
+            data_list.append((timestamp, media_ref, file_name, file_size, matches, basis,
+                              attachment_pk, mime_type, size, thread, sender, account,
+                              f"{source}; {Context.get_relative_path(store['file'])}"))
+
+    return data_headers, data_list, '\n'.join(
+        [media_file for media_file in sorted(media_index.values())] + used)
 
 
 @artifact_processor
