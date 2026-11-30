@@ -344,6 +344,58 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 0 rows",
         },
     },
+    "get_fb_reverb_deleted_messages": {
+        "name": "Facebook Messenger - Deleted Messages (reverb_db)",
+        "description": "Rows of the local_message_persistence_store_deleted_messages table in reverb_db, "
+                       "read from the Messenger and Facebook app sandboxes: the message time and the "
+                       "deletion time each row records, with the thread id and offline threading ids "
+                       "as stored.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-11-29",
+        "last_update_date": "2026-11-29",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": "Reads local_message_persistence_store_deleted_messages from reverb_db in the "
+                 "Messenger sandbox (com.facebook.orca/databases) and the Facebook app sandbox "
+                 "(com.facebook.katana/app_mib_msys), one row per record. The table name is the only "
+                 "source for calling these deleted messages. No row has been seen, so what action "
+                 "writes one is not established. On the images listed in sample_data the table has no "
+                 "column named for message text. deleted_message_payload and deletion_message_payload "
+                 "are not decoded. The SQLite length() of each is reported, which is a byte count for "
+                 "a BLOB value, so a filled payload is visible. Deletion Timestamp and Message "
+                 "Timestamp convert deletion_timestamp_ms and message_timestamp_ms as Unix "
+                 "milliseconds. A NULL, zero or negative value is shown blank. In the images listed in "
+                 "sample_data, message_timestamp_ms in reverb_db's live local_message_persistence_store "
+                 "table equalled client_messages.authoritative_ts_ms in the msys_database beside it on "
+                 "every joined row: 39 rows across 6 files on 4 images, 22 distinct offline threading "
+                 "ids, joined through advanced_crypto_transport_messages. samsungs20_a13 had no live "
+                 "rows. That is a different table from the one this artifact reads. No row on these "
+                 "images tests either time column of the deleted messages table. Thread ID, the "
+                 "offline threading ids, Top-level Offline Threading ID, Supplemental Key and Local "
+                 "Only (as stored) are reported as stored, and a NULL is shown blank. What each "
+                 "identifies is not established. Account ID is the number in the reverb_db_<id>.db "
+                 "file name; it equalled _user_info.facebook_user_id of the msys_database_<id> beside "
+                 "it on 9 of 9 files on these images. A storage view of a file that reads differently "
+                 "from the preferred copy is read too. A record read from two files with every "
+                 "reported value equal, Account ID included, is reported once with both files in "
+                 "Source File, within one evidence root, storage class and Android user. On these "
+                 "images the two files are the Messenger and Facebook app copies. The table was present and empty on every image "
+                 "listed in sample_data, so no column of this artifact has been seen filled on these "
+                 "images.",
+        "paths": (
+            '*/com.facebook.orca/databases/reverb_db_*',
+            '*/com.facebook.katana/app_mib_msys/*/reverb_db_*',
+        ),
+        "output_types": "standard",
+        "artifact_icon": "trash-2",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.facebook.katana vc 473224492, com.facebook.orca vc 344211717 | 0 rows",
+            "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 0 rows",
+            "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 0 rows",
+        },
+    },
     "get_fb_msys_contacts": {
         "name": "Facebook Messenger - Contacts (msys_database)",
         "description": "Facebook/Messenger contacts (msys_database)",
@@ -1223,6 +1275,88 @@ def get_fb_msys_calls(context):
     data_headers = (('Call Timestamp', 'datetime'), 'Call Duration', 'Party Name', 'Call Direction',
                     'Video Call', 'Has Been Seen (as stored)', 'Thread Key', 'Source File')
     return data_headers, _merge_by_source(data_list), source
+
+
+@artifact_processor
+def get_fb_reverb_deleted_messages(context):
+    # A storage view that reads differently from the preferred copy is read too, and a
+    # record both hold is merged below.
+    files_found = unique_files(context, keep_differing_views=True)
+    data_list = []
+    sources = []
+    query = '''
+        SELECT deletion_timestamp_ms, message_timestamp_ms, thread_id, offline_threading_id,
+            deletion_offline_threading_id, {toplevel}, {supplemental}, is_local_only_message,
+            length(deleted_message_payload), {deletion_payload}
+        FROM local_message_persistence_store_deleted_messages
+        ORDER BY deletion_timestamp_ms, pk
+    '''
+    for file_found in files_found:
+        file_found = str(file_found)
+        if is_sqlite_sidecar(file_found):
+            continue
+        if not os.path.basename(file_found).startswith('reverb_db_'):
+            continue
+        rel = Context.get_relative_path(file_found)
+        account = os.path.basename(file_found)[len('reverb_db_'):]
+        account = account[:-3] if account.endswith('.db') else account
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        cursor = db.cursor()
+        columns = {row[1] for row in _q(
+            cursor, 'PRAGMA table_info(local_message_persistence_store_deleted_messages)')}
+        if not columns:
+            db.close()
+            continue
+        sources.append(file_found)
+        optional = {
+            'toplevel': 'toplevel_offline_threading_id',
+            'supplemental': 'supplemental_key',
+            'deletion_payload': 'deletion_message_payload',
+        }
+        filled_query = query.format(**{
+            key: (f'length({column})' if key == 'deletion_payload' else column)
+            if column in columns else 'NULL'
+            for key, column in optional.items()})
+        try:
+            rows = cursor.execute(filled_query).fetchall()
+        except sqlite3.Error as error:
+            logfunc(f'Facebook Messenger reverb_db deleted messages: could not read {rel}: {error}')
+            rows = []
+        for (deletion_ts, message_ts, thread_id, offline_id, deletion_offline_id, toplevel_id,
+             supplemental_key, local_only, payload_size, deletion_payload_size) in rows:
+            data_list.append((
+                _ms_to_utc(deletion_ts),
+                _ms_to_utc(message_ts),
+                account,
+                '' if thread_id is None else str(thread_id),
+                '' if offline_id is None else str(offline_id),
+                '' if deletion_offline_id is None else str(deletion_offline_id),
+                '' if toplevel_id is None else str(toplevel_id),
+                '' if supplemental_key is None else str(supplemental_key),
+                '' if local_only is None else local_only,
+                '' if payload_size is None else payload_size,
+                '' if deletion_payload_size is None else deletion_payload_size,
+                rel,
+            ))
+        db.close()
+
+    data_headers = (
+        ('Deletion Timestamp', 'datetime'),
+        ('Message Timestamp', 'datetime'),
+        'Account ID',
+        'Thread ID',
+        'Offline Threading ID',
+        'Deletion Offline Threading ID',
+        'Top-level Offline Threading ID',
+        'Supplemental Key',
+        'Local Only (as stored)',
+        ('Deleted Message Payload Size', 'number'),
+        ('Deletion Message Payload Size', 'number'),
+        'Source File',
+    )
+    return data_headers, _merge_across_copies(data_list), '\n'.join(sources)
 
 
 @artifact_processor
