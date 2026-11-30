@@ -64,11 +64,11 @@ class JsonlTest(unittest.TestCase):
             path = os.path.join(folder, 'actions.jsonl')
             with open(path, 'w', encoding='utf-8') as handle:
                 handle.write('{"seq": 1}\n5\n[1, 2]\n"text"\nnull\nnot json\n\n{"seq": 2}\n')
-            rows, raw, bad = kdl._read_jsonl(path)
+            rows, raw, bad = kdl._read_jsonl(path)  # pylint: disable=protected-access
         self.assertEqual([r['seq'] for r in rows], [1, 2])
         self.assertEqual(bad, 5)
         self.assertTrue(raw)
-        self.assertEqual(kdl._verify_chain(rows), 'not present (no row with a stored hash)')
+        self.assertEqual(kdl._verify_chain(rows), 'not present (no row with a stored hash)')  # pylint: disable=protected-access
 
 
 class CurrentTest(unittest.TestCase):
