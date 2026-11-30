@@ -65,7 +65,8 @@ class CalllogRawTypeTest(unittest.TestCase):
                 date = datetime.datetime.fromtimestamp(int(sqlrow[0])/1000,datetime.timezone.utc) if sqlrow[0] else ''
                 old = (date,sqlrow[1],sqlrow[2],sqlrow[3]+CALL_TYPE_ICONS.get(sqlrow[3],''),
                        str(sqlrow[4]),sqlrow[5],sqlrow[6],sqlrow[7],sqlrow[8],sqlrow[9],str(sqlrow[10]))
-                self.assertEqual(actual[:2]+actual[4:5]+actual[6:],old)
+                self.assertEqual(actual[:2]+actual[4:5]+actual[6:7]+actual[9:],old)
+                self.assertEqual(actual[7:9],(None,''))  # No features column in this table.
                 self.assertEqual(actual[2:4],('',''))
             self.assertEqual(rows[0],rows[len(TYPES)])
             self.assertEqual(rows[11][6],'Unknown')  # Text '1' stays subject to existing SQL comparison.
