@@ -43,8 +43,8 @@ __artifacts_v2__ = {
                  "Not read: raw_data, indexed_data, prediction and prediction_info in the "
                  "same file (0 rows on the six images read), suggestion.db (tables suggestion "
                  "and request_time; written by more than one caller, not mapped), "
-                 "Application.db (launch_app_info is read by Samsung Finder - Apps Opened "
-                 "From Search; alias_info held 867 rows on each of five of the six images, "
+                 "Application.db (launch_app_info is read by Samsung Finder - App "
+                 "Launches; alias_info held 867 rows on each of five of the six images, "
                  "not mapped), "
                  "analogy.db (alias_word, 3,402 rows on each of five images; not mapped), "
                  "packages.db (providers and searchable; not mapped), recent_tags.db "
@@ -72,53 +72,62 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | Finder 11.1.00.0 | 6 rows",
         },
     },
-    "samsungFinderAppsOpened": {
-        "name": "Samsung Finder - Apps Opened From Search",
+    "samsungFinderAppLaunches": {
+        "name": "Samsung Finder - App Launches",
         "description": "Rows of the launch_app_info table in the Application.db of Samsung "
-                       "Finder (com.samsung.android.app.galaxyfinder): apps opened from "
-                       "Finder, with the time each row was written.",
+                       "Finder (com.samsung.android.app.galaxyfinder): app launches Finder "
+                       "recorded, with the stored launch time. A row shows Finder started "
+                       "to open the app, not that the app ran.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-30",
         "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "Writer read in Finder 10.1.13.5 from s20fe_a13. The search screen's model "
-                 "(log message insertSuggestedAppInfo) adds a row through the app's "
-                 "applications provider in two cases: when an app result is opened (an "
-                 "action of type LAUNCH_APP, once the app's launch intent resolves to an "
-                 "activity), and when one of the task items Finder shows for an app is "
-                 "opened, in which case the row names that app. The row is written before "
-                 "the launch is started, so it shows that Finder started to open the app, "
-                 "not that the app ran. The provider is exported under a permission with "
-                 "protection level signatureOrSystem; whether any other app writes through "
-                 "it was not checked. In 10.1.13.5 every call inserts a new row, and no "
-                 "code that removes rows was found apart from Room's clear-all. In Finder "
-                 "9.5.28 (galaxys10_a10, whose table has the older CREATE TABLE text with "
-                 "launch_time LONG) the provider instead updates the row holding the same "
-                 "package, class and user, so that version keeps one row per app with the "
-                 "time of its latest opening. When 10.1.13.5 upgrades a database written by "
-                 "an earlier version it copies the old rows into the new table. Opened is "
-                 "launch_time, System.currentTimeMillis() when the row was written, read as "
-                 "Unix milliseconds and shown in UTC to the second (13 digits on every row of "
-                 "the images read). App Name is the name the same file's package_list table "
-                 "holds for the same package, class and user. The provider builds that list "
-                 "from the launcher's activities, so the name is the label that list held in "
-                 "the extraction, not necessarily the label at the opening, and it is blank "
-                 "when the app "
-                 "is not in the list. Some package_list keys held two rows on three images, "
-                 "and each pair held the same name; differing names would be joined with "
-                 "' | '. "
-                 "Package and Activity Class are reported as stored. App User ID is the "
-                 "user value stored with the row, the Android user id of the opened item, "
-                 "and held 0 on every row of the images read. Android User is the user whose "
-                 "storage holds the database (0 under data/data) and held 0 on every row. "
-                 "Finder 11.1.00.0 (sharon_a14) has no reference to Application.db, so that "
-                 "version does not write this table; the 4 rows on sharon_a14 end on "
-                 "2023-09-01 and were written by an earlier build. A database that cannot be "
-                 "read is named in the log and gives no rows. When an extraction holds "
-                 "differing copies of user 0's database under data/data and data/user/0, "
-                 "both are read and a row they share is listed once; no image read has two "
-                 "copies, and a unit test covers the case.",
+        "notes": "Writer read in Finder 10.1.13.5 from s20fe_a13. The search screen's model (log "
+                 "message insertSuggestedAppInfo) adds a row through the app's applications "
+                 "provider in two cases. The first is when an app item is opened: an action of "
+                 "type LAUNCH_APP that carries no intent, once the app's launch intent resolves "
+                 "to an activity. The items that build this action include the suggested apps "
+                 "Finder shows before a query is typed, so a row does not show that a search was "
+                 "made. The second is when one of the task items Finder shows for an app is "
+                 "opened, in which case the row names that app. The row is written before the "
+                 "launch is started, so it shows that Finder started to open the app, not that "
+                 "the app ran. The provider is exported under a permission with protection level "
+                 "signatureOrSystem; whether any other app writes through it was not checked. In "
+                 "10.1.13.5 every call inserts a new row. The provider refuses delete and update, "
+                 "and the only code found that removes rows is Room's clear-all and the drop of "
+                 "every table when the database is opened from schema version 1, 2 or 3 or from a "
+                 "newer version. In Finder 9.5.28 (galaxys10_a10, whose table has the older "
+                 "CREATE TABLE text with launch_time LONG) the provider instead updates the row "
+                 "holding the same package, class and user, so a row that version wrote is the "
+                 "only one for its package, class and user, and its time is the one sent by the "
+                 "latest call. When 10.1.13.5 opens a schema version 5 database it renames the "
+                 "table, creates the new one and copies the rows across; if the copy fails the "
+                 "old rows are dropped. The Finder builds on the other images were not read. "
+                 "Launch Time is launch_time: Finder's own caller sends "
+                 "System.currentTimeMillis() (read in 10.1.13.5 and 9.5.28), and the provider "
+                 "stores the value the caller sends. It is read as Unix milliseconds and shown in "
+                 "UTC to the second (13 digits on every row of the images read). App Name is the "
+                 "name the same file's package_list table holds for the same package, class and "
+                 "user. The provider builds that list from the launcher's activities for each "
+                 "user profile, and stores the activity class name there when the launcher label "
+                 "is empty, so the name is what that list held in the extraction, not necessarily "
+                 "the label at the launch, and it is blank when the app is not in the list. Some "
+                 "package_list keys held two rows on cookbook_a11 and galaxys10_a10, and each "
+                 "pair held the same name; differing names would be joined with ' | '. Package "
+                 "and Activity Class are reported as stored. App User ID is the user value stored "
+                 "with the row, the Android user id of the opened item, and held 0 on every row "
+                 "of the images read. Android User is the user whose storage holds the database "
+                 "(0 under data/data), and is blank when the path does not show a user's storage "
+                 "(an app folder directly under data/); it held 0 on every row of the public "
+                 "images read. No reference to Application.db or launch_app_info was found in the "
+                 "decompiled Finder 11.1.00.0 from sharon_a14, and its manifest declares no "
+                 "applications provider. The 4 rows on sharon_a14 end on 2023-09-01, so they may "
+                 "have been written by an earlier build. A database that cannot be read is named "
+                 "in the log and gives no rows. When an extraction holds differing copies of user "
+                 "0's database under data/data and data/user/0, both are read and a row they "
+                 "share is listed once; no image read has two copies, and a unit test covers the "
+                 "case.",
         "paths": ('*/com.samsung.android.app.galaxyfinder/databases/Application.db*',),
         "output_types": "standard",
         "artifact_icon": "layout-grid",
@@ -192,7 +201,7 @@ def _names(file_found):
             SELECT package, class, user, name FROM package_list ORDER BY _id
         ''')
     except sqlite3.DatabaseError as ex:
-        logfunc(f'Samsung Finder - Apps Opened From Search: package_list in {file_found} '
+        logfunc(f'Samsung Finder - App Launches: package_list in {file_found} '
                 f'not read ({ex})')
         return {}
     for package, class_name, user, name in records:
@@ -203,7 +212,7 @@ def _names(file_found):
 
 
 @artifact_processor
-def samsungFinderAppsOpened(context):
+def samsungFinderAppLaunches(context):
     file_rows = []
     source_paths = []
     for file_found, user in user_files(context, 'Application.db', keep_differing_views=True):
@@ -215,7 +224,7 @@ def samsungFinderAppsOpened(context):
                 ORDER BY launch_time DESC
             ''')
         except sqlite3.DatabaseError as ex:
-            logfunc(f'Samsung Finder - Apps Opened From Search: {file_found} not read ({ex})')
+            logfunc(f'Samsung Finder - App Launches: {file_found} not read ({ex})')
             records = []
         names = _names(file_found) if records else {}
         rows = [(row[0], names.get((row[1], row[2], row[3]), ''), row[1], row[2],
@@ -225,6 +234,6 @@ def samsungFinderAppsOpened(context):
                  for row in union_view_rows(context, file_rows)]
     data_list.sort(key=lambda row: row[0] or _UNIX_EPOCH, reverse=True)
 
-    data_headers = (('Opened', 'datetime'), 'App Name', 'Package', 'Activity Class',
+    data_headers = (('Launch Time', 'datetime'), 'App Name', 'Package', 'Activity Class',
                     'App User ID', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)

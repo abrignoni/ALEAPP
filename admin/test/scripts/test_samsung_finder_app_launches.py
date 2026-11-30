@@ -1,4 +1,4 @@
-"""Samsung Finder - Apps Opened From Search: rows from a made-up Application.db.
+"""Samsung Finder - App Launches: rows from a made-up Application.db.
 
 The tables use the CREATE TABLE text of Finder's ApplicationsDatabase (Room) and of the
 older open helper. Every value is invented.
@@ -55,7 +55,7 @@ PACKAGES = [('com.example.one', 'com.example.one.Main', 0, 'One'),
             ('com.example.two', 'com.example.two.Main', 0, 'Two')]
 
 
-class SamsungFinderAppsOpenedTest(unittest.TestCase):
+class SamsungFinderAppLaunchesTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.db = finder_db(self.temp.name, 'data', 'data')
@@ -70,12 +70,12 @@ class SamsungFinderAppsOpenedTest(unittest.TestCase):
     def run_artifact(self):
         context = SimpleNamespace(get_files_found=lambda: self.files,
                                   get_relative_path=lambda path: path)
-        return sf.samsungFinderAppsOpened.__wrapped__(context)
+        return sf.samsungFinderAppLaunches.__wrapped__(context)
 
     def test_headers_and_source(self):
         headers, rows, source = self.run_artifact()
         self.assertEqual([h[0] if isinstance(h, tuple) else h for h in headers],
-                         ['Opened', 'App Name', 'Package', 'Activity Class', 'App User ID',
+                         ['Launch Time', 'App Name', 'Package', 'Activity Class', 'App User ID',
                           'Android User'])
         self.assertEqual(source, str(self.db))
         self.assertEqual(len(rows), 4)
