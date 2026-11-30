@@ -125,6 +125,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | samsungClock |
 | samsungContextEngine |
 | samsungFind |
+| samsungFinderSearchHistory |
 | samsungGalleryHistory |
 | samsungHealthMedication |
 | samsungInternetNotifications |
