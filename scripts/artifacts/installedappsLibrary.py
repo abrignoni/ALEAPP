@@ -7,14 +7,17 @@ __artifacts_v2__ = {
         "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "Known data (Android 16 emulator, Play Store 54.4.11, one free app, one Google "
-                 "account): uninstalling the app (from the Play Store or with Android's package "
-                 "manager) and reinstalling it from the Play Store (its page or the library) left "
-                 "its row and its Purchase Time unchanged. After the Play "
-                 "Store's own data was cleared, the row came back with the same Purchase Time to "
-                 "the millisecond, which indicates the value is synced from the account and not "
-                 "set by the device. Not tested: app updates, in-app purchases, a second account, "
-                 "a device restore and other Play Store versions.",
+        "notes": "Known data (Android 16 emulator, com.android.vending vc 85441140, one free app, "
+                 "one Google account): the row was created at the first install, with Purchase "
+                 "Time 1.5 seconds before First Download in the InstalledappsVending artifact. "
+                 "Uninstalling the app (from the Play Store or with Android's package manager) "
+                 "and reinstalling it from the Play Store (its page or the Manage apps list of "
+                 "apps not installed) left its row and its Purchase Time unchanged. After the "
+                 "Play Store's own data was cleared (adb shell pm clear), the row came back with "
+                 "the same Purchase Time to the millisecond, which indicates the value is kept "
+                 "with the Google account and restored from it. Which clock sets the value was "
+                 "not tested. Not tested: app updates, paid apps, in-app purchases, a second "
+                 "account, a device restore, a physical device and other Play Store versions.",
         "paths": ('*/com.android.vending/databases/library.db*',),
         "output_types": "standard",
         "artifact_icon": "package",

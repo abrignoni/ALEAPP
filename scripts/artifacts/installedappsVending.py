@@ -12,14 +12,16 @@ __artifacts_v2__ = {
                  "shown as stored, and a NULL is blank. Install Reason is reported as stored and is blank where the table has no "
                  "install_reason column. Whether the application "
                  "was still installed at the time of extraction is not established by its presence "
-                 "here. Known data (Android 16 emulator, Play Store 54.4.11, one free app, one "
-                 "Google account): First Download did not change when the app was uninstalled "
-                 "(from the Play Store or with Android's package manager) and reinstalled from "
-                 "the Play Store (its page or the library), and the row stayed in the table while "
-                 "the app was uninstalled. After the Play Store's own data was "
-                 "cleared, with the app still installed, the row came back with First Download "
-                 "blank (stored as 0). Not tested: app updates, a second account, a device "
-                 "restore and other Play Store versions.",
+                 "here. Known data (Android 16 emulator, com.android.vending vc 85441140, one "
+                 "free app, one Google account): First Download did not change when the app was "
+                 "uninstalled (from the Play Store or with Android's package manager) and "
+                 "reinstalled from the Play Store (its page or the Manage apps list of apps not "
+                 "installed), and the row was still in the table when checked less than a "
+                 "minute after each uninstall. After the Play Store's own data was cleared (adb "
+                 "shell pm clear), with the app still installed, the row came back with First "
+                 "Download blank (stored as 0) and Account blank (stored as NULL) when checked "
+                 "within two minutes. Not tested: app updates, paid apps, a second account, a "
+                 "device restore, a physical device and other Play Store versions.",
         "paths": ('*/com.android.vending/databases/localappstate.db*',),
         "output_types": "standard",
         "artifact_icon": "package",
