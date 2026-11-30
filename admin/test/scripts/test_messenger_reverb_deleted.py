@@ -89,6 +89,30 @@ class TestReverbDeletedMessages(unittest.TestCase):
             self.assertIn('com.facebook.orca', merged[0][-1])
             self.assertEqual(sum('data/user/10/' in r[-1] for r in rows), 1)
 
+    def test_two_accounts_of_one_user_stay_apart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            row = (1, None, '43', 'o1', 'd1', 1700000005000, 0, 1700000000000, None, None, None)
+            first = store(root/ORCA, [row], name='reverb_db_42.db')
+            second = store(root/ORCA, [row], name='reverb_db_77.db')
+            headers, rows = run(root, [first, second], KEY)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(sorted(r[col['Account ID']] for r in rows), ['42', '77'])
+            self.assertFalse(any('; ' in r[-1] for r in rows))
+
+    def test_a_differing_storage_view_is_read_and_merged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shared = (1, None, '43', 'o1', 'd1', 1700000005000, 0, 1700000000000, None, None, None)
+            extra = (2, None, '43', 'o2', 'd2', 1700000006000, 0, 1700000001000, None, None, None)
+            # the conventional path holds less than the other spelling of the same folder
+            preferred = store(root/ORCA, [shared])
+            alias = store(root/'A/data/user/0/com.facebook.orca/databases', [shared, extra])
+            headers, rows = run(root, [preferred, alias], KEY)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(sorted(r[col['Offline Threading ID']] for r in rows), ['o1', 'o2'])
+            self.assertEqual(sum('; ' in r[-1] for r in rows), 1)
+
     def test_other_files_and_a_missing_table_give_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

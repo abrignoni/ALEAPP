@@ -373,10 +373,13 @@ __artifacts_v2__ = {
                  "images tests either time column of the deleted messages table. Thread ID, the "
                  "offline threading ids, Top-level Offline Threading ID, Supplemental Key and Local "
                  "Only (as stored) are reported as stored, and a NULL is shown blank. What each "
-                 "identifies is not established. A record read from two files with every reported "
-                 "value equal is reported once with both files in Source File, within one evidence "
-                 "root, storage class and Android user. On these images the two files are the "
-                 "Messenger and Facebook app copies. The table was present and empty on every image "
+                 "identifies is not established. Account ID is the number in the reverb_db_<id>.db "
+                 "file name; it equalled _user_info.facebook_user_id of the msys_database_<id> beside "
+                 "it on 9 of 9 files on these images. A storage view of a file that reads differently "
+                 "from the preferred copy is read too. A record read from two files with every "
+                 "reported value equal, Account ID included, is reported once with both files in "
+                 "Source File, within one evidence root, storage class and Android user. On these "
+                 "images the two files are the Messenger and Facebook app copies. The table was present and empty on every image "
                  "listed in sample_data, so no column of this artifact has been seen filled on these "
                  "images.",
         "paths": (
@@ -1276,7 +1279,9 @@ def get_fb_msys_calls(context):
 
 @artifact_processor
 def get_fb_reverb_deleted_messages(context):
-    files_found = unique_files(context)
+    # A storage view that reads differently from the preferred copy is read too, and a
+    # record both hold is merged below.
+    files_found = unique_files(context, keep_differing_views=True)
     data_list = []
     sources = []
     query = '''
@@ -1293,6 +1298,8 @@ def get_fb_reverb_deleted_messages(context):
         if not os.path.basename(file_found).startswith('reverb_db_'):
             continue
         rel = Context.get_relative_path(file_found)
+        account = os.path.basename(file_found)[len('reverb_db_'):]
+        account = account[:-3] if account.endswith('.db') else account
         db = open_sqlite_db_readonly(file_found)
         if db is None:
             continue
@@ -1322,6 +1329,7 @@ def get_fb_reverb_deleted_messages(context):
             data_list.append((
                 _ms_to_utc(deletion_ts),
                 _ms_to_utc(message_ts),
+                account,
                 '' if thread_id is None else str(thread_id),
                 '' if offline_id is None else str(offline_id),
                 '' if deletion_offline_id is None else str(deletion_offline_id),
@@ -1337,6 +1345,7 @@ def get_fb_reverb_deleted_messages(context):
     data_headers = (
         ('Deletion Timestamp', 'datetime'),
         ('Message Timestamp', 'datetime'),
+        'Account ID',
         'Thread ID',
         'Offline Threading ID',
         'Deletion Offline Threading ID',
