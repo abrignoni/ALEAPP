@@ -56,6 +56,21 @@ class ChainTest(unittest.TestCase):
         self.assertTrue(kdl._verify_chain([row]).startswith('not present'))  # pylint: disable=protected-access
 
 
+class JsonlTest(unittest.TestCase):
+    def test_a_line_that_is_not_an_object_is_counted_not_read(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'actions.jsonl')
+            with open(path, 'w', encoding='utf-8') as handle:
+                handle.write('{"seq": 1}\n5\n[1, 2]\n"text"\nnull\nnot json\n\n{"seq": 2}\n')
+            rows, raw, bad = kdl._read_jsonl(path)
+        self.assertEqual([r['seq'] for r in rows], [1, 2])
+        self.assertEqual(bad, 5)
+        self.assertTrue(raw)
+        self.assertEqual(kdl._verify_chain(rows), 'not present (no row with a stored hash)')
+
+
 class CurrentTest(unittest.TestCase):
     def test_highest_revision_wins_and_tombstone_removes(self):
         rows = [

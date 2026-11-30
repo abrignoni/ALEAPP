@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "a tester did and when",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -82,7 +82,7 @@ __artifacts_v2__ = {
 
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -122,7 +122,7 @@ __artifacts_v2__ = {
         "description": "Stored versions of KDL log entries that were edited, accepted or removed",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -159,7 +159,7 @@ __artifacts_v2__ = {
                        "result of checking the hash chain of kl.db and its live copy",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -177,7 +177,7 @@ __artifacts_v2__ = {
                   "breaks the chain at or after that point. Rows removed from the end are not detected here: "
                   "the module compares neither store with a row count or last hash. Intact "
                   "means the stored hashes agree with each other: a log whose hashes were all rewritten also "
-                  "reads intact. A line the module could not parse is skipped and Detail gives the count. If "
+                  "reads intact. A line of actions-live.jsonl that is not a JSON object is skipped, and Detail gives the count. If "
                   "that line was a stored row, the chain breaks at the next row, unless it was the last; an "
                   "extra line that was never a row leaves the chain intact. Neither was run on data. A live copy that began "
                   "before KDL 0.3 has early rows with no hash: KDL 0.2.0 wrote each live row without one "
@@ -211,7 +211,7 @@ __artifacts_v2__ = {
         "description": "KDL export folders found in the extraction, with their own integrity checks",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -393,8 +393,14 @@ def _read_jsonl(path):
         if not line.strip():
             continue
         try:
-            rows.append(json.loads(line))
+            row = json.loads(line)
         except ValueError:
+            bad += 1
+            continue
+        # The app writes one JSON object per line; any other value is counted, not read as a row.
+        if isinstance(row, dict):
+            rows.append(row)
+        else:
             bad += 1
     return rows, raw, bad
 
@@ -702,7 +708,7 @@ def kdl_setup(context):
     paths = []
     for state in users:
         for name, path, status, bad in state.chain:
-            detail = f'{bad} line(s) not valid JSON' if bad else ''
+            detail = f'{bad} line(s) not a JSON object' if bad else ''
             data_list.append(('', 'Hash chain', name, status, detail, state.user))
             if path not in paths:
                 paths.append(path)
