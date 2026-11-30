@@ -89,6 +89,73 @@ class TestReverbDeletedMessages(unittest.TestCase):
             self.assertIn('com.facebook.orca', merged[0][-1])
             self.assertEqual(sum('data/user/10/' in r[-1] for r in rows), 1)
 
+    def test_copies_differing_in_deletion_time_and_payload_merge_with_both_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # The same records, the Facebook app copy 3,000 ms later or with a longer
+            # deletion payload, and one whose message time differs.
+            orca = store(root/ORCA, [
+                (1, None, '43', 'o1', 'd1', 1700000005000, 0, 1700000000000, b'x' * 10, None, None),
+                (2, None, '43', 'o2', 'd2', 1700000006000, 0, 1700000001000, b'x' * 10, None, None),
+                (3, None, '43', 'o3', 'd3', 1700000007000, 0, 1700000002000, None, None, None)])
+            katana = store(root/KATANA, [
+                (1, None, '43', 'o1', 'd1', 1700000008000, 0, 1700000000000, b'x' * 10, None, None),
+                (2, None, '43', 'o2', 'd2', 1700000006000, 0, 1700000001000, b'x' * 12, None, None),
+                (3, None, '43', 'o3', 'd3', 1700000007000, 0, 1700000002500, None, None, None)])
+            alias = store(root/'A/data/user/0/com.facebook.orca/databases', [
+                (1, None, '43', 'o1', 'd1', 1700000005000, 0, 1700000000000, b'x' * 10, None, None),
+                (9, None, '43', 'o9', 'd9', 1700000009000, 0, 1700000009000, None, None, None)])
+            headers, rows = run(root, [orca, katana, alias], KEY)
+            col = {h: i for i, h in enumerate(headers)}
+            by_id = {}
+            for row in rows:
+                by_id.setdefault(row[col['Offline Threading ID']], []).append(row)
+            self.assertEqual({k: len(v) for k, v in by_id.items()},
+                             {'o1': 1, 'o2': 1, 'o3': 2, 'o9': 1})
+            first = by_id['o1'][0]
+            # the first file's value is shown and the other copy's is listed with its file
+            self.assertEqual(first[col['Deletion Timestamp']].timestamp(), 1700000005)
+            self.assertEqual(first[col['Differing Values in Other Copies']],
+                             f'deletion_timestamp_ms 1700000008000 in {KATANA}/reverb_db_42.db')
+            self.assertEqual(first[col['Source File']].count('; '), 2)
+            second = by_id['o2'][0]
+            self.assertEqual(second[col['Deletion Message Payload Size']], 10)
+            self.assertEqual(second[col['Differing Values in Other Copies']],
+                             f'deletion_message_payload length 12 in {KATANA}/reverb_db_42.db')
+            self.assertTrue(all(r[col['Differing Values in Other Copies']] == ''
+                                for r in by_id['o3'] + by_id['o9']))
+
+    def test_identical_rows_of_one_file_stay_apart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            row = (None, '43', 'o1', 'd1', 1700000005000, 0, 1700000000000, None, None, None)
+            orca = store(root/ORCA, [(1,) + row, (2,) + row])
+            katana = store(root/KATANA, [(1, None, '43', 'o1', 'd1', 1700000006000, 0,
+                                          1700000000000, None, None, None)])
+            headers, rows = run(root, [orca, katana], KEY)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(sum(r[col['Differing Values in Other Copies']] != '' for r in rows), 1)
+
+    def test_an_exact_copy_is_paired_before_a_differing_one(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # two records of one file equal but for the deletion time; the other file
+            # holds only the later one
+            base = (None, '43', 'o1', 'd1')
+            tail = (0, 1700000000000, None, None, None)
+            orca = store(root/ORCA, [(1,) + base + (1700000005000,) + tail,
+                                     (2,) + base + (1700000008000,) + tail])
+            katana = store(root/KATANA, [(1,) + base + (1700000008000,) + tail])
+            headers, rows = run(root, [orca, katana], KEY)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 2)
+            later = next(r for r in rows if r[col['Deletion Timestamp']].timestamp() == 1700000008)
+            earlier = next(r for r in rows if r[col['Deletion Timestamp']].timestamp() == 1700000005)
+            self.assertIn('com.facebook.katana', later[col['Source File']])
+            self.assertNotIn('com.facebook.katana', earlier[col['Source File']])
+            self.assertTrue(all(r[col['Differing Values in Other Copies']] == '' for r in rows))
+
     def test_two_accounts_of_one_user_stay_apart(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

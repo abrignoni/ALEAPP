@@ -79,7 +79,7 @@ __artifacts_v2__ = {
                        "store records names a file found in the media bank.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
-        "last_update_date": "2026-11-29",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Reads client_messages from msys_database in the Messenger sandbox "
@@ -141,7 +141,15 @@ __artifacts_v2__ = {
                  "the first key stored for the attachment. Every attachment with store keys had a key for "
                  "each of the two tokens, so the content_token key was the one reported on these images. "
                  "The file is looked up at files/bankAndEcho/ plus that path in the same app "
-                 "container and Android user, not by file name. 6 attachments carried a path and 5 of those "
+                 "container and Android user, not by file name. When that container holds no file at "
+                 "the path, the same path is looked up in the other app's container (Messenger for a "
+                 "Facebook app copy, the Facebook app for a Messenger copy) in the same evidence root, "
+                 "storage class and Android user. An examiner reported a private extraction in which a "
+                 "Facebook app copy recorded store keys whose files were only under the Messenger "
+                 "sandbox; this lookup has not been run on that extraction. On anne_a15, hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and sharon_a14 "
+                 "no store key names a file found only in the other app's container, so no file is "
+                 "linked this way on them; the lookup is covered by constructed test stores only. "
+                 "6 attachments carried a path and 5 of those "
                  "files were in the images; the Facebook app copies held no store keys. An attachment with "
                  "no store key is matched by a hash the store records for it: "
                  "advanced_crypto_transport_attachments.plaintext_hash, a 32-byte BLOB keyed by "
@@ -160,7 +168,8 @@ __artifacts_v2__ = {
                  "anne_a15, pixel7a_a14, the three hc_pixel8pro images and the two samsung_a166u images), "
                  "the att. file the hash named was a file a store key named. On anne_a15 the hash also "
                  "named a prev. file that no store key names. The Facebook app copies' hashes named files "
-                 "only in the Messenger container, so no file is linked from a Facebook app copy; a merged "
+                 "only in the Messenger container, and a hash links only within the store's own "
+                 "container, so no file is linked from a Facebook app copy on these images; a merged "
                  "row takes its image from the Messenger copy. Every file found under "
                  "media_bank/AdvancedCrypto/<account>/persistent, linked or not, is "
                  "listed in Facebook Messenger - Media Bank, among them the 1 file on hc_pixel8pro_a16, the "
@@ -176,7 +185,9 @@ __artifacts_v2__ = {
                  "one evidence root, storage class and Android user. A row merges only with a row from "
                  "another file, one to one, so identical rows of one file are all kept, and Local Send "
                  "Timestamp, Attachment and Attachment Persisted Path are left out of the comparison; "
-                 "Attachment and its path are taken together from one copy. Rows "
+                 "Attachment and its path are taken together from one copy: the copy with more of the "
+                 "two filled, and on a tie the copy with a found file; if both are equal, the first file "
+                 "read is kept. Rows "
                  "differing in any other value are reported once per copy: on sharon_a14 the Messenger copy "
                  "holds one client_participants row fewer for one conversation and names it differently, so "
                  "its 2 rows appear from each copy, and on hc_pixel8pro_a16 1 message carrying the same "
@@ -231,16 +242,18 @@ __artifacts_v2__ = {
                        "a store key or a recorded hash links it to.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
-        "last_update_date": "2026-11-29",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per file found under files/bankAndEcho/media_bank/AdvancedCrypto/<account>/"
                  "persistent/ in the Messenger (com.facebook.orca) and Facebook app (com.facebook.katana) "
-                 "sandboxes, or one row per attachment when a file is linked to more than one; no file was "
+                 "sandboxes, or one row per linking client_attachments row when more than one links it. The "
+                 "Messenger and Facebook app copies of one attachment are separate rows, so a file linked "
+                 "from both stores is listed once for each. No file was "
                  "linked to more than one on the nine images holding media bank files. Copies of one file under /data/data, "
                  "/data/user/0 and data_mirror are reported once. Linked By says how the file is tied to a "
-                 "client_attachments row of an msys_database in the same app container, Android user and "
-                 "evidence root. 'store key persisted_path': that attachment's "
+                 "client_attachments row of an msys_database in the same evidence root, storage class and "
+                 "Android user. The store is in the same app container, except for the last basis below. 'store key persisted_path': that attachment's "
                  "client_attachment_store_keys.persisted_path equals the file's path under "
                  "files/bankAndEcho/. 'advanced_crypto_transport_attachments plaintext_hash': the file is "
                  "named att. or prev., 43 characters and an extension, and those characters equal the "
@@ -250,6 +263,11 @@ __artifacts_v2__ = {
                  "plaintext_hash in the attachment's client_attachments.metadata_v2 JSON object, converted "
                  "from standard base64. A hash names no folder, so a hash link also requires the account "
                  "folder in the file's path to equal the id in the store's msys_database_<id> file name. "
+                 "'store key persisted_path, other app sandbox': a store key of an msys_database in the "
+                 "other app's container (the Facebook app for a Messenger file, Messenger for a Facebook "
+                 "app file), in the same evidence root, storage class and Android user, records the "
+                 "file's path, and that other container holds no file at the path. A hash link is never "
+                 "made across the two containers. No such link was made on anne_a15, hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and sharon_a14. "
                  "Several bases are joined with '; '. A file nothing links is reported with the attachment "
                  "columns blank. Name Hash Matches Content is Yes when those 43 characters equal the "
                  "URL-safe base64 SHA-256 of the file's bytes, No when they do not, and blank for a file "
@@ -352,14 +370,14 @@ __artifacts_v2__ = {
                        "as stored.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
-        "last_update_date": "2026-11-29",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Reads local_message_persistence_store_deleted_messages from reverb_db in the "
                  "Messenger sandbox (com.facebook.orca/databases) and the Facebook app sandbox "
                  "(com.facebook.katana/app_mib_msys), one row per record. The table name is the only "
-                 "source for calling these deleted messages. No row has been seen, so what action "
-                 "writes one is not established. On the images listed in sample_data the table has no "
+                 "source for calling these deleted messages. No image listed in sample_data has a row, "
+                 "so what action writes one is not established. On the images listed in sample_data the table has no "
                  "column named for message text. deleted_message_payload and deletion_message_payload "
                  "are not decoded. The SQLite length() of each is reported, which is a byte count for "
                  "a BLOB value, so a filled payload is visible. Deletion Timestamp and Message "
@@ -376,10 +394,24 @@ __artifacts_v2__ = {
                  "identifies is not established. Account ID is the number in the reverb_db_<id>.db "
                  "file name; it equalled _user_info.facebook_user_id of the msys_database_<id> beside "
                  "it on 9 of 9 files on these images. A storage view of a file that reads differently "
-                 "from the preferred copy is read too. A record read from two files with every "
-                 "reported value equal, Account ID included, is reported once with both files in "
-                 "Source File, within one evidence root, storage class and Android user. On these "
-                 "images the two files are the Messenger and Facebook app copies. The table was present and empty on every image "
+                 "from the preferred copy is read too. A record read from more than one file is "
+                 "reported once with every file in Source File, within one evidence root, storage class "
+                 "and Android user, when every reported value other than Deletion Timestamp and "
+                 "Deletion Message Payload Size is equal, Account ID included. Each file gives at most "
+                 "one row to a merged record, so identical rows of one file are all kept, and a row whose "
+                 "Deletion Timestamp and Deletion Message Payload Size match exactly is paired before "
+                 "one whose values differ. An examiner "
+                 "reported a private extraction in which the Messenger and Facebook app copies of the "
+                 "same records differed in deletion_timestamp_ms on most of them and in the length of "
+                 "deletion_message_payload on some, with message_timestamp_ms, thread_id, "
+                 "offline_threading_id and deletion_offline_threading_id equal. Whether the remaining "
+                 "columns were equal was not reported, and this merge has not been run on that "
+                 "extraction. Which copy holds the time of the deletion is not "
+                 "established, so neither value is dropped: the merged row shows the values of the "
+                 "first file in Source File, and Differing Values in Other Copies lists, for each other "
+                 "file whose value differs, deletion_timestamp_ms as stored (milliseconds), the "
+                 "deletion_message_payload length, or both, with that file. A stored NULL is written as "
+                 "NULL. It is blank when the copies agree. The table was present and empty on every image "
                  "listed in sample_data, so no column of this artifact has been seen filled on these "
                  "images.",
         "paths": (
@@ -757,6 +789,36 @@ def _media_bank_index(files_found):
     return index
 
 
+# The Facebook app and Messenger keep copies of one mailbox. A store key the Facebook app's
+# copy records can name a file that is under the Messenger sandbox's files/bankAndEcho/ and
+# not under its own.
+_SIBLING_PACKAGE = {'com.facebook.orca': 'com.facebook.katana',
+                    'com.facebook.katana': 'com.facebook.orca'}
+
+
+def _sibling_container(container):
+    """The other app's container in the same evidence root, storage class and user."""
+    if container is None or container[2] not in _SIBLING_PACKAGE:
+        return None
+    return (container[0], container[1], _SIBLING_PACKAGE[container[2]])
+
+
+def _media_by_store_key(container, persisted, media_index):
+    """The staged file at a store key's recorded path, else None.
+
+    The file is looked up in the store's own container first. Only when that container
+    holds no file at the path is the same path looked up in the other app's container,
+    within the same evidence root, storage class and Android user.
+    """
+    if container is None or not persisted:
+        return None
+    media_file = media_index.get((container, persisted))
+    if media_file is not None:
+        return media_file
+    sibling = _sibling_container(container)
+    return media_index.get((sibling, persisted)) if sibling else None
+
+
 # A media bank file named att.<hash>.<ext> or prev.<hash>.<ext>, where <hash> is 43
 # characters of URL-safe base64 without padding (the length of a SHA-256). Only this form
 # is linked by a recorded hash; other names are linked by a store key or not at all.
@@ -765,6 +827,7 @@ _STORE_ACCOUNT = re.compile(r'^msys_database_(\d+)$')
 _TRANSPORT_HASH_BASIS = 'advanced_crypto_transport_attachments plaintext_hash'
 _METADATA_HASH_BASIS = 'metadata_v2 plaintext_hash'
 _STORE_KEY_BASIS = 'store key persisted_path'
+_SIBLING_STORE_KEY_BASIS = 'store key persisted_path, other app sandbox'
 
 
 def _store_account(file_found):
@@ -1049,9 +1112,7 @@ def get_fb_msys_client_chats(context):
                     break
             if not persisted and candidates:
                 persisted = candidates[0][1]
-            media_file = None
-            if persisted and container is not None:
-                media_file = media_index.get((container, persisted))
+            media_file = _media_by_store_key(container, persisted, media_index)
             if media_file is None and not candidates and attachment_pk is not None:
                 # No store key: a media bank file named after a hash the store records
                 # for this attachment, in the same container and account folder.
@@ -1208,6 +1269,11 @@ def facebook_messenger_media_bank(context):
         media_ref = check_in_media(media_file, file_name) or ''
 
         links = []
+        sibling = _sibling_container(container)
+        # A store of the other app links this file by its store key only when that app's
+        # own container holds no file at the recorded path.
+        sibling_stores = (stores.get(sibling, [])
+                          if sibling is not None and (sibling, persisted) not in media_index else [])
         for store in stores.get(container, []):
             linked = {}
             # A store key records the whole path, account folder included.
@@ -1220,6 +1286,9 @@ def facebook_messenger_media_bank(context):
                         linked[attachment_pk].append(basis)
             for attachment_pk, basis in linked.items():
                 links.append((store, attachment_pk, '; '.join(basis)))
+        for store in sibling_stores:
+            for attachment_pk in store['by_path'].get(persisted, []):
+                links.append((store, attachment_pk, _SIBLING_STORE_KEY_BASIS))
 
         if not links:
             data_list.append(('', media_ref, file_name, file_size, matches, '', '', '', '', '',
@@ -1277,6 +1346,45 @@ def get_fb_msys_calls(context):
     return data_headers, _merge_by_source(data_list), source
 
 
+def _merge_recording_differences(data_list, differing):
+    """Report a record held in more than one file once, keeping what the copies disagree on.
+
+    data_list holds (row, raw values) pairs; a row's Source File is last. differing maps a
+    column index to the stored column name it shows. Those columns are left out of the
+    comparison. A row merges only into a row read from a different file, one per file, so
+    two identical rows of one file are both kept; a row whose differing values match
+    exactly is chosen before one whose values differ. The merged row shows the first file's
+    values; for each later file whose value in a differing column is not the same, the
+    column name, that file's value as stored and the file are listed in the column added
+    before Source File. Source File lists every file.
+    """
+    kept = []
+    by_key = {}
+    for row, raw in data_list:
+        source = row[-1]
+        key = (tuple(_namespace(source)),
+               tuple(v for i, v in enumerate(row[:-1]) if i not in differing))
+        free = [c for c in by_key.get(key, []) if source not in c['sources']]
+        # A copy whose differing columns match exactly is taken before one that differs,
+        # so a record is not paired with another record of the same file.
+        target = next((c for c in free
+                       if all(raw[i] == c['raw'][i] for i in differing)), None)
+        if target is None:
+            target = free[0] if free else None
+        if target is None:
+            entry = {'row': row, 'raw': raw, 'sources': [source], 'notes': []}
+            kept.append(entry)
+            by_key.setdefault(key, []).append(entry)
+            continue
+        target['sources'].append(source)
+        changed = [f'{name} {"NULL" if raw[index] is None else raw[index]}'
+                   for index, name in differing.items() if raw[index] != target['raw'][index]]
+        if changed:
+            target['notes'].append(f"{', '.join(changed)} in {source}")
+    return [tuple(entry['row'][:-1]) + ('; '.join(entry['notes']), '; '.join(entry['sources']))
+            for entry in kept]
+
+
 @artifact_processor
 def get_fb_reverb_deleted_messages(context):
     # A storage view that reads differently from the preferred copy is read too, and a
@@ -1326,7 +1434,7 @@ def get_fb_reverb_deleted_messages(context):
             rows = []
         for (deletion_ts, message_ts, thread_id, offline_id, deletion_offline_id, toplevel_id,
              supplemental_key, local_only, payload_size, deletion_payload_size) in rows:
-            data_list.append((
+            data_list.append(((
                 _ms_to_utc(deletion_ts),
                 _ms_to_utc(message_ts),
                 account,
@@ -1339,7 +1447,7 @@ def get_fb_reverb_deleted_messages(context):
                 '' if payload_size is None else payload_size,
                 '' if deletion_payload_size is None else deletion_payload_size,
                 rel,
-            ))
+            ), {0: deletion_ts, 10: deletion_payload_size}))
         db.close()
 
     data_headers = (
@@ -1354,9 +1462,16 @@ def get_fb_reverb_deleted_messages(context):
         'Local Only (as stored)',
         ('Deleted Message Payload Size', 'number'),
         ('Deletion Message Payload Size', 'number'),
+        'Differing Values in Other Copies',
         'Source File',
     )
-    return data_headers, _merge_across_copies(data_list), '\n'.join(sources)
+    # The copies of one record were seen to differ in deletion_timestamp_ms and in the
+    # length of deletion_message_payload, so those two do not decide a merge, and each
+    # copy's own value stays in the row.
+    return data_headers, _merge_recording_differences(data_list, {
+        0: 'deletion_timestamp_ms',
+        10: 'deletion_message_payload length',
+    }), '\n'.join(sources)
 
 
 @artifact_processor
