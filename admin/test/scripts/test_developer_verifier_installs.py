@@ -108,6 +108,34 @@ class DeveloperVerifierInstallsTest(unittest.TestCase):
         self.assertEqual(rows['com.example.work'][4], '10')
         self.assertEqual(rows['com.example.first'][4], '0')
 
+    def test_a_truncated_fixed_width_field_keeps_the_other_rows(self):
+        con = sqlite3.connect(self.db)
+        con.execute('INSERT INTO AppInstallMetadata VALUES (?, ?, ?)', (66, b'\x15\x00', FIRST))
+        con.commit()
+        con.close()
+        rows = {r[3]: r for r in self.run_artifact()[1]}
+        self.assertEqual(rows[66][1:3], ('', ''))
+        self.assertEqual(rows[987654321][1], 'com.example.first')
+
+    def test_a_low_millisecond_value_is_read_as_milliseconds(self):
+        created = pp._created  # pylint: disable=protected-access
+        self.assertEqual(created(86400000), datetime(1970, 1, 2, tzinfo=timezone.utc))
+        self.assertEqual(created(86400999), datetime(1970, 1, 2, tzinfo=timezone.utc))
+        self.assertEqual(created(0), '')
+
+    def test_differing_data_data_and_user_0_copies_are_both_read(self):
+        mirror = (Path(self.temp.name) / 'data' / 'user' / '0'
+                  / 'com.google.android.verifier' / 'databases' / 'app_install_metadata.db')
+        make_db(mirror, [
+            (987654321, blob(b'com.example.first', DIGEST_A), FIRST),
+            (4242, blob(b'com.example.only.in.mirror', DIGEST_B), LATER),
+        ])
+        self.files.append(str(mirror))
+        rows = self.run_artifact()[1]
+        packages = [r[1] for r in rows]
+        self.assertEqual(packages.count('com.example.first'), 1)
+        self.assertIn('com.example.only.in.mirror', packages)
+
     def test_every_database_read_is_named_as_a_source(self):
         second = (Path(self.temp.name) / 'other' / 'data' / 'data'
                   / 'com.google.android.verifier' / 'databases' / 'app_install_metadata.db')

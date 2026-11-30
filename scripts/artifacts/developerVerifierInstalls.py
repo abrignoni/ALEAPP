@@ -42,9 +42,11 @@ __artifacts_v2__ = {
                  "SHA-256 are empty and the row is kept. Android User is the user whose "
                  "storage holds the database (0 under data/data); Android User held 0 on "
                  "every row of the three images. When the input holds more than one copy of "
-                 "the database, the rows of every copy the reader keeps are listed together, "
-                 "each copy in created_at order, and each of those files is named as a "
-                 "source. A copy of the same file under another storage path is read once.",
+                 "the database, the rows of every copy are listed together, each copy in "
+                 "created_at order, and each copy is named as a source. Copies of one "
+                 "user's database under the data/data and data/user/<n> spellings are both "
+                 "read when they differ, and a row they share is listed once; no column says "
+                 "which copy a row came from.",
         "paths": ('*/com.google.android.verifier/databases/app_install_metadata.db*',),
         "output_types": "standard",
         "artifact_icon": "shield",
@@ -60,12 +62,16 @@ __artifacts_v2__ = {
 
 import base64
 import binascii
+import struct
+from datetime import datetime, timedelta, timezone
 
 from google.protobuf.message import DecodeError
 
-from scripts.artifacts.storagePathViews import user_files
-from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, \
-    decode_protobuf, get_sqlite_db_records, logfunc
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
+from scripts.ilapfuncs import artifact_processor, decode_protobuf, get_sqlite_db_records, \
+    logfunc
+
+_UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 # Pin the two fields that are reported, so a blob decodes the same way on every row: the
 # outer field 1 is base64 text, and the inner field 2 is a message holding the package name
@@ -88,7 +94,7 @@ def _install_fields(blob):
         package = app.get('1', b'')
         digest = app.get('2', b'')
     except (KeyError, TypeError, ValueError, IndexError, AttributeError, binascii.Error,
-            DecodeError) as ex:
+            DecodeError, struct.error) as ex:
         logfunc('Android Developer Verifier - App Install Metadata: metadata not decoded '
                 f'({type(ex).__name__})')
         return '', ''
@@ -98,21 +104,27 @@ def _install_fields(blob):
 
 
 def _created(value):
+    '''created_at is Unix milliseconds (Instant.toEpochMilli in the app); whole seconds, UTC.'''
     try:
         value = int(value)
     except (TypeError, ValueError):
         return ''
     if value <= 0:
         return ''
-    return convert_unix_ts_to_utc(value)
+    try:
+        return _UNIX_EPOCH + timedelta(seconds=value // 1000)
+    except OverflowError:
+        return ''
 
 
 @artifact_processor
 def developerVerifierInstalls(context):
-    data_list = []
+    file_rows = []
     source_paths = []
-    for file_found, user in user_files(context, 'app_install_metadata.db'):
+    for file_found, user in user_files(context, 'app_install_metadata.db',
+                                       keep_differing_views=True):
         source_paths.append(file_found)
+        copy_rows = []
         db_records = get_sqlite_db_records(file_found, '''
             SELECT created_at, session_id, metadata
             FROM AppInstallMetadata
@@ -120,7 +132,9 @@ def developerVerifierInstalls(context):
         ''')
         for row in db_records:
             package, digest = _install_fields(row[2]) if row[2] is not None else ('', '')
-            data_list.append((_created(row[0]), package, digest, row[1], user))
+            copy_rows.append((_created(row[0]), package, digest, row[1], user))
+        file_rows.append((file_found, copy_rows))
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (('Created', 'datetime'), 'Package Name',
                     ('Signing Certificate SHA-256', 'hash'), 'Session ID', 'Android User')
