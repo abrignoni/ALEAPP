@@ -215,7 +215,7 @@ __artifacts_v2__ = {
         "description": "KDL export folders found in the extraction, with their own integrity checks",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-29",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -232,9 +232,21 @@ __artifacts_v2__ = {
                   "whose row count or last hash differs from the manifest, and an actions.jsonl missing from "
                   "the extraction were not run on data. The tester picks where an export goes, so an export saved off the phone "
                   "is not in the extraction. actions.csv in each folder holds the same rows for a spreadsheet "
-                  "(known-data-logger v0.3.0, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/README.md?plain=1#L152) and is not read. Tested on emu_a15_kdl_v1 (KDL 0.3.0): 2 rows, both matching their "
-                  "manifest with intact chains, in shared storage under Documents/. Android User held 0 on both "
-                  "rows."),
+                  "(known-data-logger v0.3.0, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/README.md?plain=1#L152) and is not read. Written By is the manifest's written_by as stored, and Logger "
+                  "Version is the version the manifest gives for its logger (logger.version_name). The KDL app "
+                  "is not the only writer of this format: AppWalk (github.com/abrignoni/appwalk), a workstation "
+                  "tool that drives a phone over adb, writes its walk logs as kdl_ folders with logger.package "
+                  "'appwalk (workstation, over adb)', its own version in logger.version_name, and written_by "
+                  "'AppWalk, a workstation tool; not the KDL app'. The other files AppWalk puts in the folder "
+                  "(transcript.csv, export_check.csv, trees/, attachments) are not read. Tested on "
+                  "emu_a15_kdl_v1 (KDL 0.3.0): 2 rows, both matching their manifest with intact chains, in "
+                  "shared storage under Documents/. Android User held 0 on both rows, and Written By was empty "
+                  "on both, since neither manifest has a written_by. Also run on two AppWalk 0.1.3 export "
+                  "folders from two phones, not in sample_data: both matched their manifest with intact chains "
+                  "(29 and 22 rows), with the written_by text above and Logger Version 0.1.3. Test case case2 "
+                  "is an AppWalk 0.3.0 export of three screenshots of a test phone's Settings, kept outside any "
+                  "Android storage layout: 1 row, matching its manifest with an intact chain of 15 rows, the "
+                  "written_by text above, Logger Version 0.3.0 and no Android User."),
         "paths": (
             '*/kdl_*/manifest.json',
             '*/kdl_*/actions.jsonl',
@@ -782,12 +794,13 @@ def kdl_exports(context):
             data_list.append((
                 _ms_to_utc(_export_time_ms(export)), context.get_relative_path(export['folder']),
                 _text(manifest.get('scenario_id')), _text(manifest.get('device_label')), rows,
-                file_check, chain, shots, _text(logger.get('version_name')), state.user,
+                file_check, chain, shots, _text(manifest.get('written_by')),
+                _text(logger.get('version_name')), state.user,
             ))
             for path in (export['manifest_path'], export['actions_path']):
                 if path and path not in paths:
                     paths.append(path)
     data_headers = (
         ('Export Time', 'datetime'), 'Folder', 'Scenario', 'Device Label', 'Rows', 'actions.jsonl Check',
-        'Hash Chain', 'Screenshots', 'KDL Version', 'Android User')
+        'Hash Chain', 'Screenshots', 'Written By', 'Logger Version', 'Android User')
     return data_headers, data_list, '\n'.join(paths)
