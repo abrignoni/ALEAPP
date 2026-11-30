@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "module_name": "knownDataLogger",
+    "artifact_name": "KDL Setup",
+    "function_name": "kdl_setup",
+    "case_number": "case2",
+    "number_of_columns": 6,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 27,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/knownDataLogger/testdata.knownDataLogger.kdl_setup.case2.zip",
+    "start_time": "2026-11-30T04:18:01.437235+00:00",
+    "end_time": "2026-11-30T04:18:01.484097+00:00",
+    "run_time_seconds": 0.0007309913635253906,
+    "last_commit": {
+      "hash": "19ff0f85e43e28b3edf6cc7c14ce64e0cc31ad50",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-11-27T15:38:06-03:00",
+      "message": "KDL Exports: add Written By and rename KDL Version to Logger Version"
+    }
+  },
+  "headers": [
+    "Time",
+    "Item",
+    "Name",
+    "Value",
+    "Detail",
+    "Android User"
+  ],
+  "data": [
+    [
+      "",
+      "Log read from",
+      "exports",
+      "15 rows",
+      "",
+      ""
+    ]
+  ]
+}

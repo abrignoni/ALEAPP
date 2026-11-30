@@ -243,7 +243,10 @@ __artifacts_v2__ = {
                   "shared storage under Documents/. Android User held 0 on both rows, and Written By was empty "
                   "on both, since neither manifest has a written_by. Also run on two AppWalk 0.1.3 export "
                   "folders from two phones, not in sample_data: both matched their manifest with intact chains "
-                  "(29 and 22 rows), with the written_by text above and Logger Version 0.1.3."),
+                  "(29 and 22 rows), with the written_by text above and Logger Version 0.1.3. Test case case2 "
+                  "is an AppWalk 0.3.0 export of three screenshots of a test phone's Settings, kept outside any "
+                  "Android storage layout: 1 row, matching its manifest with an intact chain of 15 rows, the "
+                  "written_by text above, Logger Version 0.3.0 and no Android User."),
         "paths": (
             '*/kdl_*/manifest.json',
             '*/kdl_*/actions.jsonl',
