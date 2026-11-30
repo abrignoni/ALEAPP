@@ -129,7 +129,17 @@ class BatteryHistoryCopies(unittest.TestCase):
                 headers, rows, _source = run(function, context(self.root, [log, app]))
                 self.assertNotIn('Source File', headers)
                 self.assertEqual(len(rows), 1)
+                self.assertEqual(_source, str(app))
         self.assertTrue(logged.called)
+
+    def test_an_empty_log_copy_adds_no_source_column(self):
+        app = make_database(self.root, APP, [1700000600000])
+        log = make_database(self.root, LOG, [])
+        for function in ARTIFACTS:
+            headers, rows, source = run(function, context(self.root, [app, log]))
+            self.assertNotIn('Source File', headers)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(source.split('\n'), [str(app), str(log)])
 
     def test_old_schema_copy_reads_beside_new_schema(self):
         app = make_database(self.root, APP, [1700000600000])

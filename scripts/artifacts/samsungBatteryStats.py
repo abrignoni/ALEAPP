@@ -10,17 +10,24 @@ __artifacts_v2__ = {
         "notes": "Window Start and Window End are start_time and end_time read as Unix "
                  "milliseconds. Foreground Time, Background Time, CPU Time, Wakelock Time, GPS Time and Audio Time are fg_time, bg_time, cpu_time, wakelock_time, gps_time and audio_time as stored. Their unit is not established. Where the database has no bluetooth_scan column the "
                  "Bluetooth Scan column is empty. "
-                 "Every copy of sec_batterystats_history is read: the app database and a "
-                 "copy under a log folder. In SamsungDeviceHealthManagerService 1.0.0 "
-                 "(versionCode 33, decompiled), dumping the service with dumpsys sdhms "
-                 "(no argument, -a or power) copies the database and its -wal and -shm to "
-                 "/data/log, replacing the earlier copy, so that copy holds the database as "
-                 "it was at the last dump. A byte-identical copy was also seen under "
-                 "media/0/log; what writes it was not established. The app database is read "
-                 "first, and a row a later copy repeats is listed once, from the first copy "
-                 "that held it. When more than one copy is read, Source File is the "
-                 "evidence-relative path of the copy each row came from; with one copy the "
-                 "column is left out.",
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
         "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
                   '*/log/sec_batterystats_history*'),
         "output_types": "standard",
@@ -46,17 +53,24 @@ __artifacts_v2__ = {
                  "milliseconds. Screen On Time, Screen Off Time, High Brightness Time and High Refresh Time are reported as stored. Their unit is not established. Where the database has no "
                  "screen_on_count column the Screen On Count, High Brightness Time and High "
                  "Refresh Time columns are empty. "
-                 "Every copy of sec_batterystats_history is read: the app database and a "
-                 "copy under a log folder. In SamsungDeviceHealthManagerService 1.0.0 "
-                 "(versionCode 33, decompiled), dumping the service with dumpsys sdhms "
-                 "(no argument, -a or power) copies the database and its -wal and -shm to "
-                 "/data/log, replacing the earlier copy, so that copy holds the database as "
-                 "it was at the last dump. A byte-identical copy was also seen under "
-                 "media/0/log; what writes it was not established. The app database is read "
-                 "first, and a row a later copy repeats is listed once, from the first copy "
-                 "that held it. When more than one copy is read, Source File is the "
-                 "evidence-relative path of the copy each row came from; with one copy the "
-                 "column is left out.",
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
         "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
                   '*/log/sec_batterystats_history*'),
         "output_types": "standard",
@@ -81,17 +95,24 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Device Information",
         "notes": "Update Time is update_time read as Unix milliseconds. Where the table has no id column the ID column is empty. "
-                 "Every copy of sec_batterystats_history is read: the app database and a "
-                 "copy under a log folder. In SamsungDeviceHealthManagerService 1.0.0 "
-                 "(versionCode 33, decompiled), dumping the service with dumpsys sdhms "
-                 "(no argument, -a or power) copies the database and its -wal and -shm to "
-                 "/data/log, replacing the earlier copy, so that copy holds the database as "
-                 "it was at the last dump. A byte-identical copy was also seen under "
-                 "media/0/log; what writes it was not established. The app database is read "
-                 "first, and a row a later copy repeats is listed once, from the first copy "
-                 "that held it. When more than one copy is read, Source File is the "
-                 "evidence-relative path of the copy each row came from; with one copy the "
-                 "column is left out.",
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
         "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
                   '*/log/sec_batterystats_history*'),
         "output_types": "standard",
@@ -120,17 +141,24 @@ __artifacts_v2__ = {
                  "to the window length in seconds, and the 10 rows of the other hold about 158 to "
                  "1,001 times that length. On galaxys10_a10 no Drain Type follows that pattern, "
                  "so do not carry it to another image. "
-                 "Every copy of sec_batterystats_history is read: the app database and a "
-                 "copy under a log folder. In SamsungDeviceHealthManagerService 1.0.0 "
-                 "(versionCode 33, decompiled), dumping the service with dumpsys sdhms "
-                 "(no argument, -a or power) copies the database and its -wal and -shm to "
-                 "/data/log, replacing the earlier copy, so that copy holds the database as "
-                 "it was at the last dump. A byte-identical copy was also seen under "
-                 "media/0/log; what writes it was not established. The app database is read "
-                 "first, and a row a later copy repeats is listed once, from the first copy "
-                 "that held it. When more than one copy is read, Source File is the "
-                 "evidence-relative path of the copy each row came from; with one copy the "
-                 "column is left out.",
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
         "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
                   '*/log/sec_batterystats_history*'),
         "output_types": "standard",
@@ -172,16 +200,17 @@ def _history_dbs(context):
 def _read_copies(context, table, column_sql, query):
     '''(rows, source paths, several copies) for one table across every copy.
 
-    column_sql(path) returns the select list for that copy, or None to skip it. A row
+    column_sql(path) returns the select list for that copy. A row
     that an earlier copy already gave is listed as many times as the copy holding it most
     often holds it, so a log copy that repeats the app database adds nothing. Each row
-    ends with the evidence-relative path of the copy it was first read from.
+    ends with the evidence-relative path of the copy it was first read from. The paths
+    returned are the copies that opened, and several is True when rows came from more
+    than one of them.
     '''
-    paths = _history_dbs(context)
     seen = Counter()
     rows = []
     read_paths = []
-    for path in paths:
+    for path in _history_dbs(context):
         try:
             columns = column_sql(path)
             records = list(get_sqlite_db_records(path, query.format(columns=columns)))
@@ -198,7 +227,7 @@ def _read_copies(context, table, column_sql, query):
                 seen[values] += 1
                 rows.append(values + (relative,))
     rows.sort(key=lambda row: row[0] or 0, reverse=True)
-    return rows, paths, len(read_paths) > 1
+    return rows, read_paths, len({row[-1] for row in rows}) > 1
 
 
 def _ms_to_utc(value):
