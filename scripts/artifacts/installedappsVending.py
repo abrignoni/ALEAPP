@@ -88,7 +88,7 @@ def get_installedappsVending(context):
         db.close()
 
         for row in all_rows:
-            data_list.append((user, _ms_to_utc(row[0]), row[1], row[2], row[3], _ms_to_utc(row[4]), row[5], row[6]))
+            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), user, row[1], row[2], row[3], row[5], row[6]))
 
-    data_headers = ('User', ('First Download', 'datetime'), 'Package Name', 'Title', 'Install Reason', ('Last Updated', 'datetime'), 'Auto Update?', 'Account')
+    data_headers = (('First Download', 'datetime'), ('Last Updated', 'datetime'), 'User', 'Package Name', 'Title', 'Install Reason', 'Auto Update?', 'Account')
     return data_headers, data_list, '\n'.join(source_paths)
