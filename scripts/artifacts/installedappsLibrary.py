@@ -4,10 +4,21 @@ __artifacts_v2__ = {
         "description": "Parses rows of the ownership table (purchase_time, account and doc_id) from the Play Store library.db. A row does not establish that the item is an application or that it was installed on the device.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "",
+        "notes": "Known data (Android 16 emulator, com.android.vending vc 85441140, one free app, "
+                 "one Google account): the row was created at the first install, with Purchase "
+                 "Time 1.5 seconds before First Download in the InstalledappsVending artifact. "
+                 "Uninstalling the app (from the Play Store or with Android's package manager) "
+                 "and reinstalling it from the Play Store (its page or the Manage apps list of "
+                 "apps not installed) left its row and its Purchase Time unchanged. After the "
+                 "Play Store's own data was cleared (adb shell pm clear), the row came back with "
+                 "the same Purchase Time to the millisecond, so the value was restored from "
+                 "outside the Play Store's own data. Whether it comes from the Google account or "
+                 "another store on the device was not verified, and which clock sets the value "
+                 "was not tested. Not tested: app updates, paid apps, in-app purchases, a second "
+                 "account, a device restore, a physical device and other Play Store versions.",
         "paths": ('*/com.android.vending/databases/library.db*',),
         "output_types": "standard",
         "artifact_icon": "package",
