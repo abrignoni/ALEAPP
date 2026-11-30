@@ -415,6 +415,44 @@ class TestMessengerMediaByHash(unittest.TestCase):
             self.assertEqual((other['Name Hash Matches Content'], other['Linked By']), ('', ''))
             self.assertTrue(all(not Path(row[-1]).is_absolute() for row in rows))
 
+    def test_media_bank_rows_name_the_linked_store(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files, _media, value = self._fixture(directory)
+            headers, rows = self._run(directory, files, 'facebook_messenger_media_bank')
+            att = next(r for r in rows if r[headers.index('File Name')] == f'att.{value}.jpg')
+            self.assertTrue(att[-1].endswith('; A/data/data/com.facebook.orca/databases/msys_database_42'))
+
+    def test_an_unreadable_file_does_not_drop_the_others(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files, _media, value = self._fixture(directory)
+            real = messenger._sha256_url_safe  # pylint: disable=protected-access
+
+            def fail_on_unnamed(path):
+                if str(path).endswith('unnamed'):
+                    raise PermissionError(13, 'Permission denied')
+                return real(path)
+            with patch.object(messenger, '_sha256_url_safe', side_effect=fail_on_unnamed), \
+                    patch.object(messenger, 'logfunc') as log:
+                headers, rows = self._run(directory, files, 'facebook_messenger_media_bank')
+            self.assertEqual(len(rows), 3)
+            other = next(r for r in rows if r[headers.index('File Name')] == 'unnamed')
+            self.assertEqual(other[headers.index('File Size')], '')
+            self.assertTrue(any('could not read' in str(c) for c in log.call_args_list))
+            att = next(r for r in rows if r[headers.index('File Name')] == f'att.{value}.jpg')
+            self.assertEqual(att[headers.index('Name Hash Matches Content')], 'Yes')
+
+    def test_a_found_image_wins_the_merge_over_a_path_to_a_missing_file(self):
+        for found_first in (True, False):
+            rows = [('t', 'media:x', ''), ('t', '', 'media_bank/missing.jpg')]
+            if not found_first:
+                rows.reverse()
+            sourced = [row + (f'A/data/data/com.facebook.{name}/databases/msys_database_42',)
+                       for row, name in zip(rows, ('orca', 'katana'))]
+            merged = messenger._merge_across_copies(  # pylint: disable=protected-access
+                sourced, volatile=((1, 2),))
+            self.assertEqual(len(merged), 1)
+            self.assertEqual(merged[0][1:3], ('media:x', ''))
+
 
 if __name__ == '__main__':
     unittest.main()

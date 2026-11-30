@@ -258,7 +258,9 @@ __artifacts_v2__ = {
                  "client_messages), and were filled on every linked row on these images. Attachment PK is "
                  "client_attachments.pk, a key local to the file, and Attachment Size is "
                  "client_attachments.filesize as stored. Account ID is the account folder in the file's "
-                 "path and held one value per image. Thread Participant IDs held one value on every image "
+                 "path and held one value per image. Source File names the media file and, on a linked row, "
+                 "the store it is linked from. A file that cannot be read is logged and listed with no "
+                 "File Size and no Name Hash Matches Content. Thread Participant IDs held one value on every image "
                  "on its linked rows: every linked file on an image is tied to a message in a thread with the "
                  "same participants. Linked By and "
                  "Attachment MIME Type each held one value on hickman_a13, pixel3_a12 and pixel7a_a14, and "
@@ -881,7 +883,10 @@ def _merge_across_copies(data_list, volatile=()):
     skip = {index for group in groups for index in group}
 
     def filled(row, group):
-        return sum(row[index] not in ('', None) for index in group)
+        # The group's first column decides a tie, so a copy whose media file was found
+        # wins over a copy that holds only a path to a file that is not there.
+        return (sum(row[index] not in ('', None) for index in group),
+                row[group[0]] not in ('', None))
 
     kept = []
     by_key = {}
@@ -1092,15 +1097,20 @@ def facebook_messenger_media_bank(context):
         authoritative = ('client_messages.authoritative_ts_ms'
                          if 'authoritative_ts_ms' in message_columns else 'NULL')
         attachments = {}
-        for attachment_pk, mime_type, filesize, authoritative_ts, display_ts, thread_pk, sender_pk in _q(
-                cursor, f'''
+        try:
+            attachment_rows = cursor.execute(f'''
                 SELECT client_attachments.pk, client_attachments.mime_type,
                     client_attachments.filesize, {authoritative},
                     client_messages.display_ts_ms, client_messages.thread_pk,
                     client_messages.sender_contact_pk
                 FROM client_attachments
                 LEFT JOIN client_messages ON client_messages.pk = client_attachments.message_pk
-                ORDER BY client_attachments.pk'''):
+                ORDER BY client_attachments.pk''').fetchall()
+        except sqlite3.Error as error:
+            logfunc(f'Facebook Messenger media bank: could not read the attachments of '
+                    f'{Context.get_relative_path(file_found)}: {error}')
+            attachment_rows = []
+        for attachment_pk, mime_type, filesize, authoritative_ts, display_ts, thread_pk, sender_pk in attachment_rows:
             attachments[attachment_pk] = (
                 _ms_to_utc(authoritative_ts) or _ms_to_utc(display_ts),
                 mime_type or '',
@@ -1133,12 +1143,17 @@ def facebook_messenger_media_bank(context):
         file_name = persisted.rsplit('/', 1)[-1]
         account = _media_bank_account(persisted) or ''
         match = _HASH_NAMED_FILE.match(file_name)
-        content_hash, file_size = _sha256_url_safe(media_file)
+        source = Context.get_relative_path(media_file)
         matches = ''
-        if match:
+        try:
+            content_hash, file_size = _sha256_url_safe(media_file)
+        except OSError as error:
+            # One unreadable file is logged and listed without a size or hash check.
+            logfunc(f'Facebook Messenger media bank: could not read {source}: {error.strerror}')
+            content_hash, file_size = None, ''
+        if match and content_hash is not None:
             matches = 'Yes' if content_hash == match.group(2) else 'No'
         media_ref = check_in_media(media_file, file_name) or ''
-        source = Context.get_relative_path(media_file)
 
         links = []
         for store in stores.get(container, []):
@@ -1163,8 +1178,10 @@ def facebook_messenger_media_bank(context):
                 used.append(store['file'])
             timestamp, mime_type, size, thread, sender = store['attachments'].get(
                 attachment_pk, ('', '', '', '', ''))
+            # Attachment PK is local to its store, so the store is named on the row too.
             data_list.append((timestamp, media_ref, file_name, file_size, matches, basis,
-                              attachment_pk, mime_type, size, thread, sender, account, source))
+                              attachment_pk, mime_type, size, thread, sender, account,
+                              f"{source}; {Context.get_relative_path(store['file'])}"))
 
     return data_headers, data_list, '\n'.join(
         [media_file for media_file in sorted(media_index.values())] + used)
