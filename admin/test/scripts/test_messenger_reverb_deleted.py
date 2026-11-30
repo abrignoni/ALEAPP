@@ -137,6 +137,25 @@ class TestReverbDeletedMessages(unittest.TestCase):
             self.assertEqual(len(rows), 2)
             self.assertEqual(sum(r[col['Differing Values in Other Copies']] != '' for r in rows), 1)
 
+    def test_an_exact_copy_is_paired_before_a_differing_one(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # two records of one file equal but for the deletion time; the other file
+            # holds only the later one
+            base = (None, '43', 'o1', 'd1')
+            tail = (0, 1700000000000, None, None, None)
+            orca = store(root/ORCA, [(1,) + base + (1700000005000,) + tail,
+                                     (2,) + base + (1700000008000,) + tail])
+            katana = store(root/KATANA, [(1,) + base + (1700000008000,) + tail])
+            headers, rows = run(root, [orca, katana], KEY)
+            col = {h: i for i, h in enumerate(headers)}
+            self.assertEqual(len(rows), 2)
+            later = next(r for r in rows if r[col['Deletion Timestamp']].timestamp() == 1700000008)
+            earlier = next(r for r in rows if r[col['Deletion Timestamp']].timestamp() == 1700000005)
+            self.assertIn('com.facebook.katana', later[col['Source File']])
+            self.assertNotIn('com.facebook.katana', earlier[col['Source File']])
+            self.assertTrue(all(r[col['Differing Values in Other Copies']] == '' for r in rows))
+
     def test_two_accounts_of_one_user_stay_apart(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

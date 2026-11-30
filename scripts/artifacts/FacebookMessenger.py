@@ -398,7 +398,9 @@ __artifacts_v2__ = {
                  "reported once with every file in Source File, within one evidence root, storage class "
                  "and Android user, when every reported value other than Deletion Timestamp and "
                  "Deletion Message Payload Size is equal, Account ID included. Each file gives at most "
-                 "one row to a merged record, so identical rows of one file are all kept. An examiner "
+                 "one row to a merged record, so identical rows of one file are all kept, and a row whose "
+                 "Deletion Timestamp and Deletion Message Payload Size match exactly is paired before "
+                 "one whose values differ. An examiner "
                  "reported a private extraction in which the Messenger and Facebook app copies of the "
                  "same records differed in deletion_timestamp_ms on most of them and in the length of "
                  "deletion_message_payload on some, with message_timestamp_ms, thread_id, "
@@ -1350,7 +1352,8 @@ def _merge_recording_differences(data_list, differing):
     data_list holds (row, raw values) pairs; a row's Source File is last. differing maps a
     column index to the stored column name it shows. Those columns are left out of the
     comparison. A row merges only into a row read from a different file, one per file, so
-    two identical rows of one file are both kept. The merged row shows the first file's
+    two identical rows of one file are both kept; a row whose differing values match
+    exactly is chosen before one whose values differ. The merged row shows the first file's
     values; for each later file whose value in a differing column is not the same, the
     column name, that file's value as stored and the file are listed in the column added
     before Source File. Source File lists every file.
@@ -1361,7 +1364,13 @@ def _merge_recording_differences(data_list, differing):
         source = row[-1]
         key = (tuple(_namespace(source)),
                tuple(v for i, v in enumerate(row[:-1]) if i not in differing))
-        target = next((c for c in by_key.get(key, []) if source not in c['sources']), None)
+        free = [c for c in by_key.get(key, []) if source not in c['sources']]
+        # A copy whose differing columns match exactly is taken before one that differs,
+        # so a record is not paired with another record of the same file.
+        target = next((c for c in free
+                       if all(raw[i] == c['raw'][i] for i in differing)), None)
+        if target is None:
+            target = free[0] if free else None
         if target is None:
             entry = {'row': row, 'raw': raw, 'sources': [source], 'notes': []}
             kept.append(entry)
