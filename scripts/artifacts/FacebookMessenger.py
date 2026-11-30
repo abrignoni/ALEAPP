@@ -346,29 +346,39 @@ __artifacts_v2__ = {
     },
     "get_fb_reverb_deleted_messages": {
         "name": "Facebook Messenger - Deleted Messages (reverb_db)",
-        "description": "Records Messenger keeps of deleted messages in reverb_db: when the message "
-                       "was sent and when it was deleted, with its thread and message ids.",
+        "description": "Rows of the local_message_persistence_store_deleted_messages table in reverb_db, "
+                       "read from the Messenger and Facebook app sandboxes: the message time and the "
+                       "deletion time each row records, with the thread id and offline threading ids "
+                       "as stored.",
         "author": "@AlexisBrignoni, Claude",
-        "creation_date": "2026-11-30",
-        "last_update_date": "2026-11-30",
+        "creation_date": "2026-11-29",
+        "last_update_date": "2026-11-29",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Reads local_message_persistence_store_deleted_messages from reverb_db in the "
                  "Messenger sandbox (com.facebook.orca/databases) and the Facebook app sandbox "
-                 "(com.facebook.katana/app_mib_msys), one row per record. The table holds no message "
-                 "text column; deleted_message_payload and deletion_message_payload are not decoded, "
-                 "and their byte counts are reported so a filled payload is visible. Deletion Timestamp "
-                 "and Message Timestamp convert deletion_timestamp_ms and message_timestamp_ms as Unix "
-                 "milliseconds. message_timestamp_ms in reverb_db's live local_message_persistence_store "
+                 "(com.facebook.katana/app_mib_msys), one row per record. The table name is the only "
+                 "source for calling these deleted messages. No row has been seen, so what action "
+                 "writes one is not established. On the images listed in sample_data the table has no "
+                 "column named for message text. deleted_message_payload and deletion_message_payload "
+                 "are not decoded. The SQLite length() of each is reported, which is a byte count for "
+                 "a BLOB value, so a filled payload is visible. Deletion Timestamp and Message "
+                 "Timestamp convert deletion_timestamp_ms and message_timestamp_ms as Unix "
+                 "milliseconds. A NULL, zero or negative value is shown blank. In the images listed in "
+                 "sample_data, message_timestamp_ms in reverb_db's live local_message_persistence_store "
                  "table equalled client_messages.authoritative_ts_ms in the msys_database beside it on "
-                 "39 of 39 rows joined through advanced_crypto_transport_messages on these images; no "
-                 "row on these images tests deletion_timestamp_ms. Thread ID, the "
-                 "offline threading ids, Top-level Offline Threading ID, Supplemental Key and Local Only "
-                 "(as stored) are reported as stored, and what each identifies is not established. A "
-                 "record read from both sandboxes with every reported value equal is reported once with "
-                 "both files in Source File, within one evidence root, storage class and Android user. "
-                 "The table was present and empty on every image listed in sample_data, so no column of "
-                 "this artifact has been seen filled on these images.",
+                 "every joined row: 39 rows across 6 files on 4 images, 22 distinct offline threading "
+                 "ids, joined through advanced_crypto_transport_messages. samsungs20_a13 had no live "
+                 "rows. That is a different table from the one this artifact reads. No row on these "
+                 "images tests either time column of the deleted messages table. Thread ID, the "
+                 "offline threading ids, Top-level Offline Threading ID, Supplemental Key and Local "
+                 "Only (as stored) are reported as stored, and a NULL is shown blank. What each "
+                 "identifies is not established. A record read from two files with every reported "
+                 "value equal is reported once with both files in Source File, within one evidence "
+                 "root, storage class and Android user. On these images the two files are the "
+                 "Messenger and Facebook app copies. The table was present and empty on every image "
+                 "listed in sample_data, so no column of this artifact has been seen filled on these "
+                 "images.",
         "paths": (
             '*/com.facebook.orca/databases/reverb_db_*',
             '*/com.facebook.katana/app_mib_msys/*/reverb_db_*',

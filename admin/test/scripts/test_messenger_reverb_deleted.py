@@ -13,8 +13,8 @@ FULL = '''CREATE TABLE local_message_persistence_store_deleted_messages(pk INTEG
     deletion_offline_threading_id TEXT, deletion_timestamp_ms INTEGER,
     is_local_only_message INTEGER, message_timestamp_ms INTEGER, deletion_message_payload BLOB,
     toplevel_offline_threading_id TEXT, supplemental_key TEXT);'''
-# The table before deletion_message_payload, toplevel_offline_threading_id and
-# supplemental_key were added.
+# A table without the three optional columns. Not seen on the corpus, where the older
+# shape lacks only supplemental_key.
 OLD = '''CREATE TABLE local_message_persistence_store_deleted_messages(pk INTEGER PRIMARY KEY,
     deleted_message_payload BLOB, thread_id TEXT, offline_threading_id TEXT,
     deletion_offline_threading_id TEXT, deletion_timestamp_ms INTEGER,
