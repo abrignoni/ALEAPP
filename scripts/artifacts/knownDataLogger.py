@@ -50,8 +50,7 @@ __artifacts_v2__ = {
                   "each file after its entry id, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/CaptureService.kt#L378). The stored capture status is added when "
                   "it is not ok: at the start when the file was found, in parentheses when it was not, and a "
                   "file not in the extraction always shows it. On emu_a15_kdl_v1 every screenshot matched; the "
-                  "mismatch and no-record cases were run only on test trees built from it, and the other cases "
-                  "were not run. Android User is taken from the path layout. A path under data/data/ names no "
+                  "other cases were not run on data. Android User is taken from the path layout. A path under data/data/ names no "
                   "user and is reported as 0; any other layout that names no user gives a blank. A store with "
                   "a blank user is read as its own log, so an export folder outside the "
                   "known storage layouts can repeat rows already read from kl.db; this follows from the code "
@@ -60,10 +59,9 @@ __artifacts_v2__ = {
                   "that sample Conversation ID, Expected Artifacts and Window (s) had no value on any row, and "
                   "Reviewed, Time Quality, Time Zone, Boot Count, Scenario, Device Label and Android User each "
                   "held one value on all 15 rows. They are kept because they can differ between tests, sessions "
-                  "and users. Reading from the "
-                  "live copy or the exports, a removed entry, a second Android user, a screenshot whose bytes "
-                  "differ from the stored hash and a screenshot with no record were each run on test trees "
-                  "built from that image, not on another device. Only KDL 0.3.0 has been tested."),
+                  "and users. Rows read from the "
+                  "live copy or the exports, a removed entry and a second Android user were not run on data. "
+                  "Only KDL 0.3.0 has been tested."),
         "paths": (
             '*/com.abrignoni.knowndatalogger/databases/kl.db*',
             '*/com.abrignoni.knowndatalogger/files/screens/*',
@@ -149,9 +147,7 @@ __artifacts_v2__ = {
                   "Reviewed went from No to Yes, and Action Time stayed the same in both versions. Tested on "
                   "emu_a15_kdl_v1 (KDL 0.3.0): 4 rows, 2 entries with an original and an edited version. In "
                   "that sample App, Source, Kind and Android User each held one value on all 4 rows. A removed "
-                  "entry was run "
-                  "only on a test tree built from that image with a tombstone row added by hand, not on a real "
-                  "removal."),
+                  "entry was not run on data."),
         "paths": (
             '*/com.abrignoni.knowndatalogger/databases/kl.db*',
             '*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl',
@@ -195,8 +191,8 @@ __artifacts_v2__ = {
                   "https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L247-L249). Such a copy reads BROKEN, and a log with no hashes at "
                   "all reads not present; neither case was run on data. "
                   "On emu_a15_kdl_v1 "
-                  "the chains of kl.db and actions-live.jsonl were intact over 68 rows, and a test tree with "
-                  "one row added by hand reported BROKEN at that row. Settings are listed as stored; "
+                  "the chains of kl.db and actions-live.jsonl were intact over 68 rows. A BROKEN chain was not "
+                  "run on data. Settings are listed as stored; "
                   "capture_session_active 1 means a capture session was started and not stopped "
                   "(known-data-logger v0.3.0, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L41 with https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L108-L109 "
                   "and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Repo.kt#L82-L95). App to capture rows give the version name, version code, first install and last update "
@@ -227,12 +223,14 @@ __artifacts_v2__ = {
         },
         "notes": ("One row per KDL export folder in the extraction: a folder whose name starts with kdl_ and "
                   "holds a manifest.json whose format is known-data-logger. A folder whose name no longer "
-                  "starts with kdl_ is not found, and a kdl_ folder with another format was ignored on a test "
-                  "tree. "
+                  "starts with kdl_ is not found, and a kdl_ folder with another format is skipped, "
+                  "as is one whose manifest.json cannot be read. None of these cases was run on data. "
                   "actions.jsonl Check compares the file's SHA-256 with the one the manifest recorded. Hash "
                   "Chain checks the rows with the app's rule and against the row count and last hash the "
                   "manifest recorded. Screenshots counts the files the manifest lists that are present in the "
-                  "folder's screens/. The tester picks where an export goes, so an export saved off the phone "
+                  "folder's screens/. A hash that differs from the manifest, a BROKEN chain, an intact chain "
+                  "whose row count or last hash differs from the manifest, and an actions.jsonl missing from "
+                  "the extraction were not run on data. The tester picks where an export goes, so an export saved off the phone "
                   "is not in the extraction. actions.csv in each folder holds the same rows for a spreadsheet "
                   "(known-data-logger v0.3.0, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/README.md?plain=1#L152) and is not read. Tested on emu_a15_kdl_v1 (KDL 0.3.0): 2 rows, both matching their "
                   "manifest with intact chains, in shared storage under Documents/. Android User held 0 on both "
