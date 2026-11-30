@@ -58,6 +58,16 @@ CREATE TABLE thread_users(user_key,first_name,last_name,username,profile_pic_squ
 INSERT INTO thread_users VALUES('FACEBOOK:42','first','last','user','[]',1,1,0,0);
 ''')
         db.close()
+        db = sqlite3.connect(folder/'reverb_db_42.db')
+        db.executescript('''
+CREATE TABLE local_message_persistence_store_deleted_messages(pk INTEGER PRIMARY KEY,
+    deleted_message_payload,thread_id,offline_threading_id,deletion_offline_threading_id,
+    deletion_timestamp_ms,is_local_only_message,message_timestamp_ms,deletion_message_payload,
+    toplevel_offline_threading_id,supplemental_key);
+INSERT INTO local_message_persistence_store_deleted_messages
+    VALUES(1,NULL,'42','o1','d1',1700000001000,0,1700000000000,NULL,NULL,NULL);
+''')
+        db.close()
     original = root/'A/data/data/com.facebook.orca/databases'
     for alias in ['A/data/user/0/com.facebook.orca/databases', 'A/data_mirror/data_ce/null/0/com.facebook.orca/databases']:
         shutil.copytree(original, root/alias)
