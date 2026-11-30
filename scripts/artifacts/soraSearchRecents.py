@@ -1,7 +1,7 @@
 __artifacts_v2__ = {
     "sora_search_recents": {
         "name": "Sora - Search Recents",
-        "description": "Profile and character summary records stored in the Sora DataStore file *_sora_search_recents.json",
+        "description": "Entries of the recents list stored in the Sora file *_sora_search_recents.json under files/datastore/",
         "author": "@Jadoo4QFan",
         "creation_date": "2026-11-28",
         "last_update_date": "2026-11-30",
@@ -13,14 +13,18 @@ __artifacts_v2__ = {
             "becomes one row, "
             "and the keys id, username, display_name, follower_count, is_following, "
             "follows_you, is_blocked, verified, can_cameo, permalink and avatar_url are "
-            "reported as stored. Blank cells are keys that are absent or null, and in "
-            "Follower Count and the true/false columns also a value of another type. "
-            "Entity Type is set by this module from the id prefix: 'user-' is User, 'ch_' is "
-            "Character, anything else is Unknown. "
+            "reported. Text values are shown as stored; a value that is not text is shown "
+            "as Python prints it, and JSON true and false are shown as True and False. Any "
+            "other key in an entry is not reported. A blank cell is a key that is absent, "
+            "null or an empty string; in Follower Count and the true/false columns it is "
+            "also a value of another type. "
+            "Entity Type is a label this module assigns from the id prefix: 'user-' is User, "
+            "'ch_' is Character, any other id is Unknown, and no id is blank. The labels are "
+            "this module's reading of the prefix; the app's own meaning is not established. "
             "Account Scope is the file name before _sora_search_recents.json, as stored; its "
             "parts are not decoded. "
-            "The entries carry no time of their own. List Index is the position in d.recents "
-            "as stored; whether that order is recency, and how long the list can grow, is not "
+            "The entries in the one sample seen have no time key, and this module reports "
+            "none. List Index is the position in d.recents, counted from 0, as stored; whether that order is recency, and how long the list can grow, is not "
             "established. "
             "A row from a rollback snapshot is left out when the live file of the same Android "
             "user has a row equal to it in every column but Source File, List Index included, "
@@ -64,7 +68,7 @@ def _android_user(rel_path):
 
 
 def _account_scope(file_path):
-    """Return the <user_id>__<account_id> prefix before _sora_search_recents.json."""
+    """Return the file name before _sora_search_recents.json."""
     name = os.path.basename(file_path)
     if name.endswith(_FILE_SUFFIX):
         return name[:-len(_FILE_SUFFIX)]
@@ -134,11 +138,14 @@ def sora_search_recents(context):
             with open(file_found, 'r', encoding='utf-8') as handle:
                 payload = json.load(handle)
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as ex:
-            logfunc(f'Sora Search Recents: error reading {file_found}: {ex}')
+            reason = ex.strerror if isinstance(ex, OSError) else ex
+            logfunc(f'Sora Search Recents: error reading '
+                    f'{context.get_relative_path(file_found)}: {reason}')
             continue
 
         if not isinstance(payload, dict):
-            logfunc(f'Sora Search Recents: unexpected JSON root in {file_found}')
+            logfunc('Sora Search Recents: unexpected JSON root in '
+                    f'{context.get_relative_path(file_found)}')
             continue
 
         data_block = payload.get('d')
