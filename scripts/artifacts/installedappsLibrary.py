@@ -10,15 +10,17 @@ __artifacts_v2__ = {
         "notes": "Known data (Android 16 emulator, com.android.vending vc 85441140, one free app, "
                  "one Google account): the row was created at the first install, with Purchase "
                  "Time 1.5 seconds before First Download in the InstalledappsVending artifact. "
-                 "Uninstalling the app (from the Play Store or with Android's package manager) "
-                 "and reinstalling it from the Play Store (its page or the Manage apps list of "
-                 "apps not installed) left its row and its Purchase Time unchanged. After the "
-                 "Play Store's own data was cleared (adb shell pm clear), the row came back with "
-                 "the same Purchase Time to the millisecond, so the value was restored from "
-                 "outside the Play Store's own data. Whether it comes from the Google account or "
-                 "another store on the device was not verified, and which clock sets the value "
-                 "was not tested. Not tested: app updates, paid apps, in-app purchases, a second "
-                 "account, a device restore, a physical device and other Play Store versions.",
+                 "Its row and its Purchase Time did not change across two sequences, uninstalled "
+                 "from the Play Store page and reinstalled from that page, then uninstalled with "
+                 "adb shell pm uninstall and reinstalled from the Play Store's Manage apps list of "
+                 "apps not installed. After the Play Store's own data was cleared (adb shell pm "
+                 "clear), the rebuilt library.db held a row for the app with the same Purchase "
+                 "Time to the millisecond, so the value was restored from outside the Play "
+                 "Store's own data. Whether it comes from the Google account or another store on "
+                 "the device was not verified, and which clock sets the value was not tested. Not "
+                 "tested: app updates, paid apps, in-app purchases, a second account, a second "
+                 "Android user, a device restore, a physical device, other Android versions, "
+                 "other Play Store versions and an uninstall from Settings or the launcher.",
         "paths": ('*/com.android.vending/databases/library.db*',),
         "output_types": "standard",
         "artifact_icon": "package",
