@@ -35,6 +35,19 @@ def rows_for(report_folder, evidence_paths):
     return rows
 
 
+class AndroidUser(unittest.TestCase):
+
+    def test_each_row_names_its_user(self):
+        rows = rows_for('report', ['data/system_de/0/accounts_de.db', 'data/system_de/10/accounts_de.db'])
+        self.assertEqual(sorted(row[2] for row in rows), ['0', '10'])
+        self.assertTrue(all(len(row) == 9 for row in rows))
+
+    def test_single_user_has_the_same_columns(self):
+        rows = rows_for('report', ['data/system_de/0/accounts_de.db'])
+        self.assertEqual([row[2] for row in rows], ['0'])
+        self.assertEqual(len(rows[0]), 9)
+
+
 class Paths(unittest.TestCase):
     LIVE = 'data/system_de/0/accounts_de.db'
 
