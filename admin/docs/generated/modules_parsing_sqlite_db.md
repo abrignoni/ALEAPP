@@ -32,6 +32,8 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | TorBrowser |
 | WithingsHealthMate |
 | ZangiChats |
+| accounts_ce |
+| accounts_de |
 | airtagAndroid |
 | allTrails |
 | androidauto |

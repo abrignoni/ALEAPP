@@ -22,7 +22,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 639 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
 | 418 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 259 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
-| 174 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
+| 176 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 134 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 109 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 74 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
@@ -47,7 +47,6 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 3 | `get_file_path_list_checking_uid` | `get_file_path_list_checking_uid(files_found, filename, position, skip=False)` | Returns a list containing the paths of the searched filename after checking |
 | 3 | `get_txt_file_content` | `get_txt_file_content(file_path)` | (no docstring) |
 | 2 | `get_binary_file_content` | `get_binary_file_content(file_path)` | (no docstring) |
-| 2 | `get_results_with_extra_sourcepath_if_needed` | `get_results_with_extra_sourcepath_if_needed(path_list, query, data_headers)` | (no docstring) |
 | 1 | `convert_local_to_utc` | `convert_local_to_utc(local_timestamp_str)` | (no docstring) |
 | 1 | `convert_ts_int_to_utc` | `convert_ts_int_to_utc(ts)` | (no docstring) |
 | 1 | `utf8_in_extended_ascii` | `utf8_in_extended_ascii(input_string, *, raise_on_unexpected=False)` | Returns a tuple of bool (whether mis-encoded utf-8 is present) and str (the converted string) |
@@ -60,6 +59,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 0 | `get_media_header_info` | `get_media_header_info(data_headers)` | (no docstring) |
 | 0 | `get_media_references_id` | `get_media_references_id(media_id, artifact_name, name)` | Get the media references ID. |
 | 0 | `get_next_unused_name` | `get_next_unused_name(path)` | Checks if path exists, if it does, finds an unused name by appending -xx |
+| 0 | `get_results_with_extra_sourcepath_if_needed` | `get_results_with_extra_sourcepath_if_needed(path_list, query, data_headers)` | (no docstring) |
 | 0 | `get_sqlite_db_uri_query` | `get_sqlite_db_uri_query(path)` | Return the URI query for a read-only open of the SQLite file at path. |
 | 0 | class `GuiWindow` | | This only exists to hold window handle if script is run from GUI |
 | | `GuiWindow.end_worker_run` | `end_worker_run()` | Called on the main thread once the worker is finished. |
@@ -95,7 +95,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | ---: | --- | --- | --- |
 | 316 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False)` | The context's files with the duplicate storage views of each file removed. |
 | 70 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 37 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 38 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 35 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 16 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
