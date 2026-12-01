@@ -3,6 +3,7 @@ The artifacts lists, and those selected when it opens.
 """
 
 import os
+import stat
 from collections import namedtuple
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -134,39 +135,83 @@ def run_order(artifacts):
 SKIPPED_FOLDERS = ("__pycache__",)
 
 
+def is_link(path):
+    """ Whether path is a symbolic link or, on Windows, a directory junction or another reparse
+    point, which os.walk would descend into although it follows no links. """
+    if os.path.islink(path):
+        return True
+    try:
+        attributes = os.lstat(path).st_file_attributes
+    except (OSError, AttributeError):
+        # st_file_attributes exists on Windows only
+        return False
+    return bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def raise_error(error):
+    """ os.walk's onerror: a folder that cannot be read stops the loading rather than being left
+    out quietly. """
+    raise error
+
+
 def custom_artifact_folders(path, recursive=False):
     """ The folders to load custom artifacts from: path, and with recursive every folder under it
     too, top down in alphabetical order. __pycache__ and hidden folders (a name starting with
-    ".") are left out, and links to folders are not followed. """
+    ".") are left out, and neither links nor junctions are followed, so nothing outside path is
+    loaded.
+    Raises:
+        OSError: with recursive, a folder under path cannot be read.
+    """
     root = Path(path)
     if not recursive:
         return [root]
     folders = []
-    for folder, subfolders, _files in os.walk(root):
+    for folder, subfolders, _files in os.walk(root, onerror=raise_error):
         subfolders[:] = sorted(name for name in subfolders
-                               if name not in SKIPPED_FOLDERS and not name.startswith("."))
+                               if name not in SKIPPED_FOLDERS and not name.startswith(".")
+                               and not is_link(os.path.join(folder, name)))
         folders.append(Path(folder))
     return folders
 
 
-def custom_artifact_files(path, recursive=False):
-    """ The artifacts a custom artifacts folder defines, {artifact key: file name}, the file name
-    relative to the folder. Each folder is loaded on its own, so artifacts overriding a built-in
-    one of the same key are among them.
+class CustomArtifactsLoader(plugin_loader.PluginLoader):
+    """ The loader of the built-in artifacts and of those of a custom artifacts folder, each
+    module imported once. While it loads, it records the file of each custom artifact and refuses
+    an artifact key that two custom files define.
+    Attributes:
+        custom (dict): {artifact key: file name} of the custom artifacts, the file name relative
+            to the custom artifacts folder, those overriding a built-in artifact included.
     Raises:
-        KeyError: two files of the folder, or of its subfolders with recursive, define the same
-            artifact key. The loader would otherwise keep one and drop the other quietly.
+        KeyError: a key repeated in the custom folders. The shared loader refuses one repeated
+            within a folder itself, but lets a later folder override an earlier one, which would
+            drop a custom module quietly. A custom key still overrides a built-in one.
+        OSError: see custom_artifact_folders.
+        Exception: whatever a custom module raises on import.
     """
-    root = Path(path)
-    files = {}
-    for folder in custom_artifact_folders(root, recursive):
-        for plugin in plugin_loader.PluginLoader(plugin_paths=[folder]).plugins:
-            file_name = (folder.relative_to(root) / f"{plugin.module_name}.py").as_posix()
-            if plugin.name in files:
-                raise KeyError(f"Duplicate artifact key '{plugin.name}' in {files[plugin.name]} "
+
+    def __init__(self, custom_path="", recursive=False):
+        self.custom = {}
+        self.custom_root = Path(custom_path) if custom_path else None
+        folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
+        self.custom_folders = set(folders)
+        super().__init__(plugin_paths=[plugin_loader.PLUGINPATH, *folders])
+
+    def _load_plugins(self, plugin_path):
+        """ The shared loader's, then the custom artifacts of plugin_path recorded. """
+        if plugin_path not in self.custom_folders:
+            super()._load_plugins(plugin_path)
+            return
+        before = dict(self._plugin_sources)
+        super()._load_plugins(plugin_path)
+        for name, source in self._plugin_sources.items():
+            if source != plugin_path or before.get(name) == plugin_path:
+                continue
+            file_name = (plugin_path.relative_to(self.custom_root)
+                         / f"{self._plugins[name].module_name}.py").as_posix()
+            if name in self.custom:
+                raise KeyError(f"Duplicate artifact key '{name}' in {self.custom[name]} "
                                f"and {file_name}")
-            files[plugin.name] = file_name
-    return files
+            self.custom[name] = file_name
 
 
 def load_artifacts(custom_path="", recursive=False):
@@ -182,22 +227,16 @@ def load_artifacts(custom_path="", recursive=False):
         artifacts folder; custom_recursive, whether its subfolders were loaded; custom, the
         artifacts it defines, {artifact key: file name}.
     Raises:
-        Exception: whatever a custom module raises on import, or a KeyError on a key repeated.
+        Exception: see CustomArtifactsLoader.
     """
-    paths = [plugin_loader.PLUGINPATH]
-    custom = {}
     recursive = bool(custom_path) and recursive
-    if custom_path:
-        # first, so that a key repeated within the custom folders is refused before the
-        # loader below lets one of them override the other
-        custom = custom_artifact_files(custom_path, recursive)
-        paths += custom_artifact_folders(custom_path, recursive)
-    loader = plugin_loader.PluginLoader(plugin_paths=paths)
+    loader = CustomArtifactsLoader(custom_path, recursive)
     listed = list_artifacts(loader)
     return SimpleNamespace(loader=loader, listed=listed,
                            selected={artifact.name for artifact in listed if artifact.default},
                            search="", view="all", profile=None,
-                           custom_path=custom_path, custom_recursive=recursive, custom=custom)
+                           custom_path=custom_path, custom_recursive=recursive,
+                           custom=loader.custom)
 
 
 def replace_artifacts(artifacts, loaded):

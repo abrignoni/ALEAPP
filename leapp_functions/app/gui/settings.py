@@ -131,21 +131,34 @@ class SettingsControl:
         self.recursive = recursive
         artifacts = self.app.app_state.artifacts
         if artifacts.custom_path and artifacts.custom_recursive != recursive:
-            self.apply_custom(artifacts.custom_path)
+            # what is typed in the field and not applied yet stays there
+            self.apply_custom(artifacts.custom_path, keep_field=True)
 
-    def apply_custom(self, path):
+    def undo_recursive(self, path):
+        """ The loading of path failed or did not start. When path is the folder applied, the
+        box was changed for it: it shows again what is applied. """
+        artifacts = self.app.app_state.artifacts
+        if path == artifacts.custom_path:
+            self.recursive = artifacts.custom_recursive
+        self.refresh_window()
+
+    def apply_custom(self, path, keep_field=False):
         """ Load the artifacts again with those of path added, its subfolders' too when
         self.recursive is set, or the built-in ones only when path is empty. Every artifact module
         is imported again, which takes seconds, so it is done on a worker thread while the windows
         keep drawing. What was selected stays selected.
         The path is used as given, Browse's and typed alike: a folder's name can begin or end
-        with a space. A path of spaces only stands for none. """
+        with a space. A path of spaces only stands for none.
+        keep_field: the field keeps what is typed once the folder is loaded, as when only the
+        Recursive box has changed. """
         if not path.strip():
             path = ""
         parent = self.opened() or self.app
         if self.loading is not None or self.custom_locked():
+            self.undo_recursive(path)
             return
         if path and not os.path.isdir(path):
+            self.undo_recursive(path)
             messagebox.showerror("Custom artifacts", f"This folder does not exist:\n{path}",
                                  parent=parent)
             return
@@ -172,23 +185,19 @@ class SettingsControl:
         self.loading = threading.Thread(target=load, daemon=True)
         self.loading.start()
         self.refresh_window()
-        self.app.after(CUSTOM_POLL, self.custom_loaded, path, result)
+        self.app.after(CUSTOM_POLL, self.custom_loaded, path, result, keep_field)
 
-    def custom_loaded(self, path, result):
+    def custom_loaded(self, path, result, keep_field=False):
         """ Look at the thread loading the artifacts, and put them in place once it is over. """
         if self.loading.is_alive():
-            self.app.after(CUSTOM_POLL, self.custom_loaded, path, result)
+            self.app.after(CUSTOM_POLL, self.custom_loaded, path, result, keep_field)
             return
         self.loading = None
         parent = self.opened() or self.app
         if "loaded" not in result:
             # whatever ended the thread, the window must not stay waiting for it
             result.setdefault("error", "The loading ended without a result.")
-            artifacts = self.app.app_state.artifacts
-            if path == artifacts.custom_path:
-                # the folder applied failed with the box changed: the box shows what is applied
-                self.recursive = artifacts.custom_recursive
-            self.refresh_window()
+            self.undo_recursive(path)
             messagebox.showerror("Custom artifacts",
                                  f"Unable to load the custom artifacts:\n{result['error']}",
                                  parent=parent)
@@ -197,7 +206,7 @@ class SettingsControl:
         # the screens list the artifacts they were built with
         self.app.show_screen()
         self.app.refresh_steps()
-        self.refresh_window(applied=True)
+        self.refresh_window(applied=not keep_field)
         if path and not result["loaded"].custom:
             messagebox.showwarning("Custom artifacts", f"No artifacts were found in:\n{path}",
                                    parent=parent)

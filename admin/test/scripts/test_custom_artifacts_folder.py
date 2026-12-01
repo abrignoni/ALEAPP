@@ -1,11 +1,14 @@
 """
 A custom artifacts folder (--custom_artifacts_path, --custom_artifacts_recursive and the window's
-Settings): which files are loaded, which repeated keys are refused, and the window's loading
-surviving a module that ends its thread.
+Settings): which files are loaded, each once, which repeated keys are refused, that nothing
+outside the folder is reached, and the window's and the command line's loading surviving a module
+that calls sys.exit().
 """
 
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +17,9 @@ from unittest import mock
 
 from leapp_functions.app import artifact_list
 from leapp_functions.app.gui import settings
+from scripts import plugin_loader
+
+REPO = Path(__file__).resolve().parents[3]
 
 MODULE = '''
 __artifacts_v2__ = {{
@@ -44,48 +50,105 @@ def write_module(folder, file_name, key):
     Path(folder, file_name).write_text(MODULE.format(key=key), encoding="utf8")
 
 
-class CustomArtifactFilesTest(unittest.TestCase):
-    """ custom_artifact_files and custom_artifact_folders. """
+class CustomArtifactsLoaderTest(unittest.TestCase):
+    """ CustomArtifactsLoader and custom_artifact_folders, over a small built-in folder. """
 
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root, True)
+        self.custom = os.path.join(self.root, "custom")
+        self.built_in = os.path.join(self.root, "built_in")
+        write_module(self.built_in, "builtin.py", "builtInKey")
+        patcher = mock.patch.object(plugin_loader, "PLUGINPATH", Path(self.built_in))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def custom_files(self, recursive=False):
+        """ What the loader records of the custom folder. """
+        return artifact_list.CustomArtifactsLoader(self.custom, recursive).custom
 
     def test_flat_reads_the_folder_only(self):
-        write_module(self.root, "top.py", "customTop")
-        write_module(os.path.join(self.root, "sub"), "nested.py", "customNested")
-        self.assertEqual(artifact_list.custom_artifact_files(self.root), {"customTop": "top.py"})
+        write_module(self.custom, "top.py", "customTop")
+        write_module(os.path.join(self.custom, "sub"), "nested.py", "customNested")
+        self.assertEqual(self.custom_files(), {"customTop": "top.py"})
 
     def test_recursive_reads_the_folders_under_it(self):
-        write_module(self.root, "top.py", "customTop")
-        write_module(os.path.join(self.root, "sub", "a"), "nested.py", "customNested")
-        write_module(os.path.join(self.root, ".hidden"), "hidden.py", "customHidden")
-        write_module(os.path.join(self.root, "__pycache__"), "cached.py", "customCached")
-        self.assertEqual(artifact_list.custom_artifact_files(self.root, recursive=True),
+        write_module(self.custom, "top.py", "customTop")
+        write_module(os.path.join(self.custom, "sub", "a"), "nested.py", "customNested")
+        write_module(os.path.join(self.custom, ".hidden"), "hidden.py", "customHidden")
+        write_module(os.path.join(self.custom, "__pycache__"), "cached.py", "customCached")
+        self.assertEqual(self.custom_files(recursive=True),
                          {"customTop": "top.py", "customNested": "sub/a/nested.py"})
 
     def test_a_key_repeated_in_one_folder_is_refused(self):
         # refused by the shared PluginLoader itself, for files of the same folder
-        write_module(self.root, "a.py", "customSame")
-        write_module(self.root, "b.py", "customSame")
+        write_module(self.custom, "a.py", "customSame")
+        write_module(self.custom, "b.py", "customSame")
         with self.assertRaises(KeyError):
-            artifact_list.custom_artifact_files(self.root)
+            self.custom_files()
 
     def test_a_key_repeated_across_subfolders_is_refused(self):
-        # the loader lets a later folder override a key; between custom folders that would drop
-        # a module quietly, so custom_artifact_files refuses it
-        write_module(os.path.join(self.root, "one"), "a.py", "customSame")
-        write_module(os.path.join(self.root, "two"), "b.py", "customSame")
+        # the shared loader lets a later folder override a key; between custom folders that
+        # would drop a module quietly, so CustomArtifactsLoader refuses it
+        write_module(os.path.join(self.custom, "one"), "a.py", "customSame")
+        write_module(os.path.join(self.custom, "two"), "b.py", "customSame")
         with self.assertRaises(KeyError) as raised:
-            artifact_list.custom_artifact_files(self.root, recursive=True)
+            self.custom_files(recursive=True)
         self.assertIn("one/a.py", str(raised.exception))
         self.assertIn("two/b.py", str(raised.exception))
 
     def test_a_custom_key_still_overrides_a_built_in_one(self):
-        write_module(self.root, "override.py", "usagestatsVersion")
-        loaded = artifact_list.load_artifacts(self.root)
-        self.assertEqual(loaded.custom, {"usagestatsVersion": "override.py"})
-        self.assertEqual(loaded.loader["usagestatsVersion"].module_name, "override")
+        write_module(self.custom, "override.py", "builtInKey")
+        loaded = artifact_list.load_artifacts(self.custom)
+        self.assertEqual(loaded.custom, {"builtInKey": "override.py"})
+        self.assertEqual(loaded.loader["builtInKey"].module_name, "override")
+
+    def test_each_custom_module_is_imported_once(self):
+        counter = os.path.join(self.root, "imports.txt")
+        write_module(self.custom, "counted.py", "customCounted")
+        with open(os.path.join(self.custom, "counted.py"), "a", encoding="utf8") as module:
+            module.write(f"\nwith open({counter!r}, 'a', encoding='utf8') as seen:\n"
+                         "    seen.write('imported\\n')\n")
+        loaded = artifact_list.load_artifacts(self.custom, recursive=True)
+        self.assertEqual(loaded.custom, {"customCounted": "counted.py"})
+        self.assertEqual(Path(counter).read_text(encoding="utf8"), "imported\n")
+
+    def test_a_folder_that_cannot_be_read_stops_the_loading(self):
+        with self.assertRaises(OSError):
+            artifact_list.custom_artifact_folders(os.path.join(self.root, "missing"), True)
+
+    def test_a_link_to_a_folder_is_not_followed(self):
+        outside = os.path.join(self.root, "outside")
+        write_module(outside, "outside.py", "customOutside")
+        write_module(self.custom, "top.py", "customTop")
+        try:
+            os.symlink(outside, os.path.join(self.custom, "link"), target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("this system does not let the tests make a symbolic link")
+        self.assertEqual(self.custom_files(recursive=True), {"customTop": "top.py"})
+
+    @unittest.skipUnless(os.name == "nt", "directory junctions exist on Windows only")
+    def test_a_junction_is_not_followed(self):
+        outside = os.path.join(self.root, "outside")
+        write_module(outside, "outside.py", "customOutside")
+        write_module(self.custom, "top.py", "customTop")
+        subprocess.run(["cmd", "/c", "mklink", "/J", os.path.join(self.custom, "junction"), outside],
+                       check=True, capture_output=True)
+        self.assertEqual(self.custom_files(recursive=True), {"customTop": "top.py"})
+
+
+class CommandLineTest(unittest.TestCase):
+    """ aleapp.py's --custom_artifacts_path. """
+
+    def test_sys_exit_in_a_custom_module_is_an_argument_error(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        Path(folder, "bad.py").write_text("import sys\nsys.exit(0)\n", encoding="utf8")
+        ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs", "-i", folder,
+                              "-o", folder, "--custom_artifacts_path", folder],
+                             cwd=REPO, capture_output=True, text=True, check=False)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertIn("sys.exit(0)", ran.stderr)
 
 
 class StubApp:
@@ -106,6 +169,12 @@ class StubApp:
     def winfo_children(self):
         """ No window above this one. """
         return []
+
+    def show_screen(self):
+        """ No screen to build again. """
+
+    def refresh_steps(self):
+        """ No steps to show. """
 
     def pump(self):
         """ Run what was scheduled until nothing is left. """
@@ -148,6 +217,33 @@ class SettingsLoadingTest(unittest.TestCase):
             control.loading.join()
         showerror.assert_not_called()
         load.assert_called_once_with(folder, False)
+
+    def test_recursive_on_a_folder_gone_shows_what_is_applied(self):
+        gone = os.path.join(self.root, "gone")
+        app = StubApp()
+        app.app_state.artifacts.custom_path = gone
+        control = settings.SettingsControl(app)
+        with mock.patch.object(settings.messagebox, "showerror") as showerror:
+            control.set_recursive(True)
+        showerror.assert_called_once()
+        self.assertIsNone(control.loading)
+        self.assertFalse(control.recursive)
+
+    def test_recursive_keeps_the_folder_typed(self):
+        # with a folder applied and another typed, the box loads the applied one again and the
+        # field is left as typed
+        app = StubApp()
+        app.app_state.artifacts.custom_path = self.root
+        control = settings.SettingsControl(app)
+        loaded = SimpleNamespace(custom={"customTop": "top.py"})
+        with mock.patch.object(settings.artifact_list, "load_artifacts", return_value=loaded), \
+                mock.patch.object(settings.artifact_list, "replace_artifacts") as replace, \
+                mock.patch.object(control, "refresh_window") as refresh:
+            control.set_recursive(True)
+            control.loading.join()
+            app.pump()
+        replace.assert_called_once_with(app.app_state.artifacts, loaded)
+        self.assertEqual(refresh.call_args, mock.call(applied=False))
 
     def test_spaces_only_stand_for_no_folder(self):
         control = settings.SettingsControl(StubApp())

@@ -11,7 +11,7 @@ import sys
 
 import scripts.plugin_loader as plugin_loader
 import leapp_functions.app.history as history
-from leapp_functions.app.artifact_list import custom_artifact_files, custom_artifact_folders
+from leapp_functions.app.artifact_list import CustomArtifactsLoader
 
 from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
@@ -284,23 +284,27 @@ def main():
 
     if args.custom_artifacts_recursive and not args.custom_artifacts_path:
         parser.error('--custom_artifacts_recursive needs --custom_artifacts_path')
-    loader_paths = [plugin_loader.PLUGINPATH]
     custom_artifacts = None
+    if args.custom_artifacts_path and not os.path.isdir(args.custom_artifacts_path):
+        parser.error(f'--custom_artifacts_path is not a folder: {args.custom_artifacts_path}')
+    try:
+        # one loader, each module imported once; it refuses a key repeated within the custom
+        # folders, which the shared loader would let one folder override in another
+        loader = CustomArtifactsLoader(args.custom_artifacts_path or "",
+                                       args.custom_artifacts_recursive)
+    except (KeyError, OSError) as ex:
+        if not args.custom_artifacts_path:
+            raise
+        parser.error(f'--custom_artifacts_path: {ex.args[0] if isinstance(ex, KeyError) else ex}')
+    except SystemExit as ex:
+        # a custom module calling sys.exit() on import would otherwise end the run quietly,
+        # with its exit code, before any report
+        if not args.custom_artifacts_path:
+            raise
+        parser.error(f'--custom_artifacts_path: a custom module called sys.exit({ex.code!r}) on import')
     if args.custom_artifacts_path:
-        if not os.path.isdir(args.custom_artifacts_path):
-            parser.error(f'--custom_artifacts_path is not a folder: {args.custom_artifacts_path}')
-        try:
-            # read first, so that a key repeated within the custom folders is refused before
-            # the loader below lets one of them override the other
-            custom_artifacts = (args.custom_artifacts_path,
-                                custom_artifact_files(args.custom_artifacts_path,
-                                                      args.custom_artifacts_recursive),
-                                args.custom_artifacts_recursive)
-        except KeyError as ex:
-            parser.error(f'--custom_artifacts_path: {ex.args[0]}')
-        loader_paths += custom_artifact_folders(args.custom_artifacts_path,
-                                                args.custom_artifacts_recursive)
-    loader = plugin_loader.PluginLoader(plugin_paths=loader_paths)
+        custom_artifacts = (args.custom_artifacts_path, loader.custom,
+                            args.custom_artifacts_recursive)
     available_plugins = list(loader.plugins)
 
     # usagestatsVersion is never chosen: crunch_artifacts runs it first, whatever is chosen
