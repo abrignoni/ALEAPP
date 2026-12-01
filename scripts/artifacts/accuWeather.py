@@ -43,8 +43,10 @@ __artifacts_v2__ = {
                  "one_app_native_settings_datastore holds a catalogue of national weather alert "
                  "providers, which is not device position data and is not reported. Android User "
                  "is the user whose app data folder holds the file, taken from the path: a file "
-                 "under data/data is user 0, and it is blank when the path is under no app data "
-                 "folder. Only user 0 was on the tested image.",
+                 "under data/data is user 0, a rollback snapshot under data/misc_ce/<n>/rollback/"
+                 "<id>/ is user n, and it is blank when the path is under neither. Copy is live, "
+                 "or rollback <id> for such a snapshot, which is left out only when the live "
+                 "file is present and byte identical. Only user 0 and the live copy were on the tested image.",
         "paths": ('*/com.accuweather.android/files/datastore/SETTINGS_LOCATION_PREFERENCES.preferences_pb',),
         "output_types": "standard",
         "artifact_icon": "map-pin",
@@ -53,6 +55,7 @@ __artifacts_v2__ = {
 
 import json
 import os
+import re
 
 import scripts.blackboxprotobuf as blackboxprotobuf
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
@@ -61,6 +64,19 @@ from scripts.artifacts.storagePathViews import android_user, unique_files
 STORE_SUFFIX = 'SETTINGS_LOCATION_PREFERENCES.preferences_pb'
 # DataStore preferences wire layout: entries(1){ key(1), value(2){ string(5) } }
 _ENTRIES, _KEY, _VALUE, _STRING = '1', '1', '2', '5'
+
+
+_ROLLBACK = re.compile(r'/misc_ce/(\d+)/rollback/(\d+)/')
+
+
+def _user_and_copy(relative):
+    """(Android user, copy) for an evidence-relative path: a rollback snapshot under
+    data/misc_ce/<n>/rollback/<id>/ is user n, copy 'rollback <id>'; any other path is live."""
+    norm = '/' + str(relative).replace('\\', '/').lstrip('/')
+    match = _ROLLBACK.search(norm)
+    if match:
+        return match.group(1), f'rollback {match.group(2)}'
+    return android_user(relative), 'live'
 
 
 def _store_files(context):
@@ -125,15 +141,16 @@ def accuweather_location(context):
                     fix = ''
         if latitude == '' and longitude == '' and not values.get('CURRENT_LOCATION_KEY'):
             continue
+        user, copy = _user_and_copy(context.get_relative_path(path))
         data_list.append((
-            fix, android_user(context.get_relative_path(path)), latitude, longitude,
+            fix, user, latitude, longitude,
             values.get('CURRENT_LOCATION_KEY', ''),
             values.get('DEFAULT_LOCATION_KEY_SETTING_SHARED_KEY', ''),
-            values.get('DEFAULT_LOCATION_NAME_SETTING_SHARED_KEY', '')))
+            values.get('DEFAULT_LOCATION_NAME_SETTING_SHARED_KEY', ''), copy))
         if path not in sources:
             sources.append(path)
 
     data_headers = (
         ('Fix Time', 'datetime'), 'Android User', 'Latitude', 'Longitude', 'Location Key',
-        'Default Location', 'Default Location Name')
+        'Default Location', 'Default Location Name', 'Copy')
     return data_headers, data_list, '\n'.join(sources)
