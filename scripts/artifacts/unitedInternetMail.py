@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "on the row.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-11-28",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "Email",
         "notes": (
@@ -84,8 +84,9 @@ __artifacts_v2__ = {
             "What writes those rows was not traced, so they are reported with the mails. Priority is as "
             "stored. Not reported, with the reason: the drafts and outbox databases, user content that "
             "held no rows in the test data, so there was nothing to check a reader against; the cloud "
-            "storage databases (<account>_resources.db, <account>_timeline.db, transfer.db), which "
-            "belong to the provider's online storage feature and are left for an artifact of their own; "
+            "storage databases, which belong to the provider's online storage feature: "
+            "<account>_resources.db and transfer.db are read by the Cloud Files, Cloud Uploads and "
+            "Cloud Backup Folders artifacts, and <account>_timeline.db is not read; "
             "the full-text index mailSearch, which repeats mail fields and was empty; the virtual "
             "folder tables, which group the same mails into app views such as unread and favorites; and "
             "the app's advertising, in-app purchase, monitoring and tracking stores, which hold app "
