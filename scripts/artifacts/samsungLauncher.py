@@ -20,6 +20,71 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.sec.android.app.launcher | 111 rows",
         },
     },
+    "samsungLauncherLegacyItems": {
+        "name": "Samsung Launcher Items (launcher.db)",
+        "description": "Home screen and apps screen layout from launcher.db of the Samsung launcher: "
+                       "each item's title, component, type, container, position, hidden flags and the "
+                       "stored modified time.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-01",
+        "last_update_date": "2026-12-01",
+        "requirements": "none",
+        "category": "Installed Apps",
+        "notes": ("Reads launcher.db of the Samsung launcher (com.sec.android.app.launcher). On the "
+                  "tested Android 10, 11 and 13 images the layout was in launcher.db and no OneUI.db "
+                  "was found; on the tested Android 14 image it was in OneUI.db (Samsung Launcher "
+                  "Items), and that image's launcher.db had no favorites or appsTray table, so nothing "
+                  "is reported from it and the run log says the table is missing. Rows come from the "
+                  "favorites table (Table favorites) and the appsTray table (Table appsTray); the "
+                  "favorites_easy, favorites_homeOnly, appsTray_easy and workspaceScreens tables are "
+                  "not read, and the first three held no rows on the tested images. Column meanings "
+                  "come from the launcher's own code, decompiled with jadx from TouchWizHome_2017.apk "
+                  "on s20fe_a13 (com.sec.android.app.launcher 14.1.03.71); other launcher versions were"
+                  " not read, and the names are applied to rows from every image, whatever launcher "
+                  "version wrote them. Modified is the modified column. In that code the content "
+                  "provider sets it to System.currentTimeMillis() on insert, bulkInsert and update "
+                  "(LauncherProvider.addModifiedTime), and AppInfo, FolderInfo and HomeRestoreParser "
+                  "set it the same way. Other write paths in the same code (default layout load, "
+                  "RestoreDbTask, upgrade statements) change rows without setting it, so it is not "
+                  "always the last write. It is blank where the column holds 0, which 14 favorites rows"
+                  " on 5 of the 7 tested images with rows did, all folder or widget rows. Item Type, "
+                  "Container and Hidden name the value with the constant LauncherSettings defines for "
+                  "it, followed by the stored number: item types -1 non actionable, 0 application, 1 "
+                  "shortcut, 2 folder, 4 app widget, 5 custom app widget, 6 deep shortcut, 7 (defined "
+                  "twice, as pair apps shortcut and search action), 8 task, 9 QSB, 101 apps button, 102"
+                  " stacked widget; containers -100 desktop, -101 hotseat, -102 apps (all apps), and "
+                  "the other negative constants; hidden is a set of flags, 1 by XML, 2 by user, 4 by "
+                  "game and 8 by TSS. On the tested images only item types 0, 2, 4 and 6, containers "
+                  "-100, -101 and -102, and the hidden value 4 (on 2 rows of one image) occurred; the "
+                  "other names come from the code alone. A positive Container is the _id of a folder "
+                  "row in the same table, shown as Folder and that row's title; on the 7 tested images "
+                  "with rows each positive container matched a folder row. A value the code does not "
+                  "define is shown as the number. Component is the component= value of the favorites "
+                  "intent, or the appsTray componentName. Title, Screen, Cell X, Cell Y, Rank, Widget "
+                  "Provider, Profile ID and Restored are the stored values; a NULL is shown blank, and "
+                  "appsTray has no cell columns. Profile ID is the serial number of the user profile "
+                  "the item belongs to (ItemInfo writes it through ContentWriter with "
+                  "UserCache.getSerialNumberForUser), so an item of another profile placed in this "
+                  "launcher would carry another value, which Android User, the owner of the database's "
+                  "folder, does not show; it held one value, 0, on every row of the tested images. "
+                  "Android User is the Android user whose app data directory holds the database, read "
+                  "from its path. When the extraction holds this database under more than one storage "
+                  "path for the same Android user and the copies differ, every differing copy is read "
+                  "and a row the copies share is reported once; no tested image had more than one copy."),
+        "paths": ('*/com.sec.android.app.launcher/databases/launcher.db*',),
+        "output_types": "standard",
+        "artifact_icon": "grid",
+        "sample_data": {
+            "adams_ss135dl_a13": "Android 13 | 117 rows",
+            "cookbook_a11": "Android 11 | 86 rows",
+            "falken_a326u_a13": "Android 13 | 45 rows",
+            "galaxys10_a10": "Android 10 | 79 rows",
+            "s20fe_a13": "Android 13 | com.sec.android.app.launcher 14.1.03.71 | 47 rows",
+            "samsungs20_a13": "Android 13 | 85 rows",
+            "sharon_a13": "Android 13 | 97 rows",
+            "sharon_a14": "Android 14 | 0 rows (no favorites or appsTray table)",
+        },
+    },
     "samsungLauncherIcons": {
         "name": "Samsung Launcher Icons",
         "description": "App icon cache of the Samsung One UI launcher (Icon.db, icon "
@@ -204,3 +269,103 @@ def samsungLauncherSearchHistory(context):
     data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(sources)
 
+
+_ITEM_TYPES = {-1: 'Non actionable', 0: 'Application', 1: 'Shortcut', 2: 'Folder', 4: 'App widget',
+               5: 'Custom app widget', 6: 'Deep shortcut', 7: 'Pair apps shortcut or search action',
+               8: 'Task', 9: 'QSB', 101: 'Apps button', 102: 'Stacked widget'}
+_CONTAINERS = {-1: 'Unknown', -100: 'Desktop', -101: 'Hotseat', -102: 'Apps', -103: 'Hotseat prediction',
+               -104: 'Prediction', -105: 'Widgets tray', -106: 'Search results', -107: 'Shortcuts',
+               -108: 'Settings', -109: 'Task switcher', -110: 'QSB or suggested',
+               -111: 'Widgets prediction', -112: 'Bottom widgets tray', -113: 'Pin widgets',
+               -114: 'Wallpapers'}
+_HIDDEN_FLAGS = ((1, 'by XML'), (2, 'by user'), (4, 'by game'), (8, 'by TSS'))
+
+
+def _named(value, names):
+    if isinstance(value, int) and value in names:
+        return f'{names[value]} ({value})'
+    return '' if value is None else value
+
+
+def _hidden(value):
+    if not isinstance(value, int) or value == 0:
+        return '' if value is None else value
+    flags = [name for bit, name in _HIDDEN_FLAGS if value & bit]
+    rest = value & ~sum(bit for bit, _name in _HIDDEN_FLAGS)
+    if rest:
+        flags.append(str(rest))
+    return f"Hidden {', '.join(flags)} ({value})"
+
+
+def _component(intent):
+    for part in (intent or '').split(';'):
+        if part.startswith('component='):
+            return part[len('component='):]
+    return ''
+
+
+def _modified(value):
+    if isinstance(value, int) and value > 0:
+        return convert_unix_ts_to_utc(value / 1000)
+    return ''
+
+
+@artifact_processor
+def samsungLauncherLegacyItems(context):
+    file_rows = []
+    sources = []
+    for file_found in [f for f in unique_files(context, keep_differing_views=True)
+                       if str(f).endswith('launcher.db')]:
+        file_found = str(file_found)
+        sources.append(file_found)
+        copy_rows = []
+        user = android_user(context.get_relative_path(file_found))
+        try:
+            tables = {row[0] for row in get_sqlite_db_records(
+                file_found, "SELECT name FROM sqlite_master WHERE type='table'")}
+        except sqlite3.Error as ex:
+            logfunc(f'samsungLauncherLegacyItems: {context.get_relative_path(file_found)} not read: '
+                    f'{type(ex).__name__}: {ex}')
+            tables = set()
+        queries = (
+            ('favorites', 'SELECT _id, modified, title, intent, itemType, container, screen, cellX, '
+                          'cellY, rank, hidden, appWidgetProvider, profileId, restored '
+                          'FROM favorites ORDER BY container, screen, rank, _id'),
+            ('appsTray', 'SELECT _id, modified, title, componentName, itemType, container, screen, '
+                         'NULL, NULL, rank, hidden, NULL, profileId, restored '
+                         'FROM appsTray ORDER BY container, screen, rank, _id'),
+        )
+        for table, query in queries:
+            if table not in tables:
+                logfunc(f'samsungLauncherLegacyItems: {context.get_relative_path(file_found)} has no '
+                        f'{table} table')
+                continue
+            try:
+                rows = list(get_sqlite_db_records(file_found, query))
+            except sqlite3.Error as ex:
+                logfunc(f'samsungLauncherLegacyItems: {table} in '
+                        f'{context.get_relative_path(file_found)} not read: {type(ex).__name__}: {ex}')
+                continue
+            folders = {row[0]: row[2] for row in rows if row[4] == 2}
+            for (_id, modified, title, intent, item_type, container, screen, cell_x, cell_y, rank,
+                 hidden, provider, profile, restored) in rows:
+                if isinstance(container, int) and container > 0:
+                    folder = folders.get(container)
+                    where = (f'Folder {folder} ({container})' if folder is not None
+                             else container)
+                else:
+                    where = _named(container, _CONTAINERS)
+                copy_rows.append((
+                    _modified(modified), table, title or '',
+                    _component(intent) if table == 'favorites' else (intent or ''),
+                    _named(item_type, _ITEM_TYPES), where,
+                    '' if screen is None else screen, '' if cell_x is None else cell_x,
+                    '' if cell_y is None else cell_y, '' if rank is None else rank,
+                    _hidden(hidden), provider or '', '' if profile is None else profile,
+                    '' if restored is None else restored, user))
+        file_rows.append((file_found, copy_rows))
+    data_list = union_view_rows(context, file_rows)
+    data_headers = (('Modified', 'datetime'), 'Table', 'Title', 'Component', 'Item Type',
+                    'Container', 'Screen', 'Cell X', 'Cell Y', 'Rank', 'Hidden', 'Widget Provider',
+                    'Profile ID', 'Restored', 'Android User')
+    return data_headers, data_list, '\n'.join(sources)
