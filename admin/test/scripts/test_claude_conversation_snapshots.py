@@ -52,6 +52,11 @@ class ClaudeSnapshotTest(unittest.TestCase):
         con.execute(CACHE_MESSAGES)
         con.execute('INSERT INTO cachedConversations VALUES (?, ?, ?)',
                     ('conv-1', 1, json.dumps({'name': 'Trip plans'})))
+        con.execute('INSERT INTO cachedMessages VALUES (?, ?, ?)',
+                    ('cache-1', 'conv-1', json.dumps({
+                        'created_at': '2026-01-02T03:04:05Z', 'sender': 'human',
+                        'content': [{'type': 'text', 'text': 'from the cache'}],
+                        'files': [{'file_name': 'notes.txt'}]})))
         con.commit()
         con.close()
         con = sqlite3.connect(self.snapshots)
@@ -68,8 +73,10 @@ class ClaudeSnapshotTest(unittest.TestCase):
             ('m3', body('assistant', [rest(0, 'text', text='no time')], created_at=None)),
             ('m4', 'not json'),
         ]
+        # The app stores body as a BLOB; m2 and m4 are bound as bytes so the BLOB path is read.
         con.executemany('INSERT INTO snapshot_messages VALUES (?, ?, ?, NULL, 0, 1, ?)',
-                        [('acc', 'conv-1', mid, b) for mid, b in rows])
+                        [('acc', 'conv-1', mid, b.encode() if mid in ('m2', 'm4') else b)
+                         for mid, b in rows])
         con.commit()
         con.close()
 
@@ -87,7 +94,7 @@ class ClaudeSnapshotTest(unittest.TestCase):
         names, rows, source = self.run_messages([self.cache, self.snapshots])
         self.assertIn('Other Blocks', names)
         self.assertIn(str(self.snapshots), source.split('\n'))
-        by_text = {r['Message']: r for r in rows}
+        by_text = {r['Message']: r for r in rows if r['Source File'] == str(self.snapshots)}
         self.assertEqual(set(by_text), {'hello there', 'first part second part', 'no time'})
         second = by_text['first part second part']
         self.assertEqual(second['Message Created Time'],
@@ -102,7 +109,16 @@ class ClaudeSnapshotTest(unittest.TestCase):
 
     def test_a_body_that_is_not_json_is_skipped(self):
         _names, rows, _source = self.run_messages([self.cache, self.snapshots])
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(sum(1 for r in rows if r['Source File'] == str(self.snapshots)), 3)
+
+    def test_cache_rows_keep_their_columns(self):
+        _names, rows, _source = self.run_messages([self.cache, self.snapshots])
+        cache_rows = [r for r in rows if r['Source File'] == str(self.cache)]
+        self.assertEqual(cache_rows, [{
+            'Message Created Time': datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc),
+            'Sender': 'human', 'Conversation Name': 'Trip plans', 'Message': 'from the cache',
+            'First Stored File Name': 'notes.txt', 'Other Blocks': '',
+            'Conversation ID': 'conv-1', 'Source File': str(self.cache)}])
 
     def test_without_the_cache_database_names_are_blank(self):
         self.cache.unlink()
