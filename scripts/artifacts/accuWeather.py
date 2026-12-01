@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "The position AccuWeather stored for the device and the location key and default location values stored beside it",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "Locations & Maps",
         "sample_data": {
@@ -41,7 +41,8 @@ __artifacts_v2__ = {
                  "files are not parsed. SETTINGS_SHARED_PREFERENCES holds display, unit and "
                  "notification settings, which say nothing about where the device was. "
                  "one_app_native_settings_datastore holds a catalogue of national weather alert "
-                 "providers, which is not device position data and is not reported.",
+                 "providers, which is not device position data and is not reported. Android User "
+                 "is the user whose app data folder holds the file.",
         "paths": ('*/com.accuweather.android/files/datastore/SETTINGS_LOCATION_PREFERENCES.preferences_pb',),
         "output_types": "standard",
         "artifact_icon": "map-pin",
@@ -53,7 +54,7 @@ import os
 
 import scripts.blackboxprotobuf as blackboxprotobuf
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 STORE_SUFFIX = 'SETTINGS_LOCATION_PREFERENCES.preferences_pb'
 # DataStore preferences wire layout: entries(1){ key(1), value(2){ string(5) } }
@@ -123,15 +124,14 @@ def accuweather_location(context):
         if latitude == '' and longitude == '' and not values.get('CURRENT_LOCATION_KEY'):
             continue
         data_list.append((
-            fix, latitude, longitude,
+            fix, android_user(context.get_relative_path(path)), latitude, longitude,
             values.get('CURRENT_LOCATION_KEY', ''),
             values.get('DEFAULT_LOCATION_KEY_SETTING_SHARED_KEY', ''),
-            values.get('DEFAULT_LOCATION_NAME_SETTING_SHARED_KEY', ''),
-            context.get_relative_path(path)))
+            values.get('DEFAULT_LOCATION_NAME_SETTING_SHARED_KEY', '')))
         if path not in sources:
             sources.append(path)
 
     data_headers = (
-        ('Fix Time', 'datetime'), 'Latitude', 'Longitude', 'Location Key',
-        'Default Location', 'Default Location Name', 'Source File')
+        ('Fix Time', 'datetime'), 'Android User', 'Latitude', 'Longitude', 'Location Key',
+        'Default Location', 'Default Location Name')
     return data_headers, data_list, '\n'.join(sources)

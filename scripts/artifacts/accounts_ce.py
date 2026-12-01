@@ -4,10 +4,11 @@ __artifacts_v2__ = {
         "description": "Application accounts recorded in accounts_ce.db",
         "author": "@AlexisBrignoni",
         "creation_date": "2020-03-02",
-        "last_update_date": "2025-03-14",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "Accounts & Credentials",
-        "notes": "",
+        "notes": "One row per accounts row in each user's accounts_ce.db. Android User is the "
+                 "folder above the database, which the module requires to be a number.",
         "paths": ('*/system_ce/*/accounts_ce.db*'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "user",
@@ -29,10 +30,12 @@ __artifacts_v2__ = {
         "description": "Authentication tokens recorded per account in accounts_ce.db.",
         "author": "@AlexisBrignoni",
         "creation_date": "2020-03-04",
-        "last_update_date": "2025-03-14",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "Accounts & Credentials",
-        "notes": "",
+        "notes": "One row per authtokens row joined to its accounts row, in each user's "
+                 "accounts_ce.db. Android User is the folder above the database, which the "
+                 "module requires to be a number.",
         "paths": ('*/system_ce/*/accounts_ce.db*'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "key",
@@ -52,17 +55,26 @@ __artifacts_v2__ = {
 }
 
 
+from pathlib import Path
+
 from scripts.ilapfuncs import artifact_processor, \
-    get_file_path_list_checking_uid, get_results_with_extra_sourcepath_if_needed
+    get_file_path_list_checking_uid, get_sqlite_db_records
+
+
+def rows_per_user(path_list, query):
+    """Each database's rows with its Android user, the folder above the file, in front."""
+    data_list = []
+    for file in path_list:
+        user = Path(file).parts[-2]
+        for record in get_sqlite_db_records(file, query):
+            data_list.append((user, *record))
+    return data_list
 
 
 @artifact_processor
 def accounts_ce(context):
     files_found = context.get_files_found()
     source_path_list = get_file_path_list_checking_uid(files_found, "accounts_ce.db", -2, "mirror")
-    source_path = ""
-    data_list = []
-
     query = '''
     SELECT
         type,
@@ -72,9 +84,10 @@ def accounts_ce(context):
     accounts
     '''
 
-    data_headers = ('Account Type', 'Account Name', 'Password')
+    data_headers = ('Android User', 'Account Type', 'Account Name', 'Password')
 
-    data_headers, data_list, source_path = get_results_with_extra_sourcepath_if_needed(source_path_list, query, data_headers)
+    data_list = rows_per_user(source_path_list, query)
+    source_path = '\n'.join(source_path_list)
 
     return data_headers, data_list, source_path
 
@@ -83,9 +96,6 @@ def accounts_ce(context):
 def accounts_ce_authtokens(context):
     files_found = context.get_files_found()
     source_path_list = get_file_path_list_checking_uid(files_found, "accounts_ce.db", -2, "mirror")
-    source_path = ""
-    data_list = []
-
     query = '''
     SELECT
         accounts.type,
@@ -97,8 +107,9 @@ def accounts_ce_authtokens(context):
         accounts._id = authtokens.accounts_id
     '''
 
-    data_headers = ('Account Type', 'Account Name', 'Authtoken Type', 'Authtoken')
+    data_headers = ('Android User', 'Account Type', 'Account Name', 'Authtoken Type', 'Authtoken')
 
-    data_headers, data_list, source_path = get_results_with_extra_sourcepath_if_needed(source_path_list, query, data_headers)
+    data_list = rows_per_user(source_path_list, query)
+    source_path = '\n'.join(source_path_list)
 
     return data_headers, data_list, source_path

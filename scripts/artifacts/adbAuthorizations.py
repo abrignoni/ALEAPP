@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "time each key last connected.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Read from the adb_temp_keys.xml the platform keeps in its adb folder, which may "
@@ -92,7 +92,6 @@ def adb_authorizations(context):
         ('Last Connection', 'datetime'),
         'Key Comment',
         'ADB Public Key',
-        'Source File',
     )
     data_list = []
     sources = []
@@ -116,7 +115,6 @@ def adb_authorizations(context):
                 _ms(key.get('lastConnection')),
                 parts[1].rstrip() if len(parts) > 1 else '',
                 parts[0] if parts else '',
-                context.get_relative_path(file_found),
             ))
             rows += 1
         if rows:
