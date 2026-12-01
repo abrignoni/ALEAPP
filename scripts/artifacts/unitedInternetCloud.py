@@ -14,14 +14,17 @@ __artifacts_v2__ = {
                  " storage code of WEB.DE 9.21.1 (versionCode 405221), decompiled with jadx; the GMX "
                  "and 1&1 apps were not decompiled. The GMX app's transfer.db had the same schema, and"
                  " its resources database was an older schema version that has every column read here;"
-                 " no 1&1 cloud database was available. A time of 0 or less is shown blank. Rows come "
-                 "from resource_info in databases/<account>_resources.db (Contract.Resource), a cache "
-                 "of the online storage listings the app has loaded, so a file the app never listed "
-                 "may be missing and absence is not evidence. Created and Modified are creationMillis "
-                 "and modificationMillis, read as Unix milliseconds. The app fills both from the "
-                 "server's JSON (ResponseResourceInfo). It then replaces creationMillis with the "
-                 "server's created string, which carries no time zone and which the app parses in the "
-                 "device's time zone (ResourceInsertHelper, ResponseMetaUser), so Created is not "
+                 " no 1&1 cloud database was available. A time of 0 or less is shown blank. Android "
+                 "User is the Android user whose app data directory holds the database, read from its "
+                 "path, so copies from two users stay apart. Android User is empty when the path names"
+                 " no user, as in an extraction that holds the app folder directly under data/. Rows "
+                 "come from resource_info in databases/<account>_resources.db (Contract.Resource), a "
+                 "cache of the online storage listings the app has loaded, so a file the app never "
+                 "listed may be missing and absence is not evidence. Created and Modified are "
+                 "creationMillis and modificationMillis, read as Unix milliseconds. The app fills both"
+                 " from the server's JSON (ResponseResourceInfo). It then replaces creationMillis with"
+                 " the server's created string, which carries no time zone and which the app parses in"
+                 " the device's time zone (ResourceInsertHelper, ResponseMetaUser), so Created is not "
                  "established as a UTC time; in the test data it differed by exactly one hour from the"
                  " creation time timeline_items holds for the same file name. Both columns default to "
                  "the insert time when no value is given. What the server records in them is not "
@@ -68,17 +71,20 @@ __artifacts_v2__ = {
                  " storage code of WEB.DE 9.21.1 (versionCode 405221), decompiled with jadx; the GMX "
                  "and 1&1 apps were not decompiled. The GMX app's transfer.db had the same schema, and"
                  " its resources database was an older schema version that has every column read here;"
-                 " no 1&1 cloud database was available. A time of 0 or less is shown blank. Rows come "
-                 "from upload_queue in databases/transfer.db (UploadTable); one file can have more "
-                 "than one row. Date Taken is date_taken in Unix milliseconds: for automatic backup "
-                 "the app takes the MediaStore datetaken value, else date_added times 1000, else the "
-                 "current time (MediaUploader.getDate); a manual upload stores -1, shown blank. Status"
-                 " names the value with the app's Status enum: 1 pending, 2 processing, 3 failed, 4 "
-                 "cancelled, 5 finished, 6 paused. Source names file_type: the automatic backup passes"
-                 " 1 for photos and 0 for videos (MediaUploader), and a manual upload stores 2 "
-                 "(Source.Manual). Media ID is the MediaStore _id for automatic backup and -1 for a "
-                 "manual upload. Data URI is dataUri, the URI the app queued the file from: for "
-                 "automatic backup the MediaStore content URI, and for a manual upload it can be the "
+                 " no 1&1 cloud database was available. A time of 0 or less is shown blank. Android "
+                 "User is the Android user whose app data directory holds the database, read from its "
+                 "path, so copies from two users stay apart. Android User is empty when the path names"
+                 " no user, as in an extraction that holds the app folder directly under data/. Rows "
+                 "come from upload_queue in databases/transfer.db (UploadTable); one file can have "
+                 "more than one row. Date Taken is date_taken in Unix milliseconds: for automatic "
+                 "backup the app takes the MediaStore datetaken value, else date_added times 1000, "
+                 "else the current time (MediaUploader.getDate); a manual upload stores -1, shown "
+                 "blank. Status names the value with the app's Status enum: 1 pending, 2 processing, 3"
+                 " failed, 4 cancelled, 5 finished, 6 paused. Source names file_type: the automatic "
+                 "backup passes 1 for photos and 0 for videos (MediaUploader), and a manual upload "
+                 "stores 2 (Source.Manual). Media ID is the MediaStore _id for automatic backup and -1"
+                 " for a manual upload. Data URI is dataUri, the URI the app queued the file from: for"
+                 " automatic backup the MediaStore content URI, and for a manual upload it can be the "
                  "URI of a temporary copy the app made (UploadPreparationWorker). Device Folder is "
                  "device_folder_name; in WEB.DE 9.21.1 the automatic backup passes the MediaStore "
                  "bucket_display_name (MediaUploader). This was not exercised: the column was empty on"
@@ -115,9 +121,12 @@ __artifacts_v2__ = {
                  " storage code of WEB.DE 9.21.1 (versionCode 405221), decompiled with jadx; the GMX "
                  "and 1&1 apps were not decompiled. The GMX app's transfer.db had the same schema, and"
                  " its resources database was an older schema version that has every column read here;"
-                 " no 1&1 cloud database was available. A time of 0 or less is shown blank. Rows come "
-                 "from Folders in databases/transfer.db (BackupFoldersTable), the device folders the "
-                 "automatic backup lists. Bucket ID is the id column, which the app reads as a "
+                 " no 1&1 cloud database was available. A time of 0 or less is shown blank. Android "
+                 "User is the Android user whose app data directory holds the database, read from its "
+                 "path, so copies from two users stay apart. Android User is empty when the path names"
+                 " no user, as in an extraction that holds the app folder directly under data/. Rows "
+                 "come from Folders in databases/transfer.db (BackupFoldersTable), the device folders "
+                 "the automatic backup lists. Bucket ID is the id column, which the app reads as a "
                  "MediaStore bucket id (BackupFolder.bucketId); it queries media by that id when "
                  "Include Subfolders is off and by Path when it is on (MediaUploader). Folder Name, "
                  "Path, Enabled (is_enabled), Include Subfolders (include_subfolders) and Size "
@@ -139,7 +148,7 @@ import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from scripts.artifacts.storagePathViews import union_view_rows, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
 
 _UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -170,12 +179,14 @@ def _named(value, names):
 
 
 def _stores(context, suffix):
-    '''(path, package, file name) of each kept copy of a store whose name ends with suffix.'''
+    '''(path, package, file name, Android user) of each kept copy of a store whose name ends
+    with suffix.'''
     found = []
     for path in unique_files(context, keep_differing_views=True):
-        match = _PACKAGE.search(context.get_relative_path(str(path)).replace('\\', '/'))
+        relative = context.get_relative_path(str(path)).replace('\\', '/')
+        match = _PACKAGE.search(relative)
         if match and match.group(2).endswith(suffix):
-            found.append((str(path), match.group(1), match.group(2)))
+            found.append((str(path), match.group(1), match.group(2), android_user(relative)))
     return found
 
 
@@ -197,7 +208,7 @@ def unitedInternetCloudFiles(context):
     label = 'Cloud Files'
     file_rows = []
     sources = []
-    for path, package, name in _stores(context, '_resources.db'):
+    for path, package, name, user in _stores(context, '_resources.db'):
         sources.append(path)
         tables = _tables(context, path, label)
         if 'resource_info' not in tables:
@@ -230,13 +241,13 @@ def unitedInternetCloudFiles(context):
                          _stored(mimetype), _stored(size),
                          _stored(names.get(parent)) if parent else '', _stored(parent),
                          '; '.join(exif.get(uri, ())), _stored(keep_offline), _stored(malware),
-                         _stored(uri), package, account))
+                         _stored(uri), package, account, user))
         file_rows.append((path, rows))
     data_list = union_view_rows(context, file_rows)
     data_list.sort(key=lambda row: row[0] or _UNIX_EPOCH, reverse=True)
     data_headers = (('Created', 'datetime'), ('Modified', 'datetime'), 'Name', 'Resource Type',
                     'MIME Type', ('Size (bytes)', 'number'), 'Parent Folder', 'Parent ID', 'EXIF',
-                    'Keep Offline', 'Malware', 'Resource ID', 'App', 'Account Store')
+                    'Keep Offline', 'Malware', 'Resource ID', 'App', 'Account Store', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -245,7 +256,7 @@ def unitedInternetCloudUploads(context):
     label = 'Cloud Uploads'
     file_rows = []
     sources = []
-    for path, package, _name in _stores(context, 'transfer.db'):
+    for path, package, _name, user in _stores(context, 'transfer.db'):
         sources.append(path)
         if 'upload_queue' not in _tables(context, path, label):
             logfunc(f'{label}: {context.get_relative_path(path)} has no upload_queue table')
@@ -261,12 +272,12 @@ def unitedInternetCloudUploads(context):
             rows.append((_ms(taken), _stored(name), _stored(size), _named(status, _STATUS),
                          _named(file_type, _SOURCE), _stored(folder), _stored(failure),
                          _stored(failures), _stored(data_uri), _stored(media_id),
-                         _stored(new_file), _stored(parent), package, _stored(account)))
+                         _stored(new_file), _stored(parent), package, _stored(account), user))
         file_rows.append((path, rows))
     data_list = union_view_rows(context, file_rows)
     data_headers = (('Date Taken', 'datetime'), 'Name', ('Size (bytes)', 'number'), 'Status',
                     'Source', 'Device Folder', 'Failure Type', 'Failure Count', 'Data URI',
-                    'Media ID', 'Is New File', 'Target Folder', 'App', 'Account Store')
+                    'Media ID', 'Is New File', 'Target Folder', 'App', 'Account Store', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -275,19 +286,19 @@ def unitedInternetCloudBackupFolders(context):
     label = 'Cloud Backup Folders'
     file_rows = []
     sources = []
-    for path, package, _name in _stores(context, 'transfer.db'):
+    for path, package, _name, user in _stores(context, 'transfer.db'):
         sources.append(path)
         if 'Folders' not in _tables(context, path, label):
             logfunc(f'{label}: {context.get_relative_path(path)} has no Folders table')
             file_rows.append((path, []))
             continue
         rows = [(_stored(name), _stored(folder_path), _stored(enabled), _stored(subfolders),
-                 _stored(size), _stored(folder_id), package)
+                 _stored(size), _stored(folder_id), package, user)
                 for folder_id, name, folder_path, enabled, subfolders, size in _rows(
                     context, path, 'SELECT id, name, path, is_enabled, include_subfolders, '
                                    'size_bytes FROM Folders', label)]
         file_rows.append((path, rows))
     data_list = union_view_rows(context, file_rows)
     data_headers = ('Folder Name', 'Path', 'Enabled', 'Include Subfolders',
-                    ('Size (bytes)', 'number'), 'Bucket ID', 'App')
+                    ('Size (bytes)', 'number'), 'Bucket ID', 'App', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

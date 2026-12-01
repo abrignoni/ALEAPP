@@ -2,6 +2,7 @@
 
 The tables follow the columns of the apps' online storage databases. Every value is invented.
 """
+import fnmatch
 import sqlite3
 import sys
 import tempfile
@@ -115,7 +116,28 @@ class UnitedInternetCloudTest(unittest.TestCase):
         rows, _source = self.run_artifact('unitedInternetCloudBackupFolders', [self.transfer])
         self.assertEqual(rows, [{'Folder Name': 'Camera', 'Path': 'DCIM/Camera/', 'Enabled': 1,
                                  'Include Subfolders': 0, 'Size (bytes)': 0, 'Bucket ID': -123,
-                                 'App': 'de.web.mobile.android.mail'}])
+                                 'App': 'de.web.mobile.android.mail', 'Android User': '0'}])
+
+    def test_declared_paths_match_every_package_and_sidecar(self):
+        for package in ('de.web.mobile.android.mail', 'de.gmx.mobile.android.mail',
+                        'de.eue.mobile.android.mail'):
+            for key, name in (('unitedInternetCloudFiles', f'{ACCOUNT}_resources.db'),
+                              ('unitedInternetCloudUploads', 'transfer.db'),
+                              ('unitedInternetCloudBackupFolders', 'transfer.db')):
+                patterns = uic.__artifacts_v2__[key]['paths']
+                for suffix in ('', '-wal', '-journal'):
+                    path = f'root/data/data/{package}/databases/{name}{suffix}'
+                    self.assertTrue(any(fnmatch.fnmatchcase(path, p) for p in patterns),
+                                    (key, path))
+
+    def test_a_second_user_keeps_its_rows_apart(self):
+        second = Path(self.temp.name, 'data', 'user', '10', 'de.web.mobile.android.mail',
+                      'databases', 'transfer.db')
+        second.parent.mkdir(parents=True)
+        second.write_bytes(self.transfer.read_bytes())
+        rows, _source = self.run_artifact('unitedInternetCloudBackupFolders',
+                                          [self.transfer, second])
+        self.assertEqual(sorted(r['Android User'] for r in rows), ['0', '10'])
 
     def test_another_package_is_not_read(self):
         other = Path(self.temp.name, 'data', 'data', 'de.example.mail', 'databases', 'transfer.db')
