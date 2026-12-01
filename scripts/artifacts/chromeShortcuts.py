@@ -2,13 +2,14 @@ __artifacts_v2__ = {
     "chromeShortcuts": {
         "name": "Chromium - Omnibox Shortcuts",
         "description": "Rows of the omni_box_shortcuts table from the Shortcuts database of Chromium "
-                       "based browsers on Android (packages with an app_chrome/Default profile): the "
+                       "based browsers on Android (packages with an app_chrome/Default profile, Samsung "
+                       "Internet's app_sbrowser/Default and Opera's app_opera folder): the "
                        "stored input text, the URL and the fill_into_edit, contents and description "
                        "text stored with it, the match type "
                        "and transition, the hit count and the last access time.",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Reads the omni_box_shortcuts table of each Shortcuts database in an app_chrome/Default "
@@ -54,10 +55,16 @@ __artifacts_v2__ = {
                  "Android user 150; a constructed tree with the Chrome store under data/data, "
                  "data/user/0 and data/user/10 and a decoy Shortcuts file outside app_chrome returned "
                  "the first copy once, the user 10 copy separately, and nothing from the decoy. Not "
-                 "read: Shortcuts files in profiles other than Default, Samsung Internet "
-                 "(app_sbrowser), Opera (app_opera) and Android System WebView (app_webview) folders, "
-                 "none of which held a Shortcuts database on the tested images.",
-        "paths": ('*/app_chrome/Default/Shortcuts*',),
+                 "read: Shortcuts files in profiles other than Default and Android System WebView "
+                 "(app_webview) folders, none of which held a Shortcuts database on the tested images. "
+                 "Also read, from the same Chromium writer: Samsung Internet's app_sbrowser/Default "
+                 "and Opera's app_opera folder, where Opera keeps its profile files directly, each "
+                 "anchored on its package; Browser Package is the app folder that holds app_sbrowser "
+                 "or app_opera. No tested image held a Shortcuts database in either folder, so those "
+                 "rows are exercised by a synthetic unit test only (unverified on real data).",
+        "paths": ('*/app_chrome/Default/Shortcuts*',
+                  '*/com.sec.android.app.sbrowser*/app_sbrowser/Default/Shortcuts*',
+                  '*/com.opera.*/app_opera/Shortcuts*'),
         "output_types": "standard",
         "artifact_icon": "search",
         "sample_data": {
@@ -149,13 +156,20 @@ def _shortcuts_version(db):
 
 
 def _package(context, path):
-    """The app package directory above app_chrome, read from the evidence relative path."""
+    """The app package directory above app_chrome, app_sbrowser or app_opera, read from the
+    evidence relative path."""
     segments = re.split(r'[\\/]', str(context.get_relative_path(path)))
-    if 'app_chrome' in segments:
-        index = segments.index('app_chrome')
-        if index > 0:
-            return segments[index - 1]
+    for folder in _PROFILE_ROOTS:
+        if folder in segments:
+            index = segments.index(folder)
+            if index > 0:
+                return segments[index - 1]
     return ''
+
+
+# Chrome and its forks keep a profile in app_chrome/Default, Samsung Internet in
+# app_sbrowser/Default; Opera keeps its profile files directly in app_opera.
+_PROFILE_ROOTS = ('app_chrome', 'app_sbrowser', 'app_opera')
 
 
 @artifact_processor
@@ -163,7 +177,7 @@ def chromeShortcuts(context):
     data_list = []
     sources = []
     for path, user in user_files(context, 'Shortcuts'):
-        if os.path.basename(os.path.dirname(path)) != 'Default':
+        if os.path.basename(os.path.dirname(path)) not in ('Default', 'app_opera'):
             continue
         db = open_sqlite_db_readonly(path)
         if db is None:
