@@ -4,11 +4,14 @@ __artifacts_v2__ = {
         "description": "Metadata for the ChatGPT conversations stored by the app.",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
-        "notes": "",
-        "paths": ('**/com.openai.chatgpt/databases/*_conversations.db*',),
+        "notes": ("Read from DBConversation in <account>_conversations.db, under databases/ or under "
+                  "files/sessions/<session>/<id>/databases/, a newer layout exercised by a synthetic "
+                  "unit test."),
+        "paths": ('**/com.openai.chatgpt/databases/*_conversations.db*',
+                  '**/com.openai.chatgpt/files/sessions/*/databases/*_conversations.db*'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
         "sample_data": {
@@ -24,7 +27,8 @@ __artifacts_v2__ = {
         "requirements": "",
         "category": "AI Assistants",
         "notes": "",
-        "paths": ('**/com.openai.chatgpt/databases/*_conversations.db*',),
+        "paths": ('**/com.openai.chatgpt/databases/*_conversations.db*',
+                  '**/com.openai.chatgpt/files/sessions/*/databases/*_conversations.db*'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
         "sample_data": {
@@ -33,14 +37,18 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_user": {
         "name": "ChatGPT - User",
-        "description": "ChatGPT user preferences (user.preferences_pb)",
+        "description": "ChatGPT user preferences (user.preferences_pb or user.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
-        "last_update_date": "2024-07-09",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
-        "notes": "",
-        "paths": ('**/com.openai.chatgpt/files/datastore/*_user.preferences_pb',),
+        "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
+                  " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
+                  "in which the object is under the key d. The keys this module reads have the same "
+                  "names in both forms. The JSON form is exercised by a synthetic unit test."),
+        "paths": ('**/com.openai.chatgpt/files/datastore/*_user.preferences_pb',
+                  '**/com.openai.chatgpt/files/sessions/*/preferences/*_user.json'),
         "output_types": "standard",
         "artifact_icon": "user",
         "sample_data": {
@@ -49,14 +57,18 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_accountstatus": {
         "name": "ChatGPT - Account Status",
-        "description": "ChatGPT account status preferences (accountstatus.preferences_pb)",
+        "description": "ChatGPT account status preferences (accountstatus.preferences_pb or accountstatus.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
-        "last_update_date": "2024-07-09",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
-        "notes": "",
-        "paths": ('**/com.openai.chatgpt/files/datastore/*_accountstatus.preferences_pb',),
+        "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
+                  " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
+                  "in which the object is under the key d. The keys this module reads have the same "
+                  "names in both forms. The JSON form is exercised by a synthetic unit test."),
+        "paths": ('**/com.openai.chatgpt/files/datastore/*_accountstatus.preferences_pb',
+                  '**/com.openai.chatgpt/files/sessions/*/preferences/*_accountstatus.json'),
         "output_types": "standard",
         "artifact_icon": "user-check",
         "sample_data": {
@@ -65,14 +77,18 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_accountuserstate": {
         "name": "ChatGPT - Account User State",
-        "description": "ChatGPT account user state preferences (accountuser_state.preferences_pb)",
+        "description": "ChatGPT account user state preferences (accountuser_state.preferences_pb or accountuser_state.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
-        "last_update_date": "2024-07-09",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
-        "notes": "",
-        "paths": ('**/com.openai.chatgpt/files/datastore/*_accountuser_state.preferences_pb',),
+        "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
+                  " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
+                  "in which the object is under the key d. The keys this module reads have the same "
+                  "names in both forms. The JSON form is exercised by a synthetic unit test."),
+        "paths": ('**/com.openai.chatgpt/files/datastore/*_accountuser_state.preferences_pb',
+                  '**/com.openai.chatgpt/files/sessions/*/preferences/*_accountuser_state.json'),
         "output_types": "standard",
         "artifact_icon": "users",
         "sample_data": {
@@ -81,14 +97,18 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_custominstructions": {
         "name": "ChatGPT - Custom Instructions",
-        "description": "Custom instructions text stored by the ChatGPT app (custom_instructions.preferences_pb)",
+        "description": "Custom instructions text stored by the ChatGPT app (custom_instructions.preferences_pb or custom_instructions.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
-        "last_update_date": "2024-07-09",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
-        "notes": "",
-        "paths": ('**/com.openai.chatgpt/files/datastore/*_custom_instructions.preferences_pb',),
+        "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
+                  " protobuf, or from files/sessions/<session>/<id>/preferences/<name>.json, a newer "
+                  "layout in which the object is under the key d. The keys this module reads have the "
+                  "same names in both forms. The JSON form is exercised by a synthetic unit test."),
+        "paths": ('**/com.openai.chatgpt/files/datastore/*_custom_instructions.preferences_pb',
+                  '**/com.openai.chatgpt/files/sessions/*/preferences/*_custom_instructions.json'),
         "output_types": "standard",
         "artifact_icon": "edit",
         "sample_data": {
@@ -97,14 +117,18 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_usersettings": {
         "name": "ChatGPT - User Settings",
-        "description": "ChatGPT user settings (user_settings.preferences_pb)",
+        "description": "ChatGPT user settings (user_settings.preferences_pb or user_settings.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
-        "last_update_date": "2024-07-09",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
-        "notes": "",
-        "paths": ('**/com.openai.chatgpt/files/datastore/*_user_settings.preferences_pb',),
+        "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
+                  " protobuf, or from files/sessions/<session>/<id>/preferences/<name>.json, a newer "
+                  "layout in which the object is under the key d. The keys this module reads have the "
+                  "same names in both forms. The JSON form is exercised by a synthetic unit test."),
+        "paths": ('**/com.openai.chatgpt/files/datastore/*_user_settings.preferences_pb',
+                  '**/com.openai.chatgpt/files/sessions/*/preferences/*_user_settings.json'),
         "output_types": "standard",
         "artifact_icon": "settings",
         "sample_data": {
@@ -188,6 +212,24 @@ def _pb_json(file_found):
             return json.loads(pb.decode('utf-8'))
     except (ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError) as ex:
         logfunc(f'ChatGPT: error parsing {os.path.basename(file_found)} protobuf: {ex}')
+    return None
+
+
+def _prefs_json(file_found):
+    '''The JSON object a preferences file holds: the protobuf form (files/datastore/
+    *.preferences_pb) or the JSON form (files/sessions/.../preferences/*.json), whose
+    object is under "d".'''
+    if not file_found.endswith('.json'):
+        return _pb_json(file_found)
+    try:
+        with open(file_found, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except (OSError, ValueError, UnicodeDecodeError) as ex:
+        logfunc(f'ChatGPT: error parsing {os.path.basename(file_found)}: {ex}')
+        return None
+    if isinstance(data, dict) and isinstance(data.get('d'), dict):
+        return data['d']
+    logfunc(f'ChatGPT: {os.path.basename(file_found)} holds no "d" object')
     return None
 
 
@@ -284,10 +326,10 @@ def get_chatgpt_user(context):
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if not file_found.endswith('_user.preferences_pb'):
+        if not file_found.endswith(('_user.preferences_pb', '_user.json')):
             continue
         source_path = file_found
-        info = _pb_json(file_found)
+        info = _prefs_json(file_found)
         if info:
             data_list.append((info.get('id'), info.get('email', ''), info.get('name', ''),
                               _sec_to_utc(info.get('created', 0)), info.get('picture', '')))
@@ -305,10 +347,10 @@ def get_chatgpt_accountstatus(context):
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if not file_found.endswith('_accountstatus.preferences_pb'):
+        if not file_found.endswith(('_accountstatus.preferences_pb', '_accountstatus.json')):
             continue
         source_path = file_found
-        info = _pb_json(file_found)
+        info = _prefs_json(file_found)
         for key, account in (info or {}).get('accounts', {}).items():
             subscription = account.get('subscription', {})
             data_list.append((key, account.get('account_id'), account.get('account_user_id'),
@@ -330,10 +372,10 @@ def get_chatgpt_accountuserstate(context):
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if not file_found.endswith('_accountuser_state.preferences_pb'):
+        if not file_found.endswith(('_accountuser_state.preferences_pb', '_accountuser_state.json')):
             continue
         source_path = file_found
-        info = _pb_json(file_found)
+        info = _prefs_json(file_found)
         if not info:
             continue
         active_account_id = info.get('active_account_id')
@@ -366,10 +408,10 @@ def get_chatgpt_custominstructions(context):
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if not file_found.endswith('_custom_instructions.preferences_pb'):
+        if not file_found.endswith(('_custom_instructions.preferences_pb', '_custom_instructions.json')):
             continue
         source_path = file_found
-        info = _pb_json(file_found)
+        info = _prefs_json(file_found)
         if info:
             data_list.append((info.get('enabled', False), info.get('about_user_message', ''),
                               info.get('about_model_message', '')))
@@ -387,10 +429,10 @@ def get_chatgpt_usersettings(context):
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if not file_found.endswith('_user_settings.preferences_pb'):
+        if not file_found.endswith(('_user_settings.preferences_pb', '_user_settings.json')):
             continue
         source_path = file_found
-        info = _pb_json(file_found)
+        info = _prefs_json(file_found)
         if info:
             data_list.append((info.get('history_disabled', False),
                               info.get('seen_custom_instructions_introduction', False),

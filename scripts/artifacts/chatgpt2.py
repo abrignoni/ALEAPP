@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Messages rebuilt from the DBMessageChunk table of the ChatGPT conversations database, each with its conversation title",
         "author": "@AlexisBrignoni, @Rugikex, Claude",
         "creation_date": "2025-07-08",
-        "last_update_date": "2026-11-11",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": "Role, Creation Time, Modified Time and Conversation ID are read from the top "
@@ -24,8 +24,18 @@ __artifacts_v2__ = {
                  "held an empty list on 9 rows and had no key on 3, so a populated list is "
                  "unexercised. The top-level content_references key is not read. Conversation "
                  "Title reads 'Unknown Conversation' when the conversation record or its title is "
-                 "missing; that did not occur on anne_a15.",
-        "paths": ('*/data/com.openai.chatgpt/databases/*conversations.db*'),
+                 "missing; that did not occur on anne_a15. The database is read under databases/ "
+                 "and under files/sessions/<session>/<id>/databases/, a newer layout exercised by a "
+                 "synthetic unit test. Where DBMessageChunk has a conversationId column, chunks are "
+                 "grouped by conversation and message: that schema keys a message by both, and one "
+                 "message id (client-created-root) can recur across conversations; the unit test "
+                 "covers that case, and anne_a15 has no such message. The older schema, as on "
+                 "anne_a15, has no conversationId column in DBMessageChunk and keys chunks by message "
+                 "id and chunk index. Conversation ID falls back to the chunk row's conversationId "
+                 "column when the JSON key is missing or empty; that path is exercised by the unit "
+                 "test, not on anne_a15.",
+        "paths": ('*/data/com.openai.chatgpt/databases/*conversations.db*',
+                  '*/com.openai.chatgpt/files/sessions/*/databases/*_conversations.db*'),
         "html_columns": ['Content'],
         "output_types": "standard",
         "artifact_icon": "loader",
@@ -90,38 +100,44 @@ def get_chatpgt2(context):
                 conversations[conversation_id] = conversation_data.get('title', 'Unknown Conversation')
 
             # Fetch message chunks
-            cursor.execute('''
-            SELECT messageId, chunkIndex, chunk FROM DBMessageChunk
+            # Newer schemas key DBMessageChunk on (conversationId, messageId, chunkIndex),
+            # and one message id (the root, client-created-root) recurs in every
+            # conversation, so chunks are grouped by conversation and message. Older
+            # schemas key it on (messageId, chunkIndex) and have no conversationId.
+            chunk_columns = {row[1] for row in cursor.execute('PRAGMA table_info(DBMessageChunk)')}
+            conversation_column = 'conversationId' if 'conversationId' in chunk_columns else 'NULL'
+            cursor.execute(f'''
+            SELECT {conversation_column}, messageId, chunkIndex, chunk FROM DBMessageChunk
             ''')
             rows = cursor.fetchall()
+            db.close()
 
-            # Group and sort chunks by messageId
             message_chunks = defaultdict(list)
-            for message_id, chunk_index, chunk_blob in rows:
+            for chunk_conversation, message_id, chunk_index, chunk_blob in rows:
                 try:
                     # Decode BLOB to text (assuming UTF-8 encoding)
                     chunk_str = chunk_blob.decode('utf-8')
-                    message_chunks[message_id].append((chunk_index, chunk_str))
+                    message_chunks[(chunk_conversation, message_id)].append((chunk_index, chunk_str))
                 except Exception as e:
                     print(f"Decoding error for message {message_id}, chunk {chunk_index}: {e}")
 
             # Reconstruct and parse JSON
             reconstructed_messages = {}
 
-            for message_id, chunks in message_chunks.items():
+            for key, chunks in message_chunks.items():
                 # Sort by chunkIndex
                 sorted_chunks = sorted(chunks, key=lambda x: x[0])
                 # Concatenate chunk strings
                 full_json_str = ''.join(chunk for _, chunk in sorted_chunks)
 
                 try:
-                    reconstructed_messages[message_id] = json.loads(full_json_str)
+                    reconstructed_messages[key] = json.loads(full_json_str)
                 except json.JSONDecodeError as e:
-                    print(f"JSON parse error for message {message_id}: {e}")
-                    reconstructed_messages[message_id] = full_json_str  # Or skip/log/etc.
+                    print(f"JSON parse error for message {key[1]}: {e}")
+                    reconstructed_messages[key] = full_json_str  # Or skip/log/etc.
 
             # Print one result as a check
-            for message_id, message in list(reconstructed_messages.items()):
+            for (chunk_conversation, message_id), message in list(reconstructed_messages.items()):
                 if not isinstance(message, dict) or not isinstance(message.get('content'), dict):
                     logfunc(f'Skipping ChatGPT message {message_id}: unrecognized message structure')
                     continue
@@ -158,7 +174,7 @@ def get_chatpgt2(context):
                     references = ''
 
                 # Get conversation title
-                conversation_id = message.get('conversation_id')
+                conversation_id = message.get('conversation_id') or chunk_conversation
                 conversation_title = conversations.get(conversation_id, 'Unknown Conversation')
 
                 role = message.get('role')
