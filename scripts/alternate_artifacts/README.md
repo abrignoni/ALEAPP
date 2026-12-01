@@ -9,6 +9,11 @@ python3 aleapp.py -t zip -i <extraction.zip> -o <output> \
     --custom_artifacts_path scripts/alternate_artifacts
 ```
 
+Add `--custom_artifacts_recursive` to load the modules of every folder under the
+custom artifacts folder as well (`__pycache__` and hidden folders are skipped).
+Two files defining the same artifact key are refused rather than one silently
+replacing the other. The window offers both in Settings, under Custom artifacts.
+
 On checkouts that predate `--custom_artifacts_path`, developer tooling
 (batch-leapp) falls back to staging the module into `scripts/artifacts/` for
 the duration of a coverage run and removing it afterwards.

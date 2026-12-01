@@ -2,6 +2,7 @@
 The Settings window.
 """
 
+import gc
 import os
 import threading
 import tkinter as tk
@@ -22,6 +23,10 @@ HISTORY_HINT = ("Recent extraction and output paths are shared by every LEAPP to
 CUSTOM_HINT = ("Artifacts in this folder are loaded with the built-in ones, as the command "
                "line's --custom_artifacts_path does; one with the key of a built-in artifact "
                "replaces it. The folder is not saved: it lasts until the program is closed.")
+RECURSIVE_TEXT = "Recursive: also load the artifacts of every folder under it"
+RECURSIVE_HINT = ("As the command line's --custom_artifacts_recursive. __pycache__ and hidden "
+                  "folders are left out, and two files defining the same artifact key are "
+                  "refused.")
 CUSTOM_POLL = 50  # milliseconds between looks at the thread loading the artifacts
 SPINNER_SIZE = 16
 SPINNER_STEP = 50  # milliseconds between two turns of the spinner
@@ -59,7 +64,8 @@ def custom_status(artifacts):
     if not artifacts.custom_path:
         return "No custom artifacts folder applied."
     count = len(artifacts.custom)
-    return (f"{count} custom artifact{'' if count == 1 else 's'} applied "
+    where = " from the folder and those under it" if artifacts.custom_recursive else ""
+    return (f"{count} custom artifact{'' if count == 1 else 's'} applied{where} "
             f"({len(artifacts.loader):,} artifacts loaded in all).")
 
 
@@ -70,6 +76,8 @@ class SettingsControl:
         self.app = app
         self.window = None
         self.loading = None  # the thread loading the artifacts with a custom folder, if any
+        # whether the next folder applied is loaded with its subfolders; not saved, as the folder
+        self.recursive = app.app_state.artifacts.custom_recursive
         app.bind("<Map>", self.on_minimize)
         app.bind("<Unmap>", self.on_minimize)
         app.bind("<Activate>", self.on_activate)
@@ -117,10 +125,19 @@ class SettingsControl:
             return "The custom artifacts folder cannot be changed once a run has started."
         return ""
 
+    def set_recursive(self, recursive):
+        """ The Recursive box has been clicked. A folder already applied is loaded again with or
+        without its subfolders. """
+        self.recursive = recursive
+        artifacts = self.app.app_state.artifacts
+        if artifacts.custom_path and artifacts.custom_recursive != recursive:
+            self.apply_custom(artifacts.custom_path)
+
     def apply_custom(self, path):
-        """ Load the artifacts again with those of path added, or the built-in ones only when path
-        is empty. Every artifact module is imported again, which takes seconds, so it is done on a
-        worker thread while the windows keep drawing. What was selected stays selected. """
+        """ Load the artifacts again with those of path added, its subfolders' too when
+        self.recursive is set, or the built-in ones only when path is empty. Every artifact module
+        is imported again, which takes seconds, so it is done on a worker thread while the windows
+        keep drawing. What was selected stays selected. """
         path = path.strip()
         parent = self.opened() or self.app
         if self.loading is not None or self.custom_locked():
@@ -130,16 +147,21 @@ class SettingsControl:
                                  parent=parent)
             return
         result = {}
+        recursive = self.recursive
 
         def load():
             """ Touches no widget: Tk is not thread-safe. """
             try:
-                result["loaded"] = artifact_list.load_artifacts(path)
+                result["loaded"] = artifact_list.load_artifacts(path, recursive)
             except Exception as error:  # pylint: disable=broad-exception-caught
                 # a custom module that fails to import, or that repeats an artifact's key, must
                 # not take the window down with it: the artifacts loaded before stay in place
                 result["error"] = error
 
+        # Tk variables of widgets already destroyed (the screens are built again after each
+        # load) are freed here, on the main thread: freed by a collection on the worker, they
+        # would call Tk from it
+        gc.collect()
         self.loading = threading.Thread(target=load, daemon=True)
         self.loading.start()
         self.refresh_window()
@@ -153,6 +175,10 @@ class SettingsControl:
         self.loading = None
         parent = self.opened() or self.app
         if "error" in result:
+            artifacts = self.app.app_state.artifacts
+            if path == artifacts.custom_path:
+                # the folder applied failed with the box changed: the box shows what is applied
+                self.recursive = artifacts.custom_recursive
             self.refresh_window()
             messagebox.showerror("Custom artifacts",
                                  f"Unable to load the custom artifacts:\n{result['error']}",
@@ -201,6 +227,7 @@ class SettingsWindow(ModalWindow):
         self.clear_buttons = self.build_history()
         self.refresh_clear_buttons()
         self.custom_path = tk.StringVar(self, value=self.app.app_state.artifacts.custom_path)
+        self.custom_recursive = tk.BooleanVar(self, value=control.recursive)
         self.custom = self.build_custom()
         self.refresh_custom()
         self.show(position)
@@ -257,6 +284,13 @@ class SettingsWindow(ModalWindow):
         field.entry.bind("<Return>",
                          lambda _event: self.control.apply_custom(self.custom_path.get()))
 
+        recursive = ttk.Checkbutton(
+            card.body, text=RECURSIVE_TEXT, style="Card.TCheckbutton",
+            variable=self.custom_recursive,
+            command=lambda: self.control.set_recursive(self.custom_recursive.get()))
+        recursive.pack(anchor="w", pady=(GAP, 0))
+        Caption(card.body, self.app, RECURSIVE_HINT, card.background).pack(fill="x", pady=(4, 0))
+
         line = tk.Frame(card.body, bg=card.background)
         line.pack(anchor="w", pady=(GAP, 0))
         buttons = []
@@ -273,7 +307,8 @@ class SettingsWindow(ModalWindow):
         status = Caption(status_line, self.app, "", card.background)
         status.pack(side="left", fill="x", expand=True)
         Caption(card.body, self.app, CUSTOM_HINT, card.background).pack(fill="x", pady=(4, 0))
-        return SimpleNamespace(entry=field.entry, buttons=buttons, spinner=spinner, status=status)
+        return SimpleNamespace(entry=field.entry, recursive=recursive, buttons=buttons,
+                               spinner=spinner, status=status)
 
     def refresh_custom(self, applied=False):
         """ Show whether the artifacts are being loaded, and the custom artifacts applied. The
@@ -288,6 +323,7 @@ class SettingsWindow(ModalWindow):
             button.set_enabled(not loading and not locked)
         clear.set_enabled(not loading and not locked and bool(artifacts.custom_path))
         custom.entry.configure(state="disabled" if loading or locked else "normal")
+        custom.recursive.state(["disabled" if loading or locked else "!disabled"])
         if loading:
             custom.spinner.pack(side="left", padx=(0, 8), before=custom.status)
             custom.spinner.start()
@@ -297,6 +333,7 @@ class SettingsWindow(ModalWindow):
             custom.spinner.pack_forget()
             if applied:
                 self.custom_path.set(artifacts.custom_path)
+            self.custom_recursive.set(control.recursive)
             custom.status.configure(text=locked or custom_status(artifacts))
 
     def browse_custom(self):

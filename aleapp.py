@@ -9,10 +9,9 @@ import scripts.artifact_report as artifact_report
 import traceback
 import sys
 
-import pathlib
 import scripts.plugin_loader as plugin_loader
 import leapp_functions.app.history as history
-from leapp_functions.app.artifact_list import custom_artifact_files
+from leapp_functions.app.artifact_list import custom_artifact_files, custom_artifact_folders
 
 from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
@@ -261,6 +260,10 @@ def main():
                              "records no times. Off by default; links and folders are recorded by "
                              "kind without a digest.")
     parser.add_argument('--custom_artifacts_path', required=False, action="store", help="Additional path to load artifacts from (e.g., scripts/alternate_artifacts)")
+    parser.add_argument('--custom_artifacts_recursive', required=False, action="store_true",
+                        help="Also load artifacts from every folder under --custom_artifacts_path "
+                             "(__pycache__ and hidden folders excepted). Two files defining the "
+                             "same artifact key are refused.")
     parser.add_argument('--version', action='version', version=f'{leapp.name} {leapp.version}')
 
     profile_filename = None
@@ -279,9 +282,24 @@ def main():
         parser.error('--html_row_limit must be 0 or a positive number of rows')
     artifact_report.set_html_row_limit(args.html_row_limit)
 
+    if args.custom_artifacts_recursive and not args.custom_artifacts_path:
+        parser.error('--custom_artifacts_recursive needs --custom_artifacts_path')
     loader_paths = [plugin_loader.PLUGINPATH]
+    custom_artifacts = None
     if args.custom_artifacts_path:
-        loader_paths.append(pathlib.Path(args.custom_artifacts_path))
+        if not os.path.isdir(args.custom_artifacts_path):
+            parser.error(f'--custom_artifacts_path is not a folder: {args.custom_artifacts_path}')
+        try:
+            # read first, so that a key repeated within the custom folders is refused before
+            # the loader below lets one of them override the other
+            custom_artifacts = (args.custom_artifacts_path,
+                                custom_artifact_files(args.custom_artifacts_path,
+                                                      args.custom_artifacts_recursive),
+                                args.custom_artifacts_recursive)
+        except KeyError as ex:
+            parser.error(f'--custom_artifacts_path: {ex.args[0]}')
+        loader_paths += custom_artifact_folders(args.custom_artifacts_path,
+                                                args.custom_artifacts_recursive)
     loader = plugin_loader.PluginLoader(plugin_paths=loader_paths)
     available_plugins = list(loader.plugins)
 
@@ -456,9 +474,6 @@ def main():
         history.record_input_path(input_path)
     history.record_output_path(output_path)
 
-    custom_artifacts = None
-    if args.custom_artifacts_path:
-        custom_artifacts = (args.custom_artifacts_path, custom_artifact_files(args.custom_artifacts_path))
     crunch_successful = crunch_artifacts(selected_plugins, extracttype, input_path, out_params, wrap_text, loader, casedata, profile_filename,
         image_password=image_password, found_members=found_members, hash_files=args.hash,
         custom_artifacts=custom_artifacts)
@@ -499,13 +514,14 @@ def staged_file_record(seeker, staged, file_info, hash_files):
 
 def log_custom_artifacts(custom_artifacts, plugins):
     '''Log the custom artifacts identified, file by file, and which of them will run.
-    custom_artifacts is (folder, {artifact key: file name}).'''
-    folder, artifact_files = custom_artifacts
+    custom_artifacts is (folder, {artifact key: file name}, recursive).'''
+    folder, artifact_files, recursive = custom_artifacts
     to_run = {plugin.name for plugin in plugins}
     by_file = {}
     for name, file_name in artifact_files.items():
         by_file.setdefault(file_name, []).append(name)
-    logfunc(f'  Custom artifacts folder: {folder}')
+    logfunc(f'  Custom artifacts folder: {folder}'
+            + (' (and the folders under it)' if recursive else ''))
     logfunc(f'  Custom artifacts identified: {len(artifact_files):,} in {len(by_file):,} file(s), '
             f'of which {len(to_run.intersection(artifact_files)):,} will be run')
     for file_name, names in sorted(by_file.items(), key=lambda item: item[0].lower()):
@@ -520,7 +536,7 @@ def crunch_artifacts(
         found_members=None, hash_files=False, custom_artifacts=None):
     # input_path is one path, or for -t raw the list of images read together; then
     # found_members says what was found beside the image given (a RawInput, a MemberSearch, or paths)
-    # custom_artifacts is (folder, {artifact key: file name}) when a custom artifacts folder is used
+    # custom_artifacts is (folder, {artifact key: file name}, recursive) when a custom artifacts folder is used
     start = process_time()
     start_wall = perf_counter()
  

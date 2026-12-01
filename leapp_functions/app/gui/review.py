@@ -82,7 +82,8 @@ def custom_text(artifacts):
     """ The custom artifacts folder applied, and how many of its artifacts will run. """
     count = len(artifacts.custom)
     selected = len(artifacts.selected.intersection(artifacts.custom))
-    return (f"{artifacts.custom_path}\n{count} custom artifact{'' if count == 1 else 's'}, "
+    folder = artifacts.custom_path + (" (recursive)" if artifacts.custom_recursive else "")
+    return (f"{folder}\n{count} custom artifact{'' if count == 1 else 's'}, "
             f"{selected} selected")
 
 
