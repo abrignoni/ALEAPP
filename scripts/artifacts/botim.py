@@ -10,44 +10,51 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Messaging",
         "notes": ("BOTIM 4.22.1 (versionCode 7177) keeps these tables in "
-                 "files/.poseidon/botim_poseidon.<account>.db, created by its native library "
-                 "libposeidon.so; the -wal beside the file is read with it. Rows come from "
-                 "t_chat_list. 'Deliver At' is msg_deliver_at in Unix milliseconds: the library orders"
-                 " a conversation's messages by it and groups them into days with date(msg_deliver_at "
-                 "/ 1000, 'unixepoch'). 'Create At' (msg_create_at) and 'Server Receive At' "
-                 "(msg_server_receive_at) are read as Unix milliseconds too; what each records beyond "
-                 "its column name is not established, and Server Receive At and Deliver At can hold "
-                 "the same value on every row of a store. 'Direction' is Sent when from_me is 1 and "
-                 "Received when it is 0, the reading of the library's own statistics query, which "
-                 "counts from_me = 1 as message_sent and from_me = 0 as message_received. "
-                 "'Conversation' is the account id and the session_repr, so two accounts' chats with "
-                 "one person stay apart. 'Chat' is the group_name of the t_group_chat_profile row "
-                 "whose group_repr is the session_repr, else the name for that id. Names come from the"
-                 " same database: the t_friendship name, else the t_user_profile nick_name, else its "
-                 "user_name, else the t_oa_profile oa_name for that id. 'Sender' is the name for "
-                 "msg_from_repr and 'Sender ID' is msg_from_repr as stored. 'Message' is msg_content, "
-                 "which is empty on many media rows. The meta column is a protobuf whose field 1 is a "
-                 "list of key and value pairs; three keys are shown as stored: key 2 (a path on the "
-                 "device), key 6 (a URL) and key 9 (a short text, whose role in the app is not "
-                 "established). 'Media' is the file at the key 2 path, matched on the whole path, with"
-                 " /storage/emulated/<n>/ read as the extraction's media/<n>/ folder; nothing is "
-                 "matched on name, size or time. 'Media Status' is File found, or Named file not in "
-                 "extraction when no file is at that path. 'Thumbnail' is the image held in field 4 of"
-                 " meta, shown from the database itself. 'Reactions' lists the t_reaction_list rows "
-                 "for the message: emoji, the author's name and reaction_send_time read as Unix "
+                 "files/.poseidon/botim_poseidon.<number>.db; the table definitions are in its native "
+                 "library libposeidon.so. The -wal beside the file is read with it. A time of 0 or "
+                 "less is shown blank. Rows come from t_chat_list. 'Deliver At' is msg_deliver_at in "
+                 "Unix milliseconds: the library orders a conversation's messages by it and groups "
+                 "them into days with date(msg_deliver_at / 1000, 'unixepoch'). 'Create At' "
+                 "(msg_create_at) and 'Server Receive At' (msg_server_receive_at) are read as Unix "
+                 "milliseconds too; what each records beyond its column name is not established, and "
+                 "Server Receive At and Deliver At can hold the same value on every row of a store. "
+                 "'Direction' is Sent when from_me is 1 and Received when it is 0, the reading of the "
+                 "library's own statistics query, which counts from_me = 1 as message_sent and from_me"
+                 " = 0 as message_received. Names come from the same database: the t_friendship name, "
+                 "else the t_user_profile nick_name, else its user_name, else the t_oa_profile "
+                 "oa_name, looked up by the repr and auid columns of those tables. 'Sender' is the "
+                 "name for msg_from_repr, blank when none is held, and 'Sender ID' is msg_from_repr as"
+                 " stored. 'Chat' is the group_name of the t_group_chat_profile row whose group_repr "
+                 "is the session_repr, else the name for that id. 'Message' is msg_content, which can "
+                 "be empty, on media rows and on others. 'Conversation' is the Android user where the "
+                 "database path names one, the account id and the session_repr, so chats of different "
+                 "accounts or Android users stay apart. The meta column is a protobuf whose field 1 is"
+                 " a list of key and value pairs; three keys are shown as stored: key 2 (a "
+                 "/storage/emulated/ path on every row seen), key 6 (an https URL on every row seen) "
+                 "and key 9 (a short text, whose role is not established). The other keys and the "
+                 "other top-level fields of meta are not shown. 'Media' is the file at the key 2 path,"
+                 " matched on the whole path: a file whose extraction path ends in <n>/ followed by "
+                 "the rest of the /storage/emulated/<n>/ path. Nothing is matched on name, size or "
+                 "time. 'Media Status' is File found, or Named file not in extraction when no file is "
+                 "at that path. 'Thumbnail' is the bytes in field 4 of meta, shown from the database "
+                 "itself; the name is ours, and on every row seen it was a small JPEG or PNG image. "
+                 "'Reactions' lists the t_reaction_list rows for the message: emoji, the author's name"
+                 " (the stored id when no name is held) and reaction_send_time read as Unix "
                  "milliseconds. 'Message Type' and 'Message Status' are msg_type and msg_status as "
                  "stored: the library builds its type tests from values compiled into it, so no "
                  "mapping is given. 'Account ID' is the number in the database file name and is the "
                  "same on every row from one database. Not read: t_call_log_summary (see BOTIM - "
                  "Calls), t_user_pending_sync_contact (phone numbers and names; its role is not "
                  "established), t_res_download_cache (downloaded avatar images), t_translate_language,"
-                 " botim_poseidon.global.db (language and appearance settings and one event queue "
-                 "row), the .db.kv key and value files beside each database (value format not "
-                 "established), the logs folder, databases/t_common_db_<id>_V2.db and "
-                 "databases/<hash>_coco_n.db (no SQLite header), and the tables that held no rows on "
-                 "any store available for mapping, including t_msg_signal_history, t_chat_draft, "
-                 "t_oa_message, t_user_blocked and t_stranger. No test image is listed in sample_data:"
-                 " the module is exercised by a synthetic test case."),
+                 " botim_poseidon.global.db (language and appearance tables and an events table, "
+                 "t_ft_events), the .db.kv files beside each database (SQLite files of keys and values"
+                 " whose value format is not established), the logs folder, "
+                 "databases/t_common_db_<id>_V2.db and databases/<hash>_coco_n.db (no SQLite header), "
+                 "and the tables that held no rows on any store available for mapping, including "
+                 "t_msg_signal_history, t_chat_draft, t_oa_message, t_user_blocked and t_stranger. "
+                 "t_session_list and the app's other files (the rest of databases/, shared_prefs/ and "
+                 "files/, and the other folders on shared storage) were not mapped. No test image is "
+                 "listed in sample_data: the module is exercised by a synthetic unit test."),
         "paths": (
             '*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',
             '*/Android/data/im.thebot.messenger/files/Media/*',
@@ -64,6 +71,7 @@ __artifacts_v2__ = {
                 "directionSentValue": "Sent",
                 "timeColumn": "Deliver At",
                 "senderColumn": "Sender",
+                "conversationLabelColumn": "Chat",
                 "mediaColumn": "Media",
             }
         },
@@ -78,27 +86,33 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": ("BOTIM 4.22.1 (versionCode 7177) keeps these tables in "
-                 "files/.poseidon/botim_poseidon.<account>.db, created by its native library "
-                 "libposeidon.so; the -wal beside the file is read with it. Rows come from t_call_log."
-                 " 'Created' is created_at in Unix seconds and 'End Time' is end_time in Unix "
-                 "milliseconds, the units the library's own trigger uses when it copies a call into "
-                 "t_call_log_summary (date(created_at, 'unixepoch'), and created_at * 1000 in place of"
-                 " a missing end_time). 'Generate Time' (generate_time) and 'Invite Send Time' "
-                 "(invite_send_time) are read as Unix milliseconds; what each records beyond its "
-                 "column name is not established. 'Is Caller', 'Is Accepted', 'Is Video' and 'Is "
-                 "Group' show 1 as Yes and 0 as No; their meaning is taken from the column names only."
-                 " 'Duration (s)' is duration divided by 1000, read as milliseconds; that unit is not "
-                 "established from the code. 'Peer' is the name for auid and 'Peer ID' is auid as "
-                 "stored. Names come from the same database: the t_friendship name, else the "
-                 "t_user_profile nick_name, else its user_name, else the t_oa_profile oa_name for that"
-                 " id. 'Group' is the group_name whose group_repr matches, and 'Group ID' is group_id."
-                 " 'Group Call Members' lists the t_group_call_member rows for the call: the member's "
-                 "name and answer_state as stored. 'Result Type' and 'Data Flow Size' are result_type "
-                 "and data_flow_size as stored. 'Account ID' is the number in the database file name "
-                 "and is the same on every row from one database. t_call_log_summary is not read: the "
-                 "library's triggers fill it from t_call_log, merging calls with one person on one "
-                 "day. No test image is listed in sample_data: the module is exercised by a synthetic "
-                 "test case."),
+                 "files/.poseidon/botim_poseidon.<number>.db; the table definitions are in its native "
+                 "library libposeidon.so. The -wal beside the file is read with it. A time of 0 or "
+                 "less is shown blank. Rows come from t_call_log. 'Created' is created_at in Unix "
+                 "seconds and 'End Time' is end_time in Unix milliseconds, the units the library's own"
+                 " trigger uses when it copies a call into t_call_log_summary (date(created_at, "
+                 "'unixepoch'), and created_at * 1000 in place of a missing end_time or "
+                 "invite_send_time). created_at is the row's own time and can hold one value on many "
+                 "calls. 'Generate Time' (generate_time) and 'Invite Send Time' (invite_send_time) are"
+                 " read as Unix milliseconds; what each records beyond its column name is not "
+                 "established. 'Is Caller', 'Is Accepted', 'Is Video' and 'Is Group' show 1 as Yes and"
+                 " 0 as No; their meaning is taken from the column names only. 'Duration (s)' is "
+                 "duration divided by 1000, read as milliseconds; that unit is not established from "
+                 "the code, and it equalled end_time minus generate_time on every row seen with a "
+                 "duration. Names come from the same database: the t_friendship name, else the "
+                 "t_user_profile nick_name, else its user_name, else the t_oa_profile oa_name, looked "
+                 "up by the repr and auid columns of those tables. 'Peer' is the name held for the "
+                 "value in auid, blank when none is held, and 'Peer ID' is auid as stored. On group "
+                 "calls auid is not the group id, and what it holds is not established. 'Group' is the"
+                 " group_name whose group_repr matches, and 'Group ID' is group_id. 'Group Call "
+                 "Members' lists the t_group_call_member rows for the call: the member's name (the "
+                 "stored id when no name is held) and answer_state as stored. 'Result Type' and 'Data "
+                 "Flow Size' are result_type and data_flow_size as stored. 'Account ID' is the number "
+                 "in the database file name and is the same on every row from one database. "
+                 "t_call_log_summary is not read: the library's triggers fill it from t_call_log, "
+                 "merging consecutive one-to-one calls with one person that share the date of "
+                 "created_at, is_caller, is_accepted, is_video and result_type. No test image is "
+                 "listed in sample_data: the module is exercised by a synthetic unit test."),
         "paths": ('*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -114,20 +128,24 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": ("BOTIM 4.22.1 (versionCode 7177) keeps these tables in "
-                 "files/.poseidon/botim_poseidon.<account>.db, created by its native library "
-                 "libposeidon.so; the -wal beside the file is read with it. One row per id found in "
-                 "t_user_profile or t_friendship, and one per t_oa_profile row (Kind Official "
-                 "account). 'Friend List Name', 'Friend List Phone', 'Friend Created' and 'Friend "
-                 "Updated' come from t_friendship (name, phone_number, created_at and updated_at, the "
-                 "times read as Unix seconds). 'Nickname', 'User Name', 'Profile Phone', 'Email', "
-                 "'Bio', 'Country Code' and 'Profile Created' (create_at, read as Unix seconds) come "
-                 "from t_user_profile; Email can be empty on every row. For an official account, "
-                 "'Friend List Name' is oa_name, 'User Name' is oa_id and 'Bio' is oa_desc. 'In Friend"
-                 " List' is Yes when t_friendship has a row for the id. 'Is Account Owner' is Yes when"
-                 " the id equals the number in the database file name. What each table's membership "
-                 "means in the app is not established beyond the table names. 'Account ID' is that "
-                 "number and is the same on every row from one database. No test image is listed in "
-                 "sample_data: the module is exercised by a synthetic test case."),
+                 "files/.poseidon/botim_poseidon.<number>.db; the table definitions are in its native "
+                 "library libposeidon.so. The -wal beside the file is read with it. A time of 0 or "
+                 "less is shown blank. One row per id found in t_user_profile or t_friendship, and one"
+                 " per t_oa_profile row (Kind Official account). 'Name' is the t_friendship name, or "
+                 "oa_name for an official account. 'Friend List Phone', 'Friend Created' and 'Friend "
+                 "Updated' come from t_friendship (phone_number, created_at and updated_at, the times "
+                 "read as Unix seconds). What the two times record is not established; they can hold "
+                 "one value on every row, with updated_at a fixed interval after created_at. "
+                 "'Nickname', 'User Name', 'Profile Phone', 'Email', 'Bio', 'Country Code' and "
+                 "'Profile Create At' (create_at, read as Unix seconds) come from t_user_profile; "
+                 "create_at is the time on the local row, what it records is not established, and the "
+                 "table also holds an expire_at, which is not shown. Email can be empty on every row. "
+                 "For an official account, 'User Name' is oa_id and 'Bio' is oa_desc. 'In Friend List'"
+                 " is Yes when t_friendship has a row for the id. 'Is Account Owner' is Yes when the "
+                 "id equals the number in the database file name. What each table's membership means "
+                 "in the app is not established beyond the table names. 'Account ID' is the number in "
+                 "the database file name and is the same on every row from one database. No test image"
+                 " is listed in sample_data: the module is exercised by a synthetic unit test."),
         "paths": ('*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -142,20 +160,23 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Messaging",
         "notes": ("BOTIM 4.22.1 (versionCode 7177) keeps these tables in "
-                 "files/.poseidon/botim_poseidon.<account>.db, created by its native library "
-                 "libposeidon.so; the -wal beside the file is read with it. One row per t_group_member"
-                 " row, and one row for a t_group_chat_profile group with no member rows. Group "
-                 "Created, Group Updated, Group Name, Description, Owner, Owner ID, Group ID and Group"
-                 " Repr come from t_group_chat_profile (group_create_time and update_time read as Unix"
-                 " milliseconds) and hold one value on every row of the same group, so a store with "
-                 "one group holds one value in each of them on every row; Description can be empty on "
-                 "every row. 'Owner' is the name for group_owner_repr. Names come from the same "
-                 "database: the t_friendship name, else the t_user_profile nick_name, else its "
-                 "user_name, else the t_oa_profile oa_name for that id. 'Member' and 'Member ID' are "
-                 "the name and id for group_members_auid, and 'Member Role' is group_members_role as "
-                 "stored. 'Account ID' is the number in the database file name and is the same on "
-                 "every row from one database. No test image is listed in sample_data: the module is "
-                 "exercised by a synthetic test case."),
+                 "files/.poseidon/botim_poseidon.<number>.db; the table definitions are in its native "
+                 "library libposeidon.so. The -wal beside the file is read with it. A time of 0 or "
+                 "less is shown blank. One row per t_group_member row of a group in "
+                 "t_group_chat_profile, one row for a group with no member rows, and one row per "
+                 "member row whose group has no t_group_chat_profile row (its group columns blank). "
+                 "Group Created, Group Updated, Group Name, Description, Owner, Owner ID, Group ID and"
+                 " Group Repr come from t_group_chat_profile (group_create_time and update_time read "
+                 "as Unix milliseconds) and hold one value on every row of the same group, so a store "
+                 "with one group holds one value in each of them on every row; Description can be "
+                 "empty on every row. Names come from the same database: the t_friendship name, else "
+                 "the t_user_profile nick_name, else its user_name, else the t_oa_profile oa_name, "
+                 "looked up by the repr and auid columns of those tables. 'Owner' is the name for "
+                 "group_owner_repr. 'Member' is the name for group_members_repr, else for "
+                 "group_members_auid, 'Member ID' is group_members_auid, and 'Member Role' is "
+                 "group_members_role as stored. 'Account ID' is the number in the database file name "
+                 "and is the same on every row from one database. No test image is listed in "
+                 "sample_data: the module is exercised by a synthetic unit test."),
         "paths": ('*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -173,11 +194,13 @@ __artifacts_v2__ = {
         "notes": ("One row for every file under Android/data/im.thebot.messenger/files/Media/ and "
                  "Android/media/im.thebot.messenger/<folder>/Media/ in the extraction. 'Link' is Named"
                  " by a message when the key 2 path in a message's meta names the file, matched on the"
-                 " whole path as in BOTIM - Messages, with one row per such message; 'Message Deliver "
-                 "At', 'Conversation', 'Direction' and 'Message Type' are that message's, as described"
-                 " there. A file no message read names is listed as Not named by any message read. "
-                 "'Size (bytes)' is the size of the file in the extraction. No test image is listed in"
-                 " sample_data: the module is exercised by a synthetic test case."),
+                 " whole path as in BOTIM - Messages, with one row per such message; where the "
+                 "extraction holds shared storage under more than one path, every copy is linked. "
+                 "'Message Deliver At', 'Conversation', 'Direction' and 'Message Type' are that "
+                 "message's, as described there. A file no message read names is listed as Not named "
+                 "by any message read. 'Size (bytes)' is the size of the file in the extraction. No "
+                 "test image is listed in sample_data: the module is exercised by a synthetic unit "
+                 "test."),
         "paths": (
             '*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',
             '*/Android/data/im.thebot.messenger/files/Media/*',
@@ -195,7 +218,7 @@ import sqlite3
 import struct
 from datetime import datetime, timedelta, timezone
 
-from scripts.artifacts.storagePathViews import union_view_rows, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.blackboxprotobuf import decode_message
 from scripts.ilapfuncs import (artifact_processor, check_in_embedded_media, check_in_media,
                                get_sqlite_db_records, logfunc)
@@ -267,7 +290,9 @@ def _meta(blob):
     values = {}
     for pair in pairs:
         if isinstance(pair, dict) and '1' in pair:
-            values.setdefault(_text(pair['1']), _text(pair.get('2', b'')))
+            value = pair.get('2', b'')
+            values.setdefault(_text(pair['1']), _text(value) if isinstance(value, (bytes, str, int))
+                              else '')
     image = message.get('4')
     if not isinstance(image, bytes):
         image = None
@@ -287,31 +312,36 @@ def _tables(path):
 
 
 def _stores(context):
-    '''(path, account id) for every kept copy of an account database.'''
+    '''(path, account id, Android user or '') for every kept copy of an account database.'''
     stores = []
     for path in unique_files(context, keep_differing_views=True):
         match = _STORE.search(context.get_relative_path(str(path)).replace('\\', '/'))
         if match:
-            stores.append((str(path), match.group(1)))
+            stores.append((str(path), match.group(1),
+                           android_user(context.get_relative_path(str(path)))))
     return stores
 
 
 def _names(path, tables):
-    '''Display names by repr: friend list name, then nickname, user name, official account name.'''
+    '''Display names by repr and by auid: friend list name, then nickname, user name, official
+    account name.'''
     names = {}
     if 't_oa_profile' in tables:
-        for repr_, name in _query(path, 'SELECT oa_repr, oa_name FROM t_oa_profile'):
-            if repr_ and name:
-                names[str(repr_)] = name
+        for repr_, auid, name in _query(path, 'SELECT oa_repr, oa_auid, oa_name FROM t_oa_profile'):
+            for key in (repr_, auid):
+                if key and name:
+                    names[str(key)] = name
     if 't_user_profile' in tables:
-        for repr_, nick, user in _query(path, 'SELECT auid_repr, nick_name, user_name '
-                                              'FROM t_user_profile'):
-            if repr_ and (nick or user):
-                names[str(repr_)] = nick or user
+        for repr_, auid, nick, user in _query(path, 'SELECT auid_repr, auid, nick_name, user_name '
+                                                    'FROM t_user_profile'):
+            for key in (repr_, auid):
+                if key and (nick or user):
+                    names[str(key)] = nick or user
     if 't_friendship' in tables:
-        for repr_, name in _query(path, 'SELECT repr, name FROM t_friendship'):
-            if repr_ and name:
-                names[str(repr_)] = name
+        for repr_, auid, name in _query(path, 'SELECT repr, auid, name FROM t_friendship'):
+            for key in (repr_, auid):
+                if key and name:
+                    names[str(key)] = name
     return names
 
 
@@ -333,18 +363,17 @@ def _media_index(context):
 
 
 def _resolve(device_path, media):
-    '''The staged file a /storage/emulated/<user>/... path names, matched on the whole path.'''
+    '''Every (relative, staged) file a /storage/emulated/<user>/... path names, matched on the
+    whole path. More than one when the extraction holds shared storage under several paths.'''
     match = _DEVICE_PATH.match(device_path or '')
     if not match:
-        return None
+        return []
     tail = f'{match.group(1)}/{match.group(2)}'
-    for relative, staged in media.items():
-        if relative == tail or relative.endswith('/' + tail):
-            return relative, staged
-    return None
+    return sorted((relative, staged) for relative, staged in media.items()
+                  if relative == tail or relative.endswith('/' + tail))
 
 
-def _messages(path, account, media):
+def _messages(path, account, user, media):
     '''Message rows of one database and the media files they name.'''
     tables = _tables(path)
     if 't_chat_list' not in tables:
@@ -369,31 +398,33 @@ def _messages(path, account, media):
             path, 'SELECT msg_id, msg_create_at, msg_server_receive_at, msg_deliver_at, from_me, '
                   'session_repr, msg_from_repr, msg_content, msg_type, msg_status, meta '
                   'FROM t_chat_list ORDER BY msg_deliver_at, row_id'):
+        session = _text(session)
+        conversation = (f'user {user}/' if user else '') + f'{account}/{session}'
         values, image = _meta(meta)
         local_path = values.get('2', '')
-        found = _resolve(local_path, media) if local_path else None
+        found = _resolve(local_path, media) if local_path else []
         media_ref = ''
         media_status = ''
         if found:
-            relative, staged = found
+            staged = found[0][1]
             media_ref = check_in_media(staged, os.path.basename(staged)) or ''
-            links.setdefault(relative, []).append((delivered, session, from_me, msg_type))
+            for relative, _staged in found:
+                links.setdefault(relative, []).append((delivered, conversation, from_me, msg_type))
             media_status = 'File found'
         elif local_path:
             media_status = 'Named file not in extraction'
         thumbnail = ''
         if image:
             thumbnail = check_in_embedded_media(path, image, 'BOTIM message thumbnail') or ''
-        session = _text(session)
         chat = groups.get(session) or names.get(session, '')
         sender = _text(sender)
         rows.append((
             _ms(delivered), _ms(created), _ms(received),
-            _DIRECTION.get(from_me, _as_stored(from_me)),
-            f'{account}/{session}', chat, names.get(sender, ''), sender,
-            _text(content), media_ref, media_status, local_path, values.get('6', ''),
-            thumbnail, values.get('9', ''), '; '.join(reactions.get(bytes(msg_id), ())),
-            _as_stored(msg_type), _as_stored(status), account))
+            _DIRECTION.get(from_me, _as_stored(from_me)), names.get(sender, ''), chat,
+            _text(content), media_ref, conversation, sender, media_status, local_path,
+            values.get('6', ''), thumbnail, values.get('9', ''),
+            '; '.join(reactions.get(bytes(msg_id), ())), _as_stored(msg_type),
+            _as_stored(status), account))
     return rows, links
 
 
@@ -402,15 +433,15 @@ def botimMessages(context):
     media = _media_index(context)
     file_rows = []
     sources = []
-    for path, account in _stores(context):
+    for path, account, user in _stores(context):
         sources.append(path)
-        rows, _links = _messages(path, account, media)
+        rows, _links = _messages(path, account, user, media)
         file_rows.append((path, rows))
     data_list = union_view_rows(context, file_rows)
     data_list.sort(key=lambda row: row[0] or _UNIX_EPOCH)
     data_headers = (('Deliver At', 'datetime'), ('Create At', 'datetime'),
-                    ('Server Receive At', 'datetime'), 'Direction', 'Conversation', 'Chat', 'Sender',
-                    'Sender ID', 'Message', ('Media', 'media'), 'Media Status',
+                    ('Server Receive At', 'datetime'), 'Direction', 'Sender', 'Chat', 'Message',
+                    ('Media', 'media'), 'Conversation', 'Sender ID', 'Media Status',
                     'Local Path (meta key 2)', 'Remote URL (meta key 6)',
                     ('Thumbnail', 'media'), 'Meta Text (meta key 9)', 'Reactions',
                     'Message Type (as stored)', 'Message Status (as stored)', 'Account ID')
@@ -455,7 +486,7 @@ def _calls(path, account):
 def botimCalls(context):
     file_rows = []
     sources = []
-    for path, account in _stores(context):
+    for path, account, _user in _stores(context):
         sources.append(path)
         file_rows.append((path, _calls(path, account)))
     data_list = union_view_rows(context, file_rows)
@@ -505,12 +536,12 @@ def _contacts(path, account):
 def botimContacts(context):
     file_rows = []
     sources = []
-    for path, account in _stores(context):
+    for path, account, _user in _stores(context):
         sources.append(path)
         file_rows.append((path, _contacts(path, account)))
     data_list = union_view_rows(context, file_rows)
     data_headers = (('Friend Created', 'datetime'), ('Friend Updated', 'datetime'),
-                    ('Profile Created', 'datetime'), 'Kind', 'Friend List Name', 'Nickname',
+                    ('Profile Create At', 'datetime'), 'Kind', 'Name', 'Nickname',
                     'User Name', ('Friend List Phone', 'phonenumber'),
                     ('Profile Phone', 'phonenumber'), 'Email', 'Bio', 'Country Code',
                     'In Friend List', 'Is Account Owner', 'User ID', 'Account ID')
@@ -524,10 +555,10 @@ def _groups(path, account):
     names = _names(path, tables)
     members = {}
     if 't_group_member' in tables:
-        for group_id, auid, role in _query(
-                path, 'SELECT group_id, group_members_auid, group_members_role '
-                      'FROM t_group_member ORDER BY row_id'):
-            members.setdefault(_text(group_id), []).append((_text(auid), role))
+        for group_id, auid, repr_, role in _query(
+                path, 'SELECT group_id, group_members_auid, group_members_repr, '
+                      'group_members_role FROM t_group_member ORDER BY row_id'):
+            members.setdefault(_text(group_id), []).append((_text(auid), _text(repr_), role))
     rows = []
     for group_id, group_repr, name, desc, owner, created, updated in _query(
             path, 'SELECT group_id, group_repr, group_name, group_desc, group_owner_repr, '
@@ -536,10 +567,14 @@ def _groups(path, account):
         owner = _text(owner)
         base = (_ms(created), _ms(updated), _as_stored(name), _as_stored(desc),
                 names.get(owner, ''), owner)
-        listed = members.get(group_id) or [('', None)]
-        for auid, role in listed:
-            rows.append(base + (names.get(auid, '') if auid else '', auid, _as_stored(role),
+        listed = members.pop(group_id, None) or [('', '', None)]
+        for auid, repr_, role in listed:
+            rows.append(base + (names.get(repr_) or names.get(auid, ''), auid, _as_stored(role),
                                 group_id, _text(group_repr), account))
+    for group_id, listed in members.items():  # member rows of a group with no profile row
+        for auid, repr_, role in listed:
+            rows.append(('', '', '', '', '', '', names.get(repr_) or names.get(auid, ''), auid,
+                         _as_stored(role), group_id, '', account))
     return rows
 
 
@@ -547,7 +582,7 @@ def _groups(path, account):
 def botimGroups(context):
     file_rows = []
     sources = []
-    for path, account in _stores(context):
+    for path, account, _user in _stores(context):
         sources.append(path)
         file_rows.append((path, _groups(path, account)))
     data_list = union_view_rows(context, file_rows)
@@ -562,12 +597,12 @@ def botimMedia(context):
     media = _media_index(context)
     links = {}
     sources = []
-    for path, account in _stores(context):
+    for path, account, user in _stores(context):
         sources.append(path)
-        _rows, found = _messages(path, account, media)
+        _rows, found = _messages(path, account, user, media)
         for relative, messages in found.items():
             for delivered, session, from_me, msg_type in messages:
-                entry = (delivered, f'{account}/{_text(session)}',
+                entry = (delivered, session,
                          _DIRECTION.get(from_me, _as_stored(from_me)), _as_stored(msg_type))
                 if entry not in links.setdefault(relative, []):
                     links[relative].append(entry)

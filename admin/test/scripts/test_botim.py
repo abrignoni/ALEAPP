@@ -215,7 +215,8 @@ class BotimTest(unittest.TestCase):
 
     def test_message_rows_in_deliver_order_with_direction(self):
         names, rows, source = self.messages()
-        self.assertEqual(names[:3], ['Deliver At', 'Create At', 'Server Receive At'])
+        self.assertEqual(names[:8], ['Deliver At', 'Create At', 'Server Receive At', 'Direction',
+                                     'Sender', 'Chat', 'Message', 'Media'])
         self.assertEqual(source, str(self.db))
         self.assertEqual([r['Deliver At'] for r in rows],
                          [utc(T0 + 500), utc(T0 + 1000), utc(T0 + 2000), utc(T0 + 4000),
@@ -229,7 +230,7 @@ class BotimTest(unittest.TestCase):
         by_text = {r['Message']: r for r in rows if r['Message']}
         self.assertEqual(by_text['hello']['Sender'], 'Peer From List')
         self.assertEqual(by_text['hello']['Chat'], 'Peer From List')
-        self.assertEqual(by_text['hello']['Conversation'], f'{OWNER}/{PEER}')
+        self.assertEqual(by_text['hello']['Conversation'], f'user 0/{OWNER}/{PEER}')
         self.assertEqual(by_text['to the group']['Chat'], 'Team')
         self.assertEqual(by_text['to the group']['Sender'], 'Other')
         self.assertEqual(by_text['from a service']['Sender'], 'Service')
@@ -256,6 +257,26 @@ class BotimTest(unittest.TestCase):
         photo = self.messages()[1][2]
         self.assertEqual(photo['Media'], '')
         self.assertEqual(photo['Media Status'], 'Named file not in extraction')
+
+    def test_every_copy_of_shared_storage_is_linked(self):
+        copy = Path(self.temp.name) / 'storage' / 'emulated' / '0' / IMAGE_TAIL
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes(JPEG)
+        self.files.append(str(copy))
+        headers, rows, _source = self.run_artifact('botimMedia')
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        links = [dict(zip(names, r))['Link'] for r in rows
+                 if Path(dict(zip(names, r))['File']).name == 'photo-one.jpg']
+        self.assertEqual(links, ['Named by a message', 'Named by a message'])
+        self.assertEqual(self.messages()[1][2]['Media Status'], 'File found')
+
+    def test_a_meta_value_that_decodes_as_a_message_is_left_blank(self):
+        nested = field(1, field(1, b'9') + field(2, field(1, b'abc')))
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE t_chat_list SET meta = ? WHERE msg_id = x'6d31'", (nested,))
+        con.commit()
+        con.close()
+        self.assertEqual(self.messages()[1][0]['Meta Text (meta key 9)'], '')
 
     def test_reactions_name_the_author_and_time(self):
         rows = self.messages()[1]
@@ -338,13 +359,26 @@ class BotimTest(unittest.TestCase):
         self.assertEqual(set(rows), {OWNER, PEER, OTHER, '400', OFFICIAL})
         self.assertEqual(rows[OWNER]['Is Account Owner'], 'Yes')
         self.assertEqual(rows[PEER]['In Friend List'], 'Yes')
-        self.assertEqual(rows[PEER]['Friend List Name'], 'Peer From List')
+        self.assertEqual(rows[PEER]['Name'], 'Peer From List')
         self.assertEqual(rows[PEER]['Nickname'], 'Peer Nick')
         self.assertEqual(rows[PEER]['Friend Created'], datetime(2026, 1, 1, 0, 1, 40,
                                                                 tzinfo=timezone.utc))
         self.assertEqual(rows['400']['Nickname'], '')
         self.assertEqual(rows[OFFICIAL]['Kind'], 'Official account')
         self.assertEqual(rows[OFFICIAL]['Friend Updated'], '')
+
+    def test_member_rows_of_a_group_with_no_profile_are_reported(self):
+        con = sqlite3.connect(self.db)
+        con.execute("INSERT INTO t_group_member (group_id, group_repr, group_members_auid, "
+                    "group_members_repr, group_members_role) VALUES ('799', '799', ?, ?, 2)",
+                    (PEER, PEER))
+        con.commit()
+        con.close()
+        headers, rows, _source = self.run_artifact('botimGroups')
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        orphan = [dict(zip(names, r)) for r in rows if r[names.index('Group ID')] == '799']
+        self.assertEqual([(r['Member'], r['Group Name']) for r in orphan],
+                         [('Peer From List', '')])
 
     def test_groups_one_row_per_member_and_one_for_an_empty_group(self):
         headers, rows, _source = self.run_artifact('botimGroups')
