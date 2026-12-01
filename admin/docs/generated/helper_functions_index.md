@@ -44,9 +44,9 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 4 | `device_info` | `device_info(category, label, value, source_file='')` | Stores device information in the identifiers dictionary |
 | 3 | `alex_default_row_filter` | `alex_default_row_filter(path, table, alias=None)` | A SQL condition that leaves out the rows of an ALEX rebuild that are not records. |
 | 3 | `attach_sqlite_db_readonly` | `attach_sqlite_db_readonly(path, db_name)` | Return the query to attach a sqlite db in read-only mode. |
-| 3 | `get_file_path_list_checking_uid` | `get_file_path_list_checking_uid(files_found, filename, position, skip=False)` | Returns a list containing the paths of the searched filename after checking |
 | 3 | `get_txt_file_content` | `get_txt_file_content(file_path)` | (no docstring) |
 | 2 | `get_binary_file_content` | `get_binary_file_content(file_path)` | (no docstring) |
+| 2 | `get_file_path_list_checking_uid` | `get_file_path_list_checking_uid(files_found, filename, position, skip=False)` | Returns a list containing the paths of the searched filename after checking |
 | 1 | `convert_local_to_utc` | `convert_local_to_utc(local_timestamp_str)` | (no docstring) |
 | 1 | `convert_ts_int_to_utc` | `convert_ts_int_to_utc(ts)` | (no docstring) |
 | 1 | `utf8_in_extended_ascii` | `utf8_in_extended_ascii(input_string, *, raise_on_unexpected=False)` | Returns a tuple of bool (whether mis-encoded utf-8 is present) and str (the converted string) |
@@ -93,7 +93,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 316 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False)` | The context's files with the duplicate storage views of each file removed. |
+| 317 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False)` | The context's files with the duplicate storage views of each file removed. |
 | 70 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 38 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 35 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
@@ -821,6 +821,7 @@ artifact modules importing any one name from it, or the module itself.
 | 3 | `scripts.artifacts.appOpsAccesses` | artifact module |
 | 2 | `scripts.artifacts.discordServers` | artifact module |
 | 1 | `scripts.artifacts.WhatsApp` | artifact module |
+| 1 | `scripts.artifacts.accounts_ce` | artifact module |
 | 1 | `scripts.artifacts.androidDropbox` | artifact module |
 | 1 | `scripts.artifacts.chromeSyncSessions` | artifact module |
 | 1 | `scripts.artifacts.chromiumHttpCache` | artifact module |
