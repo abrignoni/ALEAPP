@@ -62,12 +62,15 @@ __artifacts_v2__ = {
                   "define is shown as the number. Component is the component= value of the favorites "
                   "intent, or the appsTray componentName. Title, Screen, Cell X, Cell Y, Rank, Widget "
                   "Provider, Profile ID and Restored are the stored values; a NULL is shown blank, and "
-                  "appsTray has no cell columns. Profile ID held one value, 0, on every row of the "
-                  "tested images. Android User is the Android user whose app data directory holds the "
-                  "database, read from its path. When the extraction holds this database under more "
-                  "than one storage path for the same Android user and the copies differ, every "
-                  "differing copy is read and a row the copies share is reported once; no tested image "
-                  "had more than one copy."),
+                  "appsTray has no cell columns. Profile ID is the serial number of the user profile "
+                  "the item belongs to (ItemInfo writes it through ContentWriter with "
+                  "UserCache.getSerialNumberForUser), so an item of another profile placed in this "
+                  "launcher would carry another value, which Android User, the owner of the database's "
+                  "folder, does not show; it held one value, 0, on every row of the tested images. "
+                  "Android User is the Android user whose app data directory holds the database, read "
+                  "from its path. When the extraction holds this database under more than one storage "
+                  "path for the same Android user and the copies differ, every differing copy is read "
+                  "and a row the copies share is reported once; no tested image had more than one copy."),
         "paths": ('*/com.sec.android.app.launcher/databases/launcher.db*',),
         "output_types": "standard",
         "artifact_icon": "grid",
