@@ -3,7 +3,7 @@ __artifacts_v2__ = {
         "name": "ADB Authorizations",
         "description": "Public keys the device accepted for Android Debug Bridge access, with the "
                        "comment stored beside each key where one was written and the "
-                       "time each key last connected.",
+                       "last connection time the platform stored for each key.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
         "last_update_date": "2026-12-01",
@@ -12,11 +12,15 @@ __artifacts_v2__ = {
         "notes": "Read from the adb_temp_keys.xml the platform keeps in its adb folder, which may "
                  "be ABX binary XML or plain XML; the format is detected per file. One row per "
                  "adbKey element. Last Connection is the lastConnection attribute in Unix "
-                 "milliseconds.\nThe key attribute holds the host's public key followed, where "
+                 "milliseconds. The platform also updates this time when a key disconnects, when "
+                 "debugging stops and while a key stays connected, and sets it to the current "
+                 "time when it first adds a key that was already in adb_keys (AdbDebuggingManager"
+                 ".java at tag android-14.0.0_r1, lines 874, 919, 997 to 998, 1023 to 1024, 1045, "
+                 "1442 and 2057).\nThe key attribute holds the host's public key followed, where "
                  "the host's adb wrote one, by whitespace and a user@hostname comment. The "
                  "platform itself splits the value on whitespace and shows only the second token "
-                 "as the name of the paired computer. Key Comment reports everything stored after "
-                 "the first token, as stored, so a comment of more than one token is shown whole "
+                 "as the name of the paired computer. Key Comment reports everything after the first "
+                 "token, with the whitespace around it removed, so a comment of more than one token is shown whole "
                  "where the platform would show its first token. On the 15 keys of the images "
                  "listed in sample_data, 12 carried a comment, each a single token, two of them "
                  "with an empty user part; a comment of more than one token was not present on "

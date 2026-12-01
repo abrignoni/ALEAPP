@@ -10,14 +10,14 @@ __artifacts_v2__ = {
         "sample_data": {
             "emu_a15_oss_v16": "AccuWeather 21.1.16-4-rc | 1 row",
         },
-        "notes": "One row per location record in the DataStore preferences file "
-                 "com.accuweather.android/files/datastore/SETTINGS_LOCATION_PREFERENCES."
-                 "preferences_pb. The app's own SQLite database held only home screen widget "
+        "notes": "One row per com.accuweather.android/files/datastore/SETTINGS_LOCATION_"
+                 "PREFERENCES.preferences_pb file that holds coordinates or a location key. The app's own SQLite database held only home screen widget "
                  "tables, all empty, on the tested image, so this file is where the position "
                  "lives. Latitude, Longitude and Fix Time are read from the "
                  "GPS_LOCATION_COORDINATES value, which the app stores as a JSON object with "
-                 "latitude, longitude and lastKnownLocationFix members. Fix Time is Unix "
-                 "milliseconds and is reported as UTC. **The stored coordinates are rounded to "
+                 "latitude, longitude and lastKnownLocationFix members. Fix Time is read as "
+                 "Unix milliseconds and reported as UTC; the unit was taken from the value on "
+                 "the tested image, not from the app's code. **The stored coordinates are rounded to "
                  "three decimal places**, which is roughly 110 metres, so they are not the fix "
                  "the platform handed the app. Measured by moving the device position and "
                  "reading the file back three times: 38.897683 was stored as 38.898, 64.146600 "
@@ -29,8 +29,8 @@ __artifacts_v2__ = {
                  "left. Why it lags was not established here. Default Location is the "
                  "DEFAULT_LOCATION_KEY_SETTING_SHARED_KEY value as stored, 'gps_location' on the "
                  "tested image. What the app does with that value was not established. **The "
-                 "coordinates on the tested image are the Android emulator's default fix**, "
-                 "38.898, -77.037, which is not a place anyone travelled to; they are reported "
+                 "coordinates on the tested image, 38.898, -77.037, are a position set on an "
+                 "emulator**, not a place anyone travelled to; they are reported "
                  "because the field is the artifact, and the field was not tested on a physical "
                  "device. A "
                  "row records the position the app last held, not a track. That the file keeps "
@@ -42,7 +42,9 @@ __artifacts_v2__ = {
                  "notification settings, which say nothing about where the device was. "
                  "one_app_native_settings_datastore holds a catalogue of national weather alert "
                  "providers, which is not device position data and is not reported. Android User "
-                 "is the user whose app data folder holds the file.",
+                 "is the user whose app data folder holds the file, taken from the path: a file "
+                 "under data/data is user 0, and it is blank when the path is under no app data "
+                 "folder. Only user 0 was on the tested image.",
         "paths": ('*/com.accuweather.android/files/datastore/SETTINGS_LOCATION_PREFERENCES.preferences_pb',),
         "output_types": "standard",
         "artifact_icon": "map-pin",
