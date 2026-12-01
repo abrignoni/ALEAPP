@@ -51,19 +51,38 @@ __artifacts_v2__ = {
         "description": "Parses Claude Messages with some Conversation info",
         "author": "Brandon Baye, @AlexisBrignoni, Codex",
         "creation_date": "2026-07-21",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
         "category": "AI Assistants",
-        "notes": "Each message is joined to its conversation on the conversation uuid so the "
-                 "conversation name appears on the row. Timestamps stored as ISO 8601 combined "
-                 "date-time format and converted for LAVA. First Stored File Name is the first file name "
-                 "in the message's files list, whatever its type, as stored; later files are not "
-                 "reported. The module does not look for the file itself, so whether it is in the "
-                 "extraction is not established. Message is the text of the content items of type "
-                 "text, joined with spaces; json_each is used to read them and no reference URL "
-                 "is reported. Every matched cache database is read and Source File names the "
-                 "database a row came from.",
-        "paths": ('*/com.anthropic.claude/databases/acc_*_claude_cache.db*'),
+        "notes": ("Each message is joined to its conversation on the conversation uuid so the "
+                 "conversation name appears on the row. In the cache database, timestamps are stored "
+                 "as ISO 8601 combined date-time format and converted for LAVA. For cache rows, First "
+                 "Stored File Name is the first file name in the message's files list, whatever its "
+                 "type, as stored; later files are not reported. The module does not look for the file"
+                 " itself, so whether it is in the extraction is not established. For cache rows, "
+                 "Message is the text of the content items of type text, joined with spaces; json_each"
+                 " is used to read them and no reference URL is reported. Every matched cache database"
+                 " is read and Source File names the database a row came from. Claude 1.261124.19 "
+                 "(versionCode 26112419, decompiled) also keeps messages in "
+                 "acc_<account>_org_<org>_conversation_snapshots.db, and each snapshot_messages row "
+                 "whose body is a JSON object gives one row, with Source File naming that database; a "
+                 "body that is not JSON is logged and skipped. For those rows Message Created Time is "
+                 "the body's created_at in Unix milliseconds, blank where the body has none or the "
+                 "value is not a positive integer. Message joins, with spaces, the text of the "
+                 "message's blocks in index order: the block's own text for a text item, or block.text"
+                 " for a rest item whose block.type is text (the app's serializer names five content "
+                 "kinds: artifact, rest, text, thinking and tool; only text and rest are read for "
+                 "words). Other Blocks counts every other block as type and count: a rest item under "
+                 "its block.type (such as thinking, tool_use and tool_result) and any other content "
+                 "kind under its own name; their content is not shown. Conversation Name comes from "
+                 "cachedConversations in the claude_cache.db beside the snapshots database. First "
+                 "Stored File Name is empty on snapshot rows: the snapshot record has attachments and "
+                 "files keys and they are not read. Other Blocks is not computed for cache rows and is"
+                 " empty there. A message held in both stores gives one row per store. Neither "
+                 "recorded sample holds a conversation_snapshots.db; the snapshot path is covered by a"
+                 " unit test on constructed input."),
+        "paths": ('*/com.anthropic.claude/databases/acc_*_claude_cache.db*',
+                  '*/com.anthropic.claude/databases/acc_*_conversation_snapshots.db*'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
         "sample_data": {
@@ -106,6 +125,7 @@ __artifacts_v2__ = {
 }
 
 import os
+from datetime import datetime, timedelta, timezone
 
 from scripts.ilapfuncs import (
     artifact_processor,
@@ -129,7 +149,62 @@ def _cache_files(context, wanted):
             found.append(file_found)
         elif wanted == 'db' and name.endswith('_claude_cache.db'):
             found.append(file_found)
+        elif wanted == 'snapshots' and name.endswith(_SNAPSHOTS):
+            found.append(file_found)
     return found
+
+
+_SNAPSHOTS = '_conversation_snapshots.db'
+
+
+def _snapshot_time(value):
+    '''created_at of a snapshot message, Unix milliseconds, as a UTC datetime.'''
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        return None
+    try:
+        return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(milliseconds=value)
+    except OverflowError:
+        return None
+
+
+def _snapshot_text(blocks):
+    '''(text, other block types) of a snapshot message's blocks, in index order.
+
+    A block's content is a "text" item, whose words are the block's own text value, or a
+    "rest" item wrapping a server block under "block", whose words are block.text when
+    block.type is text. Every other block type is counted, not shown.'''
+    texts = []
+    others = {}
+    if not isinstance(blocks, list):
+        return '', ''
+    for block in sorted((b for b in blocks if isinstance(b, dict)),
+                        key=lambda b: b.get('index') if isinstance(b.get('index'), int) else 0):
+        content = block.get('content')
+        if not isinstance(content, dict):
+            continue
+        if content.get('type') == 'text':
+            text = block.get('text')
+            if isinstance(text, str) and text:
+                texts.append(text)
+            continue
+        inner = content.get('block') if content.get('type') == 'rest' else None
+        kind = inner.get('type') if isinstance(inner, dict) else content.get('type')
+        if kind == 'text' and isinstance(inner.get('text'), str):
+            if inner['text']:
+                texts.append(inner['text'])
+        else:
+            others[str(kind)] = others.get(str(kind), 0) + 1
+    return ' '.join(texts), '; '.join(f'{kind} {count}' for kind, count in others.items())
+
+
+def _conversation_names(cache_path):
+    names = {}
+    if cache_path and os.path.exists(cache_path):
+        for uuid, name in get_sqlite_db_records(
+                cache_path, "SELECT uuid, json_extract(conversation_json, '$.name') "
+                            "FROM cachedConversations"):
+            names[uuid] = name
+    return names
 
 @artifact_processor
 def claudeAccountInfo(context):
@@ -277,16 +352,44 @@ def claudeMessages(context):
             record[4],
             record[1],
             record[2],
+            '',
             record[5],
             record[-1],
         ))
-        
+
+    for snapshot_path in _cache_files(context, 'snapshots'):
+        relative = context.get_relative_path(snapshot_path)
+        source_paths.append(relative)
+        cache_path = snapshot_path[:-len(_SNAPSHOTS)] + '_claude_cache.db'
+        names = _conversation_names(cache_path)
+        for conversation_id, message_id, body in get_sqlite_db_records(
+                snapshot_path, 'SELECT conversation_id, message_id, body FROM snapshot_messages'):
+            try:
+                message = json.loads(body)
+            except (ValueError, TypeError) as error:
+                logfunc(f'Claude snapshot message {message_id} not read: {relative}: {error}')
+                continue
+            if not isinstance(message, dict):
+                continue
+            text, others = _snapshot_text(message.get('blocks'))
+            data_list.append((
+                _snapshot_time(message.get('created_at')),
+                message.get('sender', ''),
+                names.get(conversation_id, ''),
+                text,
+                '',
+                others,
+                conversation_id,
+                relative,
+            ))
+
     data_headers = (
         ('Message Created Time', 'datetime'),
         'Sender',
         'Conversation Name',
         'Message',
         'First Stored File Name',
+        'Other Blocks',
         'Conversation ID',
         'Source File',
     )
