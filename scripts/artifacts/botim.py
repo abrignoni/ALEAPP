@@ -42,11 +42,12 @@ __artifacts_v2__ = {
                  " (the stored id when no name is held) and reaction_send_time read as Unix "
                  "milliseconds. 'Message Type' and 'Message Status' are msg_type and msg_status as "
                  "stored: the library builds its type tests from values compiled into it, so no "
-                 "mapping is given. 'Account ID' is the number in the database file name and is the "
-                 "same on every row from one database. Not read: t_call_log_summary (see BOTIM - "
-                 "Calls), t_user_pending_sync_contact (phone numbers and names; its role is not "
-                 "established), t_res_download_cache (downloaded avatar images), t_translate_language,"
-                 " botim_poseidon.global.db (language and appearance tables and an events table, "
+                 "mapping is given. 'Account' is the number in the database file name, followed by the"
+                 " Android user where the database path names one, and is the same on every row from "
+                 "one database. Not read: t_call_log_summary (see BOTIM - Calls), "
+                 "t_user_pending_sync_contact (phone numbers and names; its role is not established), "
+                 "t_res_download_cache (downloaded avatar images), t_translate_language, "
+                 "botim_poseidon.global.db (language and appearance tables and an events table, "
                  "t_ft_events), the .db.kv files beside each database (SQLite files of keys and values"
                  " whose value format is not established), the logs folder, "
                  "databases/t_common_db_<id>_V2.db and databases/<hash>_coco_n.db (no SQLite header), "
@@ -107,12 +108,13 @@ __artifacts_v2__ = {
                  " group_name whose group_repr matches, and 'Group ID' is group_id. 'Group Call "
                  "Members' lists the t_group_call_member rows for the call: the member's name (the "
                  "stored id when no name is held) and answer_state as stored. 'Result Type' and 'Data "
-                 "Flow Size' are result_type and data_flow_size as stored. 'Account ID' is the number "
-                 "in the database file name and is the same on every row from one database. "
-                 "t_call_log_summary is not read: the library's triggers fill it from t_call_log, "
-                 "merging consecutive one-to-one calls with one person that share the date of "
-                 "created_at, is_caller, is_accepted, is_video and result_type. No test image is "
-                 "listed in sample_data: the module is exercised by a synthetic unit test."),
+                 "Flow Size' are result_type and data_flow_size as stored. 'Account' is the number in "
+                 "the database file name, followed by the Android user where the database path names "
+                 "one, and is the same on every row from one database. t_call_log_summary is not read:"
+                 " the library's triggers fill it from t_call_log, merging consecutive one-to-one "
+                 "calls with one person that share the date of created_at, is_caller, is_accepted, "
+                 "is_video and result_type. No test image is listed in sample_data: the module is "
+                 "exercised by a synthetic unit test."),
         "paths": ('*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -143,9 +145,10 @@ __artifacts_v2__ = {
                  "For an official account, 'User Name' is oa_id and 'Bio' is oa_desc. 'In Friend List'"
                  " is Yes when t_friendship has a row for the id. 'Is Account Owner' is Yes when the "
                  "id equals the number in the database file name. What each table's membership means "
-                 "in the app is not established beyond the table names. 'Account ID' is the number in "
-                 "the database file name and is the same on every row from one database. No test image"
-                 " is listed in sample_data: the module is exercised by a synthetic unit test."),
+                 "in the app is not established beyond the table names. 'Account' is the number in the"
+                 " database file name, followed by the Android user where the database path names one,"
+                 " and is the same on every row from one database. No test image is listed in "
+                 "sample_data: the module is exercised by a synthetic unit test."),
         "paths": ('*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -174,9 +177,10 @@ __artifacts_v2__ = {
                  "looked up by the repr and auid columns of those tables. 'Owner' is the name for "
                  "group_owner_repr. 'Member' is the name for group_members_repr, else for "
                  "group_members_auid, 'Member ID' is group_members_auid, and 'Member Role' is "
-                 "group_members_role as stored. 'Account ID' is the number in the database file name "
-                 "and is the same on every row from one database. No test image is listed in "
-                 "sample_data: the module is exercised by a synthetic unit test."),
+                 "group_members_role as stored. 'Account' is the number in the database file name, "
+                 "followed by the Android user where the database path names one, and is the same on "
+                 "every row from one database. No test image is listed in sample_data: the module is "
+                 "exercised by a synthetic unit test."),
         "paths": ('*/im.thebot.messenger/files/.poseidon/botim_poseidon.*.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -218,6 +222,8 @@ import sqlite3
 import struct
 from datetime import datetime, timedelta, timezone
 
+from google.protobuf.message import DecodeError
+
 from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.blackboxprotobuf import decode_message
 from scripts.ilapfuncs import (artifact_processor, check_in_embedded_media, check_in_media,
@@ -226,9 +232,16 @@ from scripts.ilapfuncs import (artifact_processor, check_in_embedded_media, chec
 _UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _STORE = re.compile(r'(?:^|/)im\.thebot\.messenger/files/\.poseidon/botim_poseidon\.(\d+)\.db$')
 _DEVICE_PATH = re.compile(r'^/storage/emulated/(\d+)/(.+)$')
+_USER_TAIL = re.compile(r'(?:^|/)(\d+)/(Android/.+)$')
 _MEDIA_DIRS = (re.compile(r'(^|/)Android/data/im\.thebot\.messenger/files/Media/'),
                re.compile(r'(^|/)Android/media/im\.thebot\.messenger/[^/]+/Media/'))
-_DECODE_ERRORS = (ValueError, TypeError, KeyError, IndexError, EOFError, struct.error)
+_DECODE_ERRORS = (DecodeError, ValueError, TypeError, KeyError, IndexError, EOFError,
+                  struct.error)
+# Field 1 is a list of key and value pairs and field 4 image bytes; typed so that a short
+# text value is not guessed to be a nested message.
+_META_TYPES = {'1': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes'},
+                                                              '2': {'type': 'bytes'}}},
+               '4': {'type': 'bytes'}}
 _DIRECTION = {1: 'Sent', 0: 'Received'}
 _YES_NO = {1: 'Yes', 0: 'No'}
 
@@ -261,6 +274,11 @@ def _seconds(value):
         return ''
 
 
+def _label(account, user):
+    '''The account id, with the Android user where the database path names one.'''
+    return f'{account} (Android user {user})' if user else account
+
+
 def _as_stored(value):
     return '' if value is None else value
 
@@ -280,7 +298,7 @@ def _meta(blob):
     if not blob:
         return {}, None
     try:
-        message, _types = decode_message(bytes(blob))
+        message, _types = decode_message(bytes(blob), _META_TYPES)
     except _DECODE_ERRORS as ex:
         logfunc(f'BOTIM: a meta value of {len(blob)} bytes did not decode ({ex})')
         return {}, None
@@ -362,18 +380,27 @@ def _media_index(context):
     return index
 
 
+def _by_device_path(media):
+    '''<user>/Android/... (the part of a /storage/emulated/ path after its root) to every
+    (relative, staged) copy of that file in the extraction.'''
+    keyed = {}
+    for relative, staged in sorted(media.items()):
+        match = _USER_TAIL.search(relative)
+        if match:
+            keyed.setdefault(f'{match.group(1)}/{match.group(2)}', []).append((relative, staged))
+    return keyed
+
+
 def _resolve(device_path, media):
     '''Every (relative, staged) file a /storage/emulated/<user>/... path names, matched on the
     whole path. More than one when the extraction holds shared storage under several paths.'''
     match = _DEVICE_PATH.match(device_path or '')
     if not match:
         return []
-    tail = f'{match.group(1)}/{match.group(2)}'
-    return sorted((relative, staged) for relative, staged in media.items()
-                  if relative == tail or relative.endswith('/' + tail))
+    return media.get(f'{match.group(1)}/{match.group(2)}', [])
 
 
-def _messages(path, account, user, media):
+def _messages(path, account, user, media, render=True):
     '''Message rows of one database and the media files they name.'''
     tables = _tables(path)
     if 't_chat_list' not in tables:
@@ -407,14 +434,16 @@ def _messages(path, account, user, media):
         media_status = ''
         if found:
             staged = found[0][1]
-            media_ref = check_in_media(staged, os.path.basename(staged)) or ''
+            if render:
+                media_ref = check_in_media(staged, os.path.basename(staged)) or ''
             for relative, _staged in found:
-                links.setdefault(relative, []).append((delivered, conversation, from_me, msg_type))
+                links.setdefault(relative, []).append(
+                    (bytes(msg_id), delivered, conversation, from_me, msg_type))
             media_status = 'File found'
         elif local_path:
             media_status = 'Named file not in extraction'
         thumbnail = ''
-        if image:
+        if image and render:
             thumbnail = check_in_embedded_media(path, image, 'BOTIM message thumbnail') or ''
         chat = groups.get(session) or names.get(session, '')
         sender = _text(sender)
@@ -424,18 +453,18 @@ def _messages(path, account, user, media):
             _text(content), media_ref, conversation, sender, media_status, local_path,
             values.get('6', ''), thumbnail, values.get('9', ''),
             '; '.join(reactions.get(bytes(msg_id), ())), _as_stored(msg_type),
-            _as_stored(status), account))
+            _as_stored(status), _label(account, user)))
     return rows, links
 
 
 @artifact_processor
 def botimMessages(context):
-    media = _media_index(context)
+    by_path = _by_device_path(_media_index(context))
     file_rows = []
     sources = []
     for path, account, user in _stores(context):
         sources.append(path)
-        rows, _links = _messages(path, account, user, media)
+        rows, _links = _messages(path, account, user, by_path)
         file_rows.append((path, rows))
     data_list = union_view_rows(context, file_rows)
     data_list.sort(key=lambda row: row[0] or _UNIX_EPOCH)
@@ -444,7 +473,7 @@ def botimMessages(context):
                     ('Media', 'media'), 'Conversation', 'Sender ID', 'Media Status',
                     'Local Path (meta key 2)', 'Remote URL (meta key 6)',
                     ('Thumbnail', 'media'), 'Meta Text (meta key 9)', 'Reactions',
-                    'Message Type (as stored)', 'Message Status (as stored)', 'Account ID')
+                    'Message Type (as stored)', 'Message Status (as stored)', 'Account')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -486,20 +515,20 @@ def _calls(path, account):
 def botimCalls(context):
     file_rows = []
     sources = []
-    for path, account, _user in _stores(context):
+    for path, account, user in _stores(context):
         sources.append(path)
-        file_rows.append((path, _calls(path, account)))
+        file_rows.append((path, _calls(path, _label(account, user))))
     data_list = union_view_rows(context, file_rows)
     data_list.sort(key=lambda row: row[0] or _UNIX_EPOCH)
     data_headers = (('Generate Time', 'datetime'), ('End Time', 'datetime'),
                     ('Invite Send Time', 'datetime'), ('Created', 'datetime'), 'Peer', 'Peer ID',
                     'Is Caller', 'Is Accepted', 'Is Video', 'Is Group', 'Group', 'Group ID',
                     'Group Call Members', 'Duration (s)', 'Result Type (as stored)',
-                    'Data Flow Size (as stored)', 'Call ID', 'Account ID')
+                    'Data Flow Size (as stored)', 'Call ID', 'Account')
     return data_headers, data_list, '\n'.join(sources)
 
 
-def _contacts(path, account):
+def _contacts(path, account, label):
     tables = _tables(path)
     friends = {}
     if 't_friendship' in tables:
@@ -522,13 +551,13 @@ def _contacts(path, account):
             _as_stored(name), _as_stored(nick), _as_stored(user_name),
             _as_stored(friend_phone), _as_stored(phone), _as_stored(email), _as_stored(bio),
             _as_stored(country), 'Yes' if auid in friends else 'No',
-            'Yes' if auid == account else 'No', auid, account))
+            'Yes' if auid == account else 'No', auid, label))
     if 't_oa_profile' in tables:
         for oa_auid, oa_id, oa_name, oa_desc in _query(
                 path, 'SELECT oa_auid, oa_id, oa_name, oa_desc FROM t_oa_profile ORDER BY row_id'):
             rows.append(('', '', '', 'Official account', _as_stored(oa_name), '',
                          _as_stored(oa_id), '', '', '', _as_stored(oa_desc), '', 'No', 'No',
-                         _text(oa_auid), account))
+                         _text(oa_auid), label))
     return rows
 
 
@@ -536,15 +565,15 @@ def _contacts(path, account):
 def botimContacts(context):
     file_rows = []
     sources = []
-    for path, account, _user in _stores(context):
+    for path, account, user in _stores(context):
         sources.append(path)
-        file_rows.append((path, _contacts(path, account)))
+        file_rows.append((path, _contacts(path, account, _label(account, user))))
     data_list = union_view_rows(context, file_rows)
     data_headers = (('Friend Created', 'datetime'), ('Friend Updated', 'datetime'),
                     ('Profile Create At', 'datetime'), 'Kind', 'Name', 'Nickname',
                     'User Name', ('Friend List Phone', 'phonenumber'),
                     ('Profile Phone', 'phonenumber'), 'Email', 'Bio', 'Country Code',
-                    'In Friend List', 'Is Account Owner', 'User ID', 'Account ID')
+                    'In Friend List', 'Is Account Owner', 'User ID', 'Account')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -582,13 +611,13 @@ def _groups(path, account):
 def botimGroups(context):
     file_rows = []
     sources = []
-    for path, account, _user in _stores(context):
+    for path, account, user in _stores(context):
         sources.append(path)
-        file_rows.append((path, _groups(path, account)))
+        file_rows.append((path, _groups(path, _label(account, user))))
     data_list = union_view_rows(context, file_rows)
     data_headers = (('Group Created', 'datetime'), ('Group Updated', 'datetime'), 'Group Name',
                     'Description', 'Owner', 'Owner ID', 'Member', 'Member ID',
-                    'Member Role (as stored)', 'Group ID', 'Group Repr', 'Account ID')
+                    'Member Role (as stored)', 'Group ID', 'Group Repr', 'Account')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -597,12 +626,13 @@ def botimMedia(context):
     media = _media_index(context)
     links = {}
     sources = []
+    by_path = _by_device_path(media)
     for path, account, user in _stores(context):
         sources.append(path)
-        _rows, found = _messages(path, account, user, media)
+        _rows, found = _messages(path, account, user, by_path, render=False)
         for relative, messages in found.items():
-            for delivered, session, from_me, msg_type in messages:
-                entry = (delivered, session,
+            for msg_id, delivered, session, from_me, msg_type in messages:
+                entry = (msg_id, delivered, session,
                          _DIRECTION.get(from_me, _as_stored(from_me)), _as_stored(msg_type))
                 if entry not in links.setdefault(relative, []):
                     links[relative].append(entry)
@@ -617,7 +647,7 @@ def botimMedia(context):
             size = ''
         named = links.get(relative)
         if named:
-            for delivered, conversation, direction, msg_type in named:
+            for _msg_id, delivered, conversation, direction, msg_type in named:
                 data_list.append((_ms(delivered), ref, context.get_relative_path(staged), size,
                                   'Named by a message',
                                   conversation, direction, msg_type))

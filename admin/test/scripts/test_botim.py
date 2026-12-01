@@ -197,7 +197,7 @@ class BotimTest(unittest.TestCase):
         self.embedded = mock.patch.object(botim, 'check_in_embedded_media',
                                           side_effect=lambda src, data, name='': f'thumb:{len(data)}')
         self.media.start()
-        self.embedded.start()
+        self.embedded_mock = self.embedded.start()
 
     def tearDown(self):
         mock.patch.stopall()
@@ -234,7 +234,7 @@ class BotimTest(unittest.TestCase):
         self.assertEqual(by_text['to the group']['Chat'], 'Team')
         self.assertEqual(by_text['to the group']['Sender'], 'Other')
         self.assertEqual(by_text['from a service']['Sender'], 'Service')
-        self.assertTrue(all(r['Account ID'] == OWNER for r in rows))
+        self.assertTrue(all(r['Account'] == f'{OWNER} (Android user 0)' for r in rows))
 
     def test_media_is_linked_by_the_recorded_path_only(self):
         rows = self.messages()[1]
@@ -270,14 +270,6 @@ class BotimTest(unittest.TestCase):
         self.assertEqual(links, ['Named by a message', 'Named by a message'])
         self.assertEqual(self.messages()[1][2]['Media Status'], 'File found')
 
-    def test_a_meta_value_that_decodes_as_a_message_is_left_blank(self):
-        nested = field(1, field(1, b'9') + field(2, field(1, b'abc')))
-        con = sqlite3.connect(self.db)
-        con.execute("UPDATE t_chat_list SET meta = ? WHERE msg_id = x'6d31'", (nested,))
-        con.commit()
-        con.close()
-        self.assertEqual(self.messages()[1][0]['Meta Text (meta key 9)'], '')
-
     def test_reactions_name_the_author_and_time(self):
         rows = self.messages()[1]
         self.assertEqual(rows[0]['Reactions'], '+ by Owner at 2026-01-01 00:00:09 UTC')
@@ -288,14 +280,44 @@ class BotimTest(unittest.TestCase):
         self.assertEqual(rows[2]['Message Status (as stored)'], 2)
 
     def test_meta_that_does_not_decode_is_logged_not_fatal(self):
+        for blob in (b'\x0a\xff', b'\x0a\x05abc', b'\x22\x05ab'):  # bad or truncated length
+            con = sqlite3.connect(self.db)
+            con.execute("UPDATE t_chat_list SET meta = ? WHERE msg_id = x'6d31'", (blob,))
+            con.commit()
+            con.close()
+            with mock.patch.object(botim, 'logfunc') as log:
+                rows = self.messages()[1]
+                media = self.run_artifact('botimMedia')[1]
+            self.assertEqual(len(rows), 6)
+            self.assertEqual(len(media), 3)
+            self.assertTrue(any('did not decode' in str(c) for c in log.call_args_list))
+
+    def test_a_short_text_value_is_kept_as_text(self):
         con = sqlite3.connect(self.db)
-        con.execute("UPDATE t_chat_list SET meta = x'0aff' WHERE msg_id = x'6d31'")
+        con.execute("UPDATE t_chat_list SET meta = ? WHERE msg_id = x'6d31'",
+                    (meta([('9', 'Hi')]),))
         con.commit()
         con.close()
-        with mock.patch.object(botim, 'logfunc') as log:
-            rows = self.messages()[1]
-        self.assertEqual(len(rows), 6)
-        self.assertTrue(any('did not decode' in str(c) for c in log.call_args_list))
+        self.assertEqual(self.messages()[1][0]['Meta Text (meta key 9)'], 'Hi')
+
+    def test_media_run_registers_no_thumbnails(self):
+        self.run_artifact('botimMedia')
+        self.embedded_mock.assert_not_called()
+
+    def test_two_messages_alike_naming_one_file_are_both_linked(self):
+        twin = (b'm9', None, 4, meta([('2', '/storage/emulated/0/' + IMAGE_TAIL)]),
+                PEER, 2, OWNER, PEER, T0 + 2000, T0 + 2000, T0 + 2000, 1)
+        con = sqlite3.connect(self.db)
+        con.execute('INSERT INTO t_chat_list (msg_id, msg_content, msg_type, meta, session_id, '
+                    'msg_status, msg_from_repr, msg_to_repr, msg_create_at, '
+                    'msg_server_receive_at, msg_deliver_at, from_me, session_repr) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', twin + (PEER,))
+        con.commit()
+        con.close()
+        headers, rows, _source = self.run_artifact('botimMedia')
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        self.assertEqual(sum(1 for r in rows if Path(r[names.index('File')]).name ==
+                             'photo-one.jpg'), 2)
 
     def test_other_poseidon_files_and_a_non_database_are_not_read_as_stores(self):
         base = self.db.parent
@@ -332,10 +354,10 @@ class BotimTest(unittest.TestCase):
         make_db(decoy, account='666')
         self.files += [str(same), str(second), str(decoy)]
         rows = self.messages()[1]
-        accounts = [r['Account ID'] for r in rows]
-        self.assertEqual(accounts.count(OWNER), 7)
-        self.assertEqual(accounts.count('555'), 7)
-        self.assertNotIn('666', accounts)
+        accounts = [r['Account'] for r in rows]
+        self.assertEqual(accounts.count(f'{OWNER} (Android user 0)'), 7)
+        self.assertEqual(accounts.count('555 (Android user 10)'), 7)
+        self.assertFalse(any(a.startswith('666') for a in accounts))
 
     def test_calls(self):
         headers, rows, _source = self.run_artifact('botimCalls')
