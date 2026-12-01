@@ -32,8 +32,8 @@ __artifacts_v2__ = {
                  "covers that case, and anne_a15 has no such message. The older schema, as on "
                  "anne_a15, has no conversationId column in DBMessageChunk and keys chunks by message "
                  "id and chunk index. Conversation ID falls back to the chunk row's conversationId "
-                 "column when the JSON key is missing or empty; that path was not exercised on "
-                 "anne_a15 or by the unit test.",
+                 "column when the JSON key is missing or empty; that path is exercised by the unit "
+                 "test, not on anne_a15.",
         "paths": ('*/data/com.openai.chatgpt/databases/*conversations.db*',
                   '*/com.openai.chatgpt/files/sessions/*/databases/*_conversations.db*'),
         "html_columns": ['Content'],
@@ -110,6 +110,7 @@ def get_chatpgt2(context):
             SELECT {conversation_column}, messageId, chunkIndex, chunk FROM DBMessageChunk
             ''')
             rows = cursor.fetchall()
+            db.close()
 
             message_chunks = defaultdict(list)
             for chunk_conversation, message_id, chunk_index, chunk_blob in rows:

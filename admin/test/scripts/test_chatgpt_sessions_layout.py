@@ -100,6 +100,28 @@ class ChatgptSessionsLayoutTest(unittest.TestCase):
                                ('c2', 'm2', 'user', 'second')])
         self.assertEqual({r[3] for r in rows}, {'Title c1', 'Title c2'})
 
+    def test_conversation_id_falls_back_to_the_chunk_row(self):
+        db = self.make_db(SESSION_DB)
+        con = sqlite3.connect(db)
+        for msg_id, value in (('m1', None), ('m2', '')):
+            chunks = [r[0] for r in con.execute(
+                'SELECT chunk FROM DBMessageChunk WHERE messageId = ? ORDER BY chunkIndex',
+                (msg_id,))]
+            stored = json.loads(b''.join(chunks).decode())
+            if value is None:
+                del stored['conversation_id']
+            else:
+                stored['conversation_id'] = value
+            con.execute('DELETE FROM DBMessageChunk WHERE messageId = ?', (msg_id,))
+            conv = 'c1' if msg_id == 'm1' else 'c2'
+            con.execute('INSERT INTO DBMessageChunk VALUES (?, ?, 0, ?)',
+                        (msg_id, conv, json.dumps(stored).encode()))
+        con.commit()
+        con.close()
+        _headers, (rows, _html), _source = run(chatgpt2, 'get_chatpgt2', [db])
+        got = {r[6]: (r[7], r[3]) for r in rows if r[6] in ('m1', 'm2')}
+        self.assertEqual(got, {'m1': ('c1', 'Title c1'), 'm2': ('c2', 'Title c2')})
+
     def test_the_older_chunk_schema_still_reads(self):
         db = self.make_db('data/com.openai.chatgpt/databases/user-abc__2222_conversations.db',
                           new_schema=False)
