@@ -137,8 +137,11 @@ class SettingsControl:
         """ Load the artifacts again with those of path added, its subfolders' too when
         self.recursive is set, or the built-in ones only when path is empty. Every artifact module
         is imported again, which takes seconds, so it is done on a worker thread while the windows
-        keep drawing. What was selected stays selected. """
-        path = path.strip()
+        keep drawing. What was selected stays selected.
+        The path is used as given, Browse's and typed alike: a folder's name can begin or end
+        with a space. A path of spaces only stands for none. """
+        if not path.strip():
+            path = ""
         parent = self.opened() or self.app
         if self.loading is not None or self.custom_locked():
             return
@@ -157,6 +160,10 @@ class SettingsControl:
                 # a custom module that fails to import, or that repeats an artifact's key, must
                 # not take the window down with it: the artifacts loaded before stay in place
                 result["error"] = error
+            except SystemExit as error:
+                # a custom module calling sys.exit() on import ends only this thread, without a
+                # result: it is an error of the folder like any other
+                result["error"] = f"A custom module called sys.exit({error.code!r}) on import."
 
         # Tk variables of widgets already destroyed (the screens are built again after each
         # load) are freed here, on the main thread: freed by a collection on the worker, they
@@ -174,7 +181,9 @@ class SettingsControl:
             return
         self.loading = None
         parent = self.opened() or self.app
-        if "error" in result:
+        if "loaded" not in result:
+            # whatever ended the thread, the window must not stay waiting for it
+            result.setdefault("error", "The loading ended without a result.")
             artifacts = self.app.app_state.artifacts
             if path == artifacts.custom_path:
                 # the folder applied failed with the box changed: the box shows what is applied
