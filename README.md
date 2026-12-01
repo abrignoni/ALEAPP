@@ -1,6 +1,6 @@
 ![ALEAPP](assets/ALEAPP_logo.png)
 
-# Android Logs Events And Protobuf Parser
+# Android Logs, Events and Protobuf Parser
 
 If you want to contribute hit me up here: https://abrignoni.github.io
 
@@ -19,8 +19,18 @@ or [LEAPPs Releases](https://leapps.org/releases) for the whole LEAPP family.
 | macOS (Intel) | `ALEAPP-*-macos-x64.dmg` |
 | Linux (Intel/AMD) | `ALEAPP-*-linux-x64.AppImage` |
 | Linux (ARM) | `ALEAPP-*-linux-arm64.AppImage` |
+| Debian, Ubuntu (Intel/AMD, ARM) | `ALEAPP-*-linux-x64.deb`, `ALEAPP-*-linux-arm64.deb` |
+| Fedora and other RPM-based Linux (Intel/AMD, ARM) | `ALEAPP-*-linux-x64.rpm`, `ALEAPP-*-linux-arm64.rpm` |
 
 Each download holds one program, `aleapp`. `SHA256SUMS.txt` in each release lets you check a download.
+
+The `.deb` and `.rpm` hold the same build as the AppImage and put `aleapp` on the PATH,
+with a menu entry. Install one with your package manager, from the folder you downloaded it to:
+
+```
+sudo apt install ./ALEAPP-<version>-linux-x64.deb
+sudo dnf install ./ALEAPP-<version>-linux-x64.rpm
+```
 
 **GUI**: open ALEAPP the usual way: by double-clicking `aleapp.exe` from the zip on
 Windows, ALEAPP in Applications on macOS, or the AppImage on Linux. Started without
@@ -33,7 +43,7 @@ output folder must already exist. On Windows, use `aleapp.exe` from the zip.
 aleapp.exe -t zip -i C:\path\to\extraction.zip -o C:\path\to\output\
 ```
 
-On Linux, run the AppImage with the same arguments. On macOS it is inside the app; to
+On Linux, run the AppImage with the same arguments, or `aleapp` itself once the `.deb` or `.rpm` is installed. On macOS it is inside the app; to
 type just `aleapp` in a terminal, link it onto your PATH once:
 
 ```
@@ -74,6 +84,7 @@ same virtual environment. It installs the pinned build tools, then `requirements
 python packaging/build.py exe          # dist/ALEAPP/, and dist/ALEAPP.app on macOS
 python packaging/build.py smoke        # run what it built, without opening a window
 python packaging/build.py installer    # Windows: Inno Setup installer; macOS: .dmg; Linux: AppImage
+python packaging/build.py linux-packages  # Linux: .deb and .rpm around dist/ALEAPP/ (dpkg-deb, rpmbuild)
 ```
 
 `exe --onefile` makes `dist/aleapp` (`dist\aleapp.exe` on Windows) as a single file
@@ -99,7 +110,7 @@ F2FS, HFS+, APFS, QNX6, QNX4, ETFS, EFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS and Q
 volumes are searched directly (and a U-Boot environment or Belkin NVRM store is read as one
 file), and
 only the files an artifact asks for are read out of the image. Logical evidence, an
-EnCase `.L01` or an FTK Imager `.ad1`, is read as the files it holds. The GUI picks
+EnCase `.L01` or `.Lx01` or an FTK Imager `.ad1`, is read as the files it holds. The GUI picks
 `raw` on its own for those extensions, and for a sparse bundle or AFD folder chosen with
 its folder button. See `admin/docs/raw_image_input.md`.
 
@@ -109,8 +120,15 @@ RSA private key (`--image_private_key`). A BitLocker volume in an image opens wi
 password or recovery password, given the same way, or its startup key
 (`--bitlocker_key`, repeatable), an APFS volume macOS encrypted in software with its
 password or personal recovery key, and a LUKS container with its passphrase, each given
-the same way. At a terminal whatever is missing is asked for, and the GUI asks in dialogs;
-a BitLocker, APFS or LUKS volume nothing opens is reported and not searched.
+the same way. At a terminal whatever is missing is asked for, and the GUI asks for it in the
+DETECTED card of the Source screen as soon as the image is chosen; a BitLocker, APFS or LUKS
+volume nothing opens is reported and not searched.
+
+A Signal on-device backup is listed without a key. Its messages, recipients and
+attachments open with the account's 64-character recovery key, given with
+`--signal_recovery_key_file` or `--signal_recovery_key_env`, or in the GUI in the Signal
+recovery key card of the Source screen. The key is held in memory for the run and saved
+nowhere, but the log of the run records it, in clear, at its start.
 
 The disk images of a Linux software RAID set (md, or LVM2 across disks) are read
 together: give them all to `-i` with `-t raw`, or pick them together in the GUI's file
@@ -202,6 +220,7 @@ The key of each entry (`get_cool_messages` above) must match the name of its dec
 Optional keys:
 
 - `html_columns`: columns written to the HTML report without escaping. Pass any value that comes from the evidence through the helpers in `scripts/html_safe.py`.
+- `multiline_columns`: Header names, as plain strings, whose line breaks show as `<br>` on the HTML report page. The cell is still escaped, and LAVA, TSV and timeline keep the plain newlines. A column also listed in `html_columns` follows `html_columns`.
 - `data_views`: alternate LAVA views, such as a conversation view for message artifacts. Column order for those is in [Conversation Column Order](admin/docs/conversation_column_order.md).
 - `sample_data`: a mapping of test corpus name to a short note about what that corpus produced. The artifact processor ignores it. See [Test data and sample_data for your PR](#test-data-and-sample_data-for-your-pr).
 
@@ -309,6 +328,14 @@ user or the person installing or operating it.
 
 The same policy covers the other LEAPPs:
 [leapps.org/releases#code-signing-policy](https://leapps.org/releases#code-signing-policy).
+
+## Licence
+
+ALEAPP's code is under the MIT licence (`LICENSE`). To show HEIC images the packaged programs on
+the releases page include heicreader, which is MIT and built from MIT and BSD-3-Clause code. Its
+licence texts are in [`LICENSES/`](LICENSES/THIRD-PARTY-NOTICES.md). Every packaged program also
+carries, in `LICENSES/bundled/`, the licence of each Python package it holds and of each library it takes from the build machine, and names the ones
+under copyleft terms, such as simplekml (LGPL), with a link to their source.
 
 ## Acknowledgements
 

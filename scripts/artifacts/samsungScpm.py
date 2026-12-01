@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-07-30",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "",
+        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.samsung.android.scpm/databases/scpmv2.db*',),
         "output_types": "standard",
         "artifact_icon": "cloud",
@@ -22,73 +22,57 @@ __artifacts_v2__ = {
     },
 }
 
-import re
 
+import sqlite3
+
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_table_exist_in_db
-
-
-def _unique_db_files(context, name_suffix):
-    '''Database files matching the suffix, without -wal/-shm sidecars and without the
-    duplicates extractions carry for the same file (data_mirror, and /data/data next
-    to /data/user/0).
-
-    The dedupe key is the evidence-relative path, not the extracted path: the report's own
-    data folder ends in /data, so a raw-path replace can rewrite the harness boundary
-    instead of the evidence path on archives whose members start with data/.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(name_suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
+    convert_unix_ts_to_utc, does_table_exist_in_db, logfunc
 
 
 @artifact_processor
 def samsungScpmDevices(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in _unique_db_files(context, 'scpmv2.db'):
-        # some One UI builds (seen on an SM-G991B image) ship scpmv2.db without a
-        # devices table; skip those rather than raising "no such table: devices"
-        if not does_table_exist_in_db(file_found, 'devices'):
-            continue
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT registration_time, last_access_time, alias, type, model_name,
-                   model_code, os_type, os_version, platform_version, country_code,
-                   sim_mcc, sim_mnc, csc, id
-            FROM devices
-            ORDER BY registration_time DESC
-        ''')
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('scpmv2.db')]:
+        copy_rows = []
+        try:
+            # some One UI builds (seen on an SM-G991B image) ship scpmv2.db without a
+            # devices table; skip those rather than raising "no such table: devices"
+            if not does_table_exist_in_db(file_found, 'devices'):
+                continue
+            db_records = get_sqlite_db_records(file_found, '''
+                SELECT registration_time, last_access_time, alias, type, model_name,
+                       model_code, os_type, os_version, platform_version, country_code,
+                       sim_mcc, sim_mnc, csc, id
+                FROM devices
+                ORDER BY registration_time DESC
+            ''')
 
-        for row in db_records:
-            source_path = file_found
-            data_list.append((
-                convert_unix_ts_to_utc(row[0]),
-                convert_unix_ts_to_utc(row[1]),
-                row[2],
-                row[3],
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-                row[8],
-                row[9],
-                row[10],
-                row[11],
-                row[12],
-                row[13],
-            ))
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    convert_unix_ts_to_utc(row[1]),
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                    row[8],
+                    row[9],
+                    row[10],
+                    row[11],
+                    row[12],
+                    row[13],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'samsungScpmDevices: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Registration Time', 'datetime'),
@@ -106,4 +90,4 @@ def samsungScpmDevices(context):
         'CSC',
         'Device ID',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)

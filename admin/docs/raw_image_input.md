@@ -10,7 +10,7 @@ each with its segments or files, an AFF4 `.aff4`, an Apple `.dmg`, with any
 folder, or a virtual machine's disk, `.vhd`, `.vhdx`, `.vmdk` or `.qcow2`, a
 difference disk read through the disks under it) and reads it in place: no mounting,
 no administrator rights, and no copy of the image or of its files anywhere but the
-files an artifact asks for. Logical evidence, an EnCase `.L01` or an FTK Imager
+files an artifact asks for. Logical evidence, an EnCase `.L01` or `.Lx01` or an FTK Imager
 `.ad1`, is read as the files it holds (see below). Its NTFS,
 FAT32, FAT16, FAT12, exFAT, ext2/3/4, F2FS, HFS+, APFS, QNX6, QNX4, ETFS, EFS, SquashFS, JFFS2,
 UBI/UBIFS, YAFFS and QNX IFS volumes are searched directly, on disks of 512-byte
@@ -59,7 +59,7 @@ or catalog id.
 Since qnxprobe 1.70, the images of a Linux software RAID set are read together, one
 image per disk. `-i` takes several paths with `-t raw`, and the GUI's file dialog takes
 several files. Each image can be any disk image or acquisition `-t raw` reads (raw,
-split, E01 and the rest). Logical evidence (an L01 or AD1) holds files, not a disk:
+split, E01 and the rest). Logical evidence (an L01, Lx01 or AD1) holds files, not a disk:
 given with other images it is refused before the run, on the command line and in the
 GUI. The reader assembles the images as `qnxprobe.raid_assemble` does: Linux md arrays
 (metadata 0.90, 1.0, 1.1 and 1.2; linear, RAID0, 1, 4, 5, 6 and 10) and LVM2 logical
@@ -216,7 +216,9 @@ array, and an array whose members are partitions of one image.
   (`RAW_IMAGE_SUFFIXES`, `RAW_IMAGE_FILE_PATTERNS`), `split_image_sibling`, and
   `ImageKeys` with the functions that ask for them (`cli_image_keys`,
   `ask_image_keys`), and the several-image input: `cli_raw_input` and `ask_raw_input`
-  (what to read and what opens it, with the member search), `find_members`,
+  (what to read and what opens it, with the member search), `unlock_raw_input` (the
+  sequence of questions behind `ask_raw_input`, asked through any object with the
+  methods of `DialogAsker`, so another window can ask them its own way), `find_members`,
   `confirm_found_members`, `input_text` (the input as the report names it) and the
   GUI's `selection_text`, `selected_paths` and `PathsTooltip`.
   **This file is byte-identical in all five cores.** Change it in one, land the
@@ -464,7 +466,7 @@ use a stand-in reader.
 
 ## Logical evidence
 
-An EnCase `.L01` or an FTK Imager `.ad1` holds copies of files rather than a disk, so
+An EnCase `.L01` or `.Lx01` or an FTK Imager `.ad1` holds copies of files rather than a disk, so
 it is read through ewfprobe's entry list instead of a filesystem walk
 (`open_logical`). Each entry is a member under its path in the evidence, in the order
 the evidence stores them (a folder's children before its next sibling); an AD1 of
@@ -516,9 +518,18 @@ for it, so no report field carries a zone the evidence never had.
 - It does not re-root a bare partition image. A raw image of an Android
   `userdata` partition has `data/`, `media/` and `system/` at its root rather
   than under `data/`, and an iOS Data volume has `mobile/` and `containers/`
-  rather than `private/var/`. Patterns that begin with `*/` match either way;
-  the few that spell out `private/var/` or `data/media/` do not match on a
-  bare partition image. Two measured consequences: on a bare Android `userdata`
+  rather than `private/var/`. The volume is named by its LBA, never by its
+  mount point, so a pattern that begins with `*/` matches either way only when
+  it does not spell out the folder the partition is mounted at:
+  `*/com.whatsapp/databases/...` matches on a bare `userdata` image and
+  `*/data/rollback/...` does not; `*/var/mobile/...` does not match on a bare
+  iOS Data volume, nor does `*/private/var/...`. An artifact that should read a
+  bare partition needs a pattern that does not name the mount folder
+  (`*/rollback/...` rather than `*/data/rollback/...`, `*/mobile/...` rather
+  than `*/var/mobile/...`). On a Linux image of a separate `/home` or `/var`
+  partition, a pattern that spells `*/home/` or `*/var/` matches only where a
+  folder of that name sits below the volume root (this follows from the naming
+  and was not measured on an image). Two measured consequences: on a bare Android `userdata`
   image the storage-view dedupe recognises only the `data/data`, `data/user/N`
   and `data_mirror` spellings, so a partition read at its own root is not
   collapsed and per-app row counts multiply; on a bare iOS Data volume the
@@ -576,9 +587,8 @@ none of them a file the seeker got wrong:
   routes, and the raw route is the more faithful of the two.
 - First-match order. A few artifacts read one file out of several equivalent
   copies and take the first the seeker returns. The zip, tar and raw seekers each
-  list a directory in their own order, so which copy wins can differ. On Android
-  `walstrings` numbers its rows by arrival. This is a property of those artifacts
-  and shows between the zip and tar routes too.
+  list a directory in their own order, so which copy wins can differ. This is a
+  property of those artifacts and shows between the zip and tar routes too.
 - Companion files beside the zip. Some artifacts read a file a tool exported next
   to the acquisition rather than inside it. iOS keychain artifacts read a
   `<udid>_keychain.plist` sitting beside the zip on disk, found only when the

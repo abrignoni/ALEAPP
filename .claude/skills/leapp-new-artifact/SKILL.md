@@ -65,14 +65,37 @@ Get these right, because they are the ones most often wrong:
 - **`paths`** is `fnmatch`, not glob. `*` crosses `/`. Matching is case-sensitive off
   Windows, except on the NTFS, ReFS, exFAT and FAT volumes of a raw image. See the `leapp-artifact-paths` rule and validate before committing.
 - **`author`** is unversioned: `@YourHandle`, or `@YourHandle, Claude` if an agent helped.
+- **`category`** comes from the agreed list in `admin/data/artifact_categories.json`. The GUI
+  category picker, the report sidebar and the LAVA manifest all group by it, so a new name
+  becomes a new group of one. Use the category whose purpose fits (iLEAPP, ALEAPP), the
+  provider (RLEAPP), the make (VLEAPP), or in DLEAPP the platform-prefixed one for system
+  artifacts and the shared one for apps. When none fits, add the category to the list in the
+  same PR and say why in the PR body. The New Category Alert workflow comments on any PR whose
+  category is not on the list, and it does not fail the build.
 - **`description` and `notes`** are examiner-facing and reach the report and the LAVA
   manifest. Say only what the data proves. See the `leapp-claims` rule.
 - **`output_types`**: `"standard"` for the usual fan-out, `"all"` to add KML when the
   artifact has coordinates, `"lava_only"` for a producer another module reads.
+- **`platforms`** (DLEAPP, required): a tuple of the operating systems the artifact's
+  files come from, from `"Windows"`, `"macOS"` and `"Linux"`, or `("Device",)` alone for a
+  store read from the firmware of a TV, camera, doorbell or similar. The category decides
+  when it names a system. Otherwise the docstring and notes decide when they say where the
+  application keeps the files. Otherwise the paths decide, and a glob with no system root
+  (`*/.bash_history`, `*.pst`) gets all three. It says where the files are found, not where
+  you tested: `sample_data` records that. Put it right after `category`. DLEAPP's
+  `admin/test/scripts/test_artifact_platforms.py` fails any block without a valid value,
+  and leapps.org/artifacts filters DLEAPP by it. The other cores do not use the key.
 - **Column order**: most relevant event timestamp first, any other timestamps immediately
   after, then identifiers, then descriptive fields.
 - **Never write to evidence.** Use `open_sqlite_db_readonly()`, and
   `attach_sqlite_db_readonly()` if you attach. See the `leapp-evidence-readonly` rule.
+- **Use the helpers that already exist.** `admin/docs/generated/helper_functions_index.md`
+  lists every helper artifact modules import in the repo you are in: the signature, the first
+  line of the docstring and how many modules use it. The documentation workflow rebuilds it
+  after a merge that changes `scripts/`, and the five cores' lists differ, so read the one in
+  the repo you are working in.
+  `admin/docs/helper_functions.md` explains where the cores differ. Look there before writing
+  your own reader, timestamp conversion, path shortener or storage-view collapse.
 - **Prefer a reader to a scan.** When a library that reads the store's format is already
   available, vendored in the core under `scripts/` (the `ccl` readers, `ccl_leveldb`,
   `blackboxprotobuf`) or used by another module, parse the store with it. Do not run a
@@ -238,6 +261,66 @@ clears an empty Name column, "a name not applied" does not. An empty column on a
 artifact is frequently a forensic negative worth stating (no group chats, no disappearing
 timers, coarse location denied), not a column to delete.
 
+### Optional: the LEAPP quality kit
+
+The LEAPP quality kit (`leapps-org/leapp-quality-kit`) adds checks to an artifact's corpus run. Not
+everyone has it. Use this section only when the kit is installed and its config file exists
+(`$LEAPP_QUALITY_CONFIG`, or else `~/.config/leapp-quality-kit/config.json`). Otherwise skip the
+whole section and do not mention it. Nothing here blocks a PR: a step that is missing, fails or finds
+nothing leaves the PR as it was, apart from what the step itself says to add.
+
+#### List the columns the artifact leaves unread
+
+Run the kit's unread-column list on the same corpus keys:
+
+    python3 <kit>/unread-columns/unread_columns.py --core <core> --modules <module> --keys <key> [<key> ...] --tree <this checkout>
+
+`--modules` takes the module file name in `scripts/artifacts/` without `.py`, not the artifact
+function name. It takes the input type from the key's file name: zip, tar and gz files and
+folders run, and a raw image or E01 key comes back as could not check. A key that needs another
+input type, such as an iTunes backup, would run as a plain zip or folder, so do not use one.
+
+It runs the tool with SQLite reporting every column each statement reads, and lists, for each
+SQLite table the artifact reads, the columns no statement read. It gives counts only: rows, rows
+where the column is set, distinct values, and any read column it equals on every row. Sort every
+listed column yourself:
+
+- Skip it, with the reason, when it is the same field as a column you already show: the code or
+  the schema shows one is a copy or an alias of the other. Equal values on every corpus row do not
+  show that on their own, because two times can agree on untouched records and differ once one is
+  edited.
+- Otherwise report it as stored when it is clear evidence: a name, a time, a path, user text, a
+  file name. A constant value is not a reason to drop it: a column that is clear evidence is
+  reported even when it holds one value on every corpus row.
+- Skip any other column, with the reason, when it holds one value or NULL on every corpus row, or
+  is plain bookkeeping (row ids, sync flags, version or retry counters).
+- Ask the maintainer only about a column that varies and has no sourced meaning, one that needs a
+  new artifact, or one that touches credentials or keys.
+
+Put one line per decision in the PR body; columns that share a decision can share the line. The
+list is a warning, not a gate.
+
+An empty list does not mean nothing was left out. A column used only in a JOIN or WHERE counts as
+read, and a `SELECT *` is flagged rather than resolved. Only SQLite opened through Python's
+`sqlite3` is traced: a plist, protobuf, JSON, LevelDB or sqlcipher store is not covered, so an
+artifact that also reads one gets no list for it, and an artifact that reads only such stores shows
+as "no SQLite read traced". Read what "Could not measure" lists before saying nothing was left
+unread.
+
+#### Spot-check the notes auditor
+
+If you ran the kit's `leapp-notes-auditor` agent on the artifact, ask whether this run gets a
+spot-check:
+
+    python3 <kit>/auditor-spot-check/spotcheck.py should <core> <module> <commit>
+
+`<module>` is the module file name without `.py` and `<commit>` is this checkout's HEAD. About one
+run in ten answers yes, and the same module at the same commit always gets the same answer. On yes,
+follow the kit's `auditor-spot-check/README.md`: it makes a copy of the module with one false
+sentence in its notes, you give the prompt it writes to a second auditor run, and the result goes to
+the kit's local ledger. It costs about one more auditor run. It never changes your module or PR, and
+nothing about it goes in the PR body.
+
 ## 6. Before opening the PR
 
 - **Re-derive every number in `description`, `notes` and `sample_data` from the finished
@@ -253,6 +336,8 @@ timers, coarse location denied), not a column to delete.
   sample that would close the gap.
 - Run the full tool once. Duplicate artifact `name` values are rejected at load and nothing
   else catches it.
+- In DLEAPP, check each new or changed block's `platforms` against its paths and notes. A
+  narrower value hides the artifact from an examiner filtering by the system it was left off.
 - Reproduce lint locally. Warnings fail the build. See the `leapp-ci` rule.
 - Reread the PR body for values copied out of someone's real data.
 

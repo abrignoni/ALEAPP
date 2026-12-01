@@ -12,15 +12,19 @@ import sys
 import pathlib
 import scripts.plugin_loader as plugin_loader
 import leapp_functions.app.history as history
+from leapp_functions.app.artifact_list import custom_artifact_files
 
 from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
 from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
+from scripts.html_safe import esc
 from leapp_functions.app.output import validate_output_folder_available
-from scripts.version_info import leapp_name, leapp_version, check_runtime_dependencies
+from leapp_functions import leapp
+from scripts.version_info import check_runtime_dependencies
 from time import process_time, gmtime, strftime, perf_counter
 from scripts.lavafuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.context import Context
+from scripts import signal_backup
 
 # How many of the slowest artifacts to list at the end of a run. Enough to show a
 # pattern, short enough that nobody has to scroll past it.
@@ -69,7 +73,8 @@ def validate_args(args):
         raise argparse.ArgumentError(None, 'LEAPP Case Data file not found! Run the program again.')
 
     if args.load_profile and not os.path.exists(args.load_profile):
-        raise argparse.ArgumentError(None, 'ALEAPP Profile file not found! Run the program again.')
+        raise argparse.ArgumentError(
+            None, f'{leapp.name} Profile file not found! Run the program again.')
 
 
 def create_profile(plugins, path):
@@ -78,7 +83,7 @@ def create_profile(plugins, path):
     modules_in_profile = {}
 
     user_choice = ''
-    print('--- ALEAPP Profile file creation ---\n')
+    print(f'--- {leapp.name} Profile file creation ---\n')
     instructions = 'You can type:\n'
     instructions += '   - \'a\' to add or remove modules in the profile file\n'
     instructions += '   - \'l\' to display the list of all available modules with their number\n'
@@ -128,10 +133,11 @@ def create_profile(plugins, path):
                 profile_filename = ''
                 while not profile_filename:
                     profile_filename = input('Enter the name of the profile: ')
-                profile_filename += '.alprofile'
+                profile_filename += leapp.profile_extension
                 filename = os.path.join(path, profile_filename)
                 with open(filename, "wt", encoding="utf-8") as profile_file:
-                    json.dump({"leapp": "aleapp", "format_version": 1, "plugins": modules}, profile_file)
+                    json.dump({"leapp": leapp.name.lower(), "format_version": 1, "plugins": modules},
+                              profile_file)
                 print('\nProfile saved:', filename)
                 print()
             else:
@@ -153,7 +159,7 @@ def create_casedata(path):
     case_data_filename = ''
     while not case_data_filename:
         case_data_filename = input('Enter the name of the Case Data file: ')
-    case_data_filename += '.lcasedata'
+    case_data_filename += leapp.casedata_extension
     filename = os.path.join(path, case_data_filename)
     with open(filename, "wt", encoding="utf-8") as case_data_file:
         json.dump({"leapp": "case_data", "case_data_values": case_data_values}, case_data_file)
@@ -174,7 +180,8 @@ def profile_plugins_not_found(profile_plugins, available_plugins):
 
 def main():
     check_runtime_dependencies()
-    parser = argparse.ArgumentParser(description='ALEAPP: Android Logs, Events, and Protobuf Parser.')
+    parser = argparse.ArgumentParser(
+        description=f'{leapp.name} v{leapp.version}: {leapp.description}.')
     parser.add_argument('-t', choices=['fs', 'tar', 'zip', 'gz', 'raw'], required=False, action="store",
                         help=("Specify the input type. "
                               "'fs' for a folder containing extracted files with normal paths and names, "
@@ -184,7 +191,7 @@ def main():
                               ".afm, or any .aff in an AFD folder, AFF4 .aff4, an Apple .dmg, with any "
                               ".dmgpart files beside it, .sparseimage, or .sparsebundle folder, or a virtual "
                               "machine disk, .vhd, .vhdx, .vmdk or .qcow2), read in "
-                              "place without mounting (logical evidence, an EnCase .L01 or FTK Imager "
+                              "place without mounting (logical evidence, an EnCase .L01 or .Lx01 or FTK Imager "
                               ".ad1, is read as the files it holds): its "
                               "NTFS, FAT32, FAT16, FAT12, exFAT, ext2/3/4, F2FS, HFS+, APFS, QNX6, QNX4, "
                               "ETFS, EFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS and QNX IFS volumes "
@@ -219,12 +226,21 @@ def main():
     parser.add_argument('--bitlocker_key', required=False, action="append", default=[],
                         help='For a BitLocker volume in an image (-t raw): its startup key '
                              '(.BEK) file. Repeatable')
+    parser.add_argument('--signal_recovery_key_file', required=False, action="store",
+                        help='For a Signal on-device backup: read its 64-character recovery key from '
+                             'this file. Without a key the backup is listed but not decrypted')
+    parser.add_argument('--signal_recovery_key_env', required=False, action="store",
+                        help='For a Signal on-device backup: take its recovery key from this '
+                             'environment variable')
     parser.add_argument('-w', '--wrap_text', required=False, action="store_false", default=True,
                         help='Do not wrap text for output of data files')
-    parser.add_argument('-m', '--load_profile', required=False, action="store", help="Path to ALEAPP Profile file (.alprofile).")
-    parser.add_argument('-d', '--load_case_data', required=False, action="store", help="Path to LEAPP Case Data file (.lcasedata).")
+    parser.add_argument('-m', '--load_profile', required=False, action="store",
+                        help=f"Path to {leapp.name} Profile file ({leapp.profile_extension}).")
+    parser.add_argument('-d', '--load_case_data', required=False, action="store",
+                        help=f"Path to LEAPP Case Data file ({leapp.casedata_extension}).")
     parser.add_argument('-c', '--create_profile_casedata', required=False, action="store",
-                        help=("Generate an ALEAPP Profile file (.alprofile) or LEAPP Case Data file (.lcasedata) into the specified path. "
+                        help=(f"Generate an {leapp.name} Profile file ({leapp.profile_extension}) or "
+                              f"LEAPP Case Data file ({leapp.casedata_extension}) into the specified path. "
                               "This argument is meant to be used alone, without any other arguments."))
     parser.add_argument('-p', '--artifact_paths', required=False, action="store_true",
                         help=("Generate a text file list of artifact paths. "
@@ -245,7 +261,7 @@ def main():
                              "records no times. Off by default; links and folders are recorded by "
                              "kind without a digest.")
     parser.add_argument('--custom_artifacts_path', required=False, action="store", help="Additional path to load artifacts from (e.g., scripts/alternate_artifacts)")
-    parser.add_argument('--version', action='version', version=f'{leapp_name} {leapp_version}')
+    parser.add_argument('--version', action='version', version=f'{leapp.name} {leapp.version}')
 
     profile_filename = None
     casedata = {}
@@ -269,14 +285,8 @@ def main():
     loader = plugin_loader.PluginLoader(plugin_paths=loader_paths)
     available_plugins = list(loader.plugins)
 
-    plugins = []
-    plugins_parsed_first = []
-
-    for plugin in available_plugins:
-        if plugin.module_name == 'usagestatsVersion':
-            plugins_parsed_first.append(plugin)
-        else:
-            plugins.append(plugin)
+    # usagestatsVersion is never chosen: crunch_artifacts runs it first, whatever is chosen
+    plugins = [plugin for plugin in available_plugins if plugin.module_name != 'usagestatsVersion']
 
     selected_plugins = plugins.copy()
 
@@ -305,10 +315,12 @@ def main():
         if os.path.isdir(args.create_profile_casedata):
             create_choice = ''
             print('-' * 55)
-            print('Welcome to ALEAPP Profile or Case Data file creation\n')
+            print(f'Welcome to {leapp.name} Profile or Case Data file creation\n')
             instructions = 'You can type:\n'
-            instructions += '   - \'1\' to create an ALEAPP Profile file (.alprofile)\n'
-            instructions += '   - \'2\' to create a LEAPP Case Data file (.lcasedata)\n'
+            instructions += (f"   - '1' to create an {leapp.name} Profile file "
+                             f"({leapp.profile_extension})\n")
+            instructions += (f"   - '2' to create a LEAPP Case Data file "
+                             f"({leapp.casedata_extension})\n")
             instructions += '   - \'q\' to quit\n'
             while not create_choice:
                 print(instructions)
@@ -326,8 +338,9 @@ def main():
                     print('Please enter a valid choice!!!\n')
                     create_choice = ''
         else:
-            print('OUTPUT folder for storing ALEAPP Profile file does not exist!\nRun the program again.')
-            return
+            print(f'OUTPUT folder for storing {leapp.name} Profile file does not exist!\n'
+                  'Run the program again.')
+            sys.exit(1)
 
     if args.load_case_data:
         case_data_filename = args.load_case_data
@@ -338,21 +351,21 @@ def main():
             except:  # pylint: disable=bare-except
                 case_data_load_error = "File was not a valid case data file: invalid format"
                 print(case_data_load_error)
-                return
+                sys.exit(1)
 
         if not case_data_load_error:
             if isinstance(case_data, dict):
                 if case_data.get("leapp") != "case_data":
                     case_data_load_error = "File was not a valid case data file"
                     print(case_data_load_error)
-                    return
+                    sys.exit(1)
                 else:
                     print(f'Case Data loaded: {case_data_filename}')
                     casedata = case_data.get('case_data_values', {})
             else:
                 case_data_load_error = "File was not a valid case data file: invalid format"
                 print(case_data_load_error)
-                return
+                sys.exit(1)
     
     if args.load_profile:
         profile_filename = args.load_profile
@@ -363,14 +376,14 @@ def main():
             except:  # pylint: disable=bare-except
                 profile_load_error = "File was not a valid case data file: invalid format"
                 print(profile_load_error)
-                return
+                sys.exit(1)
 
         if not profile_load_error:
             if isinstance(profile, dict):
-                if profile.get("leapp") != "aleapp" or profile.get("format_version") != 1:
+                if profile.get("leapp") != leapp.name.lower() or profile.get("format_version") != 1:
                     profile_load_error = "File was not a valid profile file: incorrect LEAPP or version"
                     print(profile_load_error)
-                    return
+                    sys.exit(1)
                 else:
                     profile_plugins = set(profile.get("plugins", []))
                     selected_plugins = [selected_plugin for selected_plugin in plugins 
@@ -382,7 +395,7 @@ def main():
             else:
                 profile_load_error = "File was not a valid profile file: invalid format"
                 print(profile_load_error)
-                return
+                sys.exit(1)
     
     input_path = args.input_path
     extracttype = args.t
@@ -410,19 +423,31 @@ def main():
                                       args.bitlocker_key, look_beside=not args.no_find_members)
         except ValueError as exc:
             print(exc)
-            return
+            sys.exit(1)
         image_password = raw_input.keys
         input_path = raw_input.input_path
         # what was found beside the image given, and any image given twice
         found_members = raw_input
 
+    # Held in memory for this run only; never written to a profile or a report table. The log of
+    # the run records it at its start (signal_backup.report_supplied_recovery_key).
+    if args.signal_recovery_key_file and args.signal_recovery_key_env:
+        print('Give the Signal recovery key once: a file or an environment variable, not both.')
+        sys.exit(1)
+    try:
+        if args.signal_recovery_key_file:
+            signal_backup.set_recovery_key(signal_backup.key_from_file(args.signal_recovery_key_file))
+        elif args.signal_recovery_key_env:
+            signal_backup.set_recovery_key(signal_backup.key_from_env(args.signal_recovery_key_env))
+    except ValueError as exc:
+        print(exc)
+        sys.exit(1)
+
     out_params = OutputParameters(output_path, custom_output_folder)
     Context.set_output_params(out_params)
-
-    selected_plugins = plugins_parsed_first + selected_plugins
     
     initialize_lava(input_text(input_path, found_members),
-                    out_params.output_folder_base, extracttype, profile_filename)
+                    out_params.output_folder_base, extracttype, profile_filename, casedata)
 
     # Record history if enabled
     if isinstance(input_path, list):
@@ -442,7 +467,9 @@ def main():
     if crunch_successful:
         # _lava_data.lava exists only after finalize; recording earlier is a no-op.
         lava_project_path = os.path.join(out_params.output_folder_base, lava_json_name)
-        history.record_recent_run(leapp_name.lower(), leapp_version, lava_project_path)
+        history.record_recent_run(leapp.name.lower(), leapp.version, lava_project_path)
+    else:
+        sys.exit(1)
 
 def staged_file_record(seeker, staged, file_info, hash_files):
     """(SHA-256 or None, kind) for one staged path, as _file_path_list records it.
@@ -470,14 +497,6 @@ def staged_file_record(seeker, staged, file_info, hash_files):
     return file_info.sha256, kind
 
 
-def custom_artifact_files(path):
-    '''The artifacts a custom artifacts folder defines, {artifact key: file name}. The
-    folder is loaded on its own, so artifacts overriding a built-in one of the same key
-    are among them.'''
-    custom_loader = plugin_loader.PluginLoader(plugin_paths=[pathlib.Path(path)])
-    return {plugin.name: f'{plugin.module_name}.py' for plugin in custom_loader.plugins}
-
-
 def log_custom_artifacts(custom_artifacts, plugins):
     '''Log the custom artifacts identified, file by file, and which of them will run.
     custom_artifacts is (folder, {artifact key: file name}).'''
@@ -486,9 +505,9 @@ def log_custom_artifacts(custom_artifacts, plugins):
     by_file = {}
     for name, file_name in artifact_files.items():
         by_file.setdefault(file_name, []).append(name)
-    logfunc(f'Custom artifacts folder: {folder}')
-    logfunc(f'Custom artifacts identified: {len(artifact_files)} in {len(by_file)} file(s), '
-            f'of which {len(to_run.intersection(artifact_files))} will be run')
+    logfunc(f'  Custom artifacts folder: {folder}')
+    logfunc(f'  Custom artifacts identified: {len(artifact_files):,} in {len(by_file):,} file(s), '
+            f'of which {len(to_run.intersection(artifact_files)):,} will be run')
     for file_name, names in sorted(by_file.items(), key=lambda item: item[0].lower()):
         logfunc(f'    {file_name}: ' + ', '.join(
             name if name in to_run else f'{name} (not selected)' for name in sorted(names)))
@@ -508,10 +527,12 @@ def crunch_artifacts(
     logfunc('Processing started. Please wait. This may take a few minutes...')
 
     logfunc('\n--------------------------------------------------------------------------------------')
-    logfunc(f'ALEAPP v{leapp_version}: ALEAPP Logs, Events, and Protobuf Parser')
-    logfunc('Objective: Triage Android Full System Extractions.')
+    logfunc(f'{leapp.name} v{leapp.version}: {leapp.description}')
+    logfunc(f'Objective: {leapp.objective}')
     logfunc('By: Alexis Brignoni | @AlexisBrignoni | abrignoni.com')
-    logfunc('By: Yogesh Khatri   | @SwiftForensics | swiftforensics.com\n')
+    logfunc('By: Yogesh Khatri   | @SwiftForensics | swiftforensics.com')
+    logfunc('--------------------------------------------------------------------------------------')
+    signal_backup.report_supplied_recovery_key()
     logdevinfo()
     
     seeker = None
@@ -542,14 +563,20 @@ def crunch_artifacts(
 
     try:
         # Now ready to run
-        logfunc(f'Info: {len(loader) - 1} modules loaded.') # excluding usagestatsVersion
+        selected_count = len(plugins)
+        # usagestatsVersion is added at the start, whatever was chosen, in the list it was
+        # given: the window reads that list to know how many artifacts the run has
+        plugins.insert(0, loader['usagestatsVersion'])
+        logfunc('--------------------------------------------------------------------------------------')
+        logfunc('Run')
+        logfunc(f'  Modules loaded: {len(loader) - 1:,}') # excluding usagestatsVersion
         if profile_filename:
-            logfunc(f'Loaded profile: {profile_filename}')
-        logfunc(f'Artifact categories to parse: {len(plugins) - 1}') # excluding usagestatsVersion always executed first
+            logfunc(f'  Profile: {profile_filename}')
+        logfunc(f'  Artifact categories to parse: {selected_count:,}')
         if custom_artifacts:
             log_custom_artifacts(custom_artifacts, plugins)
         input_path = input_text(input_path, found_members)
-        logfunc(f'File/Directory selected: {input_path}')
+        logfunc(f'  Input: {input_path}')
         hashes = None
         if hash_files:
             # opt in (--hash): each staged file is hashed once, after it is staged and
@@ -566,30 +593,43 @@ def crunch_artifacts(
         logfunc('\n--------------------------------------------------------------------------------------')
 
         log = open(os.path.join(out_params.output_folder_base, '_HTML', '_Script_Logs', 'ProcessedFilesLog.html'), 'w+', encoding='utf8')
-        log.write(f'Extraction/Path selected: {input_path}<br><br>')
+        log.write(f'Extraction/Path selected: {esc(input_path)}<br><br>')
         
-        parsed_modules = 0
         plugin_run_times = []
+        stopped_note = ''
         artifact_search_pattern_id = 0
         file_path_ids = set()
-
+        # usagestatsVersion is added before the artifacts chosen, which alone are numbered, as
+        # in the window
+        added_first = len(plugins) - selected_count
 
         # Search for the files per the arguments
         for plugin_number, plugin in enumerate(plugins, start=1):
+            GuiWindow.SetProgressBar(plugin_number - 1, len(plugins))
+            if GuiWindow.stop_requested:
+                GuiWindow.stopped = True
+                not_run = plugins[plugin_number - 1:]
+                stopped_note = (f'Stopped by the user: {min(len(not_run), selected_count)} of '
+                                f'{selected_count} artifacts were not run.')
+                logfunc(f'\n{stopped_note}')
+                for left in not_run:
+                    lava_add_module(left.module_name, "Not run", 0, left.name)
+                break
             # Timed from here, before the file search, because the search runs after the
             # "artifact started" line is printed and is itself a place a run can sit.
             plugin_start = perf_counter()
             logfunc()
-            logfunc('[{}/{}] {} [{}] artifact started at {} UTC'.format(plugin_number, len(plugins),
-                                                                  plugin.name, plugin.module_name,
-                                                                  strftime('%H:%M:%S', gmtime())))
+            position = plugin_number - added_first
+            counter = f'[{position}/{selected_count}]' if position > 0 else '[-]'
+            logfunc(f'{counter} {plugin.name} [{plugin.module_name}] artifact started at '
+                    f'{strftime("%H:%M:%S", gmtime())} UTC')
             if isinstance(plugin.search, list) or isinstance(plugin.search, tuple):
                 search_regexes = plugin.search
             else:
                 search_regexes = [plugin.search]
             files_found = []
             found_already = set()
-            log.write(f'<b>For {plugin.name} module</b>')
+            log.write(f'<b>For {esc(plugin.name)} module</b>')
             for artifact_search_regex in search_regexes:
                 artifact_search_pattern_id += 1
                 lava_insert_sqlite_artifact_search_pattern(
@@ -597,14 +637,14 @@ def crunch_artifacts(
                 pattern_already_searched = artifact_search_regex in seeker.searched
                 found = seeker.search(artifact_search_regex)
                 if not found:
-                    log.write(f'<ul><li>No file found for regex <i>{artifact_search_regex}</i></li></ul>')
+                    log.write(f'<ul><li>No file found for regex <i>{esc(artifact_search_regex)}</i></li></ul>')
                 else:
-                    log.write(f'<ul><li>{len(found)} {"files" if len(found) > 1 else "file"} for regex <i>{artifact_search_regex}</i> located at:')
+                    log.write(f'<ul><li>{len(found)} {"files" if len(found) > 1 else "file"} for regex <i>{esc(artifact_search_regex)}</i> located at:')
                     for pathh in found:
                         # Strip \\?\ only for log display; file_infos is keyed with the
                         # original long-path form on Windows.
                         display_path = pathh[4:] if pathh.startswith('\\\\?\\') else pathh
-                        log.write(f'<ul><li>{Context.get_relative_path(display_path)}</li></ul>')
+                        log.write(f'<ul><li>{esc(Context.get_relative_path(display_path))}</li></ul>')
                         if seeker.file_infos.get(pathh):
                             file_path_id = id(seeker.file_infos.get(pathh))
                             if not pattern_already_searched and file_path_id not in file_path_ids:
@@ -657,9 +697,9 @@ def crunch_artifacts(
             plugin_run_times.append((plugin.name, plugin_elapsed))
             logfunc('{} [{}] artifact completed in {:.1f}s'.format(
                 plugin.name, plugin.module_name, plugin_elapsed))
-            parsed_modules += 1
-            GuiWindow.SetProgressBar(parsed_modules, len(plugins))
             log.flush()
+        if not GuiWindow.stopped:
+            GuiWindow.SetProgressBar(len(plugins), len(plugins))
         log.close()
         if hashes is not None:
             hashes.close()
@@ -668,7 +708,7 @@ def crunch_artifacts(
 
         write_device_info()
         logfunc('')
-        logfunc('Processes completed.')
+        logfunc('Processes stopped.' if GuiWindow.stopped else 'Processes completed.')
         end = process_time()
         end_wall = perf_counter()
         run_time_secs =  end - start
@@ -677,6 +717,7 @@ def crunch_artifacts(
         run_time_secs =  end_wall - start_wall
         run_time_HMS = strftime('%H:%M:%S', gmtime(run_time_secs))
         logfunc("Run time (wall clock) = {}".format(run_time_HMS))
+        GuiWindow.run_time = run_time_HMS
 
         # Filtered on the rounded value so the list holds exactly what the per-artifact
         # lines showed as 1.0s or more, with no artifact visible above the cut but missing here.
@@ -697,7 +738,9 @@ def crunch_artifacts(
             if input_path.startswith('\\\\?\\'):
                 input_path = input_path[4:]
         
-        report.generate_report(out_params.output_folder_base, run_time_secs, run_time_HMS, extracttype, input_path, casedata, profile_filename, icons)
+        report.generate_report(out_params.output_folder_base, run_time_secs, run_time_HMS,
+                               extracttype, input_path, casedata, profile_filename, icons,
+                               stopped_note)
         logfunc('Report generation Completed.')
 
         logfunc('')

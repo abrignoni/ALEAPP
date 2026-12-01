@@ -1,0 +1,32 @@
+{
+  "case1": {
+    "description": "Invented com.openai.sora *_sora_search_recents.json in the Android layout: 4 made-up records (one followed and verified profile, two plain profiles, one character). The record shape follows a file from a real Android 15 device; every value is invented.",
+    "maker": "@Jadoo4QFan, @AlexisBrignoni",
+    "os_name": "Android",
+    "os_version": "15",
+    "make_data": {
+      "input_data_path": "user-TestAccount0000000000000__default_sora_search_recents.json",
+      "os": "Linux-6.1.189+-x86_64-with-glibc2.41",
+      "timestamp": "2026-11-28T08:17:11.617698",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "@Jadoo4QFan, @AlexisBrignoni",
+        "author_email": "N/A",
+        "date": "2026-11-28T08:17:11.617713+00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "sora_search_recents": {
+        "search_patterns": [
+          "*/com.openai.sora/files/datastore/*_sora_search_recents.json"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

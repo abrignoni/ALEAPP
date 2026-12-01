@@ -4,15 +4,28 @@ __artifacts_v2__ = {
         "description": "Parses application records (package, title, first download and last updated times, install reason and account) from the appstate table of the Play Store localappstate.db.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "A row records an application known to the appstate table. Auto Update? shows "
                  "Yes when auto_update is 1 and is blank for 0; any other stored value is "
-                 "shown as stored, and a NULL is blank. Install Reason is reported as stored and is blank where the table has no "
-                 "install_reason column. Whether the application "
+                 "shown as stored, and a NULL is blank. What auto_update 1 means is not "
+                 "established: every row in the runs checked held 1, including rows written after "
+                 "the Play Store's data was cleared. Install Reason is reported as stored and is "
+                 "blank where the table has no install_reason column. Whether the application "
                  "was still installed at the time of extraction is not established by its presence "
-                 "here.",
+                 "here. Known data (Android 16 emulator, com.android.vending vc 85441140, one "
+                 "free app, one Google account): First Download did not change across two "
+                 "sequences, uninstalled from the Play Store page and reinstalled from that page, "
+                 "then uninstalled with adb shell pm uninstall and reinstalled from the Play "
+                 "Store's Manage apps list of apps not installed. The row was still in the table "
+                 "when checked less than a minute after each uninstall. After the Play Store's "
+                 "own data was cleared (adb shell pm clear), with the app still installed, the "
+                 "table held a row for the app with First Download blank (stored as 0) and "
+                 "Account blank (stored as NULL) when checked within two minutes. Not tested: app "
+                 "updates, paid apps, a second account, a second Android user, a device restore, a "
+                 "physical device, other Android versions, other Play Store versions and an "
+                 "uninstall from Settings or the launcher.",
         "paths": ('*/com.android.vending/databases/localappstate.db*',),
         "output_types": "standard",
         "artifact_icon": "package",
@@ -79,7 +92,7 @@ def get_installedappsVending(context):
         db.close()
 
         for row in all_rows:
-            data_list.append((user, _ms_to_utc(row[0]), row[1], row[2], row[3], _ms_to_utc(row[4]), row[5], row[6]))
+            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), user, row[1], row[2], row[3], row[5], row[6]))
 
-    data_headers = ('User', ('First Download', 'datetime'), 'Package Name', 'Title', 'Install Reason', ('Last Updated', 'datetime'), 'Auto Update?', 'Account')
+    data_headers = (('First Download', 'datetime'), ('Last Updated', 'datetime'), 'User', 'Package Name', 'Title', 'Install Reason', 'Auto Update?', 'Account')
     return data_headers, data_list, '\n'.join(source_paths)

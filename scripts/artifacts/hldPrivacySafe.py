@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-30",
         "last_update_date": "2026-10-09",
         "requirements": "sqlcipher3",
-        "category": "Encrypting Media Apps",
+        "category": "Photos & Media",
         "notes": "The vault's index, .privacy_safe/db/privacy_safe.db, is a SQLCipher database. "
                  "Its passphrase is the same fixed string that decrypts the preferences and the "
                  "stored media, the ASCII Rny48Ni8aPjYCnUI. The SQLCipher parameter set "
@@ -61,7 +61,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-30",
         "last_update_date": "2026-08-30",
         "requirements": "sqlcipher3",
-        "category": "Encrypting Media Apps",
+        "category": "Photos & Media",
         "notes": "Each SAFE_BOX row carries an album name (FOLDER_NAME) and is read from the same "
                  "SQLCipher index and with the same key and fallback as the Hidden Files "
                  "artifact. Four rows were present on each corpus below, named recycler_bin, "
@@ -93,7 +93,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-30",
         "last_update_date": "2026-08-30",
         "requirements": "none",
-        "category": "Encrypting Media Apps",
+        "category": "Photos & Media",
         "notes": "The share_privacy_safe.xml preferences file of com.hld.anzenbokusucal stores "
                  "both halves of every entry as hexadecimal ciphertext: the entry name and, for "
                  "string entries, the value. Both decrypt with AES in CBC mode using the key and "
@@ -301,8 +301,11 @@ def _open_index(db_path):
 
     A wrong parameter set fails outright rather than returning wrong rows, because
     SQLCipher checks the HMAC of every page it decrypts, so trying them in turn
-    cannot silently pick the wrong one.
+    cannot silently pick the wrong one. A set that fails before another opens the
+    database is the normal search and is not logged; the failures are logged only
+    when no set opens it, so the log records a database that was not read.
     """
+    failures = []
     for label, pragmas in _CIPHER_PARAMETER_SETS:
         connection = None
         try:
@@ -315,13 +318,14 @@ def _open_index(db_path):
             cursor.execute('SELECT count(*) FROM sqlite_master;').fetchone()
             return connection
         except Exception as error:  # pylint: disable=broad-exception-caught
-            logfunc(f'HLD Vault: {os.path.basename(db_path)} did not open with '
-                    f'{label}: {error}')
+            failures.append(f'{label}: {error}')
             if connection is not None:
                 try:
                     connection.close()
                 except Exception:  # pylint: disable=broad-exception-caught
                     pass
+    for failure in failures:
+        logfunc(f'HLD Vault: {os.path.basename(db_path)} did not open with {failure}')
     return None
 
 

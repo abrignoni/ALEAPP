@@ -2,7 +2,7 @@ import html
 import os
 import sys
 from scripts.html_parts import *
-from scripts.version_info import leapp_version
+from leapp_functions import leapp
 
 # Rows above which write_artifact_data_table leaves the table off the page and writes a
 # notice pointing at the LAVA database and the TSV export instead. Measured 2026-09-19 on
@@ -21,6 +21,17 @@ def set_html_row_limit(limit):
     """Set the row limit for HTML tables; 0 turns it off."""
     global HTML_TABLE_ROW_LIMIT  # pylint: disable=global-statement
     HTML_TABLE_ROW_LIMIT = max(0, int(limit))
+
+
+def cell_html(value, header, html_no_escape, html_multiline):
+    """One cell's markup. Only the page changes: the stored value keeps its plain newlines."""
+    text = str(value) if value not in [None, 'N/A'] else ''
+    if header in html_no_escape:
+        return text
+    escaped = html.escape(text)
+    if header not in html_multiline:
+        return escaped
+    return escaped.replace('\r\n', '\n').replace('\r', '\n').replace('\n', '<br>')
 
 
 def tsv_export_location(tsv_name):
@@ -56,8 +67,8 @@ class ArtifactHtmlReport:
     def start_artifact_report(self, report_folder, artifact_file_name, artifact_description=''):
         '''Creates the report HTML file and writes the artifact name as a heading'''
         self.report_file = open(os.path.join(report_folder, f'{artifact_file_name}.temphtml'), 'w', encoding='utf8')
-        self.report_file.write(page_header.format(f'ALEAPP - {self.artifact_name} report'))
-        self.report_file.write(body_start.format(f'ALEAPP {leapp_version}'))
+        self.report_file.write(page_header.format(f'{leapp.name} - {self.artifact_name} report'))
+        self.report_file.write(body_start.format(f'{leapp.name} {leapp.version}'))
         self.report_file.write(body_sidebar_setup)
         self.report_file.write(body_sidebar_dynamic_data_placeholder) # placeholder for sidebar data
         self.report_file.write(body_sidebar_trailer)
@@ -87,7 +98,8 @@ class ArtifactHtmlReport:
         html_no_escape=[],
         row_count=None,
         row_limit=None,
-        full_data_locations=None
+        full_data_locations=None,
+        html_multiline=()
     ):
         ''' Writes info about data, then writes the table to html file
             Parameters
@@ -113,6 +125,8 @@ class ArtifactHtmlReport:
             table_id       : Specify an identifier string, which will be referenced in javascript
 
             html_no_escape  : if html_escape=True, list of columns not to escape
+
+            html_multiline  : columns still escaped, whose line breaks show as <br> on the page
 
             row_count       : Optional precomputed row count for streaming data_list iterables
             row_limit      : Rows above which the table is left off the page and a notice
@@ -156,10 +170,10 @@ class ArtifactHtmlReport:
 
         if html_escape:
             for row in data_list:
-                if html_no_escape:
-                    self.report_file.write('<tr>' + ''.join(('<td>{}</td>'.format(html.escape(
-                        str(x) if x not in [None, 'N/A'] else '')) if h not in html_no_escape else '<td>{}</td>'.format(
-                        str(x) if x not in [None, 'N/A'] else '') for x, h in zip(row, data_headers))) + '</tr>')
+                if html_no_escape or html_multiline:
+                    self.report_file.write('<tr>' + ''.join(
+                        '<td>{}</td>'.format(cell_html(x, h, html_no_escape, html_multiline))
+                        for x, h in zip(row, data_headers)) + '</tr>')
                 else:
                     self.report_file.write('<tr>' + ''.join(
                         ('<td>{}</td>'.format(html.escape(str(x) if x not in [None, 'N/A'] else '')) for x in

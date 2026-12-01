@@ -6,10 +6,15 @@ that stops without the reader recording a frame, which only the byte accounting
 catches, and an undecodable frame sitting before a stop, where the two clauses
 can otherwise contradict each other.
 """
+import pathlib
 import struct
+import tempfile
 import unittest
 import zlib
+from types import SimpleNamespace
+from unittest.mock import patch
 
+from scripts.artifacts import hiveBoxes
 from scripts.artifacts.hiveBoxes import _how_it_read, _owning_app
 from scripts.hive_parser import looks_encrypted, read_frames
 
@@ -68,12 +73,42 @@ class OwningApp(unittest.TestCase):
     def test_box_at_the_root(self):
         self.assertEqual(_owning_app('box.hive'), '')
 
+    def test_box_file_name_is_not_taken_for_the_app(self):
+        for path in ('data/data/box.hive', 'data/user/0/box.hive', 'data/user_de/150/a.b.hive'):
+            self.assertEqual(_owning_app(path), '', path)
+
     def test_a_package_named_later_in_the_path_does_not_win(self):
         # A substring test would read the examiner's own folder names, or the
         # second package, as the owner of the first package's box.
         self.assertEqual(
             _owning_app('data/data/com.example.app/files/com.other.app/box.hive'),
             'com.example.app')
+
+
+class ReadErrors(unittest.TestCase):
+    def test_a_read_error_in_one_box_does_not_lose_the_others(self):
+        for error in (OverflowError('infinity'), RecursionError('nested')):
+            with self.subTest(type(error).__name__):
+                self.check(error)
+
+    def check(self, error):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            bad = root / 'data/data/com.example.app/bad.hive'
+            good = root / 'data/data/com.example.app/good.hive'
+            bad.parent.mkdir(parents=True)
+            bad.write_bytes(b'x')
+            good.write_bytes(b'')
+            context = SimpleNamespace(get_files_found=lambda: [str(bad), str(good)],
+                                      get_relative_path=lambda p: str(pathlib.Path(p).relative_to(root)))
+            def frames(path):
+                if str(path).endswith('bad.hive'):
+                    raise error
+                return []
+            with patch.object(hiveBoxes, 'read_frames', side_effect=frames), patch.object(hiveBoxes, 'logfunc') as log:
+                _headers, rows, _source = hiveBoxes.hive_boxes.__wrapped__(context)
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(any('bad.hive' in call.args[0] for call in log.call_args_list))
 
 
 class HowItRead(unittest.TestCase):
