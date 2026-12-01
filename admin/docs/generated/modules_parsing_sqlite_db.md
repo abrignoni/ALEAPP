@@ -45,6 +45,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | bitwarden |
 | blockedNumbers |
 | bluetoothOpp |
+| botim |
 | breadWallet |
 | breezyWeather |
 | calculatorLockVault |
