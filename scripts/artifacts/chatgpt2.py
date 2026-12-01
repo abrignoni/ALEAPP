@@ -28,8 +28,12 @@ __artifacts_v2__ = {
                  "and under files/sessions/<session>/<id>/databases/, a newer layout exercised by a "
                  "synthetic unit test. Where DBMessageChunk has a conversationId column, chunks are "
                  "grouped by conversation and message: that schema keys a message by both, and one "
-                 "message id (client-created-root) recurs in every conversation. The older schema "
-                 "keys chunks by message id alone.",
+                 "message id (client-created-root) can recur across conversations; the unit test "
+                 "covers that case, and anne_a15 has no such message. The older schema, as on "
+                 "anne_a15, has no conversationId column in DBMessageChunk and keys chunks by message "
+                 "id and chunk index. Conversation ID falls back to the chunk row's conversationId "
+                 "column when the JSON key is missing or empty; that path was not exercised on "
+                 "anne_a15 or by the unit test.",
         "paths": ('*/data/com.openai.chatgpt/databases/*conversations.db*',
                   '*/com.openai.chatgpt/files/sessions/*/databases/*_conversations.db*'),
         "html_columns": ['Content'],

@@ -1,6 +1,7 @@
 """ChatGPT: the files/sessions layout and both DBMessageChunk schemas.
 
-The tables use the CREATE TABLE text of both app layouts. Every value is invented.
+The tables keep the columns and primary keys of both DBMessageChunk schemas the module
+reads; foreign keys and the tab_group_id column are left out. Every value is invented.
 """
 import fnmatch
 import json
@@ -127,6 +128,23 @@ class ChatgptSessionsLayoutTest(unittest.TestCase):
             'history_disabled': True}})
         _headers, rows, _source = run(chatgpt, 'get_chatgpt_usersettings', [settings])
         self.assertTrue(rows[0][0])
+
+    def test_json_account_and_instruction_preferences(self):
+        account = {'account_id': 'acc-1', 'account_user_id': 'au-1', 'plan_type': 'free',
+                   'structure': 'personal', 'subscription': {'plan': 'free'}}
+        status = self.write_prefs('user-abc_accountstatus.json', {'v': 1, 'd': {
+            'accounts': {'acc-1': account}}})
+        _headers, rows, _source = run(chatgpt, 'get_chatgpt_accountstatus', [status])
+        self.assertEqual(rows[0][:4], ('acc-1', 'acc-1', 'au-1', 'free'))
+        state = self.write_prefs('user-abc_accountuser_state.json', {'v': 1, 'd': {
+            'active_account_id': 'acc-1',
+            'available_account_users': [{'account': account, 'user': {'id': 'user-abc'}}]}})
+        _headers, rows, _source = run(chatgpt, 'get_chatgpt_accountuserstate', [state])
+        self.assertEqual(rows[0][:3], ('Yes', 'acc-1', 'user-abc'))
+        instructions = self.write_prefs('user-abc__2222_custom_instructions.json', {'v': 1, 'd': {
+            'enabled': True, 'about_user_message': 'about', 'about_model_message': 'model'}})
+        _headers, rows, _source = run(chatgpt, 'get_chatgpt_custominstructions', [instructions])
+        self.assertEqual(rows, [(True, 'about', 'model')])
 
     def test_json_without_d_gives_no_row(self):
         user = self.write_prefs('user-abc_user.json', {'id': 'user-abc'})

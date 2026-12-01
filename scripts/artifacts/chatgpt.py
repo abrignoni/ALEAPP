@@ -37,7 +37,7 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_user": {
         "name": "ChatGPT - User",
-        "description": "ChatGPT user preferences (user.preferences_pb)",
+        "description": "ChatGPT user preferences (user.preferences_pb or user.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
@@ -45,8 +45,8 @@ __artifacts_v2__ = {
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
                   " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
-                  "in which the same object sits under the key d. The JSON form is exercised by a "
-                  "synthetic unit test."),
+                  "in which the object is under the key d. The keys this module reads have the same "
+                  "names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_user.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_user.json'),
         "output_types": "standard",
@@ -57,7 +57,7 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_accountstatus": {
         "name": "ChatGPT - Account Status",
-        "description": "ChatGPT account status preferences (accountstatus.preferences_pb)",
+        "description": "ChatGPT account status preferences (accountstatus.preferences_pb or accountstatus.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
@@ -65,8 +65,8 @@ __artifacts_v2__ = {
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
                   " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
-                  "in which the same object sits under the key d. The JSON form is exercised by a "
-                  "synthetic unit test."),
+                  "in which the object is under the key d. The keys this module reads have the same "
+                  "names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_accountstatus.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_accountstatus.json'),
         "output_types": "standard",
@@ -77,7 +77,7 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_accountuserstate": {
         "name": "ChatGPT - Account User State",
-        "description": "ChatGPT account user state preferences (accountuser_state.preferences_pb)",
+        "description": "ChatGPT account user state preferences (accountuser_state.preferences_pb or accountuser_state.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
@@ -85,8 +85,8 @@ __artifacts_v2__ = {
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
                   " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
-                  "in which the same object sits under the key d. The JSON form is exercised by a "
-                  "synthetic unit test."),
+                  "in which the object is under the key d. The keys this module reads have the same "
+                  "names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_accountuser_state.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_accountuser_state.json'),
         "output_types": "standard",
@@ -97,16 +97,16 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_custominstructions": {
         "name": "ChatGPT - Custom Instructions",
-        "description": "Custom instructions text stored by the ChatGPT app (custom_instructions.preferences_pb)",
+        "description": "Custom instructions text stored by the ChatGPT app (custom_instructions.preferences_pb or custom_instructions.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
-                  " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
-                  "in which the same object sits under the key d. The JSON form is exercised by a "
-                  "synthetic unit test."),
+                  " protobuf, or from files/sessions/<session>/<id>/preferences/<name>.json, a newer "
+                  "layout in which the object is under the key d. The keys this module reads have the "
+                  "same names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_custom_instructions.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_custom_instructions.json'),
         "output_types": "standard",
@@ -117,16 +117,16 @@ __artifacts_v2__ = {
     },
     "get_chatgpt_usersettings": {
         "name": "ChatGPT - User Settings",
-        "description": "ChatGPT user settings (user_settings.preferences_pb)",
+        "description": "ChatGPT user settings (user_settings.preferences_pb or user_settings.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
-                  " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
-                  "in which the same object sits under the key d. The JSON form is exercised by a "
-                  "synthetic unit test."),
+                  " protobuf, or from files/sessions/<session>/<id>/preferences/<name>.json, a newer "
+                  "layout in which the object is under the key d. The keys this module reads have the "
+                  "same names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_user_settings.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_user_settings.json'),
         "output_types": "standard",
