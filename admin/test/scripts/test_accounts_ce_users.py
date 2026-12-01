@@ -1,4 +1,5 @@
-"""accounts_ce names the Android user on every row, with one or several user databases."""
+"""accounts_ce names the Android user on every row, with one or several user databases, and chooses
+its files by their evidence path, never by the name of the examiner's folder."""
 import pathlib
 import sqlite3
 import sys
@@ -7,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
-from scripts.artifacts import accounts_ce  # noqa: E402  pylint: disable=wrong-import-position
+from scripts.artifacts import accounts_ce, googleAccounts  # noqa: E402  pylint: disable=wrong-import-position
 
 
 def build(path):
@@ -21,14 +22,15 @@ def build(path):
     con.close()
 
 
-def run(function, relatives):
+def run(function, relatives, report_folder='report'):
     with tempfile.TemporaryDirectory() as folder:
-        root = pathlib.Path(folder) / 'report' / 'data'
+        root = pathlib.Path(folder) / report_folder / 'data'
         files = []
         for relative in relatives:
             build(root / relative)
             files.append(str(root / relative))
-        context = SimpleNamespace(get_files_found=lambda: files)
+        context = SimpleNamespace(get_files_found=lambda: files,
+                                  get_relative_path=lambda p: str(pathlib.Path(p).relative_to(root)))
         return function.__wrapped__(context)
 
 
@@ -51,6 +53,36 @@ class AndroidUser(unittest.TestCase):
         headers, rows, _source = run(accounts_ce.accounts_ce, self.TWO[:1])
         self.assertEqual(len(headers), 4)
         self.assertEqual(rows, [('0', 't', 'n', None)])
+
+
+class Paths(unittest.TestCase):
+    LIVE = ['data/system_ce/0/accounts_ce.db']
+
+    def test_output_folder_named_mirror_is_still_read(self):
+        for function in (accounts_ce.accounts_ce, accounts_ce.accounts_ce_authtokens):
+            _headers, rows, _source = run(function, self.LIVE, 'mirror case')
+            self.assertEqual(len(rows), 1, function.__name__)
+
+    def test_archive_root_named_mirror_is_still_read(self):
+        _headers, rows, _source = run(accounts_ce.accounts_ce, ['mirror_export/data/system_ce/0/accounts_ce.db'])
+        self.assertEqual(rows, [('0', 't', 'n', None)])
+
+    def test_google_accounts_output_folder_named_mirror_is_still_read(self):
+        def google(path):
+            path.parent.mkdir(parents=True)
+            con = sqlite3.connect(path)
+            con.execute('CREATE TABLE accounts (_id INTEGER PRIMARY KEY, name TEXT, type TEXT)')
+            con.execute("INSERT INTO accounts VALUES (1, 'n', 'com.google')")
+            con.commit()
+            con.close()
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder) / 'mirror case' / 'data'
+            path = root / 'data/system_ce/0/accounts_ce.db'
+            google(path)
+            context = SimpleNamespace(get_files_found=lambda: [str(path)],
+                                      get_relative_path=lambda p: str(pathlib.Path(p).relative_to(root)))
+            _headers, rows, _source = googleAccounts.googleAccounts.__wrapped__(context)
+        self.assertEqual(len(rows), 1)
 
 
 if __name__ == '__main__':
