@@ -58,7 +58,9 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
     """ CustomArtifactsLoader and custom_artifact_folders, over a small built-in folder. """
 
     def setUp(self):
-        self.root = tempfile.mkdtemp()
+        # System temp paths can contain aliases (for example macOS /var/folders).
+        # Canonicalize the fixture root before creating deliberate links below it.
+        self.root = str(Path(tempfile.mkdtemp()).resolve())
         self.addCleanup(shutil.rmtree, self.root, True)
         self.custom = os.path.join(self.root, "custom")
         self.built_in = os.path.join(self.root, "built_in")
@@ -241,8 +243,9 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         with mock.patch.object(plugin_loader, "is_link", side_effect=is_link), \
                 mock.patch.object(plugin_loader.PluginLoader, "load_module_lazy") as load:
             for recursive in (False, True):
-                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked"):
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked") as raised:
                     self.custom_files(recursive)
+                self.assertIn(str(Path(self.custom)), str(raised.exception))
             load.assert_not_called()
 
     @unittest.skipUnless(os.name == "nt", "directory junctions exist on Windows only")
@@ -252,8 +255,9 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         subprocess.run(["cmd", "/c", "mklink", "/J", self.custom, outside],
                        check=True, capture_output=True)
         for recursive in (False, True):
-            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked"):
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked") as raised:
                 self.custom_files(recursive)
+            self.assertIn(str(Path(self.custom)), str(raised.exception))
 
     def test_linked_parent_is_rejected_before_loading_modules(self):
         nested = Path(self.custom, 'real_child')
@@ -266,8 +270,9 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         with mock.patch.object(plugin_loader, 'is_link', side_effect=is_link), \
                 mock.patch.object(plugin_loader.PluginLoader, 'load_module_lazy') as load:
             for recursive in (False, True):
-                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked'):
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked') as raised:
                     artifact_list.CustomArtifactsLoader(str(nested), recursive)
+                self.assertIn(str(Path(self.custom)), str(raised.exception))
             load.assert_not_called()
 
     @unittest.skipUnless(os.name == 'nt', 'directory junctions exist on Windows only')
@@ -277,8 +282,9 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         subprocess.run(['cmd', '/c', 'mklink', '/J', self.custom, str(outside.parent)],
                        check=True, capture_output=True)
         for recursive in (False, True):
-            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked'):
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked') as raised:
                 artifact_list.CustomArtifactsLoader(str(Path(self.custom, 'real_child')), recursive)
+            self.assertIn(str(Path(self.custom)), str(raised.exception))
 
     def test_built_in_link_discovery_is_preserved_with_and_without_custom_folder(self):
         builtin = Path(self.built_in, 'builtin.py')
@@ -356,6 +362,7 @@ class CommandLineTest(unittest.TestCase):
 
     def test_automatic_built_in_key_is_an_argument_error(self):
         with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
             write_module(folder, "override.py", "usagestatsVersion")
             ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs",
                                   "-i", folder, "-o", folder, "--custom_artifacts_path", folder],
@@ -372,6 +379,7 @@ class CommandLineTest(unittest.TestCase):
             "__artifacts__ = {'broken': ('Test', ('*/nothing',), None)}\n",
         )
         with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
             path = Path(folder, "broken.py")
             for content in failures:
                 with self.subTest(content=content[:60]):
@@ -386,6 +394,7 @@ class CommandLineTest(unittest.TestCase):
 
     def test_artifact_path_export_supports_custom_list_patterns(self):
         with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
             custom = Path(folder, 'custom')
             write_module(custom, 'listed.py', 'customListPatterns')
             path = custom / 'listed.py'
@@ -401,7 +410,7 @@ class CommandLineTest(unittest.TestCase):
             self.assertIn('*/review_second.db', exported)
 
     def test_sys_exit_in_a_custom_module_is_an_argument_error(self):
-        folder = tempfile.mkdtemp()
+        folder = str(Path(tempfile.mkdtemp()).resolve())
         self.addCleanup(shutil.rmtree, folder, True)
         Path(folder, "bad.py").write_text("import sys\nsys.exit(0)\n", encoding="utf8")
         ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs", "-i", folder,
@@ -462,7 +471,7 @@ class SettingsLoadingTest(unittest.TestCase):
     """ SettingsControl's loading on a worker thread. """
 
     def setUp(self):
-        self.root = tempfile.mkdtemp()
+        self.root = str(Path(tempfile.mkdtemp()).resolve())
         self.addCleanup(shutil.rmtree, self.root, True)
 
     def test_collision_preserves_active_artifacts_and_selections(self):
