@@ -193,6 +193,8 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         self.custom = {}
         self.custom_root = Path(custom_path) if custom_path else None
         folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
+        built_in = plugin_loader.PLUGINPATH.resolve()
+        folders = [folder for folder in folders if folder.resolve() != built_in]
         self.custom_folders = set(folders)
         super().__init__(plugin_paths=[plugin_loader.PLUGINPATH, *folders])
 

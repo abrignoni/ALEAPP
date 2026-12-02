@@ -113,6 +113,19 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         self.assertEqual(loaded.custom, {"customCounted": "counted.py"})
         self.assertEqual(Path(counter).read_text(encoding="utf8"), "imported\n")
 
+    def test_built_in_folder_is_not_counted_as_custom(self):
+        for folder in (self.built_in, os.path.join(self.built_in, "..", "built_in")):
+            with self.subTest(folder=folder):
+                loaded = artifact_list.CustomArtifactsLoader(folder)
+                self.assertEqual(loaded.custom, {})
+                self.assertEqual(len(loaded), 1)
+
+    def test_recursive_custom_folder_excludes_built_in_directory(self):
+        write_module(self.custom, "top.py", "customTop")
+        loaded = artifact_list.CustomArtifactsLoader(self.root, recursive=True)
+        self.assertEqual(loaded.custom, {"customTop": "custom/top.py"})
+        self.assertEqual(len(loaded), 2)
+
     def test_a_folder_that_cannot_be_read_stops_the_loading(self):
         with self.assertRaises(OSError):
             artifact_list.custom_artifact_folders(os.path.join(self.root, "missing"), True)
@@ -149,6 +162,21 @@ class CommandLineTest(unittest.TestCase):
                              cwd=REPO, capture_output=True, text=True, check=False)
         self.assertEqual(ran.returncode, 2, ran.stderr)
         self.assertIn("sys.exit(0)", ran.stderr)
+
+
+class CustomArtifactsLogTest(unittest.TestCase):
+    """ The log includes an automatic custom override and distinguishes selection. """
+
+    def test_automatic_override_is_counted_and_labelled(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        custom = ("custom", {"usagestatsVersion": "version.py", "chosen": "other.py",
+                             "skipped": "other.py"}, False)
+        with mock.patch.object(aleapp, "logfunc") as log:
+            aleapp.log_custom_artifacts(custom, [SimpleNamespace(name="chosen")])
+        lines = [call.args[0] for call in log.call_args_list]
+        self.assertIn("  Custom artifacts identified: 3 in 2 file(s), of which 2 will be run", lines)
+        self.assertIn("    version.py: usagestatsVersion (automatic)", lines)
+        self.assertIn("    other.py: chosen, skipped (not selected)", lines)
 
 
 class StubApp:

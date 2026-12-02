@@ -521,6 +521,8 @@ def log_custom_artifacts(custom_artifacts, plugins):
     custom_artifacts is (folder, {artifact key: file name}, recursive).'''
     folder, artifact_files, recursive = custom_artifacts
     to_run = {plugin.name for plugin in plugins}
+    automatic = {'usagestatsVersion'}
+    to_run.update(automatic)
     by_file = {}
     for name, file_name in artifact_files.items():
         by_file.setdefault(file_name, []).append(name)
@@ -530,6 +532,7 @@ def log_custom_artifacts(custom_artifacts, plugins):
             f'of which {len(to_run.intersection(artifact_files)):,} will be run')
     for file_name, names in sorted(by_file.items(), key=lambda item: item[0].lower()):
         logfunc(f'    {file_name}: ' + ', '.join(
+            f'{name} (automatic)' if name in automatic else
             name if name in to_run else f'{name} (not selected)' for name in sorted(names)))
 
 
