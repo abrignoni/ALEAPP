@@ -8,11 +8,13 @@ __artifacts_v2__ = {
         "category": "Calls & Contacts",
         "notes": "ContactScore pairs each number with a SQLite REAL value. The score is shown "
                  "at round-trip precision. The table records neither an event time nor a call count. "
+                 "The Google Phone build on the tested image defines ContactScore in "
+                 "com.android.dialer.suggestcontacts.impl.database and queries it by descending score. "
                  "Source identified in the Cellebrite CTF 2026 walkthrough, Dragna question 18.",
         "paths": ('*/com.google.android.dialer/databases/suggest_contact_database*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "phone",
-        "sample_data": {"dragna_pixel9a_a16": "Android 16 | 2 rows"},
+        "sample_data": {"dragna_pixel9a_a16": "Android 16 | com.google.android.dialer vc 20129568 | 2 rows"},
     },
     "googleDialerAnnotatedCallLog": {
         "name": "Google Dialer Annotated Call Log",
