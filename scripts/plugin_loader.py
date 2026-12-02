@@ -48,6 +48,14 @@ def plugin_files(folder):
             yield path
 
 
+def artifact_definitions(module):
+    """ Select a metadata format consistently, including empty v2 declarations. """
+    definitions = getattr(module, '__artifacts_v2__', None)
+    if definitions is not None:
+        return definitions, 2
+    return getattr(module, '__artifacts__', None), 1
+
+
 @dataclasses.dataclass(frozen=True)
 class PluginSpec:
     """
@@ -122,14 +130,16 @@ class PluginLoader:
         loader.exec_module(mod)
         return mod
 
+    def _load_module(self, path):
+        """ Load a module, allowing specialized loaders to validate its declarations. """
+        return self.load_module_lazy(path)
+
     def _load_plugins(self, plugin_path: pathlib.Path):
         for py_file in plugin_files(plugin_path):
-            mod = PluginLoader.load_module_lazy(py_file)
-            mod_artifacts = getattr(mod, '__artifacts_v2__', None) or getattr(mod, '__artifacts__', None)
+            mod = self._load_module(py_file)
+            mod_artifacts, version = artifact_definitions(mod)
             if mod_artifacts is None:
                 continue  # no artifacts defined in this plugin
-
-            version = 2 if '__artifacts_v2__' in dir(mod) else 1  # determine the version
 
             for name, artifact in mod_artifacts.items():
                 # Check before attaching metadata or changing any registry. Loading a later

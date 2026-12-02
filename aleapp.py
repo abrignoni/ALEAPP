@@ -11,7 +11,7 @@ import sys
 
 import scripts.plugin_loader as plugin_loader
 import leapp_functions.app.history as history
-from leapp_functions.app.artifact_list import CustomArtifactsLoader
+from leapp_functions.app.artifact_list import CustomArtifactError, CustomArtifactsLoader
 
 from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
@@ -288,11 +288,11 @@ def main():
     if args.custom_artifacts_path and not os.path.isdir(args.custom_artifacts_path):
         parser.error(f'--custom_artifacts_path is not a folder: {args.custom_artifacts_path}')
     try:
-        # one loader, each module imported once; it refuses a key repeated within the custom
-        # folders, which the shared loader would let one folder override in another
+        # One loader imports each module once and refuses collisions with built-in artifacts
+        # and between custom folders.
         loader = CustomArtifactsLoader(args.custom_artifacts_path or "",
                                        args.custom_artifacts_recursive)
-    except (KeyError, OSError) as ex:
+    except (KeyError, OSError, CustomArtifactError) as ex:
         if not args.custom_artifacts_path:
             raise
         parser.error(f'--custom_artifacts_path: {ex.args[0] if isinstance(ex, KeyError) else ex}')
@@ -322,7 +322,7 @@ def main():
         print('')
         with open('path_list.txt', 'a', encoding='utf-8') as paths:
             for plugin in loader.plugins:
-                if isinstance(plugin.search, tuple):
+                if isinstance(plugin.search, (list, tuple)):
                     for x in plugin.search:
                         paths.write(x + '\n')
                         print(x)

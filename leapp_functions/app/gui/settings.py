@@ -129,6 +129,8 @@ class SettingsControl:
     def set_recursive(self, recursive):
         """ The Recursive box has been clicked. A folder already applied is loaded again with or
         without its subfolders. """
+        if self.loading is not None:
+            return
         self.recursive = recursive
         artifacts = self.app.app_state.artifacts
         if artifacts.custom_path and artifacts.custom_recursive != recursive:
@@ -187,8 +189,18 @@ class SettingsControl:
         # would call Tk from it
         gc.collect()
         self.loading = threading.Thread(target=load, daemon=True)
-        self.loading.start()
+        self.app.app_state.artifacts_loading = True
+        try:
+            self.loading.start()
+        except RuntimeError as error:
+            self.loading = None
+            self.app.app_state.artifacts_loading = False
+            self.undo_recursive(path)
+            messagebox.showerror("Custom artifacts", f"Unable to start loading:\n{error}",
+                                 parent=parent)
+            return
         self.refresh_window()
+        self.app.refresh_steps()
         self.app.after(CUSTOM_POLL, self.custom_loaded, path, result, keep_field)
 
     def custom_loaded(self, path, result, keep_field=False):
@@ -197,11 +209,13 @@ class SettingsControl:
             self.app.after(CUSTOM_POLL, self.custom_loaded, path, result, keep_field)
             return
         self.loading = None
+        self.app.app_state.artifacts_loading = False
         parent = self.opened() or self.app
         if "loaded" not in result:
             # whatever ended the thread, the window must not stay waiting for it
             result.setdefault("error", "The loading ended without a result.")
             self.undo_recursive(path)
+            self.app.refresh_steps()
             messagebox.showerror("Custom artifacts",
                                  f"Unable to load the custom artifacts:\n{result['error']}",
                                  parent=parent)

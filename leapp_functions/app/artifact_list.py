@@ -134,6 +134,42 @@ def run_order(artifacts):
 SKIPPED_FOLDERS = ("__pycache__",)
 
 
+class CustomArtifactError(ValueError):
+    """ A custom module failed to import or declared an artifact that cannot run. """
+
+
+def validate_custom_module(module):
+    """ Reject unusable custom declarations instead of quietly omitting them from a run. """
+    definitions, version = plugin_loader.artifact_definitions(module)
+    if definitions is None:
+        return  # helper modules need not declare artifacts
+    if not isinstance(definitions, dict):
+        raise ValueError("artifact definitions must be a dictionary")
+    for key, definition in definitions.items():
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("artifact keys must be nonempty strings")
+        if version == 2:
+            if not isinstance(definition, dict):
+                raise ValueError(f"{key}: artifact metadata must be a dictionary")
+            title, category, paths = (definition.get(field) for field in ('name', 'category', 'paths'))
+            function = getattr(module, key, None)
+            if not (callable(function) and hasattr(function, '__wrapped__')):
+                function_name = definition.get('function')
+                function = getattr(module, function_name, None) if isinstance(function_name, str) else None
+        else:
+            title = key
+            if not isinstance(definition, (tuple, list)) or len(definition) != 3:
+                raise ValueError(f"{key}: legacy artifacts need category, paths and function")
+            category, paths, function = definition
+        if not all(isinstance(value, str) and value.strip() for value in (title, category)):
+            raise ValueError(f"{key}: name and category must be nonempty strings")
+        if not isinstance(paths, (str, tuple, list)) or not paths or not all(
+                isinstance(path, str) and path for path in ([paths] if isinstance(paths, str) else paths)):
+            raise ValueError(f"{key}: paths must contain nonempty strings")
+        if not callable(function):
+            raise ValueError(f"{key}: no callable artifact function found")
+
+
 def raise_error(error):
     """ os.walk's onerror: a folder that cannot be read stops the loading rather than being left
     out quietly. """
@@ -208,6 +244,17 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
                          / f"{self._plugins[name].module_name}.py").as_posix()
             self.custom[name] = file_name
 
+    def _load_module(self, path):
+        """ Import once; custom failures identify the source file for both CLI and Settings. """
+        if path.parent not in self.custom_folders:
+            return super()._load_module(path)
+        try:
+            module = super()._load_module(path)
+            validate_custom_module(module)
+            return module
+        except Exception as error:
+            raise CustomArtifactError(f"{path}: {type(error).__name__}: {error}") from error
+
 
 def load_artifacts(custom_path="", recursive=False):
     """ Load every artifact module once, with those of a custom artifacts folder added, as the
@@ -240,6 +287,8 @@ def replace_artifacts(artifacts, loaded):
     and the profile are kept, the profile showing the artifacts it names that are now listed.
     """
     before = {artifact.name for artifact in artifacts.listed}
+    profile = artifacts.profile
+    following_profile = profile is not None and artifacts.selected == profile.names
     kept = artifacts.selected.intersection(artifact.name for artifact in loaded.listed)
     added = {artifact.name for artifact in loaded.listed
              if artifact.default and artifact.name not in before}
@@ -248,11 +297,13 @@ def replace_artifacts(artifacts, loaded):
     artifacts.custom_recursive = loaded.custom_recursive
     artifacts.selected.clear()
     artifacts.selected.update(kept | added)
-    profile = artifacts.profile
     if profile is not None:
         listed = {artifact.name for artifact in artifacts.listed}
         names = profile.names | set(profile.unknown)
         artifacts.profile = Profile(profile.path, listed.intersection(names), sorted(names - listed))
+        if following_profile:
+            artifacts.selected.clear()
+            artifacts.selected.update(artifacts.profile.names)
 
 
 def custom_for_run(artifacts):

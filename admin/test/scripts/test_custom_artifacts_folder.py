@@ -19,6 +19,8 @@ from unittest import mock
 
 from leapp_functions.app import artifact_list
 from leapp_functions.app.gui import settings
+from leapp_functions.app.gui.app_state import AppState
+from leapp_functions.app.gui import run
 from scripts import plugin_loader
 
 REPO = Path(__file__).resolve().parents[3]
@@ -151,6 +153,24 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             encoding="utf8")
         with self.assertRaisesRegex(KeyError, "Duplicate artifact key 'builtInKey'"):
             self.custom_files()
+
+    def test_metadata_format_selection_and_empty_declarations(self):
+        module = SimpleNamespace(__artifacts_v2__={}, __artifacts__={'unused': ()})
+        self.assertEqual(plugin_loader.artifact_definitions(module), ({}, 2))
+        artifact_list.validate_custom_module(module)
+        for definitions in ([], '', 0, {'bad': None}, {'': {}},
+                            {'bad': {'name': 'title', 'category': 'Test', 'paths': []}}):
+            with self.subTest(definitions=definitions), self.assertRaises(ValueError):
+                artifact_list.validate_custom_module(SimpleNamespace(__artifacts_v2__=definitions))
+
+    def test_helper_and_decorated_modules_remain_supported(self):
+        write_module(self.custom, 'decorated.py', 'customDecorated')
+        path = Path(self.custom, 'decorated.py')
+        path.write_text(path.read_text(encoding='utf8') +
+                        '\ncustomDecorated = run_it\ncustomDecorated.__wrapped__ = run_it\n'
+                        "del __artifacts_v2__['customDecorated']['function']\n", encoding='utf8')
+        Path(self.custom, 'helper.py').write_text('CONSTANT = 42\n', encoding='utf8')
+        self.assertEqual(self.custom_files(), {'customDecorated': 'decorated.py'})
 
     def test_import_namespace_distinguishes_same_named_directories(self):
         folder_a = Path(self.root, "one", "artifacts")
@@ -302,6 +322,43 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(ran.returncode, 2, ran.stderr)
         self.assertIn("Duplicate artifact key 'usagestatsVersion'", ran.stderr)
 
+    def test_broken_custom_modules_are_argument_errors_with_source_paths(self):
+        failures = (
+            "import missing_aleapp_custom_dependency\n",
+            "def invalid syntax\n",
+            MODULE.format(key="badFunction").replace('"function": "run_it"', '"function": "absent"'),
+            MODULE.format(key="badCategory").replace('"category": "Test custom"', '"category": None'),
+            "__artifacts__ = {'broken': ('Test', ('*/nothing',), None)}\n",
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "broken.py")
+            for content in failures:
+                with self.subTest(content=content[:60]):
+                    path.write_text(content, encoding="utf8")
+                    ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs",
+                                          "-i", folder, "-o", folder,
+                                          "--custom_artifacts_path", folder],
+                                         cwd=REPO, capture_output=True, text=True, check=False)
+                    self.assertEqual(ran.returncode, 2, ran.stderr)
+                    self.assertIn(str(path), ran.stderr)
+                    self.assertNotIn("Traceback", ran.stderr)
+
+    def test_artifact_path_export_supports_custom_list_patterns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            custom = Path(folder, 'custom')
+            write_module(custom, 'listed.py', 'customListPatterns')
+            path = custom / 'listed.py'
+            path.write_text(path.read_text(encoding='utf8').replace(
+                '("*/nothing/here.db",)', '["*/review_first.db", "*/review_second.db"]'),
+                encoding='utf8')
+            ran = subprocess.run([sys.executable, str(REPO / 'aleapp.py'), '--artifact_paths',
+                                  '--custom_artifacts_path', str(custom)],
+                                 cwd=folder, capture_output=True, text=True, check=False)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            exported = Path(folder, 'path_list.txt').read_text(encoding='utf8').splitlines()
+            self.assertIn('*/review_first.db', exported)
+            self.assertIn('*/review_second.db', exported)
+
     def test_sys_exit_in_a_custom_module_is_an_argument_error(self):
         folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, folder, True)
@@ -332,7 +389,7 @@ class StubApp:
     """ What SettingsControl needs of the main window, without Tk. """
 
     def __init__(self):
-        self.app_state = SimpleNamespace(run_status="idle", artifacts=SimpleNamespace(
+        self.app_state = SimpleNamespace(run_status="idle", artifacts_loading=False, artifacts=SimpleNamespace(
             custom_path="", custom_recursive=False, custom={}))
         self.pending = []
 
@@ -470,6 +527,55 @@ class SettingsLoadingTest(unittest.TestCase):
         replace.assert_called_once_with(app.app_state.artifacts, loaded)
         self.assertEqual(refresh.call_args, mock.call(applied=False))
 
+    def test_thread_start_failure_restores_state(self):
+        app = StubApp()
+        app.app_state.artifacts.custom_path = self.root
+        control = settings.SettingsControl(app)
+        with mock.patch.object(settings.threading.Thread, "start", side_effect=RuntimeError("no thread")), \
+                mock.patch.object(settings.messagebox, "showerror") as error:
+            control.set_recursive(True)
+        self.assertIsNone(control.loading)
+        self.assertFalse(app.app_state.artifacts_loading)
+        self.assertFalse(control.recursive)
+        error.assert_called_once()
+
+    def test_closing_settings_does_not_allow_run_while_loading(self):
+        app = StubApp()
+        # Use the actual readiness rule while keeping source validation out of this test.
+        state = app.app_state
+        state.missing_for = lambda step: AppState.missing_for(state, step)
+        state.missing_for_source = lambda: ""
+        state.missing_for_output = lambda: ""
+        state.missing_for_secrets = lambda: ""
+        state.artifacts.selected = {"builtInKey"}
+        control = settings.SettingsControl(app)  # window=None represents closed Settings
+        release = threading.Event()
+        loaded = SimpleNamespace(custom={"newKey": "new.py"})
+
+        def load(*_args):
+            if not release.wait(5):
+                raise RuntimeError("test did not release worker")
+            return loaded
+
+        with mock.patch.object(settings.artifact_list, "load_artifacts", side_effect=load), \
+                mock.patch.object(settings.artifact_list, "replace_artifacts"), \
+                mock.patch.object(run, "RunWorker") as worker, \
+                mock.patch.object(run, "build_request") as request:
+            control.apply_custom(self.root)
+            try:
+                self.assertEqual(state.missing_for("run"), "Artifacts are still loading.")
+                run.RunControl(app, mock.Mock()).start()
+                worker.assert_not_called()
+                request.assert_not_called()
+                control.set_recursive(True)  # even a stale checkbox callback cannot change it
+                self.assertFalse(control.recursive)
+            finally:
+                release.set()
+                control.loading.join(5)
+            app.pump()
+        self.assertFalse(state.artifacts_loading)
+        self.assertEqual(state.missing_for("run"), "")
+
     def test_return_during_recursive_load_preserves_requested_mode(self):
         app = StubApp()
         app.app_state.artifacts.custom_path = self.root
@@ -514,6 +620,41 @@ class SettingsLoadingTest(unittest.TestCase):
             control.apply_custom("   ")
             control.loading.join()
         load.assert_called_once_with("", False)
+
+
+class ProfileReloadTest(unittest.TestCase):
+    """ Profiles remain exact selections across apply, recursive reload and clear. """
+
+    def state(self, names, selected, profile):
+        listed = [artifact_list.Artifact(key, key, "Test", key, default)
+                  for key, default in names]
+        return SimpleNamespace(listed=listed, selected=set(selected), profile=profile,
+                               search="retained", view="selected", loader=None,
+                               custom_path="", custom={}, custom_recursive=False)
+
+    def test_profile_selects_newly_available_keys_without_unrelated_defaults(self):
+        profile = artifact_list.Profile("case.alprofile", {"builtIn"}, ["wanted"])
+        active = self.state([("builtIn", True)], {"builtIn"}, profile)
+        loaded = self.state([("builtIn", True), ("wanted", False), ("unrelated", True)], set(), None)
+        artifact_list.replace_artifacts(active, loaded)
+        self.assertEqual(active.selected, {"builtIn", "wanted"})
+        self.assertEqual(active.profile.unknown, [])
+        self.assertEqual(artifact_list.profile_for_report(active), "case.alprofile")
+        self.assertEqual((active.search, active.view), ("retained", "selected"))
+        cleared = self.state([("builtIn", True)], set(), None)
+        artifact_list.replace_artifacts(active, cleared)
+        self.assertEqual(active.selected, {"builtIn"})
+        self.assertEqual(active.profile.unknown, ["wanted"])
+        artifact_list.replace_artifacts(active, loaded)
+        self.assertEqual(active.selected, {"builtIn", "wanted"})
+
+    def test_manual_changes_to_profile_selection_are_preserved(self):
+        profile = artifact_list.Profile("case.alprofile", {"one", "two"}, [])
+        active = self.state([("one", True), ("two", True)], {"one"}, profile)
+        loaded = self.state([("one", True), ("two", True)], set(), None)
+        artifact_list.replace_artifacts(active, loaded)
+        self.assertEqual(active.selected, {"one"})
+        self.assertIsNone(artifact_list.profile_for_report(active))
 
 
 if __name__ == "__main__":
