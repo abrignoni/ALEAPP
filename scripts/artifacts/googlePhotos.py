@@ -1,4 +1,23 @@
 __artifacts_v2__ = {
+    "googlePhotosCollections": {
+        "name": "Google Photos - Collections",
+        "description": "Google Photos collection titles, stored item totals, dates and identifiers.",
+        "author": "@AlexisBrignoni, Codex",
+        "creation_date": "2026-12-01",
+        "last_update_date": "2026-12-01",
+        "category": "Photos & Media",
+        "notes": "One row per collections record. Total Items is the app's count. Start and End "
+                 "are the stored collection range. Zero time values are blank. The empty collection "
+                 "in the tested image had zero for both ends of the range. Hidden and Soft Deleted "
+                 "are the stored flag values. Soft Deleted "
+                 "held one value (0) throughout the tested image, and Narrative was empty. Collection "
+                 "and cover media keys support lookups in the same account database. "
+                 "Source identified in the Cellebrite CTF 2026 walkthrough, Dragna question 19.",
+        "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
+        "output_types": "standard",
+        "artifact_icon": "photo",
+        "sample_data": {"dragna_pixel9a_a16": "Android 16 | 35 rows"},
+    },
     "get_googlePhotos": {
         "name": "Google Photos - Local Media",
         "description": "Local media indexed by Google Photos (gphotos*.db local_media)",
@@ -176,10 +195,13 @@ __artifacts_v2__ = {
 
 import datetime
 import os
+import sqlite3
+from contextlib import closing
 
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_media, \
-    does_column_exist_in_db, does_table_exist_in_db, is_sqlite_sidecar
-from scripts.artifacts.storagePathViews import unique_files
+    does_column_exist_in_db, does_table_exist_in_db, is_sqlite_sidecar, logfunc
+from scripts.artifacts.storagePathViews import unique_files, union_view_rows
+from scripts.dumpstate_reader import epoch_ms_to_utc
 
 
 def _str_to_utc(value):
@@ -202,6 +224,40 @@ def _gphotos_dbs(files_found):
 
 def _col_or_blank(db_path, table, column):
     return column if does_column_exist_in_db(db_path, table, column) else f"'' as {column}"
+
+
+@artifact_processor
+def googlePhotosCollections(context):
+    headers = (('Last Activity', 'datetime'), ('Start', 'datetime'), ('End', 'datetime'),
+               ('Last View', 'datetime'), 'Album ID', 'Collection Media Key', 'Cover Media Key',
+               'Title', ('Total Items', 'number'), 'Hidden', 'Soft Deleted', 'Narrative', 'Source File')
+    fields = ('last_activity_time_ms', 'start', 'end', 'last_view_time_ms', 'collection_album_id',
+              'collection_media_key', 'cover_item_media_key', 'title_text', 'total_items',
+              'is_hidden', 'is_soft_deleted', 'narrative')
+    sources = list(_gphotos_dbs(unique_files(context, keep_differing_views=True)))
+    per_file = []
+    for path in sources:
+        rows = []
+        per_file.append((path, rows))
+        source = context.get_relative_path(path)
+        db = open_sqlite_db_readonly(path)
+        if db is None:
+            continue
+        try:
+            with closing(db):
+                columns = {r[1] for r in db.execute('PRAGMA table_info(collections)')}
+                if not columns:
+                    logfunc(f"Google Photos collections table absent in {source}")
+                    continue
+                projection = {field: field if field in columns else 'NULL' for field in fields}
+                if 'title' in columns:
+                    projection['title_text'] = f"coalesce({projection['title_text']}, title)"
+                for record in db.execute(f"SELECT {', '.join(projection.values())} FROM collections"):
+                    dates = tuple(epoch_ms_to_utc(value) if value else None for value in record[:4])
+                    rows.append((*dates, *record[4:], source))
+        except sqlite3.DatabaseError as error:
+            logfunc(f"Could not read Google Photos collections from {source}: {error}")
+    return headers, union_view_rows(context, per_file, ignore=(len(headers) - 1,)), '\n'.join(sources)
 
 
 def _find_media(files_found, key):

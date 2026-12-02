@@ -1,4 +1,19 @@
 __artifacts_v2__ = {
+    "googleDialerContactScores": {
+        "name": "Google Dialer Contact Scores",
+        "description": "Normalized phone numbers and their stored suggestion scores in Google Phone.",
+        "author": "@AlexisBrignoni, Codex",
+        "creation_date": "2026-12-01",
+        "last_update_date": "2026-12-01",
+        "category": "Calls & Contacts",
+        "notes": "ContactScore pairs each number with a SQLite REAL value. The score is shown "
+                 "at round-trip precision. The table records neither an event time nor a call count. "
+                 "Source identified in the Cellebrite CTF 2026 walkthrough, Dragna question 18.",
+        "paths": ('*/com.google.android.dialer/databases/suggest_contact_database*',),
+        "output_types": ["html", "tsv", "lava"],
+        "artifact_icon": "phone",
+        "sample_data": {"dragna_pixel9a_a16": "Android 16 | 2 rows"},
+    },
     "googleDialerAnnotatedCallLog": {
         "name": "Google Dialer Annotated Call Log",
         "description": "Call log kept by the Google Phone app (annotated_call_log.db). "
@@ -94,9 +109,12 @@ __artifacts_v2__ = {
     },
 }
 
+import os
+import sqlite3
+
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, decode_protobuf
-from scripts.artifacts.storagePathViews import unique_files
+    convert_unix_ts_to_utc, decode_protobuf, logfunc
+from scripts.artifacts.storagePathViews import unique_files, union_view_rows
 
 # Android CallLog.Calls type constants
 CALL_TYPES = {
@@ -122,6 +140,25 @@ PRESENTATIONS = {
 def _db_files(context):
     '''The db globs also match -journal/-wal/-shm sidecars; keep only the databases.'''
     return [str(x) for x in unique_files(context) if str(x).endswith('.db')]
+
+
+@artifact_processor
+def googleDialerContactScores(context):
+    sources = [path for path in unique_files(context, keep_differing_views=True)
+               if os.path.basename(path) == 'suggest_contact_database']
+    per_file = []
+    for path in sources:
+        rows = []
+        per_file.append((path, rows))
+        source = context.get_relative_path(path)
+        try:
+            records = get_sqlite_db_records(path, 'SELECT normalizedNumber, score FROM ContactScore')
+            for number, score in records:
+                rows.append((number, score, source))
+        except sqlite3.DatabaseError as error:
+            logfunc(f"Could not read Google Dialer contact scores from {source}: {error}")
+    headers = (('Normalized Number', 'phonenumber'), ('Score', 'number'), 'Source File')
+    return headers, union_view_rows(context, per_file, ignore=(2,)), '\n'.join(sources)
 
 
 def _ms_to_utc(value):
