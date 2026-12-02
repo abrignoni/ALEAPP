@@ -142,7 +142,7 @@ def canonical_path(relative_path):
     return path, 0
 
 
-def unique_files(context, files=None, keep_differing_views=False):
+def unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None):
     """The context's files with the duplicate storage views of each file removed.
 
     Order follows the first appearance of each file, so an artifact that relied on the
@@ -158,6 +158,8 @@ def unique_files(context, files=None, keep_differing_views=False):
     snapshots). Copies that read the same as one already kept are still dropped. An
     artifact that sets it reads every differing copy, so it should pass its rows through
     union_view_rows to report a row the copies share once.
+    When supplied, snapshot_copies maps each omitted snapshot path to the identical
+    live file retained for it, so links from a snapshot database can still be resolved.
     """
     if files is None:
         files = context.get_files_found()
@@ -193,7 +195,11 @@ def unique_files(context, files=None, keep_differing_views=False):
     for key in order:
         if key in snapshots:
             live_key, file_found = snapshots[key]
-            if any(_same_database_state(file_found, live) for live in kept_by_key.get(live_key, ())):
+            matching_live = next((live for live in kept_by_key.get(live_key, ())
+                                  if _same_database_state(file_found, live)), None)
+            if matching_live is not None:
+                if snapshot_copies is not None:
+                    snapshot_copies[file_found] = matching_live
                 continue
             result.append(file_found)
         else:
