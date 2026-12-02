@@ -42,7 +42,7 @@ def is_link(path):
 def plugin_files(folder):
     """ Select module files consistently for validation and import, excluding linked files. """
     for path in folder.glob('*.py'):
-        if path.name != '__init__.py' and not is_link(path):
+        if path.name != '__init__.py' and not is_link(path) and path.is_file():
             yield path
 
 

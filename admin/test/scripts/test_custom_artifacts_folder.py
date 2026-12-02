@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -80,6 +81,15 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         write_module(os.path.join(self.custom, "__pycache__"), "cached.py", "customCached")
         self.assertEqual(self.custom_files(recursive=True),
                          {"customTop": "top.py", "customNested": "sub/a/nested.py"})
+
+    def test_python_named_directories_are_traversed_not_imported(self):
+        # A reserved module basename must not make a directory fail validation either.
+        write_module(os.path.join(self.custom, "builtin.py"), "nested.py", "customNested")
+        write_module(os.path.join(self.custom, "archive.py"), "other.py", "customOther")
+        self.assertEqual(self.custom_files(), {})
+        self.assertEqual(self.custom_files(recursive=True),
+                         {"customNested": "builtin.py/nested.py",
+                          "customOther": "archive.py/other.py"})
 
     def test_a_key_repeated_in_one_folder_is_refused(self):
         # refused by the shared PluginLoader itself, for files of the same folder
@@ -402,6 +412,44 @@ class SettingsLoadingTest(unittest.TestCase):
             app.pump()
         replace.assert_called_once_with(app.app_state.artifacts, loaded)
         self.assertEqual(refresh.call_args, mock.call(applied=False))
+
+    def test_return_during_recursive_load_preserves_requested_mode(self):
+        app = StubApp()
+        app.app_state.artifacts.custom_path = self.root
+        control = settings.SettingsControl(app)
+        release = threading.Event()
+        started = threading.Event()
+        loaded = SimpleNamespace(custom={"customTop": "top.py"}, custom_recursive=True)
+
+        def load(_path, _recursive):
+            started.set()
+            if not release.wait(5):
+                raise RuntimeError("test did not release worker")
+            return loaded
+
+        def replace(artifacts, candidate):
+            artifacts.custom_recursive = candidate.custom_recursive
+
+        with mock.patch.object(settings.artifact_list, "load_artifacts", side_effect=load) as loading, \
+                mock.patch.object(settings.artifact_list, "replace_artifacts", side_effect=replace), \
+                mock.patch.object(control, "refresh_window") as refresh:
+            control.set_recursive(True)
+            worker = control.loading
+            try:
+                self.assertTrue(started.wait(5))
+                refresh.reset_mock()
+                control.apply_custom(self.root)  # Return binding while Recursive reloads
+                self.assertIs(control.loading, worker)
+                self.assertTrue(control.recursive)
+                refresh.assert_not_called()
+                loading.assert_called_once_with(self.root, True)
+            finally:
+                release.set()
+                worker.join(5)
+            app.pump()
+        self.assertIsNone(control.loading)
+        self.assertTrue(control.recursive)
+        self.assertTrue(app.app_state.artifacts.custom_recursive)
 
     def test_spaces_only_stand_for_no_folder(self):
         control = settings.SettingsControl(StubApp())

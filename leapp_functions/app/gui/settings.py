@@ -152,10 +152,13 @@ class SettingsControl:
         with a space. A path of spaces only stands for none.
         keep_field: the field keeps what is typed once the folder is loaded, as when only the
         Recursive box has changed. """
+        # A repeated entry binding must not undo the mode captured by the active worker.
+        if self.loading is not None:
+            return
         if not path.strip():
             path = ""
         parent = self.opened() or self.app
-        if self.loading is not None or self.custom_locked():
+        if self.custom_locked():
             self.undo_recursive(path)
             return
         if path and not os.path.isdir(path):
