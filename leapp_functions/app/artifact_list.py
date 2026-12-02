@@ -110,6 +110,7 @@ def load_profile(path, artifacts):
     names = read_profile(path)
     listed = {artifact.name for artifact in artifacts.listed}
     artifacts.profile = Profile(path, listed.intersection(names), sorted(set(names) - listed))
+    artifacts.selection_memory = {}  # explicitly loading a profile replaces earlier choices
     artifacts.selected.clear()
     artifacts.selected.update(artifacts.profile.names)
 
@@ -261,6 +262,9 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             module = super()._load_module(path)
             validate_custom_module(module)
             return module
+        except SystemExit as error:
+            raise CustomArtifactError(
+                f"{path}: a custom module called sys.exit({error.code!r}) on import") from error
         except Exception as error:
             raise CustomArtifactError(f"{path}: {type(error).__name__}: {error}") from error
 
@@ -285,7 +289,7 @@ def load_artifacts(custom_path="", recursive=False):
     listed = list_artifacts(loader)
     return SimpleNamespace(loader=loader, listed=listed,
                            selected={artifact.name for artifact in listed if artifact.default},
-                           search="", view="all", profile=None,
+                           search="", view="all", profile=None, selection_memory={},
                            custom_path=custom_path, custom_recursive=recursive,
                            custom=loader.custom)
 
@@ -296,6 +300,9 @@ def replace_artifacts(artifacts, loaded):
     and the profile are kept, the profile showing the artifacts it names that are now listed.
     """
     before = {artifact.name for artifact in artifacts.listed}
+    memory = getattr(artifacts, 'selection_memory', {})
+    memory.update({name: name in artifacts.selected for name in before})
+    artifacts.selection_memory = memory
     profile = artifacts.profile
     following_profile = profile is not None and artifacts.selected == profile.names
     kept = artifacts.selected.intersection(artifact.name for artifact in loaded.listed)
@@ -313,6 +320,14 @@ def replace_artifacts(artifacts, loaded):
         if following_profile:
             artifacts.selected.clear()
             artifacts.selected.update(artifacts.profile.names)
+    # A reduced profile can look unmodified after custom keys disappear. Restore the
+    # examiner's last choice for returning keys, even when it differs from that profile.
+    for artifact in loaded.listed:
+        if artifact.name not in before and artifact.name in memory:
+            if memory[artifact.name]:
+                artifacts.selected.add(artifact.name)
+            else:
+                artifacts.selected.discard(artifact.name)
 
 
 def custom_for_run(artifacts):

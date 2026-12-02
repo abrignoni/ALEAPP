@@ -418,6 +418,23 @@ class CommandLineTest(unittest.TestCase):
                              cwd=REPO, capture_output=True, text=True, check=False)
         self.assertEqual(ran.returncode, 2, ran.stderr)
         self.assertIn("sys.exit(0)", ran.stderr)
+        self.assertIn(str(Path(folder, "bad.py")), ran.stderr)
+
+    def test_recursive_sys_exit_reports_the_nested_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
+            nested = Path(folder, 'nested')
+            nested.mkdir()
+            bad = nested / 'bad.py'
+            bad.write_text('import sys\nsys.exit(7)\n', encoding='utf8')
+            ran = subprocess.run([sys.executable, str(REPO / 'aleapp.py'), '-t', 'fs',
+                                  '-i', folder, '-o', folder, '--custom_artifacts_path', folder,
+                                  '--custom_artifacts_recursive'],
+                                 cwd=REPO, capture_output=True, text=True, check=False)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertIn(str(bad), ran.stderr)
+        self.assertIn('sys.exit(7)', ran.stderr)
+        self.assertNotIn('Traceback', ran.stderr)
 
 
 class CustomArtifactsLogTest(unittest.TestCase):
@@ -514,7 +531,26 @@ class SettingsLoadingTest(unittest.TestCase):
         self.assertIsNone(control.loading)
         showerror.assert_called_once()
         self.assertIn("sys.exit(3)", showerror.call_args.args[1])
+        self.assertIn(str(Path(self.root, 'bad.py')), showerror.call_args.args[1])
         self.assertEqual(control.app.app_state.artifacts.custom_path, "")
+
+    def test_recursive_sys_exit_reports_nested_source_in_settings(self):
+        nested = Path(self.root, 'nested')
+        nested.mkdir()
+        bad = nested / 'bad.py'
+        bad.write_text("import sys\nsys.exit('stopped')\n", encoding='utf8')
+        control = settings.SettingsControl(StubApp())
+        control.set_recursive(True)
+        with mock.patch.object(settings.messagebox, 'showerror') as error:
+            control.apply_custom(self.root)
+            control.loading.join()
+            control.app.pump()
+        error.assert_called_once()
+        self.assertIn(str(bad), error.call_args.args[1])
+        self.assertIn("sys.exit('stopped')", error.call_args.args[1])
+        self.assertIsNone(control.loading)
+        self.assertFalse(control.app.app_state.artifacts_loading)
+        self.assertEqual(control.app.app_state.artifacts.custom_path, '')
 
     def test_unreadable_folder_reports_error_and_keeps_active_artifacts(self):
         app = StubApp()
@@ -705,6 +741,36 @@ class ProfileReloadTest(unittest.TestCase):
         artifact_list.replace_artifacts(active, loaded)
         self.assertEqual(active.selected, {"one"})
         self.assertIsNone(artifact_list.profile_for_report(active))
+
+    def test_manual_deselection_survives_clear_and_reapply(self):
+        profile = artifact_list.Profile('case.alprofile', {'builtIn', 'custom'}, [])
+        active = self.state([('builtIn', True), ('custom', True)], {'builtIn'}, profile)
+        cleared = self.state([('builtIn', True)], set(), None)
+        loaded = self.state([('builtIn', True), ('custom', True)], set(), None)
+        for _ in range(2):
+            artifact_list.replace_artifacts(active, cleared)
+            artifact_list.replace_artifacts(active, loaded)
+            self.assertEqual(active.selected, {'builtIn'})
+            self.assertIsNone(artifact_list.profile_for_report(active))
+
+    def test_manual_selection_outside_profile_survives_clear_and_reapply(self):
+        profile = artifact_list.Profile('case.alprofile', {'builtIn'}, [])
+        active = self.state([('builtIn', True), ('custom', False)], {'builtIn', 'custom'}, profile)
+        artifact_list.replace_artifacts(active, self.state([('builtIn', True)], set(), None))
+        artifact_list.replace_artifacts(active, self.state(
+            [('builtIn', True), ('custom', False)], set(), None))
+        self.assertEqual(active.selected, {'builtIn', 'custom'})
+
+    def test_explicit_profile_load_resets_remembered_deselection(self):
+        profile = artifact_list.Profile('case.alprofile', {'builtIn', 'custom'}, [])
+        active = self.state([('builtIn', True), ('custom', True)], {'builtIn'}, profile)
+        artifact_list.replace_artifacts(active, self.state([('builtIn', True)], set(), None))
+        with mock.patch.object(artifact_list, 'read_profile', return_value=['builtIn', 'custom']):
+            artifact_list.load_profile('new.alprofile', active)
+        artifact_list.replace_artifacts(active, self.state(
+            [('builtIn', True), ('custom', True)], set(), None))
+        self.assertEqual(active.selected, {'builtIn', 'custom'})
+        self.assertEqual(artifact_list.profile_for_report(active), 'new.alprofile')
 
 
 if __name__ == "__main__":
