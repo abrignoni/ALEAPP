@@ -234,7 +234,7 @@ from contextlib import closing
 
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_media, \
     does_column_exist_in_db, does_table_exist_in_db, is_sqlite_sidecar, logfunc
-from scripts.artifacts.storagePathViews import canonical_path, unique_files, union_view_rows
+from scripts.artifacts.storagePathViews import canonical_path, snapshot_key, unique_files, union_view_rows
 from scripts.dumpstate_reader import epoch_ms_to_utc
 
 
@@ -297,10 +297,10 @@ def googlePhotosCollections(context):
 _LOCKED_FOLDER = '/com.google.android.apps.photos/files/mars_files/'
 _LOCKED_HEADERS = (
     ('Captured UTC', 'datetime'), ('Added', 'datetime'), ('First Backup', 'datetime'),
-    ('Server Creation', 'datetime'), 'Capture Timestamp (stored ms)', 'Timezone Offset (ms)',
+    ('Server Creation', 'datetime'), ('Capture Timestamp (stored ms)', 'number'), ('Timezone Offset (ms)', 'number'),
     'Record Source', 'Record ID', 'Media Key', 'File Name', 'Original Location', 'Private Path',
-    'Remote URL', 'MIME Type', 'Width', 'Height', 'Size (bytes)', 'Duration (as stored)',
-    'Latitude', 'Longitude', 'Fingerprint (as stored)', ('Media', 'media'), 'Source File',
+    'Remote URL', 'MIME Type', ('Width', 'number'), ('Height', 'number'), ('Size (bytes)', 'number'),
+    ('Duration (as stored)', 'number'), ('Latitude', 'latitude'), ('Longitude', 'longitude'), 'Fingerprint (as stored)', ('Media', 'media'), 'Source File',
 )
 _LOCKED_FIELDS = (
     'utc_timestamp', 'added_timestamp', 'first_backup_timestamp', 'server_creation_timestamp',
@@ -318,11 +318,12 @@ def _locked_file(source, private_path, candidates, fingerprint):
     if not marker or not suffix or any(part in ('', '.', '..') for part in suffix.split('/')):
         return None
     app_dir = source.replace('\\', '/').rsplit('/databases/', 1)[0]
-    expected = canonical_path(app_dir + '/files/mars_files/' + suffix)[0]
+    evidence_path = app_dir + '/files/mars_files/' + suffix
+    expected = canonical_path(evidence_path)[0]
     prefix, separator, stored_path = canonical_path(private_path)[0].partition('\x00')
     if not separator or prefix not in ('', '/'):
         return None
-    _, recognized_view, expected_path = expected.partition('\x00')
+    _, recognized_view, expected_path = (snapshot_key(evidence_path) or expected).partition('\x00')
     if recognized_view and stored_path != expected_path:
         return None
     files = candidates.get(expected, ())
@@ -344,13 +345,20 @@ def _locked_file(source, private_path, candidates, fingerprint):
 
 @artifact_processor
 def googlePhotosLockedFolder(context):
-    paths = unique_files(context, keep_differing_views=True)
+    snapshot_copies = {}
+    paths = unique_files(context, keep_differing_views=True, snapshot_copies=snapshot_copies)
     sources = list(_gphotos_dbs(path for path in paths if _LOCKED_FOLDER not in str(path).replace('\\', '/')))
     media_files = {}
     for path in paths:
         source = context.get_relative_path(str(path)).replace('\\', '/')
         if _LOCKED_FOLDER in source and os.path.isfile(path):
             media_files.setdefault(canonical_path(source)[0], []).append(str(path))
+
+    candidates = media_files.copy()
+    for snapshot, retained in snapshot_copies.items():
+        source = context.get_relative_path(snapshot).replace('\\', '/')
+        if _LOCKED_FOLDER in source:
+            candidates[canonical_path(source)[0]] = [retained]
 
     linked = set()
     per_file = []
@@ -370,7 +378,7 @@ def googlePhotosLockedFolder(context):
                     projection = ', '.join(name if name in columns else 'NULL' for name in _LOCKED_FIELDS)
                     for record in db.execute(f'SELECT {projection} FROM {table}'):
                         values = dict(zip(_LOCKED_FIELDS, record))
-                        found = _locked_file(source, values['private_file_path'], media_files, values['fingerprint_hex'])
+                        found = _locked_file(source, values['private_file_path'], candidates, values['fingerprint_hex'])
                         media = None
                         if found:
                             media = check_in_media(found, os.path.basename(found))
