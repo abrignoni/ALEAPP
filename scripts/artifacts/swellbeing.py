@@ -38,19 +38,24 @@ __artifacts_v2__ = {
     },
     "samsung_wellbeing_timezone": {
         "name": "Samsung Digital Wellbeing - Timezone Changes",
-        "description": "Timezone changes Samsung Digital Wellbeing logged in dwbCommon.db under the UsageDataManager::timeZoneChanged() key.",
-        "author": "Kevin Pagano (@stark4n6)",
+        "description": "Previous and new time zones recorded in the Samsung Digital Wellbeing Logging table.",
+        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2026-08-03",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-02",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "Reads Logging rows whose key contains UsageDataManager::timeZoneChanged() from the first dwbCommon.db found, with the previous and new timezone split from the value. A change logged under another key is not reported: on samsungs20_a13 one Logging row holds a previous and new timezone under a different key, and this artifact reports no rows. An empty result does not show that no timezone change happened. Timestamp is Logging.timeStamp, converted by a shared helper that picks the unit from the value's size, and shown in UTC.",
+        "notes": "One row per Logging entry whose value starts with the prevTimezone and newTimezone fields. "
+                 "The log key varies across Samsung releases and is shown as stored. Timestamp is "
+                 "Logging.timeStamp read as Unix milliseconds. The entries describe device time-zone settings. "
+                 "A blank previous zone is preserved. Multiple entries can refer to the same zone. Source File and Android User identify the store.",
         "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
         "output_types": "standard",
         "artifact_icon": "clock",
         "sample_data": {
-            "galaxys10_a10": "1 row",
-            "sharon_a14": "1 row",
+            "anne_a15": "Android 15 | 7 rows",
+            "galaxys10_a10": "Android 10 | 1 row",
+            "samsungs20_a13": "Android 13 | 1 row",
+            "sharon_a14": "Android 14 | 32 rows",
         },
     },
     "samsung_wellbeing_app_timers": {
@@ -167,8 +172,8 @@ import datetime
 import re
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, convert_unix_ts_to_utc, get_sqlite_db_records, get_file_path, logfunc
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, get_sqlite_db_records, logfunc
+from scripts.artifacts.storagePathViews import android_user, unique_files, union_view_rows
 
 
 @artifact_processor
@@ -256,32 +261,31 @@ def samsung_wellbeing(context):
                     'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
 
+_TIMEZONE_CHANGE = re.compile(
+    r'\s*prevTimezone\(([^()]*)\)\s*,\s*newTimezone\(([^()]*)\)\s*(?:,|$)'
+)
+
+
 @artifact_processor
 def samsung_wellbeing_timezone(context):
-    files_found = context.get_files_found()
+    headers = (('Timestamp', 'datetime'), 'Previous Timezone', 'New Timezone', 'Log Key',
+               'Android User', 'Source File')
+    sources = [str(path) for path in unique_files(context, keep_differing_views=True)
+               if str(path).endswith('dwbCommon.db')]
+    per_file = []
+    for path in sources:
+        source = context.get_relative_path(path)
+        user = android_user(source)
+        rows = []
+        for timestamp, key, value in get_sqlite_db_records(path, """
+            SELECT timeStamp, key, value FROM Logging WHERE value LIKE '%newTimezone(%'
+        """):
+            match = _TIMEZONE_CHANGE.match(value) if isinstance(value, str) else None
+            if match:
+                rows.append((_ms_to_utc(timestamp), match[1].strip(), match[2].strip(), key, user, source))
+        per_file.append((path, rows))
+    return headers, union_view_rows(context, per_file, ignore=(5,)), '\n'.join(sources)
 
-    data_list = []
-    source_path = get_file_path(files_found, "dwbCommon.db")
-    
-    query  = '''
-    SELECT
-    timeStamp,
-    Value
-    from Logging
-    where key like '%UsageDataManager::timeZoneChanged()%'
-    '''
-    
-    db_records = get_sqlite_db_records(source_path, query)
-    
-    for record in db_records:
-        time = convert_unix_ts_to_utc(record[0])
-        pre_timezone = record[1].split(', ')[0].replace('prevTimezone( ','')[:-1]
-        new_timezone = record[1].split(', ')[1].replace('newTimezone( ','')[:-1]
-        
-        data_list.append((time, pre_timezone, new_timezone))
-                            
-    data_headers = (('Timestamp', 'datetime'),'Previous Timezone','New Timezone')
-    return data_headers, data_list, source_path
 
 _TIMER_COLUMNS = ('observer_id', 'timer_name', 'package_name', 'extended_time_limit',
                   'extended_time_stamp', 'is_suspended')
