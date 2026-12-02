@@ -135,8 +135,7 @@ __artifacts_v2__ = {
                  "and remainingUsage, or contains APP_USAGE_LIMIT_REACHED. Every other Logging row (boot "
                  "times, time and timezone changes, lines of the form '--> package: n to n' whose meaning is "
                  "not established, and other app log lines) is left out. The Timezone Changes artifact reads "
-                 "Logging rows by a key that the known-data image does not use, so that image's timezone "
-                 "line is not reported by either artifact. Timestamp is Logging.timeStamp read as Unix "
+                 "Logging values that contain the previous and new time-zone fields. Timestamp is Logging.timeStamp read as Unix "
                  "milliseconds. Packages, Remaining Usage and usedInMin are parsed from the value text, which "
                  "is shown in full in Log Value (as stored); no source for the format of these log lines was used. Remaining Usage is in milliseconds: the 1-minute and 30-minute "
                  "timers of the known-data image logged 60000 and 1800000. usedInMin was 0 on every row, so "
@@ -277,12 +276,15 @@ def samsung_wellbeing_timezone(context):
         source = context.get_relative_path(path)
         user = android_user(source)
         rows = []
-        for timestamp, key, value in get_sqlite_db_records(path, """
-            SELECT timeStamp, key, value FROM Logging WHERE value LIKE '%newTimezone(%'
-        """):
-            match = _TIMEZONE_CHANGE.match(value) if isinstance(value, str) else None
-            if match:
-                rows.append((_ms_to_utc(timestamp), match[1].strip(), match[2].strip(), key, user, source))
+        try:
+            for timestamp, key, value in get_sqlite_db_records(path, """
+                SELECT timeStamp, key, value FROM Logging WHERE value LIKE '%newTimezone(%'
+            """):
+                match = _TIMEZONE_CHANGE.match(value) if isinstance(value, str) else None
+                if match:
+                    rows.append((_ms_to_utc(timestamp), match[1].strip(), match[2].strip(), key, user, source))
+        except sqlite3.Error as error:
+            logfunc(f'Samsung Digital Wellbeing: could not finish reading {source}: {error}')
         per_file.append((path, rows))
     return headers, union_view_rows(context, per_file, ignore=(5,)), '\n'.join(sources)
 
