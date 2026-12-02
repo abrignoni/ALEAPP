@@ -146,9 +146,11 @@ def custom_artifact_folders(path, recursive=False):
     ".") are left out, and neither links nor junctions are followed, so nothing outside path is
     loaded.
     Raises:
-        OSError: with recursive, a folder under path cannot be read.
+        OSError: the root is linked or, with recursive, a folder under path cannot be read.
     """
     root = Path(path)
+    if plugin_loader.is_link(root):
+        raise OSError(f"Custom artifacts folder must not be linked: {root}")
     if not recursive:
         return [root]
     folders = []

@@ -196,6 +196,45 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         with self.assertRaises(OSError):
             artifact_list.custom_artifact_folders(os.path.join(self.root, "missing"), True)
 
+    def test_flat_folder_enumeration_error_is_not_treated_as_empty(self):
+        os.makedirs(self.custom)
+        original_iterdir = Path.iterdir
+
+        def iterdir(path):
+            if path == Path(self.custom):
+                raise PermissionError("custom folder cannot be listed")
+            return original_iterdir(path)
+
+        # Model glob suppressing the access error, as it can on supported Python versions.
+        with mock.patch.object(Path, "iterdir", iterdir), \
+                mock.patch.object(Path, "glob", return_value=iter(())):
+            with self.assertRaisesRegex(PermissionError, "cannot be listed"):
+                self.custom_files()
+
+    def test_linked_root_is_rejected_before_loading_modules(self):
+        os.makedirs(self.custom)
+        original = plugin_loader.is_link
+
+        def is_link(path):
+            return Path(path) == Path(self.custom) or original(path)
+
+        with mock.patch.object(plugin_loader, "is_link", side_effect=is_link), \
+                mock.patch.object(plugin_loader.PluginLoader, "load_module_lazy") as load:
+            for recursive in (False, True):
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked"):
+                    self.custom_files(recursive)
+            load.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "directory junctions exist on Windows only")
+    def test_junction_root_is_rejected(self):
+        outside = os.path.join(self.root, "outside")
+        write_module(outside, "outside.py", "customOutside")
+        subprocess.run(["cmd", "/c", "mklink", "/J", self.custom, outside],
+                       check=True, capture_output=True)
+        for recursive in (False, True):
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked"):
+                self.custom_files(recursive)
+
     def test_a_link_to_a_folder_is_not_followed(self):
         outside = os.path.join(self.root, "outside")
         write_module(outside, "outside.py", "customOutside")
@@ -369,6 +408,24 @@ class SettingsLoadingTest(unittest.TestCase):
         showerror.assert_called_once()
         self.assertIn("sys.exit(3)", showerror.call_args.args[1])
         self.assertEqual(control.app.app_state.artifacts.custom_path, "")
+
+    def test_unreadable_folder_reports_error_and_keeps_active_artifacts(self):
+        app = StubApp()
+        active = app.app_state.artifacts
+        control = settings.SettingsControl(app)
+        with mock.patch.object(Path, "iterdir", side_effect=PermissionError("cannot list folder")), \
+                mock.patch.object(Path, "glob", return_value=iter(())), \
+                mock.patch.object(settings.messagebox, "showerror") as error, \
+                mock.patch.object(settings.messagebox, "showwarning") as warning:
+            control.apply_custom(self.root)
+            control.loading.join()
+            app.pump()
+        error.assert_called_once()
+        self.assertIn("cannot list folder", error.call_args.args[1])
+        warning.assert_not_called()
+        self.assertIsNone(control.loading)
+        self.assertIs(app.app_state.artifacts, active)
+        self.assertEqual(active.custom_path, "")
 
     def test_a_folder_name_ending_with_a_space_is_used_as_given(self):
         folder = self.root + os.sep + "spaced "

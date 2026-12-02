@@ -40,9 +40,11 @@ def is_link(path):
 
 
 def plugin_files(folder):
-    """ Select module files consistently for validation and import, excluding linked files. """
-    for path in folder.glob('*.py'):
-        if path.name != '__init__.py' and not is_link(path) and path.is_file():
+    """ Select unlinked module files; enumeration errors must reach the load-error handler. """
+    # glob can suppress directory access errors, making an unreadable folder look empty.
+    for path in folder.iterdir():
+        if (path.match('*.py') and path.name != '__init__.py'
+                and not is_link(path) and path.is_file()):
             yield path
 
 
