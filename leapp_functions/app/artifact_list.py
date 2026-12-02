@@ -3,7 +3,6 @@ The artifacts lists, and those selected when it opens.
 """
 
 import os
-import stat
 from collections import namedtuple
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -135,19 +134,6 @@ def run_order(artifacts):
 SKIPPED_FOLDERS = ("__pycache__",)
 
 
-def is_link(path):
-    """ Whether path is a symbolic link or, on Windows, a directory junction or another reparse
-    point, which os.walk would descend into although it follows no links. """
-    if os.path.islink(path):
-        return True
-    try:
-        attributes = os.lstat(path).st_file_attributes
-    except (OSError, AttributeError):
-        # st_file_attributes exists on Windows only
-        return False
-    return bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
-
-
 def raise_error(error):
     """ os.walk's onerror: a folder that cannot be read stops the loading rather than being left
     out quietly. """
@@ -169,7 +155,7 @@ def custom_artifact_folders(path, recursive=False):
     for folder, subfolders, _files in os.walk(root, onerror=raise_error):
         subfolders[:] = sorted(name for name in subfolders
                                if name not in SKIPPED_FOLDERS and not name.startswith(".")
-                               and not is_link(os.path.join(folder, name)))
+                               and not plugin_loader.is_link(os.path.join(folder, name)))
         folders.append(Path(folder))
     return folders
 
@@ -196,11 +182,9 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         folders = [folder for folder in folders if folder.resolve() != built_in]
         # Reserve filenames even for built-in modules without registered artifacts. Check
         # before importing any custom code, including files in recursive subfolders.
-        reserved = {path.stem.casefold(): path for path in built_in.glob('*.py')}
+        reserved = {path.stem.casefold(): path for path in plugin_loader.plugin_files(built_in)}
         for folder in folders:
-            for path in folder.glob('*.py'):
-                if path.name == '__init__.py':
-                    continue
+            for path in plugin_loader.plugin_files(folder):
                 previous = reserved.get(path.stem.casefold())
                 if previous is not None:
                     raise KeyError(f"Custom module {path.as_posix()} conflicts with built-in "

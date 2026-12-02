@@ -23,10 +23,27 @@ import dataclasses
 import typing
 import importlib.util
 import hashlib
+import os
+import stat
 
 # PLUGINPATH = pathlib.Path("./scripts/artifacts")
 # a bit long-winded to make compatible with PyInstaller
 PLUGINPATH = pathlib.Path(__file__).resolve().parent / pathlib.Path("artifacts")
+
+
+def is_link(path):
+    """ Detect symbolic links and Windows reparse points without following their targets. """
+    if os.path.islink(path):
+        return True
+    attributes = getattr(os.lstat(path), 'st_file_attributes', 0)
+    return bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def plugin_files(folder):
+    """ Select module files consistently for validation and import, excluding linked files. """
+    for path in folder.glob('*.py'):
+        if path.name != '__init__.py' and not is_link(path):
+            yield path
 
 
 @dataclasses.dataclass(frozen=True)
@@ -94,7 +111,7 @@ class PluginLoader:
         """
 
         # A directory's basename is not unique. Keep imports from different trees separate.
-        namespace = hashlib.sha256(str(path.parent.resolve()).encode('utf8')).hexdigest()
+        namespace = hashlib.sha256(os.fsencode(path.parent.resolve())).hexdigest()
         module_name = f"leapp_plugins_{namespace}.{path.stem}"
         spec = importlib.util.spec_from_file_location(module_name, path)
         loader = importlib.util.LazyLoader(spec.loader)
@@ -104,9 +121,7 @@ class PluginLoader:
         return mod
 
     def _load_plugins(self, plugin_path: pathlib.Path):
-        for py_file in plugin_path.glob("*.py"):
-            if py_file.name == "__init__.py":
-                continue
+        for py_file in plugin_files(plugin_path):
             mod = PluginLoader.load_module_lazy(py_file)
             mod_artifacts = getattr(mod, '__artifacts_v2__', None) or getattr(mod, '__artifacts__', None)
             if mod_artifacts is None:

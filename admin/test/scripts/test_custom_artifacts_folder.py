@@ -7,6 +7,7 @@ that calls sys.exit().
 
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -150,6 +151,14 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         second = plugin_loader.PluginLoader.load_module_lazy(folder_b / "same.py")
         self.assertNotEqual(first.__name__, second.__name__)
 
+    @unittest.skipUnless(os.name == "posix", "surrogate-escaped filesystem paths require POSIX")
+    def test_import_from_directory_with_non_utf8_bytes(self):
+        folder = os.fsdecode(os.fsencode(self.custom) + b'/non_utf8_\xff')
+        write_module(folder, "custom.py", "customBytes")
+        loaded = artifact_list.CustomArtifactsLoader(folder)
+        self.assertEqual(loaded.custom, {"customBytes": "custom.py"})
+        self.assertEqual(loaded["customBytes"].method(), ((), [], ""))
+
     def test_each_custom_module_is_imported_once(self):
         counter = os.path.join(self.root, "imports.txt")
         write_module(self.custom, "counted.py", "customCounted")
@@ -186,6 +195,41 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         except (OSError, NotImplementedError):
             self.skipTest("this system does not let the tests make a symbolic link")
         self.assertEqual(self.custom_files(recursive=True), {"customTop": "top.py"})
+
+    def test_linked_module_is_not_imported_or_logged(self):
+        outside = Path(self.root, "outside.py")
+        marker = Path(self.root, "executed.txt")
+        outside.write_text(MODULE.format(key="outsideKey") +
+                           f"\nopen({str(marker)!r}, 'w').close()\n", encoding="utf8")
+        write_module(self.custom, "top.py", "customTop")
+        sub = Path(self.custom, "sub")
+        sub.mkdir()
+        try:
+            # A reserved filename must be excluded from validation as well as importing.
+            os.symlink(outside, Path(self.custom, "builtin.py"))
+            os.symlink(outside, sub / "linked.py")
+        except (OSError, NotImplementedError):
+            self.skipTest("this system does not let the tests make a symbolic link")
+        for recursive in (False, True):
+            with self.subTest(recursive=recursive):
+                self.assertEqual(self.custom_files(recursive), {"customTop": "top.py"})
+        self.assertFalse(marker.exists())
+
+    def test_reparse_module_files_are_excluded_from_validation_and_import(self):
+        write_module(self.custom, "top.py", "customTop")
+        linked = Path(self.custom, "builtin.py")
+        linked.write_text("raise RuntimeError('must not execute')\n", encoding="utf8")
+        original_lstat = os.lstat
+
+        def file_attributes(path, *args, **kwargs):
+            if Path(path) == linked:
+                return SimpleNamespace(st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+            return original_lstat(path, *args, **kwargs)
+
+        # Model a Windows reparse file even when symlink creation needs privileges.
+        with mock.patch.object(os.path, "islink", return_value=False), \
+                mock.patch.object(os, "lstat", side_effect=file_attributes):
+            self.assertEqual(self.custom_files(), {"customTop": "top.py"})
 
     @unittest.skipUnless(os.name == "nt", "directory junctions exist on Windows only")
     def test_a_junction_is_not_followed(self):
