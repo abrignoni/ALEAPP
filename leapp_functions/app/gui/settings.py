@@ -21,8 +21,9 @@ HISTORY_HINT = ("Recent extraction and output paths are shared by every LEAPP to
                 "run is also recorded under this tool's name, for LAVA to list on its welcome "
                 "screen.")
 CUSTOM_HINT = ("Artifacts in this folder are loaded with the built-in ones, as the command "
-               "line's --custom_artifacts_path does; one with the key of a built-in artifact "
-               "replaces it. The folder is not saved: it lasts until the program is closed.")
+               "line's --custom_artifacts_path does. Custom modules cannot use built-in filenames "
+               "or repeat artifact keys or names; they cannot replace built-in artifacts. "
+               "The folder is not saved: it lasts until the program is closed.")
 RECURSIVE_TEXT = "Recursive: also load the artifacts of every folder under it"
 RECURSIVE_HINT = ("As the command line's --custom_artifacts_recursive. __pycache__ and hidden "
                   "folders are left out, and two files defining the same artifact key are "

@@ -88,8 +88,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             self.custom_files()
 
     def test_a_key_repeated_across_subfolders_is_refused(self):
-        # the shared loader lets a later folder override a key; between custom folders that
-        # would drop a module quietly, so CustomArtifactsLoader refuses it
+        # Refuse the collision before registering the second definition.
         write_module(os.path.join(self.custom, "one"), "a.py", "customSame")
         write_module(os.path.join(self.custom, "two"), "b.py", "customSame")
         with self.assertRaises(KeyError) as raised:
@@ -97,11 +96,59 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         self.assertIn("one/a.py", str(raised.exception))
         self.assertIn("two/b.py", str(raised.exception))
 
-    def test_a_custom_key_still_overrides_a_built_in_one(self):
-        write_module(self.custom, "override.py", "builtInKey")
-        loaded = artifact_list.load_artifacts(self.custom)
-        self.assertEqual(loaded.custom, {"builtInKey": "override.py"})
-        self.assertEqual(loaded.loader["builtInKey"].module_name, "override")
+    def test_custom_keys_cannot_override_built_in_keys(self):
+        for recursive in (False, True):
+            folder = os.path.join(self.custom, "sub") if recursive else self.custom
+            write_module(folder, "override.py", "builtInKey")
+            with self.subTest(recursive=recursive), self.assertRaises(KeyError) as raised:
+                artifact_list.load_artifacts(self.custom, recursive)
+            self.assertIn("builtInKey", str(raised.exception))
+            self.assertIn("builtin.py", str(raised.exception))
+            self.assertIn("override.py", str(raised.exception))
+
+    def test_module_filename_collision_is_refused_before_import(self):
+        folder = os.path.join(self.custom, "sub")
+        write_module(folder, "BUILTIN.py", "differentKey")
+        with open(os.path.join(folder, "BUILTIN.py"), "a", encoding="utf8") as module:
+            module.write("\nraise RuntimeError('must not import')\n")
+        with self.assertRaises(KeyError) as raised:
+            self.custom_files(recursive=True)
+        self.assertIn("BUILTIN.py", str(raised.exception))
+        self.assertIn("builtin.py", str(raised.exception))
+
+    def test_display_name_cannot_impersonate_built_in_artifact(self):
+        write_module(self.custom, "other.py", "differentKey")
+        path = Path(self.custom, "other.py")
+        path.write_text(path.read_text(encoding="utf8").replace(
+            'differentKey title', 'builtInKey title'), encoding="utf8")
+        with self.assertRaisesRegex(KeyError, "Duplicate artifact name"):
+            self.custom_files()
+
+    def test_shared_loader_does_not_replace_registered_artifacts(self):
+        write_module(self.custom, "mixed.py", "builtInKey")
+        loader = plugin_loader.PluginLoader([Path(self.built_in)])
+        original = loader["builtInKey"]
+        with self.assertRaises(KeyError):
+            loader._load_plugins(Path(self.custom))  # pylint: disable=protected-access
+        self.assertIs(loader["builtInKey"], original)
+
+    def test_legacy_artifact_cannot_override_a_built_in_key(self):
+        os.makedirs(self.custom)
+        Path(self.custom, "legacy.py").write_text(
+            "def run_it(*args):\n    return (), [], ''\n"
+            "__artifacts__ = {'builtInKey': ('Test', ('*/nothing',), run_it)}\n",
+            encoding="utf8")
+        with self.assertRaisesRegex(KeyError, "Duplicate artifact key 'builtInKey'"):
+            self.custom_files()
+
+    def test_import_namespace_distinguishes_same_named_directories(self):
+        folder_a = Path(self.root, "one", "artifacts")
+        folder_b = Path(self.root, "two", "artifacts")
+        write_module(folder_a, "same.py", "keyA")
+        write_module(folder_b, "same.py", "keyB")
+        first = plugin_loader.PluginLoader.load_module_lazy(folder_a / "same.py")
+        second = plugin_loader.PluginLoader.load_module_lazy(folder_b / "same.py")
+        self.assertNotEqual(first.__name__, second.__name__)
 
     def test_each_custom_module_is_imported_once(self):
         counter = os.path.join(self.root, "imports.txt")
@@ -152,6 +199,15 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
 
 class CommandLineTest(unittest.TestCase):
     """ aleapp.py's --custom_artifacts_path. """
+
+    def test_automatic_built_in_key_is_an_argument_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            write_module(folder, "override.py", "usagestatsVersion")
+            ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs",
+                                  "-i", folder, "-o", folder, "--custom_artifacts_path", folder],
+                                 cwd=REPO, capture_output=True, text=True, check=False)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertIn("Duplicate artifact key 'usagestatsVersion'", ran.stderr)
 
     def test_sys_exit_in_a_custom_module_is_an_argument_error(self):
         folder = tempfile.mkdtemp()
@@ -217,6 +273,36 @@ class SettingsLoadingTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root, True)
+
+    def test_collision_preserves_active_artifacts_and_selections(self):
+        built_in = Path(self.root, "built_in")
+        custom = Path(self.root, "custom")
+        write_module(built_in, "builtin.py", "builtInKey")
+        write_module(custom, "mixed.py", "builtInKey")
+        # A valid definition precedes the collision in this same module. None of the
+        # candidate loader's artifacts may become active when the load fails.
+        path = custom / "mixed.py"
+        text = path.read_text(encoding="utf8")
+        text += ("\n__artifacts_v2__ = {'newKey': dict(__artifacts_v2__['builtInKey'], "
+                 "name='new title'), **__artifacts_v2__}\n")
+        path.write_text(text, encoding="utf8")
+        with mock.patch.object(plugin_loader, "PLUGINPATH", built_in):
+            app = StubApp()
+            app.app_state.artifacts = artifact_list.load_artifacts()
+            active = app.app_state.artifacts
+            loader = active.loader
+            selected = set(active.selected)
+            control = settings.SettingsControl(app)
+            with mock.patch.object(settings.messagebox, "showerror") as showerror:
+                control.apply_custom(str(custom))
+                control.loading.join()
+                app.pump()
+        self.assertIsNone(control.loading)
+        showerror.assert_called_once()
+        self.assertIs(active.loader, loader)
+        self.assertEqual(active.selected, selected)
+        self.assertEqual(active.custom_path, "")
+        self.assertNotIn("newKey", active.loader)
 
     def test_sys_exit_in_a_custom_module_is_shown_as_an_error(self):
         Path(self.root, "bad.py").write_text("import sys\nsys.exit(3)\n", encoding="utf8")

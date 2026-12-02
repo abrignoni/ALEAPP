@@ -22,6 +22,7 @@ import pathlib
 import dataclasses
 import typing
 import importlib.util
+import hashlib
 
 # PLUGINPATH = pathlib.Path("./scripts/artifacts")
 # a bit long-winded to make compatible with PyInstaller
@@ -65,7 +66,8 @@ class PluginLoader:
         plugin_path (typing.Optional[pathlib.Path]): Optional path to LEAPPs module directory.
             If not provided, defaults to PLUGINPATH.
     Raises:
-        KeyError: If duplicate function names are found across different modules.
+        KeyError: If duplicate artifact keys or display names are found, including across
+            directories. Later directories cannot override artifacts already registered.
     """
 
     def __init__(self, plugin_paths: typing.Optional[typing.List[pathlib.Path]] = None):
@@ -91,8 +93,9 @@ class PluginLoader:
                 first attribute access.
         """
 
-        # Use the full module path to avoid name collisions between different plugin directories
-        module_name = f"{path.parent.name}.{path.stem}"
+        # A directory's basename is not unique. Keep imports from different trees separate.
+        namespace = hashlib.sha256(str(path.parent.resolve()).encode('utf8')).hexdigest()
+        module_name = f"leapp_plugins_{namespace}.{path.stem}"
         spec = importlib.util.spec_from_file_location(module_name, path)
         loader = importlib.util.LazyLoader(spec.loader)
         spec.loader = loader
@@ -112,6 +115,12 @@ class PluginLoader:
             version = 2 if '__artifacts_v2__' in dir(mod) else 1  # determine the version
 
             for name, artifact in mod_artifacts.items():
+                # Check before attaching metadata or changing any registry. Loading a later
+                # directory must never replace a plugin registered by an earlier directory.
+                if name in self._plugins:
+                    previous = self._plugin_sources[name] / f'{self._plugins[name].module_name}.py'
+                    raise KeyError(f"Duplicate artifact key '{name}' in {previous.as_posix()} "
+                                   f"and {py_file.as_posix()}")
                 if version == 2:
                     category = artifact.get('category')
                     search = artifact.get('paths')
@@ -146,22 +155,11 @@ class PluginLoader:
                     category, search, func = artifact
                     artifact_info = {'category': category, 'paths': search}
 
-                # Check for duplicate plugin keys within the same artifact folder and error
-                # Identify duplicate plugin in alternate plugin folder and override standard
-                if name in self._plugins:
-                    prev_path = self._plugin_sources[name]
-                    if prev_path == plugin_path:
-                        raise KeyError(f"Duplicate plugin key: '{name}' in module '{py_file.stem}'")
-                    else:
-                        print(f"Info: Overriding artifact key '{name}' from {prev_path.name} "
-                              f"with version from {plugin_path.name}/{py_file.name}")
-
-                # Check for duplicate artifact names within the same artifact folder
+                # Display names must remain unambiguous across directories too.
                 if artifact_name in self._artifact_names:
                     prev_file, prev_path = self._artifact_names[artifact_name]
-                    if prev_path == plugin_path:
-                        raise KeyError(f"Duplicate artifact name in {py_file.name}: "
-                                       f"'{artifact_name}' was also found in module '{prev_file}'")
+                    raise KeyError(f"Duplicate artifact name '{artifact_name}' in "
+                                   f"{(prev_path / prev_file).as_posix()} and {py_file.as_posix()}")
 
                 self._artifact_names[artifact_name] = (py_file.name, plugin_path)
                 self._plugin_sources[name] = plugin_path

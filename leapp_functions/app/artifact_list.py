@@ -180,11 +180,10 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
     an artifact key that two custom files define.
     Attributes:
         custom (dict): {artifact key: file name} of the custom artifacts, the file name relative
-            to the custom artifacts folder, those overriding a built-in artifact included.
+            to the custom artifacts folder.
     Raises:
-        KeyError: a key repeated in the custom folders. The shared loader refuses one repeated
-            within a folder itself, but lets a later folder override an earlier one, which would
-            drop a custom module quietly. A custom key still overrides a built-in one.
+        KeyError: a repeated artifact key or display name, or a custom module filename
+            reserved by a built-in module. Custom artifacts cannot replace built-in artifacts.
         OSError: see custom_artifact_folders.
         Exception: whatever a custom module raises on import.
     """
@@ -195,6 +194,17 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
         built_in = plugin_loader.PLUGINPATH.resolve()
         folders = [folder for folder in folders if folder.resolve() != built_in]
+        # Reserve filenames even for built-in modules without registered artifacts. Check
+        # before importing any custom code, including files in recursive subfolders.
+        reserved = {path.stem.casefold(): path for path in built_in.glob('*.py')}
+        for folder in folders:
+            for path in folder.glob('*.py'):
+                if path.name == '__init__.py':
+                    continue
+                previous = reserved.get(path.stem.casefold())
+                if previous is not None:
+                    raise KeyError(f"Custom module {path.as_posix()} conflicts with built-in "
+                                   f"module {previous.as_posix()}")
         self.custom_folders = set(folders)
         super().__init__(plugin_paths=[plugin_loader.PLUGINPATH, *folders])
 
@@ -210,9 +220,6 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
                 continue
             file_name = (plugin_path.relative_to(self.custom_root)
                          / f"{self._plugins[name].module_name}.py").as_posix()
-            if name in self.custom:
-                raise KeyError(f"Duplicate artifact key '{name}' in {self.custom[name]} "
-                               f"and {file_name}")
             self.custom[name] = file_name
 
 
