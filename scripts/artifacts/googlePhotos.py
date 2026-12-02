@@ -7,11 +7,15 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-01",
         "category": "Photos & Media",
         "notes": "One row per collections record. Total Items is the app's count. Start and End "
-                 "are the stored collection range. Zero time values are blank. The empty collection "
+                 "are the stored collection range. Zero and missing time values are blank. The empty collection "
                  "in the tested image had zero for both ends of the range. Hidden and Soft Deleted "
-                 "are the stored flag values. Soft Deleted "
-                 "held one value (0) throughout the tested image, and Narrative was empty. Collection "
-                 "and cover media keys support lookups in the same account database. "
+                 "are the stored flag values. Soft Deleted distinguishes collections flagged by the app. "
+                 "Narrative preserves descriptive text when present. Soft Deleted held one value (0) "
+                 "throughout the tested image, and Narrative was empty. In the same database, match "
+                 "Collection Media Key to remote_media.collection_id for members and Cover Media Key "
+                 "to remote_media.remote_media_key for the cover. For all 34 populated collections in "
+                 "the tested image, Total Items matched the member count and Start and End matched the "
+                 "earliest and latest member utc_timestamp to the second. "
                  "Source identified in the Cellebrite CTF 2026 walkthrough, Dragna question 19.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
         "output_types": "standard",

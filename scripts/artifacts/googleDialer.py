@@ -8,6 +8,8 @@ __artifacts_v2__ = {
         "category": "Calls & Contacts",
         "notes": "ContactScore pairs each number with a SQLite REAL value. The score is shown "
                  "at round-trip precision. The table records neither an event time nor a call count. "
+                 "The installed Google Phone app defines ContactScore in "
+                 "com.android.dialer.suggestcontacts.impl.database and queries it by descending score. "
                  "Source identified in the Cellebrite CTF 2026 walkthrough, Dragna question 18.",
         "paths": ('*/com.google.android.dialer/databases/suggest_contact_database*',),
         "output_types": ["html", "tsv", "lava"],
