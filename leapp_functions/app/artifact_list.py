@@ -294,20 +294,31 @@ def load_artifacts(custom_path="", recursive=False):
                            custom=loader.custom)
 
 
+def selection_identity(artifacts, name):
+    """ Remember custom choices by resolved source and key, not by a reusable key alone. """
+    source = artifacts.custom.get(name)
+    if source is not None:
+        return str((Path(artifacts.custom_path) / source).resolve()), name
+    return None, name
+
+
 def replace_artifacts(artifacts, loaded):
     """ Put the artifacts of load_artifacts in place of those listed, in place. What was
     selected stays selected; artifacts new to the list get their default. The search, the view
     and the profile are kept, the profile showing the artifacts it names that are now listed.
     """
-    before = {artifact.name for artifact in artifacts.listed}
+    before = {artifact.name: selection_identity(artifacts, artifact.name)
+              for artifact in artifacts.listed}
+    after = {artifact.name: selection_identity(loaded, artifact.name) for artifact in loaded.listed}
+    unchanged = {name for name, identity in after.items() if before.get(name) == identity}
     memory = getattr(artifacts, 'selection_memory', {})
-    memory.update({name: name in artifacts.selected for name in before})
+    memory.update({identity: name in artifacts.selected for name, identity in before.items()})
     artifacts.selection_memory = memory
     profile = artifacts.profile
     following_profile = profile is not None and artifacts.selected == profile.names
-    kept = artifacts.selected.intersection(artifact.name for artifact in loaded.listed)
+    kept = artifacts.selected.intersection(unchanged)
     added = {artifact.name for artifact in loaded.listed
-             if artifact.default and artifact.name not in before}
+             if artifact.default and artifact.name not in unchanged}
     artifacts.loader, artifacts.listed = loaded.loader, loaded.listed
     artifacts.custom_path, artifacts.custom = loaded.custom_path, loaded.custom
     artifacts.custom_recursive = loaded.custom_recursive
@@ -322,12 +333,12 @@ def replace_artifacts(artifacts, loaded):
             artifacts.selected.update(artifacts.profile.names)
     # A reduced profile can look unmodified after custom keys disappear. Restore the
     # examiner's last choice for returning keys, even when it differs from that profile.
-    for artifact in loaded.listed:
-        if artifact.name not in before and artifact.name in memory:
-            if memory[artifact.name]:
-                artifacts.selected.add(artifact.name)
+    for name, identity in after.items():
+        if name not in unchanged and identity in memory:
+            if memory[identity]:
+                artifacts.selected.add(name)
             else:
-                artifacts.selected.discard(artifact.name)
+                artifacts.selected.discard(name)
 
 
 def custom_for_run(artifacts):

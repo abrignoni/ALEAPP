@@ -6,6 +6,7 @@ that calls sys.exit().
 """
 
 import os
+import io
 import shutil
 import stat
 import subprocess
@@ -359,6 +360,28 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
 
 class CommandLineTest(unittest.TestCase):
     """ aleapp.py's --custom_artifacts_path. """
+
+    def test_built_in_sys_exit_is_unchanged_with_custom_folder(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            builtin = root / 'built_in'
+            custom = root / 'custom'
+            builtin.mkdir()
+            custom.mkdir()
+            (builtin / 'exit_builtin.py').write_text('import sys\nsys.exit(9)\n', encoding='utf8')
+            for use_custom in (False, True):
+                argv = ['aleapp.py', '-t', 'fs', '-i', str(root), '-o', str(root)]
+                if use_custom:
+                    argv += ['--custom_artifacts_path', str(custom)]
+                with self.subTest(custom=use_custom), \
+                        mock.patch.object(plugin_loader, 'PLUGINPATH', builtin), \
+                        mock.patch.object(sys, 'argv', argv), \
+                        mock.patch.object(sys, 'stderr', new_callable=io.StringIO) as stderr:
+                    with self.assertRaises(SystemExit) as exiting:
+                        aleapp.main()
+                    self.assertEqual(exiting.exception.code, 9)
+                    self.assertNotIn('--custom_artifacts_path:', stderr.getvalue())
 
     def test_automatic_built_in_key_is_an_argument_error(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -717,6 +740,49 @@ class ProfileReloadTest(unittest.TestCase):
         return SimpleNamespace(listed=listed, selected=set(selected), profile=profile,
                                search="retained", view="selected", loader=None,
                                custom_path="", custom={}, custom_recursive=False)
+
+    def source_state(self, folder, filename='module.py', selected=False, profile=None):
+        state = self.state([('builtIn', True), ('shared', True)],
+                           {'builtIn', 'shared'} if selected else {'builtIn'}, profile)
+        state.custom_path = str(folder)
+        state.custom = {'shared': filename}
+        return state
+
+    def test_different_custom_sources_do_not_inherit_choices_for_same_key(self):
+        for clear_first in (False, True):
+            for profiled in (False, True):
+                with self.subTest(clear=clear_first, profile=profiled):
+                    profile = artifact_list.Profile('case.alprofile', {'builtIn', 'shared'}, []) \
+                        if profiled else None
+                    active = self.source_state(REPO / 'source_a', profile=profile)
+                    if clear_first:
+                        artifact_list.replace_artifacts(active, self.state([('builtIn', True)], set(), None))
+                    artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_b'))
+                    self.assertEqual(active.selected, {'builtIn', 'shared'})
+                    artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a'))
+                    self.assertEqual(active.selected, {'builtIn'})
+
+    def test_changed_source_file_in_same_folder_gets_its_default(self):
+        active = self.source_state(REPO / 'source_a', 'first.py')
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a', 'second.py'))
+        self.assertIn('shared', active.selected)
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a', 'first.py'))
+        self.assertNotIn('shared', active.selected)
+
+    def test_equivalent_source_paths_preserve_choices(self):
+        active = self.source_state(REPO / 'source_a')
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'other' / '..' / 'source_a'))
+        self.assertNotIn('shared', active.selected)
+
+    def test_manual_selection_does_not_transfer_to_another_source(self):
+        active = self.source_state(REPO / 'source_a', selected=True)
+        other = self.source_state(REPO / 'source_b')
+        other.listed = [artifact._replace(default=False) if artifact.name == 'shared' else artifact
+                        for artifact in other.listed]
+        artifact_list.replace_artifacts(active, other)
+        self.assertNotIn('shared', active.selected)
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a'))
+        self.assertIn('shared', active.selected)
 
     def test_profile_selects_newly_available_keys_without_unrelated_defaults(self):
         profile = artifact_list.Profile("case.alprofile", {"builtIn"}, ["wanted"])
