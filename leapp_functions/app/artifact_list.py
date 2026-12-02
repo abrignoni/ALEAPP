@@ -185,8 +185,13 @@ def custom_artifact_folders(path, recursive=False):
         OSError: the root is linked or, with recursive, a folder under path cannot be read.
     """
     root = Path(path)
-    if plugin_loader.is_link(root):
-        raise OSError(f"Custom artifacts folder must not be linked: {root}")
+    # Do not resolve first: that would erase the aliases this policy must reject.
+    absolute = root.absolute()
+    component = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        component /= part
+        if plugin_loader.is_link(component):
+            raise OSError(f"Custom artifacts folder must not be linked: {component}")
     if not recursive:
         return [root]
     folders = []
@@ -222,7 +227,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         # before importing any custom code, including files in recursive subfolders.
         reserved = {path.stem.casefold(): path for path in plugin_loader.plugin_files(built_in)}
         for folder in folders:
-            for path in plugin_loader.plugin_files(folder):
+            for path in plugin_loader.plugin_files(folder, exclude_links=True):
                 previous = reserved.get(path.stem.casefold())
                 if previous is not None:
                     raise KeyError(f"Custom module {path.as_posix()} conflicts with built-in "
@@ -243,6 +248,10 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             file_name = (plugin_path.relative_to(self.custom_root)
                          / f"{self._plugins[name].module_name}.py").as_posix()
             self.custom[name] = file_name
+
+    def _plugin_files(self, folder):
+        """ Apply the no-links policy only to custom modules, preserving built-in discovery. """
+        return plugin_loader.plugin_files(folder, exclude_links=folder in self.custom_folders)
 
     def _load_module(self, path):
         """ Import once; custom failures identify the source file for both CLI and Settings. """

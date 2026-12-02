@@ -39,12 +39,12 @@ def is_link(path):
     return bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def plugin_files(folder):
-    """ Select unlinked module files; enumeration errors must reach the load-error handler. """
+def plugin_files(folder, exclude_links=False):
+    """ Select module files, optionally excluding links; propagate enumeration errors. """
     # glob can suppress directory access errors, making an unreadable folder look empty.
     for path in folder.iterdir():
         if (path.match('*.py') and path.name != '__init__.py'
-                and not is_link(path) and path.is_file()):
+                and (not exclude_links or not is_link(path)) and path.is_file()):
             yield path
 
 
@@ -134,8 +134,12 @@ class PluginLoader:
         """ Load a module, allowing specialized loaders to validate its declarations. """
         return self.load_module_lazy(path)
 
+    def _plugin_files(self, folder):
+        """ Preserve built-in discovery; specialized loaders can restrict custom files. """
+        return plugin_files(folder)
+
     def _load_plugins(self, plugin_path: pathlib.Path):
-        for py_file in plugin_files(plugin_path):
+        for py_file in self._plugin_files(plugin_path):
             mod = self._load_module(py_file)
             mod_artifacts, version = artifact_definitions(mod)
             if mod_artifacts is None:

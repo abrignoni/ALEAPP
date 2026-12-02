@@ -255,6 +255,47 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked"):
                 self.custom_files(recursive)
 
+    def test_linked_parent_is_rejected_before_loading_modules(self):
+        nested = Path(self.custom, 'real_child')
+        nested.mkdir(parents=True)
+        original = plugin_loader.is_link
+
+        def is_link(path):
+            return Path(path) == Path(self.custom) or original(path)
+
+        with mock.patch.object(plugin_loader, 'is_link', side_effect=is_link), \
+                mock.patch.object(plugin_loader.PluginLoader, 'load_module_lazy') as load:
+            for recursive in (False, True):
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked'):
+                    artifact_list.CustomArtifactsLoader(str(nested), recursive)
+            load.assert_not_called()
+
+    @unittest.skipUnless(os.name == 'nt', 'directory junctions exist on Windows only')
+    def test_junction_parent_with_real_child_is_rejected(self):
+        outside = Path(self.root, 'outside', 'real_child')
+        write_module(outside, 'outside.py', 'outsideKey')
+        subprocess.run(['cmd', '/c', 'mklink', '/J', self.custom, str(outside.parent)],
+                       check=True, capture_output=True)
+        for recursive in (False, True):
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked'):
+                artifact_list.CustomArtifactsLoader(str(Path(self.custom, 'real_child')), recursive)
+
+    def test_built_in_link_discovery_is_preserved_with_and_without_custom_folder(self):
+        builtin = Path(self.built_in, 'builtin.py')
+        write_module(self.custom, 'extra.py', 'extraKey')
+        original = plugin_loader.is_link
+
+        def is_link(path):
+            return Path(path) == builtin or original(path)
+
+        # Model a linked built-in module on hosts without symlink privileges.
+        with mock.patch.object(plugin_loader, 'is_link', side_effect=is_link):
+            self.assertIn('builtInKey', plugin_loader.PluginLoader())
+            self.assertIn('builtInKey', artifact_list.CustomArtifactsLoader())
+            loaded = artifact_list.CustomArtifactsLoader(self.custom)
+            self.assertIn('builtInKey', loaded)
+            self.assertEqual(loaded.custom, {'extraKey': 'extra.py'})
+
     def test_a_link_to_a_folder_is_not_followed(self):
         outside = os.path.join(self.root, "outside")
         write_module(outside, "outside.py", "customOutside")
