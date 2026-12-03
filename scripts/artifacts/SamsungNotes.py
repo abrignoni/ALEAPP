@@ -1,11 +1,11 @@
 __artifacts_v2__ = {
-  
+
     "snotes": {
         "name": "Samsung Notes",
         "description": "Rows of the sdoc table in each Samsung Notes sdoc.db found, with the note's title, text, stored times and the media files kept in the note's own media folder.",
-        "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Codex, Claude",
+        "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Codex, Claude, @G33KF",
         "creation_date": "2026-01-17",
-        "last_update_date": "2026-11-18",
+        "last_update_date": "2026-11-27",
         "requirements": "os",
         "category": "Productivity",
         "notes": (
@@ -30,16 +30,16 @@ __artifacts_v2__ = {
             "of the SDocData folder named by the last part of the row's filePath, under the same "
             "Android user as the database that was read, leaving out names ending in dat or spi. On the "
             "tested images that is one PDF file on each of two samsungs20_a13 rows and one JPEG file on "
-            "the cookbook_a11 user 150 row. The declared media path matches only under a user folder, "
-            "so media is not collected for a database reached only through a data/data path. On "
+            "the cookbook_a11 user 150 row. Media folders are matched under data/data as well as under "
+            "a user folder, so a database reached only through a data/data path takes its media too; "
+            "that case is checked on synthetic files only. On "
             "samsung_a166u_a16_known_20261117 First Opened Time, Second Opened Time, Last Opened Time "
             "and Media were blank on all 5 rows. The opened columns held 0. The archive's note media "
-            "folders held only files ending in dat (5 files), and the 4 under data/data are not matched "
-            "by the media path."
+            "folders held only files ending in dat (5 files)."
         ),
         "output_types": ["standard"],
         "paths": (  '*/com.samsung.android.app.notes/databases/sdoc.db*',
-                    '*/user/*/com.samsung.android.app.notes/SDocData/*/media/*'),
+                    '*/com.samsung.android.app.notes/SDocData/*/media/*'),
         "artifact_icon": "edit",
         "sample_data": {
             "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.app.notes | 5 rows (4 user 0, 1 user 150)",
