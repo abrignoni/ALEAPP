@@ -2,7 +2,7 @@ __artifacts_v2__ = {
     "get_chatgpt": {
         "name": "ChatGPT - Conversations Metadata",
         "description": "Metadata for the ChatGPT conversations stored by the app.",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
@@ -21,9 +21,9 @@ __artifacts_v2__ = {
     "get_chatgpt_conversations": {
         "name": "ChatGPT - Messages (Legacy)",
         "description": "Messages in ChatGPT conversations (the role column indicates the author), older DBMessage.messageNode schema (see ChatGPT - Conversations / chatgpt2 for the newer DBMessageChunk schema)",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
         "notes": "",
@@ -38,7 +38,7 @@ __artifacts_v2__ = {
     "get_chatgpt_user": {
         "name": "ChatGPT - User",
         "description": "ChatGPT user preferences (user.preferences_pb or user.json)",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
@@ -58,7 +58,7 @@ __artifacts_v2__ = {
     "get_chatgpt_accountstatus": {
         "name": "ChatGPT - Account Status",
         "description": "ChatGPT account status preferences (accountstatus.preferences_pb or accountstatus.json)",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
@@ -78,7 +78,7 @@ __artifacts_v2__ = {
     "get_chatgpt_accountuserstate": {
         "name": "ChatGPT - Account User State",
         "description": "ChatGPT account user state preferences (accountuser_state.preferences_pb or accountuser_state.json)",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
@@ -98,7 +98,7 @@ __artifacts_v2__ = {
     "get_chatgpt_custominstructions": {
         "name": "ChatGPT - Custom Instructions",
         "description": "Custom instructions text stored by the ChatGPT app (custom_instructions.preferences_pb or custom_instructions.json)",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
@@ -118,7 +118,7 @@ __artifacts_v2__ = {
     "get_chatgpt_usersettings": {
         "name": "ChatGPT - User Settings",
         "description": "ChatGPT user settings (user_settings.preferences_pb or user_settings.json)",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
         "last_update_date": "2026-12-01",
         "requirements": "",
@@ -138,9 +138,9 @@ __artifacts_v2__ = {
     "get_chatgpt_analytics": {
         "name": "ChatGPT - User Analytics",
         "description": "ChatGPT analytics user/device traits (analytics-android-oai.xml)",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2024-07-09",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
         "notes": "",
@@ -154,9 +154,9 @@ __artifacts_v2__ = {
     "get_chatgpt_media": {
         "name": "ChatGPT - Cached Media",
         "description": "Image files present in the ChatGPT cache directory",
-        "author": "Evangelos Dragonas (@theAtropos4n6)",
+        "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-01",
         "requirements": "",
         "category": "AI Assistants",
         "notes": "",
@@ -174,6 +174,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from scripts.ilapfuncs import decode_protobuf, is_sqlite_sidecar
+from scripts.artifacts.storagePathViews import unique_files
 from PIL import Image, UnidentifiedImageError
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, check_in_media, \
@@ -243,7 +244,7 @@ def _is_image(file_path):
 
 @artifact_processor
 def get_chatgpt(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -274,7 +275,7 @@ def get_chatgpt(context):
 
 @artifact_processor
 def get_chatgpt_conversations(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -319,7 +320,7 @@ def get_chatgpt_conversations(context):
 
 @artifact_processor
 def get_chatgpt_user(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -340,7 +341,7 @@ def get_chatgpt_user(context):
 
 @artifact_processor
 def get_chatgpt_accountstatus(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -365,7 +366,7 @@ def get_chatgpt_accountstatus(context):
 
 @artifact_processor
 def get_chatgpt_accountuserstate(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -401,7 +402,7 @@ def get_chatgpt_accountuserstate(context):
 
 @artifact_processor
 def get_chatgpt_custominstructions(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -422,7 +423,7 @@ def get_chatgpt_custominstructions(context):
 
 @artifact_processor
 def get_chatgpt_usersettings(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -446,7 +447,7 @@ def get_chatgpt_usersettings(context):
 
 @artifact_processor
 def get_chatgpt_analytics(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
@@ -482,7 +483,7 @@ def get_chatgpt_analytics(context):
 
 @artifact_processor
 def get_chatgpt_media(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     for file_found in files_found:
