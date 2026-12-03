@@ -194,6 +194,25 @@ class ThreemaMessageProjectionTest(unittest.TestCase):
         self.assertEqual(rows[0][col['Media']], hashlib.sha1(plain).hexdigest())
         self.assertEqual(rows[2][col['Media']], '')
 
+    def test_posted_and_modified_follow_the_other_dates(self):
+        headers, rows, _ = self.project(
+            [message('a', 0, 'hello', created=1700000000000) + (1700000000500, 1700000009000)],
+            extra_columns=',postedAtUtc,modifiedAtUtc')
+        self.assertEqual(headers[3:8], (('Edited', 'datetime'), ('Deleted', 'datetime'),
+                                        ('Posted', 'datetime'), ('Modified', 'datetime'),
+                                        'Direction'))
+        col = {name if isinstance(name, str) else name[0]: i for i, name in enumerate(headers)}
+        self.assertEqual((rows[0][col['Posted']], rows[0][col['Modified']]),
+                         (utc(1700000000500), utc(1700000009000)))
+        self.assertEqual(rows[0][col['Message']], 'hello')
+        self.assertEqual(len(rows[0]), len(headers))
+
+    def test_posted_and_modified_are_blank_where_the_schema_lacks_them(self):
+        headers, rows, _ = self.project([message('a', 0, 'hello')])
+        col = {name if isinstance(name, str) else name[0]: i for i, name in enumerate(headers)}
+        self.assertIsNone(rows[0][col['Posted']])
+        self.assertIsNone(rows[0][col['Modified']])
+
 
 class ThreemaKeyAndContainerTest(unittest.TestCase):
     def test_v2_master_key_unwraps_only_unprotected_files(self):
