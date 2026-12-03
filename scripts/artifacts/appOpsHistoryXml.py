@@ -4,9 +4,9 @@ __artifacts_v2__ = {
         "description": "Aggregated app op access and rejection counts per package and op, in the time "
                        "intervals the platform keeps in system/appops/history, with the app state and "
                        "access flags each count was recorded under.",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, @G33KF, Claude",
         "creation_date": "2026-11-28",
-        "last_update_date": "2026-11-28",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": (
@@ -57,7 +57,9 @@ __artifacts_v2__ = {
             "in system/build.prop or from the Android release in the usagestats version file "
             "(UsageStatsDatabase.getBuildFingerprint, "
             "https://android.googlesource.com/platform/frameworks/base/+/d27f9960456403533af0a0d5d9f14cf71c9c8cf6/services/usage/java/com/android/server/usage/UsageStatsDatabase.java#421-425), "
-            "whichever sits nearest to the history folder in the input, so each extraction in a "
+            "whichever sits nearest to the history folder in the input; the file that gave the release of a "
+            "folder is added to the source paths after that folder's history files (only when it named "
+            "the codes), so each extraction in a "
             "combined input uses its own; a test tree holding an Android 11 and an Android 16 "
             "extraction named codes for each by its own release. With neither, or with a release "
             "older than Android 11, codes from 100 are left unnamed. All 17 tested images gave a "
@@ -109,7 +111,11 @@ __artifacts_v2__ = {
             "235 of 285 with the times moved 150 minutes later. An interval is the platform's bucket "
             "for counts, not the time of any one access.\nAn op element with no st child gives no "
             "row. A Source Folder column is added when more than one history folder is read; a test "
-            "tree with two copies of one image's folder gave each copy its rows under its folder."),
+            "tree with two copies of one image's folder gave each copy its rows under its folder.\n"
+            "History File is the name of the file a row was read from, which sets the longest its "
+            "interval can be. Stored Begin (ms) and Stored End (ms) are the ops element's beg and end "
+            "as stored, before any offset is added; they are kept when the offsets cannot be "
+            "computed, and a value that is not a number is shown as its text. A file in the folder whose name is not a number is logged and not read."),
         "paths": ('*/system/appops/history/*.xml', '*/system/build.prop',
                   '*/system/usagestats/*/version', '*/system_ce/*/usagestats/version'),
         "output_types": "standard",
@@ -132,6 +138,39 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | 6722 rows",
             "sharon_a13": "Android 13 | 12751 rows",
             "sharon_a14": "Android 14 | 16990 rows",
+            "userb2_a13": "Android 13 | 192 rows",
+        },
+    },
+    "app_ops_history_xml_summary": {
+        "name": "App Ops History (history XML) - Summary",
+        "description": "Per package, UID and op: the first and last app op history interval holding it, "
+                       "how many intervals do, and their access counts, reject counts and access "
+                       "durations added up.",
+        "author": "@AlexisBrignoni, @G33KF, Claude",
+        "creation_date": "2026-11-30",
+        "last_update_date": "2026-12-03",
+        "requirements": "none",
+        "category": "Installed Apps",
+        "notes": (
+            "One row per package, UID and op code (and Source Folder when more than one history "
+            "folder is read) of the rows of App Ops History (history XML), read the same way. "
+            "Earliest Known Interval Start and Latest Known Interval End are the earliest Interval "
+            "Start and the latest Interval End of those rows, blank when no row had a time; a row with "
+            "no time still counts in Intervals and in the sums. Access Count, Reject Count and Access "
+            "Duration (ms) add the stored numbers over every app state, access flag, attribution tag "
+            "and interval, whatever its length: they are totals the files kept, not a count of every "
+            "access, and a sum is blank when no row held a number for it. Intervals counts the "
+            "distinct intervals (History File, Stored Begin and Stored End) holding the key. On "
+            "pixel3_a12 the 13,953 detail rows give 1,241 summary rows, and on samsunga53_a14 the "
+            "3,585 detail rows give 615."),
+        "paths": ('*/system/appops/history/*.xml', '*/system/build.prop',
+                  '*/system/usagestats/*/version', '*/system_ce/*/usagestats/version'),
+        "output_types": "standard",
+        "artifact_icon": "shield",
+        "sample_data": {
+            "pixel3_a12": "Android 12 | 1241 rows",
+            "userb2_a13": "Android 13 | 56 rows",
+            "samsunga53_a14": "Android 14 | 615 rows",
         },
     },
 }
@@ -325,6 +364,9 @@ def _folder_rows(seeker, files, num_ops):
                                     state.get('ac', ''), state.get('rc', ''), state.get('du', ''),
                                     end if end is not None else '',
                                     begin if begin is not None else '',
+                                    os.path.basename(path),
+                                    stored_begin if stored_begin is not None else ops.get('beg', ''),
+                                    stored_end if stored_end is not None else ops.get('end', ''),
                                 ))
         stored_overflow = _int(root.get('ov')) if root.get('ov') is not None else 0
         if stored_overflow is None:
@@ -366,51 +408,60 @@ def _nearest(paths, folder):
 
 
 def _num_ops(folder, props, versions):
-    """The op count below which codes are named for one history folder, and a log line saying
-    where it came from. The build.prop or usagestats version file nearest to the folder that
+    """(the op count below which codes are named for one history folder, the file that gave the
+    version or None), and a log line saying where it came from. The build.prop or usagestats version file nearest to the folder that
     gives a version is used; at an equal distance build.prop is read first."""
     newest = max(NUM_OPS_BY_SDK.values())
     candidates = [(path, 'prop') for path in props] + [(path, 'version') for path in versions]
     ordered = _nearest([path for path, _kind in candidates], folder)
     kinds = dict(candidates)
-    num_ops, basis = NUM_OPS_UNKNOWN, 'no Android version found'
+    num_ops, basis, used = NUM_OPS_UNKNOWN, 'no Android version found', None
     for path in ordered:
         if kinds[path] == 'prop':
             sdk = _sdk_level([path])
             if sdk is not None:
                 num_ops = NUM_OPS_BY_SDK.get(sdk, newest if sdk > 36 else NUM_OPS_UNKNOWN)
                 basis = f'SDK level {sdk} from build.prop'
+                used = path
                 break
         else:
             release = _release([path])
             if release is not None:
                 num_ops = NUM_OPS_BY_RELEASE.get(release, newest if release > 16 else NUM_OPS_UNKNOWN)
                 basis = f'Android {release} from the usagestats version file'
+                used = path
                 break
     logfunc(f'App Ops History: {basis}; op codes below {num_ops} are named')
-    return num_ops
+    return num_ops, used
 
 
-@artifact_processor
-def app_ops_history_xml(context):
-    data_headers = (
-        ('Interval Start', 'datetime'),
-        ('Interval End', 'datetime'),
-        ('Reference Time', 'datetime'),
-        'Reference Time (no zone, as stored)',
-        'Package',
-        'UID',
-        'Op Name',
-        'Op Code',
-        'Attribution Tag',
-        'App State',
-        'Access Flags',
-        ('Access Count', 'number'),
-        ('Reject Count', 'number'),
-        ('Access Duration (ms)', 'number'),
-        ('Start Offset Before Reference (ms)', 'number'),
-        ('End Offset Before Reference (ms)', 'number'),
-    )
+HISTORY_HEADERS = (
+    ('Interval Start', 'datetime'),
+    ('Interval End', 'datetime'),
+    ('Reference Time', 'datetime'),
+    'Reference Time (no zone, as stored)',
+    'Package',
+    'UID',
+    'Op Name',
+    'Op Code',
+    'Attribution Tag',
+    'App State',
+    'Access Flags',
+    ('Access Count', 'number'),
+    ('Reject Count', 'number'),
+    ('Access Duration (ms)', 'number'),
+    ('Start Offset Before Reference (ms)', 'number'),
+    ('End Offset Before Reference (ms)', 'number'),
+    'History File',
+    ('Stored Begin (ms)', 'number'),
+    ('Stored End (ms)', 'number'),
+)
+
+
+def _history(context):
+    """(headers, [(folder, rows)], source paths) of App Ops History (history XML), one rows
+    list per history folder read, before the storage views are joined."""
+    data_headers = HISTORY_HEADERS
     seeker = context.get_seeker()
     found = [str(path) for path in unique_files(context, keep_differing_views=True)]
     props = [path for path in found if os.path.basename(path) == 'build.prop' and not os.path.isdir(path)]
@@ -422,21 +473,107 @@ def app_ops_history_xml(context):
             continue
         name = _int(os.path.basename(path)[:-4])
         if name is None:
+            logfunc(f'App Ops History: {os.path.basename(path)} has a name that is not a number, '
+                    f'so it is not read')
             continue
         folders.setdefault(os.path.dirname(path), []).append((name, path))
     file_rows = []
     sources = []
     for folder in sorted(folders):
         files = folders[folder]
-        rows = _folder_rows(seeker, files, _num_ops(folder, props, versions))
+        num_ops, release_file = _num_ops(folder, props, versions)
+        rows = _folder_rows(seeker, files, num_ops)
         relative = context.get_relative_path(min(files)[1])
         if len(folders) > 1:
             rows = [row + (os.path.dirname(relative),) for row in rows]
         file_rows.append((folder, rows))
         sources.extend(context.get_relative_path(path) for _name, path in sorted(files))
+        if release_file is not None and context.get_relative_path(release_file) not in sources:
+            sources.append(context.get_relative_path(release_file))
     if len(folders) > 1:
         data_headers += ('Source Folder',)
-        data_list = union_view_rows(context, file_rows, ignore=(len(data_headers) - 1,))
-    else:
-        data_list = union_view_rows(context, file_rows)
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, file_rows, '\n'.join(sources)
+
+
+def _union(context, data_headers, file_rows):
+    """The rows of every history folder, a row two storage views share once."""
+    if data_headers[-1] == 'Source Folder':
+        return union_view_rows(context, file_rows, ignore=(len(data_headers) - 1,))
+    return union_view_rows(context, file_rows)
+
+
+@artifact_processor
+def app_ops_history_xml(context):
+    data_headers, file_rows, source_path = _history(context)
+    return data_headers, _union(context, data_headers, file_rows), source_path
+
+
+def _summary_rows(data_headers, rows):
+    """One row per package, UID and op code (and Source Folder) of App Ops History rows, the
+    columns found by their header names."""
+    names = [header[0] if isinstance(header, tuple) else header for header in data_headers]
+    column = {name: index for index, name in enumerate(names)}
+    folders = 'Source Folder' in column
+
+    def get(row, name):
+        return row[column[name]]
+
+    groups = {}
+    for row in rows:
+        key = (get(row, 'Source Folder') if folders else '', get(row, 'Package'), get(row, 'UID'),
+               get(row, 'Op Code'))
+        group = groups.setdefault(key, {'name': get(row, 'Op Name'), 'starts': [], 'ends': [],
+                                        'intervals': set(), 'sums': [0, 0, 0], 'stored': [False, False, False],
+                                        'lists': ([], [], [], [])})
+        if get(row, 'Interval Start'):
+            group['starts'].append(get(row, 'Interval Start'))
+        if get(row, 'Interval End'):
+            group['ends'].append(get(row, 'Interval End'))
+        group['intervals'].add((get(row, 'History File'), get(row, 'Stored Begin (ms)'),
+                                get(row, 'Stored End (ms)')))
+        for index, name in enumerate(('Access Count', 'Reject Count', 'Access Duration (ms)')):
+            number = _int(get(row, name))
+            if number is not None:
+                group['sums'][index] += number
+                group['stored'][index] = True
+        for values, name in zip(group['lists'], ('App State', 'Access Flags', 'Attribution Tag', 'History File')):
+            value = get(row, name)
+            if value and value not in values:
+                values.append(value)
+    summary = []
+    for (folder, package, uid, code), group in groups.items():
+        summary.append((
+            min(group['starts']) if group['starts'] else '',
+            max(group['ends']) if group['ends'] else '',
+            package, uid, group['name'], code, len(group['intervals']),
+            *(total if stored else '' for total, stored in zip(group['sums'], group['stored'])),
+            *(', '.join(values) for values in group['lists']),
+        ) + ((folder,) if folders else ()))
+    summary.sort(key=lambda row: (row[2], _int(row[3], -1), row[3], _int(row[5], -1), row[5]))
+    return summary
+
+
+@artifact_processor
+def app_ops_history_xml_summary(context):
+    headers, file_rows, source_path = _history(context)
+    data_headers = (
+        ('Earliest Known Interval Start', 'datetime'),
+        ('Latest Known Interval End', 'datetime'),
+        'Package',
+        'UID',
+        'Op Name',
+        'Op Code',
+        ('Intervals', 'number'),
+        ('Access Count', 'number'),
+        ('Reject Count', 'number'),
+        ('Access Duration (ms)', 'number'),
+        'App States',
+        'Access Flags',
+        'Attribution Tags',
+        'History Files',
+    ) + (('Source Folder',) if headers[-1] == 'Source Folder' else ())
+    # each folder is summed on its own, then the storage views' summaries are joined, so two
+    # views that differ on one interval give a row each rather than one row adding both
+    folder_rows = [(folder, _summary_rows(headers, rows)) for folder, rows in file_rows]
+    ignore = (len(data_headers) - 1,) if data_headers[-1] == 'Source Folder' else ()
+    return data_headers, union_view_rows(context, folder_rows, ignore=ignore), source_path

@@ -27,6 +27,19 @@
                     "headers": [],
                     "data": []
                 }
+            },
+            "app_ops_history_xml_summary": {
+                "search_patterns": [
+                    "*/system/appops/history/*.xml",
+                    "*/system/build.prop",
+                    "*/system/usagestats/*/version",
+                    "*/system_ce/*/usagestats/version"
+                ],
+                "file_count": 4,
+                "expected_output": {
+                    "headers": [],
+                    "data": []
+                }
             }
         },
         "image_name": "samsunga53_a14",
