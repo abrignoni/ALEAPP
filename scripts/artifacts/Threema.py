@@ -138,9 +138,9 @@ __artifacts_v2__ = {
                        "locations, calls and status messages, with direction, delivery/read "
                        "status, any quote-reply relationship between messages, and the "
                        "attached media where its file is in the extraction.",
-        "author": "@Gear-I & Claude, @AlexisBrignoni, Codex, @kalink0",
+        "author": "@Gear-I & Claude, @AlexisBrignoni, Codex, @kalink0, @G33KF",
         "creation_date": "2026-08-17",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-03",
         "requirements": "sqlcipher3",
         "category": "Messaging",
         "notes": "The database is opened as for Threema - Contacts, with the same key files "
@@ -229,7 +229,15 @@ __artifacts_v2__ = {
                  "'Reactions' held no value on any row. 'Edited', 'Deleted' and 'Media "
                  "Duration (s)' held no value on any row of any test image (schema versions "
                  "66 and 72 have no editedAtUtc or deletedAtUtc), and 'Read' is Yes on every "
-                 "row of all three.",
+                 "row of all three. 'Posted' is postedAtUtc read as Unix milliseconds, blank "
+                 "where the schema lacks the column. The client's source describes it as when the "
+                 "server accepted the message, and stores the creation time when no posted time "
+                 "was set (AbstractMessageModel.kt L93-L94 and L375-L378 at commit d44a2b53), so a "
+                 "Posted equal to Created does not by itself show a server time. "
+                 "Measured on pixel7a_a14, to the second: on received text, file and location "
+                 "rows Posted is 1 to 193 seconds before Created; on sent rows and call rows the "
+                 "two are equal. modifiedAtUtc is not reported: on pixel7a_a14 it equals "
+                 "readAtUtc on every row that has it and is blank where readAtUtc is blank.",
         "paths": (
             '*/ch.threema.app*/files/key.dat',
             '*/ch.threema.app*/files/master_key.dat',
@@ -1408,6 +1416,7 @@ _MESSAGE_COLUMNS = (
     'id', 'uid', 'identity', 'outbox', 'type', 'body', 'caption', 'apiMessageId',
     'quotedMessageId', 'state', 'isRead', 'isStatusMessage', 'createdAtUtc',
     'deliveredAtUtc', 'readAtUtc', 'editedAtUtc', 'deletedAtUtc',
+    'postedAtUtc',
 )
 
 
@@ -1419,6 +1428,7 @@ def threema_messages(context):
     data_headers = (
         ("Created", "datetime"), ("Delivered", "datetime"), ("Read At", "datetime"),
         ("Edited", "datetime"), ("Deleted", "datetime"),
+        ("Posted", "datetime"),
         "Direction", "Sender", "Message", ("Media", "media"),
         "Contact", "Content Type",
         "Text / Filename / Address", "MIME Type", "Size (bytes)",
@@ -1503,6 +1513,7 @@ def threema_messages(context):
                     _epoch_ms_to_utc(row['readAtUtc']),
                     _epoch_ms_to_utc(row['editedAtUtc']),
                     _epoch_ms_to_utc(row['deletedAtUtc']),
+                    _epoch_ms_to_utc(row['postedAtUtc']),
                     direction,
                     sender,
                     content['message'],
