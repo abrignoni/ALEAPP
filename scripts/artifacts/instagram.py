@@ -1,12 +1,12 @@
 __artifacts_v2__ = {
     "instagramDirectMessages": {
         "name": "Instagram - Direct Messages",
-        "description": "Direct messages from the messages table of the Instagram database "
+        "description": "Direct messages from the messages table of the Instagram (or Threads from Instagram) database "
                        "direct.db, with the direction, the sender's username and the media URL "
                        "for media messages",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Each messages row holds a JSON copy of the message; the sender, content type "
@@ -21,7 +21,7 @@ __artifacts_v2__ = {
                  "user_id, or more than one distinct user_id, Direction is left blank. Sender Username resolves the JSON "
                  "user_id against the participant list in the thread's thread_info JSON, and for "
                  "the account the session table names against the preferences file named in the "
-                 "paths; "
+                 "paths (Instagram rows only; a Threads row takes its thread list only); "
                  "it is blank when neither source carries the id.\n"
                  "Item Type is reported as stored. Rows typed video_call_event are reported by "
                  "the Instagram - Direct Call Events artifact, not here. Rows typed media "
@@ -32,15 +32,20 @@ __artifacts_v2__ = {
                  "tested images by media id or URL file name, so no media is rendered; absence "
                  "of a cached copy is a property of these extractions, not proof the media never "
                  "existed on the device.\nOn some tested images this database held no messages; a "
-                 "zero-row result is not evidence no messages existed.",
+                 "zero-row result is not evidence no messages existed. The direct.db of Threads from Instagram "
+                 "(com.instagram.threadsapp) holds the same messages, threads and session tables and is read the same "
+                 "way; App names the package each row comes from. On pixel3_a11 and pixel3_a12 the Threads "
+                 "store held the same threads and item ids as the Instagram store (on pixel3_a12 ten more "
+                 "messages); a message held by both stores is reported once per app.",
         "paths": ('*/com.instagram.android/databases/direct.db*',
+                  '*/com.instagram.threadsapp/databases/direct.db*',
                   '*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
-            "pixel3_a11": "Android 11 | 20 rows",
-            "pixel3_a12": "Android 12 | 22 rows",
+            "pixel3_a11": "Android 11 | 40 rows (both apps)",
+            "pixel3_a12": "Android 12 | 54 rows (both apps)",
             "samsungs20_a13": "Android 13 | 11 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "pixel7a_a14": "Android 14 | 2 rows",
@@ -64,11 +69,11 @@ __artifacts_v2__ = {
     },
     "instagramDirectCalls": {
         "name": "Instagram - Direct Call Events",
-        "description": "Video call events from the messages table of the Instagram database "
-                       "direct.db, with the stored action, description and joined flag",
-        "author": "@AlexisBrignoni, Claude",
+        "description": "Video call events from the messages table of the Instagram (or Threads from Instagram) "
+                       "database direct.db, with the stored action, description and joined flag",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Rows of the messages table whose type is video_call_event. Action, "
@@ -78,15 +83,18 @@ __artifacts_v2__ = {
                  "chat'). Timestamps are epoch microseconds. Direction follows the same "
                  "session-table derivation as the Instagram - Direct Messages artifact. An "
                  "event row is not a call log; start and end appear as separate rows where "
-                 "the app recorded both.",
+                 "the app recorded both. The direct.db of Threads from Instagram (com.instagram.threadsapp) holds the "
+                 "same messages, threads and session tables and is read the same way; App names the package each row "
+                 "comes from.",
         "paths": ('*/com.instagram.android/databases/direct.db*',
+                  '*/com.instagram.threadsapp/databases/direct.db*',
                   '*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml'),
         "output_types": "standard",
         "artifact_icon": "phone",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
-            "pixel3_a11": "Android 11 | 8 rows",
-            "pixel3_a12": "Android 12 | 6 rows",
+            "pixel3_a11": "Android 11 | 16 rows (both apps)",
+            "pixel3_a12": "Android 12 | 12 rows (both apps)",
             "samsungs20_a13": "Android 13 | 0 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "pixel7a_a14": "Android 14 | 4 rows",
@@ -100,12 +108,12 @@ __artifacts_v2__ = {
     },
     "instagramDirectThreads": {
         "name": "Instagram - Direct Threads",
-        "description": "Conversation threads from the threads table of the Instagram database "
-                       "direct.db, with the participants, the inviter and the last activity "
-                       "time",
-        "author": "@AlexisBrignoni, Claude",
+        "description": "Conversation threads from the threads table of the Instagram (or Threads from "
+                       "Instagram) database direct.db, with the participants, the inviter and the last "
+                       "activity time",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Social Media",
         "notes": "One row per threads table entry. Participants and the inviter are read from "
@@ -114,14 +122,17 @@ __artifacts_v2__ = {
                  "where that list holds it, and is also shown in Inviter Username. Last "
                  "Activity Time is "
                  "the table's own column, stored as epoch microseconds. Thread Title is the "
-                 "stored title, reported as stored.",
-        "paths": ('*/com.instagram.android/databases/direct.db*',),
+                 "stored title, reported as stored. The direct.db of Threads from Instagram (com.instagram.threadsapp)"
+                 " holds the same messages, threads and session tables and is read the same way; App names the package"
+                 " each row comes from.",
+        "paths": ('*/com.instagram.android/databases/direct.db*',
+                  '*/com.instagram.threadsapp/databases/direct.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
-            "pixel3_a11": "Android 11 | 2 rows",
-            "pixel3_a12": "Android 12 | 3 rows",
+            "pixel3_a11": "Android 11 | 4 rows (both apps)",
+            "pixel3_a12": "Android 12 | 6 rows (both apps)",
             "samsungs20_a13": "Android 13 | 2 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "pixel7a_a14": "Android 14 | 1 row",
@@ -320,6 +331,14 @@ def _direct_dbs(context):
     return _files_ending(context, '/direct.db')
 
 
+def _app(context, source_path):
+    '''The package whose direct.db source_path is, from its evidence-relative path.'''
+    relative = '/' + context.get_relative_path(source_path).replace('\\', '/')
+    # the folder right above databases/direct.db, so a folder of that name higher up is not taken
+    package = relative.rsplit('/databases/', 1)[0].rsplit('/', 1)[-1]
+    return 'com.instagram.threadsapp' if package == 'com.instagram.threadsapp' else 'com.instagram.android'
+
+
 def _account_entries(file_found):
     '''(source key, account dict) pairs from a com.instagram.android_preferences.xml.'''
     try:
@@ -432,6 +451,7 @@ def instagramDirectMessages(context):
 
     account_usernames = _account_username_map(context)
     for source_path in _direct_dbs(context):
+        app = _app(context, source_path)
         own_id = _session_user_id(source_path)
         titles, users = _thread_maps(source_path)
         rows = _rows(source_path, '''
@@ -454,8 +474,9 @@ def instagramDirectMessages(context):
                 media_taken_at,
                 direction,
                 users.get(thread_id, {}).get(sender_id)
-                or account_usernames.get(sender_id, ''),
+                or (account_usernames.get(sender_id, '') if app == 'com.instagram.android' else ''),
                 text or '',
+                app,
                 titles.get(thread_id, ''),
                 message_type,
                 message.get('content_type', ''),
@@ -472,6 +493,7 @@ def instagramDirectMessages(context):
         'Direction',
         'Sender Username',
         'Message',
+        'App',
         'Thread',
         'Item Type (as stored)',
         'Content Type (as stored)',
@@ -491,6 +513,7 @@ def instagramDirectCalls(context):
 
     account_usernames = _account_username_map(context)
     for source_path in _direct_dbs(context):
+        app = _app(context, source_path)
         own_id = _session_user_id(source_path)
         titles, users = _thread_maps(source_path)
         rows = _rows(source_path, '''
@@ -511,10 +534,11 @@ def instagramDirectCalls(context):
             thread_id = str(thread_id)
             data_list.append((
                 _us_to_utc(timestamp),
+                app,
                 direction,
                 titles.get(thread_id, ''),
                 users.get(thread_id, {}).get(sender_id)
-                or account_usernames.get(sender_id, ''),
+                or (account_usernames.get(sender_id, '') if app == 'com.instagram.android' else ''),
                 event.get('action', ''),
                 event.get('description', ''),
                 event.get('did_join', ''),
@@ -525,6 +549,7 @@ def instagramDirectCalls(context):
 
     data_headers = (
         ('Timestamp', 'datetime'),
+        'App',
         'Direction',
         'Thread',
         'Sender Username',
@@ -544,6 +569,7 @@ def instagramDirectThreads(context):
     sources = []
 
     for source_path in _direct_dbs(context):
+        app = _app(context, source_path)
         rows = _rows(source_path, '''
             SELECT last_activity_time, thread_id, thread_info FROM threads
             ORDER BY last_activity_time
@@ -572,6 +598,7 @@ def instagramDirectThreads(context):
                                     else username)
             data_list.append((
                 _us_to_utc(last_activity),
+                app,
                 info.get('thread_title', ''),
                 '; '.join(participants),
                 inviter.get('username', ''),
@@ -581,6 +608,7 @@ def instagramDirectThreads(context):
 
     data_headers = (
         ('Last Activity Time', 'datetime'),
+        'App',
         'Thread Title',
         'Participants',
         'Inviter Username',
