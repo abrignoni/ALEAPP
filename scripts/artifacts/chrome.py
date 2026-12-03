@@ -34,7 +34,8 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Transition (As Stored) retains the full visits.transition SQLite value without conversion. "
+        "notes": "Transition (As Stored) reports the full visits.transition value with no bits masked. "
+                 "LAVA stores the column as text. "
                  "Core Transition Interpretation names the low byte of that value, 0 through 10, with the "
                  "names Chromium's page_transition_types.h gives them at the commit cited below, without "
                  "the PAGE_TRANSITION_ prefix (0 is PAGE_TRANSITION_LINK there and 6 is "
@@ -47,26 +48,30 @@ __artifacts_v2__ = {
                  "rather than a qualifier of its own, so it is not reported as a separate "
                  "qualifier. Reference: Chromium, 'ui/base/page_transition_types.h', "
                  "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/ui/base/page_transition_types.h#L30-L161. "
-                 "Visit Source is read from the visit_source table. At the commit cited, Chromium writes a row "
-                 "there only for a visit whose source is not browsed (https://github.com/chromium/chromium/blob/c1fafc37342668bcbc5c3aa4bd4a1d8a3ad61cc8/components/history/core/browser/visit_database.cc#L427-L438) "
+                 "Visit Source is read from the visit_source table. At Chromium commit c1fafc37, Chromium writes a "
+                 "row there only for a visit whose source is not browsed (https://github.com/chromium/chromium/blob/c1fafc37342668bcbc5c3aa4bd4a1d8a3ad61cc8/components/history/core/browser/visit_database.cc#L427-L439) "
                  "and reads a visit with no row as browsed, source 1 (https://github.com/chromium/chromium/blob/c1fafc37342668bcbc5c3aa4bd4a1d8a3ad61cc8/components/history/core/browser/visit_database.cc#L616-L617), "
                  "so a visit with no row is shown as BROWSED (no visit_source row). A stored value is "
                  "shown as its name in Chromium's history_types.h without the SOURCE_ prefix, followed by "
                  "the number (https://github.com/chromium/chromium/blob/c1fafc37342668bcbc5c3aa4bd4a1d8a3ad61cc8/components/history/core/browser/history_types.h#L50-L59); a number not named there is shown as "
                  "unknown (n). Chromium 139.0.7258.154 named 0 to 5 "
                  "(https://github.com/chromium/chromium/blob/9e0d6b2b47ffb17007b713429c9a302f9e43847f/components/history/core/browser/history_types.h#L49-L56) "
-                 "and 140.0.7339.80 added 6, ACTOR, and 7, OS_MIGRATION_IMPORTED "
-                 "(https://github.com/chromium/chromium/blob/670b6f192f4668d2ac2c06bd77ec3e4eeda7d648/components/history/core/browser/history_types.h#L49-L58), "
-                 "so a 6 or 7 written by an older build has no Chromium name. The names are Chromium's; "
+                 "and 140.0.7339.0 names 6, ACTOR, and 7, OS_MIGRATION_IMPORTED, as well "
+                 "(https://github.com/chromium/chromium/blob/6f88d301153935f5ea3ad43fbbb4096ddfe25685/components/history/core/browser/history_types.h#L49-L58); "
+                 "the build that first named them was not identified. A 6 or 7 written by a build from "
+                 "before those names existed has no Chromium name. The names are Chromium's; "
                  "the sources of Edge, Brave, Opera, Samsung Internet and the other Chromium-based "
                  "browsers were not examined. Visit Source is blank when a History file has no "
-                 "visit_source table; every tested History file had one, so that case was exercised "
-                 "only by a unit test. Of the 53 tested images holding a History file these paths match, "
-                 "only pixel3_a11 had a visit_source row: 13 of the 46 visits in its Chrome History "
+                 "visit_source table. Every History file read in a direct SQLite survey of 53 corpus images "
+                 "had one, so that case was exercised only by the unit test in "
+                 "test_chrome_visit_raw_transition.py. Of the 53 corpus images holding a History file these "
+                 "paths match, read directly with SQLite, only pixel3_a11 had a visit_source row: 13 of the 46 visits in its Chrome History "
                  "(com.android.chrome vc 418310183), all SYNCED (0), which the header describes as "
                  "synchronized from somewhere else. That History file has no visits.originator_cache_guid "
                  "column, so those 13 were not checked against a second record of where they came from. "
-                 "Visit Source held BROWSED (no visit_source row) on every other tested row.",
+                 "No other visit in the surveyed files had a visit_source row. In the two artifact runs, on "
+                 "pixel3_a11 and samsungs20_a13, Visit Source held BROWSED (no visit_source row) on every "
+                 "other row.",
         "paths": ('*/app_chrome/Default/History*', '*/app_sbrowser/Default/History*', '*/app_opera/History*', '*/app_webview/Default/History*'),
         "output_types": "standard",
         "artifact_icon": "globe",
