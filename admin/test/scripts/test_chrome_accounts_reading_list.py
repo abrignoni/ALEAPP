@@ -1,6 +1,6 @@
 """Pin how chromeAccounts reads Chromium Preferences and chromeReadingList reads the reading list.
 
-Author: @AlexisBrignoni, Claude.
+Author: @AlexisBrignoni, Claude, @G33KF.
 
 Every input here is synthetic. Preferences files are JSON written below with the key
 names of Chromium's account_info_util.cc, signin_pref_names.cc and sync prefs; reading
@@ -110,7 +110,7 @@ class AccountsTest(unittest.TestCase):
         self.assertEqual(first[1:9], ('a@example.com', 'Full Name', 'Given', '111', 'Yes', 'Yes',
                                       'Yes', 'Yes'))
         self.assertEqual(first[11], f'media:{avatar}')
-        self.assertEqual(first[12:], ('0', 'com.android.chrome', 'Default'))
+        self.assertEqual(first[12:], ('', '', '0', 'com.android.chrome', 'Default'))
         self.assertEqual(second[0], '')
         self.assertEqual(second[5:9], ('No', '', '', 'No'))
         self.assertEqual(second[11], '')
@@ -151,7 +151,7 @@ class AccountsTest(unittest.TestCase):
         self._prefs(EDGE, signed_in(gaia='444', email='d@example.com'))
         self._prefs(DECOY, signed_in(gaia='999', email='z@example.com'))
         _headers, rows, _source = self._run()
-        seen = sorted((row[12], row[13], row[4]) for row in rows)
+        seen = sorted((row[14], row[15], row[4]) for row in rows)
         self.assertEqual(seen, [('0', 'com.android.chrome', '111'),
                                 ('0', 'com.android.chrome', '222'),
                                 ('0', 'com.microsoft.emmx', '222'),
@@ -168,6 +168,44 @@ class AccountsTest(unittest.TestCase):
         self._prefs(CHROME, {'google': {'services': {'signin_scoped_device_id': 'x'}}})
         _headers, rows, source = self._run()
         self.assertEqual((rows, source), ([], ''))
+
+    def _named(self):
+        headers, rows, _source = self._run()
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        return names, [dict(zip(names, row)) for row in rows]
+
+    def test_picture_url_per_entry_and_last_signed_in_username_per_file(self):
+        prefs = signed_in()
+        prefs['account_info'][0]['picture_url'] = 'https://example.com/a.jpg'
+        prefs['google']['services']['last_signed_in_username'] = 'b@example.com'
+        self._prefs(CHROME, prefs)
+        names, rows = self._named()
+        self.assertEqual(names[-5:], ['Picture URL', 'Last Signed-In Username', 'Android User', 'Browser',
+                                      'Profile'])
+        self.assertEqual([(r['Email'], r['Picture URL'], r['Last Signed-In Username']) for r in rows],
+                         [('a@example.com', 'https://example.com/a.jpg', 'b@example.com'),
+                          ('b@example.com', '', 'b@example.com')])
+
+    def test_no_picture_url_literal_is_shown_as_stored(self):
+        prefs = signed_in()
+        prefs['account_info'][0]['picture_url'] = 'NO_PICTURE_URL'
+        self._prefs(CHROME, prefs)
+        _names, rows = self._named()
+        self.assertEqual(rows[0]['Picture URL'], 'NO_PICTURE_URL')
+
+    def test_last_syncing_account_row_has_no_picture_but_the_last_signed_in_username(self):
+        prefs = signed_out()
+        prefs['account_info'] = []
+        prefs['google']['services']['last_signed_in_username'] = 'a@example.com'
+        self._prefs(CHROME, prefs)
+        _names, rows = self._named()
+        self.assertEqual([(r['Email'], r['Picture URL'], r['Last Signed-In Username']) for r in rows],
+                         [('a@example.com', '', 'a@example.com')])
+
+    def test_no_last_signed_in_username_is_blank(self):
+        self._prefs(CHROME, signed_in())
+        _names, rows = self._named()
+        self.assertEqual({r['Last Signed-In Username'] for r in rows}, {''})
 
 
 def reading_entry(url, title, created_us, updated_us=None, first_read_us=None, status=None):
