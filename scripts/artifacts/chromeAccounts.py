@@ -5,9 +5,9 @@ __artifacts_v2__ = {
                        "browser profiles, with which one is recorded as the profile's primary "
                        "account, the sync consent and last sync time recorded for it, and its "
                        "stored avatar image.",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Browsers",
         "notes": ('Reads Preferences in app_chrome/<profile> of Chromium-based browsers, read only when the'
@@ -72,11 +72,27 @@ __artifacts_v2__ = {
                   '(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/signin/internal/identity_manager/account_tracker_service.cc#L50-L54'
                   ' and '
                   'https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/signin/internal/identity_manager/account_tracker_service.cc#L559-L564),'
-                  ' present on 20 tested rows. Profile held Default on every tested row. Not read: Local '
+                  ' present on 20 tested rows. Profile held Default on every tested row. Picture URL is '
+                  "the entry's picture_url key "
+                  '(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/signin/internal/identity_manager/account_info_util.cc#L64),'
+                  ' as stored; where it is an address it is not fetched. Chromium writes the literal '
+                  'NO_PICTURE_URL there when it knows the account has no picture '
+                  '(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/signin/public/identity_manager/account_info.cc#L86'
+                  ' and '
+                  'https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/signin/internal/identity_manager/account_info_util.cc#L245-L246),'
+                  ' shown as stored like NO_HOSTED_DOMAIN; it did not occur on the tested rows. Last '
+                  'Signed-In Username is google.services.last_signed_in_username '
+                  '(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/signin/public/base/signin_pref_names.cc#L102-L105)'
+                  ' of the same Preferences file, written for every signed-in account whether syncing or '
+                  'not, as stored, repeated on each row of that file. On pixel3_a12, '
+                  'userb2_a13, samsunga53_a14 and pixel7a_a14 (6 rows) Picture URL held a value on the 5 '
+                  'Chrome rows and was empty on the Microsoft Edge row; Last Signed-In Username held a '
+                  "value on 3 rows (samsunga53_a14's two, pixel7a_a14's Edge row) and equalled the row's "
+                  'Email on 2 of them, the other naming the second account of the same profile. Not '
+                  'read: Local '
                   "State's profile.info_cache, whose Gaia ID and Gaia names were emptied on sign-out in the"
-                  ' known data; google.services.last_username except in the branch above and '
-                  'google.services.last_signed_in_username; and the entry keys picture_url, '
-                  'accountcapabilities, is_supervised_child, is_child_account, '
+                  ' known data; google.services.last_username except in the branch above; and the '
+                  'entry keys accountcapabilities, is_supervised_child, is_child_account, '
                   'is_under_advanced_protection, last_downloaded_image_url_with_size and access_point. Run '
                   'on 18 corpus images (24 rows). Compared with known data on three emulator captures from '
                   'one Android 15 emulator with Chrome 124.0.6367.219 and a test Google account: signed in '
@@ -242,6 +258,7 @@ def chromeAccounts(context):
         primary = services.get('account_id')
         last_gaia = services.get('last_gaia_id')
         last_username = services.get('last_username')
+        last_signed_in = services.get('last_signed_in_username') or ''
         profile_key = _profile_key(relative, package, profile)
         user = android_user(relative)
         rows = 0
@@ -268,6 +285,8 @@ def chromeAccounts(context):
                 account.get('hd', ''),
                 account.get('locale', ''),
                 avatar,
+                account.get('picture_url', ''),
+                last_signed_in,
                 user,
                 package,
                 profile,
@@ -279,7 +298,7 @@ def chromeAccounts(context):
             data_list.append((
                 _last_synced(sync, last_gaia), last_username or '', '', '', last_gaia,
                 _yes_no(bool(primary) and primary == last_gaia) if primary is not None else '',
-                '', '', 'Yes', '', '', '', user, package, profile,
+                '', '', 'Yes', '', '', '', '', last_signed_in, user, package, profile,
             ))
             rows += 1
         if rows:
@@ -287,5 +306,5 @@ def chromeAccounts(context):
     data_headers = (('Last Synced', 'datetime'), 'Email', 'Full Name', 'Given Name', 'GAIA ID',
                     'Primary Account', 'Sync Consent', 'Sync Setup Completed',
                     'Last Syncing Account', 'Hosted Domain', 'Locale', ('Avatar', 'media'),
-                    'Android User', 'Browser', 'Profile')
+                    'Picture URL', 'Last Signed-In Username', 'Android User', 'Browser', 'Profile')
     return data_headers, data_list, '\n'.join(sources)
