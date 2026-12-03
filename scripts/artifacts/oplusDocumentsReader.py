@@ -1,0 +1,145 @@
+__artifacts_v2__ = {
+    "oplus_docs_recent": {
+        "name": "OPPO Documents - Recent Documents",
+        "description": "Rows of the recent_open_files table of file-recent.db of the OPPO document viewer "
+                       "(andes.oplus.documentsreader): open and creation times, name, extension and path",
+        "author": "@G33KF, Claude",
+        "creation_date": "2026-11-27",
+        "last_update_date": "2026-12-03",
+        "requirements": "none",
+        "category": "Productivity",
+        "notes": "One row per row of recent_open_files in file-recent.db, as stored. File Opened and File "
+                 "Created are file_open_time and file_create_time read as Unix milliseconds in UTC; a value "
+                 "that is not a number or is out of range is left blank and logged. Each Android user's "
+                 "database adds its own rows, and a row two storage views of one database share is reported "
+                 "once. Seen on a private sample; no public image holds this package. The meaning of the "
+                 "columns is taken from their names, no vendor source has been checked. Not read: "
+                 "file-recycle.db (its recycle_files table held no row on the private sample) and "
+                 "crash_collector_db.",
+        "paths": ('*/andes.oplus.documentsreader/databases/file-recent.db*',),
+        "output_types": "standard",
+        "artifact_icon": "file-text"
+    },
+    "oplus_docs_operations": {
+        "name": "OPPO Documents - File Operations",
+        "description": "Rows of the file_operation table of oppo_office.db of the OPPO document viewer: "
+                       "operation time, operation type as stored and file path",
+        "author": "@G33KF, Claude",
+        "creation_date": "2026-11-27",
+        "last_update_date": "2026-12-03",
+        "requirements": "none",
+        "category": "Productivity",
+        "notes": "One row per row of file_operation in oppo_office.db, as stored. Operation Time is "
+                 "operation_time read as Unix milliseconds in UTC (a value that is not a number or is out of "
+                 "range is left blank and logged); Operation is operation_type as stored. Each Android user's "
+                 "database adds its own rows, and a row two storage views of one database share is reported "
+                 "once. Seen on a private sample, where Operation was open on every row, so other values are "
+                 "unverified; no public image holds this package.",
+        "paths": ('*/andes.oplus.documentsreader/databases/oppo_office.db*',),
+        "output_types": "standard",
+        "artifact_icon": "activity"
+    },
+    "oplus_docs_reading_positions": {
+        "name": "OPPO Documents - Reading Positions",
+        "description": "Rows of the file_open_info and word_open_info tables of oppo_office.db of the OPPO "
+                       "document viewer: file name, page, scroll offset and open flag as stored",
+        "author": "@G33KF, Claude",
+        "creation_date": "2026-11-27",
+        "last_update_date": "2026-12-03",
+        "requirements": "none",
+        "category": "Productivity",
+        "notes": "One row per row of file_open_info (Viewer pdf: page and scroll_y) and of word_open_info "
+                 "(Viewer word: is_open and scroll_y) in oppo_office.db, as stored; each table is read on its "
+                 "own, so a database without one of them still gives the other's rows. Neither table records "
+                 "a time, so the artifact is not on the timeline. File is file_name as stored. Each Android "
+                 "user's database adds its own rows, and a row two storage views of one database share is "
+                 "reported once. Seen on a private sample, where File held a full path; no public image holds "
+                 "this package.",
+        "paths": ('*/andes.oplus.documentsreader/databases/oppo_office.db*',),
+        "output_types": ["html", "tsv", "lava"],
+        "artifact_icon": "book-open"
+    },
+}
+
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
+from scripts.ilapfuncs import artifact_processor, logfunc, null_absent_columns, open_sqlite_db_readonly
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _ms(value, label):
+    """Unix milliseconds as a UTC datetime; '' for empty or zero, and '' with a log line for a value that is not
+    a number or is out of range."""
+    if value in (None, '', 0):
+        return ''
+    try:
+        return _EPOCH + timedelta(milliseconds=int(value))
+    except (TypeError, ValueError, OverflowError) as ex:
+        logfunc(f'OPPO Documents - {label}: time not converted: {type(ex).__name__}')
+        return ''
+
+
+def _blank(values):
+    return tuple('' if value is None else value for value in values)
+
+
+def _read(context, database, query, label):
+    """[(path, Android user, rows)] for each copy of database read; a table missing from a copy is logged."""
+    found = []
+    for path, user in user_files(context, database, keep_differing_views=True):
+        db = open_sqlite_db_readonly(path)
+        if db is None:
+            continue
+        try:
+            rows = db.execute(null_absent_columns(path, query)).fetchall()
+        except sqlite3.Error as ex:
+            logfunc(f'OPPO Documents - {label}: {context.get_relative_path(path)} not read: {type(ex).__name__}')
+            continue
+        finally:
+            db.close()
+        found.append((path, user, rows))
+    return found
+
+
+def _result(context, data_headers, file_rows):
+    sources = [path for path, rows in file_rows if rows]
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(dict.fromkeys(sources))
+
+
+@artifact_processor
+def oplus_docs_recent(context):
+    label = 'Recent Documents'
+    data_headers = (('File Opened', 'datetime'), 'Android User', ('File Created', 'datetime'), 'Display Name',
+                    'Extension', 'File Path', 'Row ID')
+    found = _read(context, 'file-recent.db',
+                  'SELECT file_open_time, file_create_time, _display_name, file_ext, file_path, _id '
+                  'FROM recent_open_files ORDER BY file_open_time DESC', label)
+    file_rows = [(path, [(_ms(r[0], label), user, _ms(r[1], label)) + _blank(r[2:]) for r in rows])
+                 for path, user, rows in found]
+    return _result(context, data_headers, file_rows)
+
+
+@artifact_processor
+def oplus_docs_operations(context):
+    label = 'File Operations'
+    data_headers = (('Operation Time', 'datetime'), 'Android User', 'Operation (as stored)', 'File Path', 'Row ID')
+    found = _read(context, 'oppo_office.db',
+                  'SELECT operation_time, operation_type, file_path, _id FROM file_operation '
+                  'ORDER BY operation_time DESC', label)
+    file_rows = [(path, [(_ms(r[0], label), user) + _blank(r[1:]) for r in rows]) for path, user, rows in found]
+    return _result(context, data_headers, file_rows)
+
+
+@artifact_processor
+def oplus_docs_reading_positions(context):
+    label = 'Reading Positions'
+    data_headers = ('Android User', 'Viewer', 'File', 'Page', 'Scroll Offset', 'Open (as stored)', 'Row ID')
+    file_rows = []
+    for query in ("SELECT 'pdf', file_name, page, scroll_y, NULL, _id FROM file_open_info",
+                  "SELECT 'word', file_name, NULL, scroll_y, is_open, _id FROM word_open_info"):
+        file_rows += [(path, [(user,) + _blank(r) for r in rows])
+                      for path, user, rows in _read(context, 'oppo_office.db', query, label)]
+    return _result(context, data_headers, file_rows)
