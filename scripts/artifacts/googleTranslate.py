@@ -2,41 +2,47 @@ __artifacts_v2__ = {
     "google_translate_history": {
         "name": "Google Translate - History",
         "description": "Translation history entries the Google Translate app keeps in its "
-                       "portable_geller database, with the text, its translation and both "
-                       "language codes",
+                       "portable_geller database, with two texts and the language code read "
+                       "with each",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-08",
         "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Productivity",
-        "notes": "portable_geller_<account>.db holds rows keyed by data_type in geller_key_table, each pointing "
-                 "at a protobuf blob in geller_data_table by data_id. Only the TRANSLATE_HISTORY_ENTRIES rows are "
-                 "reported; the GELLER_CONFIG and PRIVACY_SETTINGS rows held settings and are left out. A history "
-                 "row whose data_id is empty or points to no blob is still reported, with blank texts and language "
-                 "codes. The blob is decoded without a schema and its fields are named from the data examined: in "
-                 "field 133.1, fields 4 and 5 held language codes, and field 2 is read as the text in the field 4 "
-                 "language and field 3 as the text in the field 5 language because the script of each text matched "
-                 "the language code read with it. Which of the two was the source text is not established. Entry "
-                 "Timestamp is the key row's timestamp_micro, microseconds since the Unix epoch (a stored 0 is left blank, as no time); "
-                 "whether it marks when "
-                 "the translation was made or when the entry synced is not established. Account is taken from the "
-                 "database file name. Android User is the user whose storage holds the database; the duplicate storage "
-                 "views of one database are read once. Delete Status, Sync Status, Deletion Sync Status and Times Used "
-                 "are the delete_status, sync_status, deletion_sync_status and num_times_used columns, shown as stored "
-                 "(blank when the database has no such column); what a delete status means for an entry that is still "
-                 "listed is not established. The key column is not reported: it held one value on every row seen. "
-                 "Whether the database also holds entries "
-                 "synced from other devices signed in to the same account is not established. The other stores of the "
-                 "app are not read: the historydb_sql and favoritedb_sql databases in the same folder, phrasebookdb and "
-                 "transcribe.db. The field naming was established on a private sample, where every row held both texts "
-                 "and both language codes. The public images userb2_a13 and pixel7a_a14 hold the app without a "
-                 "portable_geller database; the other public images in sample_data hold no data of the app.",
+        "notes": "portable_geller_<account>.db holds rows typed by data_type in geller_key_table, each "
+                 "pointing at a protobuf blob in geller_data_table by data_id. Only the TRANSLATE_HISTORY_ENTRIES "
+                 "rows are reported; the rows of the other two data types on kevin_pocox7_a15, GELLER_CONFIG and "
+                 "PRIVACY_SETTINGS, are left out, and what they hold is not established. A history row whose "
+                 "payload row is missing or does not decode is still reported, with blank texts and language codes "
+                 "(neither occurs on kevin_pocox7_a15). The blob is decoded without the app's schema; fields 2 to 5 "
+                 "of field 133.1 are read as bytes and named from the data examined: fields 4 and 5 hold language "
+                 "codes, field 2 is read as the text in the field 4 language and field 3 as the text in the field 5 "
+                 "language. On kevin_pocox7_a15 the script of each text matched the code read with it on 58 of 60 "
+                 "rows; of the other two, one has 'auto' in field 4 and one has a field 2 text in CJK script beside "
+                 "'en'. Which of the two texts was typed and which was the translation is not established. Entry "
+                 "Timestamp is the key row's timestamp_micro, read as microseconds since the Unix epoch and shown to "
+                 "the whole second; the column name gives the unit, the epoch is not sourced from the app, and read "
+                 "that way all 60 values on kevin_pocox7_a15 fall in the months before the extraction. A stored 0 is "
+                 "left blank (none occurs on kevin_pocox7_a15). Whether the time marks when the translation was made "
+                 "or when the entry synced is not established. Account is the part of the file name after "
+                 "portable_geller_. Android User is the user whose storage holds the database; the duplicate "
+                 "storage views of one database are read once. Delete Status, Sync Status, Deletion Sync Status and "
+                 "Times Used are the delete_status, sync_status, deletion_sync_status and num_times_used columns, "
+                 "shown as stored, with NULL shown blank. On kevin_pocox7_a15 Delete Status is DELETION_PROCESSED on "
+                 "all 60 rows, which are still in the table, so what the value means is not established. The key "
+                 "column is not reported: it holds one value on all 60 history rows of kevin_pocox7_a15. Whether the "
+                 "database also holds entries synced from other devices signed in to the same account is not "
+                 "established. Other stores of the app are not read: on kevin_pocox7_a15 the historydb_sql, "
+                 "favoritedb_sql, phrasebookdb and transcribe.db databases in the same folder hold no entries, and "
+                 "the app's other databases, preference files and the other tables of this database were not "
+                 "examined for this artifact.",
         "paths": ('*/com.google.android.apps.translate/databases/portable_geller_*.db*',),
         "output_types": "standard",
         "artifact_icon": "globe",
         "sample_data": {
             "galaxys10_a10": "Android 10 | no app data | 0 rows",
             "hickman_a13": "Android 13 | no app data | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | 60 rows",
             "pixel3_a11": "Android 11 | no app data | 0 rows",
             "pixel3_a12": "Android 12 | no app data | 0 rows",
             "pixel7a_a14": "Android 14 | no portable_geller database | 0 rows",
@@ -52,8 +58,8 @@ import struct
 from google.protobuf.message import DecodeError
 
 from scripts.artifacts.storagePathViews import android_user, unique_files
-from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, decode_protobuf, does_column_exist_in_db, \
-    get_sqlite_db_records, logfunc
+from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, decode_protobuf, get_sqlite_db_records, \
+    logfunc
 
 # Forces the text fields to bytes, so a short text is never guessed to be a nested message.
 _ENTRY_TYPEDEF = {'133': {'type': 'message', 'message_typedef': {
@@ -61,15 +67,9 @@ _ENTRY_TYPEDEF = {'133': {'type': 'message', 'message_typedef': {
         '2': {'type': 'bytes'}, '3': {'type': 'bytes'},
         '4': {'type': 'bytes'}, '5': {'type': 'bytes'}}}}}}
 
-# Columns of geller_key_table shown as stored; one missing from a database gives a blank cell.
-_STATUS = ('delete_status', 'sync_status', 'deletion_sync_status', 'num_times_used')
-
-
-def _query(path):
-    """The history rows of geller_key_table, each with its payload when one is stored (LEFT JOIN)."""
-    status = ', '.join(f'k.{c}' if does_column_exist_in_db(path, 'geller_key_table', c) else 'NULL' for c in _STATUS)
-    return f'''
-    SELECT k.timestamp_micro, {status}, d.data
+# The history rows of geller_key_table, each with its payload when one is stored (LEFT JOIN).
+_QUERY = '''
+    SELECT k.timestamp_micro, k.delete_status, k.sync_status, k.deletion_sync_status, k.num_times_used, d.data
     FROM geller_key_table k LEFT JOIN geller_data_table d ON d._id = k.data_id
     WHERE k.data_type = 'TRANSLATE_HISTORY_ENTRIES'
     ORDER BY k.timestamp_micro
@@ -102,16 +102,15 @@ def google_translate_history(context):
     for file_found in unique_files(context):
         file_found = str(file_found)
         name = os.path.basename(file_found)
-        # * in the path pattern crosses folders: only a direct child of the app's databases folder is read
-        if file_found.replace('\\', '/').split('/')[-3:-1] != ['com.google.android.apps.translate', 'databases']:
-            continue
         if not (name.startswith('portable_geller_') and name.endswith('.db')):
             continue
-        source_paths.append(file_found)
         relative = context.get_relative_path(file_found)
         account = name[len('portable_geller_'):-len('.db')]
         user = android_user(relative)
-        for timestamp, *status, data in get_sqlite_db_records(file_found, _query(file_found)):
+        records = list(get_sqlite_db_records(file_found, _QUERY))
+        if records:
+            source_paths.append(file_found)
+        for timestamp, *status, data in records:
             entry = _entry(data, relative)
             data_list.append((
                 convert_unix_ts_to_utc(timestamp / 1_000_000) if isinstance(timestamp, int) and timestamp else '',
