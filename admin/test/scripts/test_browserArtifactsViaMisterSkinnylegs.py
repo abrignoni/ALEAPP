@@ -1,0 +1,107 @@
+"""browserArtifactsViaMisterSkinnylegs runs a mister_skinnylegs plugin once per Chromium profile.
+
+ccl_chromium_cache indexes a simple cache by opening each of its stream 0 files
+(<16 hex digits>_0). Before the reader commit pinned in requirements-msl-lock.txt, a single file
+it could not open raised ValueError for the whole cache, so the profile was skipped for the
+plugin. The caches here are synthetic, written in a temporary folder: two readable stream 0 files
+(a header and a key, no streams), one that is 24 zero bytes and one that is 3 bytes long. The
+plugin is replaced by a stand-in that indexes the cache with the real ccl_chromium_cache and
+returns one row per cache key.
+"""
+# pylint: disable=protected-access
+import pathlib
+import shutil
+import struct
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from scripts.artifacts import browserArtifactsViaMisterSkinnylegs as module
+
+try:
+    from ccl_chromium_reader import ccl_chromium_cache
+except ImportError:
+    ccl_chromium_cache = None
+
+SIMPLE_INITIAL_MAGIC = 0xfcfb6d1ba7725c30
+GOOD = {'0123456789abcdef_0': 'https://a.example/', '0123456789abcde1_0': 'https://b.example/'}
+BAD = {'fedcba9876543210_0': b'\x00' * 24, 'fedcba987654321f_0': b'\x30\x5c\x72'}
+
+
+def _stand_in(**kwargs):
+    """What a cache-reading plugin does first: index the cache, here returning its keys."""
+    cache = ccl_chromium_cache.ChromiumSimpleFileCache(kwargs['cache_path'])
+    return SimpleNamespace(result=[{'url': key} for key in sorted(cache.keys())])
+
+
+@unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
+class SimpleCacheWithUnopenableFilesTests(unittest.TestCase):
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.package = self.root / 'data' / 'data' / 'com.android.chrome'
+        self.profile = self.package / 'app_chrome' / 'Default'
+        self.profile.mkdir(parents=True)
+        (self.profile / 'Web Data').write_bytes(b'')
+        self.cache = self.package / 'cache' / 'Cache' / 'Cache_Data'
+        self.cache.mkdir(parents=True)
+        for name, key in GOOD.items():
+            raw = key.encode('latin-1')
+            (self.cache / name).write_bytes(struct.pack('<QIIII', SIMPLE_INITIAL_MAGIC, 5, len(raw), 0, 0) + raw)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _add_bad_files(self):
+        for name, data in BAD.items():
+            (self.cache / name).write_bytes(data)
+
+    def _context(self):
+        cache_files = [str(path) for path in self.cache.iterdir()]
+        seeker = SimpleNamespace(
+            search=lambda pattern: cache_files if pathlib.Path(pattern).parent.name == 'Cache_Data' else [])
+        return SimpleNamespace(
+            get_files_found=lambda: [str(self.profile / 'Web Data')],
+            get_relative_path=str,
+            get_seeker=lambda: seeker,
+            get_output_params=lambda: None)
+
+    def _history(self, stand_in=_stand_in):
+        spec = SimpleNamespace(name='History', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs', SimpleNamespace(run_plugin_on_path=stand_in)), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'History': spec}), \
+                mock.patch.object(module, 'logfunc') as log:
+            result = module.history_msl_plugin.__wrapped__(self._context())
+        return result, [str(call.args[0]) for call in log.call_args_list]
+
+    def test_a_readable_cache_gives_its_rows(self):
+        (headers, rows, source), _ = self._history()
+        self.assertEqual(headers, ['Profile Path', 'url'])
+        self.assertEqual(rows, [(str(self.profile), 'https://a.example/'), (str(self.profile), 'https://b.example/')])
+        self.assertEqual(source, str(self.profile))
+
+    def test_unopenable_cache_files_cost_only_their_own_entries(self):
+        self._add_bad_files()
+        (headers, rows, source), log = self._history()
+
+        self.assertEqual(headers, ['Profile Path', 'url'])
+        self.assertEqual(rows, [(str(self.profile), 'https://a.example/'), (str(self.profile), 'https://b.example/')])
+        self.assertEqual(source, str(self.profile))
+        self.assertFalse(any('skipping' in line for line in log))
+        # the reader names each file it left out, and the case log carries that with the plugin and profile
+        for name in BAD:
+            self.assertTrue(any(name in line and f'History running against {self.profile}' in line
+                                for line in log), name)
+
+    def test_a_value_error_is_still_logged_and_skipped(self):
+        def failing(**_kwargs):
+            raise ValueError('plugin failure')
+
+        (headers, rows, source), log = self._history(failing)
+        self.assertEqual((headers, rows, source), (['Profile Path'], [], ''))
+        self.assertIn(f'Error from History running against {self.profile}: plugin failure, skipping', log)
+
+
+if __name__ == '__main__':
+    unittest.main()
