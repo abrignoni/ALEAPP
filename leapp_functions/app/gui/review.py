@@ -78,6 +78,15 @@ def secret_text(run, field):
     return GIVEN if secret_fields.kind(field) == "text" else value
 
 
+def custom_text(artifacts):
+    """ The custom artifacts folder applied, and how many of its artifacts will run. """
+    count = len(artifacts.custom)
+    selected = len(artifacts.selected.intersection(artifacts.custom))
+    folder = artifacts.custom_path + (" (recursive)" if artifacts.custom_recursive else "")
+    return (f"{folder}\n{count} custom artifact{'' if count == 1 else 's'}, "
+            f"{selected} selected")
+
+
 def summary_rows(state):
     """ The lines of the summary: (key, value). """
     run, case = state.run, state.case
@@ -89,6 +98,8 @@ def summary_rows(state):
               for field in secret_fields.FIELDS),
             ("Artifacts", artifacts_text(state.artifacts)),
             ("Profile", artifact_list.profile_for_report(state.artifacts) or NONE),
+            *((("Custom artifacts", custom_text(state.artifacts)),)
+              if state.artifacts.custom_path else ()),
             ("Output folder", run.output.get().strip()),
             ("Report folder", run.folder_name.get().strip() or default_output_folder_name()))
 

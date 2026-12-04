@@ -9,9 +9,9 @@ import scripts.artifact_report as artifact_report
 import traceback
 import sys
 
-import pathlib
 import scripts.plugin_loader as plugin_loader
 import leapp_functions.app.history as history
+from leapp_functions.app.artifact_list import CustomArtifactError, CustomArtifactsLoader
 
 from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
@@ -260,6 +260,10 @@ def main():
                              "records no times. Off by default; links and folders are recorded by "
                              "kind without a digest.")
     parser.add_argument('--custom_artifacts_path', required=False, action="store", help="Additional path to load artifacts from (e.g., scripts/alternate_artifacts)")
+    parser.add_argument('--custom_artifacts_recursive', required=False, action="store_true",
+                        help="Also load artifacts from every folder under --custom_artifacts_path "
+                             "(__pycache__ and hidden folders excepted). Two files defining the "
+                             "same artifact key are refused.")
     parser.add_argument('--version', action='version', version=f'{leapp.name} {leapp.version}')
 
     profile_filename = None
@@ -278,10 +282,23 @@ def main():
         parser.error('--html_row_limit must be 0 or a positive number of rows')
     artifact_report.set_html_row_limit(args.html_row_limit)
 
-    loader_paths = [plugin_loader.PLUGINPATH]
+    if args.custom_artifacts_recursive and not args.custom_artifacts_path:
+        parser.error('--custom_artifacts_recursive needs --custom_artifacts_path')
+    custom_artifacts = None
+    if args.custom_artifacts_path and not os.path.isdir(args.custom_artifacts_path):
+        parser.error(f'--custom_artifacts_path is not a folder: {args.custom_artifacts_path}')
+    try:
+        # One loader imports each module once and refuses collisions with built-in artifacts
+        # and between custom folders.
+        loader = CustomArtifactsLoader(args.custom_artifacts_path or "",
+                                       args.custom_artifacts_recursive)
+    except (KeyError, OSError, CustomArtifactError) as ex:
+        if not args.custom_artifacts_path:
+            raise
+        parser.error(f'--custom_artifacts_path: {ex.args[0] if isinstance(ex, KeyError) else ex}')
     if args.custom_artifacts_path:
-        loader_paths.append(pathlib.Path(args.custom_artifacts_path))
-    loader = plugin_loader.PluginLoader(plugin_paths=loader_paths)
+        custom_artifacts = (args.custom_artifacts_path, loader.custom,
+                            args.custom_artifacts_recursive)
     available_plugins = list(loader.plugins)
 
     # usagestatsVersion is never chosen: crunch_artifacts runs it first, whatever is chosen
@@ -299,7 +316,7 @@ def main():
         print('')
         with open('path_list.txt', 'a', encoding='utf-8') as paths:
             for plugin in loader.plugins:
-                if isinstance(plugin.search, tuple):
+                if isinstance(plugin.search, (list, tuple)):
                     for x in plugin.search:
                         paths.write(x + '\n')
                         print(x)
@@ -456,7 +473,8 @@ def main():
     history.record_output_path(output_path)
 
     crunch_successful = crunch_artifacts(selected_plugins, extracttype, input_path, out_params, wrap_text, loader, casedata, profile_filename,
-        image_password=image_password, found_members=found_members, hash_files=args.hash)
+        image_password=image_password, found_members=found_members, hash_files=args.hash,
+        custom_artifacts=custom_artifacts)
 
     lava_finalize_output(out_params.output_folder_base)
     if crunch_successful:
@@ -492,13 +510,34 @@ def staged_file_record(seeker, staged, file_info, hash_files):
     return file_info.sha256, kind
 
 
+def log_custom_artifacts(custom_artifacts, plugins):
+    '''Log the custom artifacts identified, file by file, and which of them will run.
+    custom_artifacts is (folder, {artifact key: file name}, recursive).'''
+    folder, artifact_files, recursive = custom_artifacts
+    to_run = {plugin.name for plugin in plugins}
+    automatic = {'usagestatsVersion'}
+    to_run.update(automatic)
+    by_file = {}
+    for name, file_name in artifact_files.items():
+        by_file.setdefault(file_name, []).append(name)
+    logfunc(f'  Custom artifacts folder: {folder}'
+            + (' (and the folders under it)' if recursive else ''))
+    logfunc(f'  Custom artifacts identified: {len(artifact_files):,} in {len(by_file):,} file(s), '
+            f'of which {len(to_run.intersection(artifact_files)):,} will be run')
+    for file_name, names in sorted(by_file.items(), key=lambda item: item[0].lower()):
+        logfunc(f'    {file_name}: ' + ', '.join(
+            f'{name} (automatic)' if name in automatic else
+            name if name in to_run else f'{name} (not selected)' for name in sorted(names)))
+
+
 @screen_log_session
 def crunch_artifacts(
         plugins: typing.Sequence[plugin_loader.PluginSpec], extracttype, input_path, out_params, wrap_text,
         loader: plugin_loader.PluginLoader, casedata, profile_filename, image_password=None,
-        found_members=None, hash_files=False):
+        found_members=None, hash_files=False, custom_artifacts=None):
     # input_path is one path, or for -t raw the list of images read together; then
     # found_members says what was found beside the image given (a RawInput, a MemberSearch, or paths)
+    # custom_artifacts is (folder, {artifact key: file name}, recursive) when a custom artifacts folder is used
     start = process_time()
     start_wall = perf_counter()
  
@@ -551,6 +590,8 @@ def crunch_artifacts(
         if profile_filename:
             logfunc(f'  Profile: {profile_filename}')
         logfunc(f'  Artifact categories to parse: {selected_count:,}')
+        if custom_artifacts:
+            log_custom_artifacts(custom_artifacts, plugins)
         input_path = input_text(input_path, found_members)
         logfunc(f'  Input: {input_path}')
         hashes = None
