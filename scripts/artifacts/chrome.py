@@ -250,10 +250,13 @@ __artifacts_v2__ = {
                  "Visit to URL is duration_since_last_visit, both written in microseconds "
                  "(visit_annotations_database.cc lines 361 to 365 and sql/statement.cc, "
                  "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/sql/statement.cc#L344-L360) "
-                 "and divided by one million here. history_types.h records -1 second when either was "
-                 "not recorded, and caps the time since the last visit at 30 days "
-                 "(https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/history_types.h#L1005-L1028); "
-                 "a negative value is shown blank. Page End Reason is named from page_end_reason.h "
+                 "and divided by one million here. history_types.h says the foreground duration is -1 "
+                 "second when it was not recorded, and the time since the last visit is -1 second "
+                 "when the user had not visited the URL before or the History service was unavailable "
+                 "or slow to respond, and that a time over 30 days is recorded as 30 days "
+                 "(https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/history_types.h#L1008-L1028); "
+                 "a negative value is shown blank. Both columns are also blank for a visit with no "
+                 "context_annotations row. Page End Reason is named from page_end_reason.h "
                  "(https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/page_load_metrics/common/page_end_reason.h#L17-L62); "
                  "0, END_NONE, is also the value history_types.h gives the field before it is set, so "
                  "it does not show the page ended without a reason. Response Code (as stored) is the "
@@ -779,7 +782,7 @@ def _chromium_time(value):
 
 
 def _recorded_seconds(microseconds):
-    """A TimeDelta column in seconds, blank for Chromium's -1 second 'not recorded' value.
+    """A TimeDelta column in seconds. Blank for a negative value, which includes Chromium's -1 second, and for a missing one.
 
     A value that is not an integer is returned as stored.
     """
