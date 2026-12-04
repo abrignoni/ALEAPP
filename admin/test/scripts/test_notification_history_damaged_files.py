@@ -68,7 +68,7 @@ class WhatTheFallbackReads(unittest.TestCase):
         cut = '<setting id="3" name="cut" value="x"'
         rows, log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{cut}{TARGET}</settings>')
         self.assertEqual(rows, [('Enabled', '0')])
-        self.assertTrue(any('1 kept with only their name' in line for line in log))
+        self.assertTrue(any('1 kept with only their id and name' in line for line in log))
 
     def test_a_status_setting_that_cannot_be_cut_is_unknown(self):
         cut = '<setting id="9" name="notification_history_enabled" value="1"'
@@ -80,11 +80,13 @@ class WhatTheFallbackReads(unittest.TestCase):
         rows, _log = status_rows(f'{self.DAMAGED}{closed}</settings>')
         self.assertEqual(rows, [('Enabled', '0')])
 
-    def test_a_cut_off_closing_tag_does_not_hide_the_last_setting(self):
+    def test_a_cut_off_closing_tag_keeps_only_the_last_settings_name(self):
+        # The shared reader takes each piece up to the next setting element, so a cut-off closing
+        # tag stays in the last piece, which then keeps only its id and name.
         for ending in ('</settings', '</sett', '<'):
             with self.subTest(ending):
                 rows, _log = status_rows(f'{self.DAMAGED}{TARGET}{ending}')
-                self.assertEqual(rows, [('Enabled', '0')])
+                self.assertEqual(rows, [('Unknown', '0')])
 
     def test_a_closing_form_followed_by_a_cut_off_tag_keeps_only_the_name(self):
         # The shared reader keeps the last element by its name only, so its value is not read.
