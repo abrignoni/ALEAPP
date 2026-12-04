@@ -1,11 +1,12 @@
 __artifacts_v2__ = {
     "google_calculator_history": {
-        "name": "Google Calculator - History",
-        "description": "Expressions the Google Calculator app saved in Expressions.db, "
-                       "decoded to text, with the timeStamp stored on each row.",
-        "author": "@AlexisBrignoni, Claude",
+        "name": "Calculator - History",
+        "description": "Expressions the Google Calculator app, or the ColorOS calculator "
+                       "(com.coloros.calculator), saved in Expressions.db, decoded to text, with "
+                       "the timeStamp stored on each row.",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-11-18",
-        "last_update_date": "2026-11-18",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from the expressions table of "
@@ -37,16 +38,26 @@ __artifacts_v2__ = {
                  "when it goes into the history and a negative one otherwise. This was not "
                  "checked against the Google app's history screen, and no negative id occurs "
                  "on the tested images. 'Degree Mode' and 'Long Timeout' are the values 2 and"
-                 " 1 in flags (ExpressionDB.RowData). When more than one database is found, a"
-                 " Source File column names the database of each row. Only numeric constants "
+                 " 1 in flags (ExpressionDB.RowData). Android User is the user whose storage holds the "
+                 "database. When more than one database is found, a Source File column names the database "
+                 "of each row. Only numeric constants "
                  "and the + and - operators occur on the tested images; a decimal fraction "
                  "occurs on samsungs20_a13. The exponent, function and earlier-result tokens "
-                 "are decoded from the source and were not exercised. The decode reads every "
+                 "are decoded from the source and were not exercised on the public images. The decode reads every "
                  "stored byte on the 5 tested rows. On the tested images every row has a "
                  "positive id, the degree-mode value set and the long-timeout value clear, so"
                  " the No side of In History and Degree Mode and the Yes side of Long Timeout"
-                 " were not exercised.",
-        "paths": ('*/com.google.android.calculator/databases/Expressions.db*',),
+                 " were not exercised. 'App' names the calculator by the package folder directly above "
+                 "the databases folder: Google Calculator or the ColorOS calculator "
+                 "(com.coloros.calculator), seen on OPPO phones, which keeps an Expressions.db with the "
+                 "same expressions table, read and decoded the same way. Its other databases, "
+                 "calculator_history.db and currency_convert.db, are not read. No public image holds "
+                 "that package; seen on a private sample. The meanings of In History, Degree Mode and "
+                 "Long Timeout come from the AOSP source and were not checked for the ColorOS app, so "
+                 "they are blank on its rows. Saved reads a ColorOS timeStamp as milliseconds since "
+                 "1970, as on Google rows; what it marks there is not established.",
+        "paths": ('*/com.google.android.calculator/databases/Expressions.db*',
+                  '*/com.coloros.calculator/databases/Expressions.db*'),
         "output_types": "standard",
         "artifact_icon": "hash",
         "sample_data": {
@@ -62,7 +73,7 @@ import os
 import struct
 from datetime import datetime, timezone
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
 
 # Token kinds (CalculatorExpr.TokenKind) and the operator bytes KeyMaps.toByte writes.
@@ -145,6 +156,10 @@ def _decode_tokens(reader, parts):
     return ''.join(parts), reader.pos == len(reader.data)
 
 
+_APPS = {'com.google.android.calculator': 'Google Calculator',
+         'com.coloros.calculator': 'ColorOS Calculator'}
+
+
 def _utc_ms(value):
     if not isinstance(value, int) or value <= 0:
         return ''
@@ -156,7 +171,7 @@ def _utc_ms(value):
 
 @artifact_processor
 def google_calculator_history(context):
-    data_headers = (('Saved', 'datetime'), 'Expression', 'In History', 'Degree Mode',
+    data_headers = (('Saved', 'datetime'), 'Android User', 'App', 'Expression', 'In History', 'Degree Mode',
                     'Long Timeout', 'Row ID', 'Decode Status')
     data_list, sources = [], []
     for file_found in unique_files(context):
@@ -165,6 +180,8 @@ def google_calculator_history(context):
             continue
         sources.append(path)
         relative = str(context.get_relative_path(path))
+        parts = relative.replace('\\', '/').split('/')
+        app = _APPS.get(parts[-3], '') if len(parts) >= 3 and parts[-2] == 'databases' else ''
         rows = get_sqlite_db_records(
             path, 'SELECT _id, expression, flags, timeStamp FROM expressions ORDER BY _id')
         for row_id, blob, flags, stamp in rows:
@@ -176,11 +193,13 @@ def google_calculator_history(context):
             except _DecodeError as error:
                 text, status = error.partial, f'not decoded: {error}'
             flags = flags if isinstance(flags, int) else 0
-            data_list.append((
-                _utc_ms(stamp), text, 'Yes' if isinstance(row_id, int) and row_id > 0 else 'No',
-                'Yes' if flags & _DEGREE_MODE else 'No',
-                'Yes' if flags & _LONG_TIMEOUT else 'No', row_id, status, relative,
-            ))
+            if app == 'Google Calculator':
+                derived = ('Yes' if isinstance(row_id, int) and row_id > 0 else 'No',
+                           'Yes' if flags & _DEGREE_MODE else 'No', 'Yes' if flags & _LONG_TIMEOUT else 'No')
+            else:  # meanings from AOSP, not checked for this app
+                derived = ('', '', '')
+            data_list.append((_utc_ms(stamp), android_user(relative), app, text, *derived,
+                              row_id, status, relative))
     if len(sources) > 1:
         data_headers += ('Source File',)
     else:
