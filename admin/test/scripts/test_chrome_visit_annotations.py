@@ -124,6 +124,41 @@ class VisitAnnotationsTest(unittest.TestCase):
         self.assertIsNone(read_visited_links(db))
 
 
+class OlderSchemaAndOddValuesTest(unittest.TestCase):
+    def test_a_context_table_without_task_tab_window_or_response_columns(self):
+        """The shape of hickman_a13's Edge History (meta version 55)."""
+        db = sqlite3.connect(':memory:')
+        db.executescript(
+            'CREATE TABLE urls(id INTEGER PRIMARY KEY, url LONGVARCHAR);'
+            'CREATE TABLE visits(id INTEGER PRIMARY KEY, url INTEGER NOT NULL, visit_time INTEGER NOT NULL);'
+            'CREATE TABLE context_annotations(visit_id INTEGER PRIMARY KEY, '
+            'context_annotation_flags INTEGER NOT NULL, duration_since_last_visit INTEGER, '
+            'page_end_reason INTEGER, total_foreground_duration INTEGER);')
+        db.execute("INSERT INTO urls VALUES (7, 'https://a.test/page')")
+        db.execute('INSERT INTO visits VALUES (1, 7, ?)', (MICROS,))
+        db.execute('INSERT INTO context_annotations VALUES (1, 0, -1000000, 4, 2500000)')
+        (row,) = read_visit_annotations(db)
+        self.assertEqual(row[0], WHEN)
+        self.assertEqual(row[1], '')                       # no task_id column
+        self.assertEqual(row[2:4], ('https://a.test/page', 'urls'))
+        self.assertEqual(row[7:10], (2.5, '', 'END_NEW_NAVIGATION (4)'))
+        self.assertEqual(row[10:13], ('', '', ''))         # no response_code, tab_id, window_id
+        self.assertEqual(row[15:17], ('Yes', 1))
+
+    def test_a_value_that_is_not_an_integer_is_kept_as_stored(self):
+        db = _history(cleaned=True)
+        db.execute("UPDATE context_annotations SET total_foreground_duration = 'x', tab_id = 'y' "
+                   "WHERE visit_id = 1")
+        first = read_visit_annotations(db)[0]
+        self.assertEqual(first[7], 'x')
+        self.assertEqual(first[11], 'y')
+
+    def test_empty_annotation_tables_give_no_rows(self):
+        db = sqlite3.connect(':memory:')
+        db.executescript(_SCHEMA)
+        self.assertEqual(read_visit_annotations(db), [])
+
+
 class VisitedLinksTest(unittest.TestCase):
     def test_the_visited_url_is_blank_once_urls_is_emptied(self):
         (row,) = read_visited_links(_history(cleaned=True))

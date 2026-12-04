@@ -779,17 +779,27 @@ def _chromium_time(value):
 
 
 def _recorded_seconds(microseconds):
-    """A TimeDelta column in seconds, blank for Chromium's -1 second 'not recorded' value."""
-    if microseconds is None or microseconds == '' or int(microseconds) < 0:
+    """A TimeDelta column in seconds, blank for Chromium's -1 second 'not recorded' value.
+
+    A value that is not an integer is returned as stored.
+    """
+    if microseconds is None or microseconds == '':
         return ''
-    return int(microseconds) / 1_000_000
+    try:
+        number = int(microseconds)
+    except (TypeError, ValueError):
+        return str(microseconds)
+    return '' if number < 0 else number / 1_000_000
 
 
 def _session_id(value):
     """A SessionID as stored, blank for the -1 the table defaults to."""
-    if value is None or value == '' or int(value) == -1:
+    if value is None or value == '':
         return ''
-    return value
+    try:
+        return '' if int(value) == -1 else value
+    except (TypeError, ValueError):
+        return str(value)
 
 
 def _rows_by_visit(db, table, wanted):
@@ -826,6 +836,9 @@ def read_visit_annotations(db):
     content = _rows_by_visit(db, 'content_annotations', _CONTENT_COLUMNS)
     context_rows = _rows_by_visit(db, 'context_annotations', _CONTEXT_COLUMNS)
     clustered = _clusters_by_visit(db)
+    visit_ids = sorted(set(content) | set(context_rows) | set(clustered))
+    if not visit_ids:
+        return []
     has_visits = bool(_table_columns(db, 'visits'))
     visits = {}
     if has_visits:
@@ -834,7 +847,7 @@ def read_visit_annotations(db):
         visits = {row[0]: row[1:] for row in db.execute(
             f'SELECT visits.id, visits.visit_time, {url_column} FROM visits {url_join}')}
     rows = []
-    for visit_id in sorted(set(content) | set(context_rows) | set(clustered)):
+    for visit_id in visit_ids:
         search_terms, search_url, alternative_title, password_state = content.get(
             visit_id, (None,) * 4)
         (task_id, foreground, since_last, end_reason, response_code, tab_id,
