@@ -111,8 +111,9 @@ def parse_settings_root(file_found, artifact_label='settingsSecure'):
 SETTING_ATTRIBUTES = ('id', 'name', 'value', 'valueBase64', 'package', 'defaultValue', 'defaultValueBase64',
                       'defaultSysSet', 'tag', 'tagBase64', 'preserve_in_restore')
 # Closing tags left after the last setting element when the file ends before </settings>
-# (the repair pass wraps a rootless file in <root>).
-TRAILING_CLOSE = re.compile(r'(?:\s*</(?!setting\b)[A-Za-z_][\w.-]*\s*>)+\s*$')
+# (the repair pass wraps a rootless file in <root>), and a tag cut off by the end of the file.
+# A '<' cannot stand inside a well-formed attribute value, so neither can be part of a value.
+CLOSING_TAG = re.compile(r'</(?!setting\b)[A-Za-z_][\w.-]*\s*>\s*')
 ATTRIBUTE_START = re.compile(r'\s(' + '|'.join(SETTING_ATTRIBUTES) + r')="')
 ELEMENT_START = re.compile(r'<setting\s+id="([^"<]*)"\s+name="([^"<]*)"(?=\s+[A-Za-z_][A-Za-z0-9_]*="|\s*/?>)')
 EXCLUSIVE = (('value', 'valueBase64'), ('defaultValue', 'defaultValueBase64'), ('tag', 'tagBase64'))
@@ -133,7 +134,7 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
     # Each piece runs to the next setting element: a '<' cannot stand inside a well-formed
     # attribute value, so the piece is the whole element, a '/>' inside a value included.
     for part in re.split(r'(?=<setting\s)', text)[1:]:
-        fragment = TRAILING_CLOSE.sub('', part.strip())
+        fragment = _without_trailing_tags(part.strip())
         try:
             root.append(ET.fromstring(fragment))
             continue
@@ -156,6 +157,24 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
             f'an attribute value, read by AOSP\'s attribute order; {blanked} kept with only their '
             f'id and name (the element could not be cut at the attribute names); {unread} could not be read')
     return root
+
+
+def _without_trailing_tags(fragment):
+    '''A piece without the closing or cut-off tags after its setting element, one at a time from the end.'''
+    end = len(fragment)
+    while True:
+        start = fragment.rfind('<', 0, end)
+        # Never the element's own start: a last element cut off by the end of the file stays.
+        if start <= 0:
+            break
+        tail = fragment[start:end]
+        # A tag with no '>' was cut off by the end of the file.
+        if '>' in tail and not CLOSING_TAG.fullmatch(tail):
+            break
+        end = start
+        while end > 0 and fragment[end - 1].isspace():
+            end -= 1
+    return fragment[:end]
 
 
 def _attribute_spans(fragment):
