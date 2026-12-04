@@ -1,17 +1,19 @@
 __artifacts_v2__ = {
     "get_calllog": {
         "name": "Call logs ",
-        "description": "Parses the call log (date, number, type, the call features bit mask with its bits named, duration, the geocoded location stored for the number and transcription) from the contacts provider calllog.db, with the ICCID of the SIM account each call was placed or received on, where the extraction records the link.",
-        "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
+        "description": "Parses the call log (date, number, type, the call features bit mask with its bits named, duration, the geocoded location stored for the number and transcription) from the contacts provider calllog.db, or calls.db where a vendor build keeps the calls table there, with the ICCID of the SIM account each call was placed or received on, where the extraction records the link.",
+        "author": "@abrignoni, @AlexisBrignoni, Codex, Claude, @G33KF",
         "creation_date": "2020-03-02",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "The Android reference documents the DATE column as milliseconds since epoch and DURATION as seconds, and this parser decodes them that way, so the Call Date column is a converted millisecond timestamp and Duration in Secs is the stored value unchanged. The Type column decodes the AOSP CallLog.Calls codes 1 Incoming, 2 Outgoing, 3 Missed, 4 Voicemail, 5 Rejected, 6 Blocked and 7 Answered Externally. Any other stored value is shown as Unknown. Raw Call Type (as stored) preserves the source value beside the interpreted label. The same codes are applied to the Samsung contacts provider's calllog.db; whether Samsung stores other type values there is not established. That provider's calls table also holds SMS and MMS log rows, logtype 300 and 200, each carrying a telephony provider message id in messageid; in a calllog.db under com.samsung.android.providers.contacts they are left out here and reported by the Samsung Message Logs artifact. Rows with any other logtype (1000 and 100 on the images in sample_data; what 100 records is not established) or no logtype column are kept as calls. Versions of this artifact before 2026-11-16 listed those message rows as calls: 324 of 397 rows on sharon_a14. Reference: Android Developers, 'CallLog.Calls' API reference, https://developer.android.com/reference/android/provider/CallLog.Calls (read 2026-10-03)\n\nSIM ICCID and Phone Account Package. SIM ICCID is the ICCID of the SIM account the call was placed or received on, filled only where the extraction records the link (the stored phone account id equals a siminfo icc_id, equals one once a trailing F is removed from both, or is a subscription id under com.android.phone's TelephonyConnectionService that equals a siminfo _id); otherwise it is blank, and a blank means no recorded link was found, not that no SIM was used. Phone Account Package is the package part (before the slash) of subscription_component_name, the component of the account used to place or receive the call; In AOSP this is the ConnectionService that handles calls for the account (PhoneAccountHandle). The package is not necessarily the app the user dialled from. Phone Account Package held com.android.phone on all 73 rows of sharon_a14. A NULL is shown blank. How each ICCID was resolved, with the stored id, the full component and the first and last call per account, is in the Call Log Phone Accounts artifact.\n\n"
                  "Call Features names the bits set in the calls table's features column, which AOSP's CallLog.Calls defines as a bit mask describing features of the call. The names are those of the FEATURES_ constants at tag android-14.0.0_r50 (https://android.googlesource.com/platform/frameworks/base/+/ae7c8db0495fc8f83ed91aba9c610a3f7fb03e67/core/java/android/provider/CallLog.java#965, lines 965 to 993): 1 Video, 2 Pulled Externally, 4 HD, 8 Wi-Fi, 16 Assisted Dialing (FEATURES_ASSISTED_DIALING_USED), 32 RTT and 64 VoLTE. AOSP main at commit 1cdfff555f4a21f71ccc978290e2e212e2f8b168, read 2026-11-30, defines the same seven and no others. Several bits are listed together, separated by commas, and 0 is shown as None set. Set bits that AOSP does not define are listed together as Other bits, with their combined value in hexadecimal: 0x100 on 6 of the 12 rows of kevin_pocox7_a15 and 0x80 on 1 of the 712 rows of hc_pixel8pro_a17, both under com.android.providers.contacts. What those bits record is not established. Raw Call Features (as stored) keeps the stored value beside the names. A stored value that is not a whole number of 0 or more is shown in Raw Call Features with Call Features left blank. Where a calls table has no features column, as in the calllog.db of anne_a15, galaxys10_a10, samsunga53_a14 and samsungs20_a13, both columns are blank. The same names are applied to the Samsung contacts provider's calllog.db; whether Samsung sets these bits with the AOSP meanings is not established. The names say which bits are set, not why: a call with HD, Wi-Fi and VoLTE all set (stored 76, on 2 rows of russell_a14) is listed with all three names."
                  " A calllog.db that ALEX (Android Logical Extractor) rebuilt from content provider queries, recognised by user_version 0 and calls._id declared TEXT, is read with the same queries as a device copy, except that rows with _id 0 are left out of calls and their number is written to the log. ALEX from v0.6 to commit 9ef34bf0 (prosch88/ALEX, 2026-11-21) writes such a row, filled with its default values, when the provider returned no rows: the parser returns one empty row for the 'No result found.' text (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4406) and insert_data fills it with the defaults (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4926); commit 8f27e7a (2026-11-25) stopped that (https://github.com/prosch88/ALEX/blob/8f27e7aca2d8b0a6acd1c7918cfe4582963dead2/alex.py#L4932). ALEX from v0.6 to 8f27e7a also writes one when a text value held 'Row: <number>': that value is cut there and the columns after it go to the _id 0 row (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4392). From v0.6 to 8f27e7a its parsing of the query output can also trim text and store an empty value as NULL (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4401-L4402). From v0.6 to ed3d41eb it stores the text NULL as NULL (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4357). At ed3d41eb, when the query output has two or more rows, it cuts a text value at ', <column name>=' if that column is in every row, and moves the rest into that column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4331-L4357); with a single row it cuts at any ', <word>=', except that for sms and mms it checks the word against its bundled schema after a free-text column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4336-L4355). The NULL and the ', <column name>=' cases were reproduced on emu_a15_alex_prfs_nullcut_20261125. At ed3d41eb a value holding a line break followed by 'Row: <number> <column name>=' breaks the split of every row in that query's output (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4326): on emu_a15_alex_prfs_rowsplit_20261125 all 9 messages lost their body and their _id held row text, and one extra _id 0 row was written. Rows of a rebuilt table whose _id is not a whole number are therefore also left out, with a log line. A broken split that leaves _id a whole number is not detected; the raw query text, where the backup keeps it, is under extra/content_provider/. From v0.6 to ed3d41eb ALEX declares every column TEXT (https://github.com/prosch88/ALEX/blob/07ef1c1790152283d3fb83dcf52e2f87f91ed01b/alex.py#L3975, https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4877); on the known data backups every stored value is text or NULL. The rebuilt database is a new file written by ALEX, so it carries no free pages or write-ahead log from the device database. A time stored as the text 0 is shown blank, as a stored 0 is. No real call row from an ALEX rebuild was available to test this. On the known data emu_a15_alex_prfs_empty_20261125 and emu_a15_alex_prfs_sms_20261125 (ALEX backups of an Android 15 emulator, ALEAPP #2076) this left out one default calls row each time, so no rows were reported, where the version before this change reported 1 call dated 1970-01-01 with Type Unknown."
-                 " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 0 rows.",
+                 " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 0 rows."
+                 "\n\ncalls.db. Some vendor builds keep the calls table in the contacts provider's calls.db instead of calllog.db; it is read with the same query, and none of its rows is left out as an ALEX row, since ALEX writes calllog.db. Seen on a private sample. Because the schema of another vendor's calls.db is not known, a queried column its calls table lacks is read as empty and the rows are kept, as for the account columns; a database that cannot be opened or has no calls table is written to the log and skipped, stays in the source paths, and the other files are still read.",
         "paths": ('*/com.android.providers.contacts/databases/calllog.db*', '*/com.samsung.android.providers.contacts/databases/calllog.db*',
+                  '*/com.android.providers.contacts/databases/calls.db*',
                   '*/user_de/*/com.android.providers.telephony/databases/telephony.db*'),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -43,15 +45,17 @@ __artifacts_v2__ = {
     "get_calllog_phone_accounts": {
         "name": "Call Log Phone Accounts",
         "description": "One row per phone account in the contacts provider call log, with the ICCID of the SIM where the extraction records the link, how it was resolved, and the first and last call on the account.",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-10-29",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "One row per distinct phone account recorded in the call log, keyed on the stored subscription_id and subscription_component_name, over every calllog.db read (all Android users together). First Call and Last Call are the earliest and latest call DATE for that account, converted from milliseconds since epoch to UTC. A call row with no DATE is counted but does not set either. Calls is the number of call rows for it. Rows are ordered by First Call. A change in the stored account id or component starts a new row. The same SIM can appear on more than one row: on pixel7a_a14 two rows resolve to one ICCID. CallLog.Calls keeps the call's phone account id in subscription_id and the account's component name in subscription_component_name. Both are shown as stored in Phone Account ID (as stored) and Phone Account Component; a NULL is shown blank, and call rows with no account recorded are counted together on one row. In AOSP the SIM phone account id is built by PhoneUtils.makePstnPhoneAccountHandleWithPrefix, which uses the full ICC serial number on the android12-release branch and the subscription id on the android13-release branch. The Android version alone does not tell which form a device stores: the pixel7a_a14 call log holds both forms across the same months, and why is not established. SIM ICCID is filled only from a link the extraction records, and ICCID Resolved Via names it. 'Stored value (matches siminfo)': the stored id equals an icc_id in the siminfo table of the telephony provider's telephony.db. 'Stored value, trailing F removed (matches siminfo)': where the stored id ends in F, it equals a siminfo icc_id once trailing F characters are removed from both values, and only one siminfo value matches that way. AOSP's getFullIccSerialNumber returns the ICC ID including hex digits; on pixel7a_a14 the ICCID-form stored ids carried a trailing F and the siminfo icc_id did not. 'siminfo subscription id': the component is com.android.phone's TelephonyConnectionService and the stored id equals a siminfo _id, which the Telephony provider defines as the subscription id. A subscription id under any other component, an id siminfo does not hold, an _id that maps to two different ICCIDs across telephony.db copies, and an extraction without telephony.db all leave SIM ICCID blank. A blank SIM ICCID means no recorded link was found, not that no SIM was used. On the corpora listed in sample_data every call under the TelephonyConnectionService component resolved. The Samsung contacts provider's SMS and MMS log rows (logtype 300 and 200) are not calls and are not counted here; with them left out, every call on the Samsung images in sample_data was under the TelephonyConnectionService component and every account row resolved a SIM ICCID. References: Telephony PhoneUtils.java at android12-release commit 7be6599cbdfecbe0c01438478492deb015846fa8 and android13-release commit 838fd09d2f8ddbce1330bfceae8ea24d85cc9182 (https://android.googlesource.com/platform/packages/services/Telephony/+/7be6599cbdfecbe0c01438478492deb015846fa8/src/com/android/phone/PhoneUtils.java, https://android.googlesource.com/platform/packages/services/Telephony/+/838fd09d2f8ddbce1330bfceae8ea24d85cc9182/src/com/android/phone/PhoneUtils.java); frameworks/opt/telephony GsmCdmaPhone.java and uicc/IccRecords.java at android12-release commit 51302ef5e1a2f5c13b4db2650a1c52735ccca992; frameworks/base core/java/android/provider/CallLog.java and Telephony.java (SimInfo) at android14-release commit 6e47c7075b91983ae501114425ea25e6df7690c8 (all read 2026-10-29)"
+        "notes": "One row per distinct phone account recorded in the call log, keyed on the stored subscription_id and subscription_component_name, over every calllog.db and calls.db read (all Android users together). First Call and Last Call are the earliest and latest call DATE for that account, converted from milliseconds since epoch to UTC. A call row with no DATE is counted but does not set either. Calls is the number of call rows for it. Rows are ordered by First Call. A change in the stored account id or component starts a new row. The same SIM can appear on more than one row: on pixel7a_a14 two rows resolve to one ICCID. CallLog.Calls keeps the call's phone account id in subscription_id and the account's component name in subscription_component_name. Both are shown as stored in Phone Account ID (as stored) and Phone Account Component; a NULL is shown blank, and call rows with no account recorded are counted together on one row. In AOSP the SIM phone account id is built by PhoneUtils.makePstnPhoneAccountHandleWithPrefix, which uses the full ICC serial number on the android12-release branch and the subscription id on the android13-release branch. The Android version alone does not tell which form a device stores: the pixel7a_a14 call log holds both forms across the same months, and why is not established. SIM ICCID is filled only from a link the extraction records, and ICCID Resolved Via names it. 'Stored value (matches siminfo)': the stored id equals an icc_id in the siminfo table of the telephony provider's telephony.db. 'Stored value, trailing F removed (matches siminfo)': where the stored id ends in F, it equals a siminfo icc_id once trailing F characters are removed from both values, and only one siminfo value matches that way. AOSP's getFullIccSerialNumber returns the ICC ID including hex digits; on pixel7a_a14 the ICCID-form stored ids carried a trailing F and the siminfo icc_id did not. 'siminfo subscription id': the component is com.android.phone's TelephonyConnectionService and the stored id equals a siminfo _id, which the Telephony provider defines as the subscription id. A subscription id under any other component, an id siminfo does not hold, an _id that maps to two different ICCIDs across telephony.db copies, and an extraction without telephony.db all leave SIM ICCID blank. A blank SIM ICCID means no recorded link was found, not that no SIM was used. On the corpora listed in sample_data every call under the TelephonyConnectionService component resolved. The Samsung contacts provider's SMS and MMS log rows (logtype 300 and 200) are not calls and are not counted here; with them left out, every call on the Samsung images in sample_data was under the TelephonyConnectionService component and every account row resolved a SIM ICCID. References: Telephony PhoneUtils.java at android12-release commit 7be6599cbdfecbe0c01438478492deb015846fa8 and android13-release commit 838fd09d2f8ddbce1330bfceae8ea24d85cc9182 (https://android.googlesource.com/platform/packages/services/Telephony/+/7be6599cbdfecbe0c01438478492deb015846fa8/src/com/android/phone/PhoneUtils.java, https://android.googlesource.com/platform/packages/services/Telephony/+/838fd09d2f8ddbce1330bfceae8ea24d85cc9182/src/com/android/phone/PhoneUtils.java); frameworks/opt/telephony GsmCdmaPhone.java and uicc/IccRecords.java at android12-release commit 51302ef5e1a2f5c13b4db2650a1c52735ccca992; frameworks/base core/java/android/provider/CallLog.java and Telephony.java (SimInfo) at android14-release commit 6e47c7075b91983ae501114425ea25e6df7690c8 (all read 2026-10-29)"
                  " A calllog.db that ALEX (Android Logical Extractor) rebuilt from content provider queries, recognised by user_version 0 and calls._id declared TEXT, is read with the same queries as a device copy, except that rows with _id 0 are left out of calls and their number is written to the log. ALEX from v0.6 to commit 9ef34bf0 (prosch88/ALEX, 2026-11-21) writes such a row, filled with its default values, when the provider returned no rows: the parser returns one empty row for the 'No result found.' text (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4406) and insert_data fills it with the defaults (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4926); commit 8f27e7a (2026-11-25) stopped that (https://github.com/prosch88/ALEX/blob/8f27e7aca2d8b0a6acd1c7918cfe4582963dead2/alex.py#L4932). ALEX from v0.6 to 8f27e7a also writes one when a text value held 'Row: <number>': that value is cut there and the columns after it go to the _id 0 row (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4392). From v0.6 to 8f27e7a its parsing of the query output can also trim text and store an empty value as NULL (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4401-L4402). From v0.6 to ed3d41eb it stores the text NULL as NULL (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4357). At ed3d41eb, when the query output has two or more rows, it cuts a text value at ', <column name>=' if that column is in every row, and moves the rest into that column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4331-L4357); with a single row it cuts at any ', <word>=', except that for sms and mms it checks the word against its bundled schema after a free-text column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4336-L4355). The NULL and the ', <column name>=' cases were reproduced on emu_a15_alex_prfs_nullcut_20261125. At ed3d41eb a value holding a line break followed by 'Row: <number> <column name>=' breaks the split of every row in that query's output (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4326): on emu_a15_alex_prfs_rowsplit_20261125 all 9 messages lost their body and their _id held row text, and one extra _id 0 row was written. Rows of a rebuilt table whose _id is not a whole number are therefore also left out, with a log line. A broken split that leaves _id a whole number is not detected; the raw query text, where the backup keeps it, is under extra/content_provider/. From v0.6 to ed3d41eb ALEX declares every column TEXT (https://github.com/prosch88/ALEX/blob/07ef1c1790152283d3fb83dcf52e2f87f91ed01b/alex.py#L3975, https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4877); on the known data backups every stored value is text or NULL. The rebuilt database is a new file written by ALEX, so it carries no free pages or write-ahead log from the device database. A time stored as the text 0 is shown blank, as a stored 0 is. No real call row from an ALEX rebuild was available to test this. On the known data emu_a15_alex_prfs_empty_20261125 and emu_a15_alex_prfs_sms_20261125 (ALEX backups of an Android 15 emulator, ALEAPP #2076) this left out one default calls row each time, so no rows were reported, where the version before this change reported 1 account with Calls 1."
-                 " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 0 rows.",
+                 " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 0 rows."
+                 " A contacts provider calls.db, which some vendor builds keep instead of calllog.db, is read as in the Call logs artifact, and a database that cannot be read is written to the log and skipped.",
         "paths": ('*/com.android.providers.contacts/databases/calllog.db*', '*/com.samsung.android.providers.contacts/databases/calllog.db*',
+                  '*/com.android.providers.contacts/databases/calls.db*',
                   '*/user_de/*/com.android.providers.telephony/databases/telephony.db*'),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -82,6 +86,8 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import functools
+import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, alex_default_row_filter
 from scripts.artifacts.storagePathViews import unique_files
@@ -113,13 +119,18 @@ def read_siminfo(files_found):
     for file_found in files_found:
         if not file_found.endswith('telephony.db'):
             continue
+        db = None
         try:
             db = open_sqlite_db_readonly(file_found)
+            if db is None:
+                continue
             rows = db.execute('SELECT _id, icc_id FROM siminfo').fetchall()
-            db.close()
         except Exception as e:  # pylint: disable=broad-exception-caught
             logfunc(f'siminfo not read from {file_found}: {e}')
             continue
+        finally:
+            if db is not None:
+                db.close()
         read_paths.append(file_found)
         for sub_id, icc_id in rows:
             if sub_id is not None and icc_id:
@@ -179,6 +190,21 @@ def _utc(value):
     return datetime.datetime.fromtimestamp(value / 1000, datetime.timezone.utc) if value else ''
 
 
+def _column(columns, name):
+    """A queried column the calls table lacks is read as NULL, so the rows are kept."""
+    return name if name in columns else 'NULL'
+
+
+def _text(value):
+    """A stored value as text; a NULL or missing column is blank, not 'None'."""
+    return '' if value is None else str(value)
+
+
+def _shown(columns, name):
+    """The column, or a single space when it is NULL or missing."""
+    return f"CASE WHEN {_column(columns, name)} is NULL THEN ' ' ELSE {_column(columns, name)} END"
+
+
 def read_calls(context):
     """Every calls row with its resolved SIM ICCID, the files read and the siminfo files used."""
     files_found = [str(file_found) for file_found in unique_files(context)]
@@ -187,54 +213,66 @@ def read_calls(context):
     calls = []
     source_paths = []
     for file_found in files_found:
-        if not file_found.endswith('calllog.db'):
+        if not file_found.endswith(('calllog.db', 'calls.db')):
             continue
 
         source_paths.append(file_found)
         db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
-        columns = {row[1] for row in cursor.execute('PRAGMA table_info(calls)')}
-        account_id = 'subscription_id' if 'subscription_id' in columns else 'NULL'
-        component = 'subscription_component_name' if 'subscription_component_name' in columns else 'NULL'
-        logtype = 'logtype' if 'logtype' in columns else 'NULL'
-        features = 'features' if 'features' in columns else 'NULL'
-        keep = alex_default_row_filter(file_found, 'calls')
-        cursor.execute(f'''
-            SELECT
-            date,
-            CASE WHEN phone_account_address is NULL THEN ' ' ELSE phone_account_address END as phone_account_address,
-            number,
-            CASE
-                WHEN type = 1 THEN  'Incoming'
-                WHEN type = 2 THEN  'Outgoing'
-                WHEN type = 3 THEN  'Missed'
-                WHEN type = 4 THEN  'Voicemail'
-                WHEN type = 5 THEN  'Rejected'
-                WHEN type = 6 THEN  'Blocked'
-                WHEN type = 7 THEN  'Answered Externally'
-                ELSE 'Unknown'
-            END as types,
-            duration,
-            CASE WHEN geocoded_location is NULL THEN ' ' ELSE geocoded_location END as geocoded_location,
-            countryiso,
-            CASE WHEN _data is NULL THEN ' ' ELSE _data END as _data,
-            CASE WHEN mime_type is NULL THEN ' ' ELSE mime_type END as mime_type,
-            CASE WHEN transcription is NULL THEN ' ' ELSE transcription END as transcription,
-            deleted,
-            type,
-            {account_id} as subscription_id,
-            {component} as subscription_component_name,
-            {logtype} as logtype,
-            {features} as features
-            FROM calls
-            WHERE {keep}
-        ''')
+        if db is None:
+            continue
+        try:
+            cursor = db.cursor()
+            columns = {row[1] for row in cursor.execute('PRAGMA table_info(calls)')}
+            if not columns:
+                logfunc(f'Call log: no calls table in {context.get_relative_path(file_found)}')
+                continue
+
+            column = functools.partial(_column, columns)
+            shown = functools.partial(_shown, columns)
+            call_type = column('type')
+            # ALEX rebuilds calllog.db only; a vendor calls.db is a device database
+            keep = alex_default_row_filter(file_found, 'calls') if file_found.endswith('calllog.db') else '1'
+            cursor.execute(f'''
+                SELECT
+                {column('date')} as date,
+                {shown('phone_account_address')} as phone_account_address,
+                {column('number')} as number,
+                CASE
+                    WHEN {call_type} = 1 THEN  'Incoming'
+                    WHEN {call_type} = 2 THEN  'Outgoing'
+                    WHEN {call_type} = 3 THEN  'Missed'
+                    WHEN {call_type} = 4 THEN  'Voicemail'
+                    WHEN {call_type} = 5 THEN  'Rejected'
+                    WHEN {call_type} = 6 THEN  'Blocked'
+                    WHEN {call_type} = 7 THEN  'Answered Externally'
+                    ELSE 'Unknown'
+                END as types,
+                {column('duration')} as duration,
+                {shown('geocoded_location')} as geocoded_location,
+                {column('countryiso')} as countryiso,
+                {shown('_data')} as _data,
+                {shown('mime_type')} as mime_type,
+                {shown('transcription')} as transcription,
+                {column('deleted')} as deleted,
+                {call_type} as type,
+                {column('subscription_id')} as subscription_id,
+                {column('subscription_component_name')} as subscription_component_name,
+                {column('logtype')} as logtype,
+                {column('features')} as features
+                FROM calls
+                WHERE {keep}
+            ''')
+            rows = cursor.fetchall()
+        except sqlite3.Error as error:
+            logfunc(f'Call log: could not read {context.get_relative_path(file_found)}: {type(error).__name__}')
+            continue
+        finally:
+            db.close()
         samsung = SAMSUNG_PROVIDER in file_found.replace('\\', '/')
-        for row in cursor.fetchall():
+        for row in rows:
             if samsung and row[14] in MESSAGE_LOGTYPES:
                 continue
             calls.append((row, resolve_iccid(row[12], row[13], iccids)))
-        db.close()
 
     if not any(iccid for _, (iccid, _) in calls):
         siminfo_paths = []
@@ -251,8 +289,8 @@ def get_calllog(context):
         call_type_html = call_type + CALL_TYPE_ICONS.get(call_type, '')
         package = row[13].split('/')[0] if row[13] else ''
         data_list.append((_utc(row[0]), row[1], iccid, package, row[2], row[11], call_type_html,
-                          row[15], decode_features(row[15]), str(row[4]),
-                          row[5], row[6], row[7], row[8], row[9], str(row[10])))
+                          row[15], decode_features(row[15]), _text(row[4]),
+                          row[5], row[6], row[7], row[8], row[9], _text(row[10])))
 
     data_headers = (('Call Date', 'datetime'), 'Phone Account Address', 'SIM ICCID', 'Phone Account Package',
                     ('Partner', 'phonenumber'), 'Raw Call Type (as stored)', 'Type',
