@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "from the settings_secure.xml file of each Android user.",
         "author": "@abrignoni, @G33KF, Claude",
         "creation_date": "2020-04-02",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-04",
         "requirements": "none",
         "category": "Device Information",
         "notes": "One row per setting element of the file, as Settings Global and Settings System read "
@@ -22,12 +22,17 @@ __artifacts_v2__ = {
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
+            "anne_a15": "Android 15 | 290 rows",
             "galaxys10_a10": "Android 10 | 213 rows",
+            "hc_pixel8pro_a16": "Android 16 | 235 rows",
             "hickman_a13": "Android 13 | 157 rows",
+            "kevin_pocox7_a15": "Android 15 | 392 rows",
             "pixel3_a11": "Android 11 | 237 rows",
             "pixel3_a12": "Android 12 | 149 rows",
             "pixel7a_a14": "Android 14 | 169 rows",
+            "russell_pixel6a_a13": "Android 13 | 279 rows",
             "samsunga53_a14": "Android 14 | 227 rows",
+            "sharon_a14": "Android 14 | 464 rows",
             "userb2_a13": "Android 13 | 176 rows",
         },
     }
