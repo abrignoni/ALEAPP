@@ -9,6 +9,7 @@ import fnmatch
 import pathlib
 import sys
 import tempfile
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -144,6 +145,18 @@ class SettingsSecure(unittest.TestCase):
                 self.assertEqual([dict(s.attrib) for s in root.iter('setting')], [
                     {'id': '1', 'name': 'bad', 'value': '{"a":1}', 'package': 'android'},
                     {'id': '9', 'name': 'x', 'value': '1', 'package': 'android'}])
+
+    def test_long_whitespace_in_a_recovered_file_is_read_in_linear_time(self):
+        spaces = ' ' * 200000
+        text = ('<?xml version="1.0" encoding="UTF-8" ?>\n<settings version="210">'
+                '<setting id="1" name="bad" value="{"a":1}" package="android" />'
+                '<setting id="2" name="ws" value="a' + spaces + 'b" package="android" />' + spaces + '</settings>')
+        path = self.write('data/system/users/0/settings_secure.xml', text)
+        started = time.monotonic()
+        with mock.patch.object(module, 'logfunc'):
+            root = module.parse_settings_root(path)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual([s.get('value') for s in root.iter('setting')], ['{"a":1}', 'a' + spaces + 'b'])
 
     def test_a_last_element_cut_by_the_end_of_the_file_keeps_its_name(self):
         text = ('<?xml version="1.0" encoding="UTF-8" ?>\n<settings version="210">'

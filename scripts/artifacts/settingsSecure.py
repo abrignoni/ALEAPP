@@ -113,7 +113,7 @@ SETTING_ATTRIBUTES = ('id', 'name', 'value', 'valueBase64', 'package', 'defaultV
 # Closing tags left after the last setting element when the file ends before </settings>
 # (the repair pass wraps a rootless file in <root>), and a tag cut off by the end of the file.
 # A '<' cannot stand inside a well-formed attribute value, so neither can be part of a value.
-TRAILING_CLOSE = re.compile(r'\s*(?:</(?!setting\b)[A-Za-z_][\w.-]*\s*>|<[^<>]*)\s*$')
+CLOSING_TAG = re.compile(r'</(?!setting\b)[A-Za-z_][\w.-]*\s*>\s*')
 ATTRIBUTE_START = re.compile(r'\s(' + '|'.join(SETTING_ATTRIBUTES) + r')="')
 ELEMENT_START = re.compile(r'<setting\s+id="([^"<]*)"\s+name="([^"<]*)"(?=\s+[A-Za-z_][A-Za-z0-9_]*="|\s*/?>)')
 EXCLUSIVE = (('value', 'valueBase64'), ('defaultValue', 'defaultValueBase64'), ('tag', 'tagBase64'))
@@ -162,11 +162,15 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
 def _without_trailing_tags(fragment):
     '''A piece without the closing or cut-off tags after its setting element, one at a time from the end.'''
     while True:
-        match = TRAILING_CLOSE.search(fragment)
+        start = fragment.rfind('<')
         # Never the element's own start: a last element cut off by the end of the file stays.
-        if match is None or match.start() == 0:
+        if start <= 0:
             return fragment
-        fragment = fragment[:match.start()]
+        tail = fragment[start:]
+        # A tag with no '>' was cut off by the end of the file.
+        if '>' in tail and not CLOSING_TAG.fullmatch(tail):
+            return fragment
+        fragment = fragment[:start].rstrip()
 
 
 def _attribute_spans(fragment):
