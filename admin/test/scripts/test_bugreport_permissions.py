@@ -345,8 +345,10 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual({f.__name__ for f in self.FUNCTIONS}, set(artifacts.__artifacts_v2__))
         for key, entry in artifacts.__artifacts_v2__.items():
             self.assertEqual(entry['category'], 'Android Bug Report')
-            self.assertEqual(entry['paths'], ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'), key)
+            reports = ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
+                       '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip')
+            prereboot = ('*/data/misc/prereboot/package',) if key in ('bugreport_package_permissions', 'bugreport_permission_definitions') else ()
+            self.assertEqual(entry['paths'], reports + prereboot, key)
 
     def test_row_width_matches_the_headers(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a15'))
