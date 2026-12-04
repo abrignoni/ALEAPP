@@ -138,6 +138,7 @@
   "*/netstats/dev*": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/netstats/uid*": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/netstats/xt*": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
+  "*/system/netpolicy.xml": "shared or system location: no app data container in the path; the NetworkPolicyManagerService policy file, checked on one Android extraction that is not a public image",
   "*/new_recent_history_cache_navigated.cs": "distinctive marker: matched only com.google.android.apps.maps, measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/property/persistent_properties": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/sec/gallery/secured/databases/secured.db*": "shared or system location: Samsung Gallery Hidden Album database, the path names no app package; reported from one contributor case on PR #1434, not measured on the public corpora, breadth unestablished",
