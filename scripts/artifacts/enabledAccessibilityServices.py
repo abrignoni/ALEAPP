@@ -11,7 +11,7 @@ __artifacts_v2__ = {
                        "value and the package the file records for each of the two settings.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-04",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Reads settings_secure.xml under system/users/<user id> (text or ABX, through the same reader as "
@@ -41,14 +41,16 @@ __artifacts_v2__ = {
                  "lines 1326 to 1342), and none was present in the files read. Being listed does not show the "
                  "service was running or what it did, and the artifact does not say whether a listed service is "
                  "benign. A value stored under valueBase64 is decoded from base64. A setting that is absent or "
-                 "empty gives no row, and a file that does not parse gives no row and a log line. Other "
+                 "empty gives no row, and a file that cannot be read as a settings file gives no row and a "
+                 "log line. A plain XML file that does not parse whole is read one setting element at a "
+                 "time, with a log line. Other "
                  "accessibility settings (shortcut targets, button targets, touch exploration) are not read. The "
                  "app ops artifacts name the BIND_ACCESSIBILITY_SERVICE and ACCESS_ACCESSIBILITY ops when the app "
                  "ops files hold them. User is the user id folder. Evidence tier: data-proven on a "
                  "settings_secure.xml (ABX) pulled from an Android 15 emulator (google_apis image, no account) "
                  "after two built-in services were enabled with adb shell settings put for this artifact and reset "
-                 "afterwards: 2 rows. That file is not a corpus image and has no corpus key. The nine corpus "
-                 "images in sample_data did not hold the setting; the samsungs20_a13 user 0 file did not parse.",
+                 "afterwards: 2 rows. That file is not a corpus image and has no corpus key. The ten corpus "
+                 "images in sample_data did not hold the setting. The samsungs20_a13 user 0 file is not well-formed XML; it is read one setting element at a time, as Settings Secure reads it.",
         "paths": ('*/system/users/*/settings_secure.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "eye",
@@ -59,6 +61,7 @@ __artifacts_v2__ = {
             "kevin_pocox7_a15": "Android 15 | 0 rows (setting absent)",
             "pixel7a_a14": "Android 14 | 0 rows (setting absent)",
             "samsunga53_a14": "Android 14 | 0 rows (setting absent)",
+            "samsungs20_a13": "Android 13 | 0 rows (setting absent)",
             "sharon_a14": "Android 14 | 0 rows (setting absent)",
             "russell_pixel6a_a13": "Android 13 | 0 rows (setting absent)",
             "userb2_a13": "Android 13 | 0 rows (setting absent)",
