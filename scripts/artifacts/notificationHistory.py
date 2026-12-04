@@ -32,24 +32,26 @@ __artifacts_v2__ = {
                        'found in each user\'s settings_secure.xml.',
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-02",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-04",
         "requirements": "",
         "category": "Device Activity",
         "notes": "A stored value of 1 is shown as Enabled and 0 as Disabled. Any "
                  "other value, and a setting element with no value attribute, is "
-                 "shown as Unknown. The stored value itself is not shown. No row is produced when the notification_history_enabled key is absent, or when its element is one that could not be read. Neither is by itself evidence the feature was off. A plain XML file that does not parse as a whole is read one setting element at a time, up to the closing settings tag and leaving out comments, and the log names the file, its user folder and how many elements could not be read. An ABX file that does not decode is written to the log and gives no row. That applied to two files each on cookbook_a11, pixel3_a11 and samsungs20_a13, and one element on samsungs20_a13 could not be read. In AOSP at "
+                 "shown as Unknown. The stored value itself is not shown. The file is read with the reader Settings Secure uses (parse_settings_root in settingsSecure.py), whose notes say how a plain XML file that does not parse is repaired or read one setting element at a time. No row is produced when the notification_history_enabled key is absent, or when its element does not start with id and name and so gives no setting. Neither is by itself evidence the feature was off. An element whose attributes cannot be told apart keeps only its id, name and package, so it is shown as Unknown, the same label as an element with no value attribute. No element on the tested images took that path. An ABX file that does not decode is written to the log and gives no row. Six files, two each on cookbook_a11, pixel3_a11 and samsungs20_a13, did not parse with this artifact's own reader before 2026-12-04. With the shared reader five of them parse after its repair pass, and the user 0 file on samsungs20_a13 is read one element at a time, all 240 elements, one of them repaired, which is not notification_history_enabled. The rows on those three images and on userb2_a13 are the same as before. In AOSP at "
                  "the android-14.0.0_r1 tag, NotificationHistoryManager reads this setting as an integer with a default of 0 and treats a non-zero integer as enabled (https://android.googlesource.com/platform/frameworks/base/+/"
                  "299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/"
-                 "notification/NotificationHistoryManager.java#424). A missing value or one that is not an integer reads as the default (core/java/android/provider/Settings.java lines 3703 to 3709 and 6652 to 6655 at the same commit). Other Android releases and vendor builds were not checked. Of the 39 images run, 30 gave a row, 31 rows in all: samsungs20_a13 gave two, one for each of two users. 30 are Unknown from an element with no value attribute, including the rows on the seven sample_data keys that have one. One, russell_a14, is Enabled from a stored 1. No image run gave Disabled, so that label is not "
+                 "notification/NotificationHistoryManager.java#424). A missing value or one that is not an integer reads as the default (core/java/android/provider/Settings.java lines 3703 to 3709 and 6652 to 6655 at the same commit). Other Android releases and vendor builds were not checked. Of the 39 images run, 30 gave a row, 31 rows in all: samsungs20_a13 gave two, one for each of two users. 30 are Unknown from an element with no value attribute, including the rows on the eight sample_data keys that have one. One, russell_a14, is Enabled from a stored 1. No image run gave Disabled, so that label is not "
                  "exercised on real data.",
         "paths": ('**/system/users/*/settings_secure.xml',),
         "output_types": "standard",
         "artifact_icon": "toggle-right",
         "sample_data": {
             "anne_a15": "Android 15 | 1 row",
+            "cookbook_a11": "Android 11 | 0 rows",
             "galaxys10_a10": "Android 10 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | 1 row",
             "kevin_pocox7_a15": "Android 15 | 1 row",
+            "pixel3_a11": "Android 11 | 1 row",
             "pixel7a_a14": "Android 14 | 1 row",
             "samsunga53_a14": "Android 14 | 0 rows",
             "samsungs20_a13": "Android 13 | 2 rows",
@@ -116,6 +118,7 @@ from google.protobuf.unknown_fields import UnknownFieldSet
 
 import scripts.artifacts.notification_history_pb.notificationhistory_pb2 as notificationhistory_pb2
 from scripts.ilapfuncs import artifact_processor, logfunc, abxread, checkabx, check_in_embedded_media
+from scripts.artifacts.settingsSecure import parse_settings_root
 
 
 def _ms_to_utc(value):
@@ -143,39 +146,21 @@ def _parse_xml(file_found):
 
 
 def _setting_elements(file_found):
-    '''The setting elements of a settings file, one at a time when the file does not parse whole.
+    '''The setting elements of a settings file, read by the shared settings reader.
 
-    A plain XML settings file can hold a second root element, or one element that does not
-    parse. Either stops a whole-file parse, and neither affects the other elements.
+    parse_settings_root reads a plain XML file that does not parse whole one setting element
+    at a time and logs how. An ABX file that does not decode raises, and is logged here.
     '''
-    user = os.path.basename(os.path.dirname(file_found))
     try:
-        root = _xml_root(file_found, True)
+        root = parse_settings_root(file_found, 'Notification History Status')
     except Exception as ex:
+        user = os.path.basename(os.path.dirname(file_found))
         logfunc(f'Notification History Status: {os.path.basename(file_found)} (user {user}) could not be read: '
                 f'{type(ex).__name__}: {ex}')
         return []
-    if root.tag != 'empty':
-        return root.findall('.//setting')
-    with open(file_found, 'r', encoding='utf-8', errors='replace') as f:
-        text = f.read()
-    # Only what the settings element holds: not a comment and not anything after its closing tag.
-    text = re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL).split('</settings>', 1)[0]
-    # Split at each opening tag, so an unfinished element cannot swallow the one after it, and
-    # keep only the element itself, so a cut-off tag after it cannot spoil it.
-    fragments = []
-    for part in re.split(r'(?=<setting\b)', text)[1:]:
-        own = re.match(r'<setting\b[^<]*?(?:/>|>\s*</setting\s*>)', part)
-        fragments.append(own.group(0) if own else part.strip())
-    elements, failed = [], 0
-    for fragment in fragments:
-        try:
-            elements.append(ET.fromstring(fragment))
-        except ET.ParseError:
-            failed += 1
-    logfunc(f'Notification History Status: {os.path.basename(file_found)} (user {user}) did not parse as a whole. '
-            f'Read {len(elements)} setting elements one at a time, {failed} could not be read')
-    return elements
+    if root is None:
+        return []
+    return root.findall('.//setting')
 
 
 def _xml_root(file_found, multi_root):

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts.artifacts import notificationHistory as nh
+from scripts.artifacts import settingsSecure as ss
 
 TARGET = '<setting id="9" name="notification_history_enabled" value="1" package="android" />'
 OTHER = '<setting id="1" name="other" value="plain" package="android" />'
@@ -20,9 +21,9 @@ def status_rows(text, user='0'):
         path.parent.mkdir(parents=True)
         path.write_text(text)
         context = SimpleNamespace(get_files_found=lambda: [str(path)])
-        with patch.object(nh, 'logfunc') as log:
+        with patch.object(nh, 'logfunc') as log, patch.object(ss, 'logfunc') as shared_log:
             _headers, rows, _source = nh.get_notificationHistory_status.__wrapped__(context)
-    return rows, [call.args[0] for call in log.call_args_list]
+    return rows, [call.args[0] for call in log.call_args_list + shared_log.call_args_list]
 
 
 class StatusFromDamagedXml(unittest.TestCase):
@@ -32,14 +33,19 @@ class StatusFromDamagedXml(unittest.TestCase):
         self.assertEqual(log, [])
 
     def test_second_root_element(self):
-        rows, log = status_rows(f'<?xml version="1.0"?><settings version="1">{TARGET}</settings>\n<namespaceHashes></namespaceHashes>')
+        # The shared reader wraps a file with a second root element in one root, so it parses whole.
+        rows, _log = status_rows(f'<?xml version="1.0"?><settings version="1">{TARGET}</settings>\n<namespaceHashes></namespaceHashes>')
         self.assertEqual(rows, [('Enabled', '0')])
-        self.assertTrue(any('settings_secure.xml' in line for line in log))
 
     def test_unescaped_quote_in_another_setting(self):
         rows, log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{BAD}{TARGET}</settings>')
         self.assertEqual(rows, [('Enabled', '0')])
-        self.assertTrue(any('1 could not be read' in line for line in log))
+        self.assertTrue(any('1 with unescaped double quotes' in line and '0 could not be read' in line for line in log))
+
+    def test_unescaped_quotes_in_the_status_setting(self):
+        bad_target = '<setting id="9" name="notification_history_enabled" value="1" package="a"b" />'
+        rows, _log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{bad_target}</settings>')
+        self.assertEqual(rows, [('Enabled', '0')])
 
     def test_damaged_file_without_the_setting_gives_no_row(self):
         rows, _log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{BAD}</settings>')
@@ -62,7 +68,12 @@ class WhatTheFallbackReads(unittest.TestCase):
         cut = '<setting id="3" name="cut" value="x"'
         rows, log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{cut}{TARGET}</settings>')
         self.assertEqual(rows, [('Enabled', '0')])
-        self.assertTrue(any('1 could not be read' in line for line in log))
+        self.assertTrue(any('1 kept with only their name' in line for line in log))
+
+    def test_a_status_setting_that_cannot_be_cut_is_unknown(self):
+        cut = '<setting id="9" name="notification_history_enabled" value="1"'
+        rows, _log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{cut}</settings>')
+        self.assertEqual(rows, [('Unknown', '0')])
 
     def test_a_setting_with_a_closing_tag_is_read(self):
         closed = TARGET.replace(' />', '></setting>')
@@ -75,17 +86,18 @@ class WhatTheFallbackReads(unittest.TestCase):
                 rows, _log = status_rows(f'{self.DAMAGED}{TARGET}{ending}')
                 self.assertEqual(rows, [('Enabled', '0')])
 
-    def test_a_closing_form_followed_by_a_cut_off_tag_is_read(self):
+    def test_a_closing_form_followed_by_a_cut_off_tag_keeps_only_the_name(self):
+        # The shared reader keeps the last element by its name only, so its value is not read.
         closed = TARGET.replace(' />', '></setting>')
         rows, _log = status_rows(f'{self.DAMAGED}{closed}</settings')
-        self.assertEqual(rows, [('Enabled', '0')])
+        self.assertEqual(rows, [('Unknown', '0')])
 
     def test_the_log_names_the_user_folder(self):
         _rows, log = status_rows(f'{self.DAMAGED}{TARGET}</settings>', user='150')
         self.assertTrue(any('user 150' in line for line in log))
 
     def test_an_abx_file_that_does_not_decode_is_logged(self):
-        with patch.object(nh, 'checkabx', return_value=True), patch.object(nh, 'abxread', side_effect=ValueError('bad')):
+        with patch.object(ss, 'checkabx', return_value=True), patch.object(ss, 'abxread', side_effect=ValueError('bad')):
             rows, log = status_rows('ABX')
         self.assertEqual(rows, [])
         self.assertTrue(any('could not be read' in line for line in log))
