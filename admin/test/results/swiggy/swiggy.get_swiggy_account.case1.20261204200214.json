@@ -1,0 +1,70 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Account",
+    "function_name": "get_swiggy_account",
+    "case_number": "case1",
+    "number_of_columns": 20,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 254,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_account.case1.zip",
+    "start_time": "2026-12-04T20:02:14.195405+00:00",
+    "end_time": "2026-12-04T20:02:14.312966+00:00",
+    "run_time_seconds": 0.00067138671875,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-04T20:02:14.304968",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "GPS Location Fetched",
+    "Cart Last Updated",
+    "User Name",
+    "Phone Number",
+    "Email",
+    "Customer ID",
+    "User Type (as stored)",
+    "Mobile Verified (as stored)",
+    "Email Verified (as stored)",
+    "Swiggy Go Name",
+    "Latitude",
+    "Longitude",
+    "Last Selected Address Location",
+    "Location Context Location",
+    "Last Delivered Address ID",
+    "Current City",
+    "Last Order Category",
+    "Last Order Business Line",
+    "Version Code",
+    "Source File"
+  ],
+  "data": [
+    [
+      1772366401,
+      1772365900,
+      "Asha E",
+      "9000000001",
+      "asha@example.invalid",
+      "100000001",
+      "SUPER",
+      "true",
+      "false",
+      "Asha",
+      28.5933,
+      77.2196,
+      "28.631451,77.216667",
+      "28.5933,77.2196",
+      "addr0000000000000001",
+      "New Delhi",
+      "regular",
+      "FOOD",
+      "1695",
+      "Dump/data/data/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml"
+    ]
+  ]
+}

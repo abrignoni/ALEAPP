@@ -1,0 +1,104 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Analytics Sessions",
+    "function_name": "get_swiggy_analytics_sessions",
+    "case_number": "case1",
+    "number_of_columns": 11,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 694,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_analytics_sessions.case1.zip",
+    "start_time": "2026-12-04T20:02:14.082516+00:00",
+    "end_time": "2026-12-04T20:02:14.194769+00:00",
+    "run_time_seconds": 0.003895282745361328,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-04T20:02:14.185087",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "First Event",
+    "Last Event",
+    "Events",
+    "Clicks",
+    "Screen Views",
+    "Screens",
+    "Latitude",
+    "Longitude",
+    "Session (as stored)",
+    "User ID (as stored)",
+    "Source File"
+  ],
+  "data": [
+    [
+      1772366400,
+      1772366409,
+      3,
+      1,
+      1,
+      "explore; menu",
+      28.5933,
+      77.2196,
+      "00000000-0000-4000-8000-00000000a001",
+      "100000001",
+      "Dump/data/data/in.swiggy.android/databases/swiggylytics-database"
+    ],
+    [
+      1772370000,
+      1772370060,
+      2,
+      1,
+      0,
+      "food-page",
+      28.631451,
+      77.216667,
+      "00000000-0000-4000-8000-00000000a002",
+      "100000001",
+      "Dump/data/data/in.swiggy.android/databases/swiggylytics-database"
+    ],
+    [
+      1772370100,
+      1772370100,
+      1,
+      0,
+      0,
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Dump/data/data/in.swiggy.android/databases/swiggylytics-database"
+    ],
+    [
+      1772373600,
+      1772373600,
+      1,
+      0,
+      0,
+      "explore",
+      "",
+      "",
+      "00000000-0000-4000-8000-00000000a002",
+      "100000001",
+      "Dump/data/data/in.swiggy.android/databases/swiggylytics-database"
+    ],
+    [
+      1772366400,
+      1772366400,
+      1,
+      0,
+      0,
+      "explore",
+      28.5933,
+      77.2196,
+      "00000000-0000-4000-8000-00000000a001",
+      "100000001",
+      "Dump/data/data/in.swiggy.android/databases/analytics-database"
+    ]
+  ]
+}

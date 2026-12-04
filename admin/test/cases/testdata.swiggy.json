@@ -1,0 +1,94 @@
+{
+  "case1": {
+    "description": "Synthetic fixture: hand-built databases, two preferences files and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows are left only in the -wal so the WAL read is exercised. One event row and one active-address entry are deliberately malformed. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by hand, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-05T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-05T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_swiggy_recent_searches": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/recentsDB*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_saved_addresses": {
+        "search_patterns": [
+          "*/in.swiggy.android/shared_prefs/address_store_impl_pref.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_active_addresses": {
+        "search_patterns": [
+          "*/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml",
+          "*/in.swiggy.android/shared_prefs/address_store_impl_pref.xml"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_analytics_sessions": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/swiggylytics-database*",
+          "*/in.swiggy.android/databases/analytics-database*"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_push_messages": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/MOEInteractions*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_help_attachments": {
+        "search_patterns": [
+          "*/in.swiggy.android/files/help_*.png"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_account": {
+        "search_patterns": [
+          "*/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
