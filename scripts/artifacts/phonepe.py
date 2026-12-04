@@ -1,9 +1,9 @@
 """Parses PhonePe (com.phonepe.app): transactions, linked bank accounts and UPI IDs, chat, saved
-locations, the SMS copies the app buffers and the signed-in account.
+locations, the SMS copies the app buffers and the stored user account records.
 
 The databases are Room databases in WAL mode; on the tested device accounts_db kept its only
 row in the -wal, so the paths take the sidecars and every database is opened read-only with the
-log applied. databases/mdb and databases/2651b3ca-4a57-4ecd-9bc7-bda3c46f6d87 begin with the
+log applied. databases/mdb and a second database whose file name is a UUID begin with the
 ASCII header "SQLiteCrypt.com!" instead of the SQLite header and are not read.
 """
 
@@ -22,13 +22,16 @@ __artifacts_v2__ = {
         "notes": "One row per transaction_core row, read from its tstore_data and instruments JSON. The "
                  "counterparty is tstore_data 'from' for RECEIVED_PAYMENT and 'to' for SENT_PAYMENT; for "
                  "PHONE_RECHARGE (bill payments on the tested device) it is the biller (feedSource "
-                 "providerName) and Biller Account is contactId; for APP it is the merchant id. Amount (paise, as stored) is "
+                 "providerName) and Biller Account is contactId; for APP it is the merchant id. Counterparty Type is "
+                 "the stored type of that 'from' or 'to' entry and is blank for the other transaction types, "
+                 "which store none (the 3 PHONE_RECHARGE rows and the APP row on the tested device). "
+                 "Amount (paise, as stored) is "
                  "tstore_data amount, or the sum of the 'to' amounts for a sent payment; Amount (INR) is that "
                  "value divided by 100. The paise unit and the identifiers were "
                  "matched by the contributor against the app's own exported statement for one test device, "
                  "not taken from vendor documentation: each of the statement's 18 rows up to the extraction "
                  "matched a row here on its transaction id (the statement prints Transaction ID or Global "
-                 "Payment ID), all 18 amounts equalled the stored value divided by 100, and all 12 UTRs the "
+                 "Payment ID), all 18 amounts equalled the stored value divided by 100, and all 13 UTRs the "
                  "statement printed were in UTR. One statement payment can be several rows here sharing a "
                  "Global Payment ID: a bill payment was a PHONE_RECHARGE row and a SENT_PAYMENT row of the "
                  "same amount (3 bills), a fee-bearing bill also had a PRICING_APPLICABLE row, an in-app "
@@ -57,10 +60,10 @@ __artifacts_v2__ = {
                  "transport, base64 payloads of catalogue and sync instructions), search.db (a full-text index "
                  "of app content), chimeraDB, AthenaDatabase and MaximusDatabase (configuration, experiments "
                  "and recommendations), ads_db, consent, kn_generic.db (app analytics events, a candidate for "
-                 "later review), aikit.db (empty), and mdb and 2651b3ca-4a57-4ecd-9bc7-bda3c46f6d87, which "
+                 "later review), aikit.db (empty), and mdb and a second database whose file name is a UUID, which "
                  "begin with the header \"SQLiteCrypt.com!\" and are not read. Chat payment "
                  "cards (PhonePe Chat Messages) can name payments this table does not hold: on the tested "
-                 "device 15 of 22 cards, 13 COMPLETED and 2 ERRORED, had no transaction_core row. The test fixture is synthetic.",
+                 "device 15 of 22 cards, 13 with State COMPLETED and 2 ERRORED, had no transaction_core row. The test fixture is synthetic.",
         "paths": ('*/com.phonepe.app/databases/phonepe_core*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
@@ -108,7 +111,10 @@ __artifacts_v2__ = {
                  "card's amount is stored in paise like the transactions' and Amount (INR) is it divided by 100; "
                  "on the tested device it matched the PhonePe "
                  "Transactions amount on all 7 cards whose transaction id is in transaction_core. Payment State and State are reported as "
-                 "stored. Card UPI ID is the card's metaData externalVpa. On the tested device the 28 "
+                 "stored. Card UPI ID is the card's metaData externalVpa. A card with no message text of its "
+                 "own (all 22 on the tested device) gets a Message the module composes from the card's "
+                 "amount and payment state, 'Payment card: Rs <amount> <payment state>', so the row reads in "
+                 "the conversation view; that line is not text the app stored. On the tested device the 28 "
                  "messages were 22 PAYMENT_INFO_CARD and 6 TEXT_MESSAGE; other content types are reported "
                  "with their stored type and no text. Deleted is isDeleted as stored and held 0 on all 28 rows. Not "
                  "parsed: chatTopic and topicSyncPointer (sync state), chatTopicLastMessage (a copy of each "
@@ -180,8 +186,8 @@ __artifacts_v2__ = {
     },
     "get_phonepe_account": {
         "name": "PhonePe Account",
-        "description": "Parses the PhonePe account signed in on the device (accounts_db account and phonepe_core "
-                       "users): user id, display name, name, phone number, email and the stored verification "
+        "description": "Parses the PhonePe user account records stored on the device (accounts_db account and "
+                       "phonepe_core users): user id, display name, name, phone number, email and the stored verification "
                        "flags.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
@@ -210,7 +216,13 @@ import json
 import os
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc
+from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
+                               null_absent_columns)
+
+
+def _records(db_path, query):
+    """The rows of ``query``; a column this copy of the database lacks is read as NULL."""
+    return get_sqlite_db_records(db_path, null_absent_columns(db_path, query))
 
 
 def _databases(context, name):
@@ -273,9 +285,9 @@ def _party(tstore, txn_type):
         )
     feed = _dict(tstore.get('feedSource'))
     if feed:
-        return _value(feed.get('providerName')), '', '', 'BILLER', _value(tstore.get('contactId'))
+        return _value(feed.get('providerName')), '', '', '', _value(tstore.get('contactId'))
     if tstore.get('merchantId'):
-        return _value(tstore.get('merchantId')), '', '', 'MERCHANT', ''
+        return _value(tstore.get('merchantId')), '', '', '', ''
     return '', '', '', '', ''
 
 
@@ -341,9 +353,9 @@ def get_phonepe_transactions(context):
         source = context.get_relative_path(db_path)
         accounts = {}
         if does_table_exist_in_db(db_path, 'accounts'):
-            accounts = {account_id: (bank, kind) for account_id, bank, kind in get_sqlite_db_records(
+            accounts = {account_id: (bank, kind) for account_id, bank, kind in _records(
                 db_path, 'SELECT account_id, bank_id, account_type FROM accounts')}
-        for row in get_sqlite_db_records(db_path, '''
+        for row in _records(db_path, '''
                 SELECT timestamp_created, timestamp_updated, type, state, tstore_data, instruments,
                        transaction_id, payment_reference
                 FROM transaction_core ORDER BY timestamp_created'''):
@@ -387,10 +399,10 @@ def get_phonepe_bank_accounts(context):
         source = context.get_relative_path(db_path)
         vpas = {}
         if does_table_exist_in_db(db_path, 'vpa_v2'):
-            for account_id, vpa, psp, created in get_sqlite_db_records(
+            for account_id, vpa, psp, created in _records(
                     db_path, 'SELECT account_id, vpa, psp, created_at FROM vpa_v2 ORDER BY created_at'):
                 vpas.setdefault(account_id, []).append((f'{vpa}@{psp}' if psp else vpa, created))
-        for row in get_sqlite_db_records(db_path, '''
+        for row in _records(db_path, '''
                 SELECT account_id, account_holder_name, account_no, bank_id, account_ifsc, account_type,
                        is_primary, is_active, is_linked, upi_lite_activated, vpas
                 FROM accounts ORDER BY _id'''):
@@ -428,14 +440,14 @@ def get_phonepe_chat_messages(context):
         source = context.get_relative_path(db_path)
         own = {}
         if does_table_exist_in_db(db_path, 'chatTopicMeta'):
-            own = dict(get_sqlite_db_records(db_path, 'SELECT topicId, ownMemberId FROM chatTopicMeta'))
+            own = dict(_records(db_path, 'SELECT topicId, ownMemberId FROM chatTopicMeta'))
         members = {}
         if does_table_exist_in_db(db_path, 'topicMember'):
-            for member_id, topic, name, merchant, store, phone in get_sqlite_db_records(db_path, '''
+            for member_id, topic, name, merchant, store, phone in _records(db_path, '''
                     SELECT memberId, memberTopicId, phonePeName, merchantName, storeName, maskedPhoneNumber
                     FROM topicMember'''):
                 members.setdefault(topic, {})[member_id] = (name or merchant or store or '', _value(phone))
-        for row in get_sqlite_db_records(db_path, '''
+        for row in _records(db_path, '''
                 SELECT createdTime, topicId, sourceMemberId, contentType, content, isDeleted, clientMessageId
                 FROM chatMessage ORDER BY createdTime'''):
             created, topic, sender_id, content_type, content_text, deleted, message_id = row
@@ -489,7 +501,7 @@ def get_phonepe_locations(context):
             continue
         sources.append(db_path)
         source = context.get_relative_path(db_path)
-        for namespace, kind, manual, data in get_sqlite_db_records(
+        for namespace, kind, manual, data in _records(
                 db_path, 'SELECT namespace, type, manual, data FROM location ORDER BY _id'):
             place = _dict(_json(data))
             data_list.append((
@@ -518,7 +530,7 @@ def get_phonepe_sms(context):
             continue
         sources.append(db_path)
         source = context.get_relative_path(db_path)
-        for received, address, body, meta, sms_id in get_sqlite_db_records(
+        for received, address, body, meta, sms_id in _records(
                 db_path, 'SELECT time_received, address, body, complete_meta, id FROM sms_buffer '
                          'ORDER BY time_received'):
             data_list.append((
@@ -552,7 +564,7 @@ def get_phonepe_account(context):
                 continue
             sources.append(db_path)
             source = context.get_relative_path(db_path)
-            for row in get_sqlite_db_records(db_path, query):
+            for row in _records(db_path, query):
                 data_list.append(tuple(_value(v) for v in row) + (f'{name} {table}', source))
 
     data_headers = (
