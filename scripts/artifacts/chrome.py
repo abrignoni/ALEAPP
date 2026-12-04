@@ -189,6 +189,194 @@ __artifacts_v2__ = {
             "russell_pixel6a_a13": "Android 13 | com.android.chrome vc 573513033, com.brave.browser vc 415212624 | 44 rows",
             "userb2_a13": "Android 13 | com.android.chrome vc 677808133 | 8 rows",
         },
+    },
+    "get_chromeVisitAnnotations": {
+        "name": "Chromium - Visit Annotations",
+        "description": "One row per visit named in the content_annotations, context_annotations "
+                       "or clusters_and_visits tables of Chromium History databases, with the "
+                       "search terms, foreground time, page end reason, tab and window, and the "
+                       "time Chromium kept in the visit's task ID.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-04",
+        "last_update_date": "2026-12-04",
+        "requirements": "none",
+        "category": "Browsers",
+        "notes": "Reads three tables of each History database that carry a visit ID, "
+                 "content_annotations, context_annotations and clusters_and_visits "
+                 "(CREATE TABLE statements in visit_annotations_database.cc lines 227 to 258, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/visit_annotations_database.cc#L227-L258, "
+                 "and 1559 to 1569), and gives one row per visit ID found in any of them. "
+                 "Visit Time and a URL from the urls table are added when the visits table still "
+                 "holds a row with that ID; Visits Row Present says whether it does, and is blank when "
+                 "the database has no visits table. Visit Time is visits.visit_time, microseconds since "
+                 "1601-01-01 UTC (visit_database.cc line 401 and sql/statement.cc lines 69 to 71, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/sql/statement.cc#L69-L71). Visits Row Present "
+                 "held Yes on all 1,116 rows of the images in sample_data, so URL Source was urls on "
+                 "every row. A "
+                 "visit ID with no visits row, and the two fallbacks for its URL "
+                 "(clusters_and_visits.normalized_url, then "
+                 "content_annotations.search_normalized_url), are exercised only by the unit test "
+                 "in test_chrome_visit_annotations.py. On emu_a15_kd_fsapi_s1_written Chrome's History "
+                 "held 2 annotated visits (read directly with SQLite); after Chrome itself cleared the "
+                 "last hour of history (emu_a15_kd_fsapi_s2_history_cleared) the three tables held no "
+                 "rows, and neither did visits or urls. No image cleaned by another tool was "
+                 "tested. "
+                 "Task ID Time is context_annotations.task_id read as microseconds since "
+                 "1601-01-01 UTC. When a tab records a visit, Chromium copies the task ID of the "
+                 "navigation entry the tab had last committed, if there is one (history_tab_helper.cc "
+                 "lines 326 to 335, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/chrome/browser/history/history_tab_helper.cc#L326-L335, "
+                 "and task_tab_helper.cc lines 61 to 74), "
+                 "and sets that ID once, when it is still -1, to the entry's timestamp since the "
+                 "time origin in microseconds (task_tab_helper.cc lines 83 to 86, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/chrome/browser/complex_tasks/task_tab_helper.cc#L83-L86); "
+                 "base::Time counts microseconds from 1601 "
+                 "(https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/base/time/time.h#L539). "
+                 "Several visits can share one Task ID Time. Of the 1,060 rows in sample_data that "
+                 "have both times, Task ID Time was never later than Visit Time, was within one "
+                 "second of it on 623, and was up to 388 days earlier on sharon_a14. A task_id of -1, the "
+                 "table's default, is shown blank; no row in sample_data held it. Task ID Time is "
+                 "also blank for a visit with no context_annotations row, as on 12 of the 107 rows "
+                 "of anne_a15, and on all 5 rows of hickman_a13, whose Edge History database "
+                 "(meta version 55) has a context_annotations table with no task_id, tab_id, "
+                 "window_id or response_code column, so Tab ID, Window ID and Response Code (as "
+                 "stored) are blank there too. "
+                 "Search Terms, Alternative Title and Password State are content_annotations columns, "
+                 "blank for a visit with no row there; Password State is named from url_row.h "
+                 "(https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/url_row.h#L240-L244). "
+                 "Search Terms held a value on 66 of the 107 rows of anne_a15, and Alternative Title "
+                 "on 2 rows of hc_pixel8pro_a16 and none elsewhere. "
+                 "Foreground Duration (seconds) is total_foreground_duration and Seconds Since Last "
+                 "Visit to URL is duration_since_last_visit, both written in microseconds "
+                 "(visit_annotations_database.cc lines 361 to 365 and sql/statement.cc, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/sql/statement.cc#L344-L360) "
+                 "and divided by one million here. history_types.h records -1 second when either was "
+                 "not recorded, and caps the time since the last visit at 30 days "
+                 "(https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/history_types.h#L1005-L1028); "
+                 "a negative value is shown blank. Page End Reason is named from page_end_reason.h "
+                 "(https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/page_load_metrics/common/page_end_reason.h#L17-L62); "
+                 "0, END_NONE, is also the value history_types.h gives the field before it is set, so "
+                 "it does not show the page ended without a reason. Response Code (as stored) is the "
+                 "HTTP status of the navigation, or 0 when the navigation had no response headers "
+                 "(history_tab_helper.cc lines 285 to 290); 0 is also the column's default. Tab ID and Window ID are Chromium session "
+                 "IDs, shown as stored, and blank when -1. Cluster ID and Cluster Interaction State "
+                 "come from clusters_and_visits, the state named from history_types.h lines 1086 to "
+                 "1093; that table's key is the cluster and visit pair, so a visit in several "
+                 "clusters lists each, separated by commas, with one state per cluster in the same "
+                 "order. Only samsungs20_a13 held clusters_and_visits rows: 9 Chrome visits, each in "
+                 "one cluster, all kDefault (0); Cluster ID and Cluster Interaction State had no "
+                 "value on any row of the other images. Not shown: browser_type, root_task_id, "
+                 "parent_task_id, the context and content flags, visibility_score, floc_protected_score, the cluster score and engagement_score, categories, entities, "
+                 "related_searches, page_topics_model_version, has_url_keyed_image, "
+                 "url_for_deduping, url_for_display and page_language. "
+                 "The source cited is Chromium's, at commit 4481a926e7a0232eef1826357fedf6ea61f945f2; "
+                 "the sources of Brave, Edge, Opera and Samsung Internet were not examined. Samsung "
+                 "Internet's History databases had the three tables with no rows on the 10 images in "
+                 "sample_data that hold one. Browser Name is named as in Chromium - Web History, and Android User "
+                 "is the user in the path (0 for data/data). Android User held 0 on every row "
+                 "except on russell_a14 and russell_pixel6a_a13 (user 10) and samsungs20_a13 "
+                 "(user 150). Each History database is read once per "
+                 "Android user and storage class, and one that cannot be read is skipped.",
+        "paths": ('*/app_chrome/Default/History*', '*/app_sbrowser/Default/History*', '*/app_opera/History*', '*/app_webview/Default/History*'),
+        "output_types": "standard",
+        "artifact_icon": "globe",
+        "sample_data": {
+            "adams_ss135dl_a13": "Android 13 | 28 rows",
+            "anne_a15": "Android 15 | com.android.chrome vc 733915533, com.sec.android.app.sbrowser vc 1280509502 | 107 rows",
+            "cookbook_a11": "Android 11 | 53 rows",
+            "dragna_pixel9a_a16": "Android 16 | 41 rows",
+            "emu_a15_chrome_read_known_20261116": "Android 15 | Chrome 124.0.6367.219 | 8 rows",
+            "emu_a15_kd_fsapi_s2_history_cleared": "Android 15 | Chrome 124.0.6367.219 | 0 rows (the tables held no rows after Chrome cleared the last hour of history)",
+            "emu_a15_oss_v5": "Android 15 | com.android.chrome vc 733915533, com.brave.browser vc 429411704, org.cromite.cromite vc 777816802 | 12 rows",
+            "falken_a326u_a13": "Android 13 | 1 row",
+            "galaxys10_a10": "Android 10 | com.android.chrome vc 438910534 | 0 rows (its History database has none of the three tables)",
+            "hc_pixel8pro_a16": "Android 16 | com.android.chrome vc 782711433, com.brave.browser vc 429117204, com.sec.android.app.sbrowser vc 1300067502 | 28 rows",
+            "hc_pixel8pro_a17": "Android 17 | 22 rows",
+            "hickman_a13": "Android 13 | 5 rows",
+            "kevin_pocox7_a15": "Android 15 | com.android.chrome vc 733920733 | 69 rows",
+            "pixel3_a11": "Android 11 | com.android.chrome vc 418310183, com.microsoft.emmx vc 5059004, com.opera.browser vc 1905910604 | 0 rows (its History databases have none of the three tables)",
+            "pixel7a_a14": "Android 14 | 39 rows",
+            "russell_a14": "Android 14 | 41 rows",
+            "russell_pixel6a_a13": "Android 13 | com.android.chrome vc 573513033, com.brave.browser vc 415212624 | 169 rows",
+            "s20fe_a13": "Android 13 | 18 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 12 rows",
+            "samsunga53_a14": "Android 14 | com.android.chrome vc 744417133, com.sec.android.app.sbrowser vc 1290059502 | 54 rows",
+            "samsungs20_a13": "Android 13 | com.android.chrome vc 749919233, com.brave.browser vc 428414124, com.microsoft.emmx vc 365012523 | 67 rows",
+            "sharon_a13": "Android 13 | 184 rows",
+            "sharon_a14": "Android 14 | com.android.chrome vc 653310333, com.sec.android.app.sbrowser vc 1260103502 | 120 rows",
+            "userb2_a13": "Android 13 | com.android.chrome vc 677808133 | 38 rows",
+        },
+    },
+    "get_chromeVisitedLinks": {
+        "name": "Chromium - Link History (visited_links)",
+        "description": "Rows of the visited_links table of Chromium History databases: the link URL, "
+                       "the top-level page a navigation to it started from, the frame URL that "
+                       "started it, and how many visits share that URL, page and frame URL.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-04",
+        "last_update_date": "2026-12-04",
+        "requirements": "none",
+        "category": "Browsers",
+        "notes": "Reads the visited_links table of each History database; one row per row. "
+                 "While the kPopulateVisitedLinkDatabase feature is on (its default, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/features.cc#L75), Chromium adds a "
+                 "row, or adds one to its visit_count, for each visit it records outside an "
+                 "ephemeral context with a valid top-level URL and frame URL (history_backend.cc lines "
+                 "288 to 302 and 1458 to 1485, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/history_backend.cc#L1458-L1485). "
+                 "Top-Level URL is the page the tab showed before the navigation. When there is none "
+                 "and the navigation is a link, it is the opener's URL, or the URL at the root of the "
+                 "opener chain. Frame URL is the origin that started the "
+                 "navigation, or the referrer when no origin was given "
+                 "(history_tab_helper.cc lines 407 to 457, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/chrome/browser/history/history_tab_helper.cc#L407-L457). "
+                 "Of the 380 rows in sample_data, 253 had a Frame URL that is a scheme and host "
+                 "followed by a slash, and the other 127 a longer URL; which of the two cases wrote "
+                 "a row is not recorded. "
+                 "URL ID is link_url_id, the ID of the link URL's row in the urls table "
+                 "(visited_link_database.cc lines 16 to 26, "
+                 "https://github.com/chromium/chromium/blob/4481a926e7a0232eef1826357fedf6ea61f945f2/components/history/core/browser/visited_link_database.cc#L16-L26), "
+                 "and Link URL is that row's URL, blank when the urls table no longer holds the row. "
+                 "It was found on every row in sample_data, so a blank Link URL is exercised only by "
+                 "the unit test in test_chrome_visit_annotations.py. Visit Count is the number of "
+                 "visits that share the link URL, Top-Level URL and Frame URL. The table records no "
+                 "time. The source cited is Chromium's, at commit 4481a926e7a0232eef1826357fedf6ea61f945f2; the sources of Brave, Edge, "
+                 "Opera and Samsung Internet were not examined, and Samsung Internet (Browser) rows "
+                 "were found on anne_a15, hc_pixel8pro_a16, hc_pixel8pro_a17, sharon_a14 and "
+                 "samsung_a166u_a16_known_20261116. "
+                 "History databases without a visited_links table, as on russell_pixel6a_a13, "
+                 "sharon_a13 and hickman_a13, give no rows. Browser Name and Android User are as in Chromium - Visit "
+                 "Annotations; Android User held 0 on every row except the 15 Brave rows of "
+                 "samsungs20_a13 (user 150).",
+        "paths": ('*/app_chrome/Default/History*', '*/app_sbrowser/Default/History*', '*/app_opera/History*', '*/app_webview/Default/History*'),
+        "output_types": "standard",
+        "artifact_icon": "link",
+        "sample_data": {
+            "adams_ss135dl_a13": "Android 13 | 23 rows",
+            "anne_a15": "Android 15 | com.android.chrome vc 733915533, com.sec.android.app.sbrowser vc 1280509502 | 69 rows",
+            "cookbook_a11": "Android 11 | 23 rows",
+            "dragna_pixel9a_a16": "Android 16 | 35 rows",
+            "emu_a15_chrome_read_known_20261116": "Android 15 | Chrome 124.0.6367.219 | 1 row",
+            "emu_a15_kd_fsapi_s2_history_cleared": "Android 15 | Chrome 124.0.6367.219 | 0 rows (the table held no rows after Chrome cleared the last hour of history)",
+            "emu_a15_oss_v5": "Android 15 | com.android.chrome vc 733915533, com.brave.browser vc 429411704, org.cromite.cromite vc 777816802 | 0 rows (its visited_links tables held no rows)",
+            "falken_a326u_a13": "Android 13 | 0 rows (its visited_links tables held no rows)",
+            "galaxys10_a10": "Android 10 | com.android.chrome vc 438910534 | 0 rows (its History database has no visited_links table)",
+            "hc_pixel8pro_a16": "Android 16 | com.android.chrome vc 782711433, com.brave.browser vc 429117204, com.sec.android.app.sbrowser vc 1300067502 | 17 rows",
+            "hc_pixel8pro_a17": "Android 17 | 13 rows",
+            "hickman_a13": "Android 13 | 0 rows (its History databases have no visited_links table)",
+            "kevin_pocox7_a15": "Android 15 | com.android.chrome vc 733920733 | 26 rows",
+            "pixel3_a11": "Android 11 | com.android.chrome vc 418310183, com.microsoft.emmx vc 5059004, com.opera.browser vc 1905910604 | 0 rows (its History databases have no visited_links table)",
+            "pixel7a_a14": "Android 14 | 10 rows",
+            "russell_a14": "Android 14 | 2 rows",
+            "russell_pixel6a_a13": "Android 13 | com.android.chrome vc 573513033, com.brave.browser vc 415212624 | 0 rows (its History databases have no visited_links table)",
+            "s20fe_a13": "Android 13 | 12 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 1 row",
+            "samsunga53_a14": "Android 14 | com.android.chrome vc 744417133, com.sec.android.app.sbrowser vc 1290059502 | 32 rows",
+            "samsungs20_a13": "Android 13 | com.android.chrome vc 749919233, com.brave.browser vc 428414124, com.microsoft.emmx vc 365012523 | 28 rows",
+            "sharon_a13": "Android 13 | 0 rows (its History databases have no visited_links table)",
+            "sharon_a14": "Android 14 | com.android.chrome vc 653310333, com.sec.android.app.sbrowser vc 1260103502 | 81 rows",
+            "userb2_a13": "Android 13 | com.android.chrome vc 677808133 | 7 rows",
+        },
     }
 }
 
@@ -199,7 +387,7 @@ import sqlite3
 import urllib.parse
 
 from scripts.ilapfuncs import logfunc, open_sqlite_db_readonly, does_column_exist_in_db, artifact_processor
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import unique_files, user_files
 
 
 def _package_from_path(file_name):
@@ -533,3 +721,220 @@ def get_chromeKeywordSearchTerms(context):
             logfunc(f'No {browser_name} - Keyword Search Terms data available')
 
     return all_data_headers, all_data, '\n'.join(report_files)
+
+
+# components/history/core/browser/url_row.h, lines 240 to 244.
+_PASSWORD_STATES = {0: 'kUnknown', 1: 'kNoPasswordField', 2: 'kHasPasswordField'}
+# components/page_load_metrics/common/page_end_reason.h, lines 17 to 62.
+_PAGE_END_REASONS = {
+    0: 'END_NONE', 1: 'END_RELOAD', 2: 'END_FORWARD_BACK', 3: 'END_CLIENT_REDIRECT',
+    4: 'END_NEW_NAVIGATION', 5: 'END_STOP', 6: 'END_CLOSE', 7: 'END_PROVISIONAL_LOAD_FAILED',
+    8: 'END_RENDER_PROCESS_GONE', 9: 'END_OTHER', 10: 'END_HIDDEN',
+    11: 'END_APP_ENTER_BACKGROUND',
+}
+# components/history/core/browser/history_types.h, lines 1086 to 1093.
+_INTERACTION_STATES = {0: 'kDefault', 1: 'kHidden', 2: 'kDone'}
+
+_CONTENT_COLUMNS = ('visit_id', 'search_terms', 'search_normalized_url', 'alternative_title',
+                    'password_state')
+_CONTEXT_COLUMNS = ('visit_id', 'task_id', 'total_foreground_duration',
+                    'duration_since_last_visit', 'page_end_reason', 'response_code', 'tab_id',
+                    'window_id')
+_CLUSTER_VISIT_COLUMNS = ('visit_id', 'cluster_id', 'normalized_url', 'interaction_state')
+
+
+def _table_columns(db, table):
+    """The column names of `table`, or an empty set when it does not exist."""
+    return {row[1] for row in db.execute(f'PRAGMA table_info("{table}")')}
+
+
+def _select_list(present, wanted):
+    """A SELECT list naming each wanted column, with NULL for any the table lacks."""
+    return ', '.join(column if column in present else f'NULL AS {column}' for column in wanted)
+
+
+def _enum_label(names, value):
+    """'NAME (n)' for a stored enum value, 'unknown (n)' when the value is not in `names`."""
+    if value is None or value == '':
+        return ''
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return f"{names.get(number, 'unknown')} ({number})"
+
+
+def _chromium_time(value):
+    """Microseconds since 1601-01-01 UTC as a datetime, '' for a missing, zero, negative or out of range value."""
+    try:
+        microseconds = int(value)
+    except (TypeError, ValueError):
+        return ''
+    if microseconds <= 0:
+        return ''
+    try:
+        return _webkit_to_utc(microseconds)
+    except OverflowError:
+        return ''
+
+
+def _recorded_seconds(microseconds):
+    """A TimeDelta column in seconds, blank for Chromium's -1 second 'not recorded' value.
+
+    A value that is not an integer is returned as stored.
+    """
+    if microseconds is None or microseconds == '':
+        return ''
+    try:
+        number = int(microseconds)
+    except (TypeError, ValueError):
+        return str(microseconds)
+    return '' if number < 0 else number / 1_000_000
+
+
+def _session_id(value):
+    """A SessionID as stored, blank for the -1 the table defaults to."""
+    if value is None or value == '':
+        return ''
+    try:
+        return '' if int(value) == -1 else value
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _rows_by_visit(db, table, wanted):
+    present = _table_columns(db, table)
+    if 'visit_id' not in present:
+        return {}
+    return {row[0]: row[1:] for row in
+            db.execute(f'SELECT {_select_list(present, wanted)} FROM "{table}"')}
+
+
+def _clusters_by_visit(db):
+    """Visit ID to (cluster IDs, normalized URL, interaction states); a visit can be in several."""
+    present = _table_columns(db, 'clusters_and_visits')
+    if 'visit_id' not in present:
+        return {}
+    clusters = {}
+    for visit_id, cluster_id, normalized_url, interaction in db.execute(
+            f'SELECT {_select_list(present, _CLUSTER_VISIT_COLUMNS)} FROM clusters_and_visits '
+            f'ORDER BY visit_id, cluster_id'):
+        ids, url, states = clusters.setdefault(visit_id, ([], normalized_url, []))
+        ids.append('' if cluster_id is None else str(cluster_id))
+        states.append(_enum_label(_INTERACTION_STATES, interaction))
+        if not url and normalized_url:
+            clusters[visit_id] = (ids, normalized_url, states)
+    return {visit_id: (', '.join(ids), url, ', '.join(states))
+            for visit_id, (ids, url, states) in clusters.items()}
+
+
+def read_visit_annotations(db):
+    """One row per visit ID in the three annotation tables, or None when none of them exists."""
+    if not (_table_columns(db, 'content_annotations') or _table_columns(db, 'context_annotations')
+            or _table_columns(db, 'clusters_and_visits')):
+        return None
+    content = _rows_by_visit(db, 'content_annotations', _CONTENT_COLUMNS)
+    context_rows = _rows_by_visit(db, 'context_annotations', _CONTEXT_COLUMNS)
+    clustered = _clusters_by_visit(db)
+    visit_ids = sorted(set(content) | set(context_rows) | set(clustered))
+    if not visit_ids:
+        return []
+    has_visits = bool(_table_columns(db, 'visits'))
+    visits = {}
+    if has_visits:
+        url_join = 'LEFT JOIN urls ON urls.id = visits.url' if _table_columns(db, 'urls') else ''
+        url_column = 'urls.url' if url_join else 'NULL'
+        visits = {row[0]: row[1:] for row in db.execute(
+            f'SELECT visits.id, visits.visit_time, {url_column} FROM visits {url_join}')}
+    rows = []
+    for visit_id in visit_ids:
+        search_terms, search_url, alternative_title, password_state = content.get(
+            visit_id, (None,) * 4)
+        (task_id, foreground, since_last, end_reason, response_code, tab_id,
+         window_id) = context_rows.get(visit_id, (None,) * 7)
+        cluster_ids, normalized_url, interaction = clustered.get(visit_id, (None,) * 3)
+        visit_row = visits.get(visit_id)
+        visit_time, url = visit_row if visit_row else (None, None)
+        if url:
+            url_source = 'urls'
+        elif normalized_url:
+            url, url_source = normalized_url, 'clusters_and_visits.normalized_url'
+        elif search_url:
+            url, url_source = search_url, 'content_annotations.search_normalized_url'
+        else:
+            url, url_source = '', ''
+        if has_visits:
+            present = 'Yes' if visit_row else 'No'
+        else:
+            present = ''
+        rows.append((_chromium_time(visit_time), _chromium_time(task_id), url, url_source,
+                     search_terms or '', alternative_title or '',
+                     _enum_label(_PASSWORD_STATES, password_state),
+                     _recorded_seconds(foreground), _recorded_seconds(since_last),
+                     _enum_label(_PAGE_END_REASONS, end_reason),
+                     '' if response_code is None else response_code,
+                     _session_id(tab_id), _session_id(window_id), cluster_ids or '',
+                     interaction or '', present, visit_id))
+    return rows
+
+
+def read_visited_links(db):
+    """The visited_links rows with the link URL where urls still holds it, or None."""
+    if not _table_columns(db, 'visited_links'):
+        return None
+    url_join = ('LEFT JOIN urls ON urls.id = visited_links.link_url_id'
+                if _table_columns(db, 'urls') else '')
+    url_column = 'urls.url' if url_join else 'NULL'
+    rows = db.execute(
+        f'SELECT visited_links.id, visited_links.link_url_id, {url_column}, '
+        f'visited_links.top_level_url, visited_links.frame_url, visited_links.visit_count '
+        f'FROM visited_links {url_join} ORDER BY visited_links.id').fetchall()
+    return [(url or '', top_level_url, frame_url, visit_count, link_url_id, row_id)
+            for row_id, link_url_id, url, top_level_url, frame_url, visit_count in rows]
+
+
+def _history_store_rows(context, label, reader):
+    """Rows from every History database, one per Android user and storage class."""
+    data_list = []
+    sources = []
+    for file_found, user in user_files(context, 'History'):
+        if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
+            continue  # Skip mirror, it should be duplicate data
+        browser_name = 'Browser' if file_found.find('app_sbrowser') >= 0 else get_browser_name(file_found)
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        try:
+            rows = reader(db)
+        except sqlite3.Error as ex:
+            logfunc(f'{label}: could not read {context.get_relative_path(file_found)}: {ex}')
+            continue
+        finally:
+            db.close()
+        if rows is None:
+            continue
+        sources.append(file_found)
+        data_list.extend(row + (browser_name, user) for row in rows)
+    return data_list, '\n'.join(sources)
+
+
+@artifact_processor
+def get_chromeVisitAnnotations(context):
+    data_list, sources = _history_store_rows(context, 'Chromium - Visit Annotations',
+                                             read_visit_annotations)
+    data_headers = (('Visit Time', 'datetime'), ('Task ID Time', 'datetime'), 'URL',
+                    'URL Source', 'Search Terms', 'Alternative Title', 'Password State',
+                    'Foreground Duration (seconds)', 'Seconds Since Last Visit to URL',
+                    'Page End Reason', 'Response Code (as stored)', 'Tab ID', 'Window ID',
+                    'Cluster ID', 'Cluster Interaction State', 'Visits Row Present',
+                    'Visit ID', 'Browser Name', 'Android User')
+    return data_headers, data_list, sources
+
+
+@artifact_processor
+def get_chromeVisitedLinks(context):
+    data_list, sources = _history_store_rows(context, 'Chromium - Link History',
+                                             read_visited_links)
+    data_headers = ('Link URL', 'Top-Level URL', 'Frame URL', 'Visit Count', 'URL ID',
+                    'Visited Link ID', 'Browser Name', 'Android User')
+    return data_headers, data_list, sources
