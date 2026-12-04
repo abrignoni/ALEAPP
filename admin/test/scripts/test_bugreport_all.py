@@ -39,7 +39,8 @@ class CategoryTests(unittest.TestCase):
         for module, key, value in all_artifacts():
             names[value['name']] += 1
             self.assertTrue(value['name'].startswith('Bug Report - '), (module, key))
-            self.assertEqual(value['paths'], PATHS, (module, key))
+            # the prereboot copy of a section is one more exact file name, not part of the bug report file patterns
+            self.assertEqual(tuple(path for path in value['paths'] if '/prereboot/' not in path), PATHS, (module, key))
         self.assertEqual([name for name, count in names.items() if count > 1], [])
 
 
