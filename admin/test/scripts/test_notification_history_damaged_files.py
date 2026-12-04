@@ -47,6 +47,12 @@ class StatusFromDamagedXml(unittest.TestCase):
         rows, _log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{bad_target}</settings>')
         self.assertEqual(rows, [('Enabled', '0')])
 
+    def test_a_setting_after_the_closing_tag_of_a_clean_file_is_not_read(self):
+        # With an XML declaration the repair pass wraps both in one root, so the file parses.
+        late = TARGET.replace('value="1"', 'value="0"')
+        rows, _log = status_rows(f'<?xml version="1.0"?><settings version="1">{TARGET}</settings>\n{late}')
+        self.assertEqual(rows, [('Enabled', '0')])
+
     def test_damaged_file_without_the_setting_gives_no_row(self):
         rows, _log = status_rows(f'<?xml version="1.0"?><settings version="1">{OTHER}{BAD}</settings>')
         self.assertEqual(rows, [])
