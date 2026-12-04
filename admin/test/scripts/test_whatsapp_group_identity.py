@@ -40,7 +40,7 @@ class WhatsAppGroupIdentity(unittest.TestCase):
         con.close()
         Context.set_files_found([fixture.msgstore, fixture.wa])
         headers, rows, _ = get_whatsapp_group_messages.__wrapped__(Context)
-        self.assertEqual(len(headers), 18)
+        self.assertEqual(len(headers), 23)
         self.assertEqual(headers[-1], 'Group JID')
         self.assertEqual(headers[5], 'Conversation Name')
         self.assertEqual(headers[8], 'Sending Party JID')
