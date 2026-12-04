@@ -1,4 +1,12 @@
-"""Actual SQLite/zlib/protobuf rows retain emails without optional header mappings."""
+"""Actual SQLite/zlib/protobuf rows retain emails without optional header mappings.
+
+The stores are written here with invented values; the items table has the schema of the public
+test images. The last test adds a thread of two messages, one with a two-entry field 4, and a second
+thread summary that names one of them again, to check the address columns, the thread sender and the
+labels. The name "Instagram" is one the decoder reads as a nested message when the field has no type. The
+next adds a message without a server id, which takes no summary entry, not even one without an id, and a
+summary id that is not UTF-8, which takes no message.
+"""
 from pathlib import Path
 import sqlite3
 import sys
@@ -20,6 +28,11 @@ is_invalidated INTEGER,legacy_storage_id INTEGER)'''
 ATTACHMENT_SCHEMA = '''CREATE TABLE item_message_attachments(row_id INTEGER PRIMARY KEY AUTOINCREMENT,
 item_messages_row_id INTEGER,is_synced INTEGER,attachment_url TEXT,attachment_cache_key TEXT,
 attachment_file_name TEXT,attachment_hash TEXT,message_synced_time_ms INTEGER)'''
+# The items table as the public test images hold it
+ITEMS_SCHEMA = '''CREATE TABLE "items" ("row_id" INTEGER PRIMARY KEY ON CONFLICT ABORT AUTOINCREMENT,
+"server_perm_id" TEXT, "item_summary_proto" BLOB, "recurrence_id" TEXT, "hidden" INTEGER,
+"write_sequence_id" INTEGER, "server_version" INTEGER, "parent_server_perm_id" TEXT,
+"legacy_storage_id" INTEGER, "legacy_first_message_storage_id" INTEGER)'''
 
 
 def varint(value):
@@ -98,8 +111,10 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             path, variants = make_database(root)
             with patch('scripts.artifacts.gmailEmails.logfunc') as log:
                 headers, rows, source = parse([path], root)
-            self.assertEqual(len(headers), 16)
+            self.assertEqual(len(headers), 21)
             self.assertEqual(headers[0], ('Timestamp', 'datetime'))
+            self.assertEqual(headers[15:20], ('Field 2 Addresses', 'Field 4 Addresses', 'Thread Sender',
+                                              'Thread Sender Name', 'Labels'))
             self.assertEqual(headers[-1], 'Source File')
             self.assertEqual(source, str(path))
             self.assertEqual(len(rows), 8)
@@ -109,6 +124,8 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             self.assertTrue(all(r[5] == '[1] https://example.org' for r in rows))
             self.assertTrue(all(r[8:10] == ('recipient@example.org', 'Recipient') for r in rows))
             self.assertTrue(all(r[12] == 'Subject' for r in rows))
+            # No thread summary table in this store: the new columns stay blank
+            self.assertTrue(all(r[15:20] == ('',) * 5 for r in rows))
             self.assertTrue(all(r[-1] == str(path.relative_to(root)) for r in rows))
             for row in [rows[0], rows[1], rows[-1]]:
                 self.assertEqual(row[10:12] + row[13:15],
@@ -138,3 +155,100 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             self.assertEqual([r[2] for r in rows[-3:]], ['456'] * 3)
             self.assertEqual(rows[-1][6:8], ('', ''))
             self.assertEqual(rows[-1][10:12], ('reply@example.org', 'Reply Name'))
+
+    def test_every_address_entry_and_the_thread_summary(self):
+        with tempfile.TemporaryDirectory() as root:
+            Context.set_data_folder(root)
+            path = Path(root) / 'data/data/com.google.android.gm/databases/bigTopDataDB.789'
+            path.parent.mkdir(parents=True, exist_ok=True)
+
+            def message(field_2, field_4):
+                return b'\0' + zlib.compress(integer(17, 1700000000123)
+                                             + binary(1, binary(2, b'a@example.org') + binary(3, b'A'))
+                                             + field_2 + field_4 + binary(5, b'Subject'))
+
+            def entry(server_id, address, name, *labels):
+                return binary(2, binary(1, server_id) + binary(2, binary(2, address) + binary(3, name))
+                              + b''.join(binary(4, label) for label in labels))
+
+            first = message(binary(2, binary(2, b'c@example.org')),
+                            binary(4, binary(2, b'r@example.org') + binary(3, b'Instagram'))
+                            + binary(4, binary(2, b's@example.org') + binary(3, b'Sam')))
+            second = message(b'', binary(4, binary(2, b't@example.org')))
+            # Thread 1 holds both messages; thread 2 names m-1 again with other labels
+            thread = (entry(b'm-1', b'from@example.org', b'Instagram', b'^i', b'^u')
+                      + entry(b'm-2', b'other@example.org', b'Robin', b'^f'))
+            other = entry(b'm-1', b'wrong@example.org', b'Wrong', b'^k')
+            con = sqlite3.connect(path)
+            con.execute(MESSAGE_SCHEMA)
+            con.execute(ATTACHMENT_SCHEMA)
+            con.execute(ITEMS_SCHEMA)
+            for row_id, server_id, items_row_id, blob in ((1, 'm-1', 1, first), (2, 'm-2', 1, second),
+                                                          (3, 'm-3', 3, second)):
+                con.execute('INSERT INTO item_messages VALUES(?,?,?,?,?,?,?,?,?,?)',
+                            (row_id, server_id, items_row_id, None, blob, 0, 0, None, 0, None))
+            con.execute('INSERT INTO items(row_id, server_perm_id, item_summary_proto) VALUES(?,?,?)',
+                        (1, 'thread-1', b'\0' + zlib.compress(thread)))
+            con.execute('INSERT INTO items(row_id, server_perm_id, item_summary_proto) VALUES(?,?,?)',
+                        (2, 'thread-2', b'\0' + zlib.compress(other)))
+            con.commit()
+            con.close()
+            with patch('scripts.artifacts.gmailEmails.logfunc') as log:
+                _, rows, _ = parse([path], root)
+            self.assertEqual(log.call_count, 0)
+            self.assertEqual([r[3] for r in rows], ['m-1', 'm-2', 'm-3'])
+            self.assertEqual(rows[0][8:10], ('a@example.org', 'A'))
+            self.assertEqual(rows[0][15:20], ('c@example.org', 'Instagram <r@example.org>\nSam <s@example.org>',
+                                              'from@example.org', 'Instagram', '^i ^u'))
+            self.assertEqual(rows[1][15:20], ('', 't@example.org', 'other@example.org', 'Robin', '^f'))
+            # m-3 names an items row that is not there
+            self.assertEqual(rows[2][15:20], ('', 't@example.org', '', '', ''))
+
+    def test_a_message_without_a_server_id_takes_no_summary_entry(self):
+        with tempfile.TemporaryDirectory() as root:
+            Context.set_data_folder(root)
+            path = Path(root) / 'data/data/com.google.android.gm/databases/bigTopDataDB.790'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            blob = b'\0' + zlib.compress(integer(17, 1700000000123) + binary(5, b'Subject'))
+            no_id = binary(2, binary(2, binary(2, b'x@example.org') + binary(3, b'X')) + binary(4, b'^i'))
+            con = sqlite3.connect(path)
+            con.execute(MESSAGE_SCHEMA)
+            con.execute(ATTACHMENT_SCHEMA)
+            con.execute(ITEMS_SCHEMA)
+            con.executemany('INSERT INTO item_messages VALUES(?,?,?,?,?,?,?,?,?,?)',
+                            [(1, None, 1, None, blob, 0, 0, None, 0, None),
+                             (2, 'm-2', 2, None, blob, 0, 0, None, 0, None)])
+            con.execute('INSERT INTO items(row_id, server_perm_id, item_summary_proto) VALUES(?,?,?)',
+                        (1, 'thread-1', b'\0' + zlib.compress(no_id)))
+            con.commit()
+            con.close()
+            with patch('scripts.artifacts.gmailEmails.logfunc'):
+                _, rows, _ = parse([path], root)
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[0][17:20], ('', '', ''))
+
+    def test_a_malformed_summary_id_takes_no_message(self):
+        with tempfile.TemporaryDirectory() as root:
+            Context.set_data_folder(root)
+            path = Path(root) / 'data/data/com.google.android.gm/databases/bigTopDataDB.791'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            odd = b'\0' + zlib.compress(integer(17, 1700000000123) + binary(5, b'Subject'))
+            summary = binary(2, binary(1, b'm-\xff') + binary(2, binary(2, b'wrong@example.org')) + binary(4, b'^k'))
+            con = sqlite3.connect(path)
+            con.execute(MESSAGE_SCHEMA)
+            con.execute(ATTACHMENT_SCHEMA)
+            con.execute(ITEMS_SCHEMA)
+            # the stored id holds a literal replacement character, the summary id the byte 0xff
+            con.execute('INSERT INTO item_messages VALUES(?,?,?,?,?,?,?,?,?,?)',
+                        (1, 'm-\ufffd', 1, None, odd, 0, 0, None, 0, None))
+            con.execute('INSERT INTO items(row_id, server_perm_id, item_summary_proto) VALUES(?,?,?)',
+                        (1, 'thread-1', b'\0' + zlib.compress(summary)))
+            con.commit()
+            con.close()
+            with patch('scripts.artifacts.gmailEmails.logfunc'):
+                _, rows, _ = parse([path], root)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0][15:20], ('', '', '', '', ''))
+
+if __name__ == '__main__':
+    unittest.main()

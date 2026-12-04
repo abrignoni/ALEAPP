@@ -2,9 +2,9 @@ __artifacts_v2__ = {
     "gmailEmails": {
         "name": "Gmail - App Emails",
         "description": "Parses emails from Gmail",
-        "author": "Alexis Brignoni, Patrick Dalla, @stark4n6; @AlexisBrignoni, Codex",
+        "author": "Alexis Brignoni, Patrick Dalla, @stark4n6; @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2023-01-04",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-04",
         "requirements": "BeautifulSoup",
         "category": "Email",
         "notes": "Recipient and Recipient Name are protobuf fields 1.2 and 1.3, Reply To and "
@@ -53,10 +53,25 @@ __artifacts_v2__ = {
                  "user on every tested store, Account and Account ID would not separate two "
                  "Android users' stores for one account, so Source File names the store each row "
                  "came from. A store that cannot be opened or queried is logged and skipped "
-                 "without dropping the other accounts' rows.",
+                 "without dropping the other accounts' rows.\n"
+                 "Field 2 Addresses and Field 4 Addresses list the address entries of the "
+                 "message's fields 2 and 4 (address 2, name 3, read as text) as \"Name <address>\", "
+                 "one per line, in stored order; what the app uses the two fields for is not "
+                 "established, and the column names say only where the values are stored. On the six "
+                 "public test images run here (909 rows) field 4 held one entry on 465 rows, field 2 "
+                 "on 2 rows of samsunga53_a14, and field 3, of the same shape, on none, so it is not "
+                 "reported. Thread Sender, Thread Sender Name and Labels come from the thread summary "
+                 "of the items row the message's items_row_id names (items.item_summary_proto), from "
+                 "its entry whose field 1 is the message's server id: 2.2 and 2.3 of its field 2, and "
+                 "its field 4 label ids as stored, joined by a space. On those images Thread Sender "
+                 "equals Reply To on every row that has both, except 12 rows where Reply To is stored "
+                 "abbreviated with '...', for which it gives the whole address, and 2 rows where Reply "
+                 "To is not stored as text; Thread Sender Name is filled on 268 rows whose Reply To "
+                 "Name is blank. The three are blank when the summary has no entry for the message "
+                 "(1 row of the 909). The thread summary layout was also seen on a private sample.",
         "paths": ('*/com.google.android.gm/databases/bigTopDataDB.*','*/com.google.android.gm/files/downloads/*/attachments/*/*.*','*/com.google.android.gm/shared_prefs/Gmail.xml'),
         "output_types": "standard",
-        "multiline_columns": ["Message", "Links"],
+        "multiline_columns": ["Message", "Links", "Field 2 Addresses", "Field 4 Addresses"],
         "artifact_icon": "inbox",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.gm vc 65346694 | 200 rows",
@@ -171,6 +186,15 @@ _BLOCK_TAGS = ('address', 'article', 'aside', 'blockquote', 'center', 'dd', 'det
                'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4',
                'h5', 'h6', 'header', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section',
                'table', 'title', 'tr', 'ul')
+
+# An address entry: address 2 and name 3 are text. Without a type the decoder can read a short
+# text, such as a name, as a nested message
+_ADDRESS = {'type': 'message', 'message_typedef': {'2': {'type': 'bytes'}, '3': {'type': 'bytes'}}}
+# A message record's address fields 2 and 4
+_MESSAGE_TYPEDEF = {'2': _ADDRESS, '4': _ADDRESS}
+# A thread summary's per-message entry: id 1, sender 2 and label ids 4
+_SUMMARY_TYPEDEF = {'2': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes'}, '2': _ADDRESS,
+                                                                 '4': {'type': 'bytes'}}}}
 
 
 class _LineBreak(NavigableString):
@@ -317,6 +341,62 @@ def _gmail_stores(files_found, basename_prefix):
     return stores
 
 
+def _text(value):
+    if isinstance(value, bytes):
+        return value.decode('utf-8', 'replace')
+    return value if isinstance(value, str) else ''
+
+
+def _entries(value):
+    return value if isinstance(value, list) else [value] if value is not None else []
+
+
+def _addresses(value):
+    """Address entries ({2: address, 3: name}) as 'Name <address>', one per line, in stored order."""
+    out = []
+    for entry in _entries(value):
+        if not isinstance(entry, dict):
+            continue
+        address, name = _text(entry.get('2')), _text(entry.get('3'))
+        if address or name:
+            out.append(f'{name} <{address}>' if name and address and name != address else address or name)
+    return '\n'.join(out)
+
+
+def _thread_summaries(cursor, source_file):
+    """{items row_id: the entries of its thread summary}. items.item_summary_proto field 2 holds
+    one entry per message of the thread: 2.1 its server id, 2.2 its sender (address 2.2.2, name
+    2.2.3) and 2.4 its label ids."""
+    summaries = {}
+    cursor.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'items'")
+    if cursor.fetchone() is None:
+        return summaries
+    try:
+        cursor.execute('SELECT row_id, item_summary_proto FROM items')
+        blobs = cursor.fetchall()
+    except sqlite3.Error as ex:
+        logfunc(f'Gmail thread summaries not read in {source_file[:240]!r}: {type(ex).__name__}')
+        return summaries
+    for row_id, blob in blobs:
+        if not blob:
+            continue
+        raw = bytes(blob)
+        try:
+            # zlib-compressed after a one-byte prefix, as zipped_message_proto, or plain
+            raw = zlib.decompress(raw[1:])
+        except zlib.error:
+            pass
+        try:
+            summary, _typedef = decode_protobuf(raw, _SUMMARY_TYPEDEF)
+        except Exception as ex:  # pylint: disable=broad-exception-caught
+            # One undecodable summary must not cost the store its rows
+            logfunc(f'Unable to decode a Gmail thread summary in {source_file[:240]!r}: {type(ex).__name__}')
+            continue
+        summaries[row_id] = [entry for entry in _entries(summary.get('2') if isinstance(summary, dict) else None)
+                             if isinstance(entry, dict)]
+    return summaries
+
+
 @artifact_processor
 def gmailEmails(context):
     files_found = unique_files(context)
@@ -344,6 +424,7 @@ def gmailEmails(context):
 
             cursor.execute('''PRAGMA table_info(item_messages);''')
             columns_info = cursor.fetchall()
+            summaries = _thread_summaries(cursor, source_file)
         except sqlite3.Error as ex:
             # One unreadable or drifted store must not cost the other accounts their rows
             logfunc(f'Unable to read Gmail store {source_file}: {ex}')
@@ -364,7 +445,7 @@ def gmailEmails(context):
                 arreglo = arreglo[1:]
                 try:
                     decompressed_data = zlib.decompress(arreglo)
-                    message, _typedef = decode_protobuf(decompressed_data)
+                    message, _typedef = decode_protobuf(decompressed_data, _MESSAGE_TYPEDEF)
                 except Exception as ex:  # pylint: disable=broad-exception-caught
                     # One undecodable record must not cost the store its other rows
                     logfunc(f'Unable to decode a Gmail message record in {source_file[:240]!r} '
@@ -387,6 +468,15 @@ def gmailEmails(context):
             attachname = row[15]
             attachhash = row[16]
             attachment = ''
+
+            field_2, field_4 = _addresses(message.get('2')), _addresses(message.get('4'))
+            # The thread is the items row the message names; its entry there is the one with its server id
+            # compared as the stored bytes: a replacement-decoded text could match another id
+            wanted = serverid.encode('utf-8') if isinstance(serverid, str) else serverid
+            summary = next((entry for entry in summaries.get(row[2], [])
+                            if isinstance(wanted, bytes) and wanted and entry.get('1') == wanted), {})
+            thread_sender = summary.get('2') if isinstance(summary.get('2'), dict) else {}
+            labels = [_text(label) for label in _entries(summary.get('4')) if isinstance(label, bytes)]
 
             if not isinstance(message.get('1'), dict):
                 message = {key: value for key, value in message.items() if key != '1'}
@@ -463,9 +553,13 @@ def gmailEmails(context):
                             attachment = check_in_media(attachpath, name=attachname) or ''
 
             message_text, message_links = body_text_and_links(messagehtml)
-            data_list.append((timestamp,account,account_id,serverid,message_text,message_links,attachment,attachname,to,toname,replyto,replytoname,subjectline,mailedby,signedby,source_file))
+            data_list.append((timestamp,account,account_id,serverid,message_text,message_links,attachment,attachname,to,toname,replyto,replytoname,subjectline,mailedby,signedby,
+                              field_2,field_4,_text(thread_sender.get('2')),
+                              _text(thread_sender.get('3')),' '.join(labels),source_file))
 
-    data_headers = (('Timestamp','datetime'),'Account','Account ID','Email ID','Message','Links',('Attachment','media'),'Attachment Name','Recipient','Recipient Name','Reply To','Reply To Name','Subject Line','Mailed By','Signed by','Source File')
+    data_headers = (('Timestamp','datetime'),'Account','Account ID','Email ID','Message','Links',('Attachment','media'),'Attachment Name','Recipient','Recipient Name','Reply To','Reply To Name','Subject Line','Mailed By','Signed by',
+                    'Field 2 Addresses','Field 4 Addresses','Thread Sender',
+                    'Thread Sender Name','Labels','Source File')
     return data_headers, data_list, '\n'.join(sorted(source_paths))
 
 @artifact_processor
