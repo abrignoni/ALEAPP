@@ -9,7 +9,7 @@ __artifacts_v2__ = {
     "get_paytm_passbook": {
         "name": "Paytm Passbook",
         "description": "Parses the payments Paytm lists in its passbook (passbook.db): date, the label the app "
-                       "stored (Paid, Received), amount in rupees, status and type with their stored codes, "
+                       "stored (Paid, Sent, Received), amount in rupees, status and type with their stored codes, "
                        "counterparty name and identifier, UPI reference number, order id, tag, remarks, error code and the owner's instrument.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
@@ -18,7 +18,7 @@ __artifacts_v2__ = {
         "category": "Finance & Payments",
         "notes": "One row per UthListingEntity row; the instrument columns come from UthInstrumentEntity "
                  "(userInstrumentInfo when that table has none), several instruments joined with '; '. Amount "
-                 "is in rupees with paise as decimals (417.25). Label, Tag and Narration are text the app "
+                 "is in rupees with paise as decimals (a stored 250.5 is 250 rupees 50 paise). Label, Tag and Narration are text the app "
                  "stored for display. Status and Type are labels derived from Status Key and Txn Type, which "
                  "are kept as stored beside them. The amount unit and both label sets were matched by the "
                  "contributor against the app's own exported UPI statement for one test device, not taken "
@@ -27,8 +27,9 @@ __artifacts_v2__ = {
                  "statement (Not completed); Txn Type 4 matched merchant and bill payments, 1 money sent to a "
                  "person, 3 a refund received, 9 a cashback received and 65 money received from another UPI "
                  "app, from one sample each except 4. Any other code is reported as Unknown with the code. "
-                 "Txn Category was 1 on every payment out and 2 on every payment in, and Txn Indicator 2 on "
-                 "every row labelled Paid and 1 on every row labelled Received; both are reported as stored. "
+                 "Txn Category was 1 and Txn Indicator 2 on the 8 payments out (6 labelled Paid, 1 Sent, 1 with "
+                 "no label), and Txn Category 2 and Txn Indicator 1 on the 3 labelled Received; both are "
+                 "reported as stored. "
                  "UPI Ref No. is the last 12-digit value in searchableStrings that is neither the order id nor "
                  "the counterparty's country code and mobile number; Order ID, on OMS rows only, is the part of "
                  "txnId before the first ':', which on the tested device was also the last searchableStrings "
@@ -157,7 +158,13 @@ import json
 import os
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc
+from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
+                               null_absent_columns)
+
+
+def _records(db_path, query):
+    """The rows of ``query``; a column this copy of the database lacks is read as NULL."""
+    return get_sqlite_db_records(db_path, null_absent_columns(db_path, query))
 
 
 def _databases(context, name):
@@ -227,11 +234,11 @@ def get_paytm_passbook(context):
         source = context.get_relative_path(db_path)
         instruments = {}
         if does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
-            for txn, name, ident, acct in get_sqlite_db_records(db_path, '''
+            for txn, name, ident, acct in _records(db_path, '''
                     SELECT sourceTxnId, instrumentName, identifier, accountType
                     FROM UthInstrumentEntity ORDER BY id'''):
                 instruments.setdefault(txn, []).append((name, ident, acct))
-        for row in get_sqlite_db_records(db_path, '''
+        for row in _records(db_path, '''
                 SELECT txnDate, docUpdatedDate, txnActionLabel, amount, secondPartyInfo, countryCode,
                        mobileNumber, txnTag, narration, remarks, errorCode, streamSource, statusKey,
                        txnIndicator, txnType, txnCategory, isSelfTransfer, isHiddenTxn, txnId, sourceTxnId,
@@ -279,7 +286,7 @@ def _chat_users(db_path):
     """({userPrimaryKey: user dict}, owner sendbird id, {channelUrl: [userPrimaryKey]}) of one chatDb.db."""
     users, owner = {}, ''
     for key, sendbird_id, is_me, kind, sendbird_name, user_meta_name, name, vpa, phone, country, contact in \
-            get_sqlite_db_records(db_path, '''
+            _records(db_path, '''
                 SELECT userPrimaryKey, sendbirdUserId, isMe, type, sendbirdUserName, userMeta_name, name, vpa,
                        phoneNumber, countryCode, user_contact_name
                 FROM TBL_USERS'''):
@@ -292,7 +299,7 @@ def _chat_users(db_path):
             owner = sendbird_id
     members = {}
     if does_table_exist_in_db(db_path, 'DBChannelUserEntryCrossRef'):
-        for channel, key in get_sqlite_db_records(
+        for channel, key in _records(
                 db_path, 'SELECT channelUrl, userPrimaryKey FROM DBChannelUserEntryCrossRef'):
             members.setdefault(channel, []).append(key)
     return users, owner, members
@@ -319,7 +326,7 @@ def get_paytm_chat_channels(context):
         source = context.get_relative_path(db_path)
         users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
                                  else ({}, '', {}))
-        for row in get_sqlite_db_records(db_path, '''
+        for row in _records(db_path, '''
                 SELECT messagePreview_msgPreviewTimeStamp, createdAt, myLastRead, channelUrl, customType,
                        channelMeta_chatType, messagePreview_senderId, messagePreview_previewText,
                        messagePreview_amount, messagePreview_customType, messagePreview_txnStatus,
@@ -363,7 +370,7 @@ def get_paytm_chat_messages(context):
         source = context.get_relative_path(db_path)
         users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
                                  else ({}, '', {}))
-        for row in get_sqlite_db_records(db_path, '''
+        for row in _records(db_path, '''
                 SELECT createdAt, senderId, senderName, channelUrl, messageContent, customType, data, fileName,
                        fileUrl, messageId
                 FROM ChatMessageEntity ORDER BY createdAt'''):
@@ -408,7 +415,7 @@ def get_paytm_signal_events(context):
                 continue
             sources.append(db_path)
             source = context.get_relative_path(db_path)
-            for device_ms, event_text in get_sqlite_db_records(
+            for device_ms, event_text in _records(
                     db_path, 'SELECT deviceDateTime, signalEvent FROM SignalEventDb ORDER BY deviceDateTime'):
                 event = _json(event_text)
                 if not isinstance(event, dict):
