@@ -81,8 +81,9 @@ class WhatTheFallbackReads(unittest.TestCase):
         self.assertEqual(rows, [('Enabled', '0')])
 
     def test_a_cut_off_closing_tag_keeps_only_the_last_settings_name(self):
-        # The shared reader takes each piece up to the next setting element, so a cut-off closing
-        # tag stays in the last piece, which then keeps only its id and name.
+        # The shared reader wraps a file that starts with an XML declaration in a root element and
+        # strips whole closing tags from the last piece, but not a cut-off one, so the last setting
+        # does not parse and keeps only its id and name.
         for ending in ('</settings', '</sett', '<'):
             with self.subTest(ending):
                 rows, _log = status_rows(f'{self.DAMAGED}{TARGET}{ending}')
