@@ -1,0 +1,95 @@
+{
+  "case1": {
+    "description": "Synthetic fixture: hand-built databases, a preferences file and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows, and the whole SSIDLocationTable, are left only in the -wal so the WAL read is exercised. One Bundle is deliberately not a serialized object and one cellId is not an S2 cell id. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by hand, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-05T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-05T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_zomato_recent_locations": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/ZLocationDB*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_wifi_locations": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/SSIDLOCATIONDB*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_saved_addresses": {
+        "search_patterns": [
+          "*/com.application.zomato/shared_prefs/application_settings.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_home_feed_cells": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/HomeDataDb*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_active_order": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/active_order*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_account": {
+        "search_patterns": [
+          "*/com.application.zomato/shared_prefs/application_settings.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_chat_media": {
+        "search_patterns": [
+          "*/com.application.zomato/files/temp_chat_media/*.jp*g",
+          "*/com.application.zomato/files/temp_chat_media/*.png",
+          "*/com.application.zomato/files/temp_chat_media/*.webp",
+          "*/com.application.zomato/files/temp_chat_media/*.mp4"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

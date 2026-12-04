@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Active Order",
+    "function_name": "get_zomato_active_order",
+    "case_number": "case1",
+    "number_of_columns": 7,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 468,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_active_order.case1.zip",
+    "start_time": "2026-12-04T19:54:20.015843+00:00",
+    "end_time": "2026-12-04T19:54:20.129965+00:00",
+    "run_time_seconds": 0.0020079612731933594,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-04T19:54:20.119834",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Title",
+    "Order ID",
+    "Card Text",
+    "Crystal Type (as stored)",
+    "Image URL",
+    "Source File"
+  ],
+  "data": [
+    [
+      1772280000,
+      "Old Example Diner",
+      "7000000001",
+      "",
+      "",
+      "https://example.invalid/a.jpg",
+      "Dump/data/data/com.application.zomato/databases/active_order"
+    ],
+    [
+      1772368200,
+      "Example Kitchen",
+      "7000000002",
+      "crystal_snippet_type_6: Example Kitchen | Connaught Place, New Delhi\ncrystal_snippet_type_1: Asha E, 9000000001 | Flat 2, Lodhi Road, New Delhi\ncrystal_snippet_type_5: Order details | 1 x Paneer Roll | 2 x Lime Soda",
+      "v17",
+      "https://example.invalid/b.jpg",
+      "Dump/data/data/com.application.zomato/databases/active_order"
+    ]
+  ]
+}

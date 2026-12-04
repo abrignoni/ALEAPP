@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Wi-Fi Locations",
+    "function_name": "get_zomato_wifi_locations",
+    "case_number": "case1",
+    "number_of_columns": 5,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 211,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_wifi_locations.case1.zip",
+    "start_time": "2026-12-04T19:54:20.130669+00:00",
+    "end_time": "2026-12-04T19:54:20.240661+00:00",
+    "run_time_seconds": 0.0024433135986328125,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-04T19:54:20.231920",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Last Used",
+    "SSID (as stored)",
+    "Latitude",
+    "Longitude",
+    "Source File"
+  ],
+  "data": [
+    [
+      1772280000,
+      "\"Example Cafe WiFi\"",
+      28.631451,
+      77.216667,
+      "Dump/data/data/com.application.zomato/databases/SSIDLOCATIONDB"
+    ],
+    [
+      1772366460,
+      "\"ExampleHome_5G\"",
+      28.5933,
+      77.2196,
+      "Dump/data/data/com.application.zomato/databases/SSIDLOCATIONDB"
+    ]
+  ]
+}

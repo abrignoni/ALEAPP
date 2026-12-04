@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Temp Chat Media",
+    "function_name": "get_zomato_chat_media",
+    "case_number": "case1",
+    "number_of_columns": 3,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 271,
+    "media_checkins": 2,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_chat_media.case1.zip",
+    "start_time": "2026-12-04T19:54:20.241315+00:00",
+    "end_time": "2026-12-04T19:54:20.347772+00:00",
+    "run_time_seconds": 0.0002071857452392578,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-04T19:54:20.342839",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "File Name",
+    "Media",
+    "Source File"
+  ],
+  "data": [
+    [
+      "0a0a0a0a0a0a0a0a.jpeg",
+      "mock_hash_for_0a0a0a0a0a0a0a0a.jpeg",
+      "Dump/data/data/com.application.zomato/files/temp_chat_media/0a0a0a0a0a0a0a0a.jpeg"
+    ],
+    [
+      "0b0b0b0b0b0b0b0b.png",
+      "mock_hash_for_0b0b0b0b0b0b0b0b.png",
+      "Dump/data/data/com.application.zomato/files/temp_chat_media/0b0b0b0b0b0b0b0b.png"
+    ]
+  ]
+}
