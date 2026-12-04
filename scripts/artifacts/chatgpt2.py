@@ -3,9 +3,9 @@ __artifacts_v2__ = {
     "get_chatpgt2": {
         "name": "ChatGPT - Conversations",
         "description": "Messages rebuilt from the DBMessageChunk table of the ChatGPT conversations database, each with its conversation title",
-        "author": "@AlexisBrignoni, @Rugikex, Claude",
+        "author": "@AlexisBrignoni, @Rugikex, Claude, @G33KF",
         "creation_date": "2025-07-08",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": "Role, Creation Time, Modified Time and Conversation ID are read from the top "
@@ -33,8 +33,16 @@ __artifacts_v2__ = {
                  "anne_a15, has no conversationId column in DBMessageChunk and keys chunks by message "
                  "id and chunk index. Conversation ID falls back to the chunk row's conversationId "
                  "column when the JSON key is missing or empty; that path is exercised by the unit "
-                 "test, not on anne_a15.",
-        "paths": ('*/data/com.openai.chatgpt/databases/*conversations.db*',
+                 "test, not on anne_a15. Every Android user's database is read (data/data, "
+                 "data/user/<n>), the duplicate storage views of one file (data/data and "
+                 "data/user/0) once. Account is the database file name before _conversations.db, "
+                 "as in ChatGPT - Conversations Metadata, and is blank for a database named conversations.db, "
+                 "the name this module read before. Android User is the Android user whose "
+                 "app data directory holds the database, read from its path; the databases read are "
+                 "listed in the report's source paths once they gave rows. No public image holds ChatGPT for a second "
+                 "Android user or under both storage views, so those paths are exercised by the unit "
+                 "test only.",
+        "paths": ('**/com.openai.chatgpt/databases/*conversations.db*',
                   '*/com.openai.chatgpt/files/sessions/*/databases/*_conversations.db*'),
         "html_columns": ['Content'],
         "output_types": "standard",
@@ -56,12 +64,14 @@ __artifacts_v2__ = {
     }
 }
 
+import os
 import sqlite3
 import json
 from datetime import datetime, timezone
 from collections import defaultdict
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 from scripts.html_safe import safe_source
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 
 def as_text(value):
@@ -75,17 +85,22 @@ def as_text(value):
 
 @artifact_processor
 def get_chatpgt2(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
 
     data_list = []
     # The HTML report shows Content escaped; LAVA and the TSV keep the text unescaped
     data_list_html = []
+    sources = []
 
     for file_found in files_found:
         file_found = str(file_found)
 
         if file_found.endswith('conversations.db'):
-            source = file_found
+            relative = context.get_relative_path(file_found)
+            before = len(data_list)
+            name = os.path.basename(file_found)
+            account = name[:-len('_conversations.db')] if name.endswith('_conversations.db') else ''
+            user = android_user(relative)
             db = open_sqlite_db_readonly(file_found)
             cursor = db.cursor()
 
@@ -184,9 +199,13 @@ def get_chatpgt2(context):
                 text = as_text(chunkdata)
                 references = as_text(references)
 
-                data_list.append((cdt, mdt, role, conversation_title, text, references, message_id, conversation_id))
-                data_list_html.append((cdt, mdt, role, conversation_title, safe_source(text), references, message_id, conversation_id))
+                data_list.append((cdt, mdt, role, conversation_title, text, references, message_id, conversation_id,
+                                  account, user))
+                data_list_html.append((cdt, mdt, role, conversation_title, safe_source(text), references, message_id,
+                                       conversation_id, account, user))
+            if len(data_list) > before:
+                sources.append(file_found)
 
-    data_headers = (('Creation Time', 'datetime'), ('Modified Time', 'datetime'), 'Role', 'Conversation Title', 'Content', 'Content References', 'Message ID', 'Conversation ID')
+    data_headers = (('Creation Time', 'datetime'), ('Modified Time', 'datetime'), 'Role', 'Conversation Title', 'Content', 'Content References', 'Message ID', 'Conversation ID', 'Account', 'Android User')
 
-    return data_headers, (data_list, data_list_html), source
+    return data_headers, (data_list, data_list_html), '\n'.join(sources)
