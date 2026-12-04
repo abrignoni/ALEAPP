@@ -110,8 +110,11 @@ def parse_settings_root(file_found, artifact_label='settingsSecure'):
 # are written only with a default value, and preserve_in_restore only as true.
 SETTING_ATTRIBUTES = ('id', 'name', 'value', 'valueBase64', 'package', 'defaultValue', 'defaultValueBase64',
                       'defaultSysSet', 'tag', 'tagBase64', 'preserve_in_restore')
+# Closing tags left after the last setting element when the file ends before </settings>
+# (the repair pass wraps a rootless file in <root>).
+TRAILING_CLOSE = re.compile(r'(?:\s*</(?!setting\b)[A-Za-z_][\w.-]*\s*>)+\s*$')
 ATTRIBUTE_START = re.compile(r'\s(' + '|'.join(SETTING_ATTRIBUTES) + r')="')
-ELEMENT_START = re.compile(r'<setting\s+id="([^"<]*)"\s+name="([^"<]*)"(?=\s+[A-Za-z_]+="|\s*/?>)')
+ELEMENT_START = re.compile(r'<setting\s+id="([^"<]*)"\s+name="([^"<]*)"(?=\s+[A-Za-z_][A-Za-z0-9_]*="|\s*/?>)')
 EXCLUSIVE = (('value', 'valueBase64'), ('defaultValue', 'defaultValueBase64'), ('tag', 'tagBase64'))
 
 
@@ -130,7 +133,7 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
     # Each piece runs to the next setting element: a '<' cannot stand inside a well-formed
     # attribute value, so the piece is the whole element, a '/>' inside a value included.
     for part in re.split(r'(?=<setting\s)', text)[1:]:
-        fragment = part.strip()
+        fragment = TRAILING_CLOSE.sub('', part.strip())
         try:
             root.append(ET.fromstring(fragment))
             continue

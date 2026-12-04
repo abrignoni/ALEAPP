@@ -121,6 +121,26 @@ class SettingsSecure(unittest.TestCase):
             'package': 'com.example.settings', 'defaultValue': '{"list":[],"v":1}', 'defaultSysSet': 'true',
             'preserve_in_restore': 'true'})
 
+    def test_a_file_cut_before_its_closing_tag_keeps_the_last_setting(self):
+        text = ('<?xml version="1.0" encoding="UTF-8" ?>\n<settings version="210">'
+                '<setting id="1" name="bad" value="{"a":1}" package="android" />'
+                '<setting id="2" name="last" value="kept" package="android" />')
+        path = self.write('data/system/users/0/settings_secure.xml', text)
+        with mock.patch.object(module, 'logfunc'):
+            root = module.parse_settings_root(path)
+        self.assertEqual([dict(s.attrib) for s in root.iter('setting')], [
+            {'id': '1', 'name': 'bad', 'value': '{"a":1}', 'package': 'android'},
+            {'id': '2', 'name': 'last', 'value': 'kept', 'package': 'android'}])
+
+    def test_a_name_followed_by_value_base64_keeps_its_name_only_row(self):
+        text = ('<?xml version="1.0" encoding="UTF-8" ?>\n<settings version="210">'
+                '<setting id="1" name="b64" valueBase64="QQ==" value="x"y" package="android" />'
+                '</settings>')
+        path = self.write('data/system/users/0/settings_secure.xml', text)
+        with mock.patch.object(module, 'logfunc'):
+            root = module.parse_settings_root(path)
+        self.assertEqual([dict(s.attrib) for s in root.iter('setting')], [{'id': '1', 'name': 'b64'}])
+
     def test_a_file_that_parses_takes_the_plain_path(self):
         path = self.write('data/system/users/0/settings_secure.xml', USER_0)
         with mock.patch.object(module, 'logfunc') as log:
