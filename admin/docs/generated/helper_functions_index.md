@@ -816,7 +816,7 @@ artifact modules importing any one name from it, or the module itself.
 | 10 | `scripts.blackboxprotobuf` | vendored or generated |
 | 9 | `scripts.ccl.ccl_android_fcm_queued_messages` | vendored or generated |
 | 9 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
-| 6 | `scripts.artifacts.settingsSecure` | artifact module |
+| 7 | `scripts.artifacts.settingsSecure` | artifact module |
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
 | 3 | `scripts.artifacts.appOpsAccesses` | artifact module |
 | 2 | `scripts.artifacts.discordServers` | artifact module |
