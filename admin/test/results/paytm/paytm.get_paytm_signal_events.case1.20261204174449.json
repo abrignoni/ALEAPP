@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "module_name": "paytm",
+    "artifact_name": "Paytm Signal Events",
+    "function_name": "get_paytm_signal_events",
+    "case_number": "case1",
+    "number_of_columns": 13,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 698,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_signal_events.case1.zip",
+    "start_time": "2026-12-04T17:44:49.834248+00:00",
+    "end_time": "2026-12-04T17:44:49.936244+00:00",
+    "run_time_seconds": 0.010250329971313477,
+    "last_commit": {
+      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-04T23:13:14+05:30",
+      "message": "Add Paytm and PhonePe artifacts"
+    }
+  },
+  "headers": [
+    "Device Time",
+    "Event Type",
+    "Latitude",
+    "Longitude",
+    "Speed",
+    "Last App Open",
+    "IP Address (as stored)",
+    "Carrier",
+    "Connection Type",
+    "Customer ID",
+    "Payload",
+    "Store",
+    "Source File"
+  ],
+  "data": [
+    [
+      1767000000,
+      "location_state_event",
+      "",
+      "",
+      "",
+      1766999995,
+      "192.0.2.10",
+      "ExampleTel",
+      "WIFI",
+      "",
+      "{\"isProviderEnabled\": true}",
+      "bank_signal",
+      "Dump/data/data/net.one97.paytm/databases/bank_signal"
+    ],
+    [
+      1767000001,
+      "location_event",
+      51.5000001,
+      -0.1200002,
+      0.0,
+      1766999996,
+      "192.0.2.10",
+      "ExampleTel",
+      "WIFI",
+      "",
+      "{\"latitude\": 51.5000001, \"longitude\": -0.1200002, \"speed\": 0.0}",
+      "bank_signal",
+      "Dump/data/data/net.one97.paytm/databases/bank_signal"
+    ],
+    [
+      1767000002,
+      "custom_event",
+      48.85,
+      2.35,
+      "",
+      1766999997,
+      "192.0.2.10",
+      "ExampleTel",
+      "WIFI",
+      "1234567",
+      "{\"event_action\": \"synthetic\"}",
+      "pai_signal",
+      "Dump/data/data/net.one97.paytm/databases/pai_signal"
+    ],
+    [
+      1767000003,
+      "pushNotificationDismissed",
+      "",
+      "",
+      "",
+      1766999998,
+      "192.0.2.10",
+      "ExampleTel",
+      "WIFI",
+      "1234567",
+      "{\"pushId\": \"synthetic-push\"}",
+      "pai_push_signal",
+      "Dump/data/data/net.one97.paytm/databases/pai_push_signal"
+    ]
+  ]
+}

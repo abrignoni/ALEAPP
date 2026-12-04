@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "module_name": "paytm",
+    "artifact_name": "Paytm Chat Messages",
+    "function_name": "get_paytm_chat_messages",
+    "case_number": "case1",
+    "number_of_columns": 18,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 186,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_chat_messages.case1.zip",
+    "start_time": "2026-12-04T17:44:49.632536+00:00",
+    "end_time": "2026-12-04T17:44:49.734681+00:00",
+    "run_time_seconds": 0.009302139282226562,
+    "last_commit": {
+      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-04T23:13:14+05:30",
+      "message": "Add Paytm and PhonePe artifacts"
+    }
+  },
+  "headers": [
+    "Created",
+    "Payment Time",
+    "Direction",
+    "Sender",
+    "Channel",
+    "Message",
+    "Amount",
+    "Note",
+    "Payment Mode",
+    "Payment Status",
+    "RRN",
+    "Transaction ID",
+    "Message Type (as stored)",
+    "File Name",
+    "File URL",
+    "Message ID",
+    "Channel URL",
+    "Source File"
+  ],
+  "data": [
+    [
+      1767000060,
+      1767000055,
+      "Sent",
+      "Device Owner",
+      "Test Person B",
+      "25 sent",
+      "25.00",
+      "synthetic note",
+      "UPI",
+      "SUCCESS",
+      "000000000001",
+      "SYNTHCHAT1",
+      "TRANSFER",
+      "",
+      "",
+      1767000060000,
+      "chan-p2p",
+      "Dump/data/data/net.one97.paytm/databases/chatDb.db"
+    ]
+  ]
+}

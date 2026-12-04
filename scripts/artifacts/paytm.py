@@ -1,0 +1,438 @@
+"""Parses Paytm (net.one97.paytm): the payments passbook, payment chats and queued signal events.
+
+Every database here is a Room database in WAL mode, and on the tested device several kept their
+recent rows only in the -wal, so the paths take the sidecars and the databases are opened
+read-only with the log applied.
+"""
+
+__artifacts_v2__ = {
+    "get_paytm_passbook": {
+        "name": "Paytm Passbook",
+        "description": "Parses the payments Paytm lists in its passbook (passbook.db): date, the label the app "
+                       "stored (Paid, Received), amount in rupees, status and type with their stored codes, "
+                       "counterparty name and identifier, UPI reference number, order id, tag, remarks, error code and the owner's instrument.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-04",
+        "last_update_date": "2026-12-04",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "One row per UthListingEntity row; the instrument columns come from UthInstrumentEntity "
+                 "(userInstrumentInfo when that table has none), several instruments joined with '; '. Amount "
+                 "is in rupees with paise as decimals (417.25). Label, Tag and Narration are text the app "
+                 "stored for display. Status and Type are labels derived from Status Key and Txn Type, which "
+                 "are kept as stored beside them. The amount unit and both label sets were matched by the "
+                 "contributor against the app's own exported UPI statement for one test device, not taken "
+                 "from vendor documentation: Status Key 2 was on all 10 rows that appear in the statement "
+                 "(Completed); Status Key 1 appeared once, on a row with an Error Code that is absent from the "
+                 "statement (Not completed); Txn Type 4 matched merchant and bill payments, 1 money sent to a "
+                 "person, 3 a refund received, 9 a cashback received and 65 money received from another UPI "
+                 "app, from one sample each except 4. Any other code is reported as Unknown with the code. "
+                 "Txn Category was 1 on every payment out and 2 on every payment in, and Txn Indicator 2 on "
+                 "every row labelled Paid and 1 on every row labelled Received; both are reported as stored. "
+                 "UPI Ref No. is the last 12-digit value in searchableStrings that is neither the order id nor "
+                 "the counterparty's country code and mobile number; Order ID, on OMS rows only, is the part of "
+                 "txnId before the first ':', which on the tested device was also the last searchableStrings "
+                 "value. The contributor matched both against the app's exported statement for one test "
+                 "device: 10 of 10 UPI Ref Nos and 2 of 2 Order IDs; the eleventh row, the not completed one, "
+                 "is not in the statement and its UPI Ref No. is unverified. The derivation rests on the "
+                 "layout of a search string, so Search Text (searchableStrings as stored) is kept beside "
+                 "it. Self Transfer and Hidden held 0 on all 11 rows. A "
+                 "payment made after the extraction is naturally absent, and the passbook is not shown to be "
+                 "complete. On the tested device the passbook "
+                 "held 11 payments from September 2025 to March 2026 while chat channel previews (Paytm Chat "
+                 "Channels) held 42 payment previews dating back to February 2021, so it is not the account's full history. Not parsed: FeedbackUthDetails and the two search "
+                 "suggestion caches (empty on the tested device; caches of the app's search, not payments). "
+                 "Other Paytm stores not parsed by this module: contacts (a copy of the phonebook, 1,290 rows "
+                 "on the tested device), PaytmMessageDatabase (push notification ids and expiry times, no "
+                 "message text), search_db (1 recent search), ups_database (consent flags), "
+                 "storefront_db_try3, cache_database and appManagerDB (server-supplied page and app "
+                 "catalogues), RealtimeSmsUploadDb, bank_app_manager_database and discoveryDb (empty even "
+                 "with the -wal), paytm_error_analytics and paytmbank_error_analytics (app error telemetry), "
+                 "VAULT.xml, bank_secure_prefs.xml and two GUID-named preference files (encrypted values), "
+                 "and shared_jsons (per-module configuration). "
+                 "The test fixture is synthetic.",
+        "paths": ('*/net.one97.paytm/databases/passbook.db*',),
+        "output_types": "standard",
+        "artifact_icon": "credit-card",
+        "sample_data": {
+            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 11 rows",
+        },
+    },
+    "get_paytm_chat_channels": {
+        "name": "Paytm Chat Channels",
+        "description": "Parses Paytm's payment chat channels (chatDb.db): one row per channel with the other "
+                       "party's name, type, UPI ID and phone, the time and text of the last message the app "
+                       "kept for the channel, its amount, who sent it, and the unread count.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-04",
+        "last_update_date": "2026-12-04",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "A channel's other party is the TBL_USERS member of the channel (DBChannelUserEntryCrossRef) "
+                 "whose isMe is 0; Contact Name is that member's "
+                 "user_contact_name as stored. The Last Message columns are the channel's "
+                 "messagePreview fields, so they record only the newest message; on the tested device the "
+                 "full messages table (Paytm Chat Messages) held 1 message while the 62 channels carried "
+                 "previews back to 2021. Last Message From is Owner when the preview's sender id is the "
+                 "member with isMe 1. Channel Type, Chat Type, Last Message Type and Txn Status are reported "
+                 "as stored. Many channels are Paytm's own merchant channels whose previews are promotional "
+                 "notices (Last Message Type GENERIC_NOTIF); they are kept because each names a merchant "
+                 "channel the account held. Not parsed: TBL_MEMBERSHIP_STATE, TBL_MESSAGE_HISTORY, "
+                 "TBL_ROLE, ChatMentionUserEntity and SendbirdNotification, all empty on the tested device. "
+                 "The test fixture is synthetic.",
+        "paths": ('*/net.one97.paytm/databases/chatDb.db*',),
+        "output_types": "standard",
+        "artifact_icon": "messages",
+        "sample_data": {
+            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 62 rows",
+        },
+    },
+    "get_paytm_chat_messages": {
+        "name": "Paytm Chat Messages",
+        "description": "Parses the messages Paytm keeps in its payment chats (chatDb.db): time, direction, "
+                       "sender, the channel's other party, the message text, and for a payment message its "
+                       "amount, note, mode, status, UPI reference (RRN) and transaction id.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-04",
+        "last_update_date": "2026-12-04",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "Direction is Sent when the message's sender id is the TBL_USERS member with isMe 1 and "
+                 "Received otherwise. The payment fields come from the message's data JSON and are reported as "
+                 "stored; Payment Time is its messageTimestamp. On the tested device the table held a single "
+                 "TRANSFER message, so file and image messages (fileUrl, fileName) are code-present but "
+                 "unexercised and no media is linked; Note, File Name and File URL held no value on that 1 row. "
+                 "The test fixture is synthetic.",
+        "paths": ('*/net.one97.paytm/databases/chatDb.db*',),
+        "output_types": "standard",
+        "artifact_icon": "message",
+        "sample_data": {
+            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 1 row",
+        },
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Channel URL",
+                "textColumn": "Message",
+                "directionColumn": "Direction",
+                "directionSentValue": "Sent",
+                "timeColumn": "Created",
+                "senderColumn": "Sender",
+                "conversationLabelColumn": "Channel",
+            }
+        },
+    },
+    "get_paytm_signal_events": {
+        "name": "Paytm Signal Events",
+        "description": "Parses the events Paytm stores in SignalEventDb (bank_signal, pai_signal and "
+                       "pai_push_signal): device time, event type, the coordinates, "
+                       "carrier and connection the event recorded, and its payload.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-04",
+        "last_update_date": "2026-12-04",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "The rows cover short, recent stretches, not a history: on the tested device every event's "
+                 "uploadTime was 0 and pai_signal held 2 rows in the main file and 1 once the -wal was "
+                 "applied, so rows are removed from the table. "
+                 "Latitude and Longitude are the payload's coordinates when the payload holds them (the "
+                 "location_event events), otherwise the event's own latitude and longitude fields; 0.0 for "
+                 "both is reported blank, as on the tested device's location_state_event. A coordinate is the "
+                 "value the event stored; it is not the place of a payment. IP Address is the event's ip field as stored; whether it is the device's address is "
+                 "not established. Store names the database the row came from. The test fixture is synthetic.",
+        "paths": (
+            '*/net.one97.paytm/databases/bank_signal*',
+            '*/net.one97.paytm/databases/pai_signal*',
+            '*/net.one97.paytm/databases/pai_push_signal*',
+        ),
+        "output_types": "all",
+        "artifact_icon": "map-pin",
+        "sample_data": {
+            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 10 rows",
+        },
+    },
+}
+
+import datetime
+import json
+import os
+
+from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc
+
+
+def _databases(context, name):
+    """The kept storage view of every database file named ``name`` (sidecars left out)."""
+    return [str(path) for path in unique_files(context) if os.path.basename(str(path)) == name]
+
+
+def _utc(ms):
+    """A UTC datetime from epoch milliseconds, or '' for nothing, zero or a negative value."""
+    if isinstance(ms, bool) or not isinstance(ms, (int, float)) or ms <= 0:
+        return ''
+    try:
+        return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return ''
+
+
+def _json(text):
+    """The JSON value stored in ``text``, or {} when it is empty or not JSON."""
+    if not text:
+        return {}
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return {}
+
+
+def _value(value):
+    return '' if value is None else value
+
+
+#: statusKey and txnType labels, matched by the contributor against the app's exported statement (see notes).
+STATUS_LABELS = {2: 'Completed', 1: 'Not completed'}
+TYPE_LABELS = {
+    4: 'Merchant or bill payment',
+    1: 'Money sent to a person',
+    3: 'Refund received',
+    9: 'Cashback received',
+    65: 'Money received from another UPI app',
+}
+
+
+def _references(search_text, txn_id, stream, country, mobile):
+    """(UPI ref, order id) read from searchableStrings, by the layout the contributor matched (see notes)."""
+    order = str(txn_id).split(':', 1)[0] if stream == 'OMS' and txn_id else ''
+    phone = f'{country or ""}{mobile or ""}'
+    tokens = [t.strip() for t in str(search_text or '').split(',')]
+    refs = [t for t in tokens if len(t) == 12 and t.isdigit() and t not in (order, phone)]
+    return (refs[-1] if refs else ''), order
+
+
+def _label(labels, code):
+    if code is None or code == '':
+        return ''
+    return labels.get(code, f'Unknown ({code})')
+
+
+@artifact_processor
+def get_paytm_passbook(context):
+    data_list = []
+    sources = []
+    for db_path in _databases(context, 'passbook.db'):
+        if not does_table_exist_in_db(db_path, 'UthListingEntity'):
+            logfunc(f'Paytm passbook: no UthListingEntity in {db_path}')
+            continue
+        sources.append(db_path)
+        source = context.get_relative_path(db_path)
+        instruments = {}
+        if does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
+            for txn, name, ident, acct in get_sqlite_db_records(db_path, '''
+                    SELECT sourceTxnId, instrumentName, identifier, accountType
+                    FROM UthInstrumentEntity ORDER BY id'''):
+                instruments.setdefault(txn, []).append((name, ident, acct))
+        for row in get_sqlite_db_records(db_path, '''
+                SELECT txnDate, docUpdatedDate, txnActionLabel, amount, secondPartyInfo, countryCode,
+                       mobileNumber, txnTag, narration, remarks, errorCode, streamSource, statusKey,
+                       txnIndicator, txnType, txnCategory, isSelfTransfer, isHiddenTxn, txnId, sourceTxnId,
+                       userInstrumentInfo, searchableStrings
+                FROM UthListingEntity ORDER BY txnDate'''):
+            (txn_date, updated, label, amount, second, country, mobile, tag, narration, remarks, error,
+             stream, status, indicator, txn_type, category, self_transfer, hidden, txn_id, source_txn,
+             user_instruments, search_text) = row
+            party = _json(second)
+            if not isinstance(party, dict):
+                party = {}
+            used = instruments.get(source_txn)
+            if not used:
+                stored = _json(user_instruments)
+                used = [(i.get('instrumentName'), i.get('identifier'), i.get('accountType'))
+                        for i in (stored if isinstance(stored, list) else []) if isinstance(i, dict)]
+            phone = f'+{country} {mobile}' if country and mobile else _value(mobile)
+            upi_ref, order_id = _references(search_text, txn_id, stream, country, mobile)
+            data_list.append((
+                _utc(txn_date), _utc(updated), _value(label), _value(amount), _label(STATUS_LABELS, status),
+                _label(TYPE_LABELS, txn_type),
+                _value(party.get('name')), _value(party.get('identifier')), phone,
+                upi_ref, order_id, _value(tag), _value(narration), _value(remarks), _value(error),
+                '; '.join(_value(u[0]) for u in used), '; '.join(_value(u[1]) for u in used),
+                '; '.join(_value(u[2]) for u in used), _value(stream),
+                _value(status), _value(indicator), _value(txn_type), _value(category),
+                _value(self_transfer), _value(hidden), _value(search_text), _value(txn_id), _value(source_txn),
+                source,
+            ))
+
+    data_headers = (
+        ('Transaction Date', 'datetime'), ('Updated', 'datetime'), 'Label', ('Amount (INR)', 'number'), 'Status',
+        'Type',
+        'Counterparty', 'Counterparty Identifier', 'Counterparty Mobile', 'UPI Ref No.', 'Order ID', 'Tag', 'Narration', 'Remarks',
+        'Error Code', 'Owner Instrument', 'Owner Instrument Identifier', 'Owner Account Type', 'Stream Source',
+        'Status Key (as stored)', 'Txn Indicator (as stored)', 'Txn Type (as stored)',
+        'Txn Category (as stored)', 'Self Transfer (as stored)', 'Hidden (as stored)', 'Search Text (as stored)',
+        'Transaction ID',
+        'Source Transaction ID', 'Source File',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+def _chat_users(db_path):
+    """({userPrimaryKey: user dict}, owner sendbird id, {channelUrl: [userPrimaryKey]}) of one chatDb.db."""
+    users, owner = {}, ''
+    for key, sendbird_id, is_me, kind, sendbird_name, user_meta_name, name, vpa, phone, country, contact in \
+            get_sqlite_db_records(db_path, '''
+                SELECT userPrimaryKey, sendbirdUserId, isMe, type, sendbirdUserName, userMeta_name, name, vpa,
+                       phoneNumber, countryCode, user_contact_name
+                FROM TBL_USERS'''):
+        users[key] = {
+            'id': _value(sendbird_id), 'me': is_me == 1, 'type': _value(kind),
+            'name': sendbird_name or user_meta_name or name or '', 'vpa': _value(vpa),
+            'phone': f'+{country} {phone}' if country and phone else _value(phone), 'contact': _value(contact),
+        }
+        if is_me == 1 and sendbird_id:
+            owner = sendbird_id
+    members = {}
+    if does_table_exist_in_db(db_path, 'DBChannelUserEntryCrossRef'):
+        for channel, key in get_sqlite_db_records(
+                db_path, 'SELECT channelUrl, userPrimaryKey FROM DBChannelUserEntryCrossRef'):
+            members.setdefault(channel, []).append(key)
+    return users, owner, members
+
+
+def _others(users, members, channel):
+    """The members of ``channel`` other than the device owner."""
+    return [users[k] for k in members.get(channel, []) if k in users and not users[k]['me']]
+
+
+def _join(others, field):
+    return '; '.join(o[field] for o in others if o[field])
+
+
+@artifact_processor
+def get_paytm_chat_channels(context):
+    data_list = []
+    sources = []
+    for db_path in _databases(context, 'chatDb.db'):
+        if not does_table_exist_in_db(db_path, 'TBL_CHANNELS'):
+            logfunc(f'Paytm chat: no TBL_CHANNELS in {db_path}')
+            continue
+        sources.append(db_path)
+        source = context.get_relative_path(db_path)
+        users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
+                                 else ({}, '', {}))
+        for row in get_sqlite_db_records(db_path, '''
+                SELECT messagePreview_msgPreviewTimeStamp, createdAt, myLastRead, channelUrl, customType,
+                       channelMeta_chatType, messagePreview_senderId, messagePreview_previewText,
+                       messagePreview_amount, messagePreview_customType, messagePreview_txnStatus,
+                       unreadMessageCount
+                FROM TBL_CHANNELS ORDER BY messagePreview_msgPreviewTimeStamp DESC'''):
+            (last_ms, created, last_read, url, channel_type, chat_type, sender, preview, amount, preview_type,
+             txn_status, unread) = row
+            others = _others(users, members, url)
+            if sender and owner and sender == owner:
+                sent_by = 'Owner'
+            elif sender:
+                sent_by = next((o['name'] for o in others if o['id'] == sender), sender)
+            else:
+                sent_by = ''
+            data_list.append((
+                _utc(last_ms), _utc(created), _utc(last_read), _join(others, 'name'), _join(others, 'type'),
+                _join(others, 'vpa'), _join(others, 'phone'), _join(others, 'contact'), sent_by,
+                _value(preview), _value(amount), _value(preview_type), _value(txn_status), _value(unread),
+                _value(channel_type), _value(chat_type), _value(url), source,
+            ))
+
+    data_headers = (
+        ('Last Message Time', 'datetime'), ('Created', 'datetime'), ('Last Read', 'datetime'), 'Other Party',
+        'Other Party Type', 'Other Party UPI ID', 'Other Party Phone', 'Contact Name', 'Last Message From',
+        'Last Message', 'Last Message Amount', 'Last Message Type (as stored)', 'Txn Status (as stored)',
+        ('Unread Count', 'number'), 'Channel Type (as stored)', 'Chat Type (as stored)',
+        'Channel URL', 'Source File',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+@artifact_processor
+def get_paytm_chat_messages(context):
+    data_list = []
+    sources = []
+    for db_path in _databases(context, 'chatDb.db'):
+        if not does_table_exist_in_db(db_path, 'ChatMessageEntity'):
+            logfunc(f'Paytm chat: no ChatMessageEntity in {db_path}')
+            continue
+        sources.append(db_path)
+        source = context.get_relative_path(db_path)
+        users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
+                                 else ({}, '', {}))
+        for row in get_sqlite_db_records(db_path, '''
+                SELECT createdAt, senderId, senderName, channelUrl, messageContent, customType, data, fileName,
+                       fileUrl, messageId
+                FROM ChatMessageEntity ORDER BY createdAt'''):
+            created, sender, sender_name, url, text, custom_type, data, file_name, file_url, message_id = row
+            payload = _json(data)
+            if not isinstance(payload, dict):
+                payload = {}
+            others = _others(users, members, url)
+            direction = 'Sent' if sender and owner and sender == owner else 'Received' if sender else ''
+            data_list.append((
+                _utc(created), _utc(payload.get('messageTimestamp')), direction, sender_name or _value(sender),
+                _join(others, 'name') or url, _value(text), _value(payload.get('amount')),
+                _value(payload.get('note')), _value(payload.get('paymentmode')), _value(payload.get('msgStatus')),
+                _value(payload.get('rrn')), _value(payload.get('txnId')), _value(custom_type), _value(file_name),
+                _value(file_url), _value(message_id), url, source,
+            ))
+
+    data_headers = (
+        ('Created', 'datetime'), ('Payment Time', 'datetime'), 'Direction', 'Sender', 'Channel', 'Message',
+        'Amount', 'Note', 'Payment Mode', 'Payment Status', 'RRN', 'Transaction ID',
+        'Message Type (as stored)', 'File Name', 'File URL', 'Message ID', 'Channel URL', 'Source File',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+def _coordinate(value):
+    """A float from a stored coordinate, or None for nothing or a value that is not a number."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+@artifact_processor
+def get_paytm_signal_events(context):
+    data_list = []
+    sources = []
+    for name in ('bank_signal', 'pai_signal', 'pai_push_signal'):
+        for db_path in _databases(context, name):
+            if not does_table_exist_in_db(db_path, 'SignalEventDb'):
+                logfunc(f'Paytm signals: no SignalEventDb in {db_path}')
+                continue
+            sources.append(db_path)
+            source = context.get_relative_path(db_path)
+            for device_ms, event_text in get_sqlite_db_records(
+                    db_path, 'SELECT deviceDateTime, signalEvent FROM SignalEventDb ORDER BY deviceDateTime'):
+                event = _json(event_text)
+                if not isinstance(event, dict):
+                    event = {}
+                payload_text = event.get('payload') or ''
+                payload = _json(payload_text) if isinstance(payload_text, str) else payload_text
+                if not isinstance(payload, dict):
+                    payload = {}
+                lat, lon = _coordinate(payload.get('latitude')), _coordinate(payload.get('longitude'))
+                if lat is None or lon is None:
+                    lat, lon = _coordinate(event.get('latitude')), _coordinate(event.get('longitude'))
+                if lat == 0 and lon == 0:
+                    lat = lon = None
+                data_list.append((
+                    _utc(device_ms if device_ms else event.get('deviceDateTime')), _value(event.get('eventType')),
+                    _value(lat), _value(lon), _value(payload.get('speed')),
+                    _utc(event.get('lastAppOpenDate')), _value(event.get('ip')), _value(event.get('carrier')),
+                    _value(event.get('connectionType')), _value(event.get('customerId')),
+                    payload_text if isinstance(payload_text, str) else json.dumps(payload_text), name, source,
+                ))
+
+    data_headers = (
+        ('Device Time', 'datetime'), 'Event Type', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
+        'Speed', ('Last App Open', 'datetime'), 'IP Address (as stored)', 'Carrier', 'Connection Type',
+        'Customer ID', 'Payload', 'Store', 'Source File',
+    )
+    return data_headers, data_list, '\n'.join(sources)
