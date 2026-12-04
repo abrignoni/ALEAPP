@@ -20,9 +20,11 @@ __artifacts_v2__ = {
                  "package, defaultValue or defaultValueBase64, defaultSysSet, tag or tagBase64, "
                  "preserve_in_restore; lines 929 to 942 of "
                  "https://android.googlesource.com/platform/frameworks/base/+/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/packages/SettingsProvider/src/com/android/providers/settings/SettingsState.java#929), "
-                 "and Value is the text between its quotes as stored (an XML entity reference in it is decoded, as in any other value). When the element cannot be cut that way, the row "
-                 "keeps Name, Value is blank, and Package is kept only when the element holds one package "
-                 "attribute. An element that does not start with id and name gives no row and is counted in "
+                 "and Value is the text between its quotes as stored (an XML entity reference in it is decoded, as in any other value). A cut is used only when each name occurs once, in that "
+                 "order, a value and its Base64 form are not both present, id, name and package are present, "
+                 "defaultSysSet is present exactly when a default value is, and defaultSysSet and "
+                 "preserve_in_restore hold the values the writer gives them. When the element cannot be cut "
+                 "that way, the row keeps Name, and Value and Package are blank. An element that does not start with id and name gives no row and is counted in "
                  "the log. Neither case occurred on the tested images; both are constructed in the unit test "
                  "only. The log names the file, "
                  "its user folder and how many elements took each path. On samsungs20_a13 the user 0 file held "
@@ -99,11 +101,14 @@ def parse_settings_root(file_found, artifact_label='settingsSecure'):
 
 
 # The attributes of a setting element, in the order AOSP's SettingsState.writeSingleSetting writes
-# them (https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-13.0.0_r1/packages/SettingsProvider/src/com/android/providers/settings/SettingsState.java#913).
+# them (https://android.googlesource.com/platform/frameworks/base/+/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/packages/SettingsProvider/src/com/android/providers/settings/SettingsState.java#929).
+# A value goes under its Base64 name instead of the plain one, never both; defaultSysSet and the tag
+# are written only with a default value, and preserve_in_restore only as true.
 SETTING_ATTRIBUTES = ('id', 'name', 'value', 'valueBase64', 'package', 'defaultValue', 'defaultValueBase64',
                       'defaultSysSet', 'tag', 'tagBase64', 'preserve_in_restore')
 ATTRIBUTE_START = re.compile(r'\s(' + '|'.join(SETTING_ATTRIBUTES) + r')="')
 ELEMENT_START = re.compile(r'<setting\s+id="([^"<]*)"\s+name="([^"<]*)"')
+EXCLUSIVE = (('value', 'valueBase64'), ('defaultValue', 'defaultValueBase64'), ('tag', 'tagBase64'))
 
 
 def _settings_one_at_a_time(xml, file_found, artifact_label):
@@ -118,9 +123,10 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
     text = re.sub(r'<!--.*?-->', '', xml, flags=re.DOTALL).split('</settings>', 1)[0]
     root = ET.Element('settings')
     repaired = blanked = unread = 0
+    # Each piece runs to the next setting element: a '<' cannot stand inside a well-formed
+    # attribute value, so the piece is the whole element, a '/>' inside a value included.
     for part in re.split(r'(?=<setting\s)', text)[1:]:
-        own = re.match(r'<setting\s[^<]*?/>', part)
-        fragment = own.group(0) if own else part.strip()
+        fragment = part.strip()
         try:
             root.append(ET.fromstring(fragment))
             continue
@@ -141,7 +147,7 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
     logfunc(f'{artifact_label}: {os.path.basename(file_found)} (user {user}) did not parse as a whole. '
             f'Read {len(root)} setting elements one at a time: {repaired} with unescaped double quotes in '
             f'an attribute value, read by AOSP\'s attribute order; {blanked} kept with only their '
-            f'name, id and package (the attribute values could not be told apart); {unread} could not be read')
+            f'id and name (the attribute values could not be told apart); {unread} could not be read')
     return root
 
 
@@ -149,7 +155,8 @@ def _attribute_spans(fragment):
     '''The (name, raw value) of each attribute of a setting element, cut at AOSP's attribute names.
 
     Each value runs from its opening quote to the quote before the next attribute name. Returns
-    None unless every name occurs once, in the writer's order, after a closing quote.
+    None unless every name occurs once, in the writer's order, after a closing quote, and the
+    names and the boolean values follow the writer's rules (see SETTING_ATTRIBUTES).
     '''
     starts = list(ATTRIBUTE_START.finditer(fragment))
     names = [match.group(1) for match in starts]
@@ -166,6 +173,15 @@ def _attribute_spans(fragment):
         if fragment[stop - 1] != '"':
             return None
         spans.append((match.group(1), fragment[match.end():stop - 1]))
+    values = dict(spans)
+    has_default = 'defaultValue' in values or 'defaultValueBase64' in values
+    if any(a in values and b in values for a, b in EXCLUSIVE) \
+            or not {'id', 'name', 'package'} <= set(values) \
+            or ('defaultSysSet' in values) != has_default \
+            or (('tag' in values or 'tagBase64' in values) and not has_default) \
+            or values.get('defaultSysSet', 'true') not in ('true', 'false') \
+            or values.get('preserve_in_restore', 'true') != 'true':
+        return None
     return spans
 
 
@@ -188,15 +204,15 @@ def _repair_quoted_values(fragment):
 
 
 def _name_only(fragment):
-    '''A setting element holding only the id, name and package of a fragment that could not be read.'''
+    '''A setting element holding only the id and name of a fragment that could not be read.
+
+    The writer puts id and name before any value, so they are the only attributes whose bounds
+    are known when the values cannot be told apart.
+    '''
     start = ELEMENT_START.match(fragment)
     if start is None:
         return None
-    element = ET.Element('setting', {'id': start.group(1), 'name': start.group(2)})
-    packages = re.findall(r'\spackage="([^"<]*)"', fragment)
-    if len(packages) == 1:
-        element.set('package', packages[0])
-    return element
+    return ET.Element('setting', {'id': start.group(1), 'name': start.group(2)})
 
 
 @artifact_processor
