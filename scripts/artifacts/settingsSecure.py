@@ -161,16 +161,20 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
 
 def _without_trailing_tags(fragment):
     '''A piece without the closing or cut-off tags after its setting element, one at a time from the end.'''
+    end = len(fragment)
     while True:
-        start = fragment.rfind('<')
+        start = fragment.rfind('<', 0, end)
         # Never the element's own start: a last element cut off by the end of the file stays.
         if start <= 0:
-            return fragment
-        tail = fragment[start:]
+            break
+        tail = fragment[start:end]
         # A tag with no '>' was cut off by the end of the file.
         if '>' in tail and not CLOSING_TAG.fullmatch(tail):
-            return fragment
-        fragment = fragment[:start].rstrip()
+            break
+        end = start
+        while end > 0 and fragment[end - 1].isspace():
+            end -= 1
+    return fragment[:end]
 
 
 def _attribute_spans(fragment):

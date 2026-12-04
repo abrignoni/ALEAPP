@@ -158,6 +158,17 @@ class SettingsSecure(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 5)
         self.assertEqual([s.get('value') for s in root.iter('setting')], ['{"a":1}', 'a' + spaces + 'b'])
 
+    def test_many_trailing_closing_tags_are_dropped_in_linear_time(self):
+        text = ('<?xml version="1.0" encoding="UTF-8" ?>\n<settings version="210">'
+                '<setting id="1" name="bad" value="{"a":1}" package="android" />'
+                '<setting id="2" name="last" value="kept" package="android" />' + '</x> ' * 200000)
+        path = self.write('data/system/users/0/settings_secure.xml', text)
+        started = time.monotonic()
+        with mock.patch.object(module, 'logfunc'):
+            root = module.parse_settings_root(path)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual([s.get('value') for s in root.iter('setting')], ['{"a":1}', 'kept'])
+
     def test_a_last_element_cut_by_the_end_of_the_file_keeps_its_name(self):
         text = ('<?xml version="1.0" encoding="UTF-8" ?>\n<settings version="210">'
                 '<setting id="1" name="ok" value="1" package="android" />'
