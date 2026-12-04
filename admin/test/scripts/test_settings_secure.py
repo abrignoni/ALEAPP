@@ -32,6 +32,21 @@ USER_10 = '''<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 '''
 
 
+# A value and a defaultValue holding JSON with unescaped double quotes, as on one Android 13 image,
+# a setting whose value cannot be told apart from an attribute name, and a second root element after
+# the settings element. Values are invented.
+UNESCAPED = (
+    '<?xml version="1.0" encoding="UTF-8" ?>\n'
+    '<settings version="210">'
+    '<setting id="1" name="first_setting" value="1" package="android" defaultValue="1" defaultSysSet="true" />'
+    '<setting id="2" name="json_setting" value="{"list":[{"pkg":"com.example.app","n":-1}],"v":2}" '
+    'package="com.example.settings" defaultValue="{"list":[],"v":1}" defaultSysSet="true" preserve_in_restore="true"/>'
+    '<setting id="3" name="ambiguous_setting" value="a" name="b" package="com.example.other" />'
+    '<setting id="4" name="last_setting" value="x &amp; y" package="android" />'
+    '</settings><namespaceHashes />'
+)
+
+
 class SettingsSecure(unittest.TestCase):
 
     def setUp(self):
@@ -69,6 +84,47 @@ class SettingsSecure(unittest.TestCase):
         self.assertEqual([call.args[0] for call in devinfo.call_args_list],
                          ['<b>Bluetooth name: </b>Phone', '<b>Bluetooth address: </b>00:11:22:33:44:55'])
 
+
+    def test_a_file_with_unescaped_quotes_keeps_every_setting(self):
+        files = [self.write('data/system/users/0/settings_secure.xml', UNESCAPED)]
+        context = SimpleNamespace(get_files_found=lambda: files)
+        with mock.patch.object(module, 'logdevinfo'), mock.patch.object(module, 'logfunc') as log:
+            _headers, rows, source = module.get_settingsSecure.__wrapped__(context)
+
+        self.assertEqual(rows, [
+            ('0', 'first_setting', '1', 'android'),
+            ('0', 'json_setting', '{"list":[{"pkg":"com.example.app","n":-1}],"v":2}', 'com.example.settings'),
+            ('0', 'ambiguous_setting', None, 'com.example.other'),
+            ('0', 'last_setting', 'x & y', 'android'),
+        ])
+        self.assertEqual(source, files[0])
+        message = log.call_args.args[0]
+        self.assertIn('Read 4 setting elements one at a time: 1 with unescaped double quotes', message)
+        self.assertIn('1 kept with only their name, id and package', message)
+        self.assertIn('0 could not be read', message)
+
+    def test_the_repaired_element_keeps_every_attribute(self):
+        path = self.write('data/system/users/0/settings_secure.xml', UNESCAPED)
+        with mock.patch.object(module, 'logfunc'):
+            root = module.parse_settings_root(path)
+        element = [s for s in root.iter('setting') if s.get('name') == 'json_setting'][0]
+        self.assertEqual(element.attrib, {
+            'id': '2', 'name': 'json_setting', 'value': '{"list":[{"pkg":"com.example.app","n":-1}],"v":2}',
+            'package': 'com.example.settings', 'defaultValue': '{"list":[],"v":1}', 'defaultSysSet': 'true',
+            'preserve_in_restore': 'true'})
+
+    def test_a_file_that_parses_takes_the_plain_path(self):
+        path = self.write('data/system/users/0/settings_secure.xml', USER_0)
+        with mock.patch.object(module, 'logfunc') as log:
+            root = module.parse_settings_root(path)
+        self.assertEqual(len(list(root.iter('setting'))), 5)
+        log.assert_not_called()
+
+    def test_text_with_no_settings_element_is_still_skipped(self):
+        path = self.write('data/system/users/0/settings_secure.xml', '<accounts><authority id="1" "x" /></accounts>')
+        with mock.patch.object(module, 'logfunc') as log:
+            self.assertIsNone(module.parse_settings_root(path))
+        self.assertIn('skipping unparseable', log.call_args.args[0])
 
     def test_the_path_pattern(self):
         pattern = module.__artifacts_v2__['get_settingsSecure']['paths'][0]

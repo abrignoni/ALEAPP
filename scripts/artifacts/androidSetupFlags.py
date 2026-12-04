@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "the history entries of the secure and global settings for those names, and the setup properties of the persistent property store.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-27",
-        "last_update_date": "2026-10-28",
+        "last_update_date": "2026-12-04",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Sources: settings_secure.xml of each Android user (plain XML, or the binary ABX form, read with the ABX reader of the "
@@ -40,7 +40,7 @@ __artifacts_v2__ = {
                  "the history files of anne_a15 (Android 15) hold epoch milliseconds in every entry. Constructed only: a cut ABX or XML "
                  "file, JSON that is not an object and a history entry that is not an object. Data-proven on 19 corpus keys (Android 10 "
                  "to 17; Samsung, Google Pixel, Xiaomi POCO and an emulator): 3 to 12 rows per key; settings files in plain XML on 4 "
-                 "keys, a second user on 8 keys, and history files on one key (anne_a15). On samsungs20_a13 the settings_secure.xml of user 0 is not well-formed XML and is skipped with a log line, as Settings Secure skips it, so only its other sources give rows. The settings_system namespace is not read.",
+                 "keys, a second user on 8 keys, and history files on one key (anne_a15). On samsungs20_a13 the settings_secure.xml of user 0 is not well-formed XML (one setting element holds unescaped quotes); it is read one setting element at a time, as Settings Secure reads it, and gives 4 of the 7 rows. Before 2026-12-04 it was skipped. The settings_system namespace is not read.",
         "paths": ('*/system/users/*/settings_secure.xml', '*/system/users/*/settings_history_secure.json',
                   '*/system/users/*/settings_history_global.json', '*/property/persistent_properties'),
         "output_types": "standard",
@@ -61,7 +61,7 @@ __artifacts_v2__ = {
             "russell_pixel6a_a13": "Android 13 | 7 rows",
             "s20fe_a13": "Android 13 | 7 rows",
             "samsunga53_a14": "Android 14 | 7 rows",
-            "samsungs20_a13": "Android 13 | 3 rows",
+            "samsungs20_a13": "Android 13 | 7 rows",
             "sharon_a13": "Android 13 | 8 rows",
             "sharon_a14": "Android 14 | 8 rows",
             "userb2_a13": "Android 13 | 4 rows",

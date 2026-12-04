@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "stored DHCP lease, with the network's SSID where it can be recomputed.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-29",
-        "last_update_date": "2026-10-29",
+        "last_update_date": "2026-12-04",
         "requirements": "none",
         "category": "Network & Connectivity",
         "notes": "Reads the NetworkAttributes table of the Android network stack's IP memory store in "
@@ -73,12 +73,13 @@ __artifacts_v2__ = {
                  "(https://android.googlesource.com/platform/packages/modules/NetworkStack/+/83ea07ed94890b52265e07d6760c7ed8f4cbd344/src/com/android/networkstack/ipmemorystore/IpMemoryStoreDatabase.java#156), "
                  "which held no rows in any of the 8 copies on the tested images. On the tested images: "
                  "1,270 rows on 21 of 22 images (none on galaxys10_a10, where the search found no store); "
-                 "1,236 named an SSID and 395 held an address, a lease expiry and DNS servers, all three "
-                 "or none. Of the 34 rows with no SSID, 24 had no group hint and 10 had a hint no saved "
-                 "network matched: 1 row on cookbook_a11, 5 rows (one hint) on pixel3_a11 and 4 rows (two "
-                 "hints) on samsungs20_a13. On samsungs20_a13 settings_secure.xml could not be parsed (a "
-                 "value holds unescaped quotes), so no ANDROID_ID was read; on cookbook_a11 and "
-                 "pixel3_a11 an ANDROID_ID was read and no saved SSID produced the hint. 80 rows on 4 "
+                 "1,240 named an SSID and 395 held an address, a lease expiry and DNS servers, all three "
+                 "or none. Of the 30 rows with no SSID, 24 had no group hint and 6 had a hint no saved "
+                 "network matched: 1 row on cookbook_a11 and 5 rows (one hint) on pixel3_a11, where an "
+                 "ANDROID_ID was read and no saved SSID produced the hint. On samsungs20_a13 "
+                 "settings_secure.xml is not well-formed XML (a value holds unescaped quotes) and is read "
+                 "one setting element at a time, as Settings Secure reads it; its 4 rows with a group hint "
+                 "named an SSID once it was, and none did before 2026-12-04. 80 rows on 4 "
                  "images came from rollback snapshots, so Database held one value on the images without "
                  "one. Lease Expires leads the table as the time tied to a connection, and is blank on "
                  "the rows that hold no lease. On the emulator images emu_a15_oss2_v3 and emu_a15_oss_v17 "
