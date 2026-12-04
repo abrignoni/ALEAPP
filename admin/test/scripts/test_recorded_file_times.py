@@ -21,7 +21,7 @@ from scripts.search_files import FileInfo, StagedTimes  # pylint: disable=wrong-
 
 MODULES = ('TorBrowser', 'androidKeystore', 'bluetoothGatt', 'browserCachechrome',
            'browserCachefirefox', 'calculatorLockVault', 'clipBoard', 'etsy', 'factory_reset', 'googlemapaudioTemp',
-           'googleQuickSearchbox', 'imagemngCache', 'last_boot_time', 'offlinePages',
+           'googleQuickSearchbox', 'imagemngCache', 'last_boot_time', 'magiskDaemon', 'offlinePages',
            'photoPickerSyntheticFiles', 'signalAndroid', 'smartSidebarFileDock', 'telegramAndroid',
            'torThumbs', 'vlcthumbsADB', 'wallpapers', 'whatsAppLocalBackups', 'youCamPerfect')
 UTC = 1717261200  # 2024-06-01 17:00:00 UTC
