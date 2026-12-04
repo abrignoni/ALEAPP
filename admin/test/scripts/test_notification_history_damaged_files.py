@@ -86,20 +86,18 @@ class WhatTheFallbackReads(unittest.TestCase):
         rows, _log = status_rows(f'{self.DAMAGED}{closed}</settings>')
         self.assertEqual(rows, [('Enabled', '0')])
 
-    def test_a_cut_off_closing_tag_keeps_only_the_last_settings_name(self):
-        # The shared reader wraps a file that starts with an XML declaration in a root element and
-        # strips whole closing tags from the last piece, but not a cut-off one, so the last setting
-        # does not parse and keeps only its id and name.
+    def test_a_cut_off_closing_tag_does_not_hide_the_last_settings_value(self):
+        # The shared reader strips a cut-off closing tag from the last piece, so the last setting
+        # keeps its value.
         for ending in ('</settings', '</sett', '<'):
             with self.subTest(ending):
                 rows, _log = status_rows(f'{self.DAMAGED}{TARGET}{ending}')
-                self.assertEqual(rows, [('Unknown', '0')])
+                self.assertEqual(rows, [('Enabled', '0')])
 
-    def test_a_closing_form_followed_by_a_cut_off_tag_keeps_only_the_name(self):
-        # The shared reader keeps the last element by its name only, so its value is not read.
+    def test_a_closing_form_followed_by_a_cut_off_tag_is_read(self):
         closed = TARGET.replace(' />', '></setting>')
         rows, _log = status_rows(f'{self.DAMAGED}{closed}</settings')
-        self.assertEqual(rows, [('Unknown', '0')])
+        self.assertEqual(rows, [('Enabled', '0')])
 
     def test_the_log_names_the_user_folder(self):
         _rows, log = status_rows(f'{self.DAMAGED}{TARGET}</settings>', user='150')
