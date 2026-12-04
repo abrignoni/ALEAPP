@@ -1,0 +1,74 @@
+{
+  "metadata": {
+    "module_name": "phonepe",
+    "artifact_name": "PhonePe Bank Accounts",
+    "function_name": "get_phonepe_bank_accounts",
+    "case_number": "case1",
+    "number_of_columns": 14,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 425,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_bank_accounts.case1.zip",
+    "start_time": "2026-12-04T17:44:51.084609+00:00",
+    "end_time": "2026-12-04T17:44:51.174888+00:00",
+    "run_time_seconds": 0.006254434585571289,
+    "last_commit": {
+      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-04T23:13:14+05:30",
+      "message": "Add Paytm and PhonePe artifacts"
+    }
+  },
+  "headers": [
+    "First UPI ID Created",
+    "Last UPI ID Created",
+    "Account Holder",
+    "Account Number (as stored)",
+    "Bank",
+    "IFSC",
+    "Account Type",
+    "UPI IDs",
+    "Primary (as stored)",
+    "Active (as stored)",
+    "Linked (as stored)",
+    "UPI Lite Activated (as stored)",
+    "Account ID",
+    "Source File"
+  ],
+  "data": [
+    [
+      1766991000,
+      1766991000,
+      "SYNTHETIC HOLDER",
+      "XXXXXXXX0001",
+      "EXMP",
+      "EXMP0000001",
+      "SAVINGS",
+      "owner@exupi (2025-12-29 06:50:00 UTC)",
+      1,
+      1,
+      1,
+      0,
+      "A0000000000000000000001",
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+    ],
+    [
+      1766995000,
+      1766996000,
+      "SYNTHETIC HOLDER",
+      "123456XXXXXX0002",
+      "EXCC",
+      "EXCC0000001",
+      "CREDIT",
+      "9000000000@exupi (2025-12-29 07:56:40 UTC); 9000000000@exalt (2025-12-29 08:13:20 UTC)",
+      0,
+      1,
+      1,
+      "",
+      "A0000000000000000000002",
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+    ]
+  ]
+}
