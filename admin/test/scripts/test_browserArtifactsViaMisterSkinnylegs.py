@@ -1,11 +1,12 @@
 """browserArtifactsViaMisterSkinnylegs runs a mister_skinnylegs plugin once per Chromium profile.
 
 ccl_chromium_cache indexes a simple cache by opening each of its stream 0 files
-(<16 hex digits>_0), and a single file it cannot open raises ValueError for the whole cache,
-so the profile used to be skipped for the plugin. The caches here are synthetic, written in a
-temporary folder: two readable stream 0 files (a header and a key, no streams), one that is 24
-zero bytes and one that is 3 bytes long. The plugin is replaced by a stand-in that indexes the
-cache with the real ccl_chromium_cache and returns one row per cache key.
+(<16 hex digits>_0). Before the reader commit pinned in requirements-msl-lock.txt, a single file
+it could not open raised ValueError for the whole cache, so the profile was skipped for the
+plugin. The caches here are synthetic, written in a temporary folder: two readable stream 0 files
+(a header and a key, no streams), one that is 24 zero bytes and one that is 3 bytes long. The
+plugin is replaced by a stand-in that indexes the cache with the real ccl_chromium_cache and
+returns one row per cache key.
 """
 # pylint: disable=protected-access
 import pathlib
@@ -18,6 +19,11 @@ from unittest import mock
 
 from scripts.artifacts import browserArtifactsViaMisterSkinnylegs as module
 
+try:
+    from ccl_chromium_reader import ccl_chromium_cache
+except ImportError:
+    ccl_chromium_cache = None
+
 SIMPLE_INITIAL_MAGIC = 0xfcfb6d1ba7725c30
 GOOD = {'0123456789abcdef_0': 'https://a.example/', '0123456789abcde1_0': 'https://b.example/'}
 BAD = {'fedcba9876543210_0': b'\x00' * 24, 'fedcba987654321f_0': b'\x30\x5c\x72'}
@@ -25,11 +31,11 @@ BAD = {'fedcba9876543210_0': b'\x00' * 24, 'fedcba987654321f_0': b'\x30\x5c\x72'
 
 def _stand_in(**kwargs):
     """What a cache-reading plugin does first: index the cache, here returning its keys."""
-    cache = module.ccl_chromium_cache.ChromiumSimpleFileCache(kwargs['cache_path'])
+    cache = ccl_chromium_cache.ChromiumSimpleFileCache(kwargs['cache_path'])
     return SimpleNamespace(result=[{'url': key} for key in sorted(cache.keys())])
 
 
-@unittest.skipUnless(module._MSL_AVAILABLE, 'mister_skinnylegs is not installed')
+@unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
 class SimpleCacheWithUnopenableFilesTests(unittest.TestCase):
 
     def setUp(self):
@@ -43,7 +49,6 @@ class SimpleCacheWithUnopenableFilesTests(unittest.TestCase):
         for name, key in GOOD.items():
             raw = key.encode('latin-1')
             (self.cache / name).write_bytes(struct.pack('<QIIII', SIMPLE_INITIAL_MAGIC, 5, len(raw), 0, 0) + raw)
-        module._unreadable_cache_files.clear()
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -70,44 +75,32 @@ class SimpleCacheWithUnopenableFilesTests(unittest.TestCase):
             result = module.history_msl_plugin.__wrapped__(self._context())
         return result, [str(call.args[0]) for call in log.call_args_list]
 
-    def test_a_readable_cache_gives_its_rows_as_before(self):
+    def test_a_readable_cache_gives_its_rows(self):
         (headers, rows, source), _ = self._history()
         self.assertEqual(headers, ['Profile Path', 'url'])
         self.assertEqual(rows, [(str(self.profile), 'https://a.example/'), (str(self.profile), 'https://b.example/')])
         self.assertEqual(source, str(self.profile))
 
-    def test_unopenable_cache_files_are_named_and_left_out(self):
+    def test_unopenable_cache_files_cost_only_their_own_entries(self):
         self._add_bad_files()
-        with self.assertRaises(ValueError):  # what the public module met: the cache cannot be indexed
-            module.ccl_chromium_cache.ChromiumSimpleFileCache(self.cache)
-
         (headers, rows, source), log = self._history()
 
         self.assertEqual(headers, ['Profile Path', 'url'])
         self.assertEqual(rows, [(str(self.profile), 'https://a.example/'), (str(self.profile), 'https://b.example/')])
         self.assertEqual(source, str(self.profile))
-        self.assertIn(f'2 file(s) of the cache at {self.cache} cannot be opened and are left out: '
-                      'fedcba9876543210_0, fedcba987654321f_0', log)
         self.assertFalse(any('skipping' in line for line in log))
-        # the file name pattern of ccl_chromium_cache is put back after the run
-        pattern = module.ccl_chromium_cache.ChromiumSimpleFileCache._STREAM_0_1_FILENAME_PATTERN
-        self.assertNotIsInstance(pattern, module._FileNamePatternWithout)
-        self.assertIsNotNone(pattern.match('fedcba9876543210_0'))
+        # the reader names each file it left out, and the case log carries that with the plugin and profile
+        for name in BAD:
+            self.assertTrue(any(name in line and f'History running against {self.profile}' in line
+                                for line in log), name)
 
-    def test_the_cache_is_scanned_once_per_run(self):
-        self._add_bad_files()
-        _, first = self._history()
-        _, second = self._history()
-        self.assertEqual(sum('cannot be opened' in line for line in first + second), 1)
-
-    def test_a_value_error_with_a_readable_cache_is_still_logged_and_skipped(self):
+    def test_a_value_error_is_still_logged_and_skipped(self):
         def failing(**_kwargs):
             raise ValueError('plugin failure')
 
         (headers, rows, source), log = self._history(failing)
         self.assertEqual((headers, rows, source), (['Profile Path'], [], ''))
         self.assertIn(f'Error from History running against {self.profile}: plugin failure, skipping', log)
-        self.assertFalse(any('cannot be opened' in line for line in log))
 
 
 if __name__ == '__main__':
