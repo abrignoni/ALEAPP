@@ -38,7 +38,7 @@ def oracle(path,browser='Chrome'):
         date='' if stamp in (None,0,'') else datetime.datetime(1601,1,1,tzinfo=datetime.timezone.utc)+datetime.timedelta(microseconds=int(stamp))
         label=LABELS[core] if core is not None and 0<=core<len(LABELS) else None
         qualifiers=', '.join(text for mask,text in zip(MASKS,QUALIFIERS) if bits is not None and bits&mask)
-        expected.append((date,url,title,duration,raw,label,qualifiers,previous,browser))
+        expected.append((date,url,title,duration,raw,label,qualifiers,'',previous,browser))
     return expected
 
 
@@ -50,7 +50,7 @@ class VisitRawTransitionTest(unittest.TestCase):
                 path,_=fixture(root/str(i),affinity=affinity);_,rows,_=chrome.get_chromeWebVisits.__wrapped__(context(root,[path]));expected=oracle(path);self.assertEqual(rows,expected);self.assertEqual([[type(v) for v in r] for r in rows],[[type(v) for v in r] for r in expected]);self.assertGreater(len(rows),len(VALUES)+4)
                 raw=[r[4] for r in rows];self.assertIn(None,raw);self.assertIn(b'\x00\xff',raw);self.assertIn(6|(1<<40),raw);self.assertIn(-(1<<63),raw)
                 selected=[r for r in rows if r[4] in [6,6|0x00100000,6|(1<<40)]];self.assertTrue(all(r[5:7]==('AUTO_TOPLEVEL','') for r in selected));self.assertGreaterEqual(len(selected),3)
-                self.assertTrue(any(r[1] is None for r in rows));self.assertTrue(any(r[7] is None for r in rows))
+                self.assertTrue(any(r[1] is None for r in rows));self.assertTrue(any(r[8] is None for r in rows));self.assertTrue(all(r[7]=='' for r in rows))
 
     def test_actual_wal_effective_state(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -59,6 +59,25 @@ class VisitRawTransitionTest(unittest.TestCase):
                 working=root/'working';shutil.copytree(root/'writer',working);target=working/path.relative_to(root/'writer');self.assertGreater(pathlib.Path(str(target)+'-wal').stat().st_size,32);_,rows,_=chrome.get_chromeWebVisits.__wrapped__(context(working,[pathlib.Path(str(target)+'-wal'),target]));self.assertEqual(rows,oracle(target))
                 main=root/'main-only';shutil.copyfile(path,main);conn=sqlite3.connect(main);self.assertEqual(conn.execute('select count(*) from visits').fetchone()[0],0);conn.close()
             finally:db.close()
+
+
+
+class VisitSourceTest(unittest.TestCase):
+    """Chromium writes visit_source only for visits that are not browsed and reads no row as BROWSED."""
+    def test_visit_source_names_and_missing_row(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory);path=root/'data/data/com.android.chrome/app_chrome/Default/History';path.parent.mkdir(parents=True)
+            db=sqlite3.connect(path);db.execute('create table urls(id integer primary key,url,title)');db.execute('create table visits(id integer primary key,url,visit_time,visit_duration,transition,from_visit)')
+            db.execute('create table visit_source(id integer primary key,source integer not null)');db.execute("insert into urls values(1,'https://fixture/one','one')")
+            sources={1:None,2:0,3:1,4:2,5:3,6:4,7:5,8:6,9:7,10:8,11:-1,12:'text'}
+            for visit_id,source in sources.items():
+                db.execute('insert into visits values(?,1,?,0,805306368,0)',(visit_id,13344473600000000+visit_id))
+                if source is not None:db.execute('insert into visit_source values(?,?)',(visit_id,source))
+            db.execute('insert into visit_source values(99,0)');db.commit();db.close()
+            headers,rows,_=chrome.get_chromeWebVisits.__wrapped__(context(root,[path]))
+            self.assertEqual(headers[7],'Visit Source');self.assertEqual(len(rows),len(sources))
+            got=[r[7] for r in sorted(rows,key=lambda r:r[0])]
+            self.assertEqual(got,['BROWSED (no visit_source row)','SYNCED (0)','BROWSED (1)','EXTENSION (2)','FIREFOX_IMPORTED (3)','IE_IMPORTED (4)','SAFARI_IMPORTED (5)','ACTOR (6)','OS_MIGRATION_IMPORTED (7)','unknown (8)','unknown (-1)','text'])
 
 
 if __name__=='__main__':unittest.main()

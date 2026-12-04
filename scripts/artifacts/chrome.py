@@ -29,12 +29,13 @@ __artifacts_v2__ = {
     "get_chromeWebVisits": {
         "name": "Chromium - Web Visits",
         "description": "Parses Web Visits from Chromium based browsers",
-        "author": "@abrignoni, @AlexisBrignoni, Codex",
+        "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2020-03-19",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Transition (As Stored) retains the full visits.transition SQLite value without conversion. "
+        "notes": "Transition (As Stored) reports the full visits.transition value with no bits masked. "
+                 "LAVA stores the column as text. "
                  "Core Transition Interpretation names the low byte of that value, 0 through 10, with the "
                  "names Chromium's page_transition_types.h gives them at the commit cited below, without "
                  "the PAGE_TRANSITION_ prefix (0 is PAGE_TRANSITION_LINK there and 6 is "
@@ -46,7 +47,32 @@ __artifacts_v2__ = {
                  "IS_REDIRECT_MASK is a mask covering the CLIENT_REDIRECT and SERVER_REDIRECT bits "
                  "rather than a qualifier of its own, so it is not reported as a separate "
                  "qualifier. Reference: Chromium, 'ui/base/page_transition_types.h', "
-                 "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/ui/base/page_transition_types.h#L30-L161",
+                 "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/ui/base/page_transition_types.h#L30-L161. "
+                 "Visit Source is read from the visit_source table. At Chromium commit c1fafc37, Chromium writes a "
+                 "row there only for a visit whose source is not browsed (https://github.com/chromium/chromium/blob/c1fafc37342668bcbc5c3aa4bd4a1d8a3ad61cc8/components/history/core/browser/visit_database.cc#L427-L439) "
+                 "and reads a visit with no row as browsed, source 1 (https://github.com/chromium/chromium/blob/c1fafc37342668bcbc5c3aa4bd4a1d8a3ad61cc8/components/history/core/browser/visit_database.cc#L616-L617), "
+                 "so a visit with no row is shown as BROWSED (no visit_source row). A stored integer is "
+                 "shown as its name in Chromium's history_types.h without the SOURCE_ prefix, followed by "
+                 "the number (https://github.com/chromium/chromium/blob/c1fafc37342668bcbc5c3aa4bd4a1d8a3ad61cc8/components/history/core/browser/history_types.h#L50-L59); an integer not named there is shown as "
+                 "unknown (n), and any other stored value is shown in Python's text form of it, blank for a NULL; only a text value is covered by the unit test. Chromium 139.0.7258.154 named 0 to 5 "
+                 "(https://github.com/chromium/chromium/blob/9e0d6b2b47ffb17007b713429c9a302f9e43847f/components/history/core/browser/history_types.h#L49-L56) "
+                 "and 140.0.7339.0 names 6, ACTOR, and 7, OS_MIGRATION_IMPORTED, as well "
+                 "(https://github.com/chromium/chromium/blob/6f88d301153935f5ea3ad43fbbb4096ddfe25685/components/history/core/browser/history_types.h#L49-L58); "
+                 "the build that first named them was not identified. A 6 or 7 written by a build from "
+                 "before those names existed has no Chromium name. The artifact does not check which build "
+                 "wrote a row and shows ACTOR (6) or OS_MIGRATION_IMPORTED (7) either way. The names and "
+                 "the reading of a missing row as browsed are Chromium's; the sources of Edge, Brave, Opera, Samsung Internet and the other Chromium-based "
+                 "browsers were not examined. Visit Source is blank when a History file has no "
+                 "visit_source table. Every History file read in a direct SQLite survey of 53 corpus images "
+                 "had one, so that case was exercised only by the unit test in "
+                 "test_chrome_visit_raw_transition.py. Of the 53 corpus images holding a History file these "
+                 "paths match, read directly with SQLite, only pixel3_a11 had a visit_source row: 13 of the 46 visits in its Chrome History "
+                 "(com.android.chrome vc 418310183), all SYNCED (0), which the header describes as "
+                 "synchronized from somewhere else. That History file has no visits.originator_cache_guid "
+                 "column, so those 13 were not checked against a second record of where they came from. "
+                 "No other visit in the surveyed files had a visit_source row. In the two artifact runs, on "
+                 "pixel3_a11 and samsungs20_a13, Visit Source held BROWSED (no visit_source row) on every "
+                 "other row.",
         "paths": ('*/app_chrome/Default/History*', '*/app_sbrowser/Default/History*', '*/app_opera/History*', '*/app_webview/Default/History*'),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -59,6 +85,7 @@ __artifacts_v2__ = {
             "pixel7a_a14": "Android 14 | 89 rows",
             "samsunga53_a14": "Android 14 | com.android.chrome vc 744417133, com.sec.android.app.sbrowser vc 1290059502 | 58 rows",
             "samsungs20_a13": "Android 13 | com.android.chrome vc 749919233, com.brave.browser vc 428414124, com.microsoft.emmx vc 365012523 | 86 rows",
+            "pixel3_a11": "Android 11 | com.android.chrome vc 418310183, com.microsoft.emmx vc 5059004, com.opera.browser vc 1905910604 | 100 rows",
             "sharon_a14": "Android 14 | com.android.chrome vc 653310333, com.sec.android.app.sbrowser vc 1260103502 | 198 rows",
             "russell_pixel6a_a13": "Android 13 | com.android.chrome vc 573513033, com.brave.browser vc 415212624 | 207 rows",
             "userb2_a13": "Android 13 | com.android.chrome vc 677808133 | 38 rows",
@@ -238,6 +265,37 @@ def _history_files(files_found):
         yield file_found, browser_name
 
 
+# Chromium components/history/core/browser/history_types.h, enum VisitSource.
+_VISIT_SOURCES = {
+    0: 'SYNCED', 1: 'BROWSED', 2: 'EXTENSION', 3: 'FIREFOX_IMPORTED', 4: 'IE_IMPORTED',
+    5: 'SAFARI_IMPORTED', 6: 'ACTOR', 7: 'OS_MIGRATION_IMPORTED',
+}
+
+
+def _visit_source(has_table, source_row, source):
+    """Visit Source as shown: '' without the table, BROWSED for a visit with no row."""
+    if not has_table:
+        return ''
+    if source_row is None:
+        return 'BROWSED (no visit_source row)'
+    if isinstance(source, int) and not isinstance(source, bool):
+        return f"{_VISIT_SOURCES.get(source, 'unknown')} ({source})"
+    return '' if source is None else str(source)
+
+
+def _history_has_table(file_found, table):
+    db = open_sqlite_db_readonly(file_found)
+    if db is None:
+        return False
+    try:
+        return db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                          (table,)).fetchone() is not None
+    except sqlite3.Error:
+        return False
+    finally:
+        db.close()
+
+
 def _history_rows(file_found, browser_name, query):
     '''Run one query against a History database.
 
@@ -293,14 +351,17 @@ def get_chrome(context):
 def get_chromeWebVisits(context):
     files_found = unique_files(context)
     all_data = []
-    data_headers = ['Visit Timestamp', 'URL', 'Title', 'Duration', 'Transition (As Stored)', 'Core Transition Interpretation', 'Qualifier(s)', 'From Visit URL']
+    data_headers = ['Visit Timestamp', 'URL', 'Title', 'Duration', 'Transition (As Stored)', 'Core Transition Interpretation', 'Qualifier(s)', 'Visit Source', 'From Visit URL']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
     all_data_headers = lava_data_headers + ['Browser Name']
     report_files = []
 
     for file_found, browser_name in _history_files(files_found):
-        rows = _history_rows(file_found, browser_name, '''
+        has_source = _history_has_table(file_found, 'visit_source')
+        source_columns = 'visit_source.id, visit_source.source' if has_source else 'NULL, NULL'
+        source_join = 'LEFT JOIN visit_source ON visit_source.id = visits.id' if has_source else ''
+        rows = _history_rows(file_found, browser_name, f'''
         SELECT
         visits.visit_time,
         urls.url,
@@ -334,16 +395,19 @@ def get_chromeWebVisits(context):
         CASE WHEN visits.transition & 0x80000000 THEN 'SERVER_REDIRECT, ' ELSE '' END),', ')
         AS Qualifiers,
         Query2.url AS FromURL,
-        visits.transition AS RawTransition
+        visits.transition AS RawTransition,
+        {source_columns}
         FROM visits
         LEFT JOIN urls ON visits.url = urls.id
         LEFT JOIN (SELECT urls.url,urls.title,visits.visit_time,visits.id FROM visits LEFT JOIN urls ON visits.url = urls.id) Query2 ON visits.from_visit = Query2.id
+        {source_join}
         ''')
         if rows is None:
             continue
         report_files.append(file_found)
 
-        data_list = [(_webkit_to_utc(r[0]), r[1], r[2], r[3], r[7], r[4], r[5], r[6]) for r in rows]
+        data_list = [(_webkit_to_utc(r[0]), r[1], r[2], r[3], r[7], r[4], r[5],
+                      _visit_source(has_source, r[8], r[9]), r[6]) for r in rows]
         if data_list:
             all_data.extend([row + (browser_name,) for row in data_list])
         else:

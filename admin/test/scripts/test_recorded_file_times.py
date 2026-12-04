@@ -19,8 +19,8 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.search_files import FileInfo, StagedTimes  # pylint: disable=wrong-import-position
 
-MODULES = ('TorBrowser', 'androidKeystore', 'browserCachechrome', 'browserCachefirefox',
-           'calculatorLockVault', 'clipBoard', 'etsy', 'factory_reset', 'googlemapaudioTemp',
+MODULES = ('TorBrowser', 'androidKeystore', 'bluetoothGatt', 'browserCachechrome',
+           'browserCachefirefox', 'calculatorLockVault', 'clipBoard', 'etsy', 'factory_reset', 'googlemapaudioTemp',
            'googleQuickSearchbox', 'imagemngCache', 'last_boot_time', 'offlinePages',
            'photoPickerSyntheticFiles', 'signalAndroid', 'smartSidebarFileDock', 'telegramAndroid',
            'torThumbs', 'vlcthumbsADB', 'wallpapers', 'whatsAppLocalBackups', 'youCamPerfect')

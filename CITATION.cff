@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If ALEAPP helped your research, training or product, please cite it as below."
+type: software
+title: "ALEAPP: Android Logs, Events and Protobuf Parser"
+authors:
+  - given-names: Alexis
+    family-names: Brignoni
+  - name: "ALEAPP contributors"
+repository-code: "https://github.com/abrignoni/ALEAPP"
+license: MIT
+keywords:
+  - "digital forensics"
+  - "DFIR"
+  - "Android"

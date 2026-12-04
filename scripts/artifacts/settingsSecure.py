@@ -1,28 +1,39 @@
 __artifacts_v2__ = {
     "get_settingsSecure": {
         "name": "settingsSecure",
-        "description": "Selected values (android_id, bluetooth name and address, "
-                       "mock_location) from settings_secure.xml of each Android user",
-        "author": "@abrignoni",
+        "description": "Per-user settings (name, value and owning package) parsed "
+                       "from the settings_secure.xml file of each Android user.",
+        "author": "@abrignoni, @G33KF, Claude",
         "creation_date": "2020-04-02",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-12-04",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "",
+        "notes": "One row per setting element of the file, as Settings Global and Settings System read "
+                 "theirs; before 2026-12-03 only android_id, bluetooth_name, bluetooth_address and "
+                 "mock_location were kept. Those four are still rows here and the Bluetooth name and "
+                 "address still go to the device information. Name and Value are as read: if the file needs the "
+                 "reader's repair pass, control characters are removed first, and a setting kept only under "
+                 "valueBase64 gives a blank Value. Package is "
+                 "the setting's package attribute as stored, blank where the element has none; it is not "
+                 "checked against the installed packages. Enabled Accessibility Services and Android "
+                 "Setup Flags decode some of the same settings; this artifact lists every one as read. "
+                 "On every image in sample_data Package was filled on every row.",
         "paths": ('*/system/users/*/settings_secure.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
-            "anne_a15": "Android 15 | 4 rows",
-            "galaxys10_a10": "Android 10 | 4 rows",
-            "hc_pixel8pro_a16": "Android 16 | 4 rows",
-            "kevin_pocox7_a15": "Android 15 | 4 rows",
-            "pixel7a_a14": "Android 14 | 4 rows",
-            "samsunga53_a14": "Android 14 | 4 rows",
-            "samsungs20_a13": "Android 13 | 2 rows",
-            "sharon_a14": "Android 14 | 8 rows",
-            "russell_pixel6a_a13": "Android 13 | 6 rows",
-            "userb2_a13": "Android 13 | 4 rows",
+            "anne_a15": "Android 15 | 290 rows",
+            "galaxys10_a10": "Android 10 | 213 rows",
+            "hc_pixel8pro_a16": "Android 16 | 235 rows",
+            "hickman_a13": "Android 13 | 157 rows",
+            "kevin_pocox7_a15": "Android 15 | 392 rows",
+            "pixel3_a11": "Android 11 | 237 rows",
+            "pixel3_a12": "Android 12 | 149 rows",
+            "pixel7a_a14": "Android 14 | 169 rows",
+            "russell_pixel6a_a13": "Android 13 | 279 rows",
+            "samsunga53_a14": "Android 14 | 227 rows",
+            "sharon_a14": "Android 14 | 464 rows",
+            "userb2_a13": "Android 13 | 176 rows",
         },
     }
 }
@@ -93,15 +104,10 @@ def get_settingsSecure(context):
             nme = setting.get('name')
             val = setting.get('value')
             if nme == 'bluetooth_name':
-                data_list.append((uid, nme, val))
                 logdevinfo(f"<b>Bluetooth name: </b>{val}")
-            elif nme == 'mock_location':
-                data_list.append((uid, nme, val))
-            elif nme == 'android_id':
-                data_list.append((uid, nme, val))
             elif nme == 'bluetooth_address':
-                data_list.append((uid, nme, val))
                 logdevinfo(f"<b>Bluetooth address: </b>{val}")
+            data_list.append((uid, nme, val, setting.get('package')))
 
-    data_headers = ('User', 'Name', 'Value')
+    data_headers = ('User', 'Name', 'Value', 'Package')
     return data_headers, data_list, '\n'.join(source_paths)

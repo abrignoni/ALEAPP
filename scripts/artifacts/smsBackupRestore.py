@@ -31,9 +31,9 @@ __artifacts_v2__ = {
     "smsbackuprestore_messages": {
         "name": "SMS Backup and Restore Messages",
         "description": "Text messages recorded inside the backup files SMS Backup and Restore wrote",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Messaging",
         "sample_data": {
@@ -55,10 +55,24 @@ __artifacts_v2__ = {
                  "saved. Whether it holds a name when the number is in contacts was not "
                  "exercised. Only <sms> elements are read here. <mms> elements and calls-*.xml "
                  "files are not parsed; neither was present on the tested image, and both are "
-                 "named here so the gap is visible rather than silent.",
+                 "named here so the gap is visible rather than silent. "
+                 "The conversation view groups the rows by Number and shows a row whose Direction "
+                 "is Sent as the local user's and any other row as one received from Number, so a "
+                 "type stored as anything other than 1 or 2 is shown as received there.",
         "paths": ('*/com.riteshsahu.SMSBackupRestore/files/sms-*.xml',),
         "output_types": "standard",
         "artifact_icon": "message-square",
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Number",
+                "textColumn": "Message",
+                "directionColumn": "Direction",
+                "directionSentValue": "Sent",
+                "timeColumn": "Timestamp",
+                "senderColumn": "Number",
+                "sentMessageStaticLabel": "Local User"
+            }
+        },
     },
 }
 
@@ -147,13 +161,13 @@ def smsbackuprestore_messages(context):
             kind = sms.get('type') or ''
             data_list.append((
                 _ms(sms.get('date')),
+                _ms(sms.get('date_sent')),
                 DIRECTIONS.get(kind, f'{kind} (as stored)' if kind else ''),
                 sms.get('address') or '',
                 sms.get('body') or '',
                 sms.get('contact_name') or '',
                 sms.get('readable_date') or '',
                 sms.get('read') or '',
-                _ms(sms.get('date_sent')),
                 os.path.basename(path),
                 context.get_relative_path(path)))
         if seen and path not in sources:
@@ -161,7 +175,7 @@ def smsbackuprestore_messages(context):
 
     data_list.sort(key=lambda row: row[0], reverse=True)
     data_headers = (
-        ('Timestamp', 'datetime'), 'Direction', 'Number', 'Message',
+        ('Timestamp', 'datetime'), ('Date Sent', 'datetime'), 'Direction', 'Number', 'Message',
         'Contact Name (as stored)', 'Readable Date (as stored)', 'Read (as stored)',
-        ('Date Sent', 'datetime'), 'Backup File', 'Source File')
+        'Backup File', 'Source File')
     return data_headers, data_list, '\n'.join(sources)

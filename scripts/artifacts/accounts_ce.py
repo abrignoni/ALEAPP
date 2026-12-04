@@ -57,8 +57,19 @@ __artifacts_v2__ = {
 
 from pathlib import Path
 
+from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, \
     get_file_path_list_checking_uid, get_sqlite_db_records
+
+
+def user_databases(context):
+    """accounts_ce.db under a numbered user folder, duplicate storage views read once.
+
+    Selection is by the evidence path, so the name of the examiner's case or output folder
+    never decides what is read.
+    """
+    return get_file_path_list_checking_uid([str(path) for path in unique_files(context)],
+                                           "accounts_ce.db", -2)
 
 
 def rows_per_user(path_list, query):
@@ -73,8 +84,7 @@ def rows_per_user(path_list, query):
 
 @artifact_processor
 def accounts_ce(context):
-    files_found = context.get_files_found()
-    source_path_list = get_file_path_list_checking_uid(files_found, "accounts_ce.db", -2, "mirror")
+    source_path_list = user_databases(context)
     query = '''
     SELECT
         type,
@@ -94,8 +104,7 @@ def accounts_ce(context):
 
 @artifact_processor
 def accounts_ce_authtokens(context):
-    files_found = context.get_files_found()
-    source_path_list = get_file_path_list_checking_uid(files_found, "accounts_ce.db", -2, "mirror")
+    source_path_list = user_databases(context)
     query = '''
     SELECT
         accounts.type,
