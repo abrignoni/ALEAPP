@@ -34,7 +34,8 @@ USER_10 = '''<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 
 # A value and a defaultValue holding JSON with unescaped double quotes, as on one Android 13 image,
 # settings whose value cannot be told apart from an attribute name (a repeated name, and a value
-# followed by text shaped like its Base64 form), a valid value holding '/>', and a second root
+# followed by text shaped like its Base64 form), two that give no row (no id, and a name holding
+# a quote in an element that cannot be cut), a valid value holding '/>', and a second root
 # element after the settings element. Values are invented.
 UNESCAPED = (
     '<?xml version="1.0" encoding="UTF-8" ?>\n'
@@ -46,6 +47,8 @@ UNESCAPED = (
     '<setting id="4" name="last_setting" value="x &amp; y" package="android" />'
     '<setting id="5" name="slash_setting" value="a/>b" package="android" />'
     '<setting id="6" name="base64_shaped" value="a" valueBase64="b"" package="android" />'
+    '<setting name="no_id" value="a"b" package="android" />'
+    '<setting id="8" name="quote"d_name" value="a" valueBase64="b" package="android" />'
     '</settings><namespaceHashes />'
 )
 
@@ -106,7 +109,7 @@ class SettingsSecure(unittest.TestCase):
         message = log.call_args.args[0]
         self.assertIn('Read 6 setting elements one at a time: 1 with unescaped double quotes', message)
         self.assertIn('2 kept with only their id and name', message)
-        self.assertIn('0 could not be read', message)
+        self.assertIn('2 could not be read', message)
 
     def test_the_repaired_element_keeps_every_attribute(self):
         path = self.write('data/system/users/0/settings_secure.xml', UNESCAPED)

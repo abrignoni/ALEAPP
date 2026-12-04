@@ -12,21 +12,25 @@ __artifacts_v2__ = {
                  "theirs; before 2026-12-03 only android_id, bluetooth_name, bluetooth_address and "
                  "mock_location were kept. Those four are still rows here and the Bluetooth name and "
                  "address still go to the device information. Name and Value are as read: if the file needs the "
-                 "reader's repair pass, control characters are removed first, and a setting kept only under "
-                 "valueBase64 gives a blank Value. A plain XML file that still does not parse is read one "
+                 "reader's repair pass, control characters are removed first, and a setting with no value "
+                 "attribute (a null value, or one kept only under valueBase64) gives a blank Value. A plain XML file that still does not parse is read one "
                  "setting element at a time, up to the closing settings tag. An element that does not parse "
                  "because an attribute value holds unescaped double quotes is cut at the attribute names, in "
                  "the order AOSP's SettingsState.writeSingleSetting writes them (id, name, value or valueBase64, "
                  "package, defaultValue or defaultValueBase64, defaultSysSet, tag or tagBase64, "
                  "preserve_in_restore; lines 929 to 942 of "
                  "https://android.googlesource.com/platform/frameworks/base/+/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/packages/SettingsProvider/src/com/android/providers/settings/SettingsState.java#929), "
-                 "and Value is the text between its quotes as stored (an XML entity reference in it is decoded, as in any other value). A cut is used only when each name occurs once, in that "
+                 "and Value is the text between its quotes as stored (an XML entity reference in it is decoded, as in any other value). Only AOSP's attribute names "
+                 "are recognised: text shaped like another attribute between two of them stays in the value "
+                 "before it. A value that holds an entity reference is not compared with the stored text, and a "
+                 "tab or line break in it is read as a space. Neither was seen. A cut is used only when each name occurs once, in that "
                  "order, a value and its Base64 form are not both present, id, name and package are present, "
                  "defaultSysSet is present exactly when a default value is, and defaultSysSet and "
-                 "preserve_in_restore hold the values the writer gives them. When the element cannot be cut "
-                 "that way, the row keeps Name, and Value and Package are blank. An element that does not start with id and name gives no row and is counted in "
-                 "the log. Neither case occurred on the tested images; both are constructed in the unit test "
-                 "only. The log names the file, "
+                 "preserve_in_restore hold the values the writer gives them (true or false, and true). When the element cannot be cut "
+                 "that way, the row keeps Name, and Value and Package are blank; when the name "
+                 "itself cannot be bounded the element gives no row. An element that does not start with id and name gives no row. The log counts "
+                 "both. On samsungs20_a13 neither case occurred (the log shows 0 for both); both are "
+                 "constructed in the unit test only. The log names the file, "
                  "its user folder and how many elements took each path. On samsungs20_a13 the user 0 file held "
                  "one such element, whose value and defaultValue hold JSON with unescaped quotes; all 240 "
                  "elements of that file were read and before 2026-12-04 none were. AOSP's text serializer "
@@ -107,7 +111,7 @@ def parse_settings_root(file_found, artifact_label='settingsSecure'):
 SETTING_ATTRIBUTES = ('id', 'name', 'value', 'valueBase64', 'package', 'defaultValue', 'defaultValueBase64',
                       'defaultSysSet', 'tag', 'tagBase64', 'preserve_in_restore')
 ATTRIBUTE_START = re.compile(r'\s(' + '|'.join(SETTING_ATTRIBUTES) + r')="')
-ELEMENT_START = re.compile(r'<setting\s+id="([^"<]*)"\s+name="([^"<]*)"')
+ELEMENT_START = re.compile(r'<setting\s+id="([^"<]*)"\s+name="([^"<]*)"(?=\s+[A-Za-z_]+="|\s*/?>)')
 EXCLUSIVE = (('value', 'valueBase64'), ('defaultValue', 'defaultValueBase64'), ('tag', 'tagBase64'))
 
 
@@ -147,7 +151,7 @@ def _settings_one_at_a_time(xml, file_found, artifact_label):
     logfunc(f'{artifact_label}: {os.path.basename(file_found)} (user {user}) did not parse as a whole. '
             f'Read {len(root)} setting elements one at a time: {repaired} with unescaped double quotes in '
             f'an attribute value, read by AOSP\'s attribute order; {blanked} kept with only their '
-            f'id and name (the attribute values could not be told apart); {unread} could not be read')
+            f'id and name (the element could not be cut at the attribute names); {unread} could not be read')
     return root
 
 
