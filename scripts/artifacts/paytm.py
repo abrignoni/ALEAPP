@@ -102,7 +102,7 @@ __artifacts_v2__ = {
                  "Received when it is another id; it is blank when the message has no sender id or the "
                  "database names no member with isMe 1, because the two cannot then be told apart. Conversation "
                  "Key is the database's report path and the Channel URL together, so that the same "
-                 "Channel URL in two app data folders is not shown as one conversation. The payment fields come from the message's data JSON and are reported as "
+                 "Channel URL in two app data folders is not shown as one conversation; a message with no Channel URL is keyed on its own Message ID, or its row number when it has none, and so is not grouped with other such messages. The payment fields come from the message's data JSON and are reported as "
                  "stored; Payment Time is its messageTimestamp. On the tested device the table held a single "
                  "TRANSFER message, so file and image messages (fileUrl, fileName) are code-present but "
                  "unexercised and no media is linked; Note, File Name and File URL held no value on that 1 row. "
@@ -141,7 +141,7 @@ __artifacts_v2__ = {
                  "Latitude and Longitude are the payload's coordinates when the payload holds them (the "
                  "location_event events), otherwise the event's own latitude and longitude fields; 0.0 for "
                  "both of the event's own fields is reported blank, as on the tested device's "
-                 "location_state_event, while a payload pair is reported as stored. A coordinate is the "
+                 "location_state_event, while a payload pair is reported as stored. A pair is used only when both values are finite numbers with latitude within 90 and longitude within 180 degrees; any other value is left blank and stays visible in Payload. A coordinate is the "
                  "value the event stored; it is not the place of a payment. IP Address is the event's ip field as stored; whether it is the device's address is "
                  "not established. Store names the database the row came from. The test fixture is synthetic.",
         "paths": (
@@ -159,6 +159,7 @@ __artifacts_v2__ = {
 
 import datetime
 import json
+import math
 import os
 
 from scripts.artifacts.storagePathViews import unique_files
@@ -198,6 +199,11 @@ def _json(text):
 
 def _value(value):
     return '' if value is None else value
+
+
+def _texts(rows, index):
+    """Item ``index`` of each row as text, joined; a stored number is not left for str.join to refuse."""
+    return '; '.join('' if row[index] is None else str(row[index]) for row in rows)
 
 
 #: statusKey and txnType labels, matched by the contributor against the app's exported statement (see notes).
@@ -241,7 +247,8 @@ def get_paytm_passbook(context):
             for txn, name, ident, acct in _records(db_path, '''
                     SELECT sourceTxnId, instrumentName, identifier, accountType
                     FROM UthInstrumentEntity ORDER BY id'''):
-                instruments.setdefault(txn, []).append((name, ident, acct))
+                if txn not in (None, ''):  # a row with no sourceTxnId belongs to no listing row
+                    instruments.setdefault(txn, []).append((name, ident, acct))
         for row in _records(db_path, '''
                 SELECT txnDate, docUpdatedDate, txnActionLabel, amount, secondPartyInfo, countryCode,
                        mobileNumber, txnTag, narration, remarks, errorCode, streamSource, statusKey,
@@ -254,7 +261,7 @@ def get_paytm_passbook(context):
             party = _json(second)
             if not isinstance(party, dict):
                 party = {}
-            used = instruments.get(source_txn)
+            used = instruments.get(source_txn) if source_txn not in (None, '') else None
             if not used:
                 stored = _json(user_instruments)
                 used = [(i.get('instrumentName'), i.get('identifier'), i.get('accountType'))
@@ -266,8 +273,7 @@ def get_paytm_passbook(context):
                 _label(TYPE_LABELS, txn_type),
                 _value(party.get('name')), _value(party.get('identifier')), phone,
                 upi_ref, order_id, _value(tag), _value(narration), _value(remarks), _value(error),
-                '; '.join(_value(u[0]) for u in used), '; '.join(_value(u[1]) for u in used),
-                '; '.join(_value(u[2]) for u in used), _value(stream),
+                _texts(used, 0), _texts(used, 1), _texts(used, 2), _value(stream),
                 _value(status), _value(indicator), _value(txn_type), _value(category),
                 _value(self_transfer), _value(hidden), _value(search_text), _value(txn_id), _value(source_txn),
                 source,
@@ -315,7 +321,7 @@ def _others(users, members, channel):
 
 
 def _join(others, field):
-    return '; '.join(o[field] for o in others if o[field])
+    return '; '.join(str(o[field]) for o in others if o[field])
 
 
 @artifact_processor
@@ -374,23 +380,30 @@ def get_paytm_chat_messages(context):
         source = context.get_relative_path(db_path)
         users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
                                  else ({}, '', {}))
-        for row in _records(db_path, '''
+        for number, row in enumerate(_records(db_path, '''
                 SELECT createdAt, senderId, senderName, channelUrl, messageContent, customType, data, fileName,
                        fileUrl, messageId
-                FROM ChatMessageEntity ORDER BY createdAt'''):
+                FROM ChatMessageEntity ORDER BY createdAt'''), 1):
             created, sender, sender_name, url, text, custom_type, data, file_name, file_url, message_id = row
             payload = _json(data)
             if not isinstance(payload, dict):
                 payload = {}
             others = _others(users, members, url)
+            # A message with no channel URL is keyed on itself, not grouped with every other such message.
+            if url:
+                thread = url
+            elif message_id not in (None, ''):
+                thread = f'no channel URL, message {message_id}'
+            else:
+                thread = f'no channel URL, row {number}'
             # Direction needs both ids: without the owner's id a sender cannot be told from the owner.
             direction = ('Sent' if sender == owner else 'Received') if sender and owner else ''
             data_list.append((
                 _utc(created), _utc(payload.get('messageTimestamp')), direction, sender_name or _value(sender),
-                _join(others, 'name') or url, _value(text), _value(payload.get('amount')),
+                _join(others, 'name') or _value(url), _value(text), _value(payload.get('amount')),
                 _value(payload.get('note')), _value(payload.get('paymentmode')), _value(payload.get('msgStatus')),
                 _value(payload.get('rrn')), _value(payload.get('txnId')), _value(custom_type), _value(file_name),
-                _value(file_url), _value(message_id), url, f'{source} | {url}', source,
+                _value(file_url), _value(message_id), _value(url), f'{source} | {thread}', source,
             ))
 
     data_headers = (
@@ -403,11 +416,20 @@ def get_paytm_chat_messages(context):
 
 
 def _coordinate(value):
-    """A float from a stored coordinate, or None for nothing or a value that is not a number."""
+    """A finite float from a stored coordinate, or None for nothing or a value that is not such a number."""
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
+
+
+def _pair(latitude, longitude):
+    """(latitude, longitude) as floats when both are valid coordinates, else (None, None)."""
+    lat, lon = _coordinate(latitude), _coordinate(longitude)
+    if lat is None or lon is None or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+        return None, None
+    return lat, lon
 
 
 @artifact_processor
@@ -430,9 +452,9 @@ def get_paytm_signal_events(context):
                 payload = _json(payload_text) if isinstance(payload_text, str) else payload_text
                 if not isinstance(payload, dict):
                     payload = {}
-                lat, lon = _coordinate(payload.get('latitude')), _coordinate(payload.get('longitude'))
-                if lat is None or lon is None:
-                    lat, lon = _coordinate(event.get('latitude')), _coordinate(event.get('longitude'))
+                lat, lon = _pair(payload.get('latitude'), payload.get('longitude'))
+                if lat is None:
+                    lat, lon = _pair(event.get('latitude'), event.get('longitude'))
                     # Only the event's own pair is treated as a placeholder at 0, 0 (see notes).
                     if lat == 0 and lon == 0:
                         lat = lon = None
