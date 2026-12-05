@@ -24,8 +24,10 @@ __artifacts_v2__ = {
                  "com.zomato.android.locationkit.data.ZomatoLocation object whose field names are in the "
                  "stream. Latitude and Longitude are its entityLatitude and entityLongitude; User Defined "
                  "Latitude and Longitude are its userDefined pair and Location Latitude and Longitude its "
-                 "location pair: Location Latitude and Location Longitude held no value on any of the 7 rows of "
-                 "the tested device. Display Subtitle and Entity Subtitle were identical on all 7 rows, as "
+                 "location pair. On the tested device the location pair was stored as 0, 0 on all 7 rows; that "
+                 "pair is treated as a placeholder, so Location Latitude and Location Longitude held no value "
+                 "on any of the 7 rows. No other coordinate is blanked at 0: a stored 0 in the entity or user "
+                 "defined pair is reported as stored. Display Subtitle and Entity Subtitle were identical on all 7 rows, as "
                  "were Entity Name and Place Name. A row is a "
                  "location the app listed as recent for delivery; it does not show that the device was "
                  "there. Entity Type, Location Type and Order Location are reported as stored: on the tested "
@@ -272,9 +274,17 @@ def _number(value):
 
 
 def _coordinate(value):
-    """A coordinate for a report cell: '' for nothing or for a stored 0."""
+    """A coordinate for a report cell, as stored: '' only when there is no number."""
     number = _number(value)
-    return '' if number is None or number == 0 else number
+    return '' if number is None else number
+
+
+def _placeholder_pair(latitude, longitude):
+    """(latitude, longitude) for report cells, both '' when the stored pair is the 0, 0 placeholder."""
+    lat, lon = _number(latitude), _number(longitude)
+    if lat == 0 and lon == 0:
+        return '', ''
+    return ('' if lat is None else lat), ('' if lon is None else lon)
 
 
 # Hilbert curve tables of the S2 cell id: for each orientation, the (i, j) quadrant of each position,
@@ -338,10 +348,10 @@ def get_zomato_recent_locations(context):
     data_list = []
     sources = []
     for db_path in _files(context, 'ZLocationDB'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'Z_RECENT_LOCATIONS'):
             logfunc(f'Zomato: no Z_RECENT_LOCATIONS in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for when, entity_id, row_type, bundle, row_id in _records(db_path, '''
                 SELECT Timestamp, EntityId, EntityType, Bundle, id FROM Z_RECENT_LOCATIONS ORDER BY Timestamp'''):
@@ -361,8 +371,8 @@ def get_zomato_recent_locations(context):
                 _coordinate(_field(location, 'entityLongitude')),
                 _coordinate(_field(location, 'userDefinedLatitude')),
                 _coordinate(_field(location, 'userDefinedLongitude')),
-                _coordinate(_field(location, 'locationLatitude')),
-                _coordinate(_field(location, 'locationLongitude')),
+                *_placeholder_pair(_field(location, 'locationLatitude'),
+                                   _field(location, 'locationLongitude')),
                 get('entityType') or _value(row_type), get('locationType'), get('isOrderLocation'),
                 get('addressId'), get('city', 'name'), get('place', 'placeName'), get('place', 'placeType'),
                 get('place', 'placeId'), get('place', 'placeCellId'), _value(entity_id), source,
@@ -385,10 +395,10 @@ def get_zomato_wifi_locations(context):
     data_list = []
     sources = []
     for db_path in _files(context, 'SSIDLOCATIONDB'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'SSIDLocationTable'):
             logfunc(f'Zomato: no SSIDLocationTable in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for ssid, text in _records(db_path, 'SELECT ssid, ZomatoLocation FROM SSIDLocationTable'):
             place = _json(text)
@@ -426,11 +436,11 @@ def get_zomato_saved_addresses(context):
     data_list = []
     sources = []
     for path in _files(context, 'application_settings.xml'):
+        sources.append(path)
         values = _preferences(path)
         addresses = _json((values or {}).get('CACHED_USER_ADDRESSES'))
         if not isinstance(addresses, list):
             continue
-        sources.append(path)
         source = context.get_relative_path(path)
         for entry in addresses:
             if not isinstance(entry, dict):
@@ -460,10 +470,10 @@ def get_zomato_home_feed_cells(context):
     data_list = []
     sources = []
     for db_path in _files(context, 'HomeDataDb'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'HomeDataTable'):
             logfunc(f'Zomato: no HomeDataTable in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for updated, cell_id, size in _records(db_path, '''
                 SELECT updatedAt, cellId, length(homeData) FROM HomeDataTable ORDER BY updatedAt'''):
@@ -499,10 +509,10 @@ def get_zomato_active_order(context):
     data_list = []
     sources = []
     for db_path in _files(context, 'active_order'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'ACTIVE_ORDER'):
             logfunc(f'Zomato: no ACTIVE_ORDER in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for when, title, order_id, data, image in _records(db_path, '''
                 SELECT Timestamp, Title, OrderId, Data, ImageURL FROM ACTIVE_ORDER ORDER BY Timestamp'''):
@@ -534,10 +544,10 @@ def get_zomato_account(context):
     data_list = []
     sources = []
     for path in _files(context, 'application_settings.xml'):
+        sources.append(path)
         values = _preferences(path)
         if values is None:
             continue
-        sources.append(path)
 
         def get(key, values=values):
             return _value(values.get(key))
@@ -567,12 +577,12 @@ def get_zomato_chat_media(context):
     data_list = []
     sources = []
     for path in unique_files(context):
+        sources.append(path)
         path = str(path)
         name = os.path.basename(path)
         media = check_in_media(path, name=name)
         if media is None:
             logfunc(f'Zomato: could not check in {name}')
-        sources.append(path)
         data_list.append((name, media, context.get_relative_path(path)))
 
     data_headers = ('File Name', ('Media', 'media'), 'Source File')
