@@ -111,7 +111,8 @@ __artifacts_v2__ = {
                  "not a live position, and they are reported as stored. The tables are a queue the app "
                  "empties, so they cover a recent period, not the app's history. That us is a session id is "
                  "not documented; it is the grouping value, as stored. Events with no us or no coordinates "
-                 "are grouped under blank values. The per-event detail stays in postable_data of the two "
+                 "are grouped under blank values, and so are events whose pair is 0, 0, which is treated as a "
+                 "placeholder: the tested device held 1 such pair, in analytics-database. The per-event detail stays in postable_data of the two "
                  "databases. The test fixture is synthetic.",
         "paths": (
             '*/in.swiggy.android/databases/swiggylytics-database*',
@@ -183,7 +184,7 @@ __artifacts_v2__ = {
         "category": "Accounts & Credentials",
         "notes": "One row per preferences file. User Name, Phone Number, Email, Customer ID, User Type and the "
                  "verified flags come from the user.PRODUCTION JSON; the other columns are keys of the file, "
-                 "all reported as stored. Latitude and Longitude are last_known_gps_location, and GPS "
+                 "all reported as stored. Latitude and Longitude are last_known_gps_location as stored, with no value blanked, and GPS "
                  "Location Fetched is GPSLocationHelper.last_fetched_location (epoch milliseconds); the "
                  "file does not tie the two together, so the time is not stated to be the time of that "
                  "position. Last Selected Address Location and Location Context Location are stored "
@@ -282,10 +283,10 @@ def get_swiggy_recent_searches(context):
     data_list = []
     sources = []
     for db_path in _files(context, 'recentsDB'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'recent_search_items'):
             logfunc(f'Swiggy: no recent_search_items in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for modified, query, line, restaurant, deeplink, image, row_id in _records(db_path, '''
                 SELECT modified_at, query, businessLineId, restaurantId, deeplink, imageId, id
@@ -312,10 +313,10 @@ def get_swiggy_saved_addresses(context):
     data_list = []
     sources = []
     for path in _files(context, ADDRESS_PREFS):
+        sources.append(path)
         entries = _addresses(path)
         if not entries:
             continue
-        sources.append(path)
         source = context.get_relative_path(path)
         for entry in entries:
             data_list.append((
@@ -363,11 +364,11 @@ def get_swiggy_active_addresses(context):
     for path in _files(context, ADDRESS_PREFS):
         saved[os.path.dirname(path)] = {str(entry.get('id')): entry for entry in _addresses(path)}
     for path in _files(context, MAIN_PREFS):
+        sources.append(path)
         values = _preferences(path)
         text = (values or {}).get('recently_active_addresses')
         if not text:
             continue
-        sources.append(path)
         source = context.get_relative_path(path)
         known = saved.get(os.path.dirname(path), {})
         for entry in text.split(',,'):
@@ -396,10 +397,10 @@ def get_swiggy_analytics_sessions(context):
     sources = []
     for name in ('swiggylytics-database', 'analytics-database'):
         for db_path in _files(context, name):
+            sources.append(db_path)
             if not does_table_exist_in_db(db_path, 'event'):
                 logfunc(f'Swiggy: no event table in {db_path}')
                 continue
-            sources.append(db_path)
             source = context.get_relative_path(db_path)
             groups = {}
             for payload, stamp in _records(db_path, 'SELECT postable_data, time_stamp FROM event'):
@@ -444,10 +445,10 @@ def get_swiggy_push_messages(context):
     data_list = []
     sources = []
     for db_path in _files(context, 'MOEInteractions'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'MESSAGES'):
             logfunc(f'Swiggy: no MESSAGES table in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for received, expires, text, clicked, tag, campaign, row_id in _records(db_path, '''
                 SELECT gtime, msgttl, msg, msgclicked, msg_tag, campaign_id, _id FROM MESSAGES ORDER BY gtime'''):
@@ -471,6 +472,7 @@ def get_swiggy_help_attachments(context):
     data_list = []
     sources = []
     for path in unique_files(context):
+        sources.append(path)
         path = str(path)
         name = os.path.basename(path)
         match = re.fullmatch(r'help_(\d{10,13})\.png', name)
@@ -479,7 +481,6 @@ def get_swiggy_help_attachments(context):
         media = check_in_media(path, name=name)
         if media is None:
             logfunc(f'Swiggy: could not check in {name}')
-        sources.append(path)
         data_list.append((when, name, media, context.get_relative_path(path)))
     data_list.sort(key=lambda row: (str(row[0]), row[1]))
 
@@ -493,7 +494,7 @@ def _pair(text):
     if len(parts) != 2:
         return '', ''
     lat, lon = _number(parts[0]), _number(parts[1])
-    if lat is None or lon is None or (lat == 0 and lon == 0):
+    if lat is None or lon is None:
         return '', ''
     return lat, lon
 
@@ -503,10 +504,10 @@ def get_swiggy_account(context):
     data_list = []
     sources = []
     for path in _files(context, MAIN_PREFS):
+        sources.append(path)
         values = _preferences(path)
         if values is None:
             continue
-        sources.append(path)
         user = _json(values.get('user.PRODUCTION'))
         user = user if isinstance(user, dict) else {}
         latitude, longitude = _pair(values.get('last_known_gps_location'))
