@@ -5,20 +5,20 @@
     "function_name": "get_paytm_chat_messages",
     "case_number": "case1",
     "number_of_columns": 19,
-    "number_of_rows": 3,
-    "total_data_size_bytes": 701,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 923,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_chat_messages.case1.zip",
-    "start_time": "2026-12-05T06:25:56.686962+00:00",
-    "end_time": "2026-12-05T06:25:56.720085+00:00",
-    "run_time_seconds": 0.005845546722412109,
+    "start_time": "2026-12-05T10:48:50.704517+00:00",
+    "end_time": "2026-12-05T10:48:50.739937+00:00",
+    "run_time_seconds": 0.006307125091552734,
     "last_commit": {
-      "hash": "3d5e150714443a78ef70b5024d5f0e29009b034d",
+      "hash": "1611580d8824c9c642cb0f3ea0ede061b8ee82bc",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T08:31:26+05:30",
-      "message": "Paytm: address review findings on direction, conversation key, sources and coordinates"
+      "date": "2026-12-05T12:12:13+05:30",
+      "message": "Changed: scripts/artifacts/paytm.py, three test-data zips and three re-recorded baselines (passbook, chat messages, signal events)."
     }
   },
   "headers": [
@@ -104,6 +104,27 @@
       1767000180000,
       "",
       "Dump/data/data/net.one97.paytm/databases/chatDb.db | no channel URL, message 1767000180000",
+      "Dump/data/data/net.one97.paytm/databases/chatDb.db"
+    ],
+    [
+      1767000240,
+      "",
+      "Sent",
+      "Device Owner Two",
+      "Test Person B",
+      "synthetic message from the second owner row",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "TEXT",
+      "",
+      "",
+      1767000240000,
+      "chan-p2p",
+      "Dump/data/data/net.one97.paytm/databases/chatDb.db | chan-p2p",
       "Dump/data/data/net.one97.paytm/databases/chatDb.db"
     ]
   ]

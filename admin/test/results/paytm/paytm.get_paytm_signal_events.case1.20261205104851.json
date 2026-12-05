@@ -5,20 +5,20 @@
     "function_name": "get_paytm_signal_events",
     "case_number": "case1",
     "number_of_columns": 13,
-    "number_of_rows": 6,
-    "total_data_size_bytes": 1065,
+    "number_of_rows": 9,
+    "total_data_size_bytes": 2011,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_signal_events.case1.zip",
-    "start_time": "2026-12-05T06:25:57.267865+00:00",
-    "end_time": "2026-12-05T06:25:57.309712+00:00",
-    "run_time_seconds": 0.0063440799713134766,
+    "start_time": "2026-12-05T10:48:51.315130+00:00",
+    "end_time": "2026-12-05T10:48:51.355710+00:00",
+    "run_time_seconds": 0.008720159530639648,
     "last_commit": {
-      "hash": "3d5e150714443a78ef70b5024d5f0e29009b034d",
+      "hash": "1611580d8824c9c642cb0f3ea0ede061b8ee82bc",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T08:31:26+05:30",
-      "message": "Paytm: address review findings on direction, conversation key, sources and coordinates"
+      "date": "2026-12-05T12:12:13+05:30",
+      "message": "Changed: scripts/artifacts/paytm.py, three test-data zips and three re-recorded baselines (passbook, chat messages, signal events)."
     }
   },
   "headers": [
@@ -37,6 +37,21 @@
     "Source File"
   ],
   "data": [
+    [
+      1767000014,
+      "location_event",
+      40.6892,
+      -74.0445,
+      0.0,
+      1767000009,
+      "192.0.2.10",
+      "ExampleTel",
+      "WIFI",
+      "",
+      "{\"latitude\": 40.6892, \"longitude\": -74.0445, \"speed\": 0.0}",
+      "bank_signal",
+      "Dump/data/data/net.one97.paytm/databases/bank_signal"
+    ],
     [
       1767000000,
       "location_state_event",
@@ -94,6 +109,36 @@
       "WIFI",
       "",
       "{\"latitude\": \"Infinity\", \"longitude\": 181, \"speed\": 0.0}",
+      "bank_signal",
+      "Dump/data/data/net.one97.paytm/databases/bank_signal"
+    ],
+    [
+      1767000012,
+      "location_event",
+      "",
+      "",
+      0.0,
+      1767000007,
+      "192.0.2.10",
+      "ExampleTel",
+      "WIFI",
+      "",
+      "{\"latitude\": true, \"longitude\": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, \"speed\": 0.0}",
+      "bank_signal",
+      "Dump/data/data/net.one97.paytm/databases/bank_signal"
+    ],
+    [
+      1767000013,
+      "location_event",
+      "",
+      "",
+      0.0,
+      1767000008,
+      "192.0.2.10",
+      "ExampleTel",
+      "WIFI",
+      "",
+      "{\"latitude\": \"1_0\", \"longitude\": \"2_0\", \"speed\": 0.0}",
       "bank_signal",
       "Dump/data/data/net.one97.paytm/databases/bank_signal"
     ],

@@ -5,20 +5,20 @@
     "function_name": "get_paytm_chat_channels",
     "case_number": "case1",
     "number_of_columns": 18,
-    "number_of_rows": 2,
-    "total_data_size_bytes": 340,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 391,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_chat_channels.case1.zip",
-    "start_time": "2026-12-04T17:44:49.519671+00:00",
-    "end_time": "2026-12-04T17:44:49.631391+00:00",
-    "run_time_seconds": 0.008535385131835938,
+    "start_time": "2026-12-05T10:48:50.112395+00:00",
+    "end_time": "2026-12-05T10:48:50.148267+00:00",
+    "run_time_seconds": 0.0062465667724609375,
     "last_commit": {
-      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "hash": "1611580d8824c9c642cb0f3ea0ede061b8ee82bc",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-04T23:13:14+05:30",
-      "message": "Add Paytm and PhonePe artifacts"
+      "date": "2026-12-05T12:12:13+05:30",
+      "message": "Changed: scripts/artifacts/paytm.py, three test-data zips and three re-recorded baselines (passbook, chat messages, signal events)."
     }
   },
   "headers": [
@@ -80,6 +80,26 @@
       "p2c::vpa",
       "P2VPA",
       "chan-p2p",
+      "Dump/data/data/net.one97.paytm/databases/chatDb.db"
+    ],
+    [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      0,
+      "",
+      "",
+      "",
       "Dump/data/data/net.one97.paytm/databases/chatDb.db"
     ]
   ]

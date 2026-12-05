@@ -13,11 +13,14 @@ __artifacts_v2__ = {
                        "counterparty name and identifier, UPI reference number, order id, tag, remarks, error code and the owner's instrument.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per UthListingEntity row; the instrument columns come from UthInstrumentEntity "
-                 "(userInstrumentInfo when that table has none), several instruments joined with '; '. Amount "
+                 "(userInstrumentInfo when that table has none), several instruments joined with '; '. An "
+                 "instrument row is matched to a listing row on sourceTxnId only when both store one, and an "
+                 "instrument row or userInstrumentInfo entry with no name, identifier or account type is not "
+                 "used. Amount "
                  "is in rupees with paise as decimals (a stored 250.5 is 250 rupees 50 paise). Label, Tag and Narration are text the app "
                  "stored for display. Status and Type are labels derived from Status Key and Txn Type, which "
                  "are kept as stored beside them. The amount unit and both label sets were matched by the "
@@ -26,12 +29,13 @@ __artifacts_v2__ = {
                  "(Completed); Status Key 1 appeared once, on a row with an Error Code that is absent from the "
                  "statement (Not completed); Txn Type 4 matched merchant and bill payments, 1 money sent to a "
                  "person, 3 a refund received, 9 a cashback received and 65 money received from another UPI "
-                 "app, from one sample each except 4. Any other code is reported as Unknown with the code. "
+                 "app, from one sample each except 4. Any other code is reported as Unknown with the code; a "
+                 "code stored as its digits in text is read as the number. "
                  "Txn Category was 1 and Txn Indicator 2 on the 8 payments out (6 labelled Paid, 1 Sent, 1 with "
                  "no label), and Txn Category 2 and Txn Indicator 1 on the 3 labelled Received; both are "
                  "reported as stored. "
                  "UPI Ref No. is the last 12-digit value in searchableStrings that is neither the order id nor "
-                 "the counterparty's country code and mobile number; Order ID, on OMS rows only, is the part of "
+                 "the counterparty's mobile number, with or without its country code; Order ID, on OMS rows only, is the part of "
                  "txnId before the first ':', which on the tested device was also the last searchableStrings "
                  "value. The contributor matched both against the app's exported statement for one test "
                  "device: 10 of 10 UPI Ref Nos and 2 of 2 Order IDs; the eleventh row, the not completed one, "
@@ -66,16 +70,19 @@ __artifacts_v2__ = {
                        "kept for the channel, its amount, who sent it, and the unread count.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "A channel's other party is the TBL_USERS member of the channel (DBChannelUserEntryCrossRef) "
                  "whose isMe is 0; Contact Name is that member's "
-                 "user_contact_name as stored. The Last Message columns are the channel's "
+                 "user_contact_name as stored. A user or membership row with no userPrimaryKey, a membership "
+                 "row with no channelUrl and a channel with no channelUrl are matched to nothing, so the "
+                 "other-party columns are then blank. The Last Message columns are the channel's "
                  "messagePreview fields, so they record only the newest message; on the tested device the "
                  "full messages table (Paytm Chat Messages) held 1 message while the 62 channels carried "
-                 "previews back to 2021. Last Message From is Owner when the preview's sender id is the "
-                 "member with isMe 1. Channel Type, Chat Type, Last Message Type and Txn Status are reported "
+                 "previews back to 2021. Last Message From is Owner when the preview's sender id is a "
+                 "member with isMe 1, the name of the channel member with that id when there is one, and "
+                 "otherwise the sender id as stored. Channel Type, Chat Type, Last Message Type and Txn Status are reported "
                  "as stored. Many channels are Paytm's own merchant channels whose previews are promotional "
                  "notices (Last Message Type GENERIC_NOTIF); they are kept because each names a merchant "
                  "channel the account held. Not parsed: TBL_MEMBERSHIP_STATE, TBL_MESSAGE_HISTORY, "
@@ -95,14 +102,14 @@ __artifacts_v2__ = {
                        "amount, note, mode, status, UPI reference (RRN) and transaction id.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "Direction is Sent when the message's sender id is the TBL_USERS member with isMe 1 and "
+        "notes": "Direction is Sent when the message's sender id is a TBL_USERS member with isMe 1 and "
                  "Received when it is another id; it is blank when the message has no sender id or the "
                  "database names no member with isMe 1, because the two cannot then be told apart. Conversation "
                  "Key is the database's report path and the Channel URL together, so that the same "
-                 "Channel URL in two app data folders is not shown as one conversation; a message with no Channel URL is keyed on its own Message ID, or its row number when it has none, and so is not grouped with other such messages. The payment fields come from the message's data JSON and are reported as "
+                 "Channel URL in two app data folders is not shown as one conversation; a message with no Channel URL is keyed on its own Message ID, or its row number when it has none, and so is not grouped with other such messages, and it is given no channel members. The payment fields come from the message's data JSON and are reported as "
                  "stored; Payment Time is its messageTimestamp. On the tested device the table held a single "
                  "TRANSFER message, so file and image messages (fileUrl, fileName) are code-present but "
                  "unexercised and no media is linked; Note, File Name and File URL held no value on that 1 row. "
@@ -132,7 +139,7 @@ __artifacts_v2__ = {
                        "carrier and connection the event recorded, and its payload.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "The rows cover short, recent stretches, not a history: on the tested device every event's "
@@ -141,9 +148,11 @@ __artifacts_v2__ = {
                  "Latitude and Longitude are the payload's coordinates when the payload holds them (the "
                  "location_event events), otherwise the event's own latitude and longitude fields; 0.0 for "
                  "both of the event's own fields is reported blank, as on the tested device's "
-                 "location_state_event, while a payload pair is reported as stored. A pair is used only when both values are finite numbers with latitude within 90 and longitude within 180 degrees; any other value is left blank and stays visible in Payload. A coordinate is the "
+                 "location_state_event, while a payload pair is reported as stored. A pair is used only when both values are numbers, or plain decimal text, that are finite with latitude within 90 and longitude within 180 degrees; any other value (a JSON true or false, NaN, an infinity, other text) is left blank and stays visible in Payload. A coordinate is the "
                  "value the event stored; it is not the place of a payment. IP Address is the event's ip field as stored; whether it is the device's address is "
-                 "not established. Store names the database the row came from. The test fixture is synthetic.",
+                 "not established. Device Time is the row's deviceDateTime column, or the event's own "
+                 "deviceDateTime when the column holds no usable time. Store names the database the row came "
+                 "from. The test fixture is synthetic.",
         "paths": (
             '*/net.one97.paytm/databases/bank_signal*',
             '*/net.one97.paytm/databases/pai_signal*',
@@ -161,6 +170,7 @@ import datetime
 import json
 import math
 import os
+import re
 
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
@@ -178,8 +188,11 @@ def _databases(context, name):
 
 
 def _utc(ms):
-    """A UTC datetime from epoch milliseconds, or '' for nothing, zero or a negative value."""
-    if isinstance(ms, bool) or not isinstance(ms, (int, float)) or ms <= 0:
+    """A UTC datetime from epoch milliseconds, held as a number or as its digits in text; '' for
+    nothing, zero, a negative value or anything else."""
+    if isinstance(ms, str) and ms.isascii() and ms.isdigit() and len(ms) <= 18:
+        ms = int(ms)
+    if isinstance(ms, bool) or not isinstance(ms, (int, float)) or not ms > 0:
         return ''
     try:
         return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.timezone.utc)
@@ -193,7 +206,7 @@ def _json(text):
         return {}
     try:
         return json.loads(text)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):  # RecursionError: nesting deeper than the decoder reads
         return {}
 
 
@@ -201,9 +214,60 @@ def _value(value):
     return '' if value is None else value
 
 
+def _key(value):
+    """A stored id as text, for matching one table's rows to another's; '' when the row stores none.
+
+    A NULL or empty id names nothing, so it is never matched to another NULL or empty id, and 7 and
+    '7' are the same id whichever way each table stored it.
+    """
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return ''
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return ''
+        if value.is_integer():
+            value = int(value)
+    return str(value)
+
+
+#: A plain decimal number. float() would also take '1_0', padded text and non-ASCII digits.
+_DECIMAL = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?')
+
+
+def _number(value):
+    """A finite float from a stored number or its plain decimal text, else None.
+
+    A boolean, NaN, an infinity, an integer too large for a float and any other text or type is not
+    a number here.
+    """
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return None
+    if isinstance(value, str) and (len(value) > 40 or not _DECIMAL.fullmatch(value)):
+        return None
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _digits(value):
+    """The ASCII digits of a stored value, '' for nothing."""
+    return re.sub(r'[^0-9]', '', str(value)) if isinstance(value, (str, int)) and not isinstance(value, bool) else ''
+
+
+def _text(value):
+    """A stored value as text: '' for nothing, JSON for a nested JSON value, str() for the rest."""
+    if value is None:
+        return ''
+    if isinstance(value, (dict, list)):
+        return json.dumps(value)
+    return str(value)
+
+
 def _texts(rows, index):
     """Item ``index`` of each row as text, joined; a stored number is not left for str.join to refuse."""
-    return '; '.join('' if row[index] is None else str(row[index]) for row in rows)
+    return '; '.join(_text(row[index]) for row in rows)
 
 
 #: statusKey and txnType labels, matched by the contributor against the app's exported statement (see notes).
@@ -220,16 +284,32 @@ TYPE_LABELS = {
 def _references(search_text, txn_id, stream, country, mobile):
     """(UPI ref, order id) read from searchableStrings, by the layout the contributor matched (see notes)."""
     order = str(txn_id).split(':', 1)[0] if stream == 'OMS' and txn_id else ''
-    phone = f'{country or ""}{mobile or ""}'
+    # The counterparty's number is left out however it is stored: the mobile alone, or with its
+    # country code, with or without a '+'.
+    not_refs = {order, _digits(mobile), _digits(country) + _digits(mobile)}
     tokens = [t.strip() for t in str(search_text or '').split(',')]
-    refs = [t for t in tokens if len(t) == 12 and t.isdigit() and t not in (order, phone)]
+    refs = [t for t in tokens if len(t) == 12 and t.isascii() and t.isdigit() and t not in not_refs]
     return (refs[-1] if refs else ''), order
 
 
+def _phone(country, mobile):
+    """'+<country code> <mobile>', or the mobile as stored when no country code is stored with it."""
+    if mobile in (None, ''):
+        return ''
+    code = _digits(country)
+    if not code or str(mobile).startswith('+'):
+        return mobile
+    return f'+{code} {mobile}'
+
+
 def _label(labels, code):
+    """The label of a stored code, whether the column holds it as a number or as its digits."""
     if code is None or code == '':
         return ''
-    return labels.get(code, f'Unknown ({code})')
+    key = code
+    if isinstance(code, str) and code.isascii() and code.isdigit() and len(code) <= 18:
+        key = int(code)
+    return labels.get(key, f'Unknown ({code})') if isinstance(key, (str, int, float)) else f'Unknown ({code})'
 
 
 @artifact_processor
@@ -247,8 +327,11 @@ def get_paytm_passbook(context):
             for txn, name, ident, acct in _records(db_path, '''
                     SELECT sourceTxnId, instrumentName, identifier, accountType
                     FROM UthInstrumentEntity ORDER BY id'''):
-                if txn not in (None, ''):  # a row with no sourceTxnId belongs to no listing row
-                    instruments.setdefault(txn, []).append((name, ident, acct))
+                # A row with no sourceTxnId belongs to no listing row, and a row with no value in any
+                # of the three columns names no instrument, so neither stands in for the listing
+                # row's own userInstrumentInfo.
+                if _key(txn) and any(v not in (None, '') for v in (name, ident, acct)):
+                    instruments.setdefault(_key(txn), []).append((name, ident, acct))
         for row in _records(db_path, '''
                 SELECT txnDate, docUpdatedDate, txnActionLabel, amount, secondPartyInfo, countryCode,
                        mobileNumber, txnTag, narration, remarks, errorCode, streamSource, statusKey,
@@ -261,12 +344,13 @@ def get_paytm_passbook(context):
             party = _json(second)
             if not isinstance(party, dict):
                 party = {}
-            used = instruments.get(source_txn) if source_txn not in (None, '') else None
+            used = instruments.get(_key(source_txn)) if _key(source_txn) else None
             if not used:
                 stored = _json(user_instruments)
                 used = [(i.get('instrumentName'), i.get('identifier'), i.get('accountType'))
                         for i in (stored if isinstance(stored, list) else []) if isinstance(i, dict)]
-            phone = f'+{country} {mobile}' if country and mobile else _value(mobile)
+                used = [u for u in used if any(v not in (None, '') for v in u)]
+            phone = _phone(country, mobile)
             upi_ref, order_id = _references(search_text, txn_id, stream, country, mobile)
             data_list.append((
                 _utc(txn_date), _utc(updated), _value(label), _value(amount), _label(STATUS_LABELS, status),
@@ -293,35 +377,46 @@ def get_paytm_passbook(context):
 
 
 def _chat_users(db_path):
-    """({userPrimaryKey: user dict}, owner sendbird id, {channelUrl: [userPrimaryKey]}) of one chatDb.db."""
-    users, owner = {}, ''
+    """({userPrimaryKey: user dict}, {owner sendbird ids}, {channelUrl: [userPrimaryKey]}) of one chatDb.db.
+
+    Ids are held as text (_key). A user or membership row with no userPrimaryKey, and a membership
+    row with no channelUrl, is left out: an empty id would match every other empty id.
+    """
+    users, owners = {}, set()
     for key, sendbird_id, is_me, kind, sendbird_name, user_meta_name, name, vpa, phone, country, contact in \
             _records(db_path, '''
                 SELECT userPrimaryKey, sendbirdUserId, isMe, type, sendbirdUserName, userMeta_name, name, vpa,
                        phoneNumber, countryCode, user_contact_name
                 FROM TBL_USERS'''):
-        users[key] = {
-            'id': _value(sendbird_id), 'me': is_me == 1, 'type': _value(kind),
+        # isMe is 1 for the device owner's row; the same flag held as text is read the same way.
+        me = is_me in (1, '1') or (isinstance(is_me, str) and is_me.strip().lower() == 'true')
+        if me and _key(sendbird_id):
+            owners.add(_key(sendbird_id))
+        if not _key(key):
+            continue
+        users[_key(key)] = {
+            'id': _key(sendbird_id), 'me': me, 'type': _value(kind),
             'name': sendbird_name or user_meta_name or name or '', 'vpa': _value(vpa),
-            'phone': f'+{country} {phone}' if country and phone else _value(phone), 'contact': _value(contact),
+            'phone': _phone(country, phone), 'contact': _value(contact),
         }
-        if is_me == 1 and sendbird_id:
-            owner = sendbird_id
     members = {}
     if does_table_exist_in_db(db_path, 'DBChannelUserEntryCrossRef'):
         for channel, key in _records(
                 db_path, 'SELECT channelUrl, userPrimaryKey FROM DBChannelUserEntryCrossRef'):
-            members.setdefault(channel, []).append(key)
-    return users, owner, members
+            if _key(channel) and _key(key):
+                members.setdefault(_key(channel), []).append(_key(key))
+    return users, owners, members
 
 
 def _others(users, members, channel):
-    """The members of ``channel`` other than the device owner."""
-    return [users[k] for k in members.get(channel, []) if k in users and not users[k]['me']]
+    """The members of ``channel`` other than the device owner; none for a row with no channel URL."""
+    if not _key(channel):
+        return []
+    return [users[k] for k in members.get(_key(channel), []) if k in users and not users[k]['me']]
 
 
 def _join(others, field):
-    return '; '.join(str(o[field]) for o in others if o[field])
+    return '; '.join(_text(o[field]) for o in others if o[field])
 
 
 @artifact_processor
@@ -334,8 +429,8 @@ def get_paytm_chat_channels(context):
             logfunc(f'Paytm chat: no TBL_CHANNELS in {db_path}')
             continue
         source = context.get_relative_path(db_path)
-        users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
-                                 else ({}, '', {}))
+        users, owners, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
+                                  else ({}, set(), {}))
         for row in _records(db_path, '''
                 SELECT messagePreview_msgPreviewTimeStamp, createdAt, myLastRead, channelUrl, customType,
                        channelMeta_chatType, messagePreview_senderId, messagePreview_previewText,
@@ -345,12 +440,12 @@ def get_paytm_chat_channels(context):
             (last_ms, created, last_read, url, channel_type, chat_type, sender, preview, amount, preview_type,
              txn_status, unread) = row
             others = _others(users, members, url)
-            if sender and owner and sender == owner:
+            if _key(sender) and _key(sender) in owners:
                 sent_by = 'Owner'
-            elif sender:
-                sent_by = next((o['name'] for o in others if o['id'] == sender), sender)
+            elif _key(sender):
+                sent_by = next((o['name'] for o in others if o['id'] == _key(sender) and o['name']), sender)
             else:
-                sent_by = ''
+                sent_by = _value(sender)
             data_list.append((
                 _utc(last_ms), _utc(created), _utc(last_read), _join(others, 'name'), _join(others, 'type'),
                 _join(others, 'vpa'), _join(others, 'phone'), _join(others, 'contact'), sent_by,
@@ -378,8 +473,8 @@ def get_paytm_chat_messages(context):
             logfunc(f'Paytm chat: no ChatMessageEntity in {db_path}')
             continue
         source = context.get_relative_path(db_path)
-        users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
-                                 else ({}, '', {}))
+        users, owners, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
+                                  else ({}, set(), {}))
         for number, row in enumerate(_records(db_path, '''
                 SELECT createdAt, senderId, senderName, channelUrl, messageContent, customType, data, fileName,
                        fileUrl, messageId
@@ -397,7 +492,7 @@ def get_paytm_chat_messages(context):
             else:
                 thread = f'no channel URL, row {number}'
             # Direction needs both ids: without the owner's id a sender cannot be told from the owner.
-            direction = ('Sent' if sender == owner else 'Received') if sender and owner else ''
+            direction = ('Sent' if _key(sender) in owners else 'Received') if _key(sender) and owners else ''
             data_list.append((
                 _utc(created), _utc(payload.get('messageTimestamp')), direction, sender_name or _value(sender),
                 _join(others, 'name') or _value(url), _value(text), _value(payload.get('amount')),
@@ -415,18 +510,9 @@ def get_paytm_chat_messages(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
-def _coordinate(value):
-    """A finite float from a stored coordinate, or None for nothing or a value that is not such a number."""
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
-
-
 def _pair(latitude, longitude):
-    """(latitude, longitude) as floats when both are valid coordinates, else (None, None)."""
-    lat, lon = _coordinate(latitude), _coordinate(longitude)
+    """(latitude, longitude) as floats when both are numbers (_number) within range, else (None, None)."""
+    lat, lon = _number(latitude), _number(longitude)
     if lat is None or lon is None or not -90 <= lat <= 90 or not -180 <= lon <= 180:
         return None, None
     return lat, lon
@@ -459,7 +545,7 @@ def get_paytm_signal_events(context):
                     if lat == 0 and lon == 0:
                         lat = lon = None
                 data_list.append((
-                    _utc(device_ms if device_ms else event.get('deviceDateTime')), _value(event.get('eventType')),
+                    _utc(device_ms) or _utc(event.get('deviceDateTime')), _value(event.get('eventType')),
                     _value(lat), _value(lon), _value(payload.get('speed')),
                     _utc(event.get('lastAppOpenDate')), _value(event.get('ip')), _value(event.get('carrier')),
                     _value(event.get('connectionType')), _value(event.get('customerId')),
