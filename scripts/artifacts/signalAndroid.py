@@ -2,17 +2,18 @@ __artifacts_v2__ = {
     "get_signalMessages": {
         "name": "Signal - Messages",
         "description": ("Parses messages from the encrypted Signal database, including sender, "
-                        "recipient, conversation, direction, body, attachments, reactions, story "
-                        "rows and edit revisions."),
-        "author": "Alexis Brignoni, @kalink0",
+                        "recipient, conversation, direction, body, attachments, reactions, mentions, "
+                        "story rows and edit revisions."),
+        "author": "Alexis Brignoni, @kalink0, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
-                  "extraction); the write-ahead log is replayed. One key is read and applied to "
-                  "every Signal database found; a database it does not open is skipped and named "
-                  "in the log. On russell_a14 a second Android user's databases did not open with"
+                  "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
+                  "is kept, and each database is opened with the key of its own Android user "
+                  "first, the others only when that key does not open it; a database no key opens "
+                  "is skipped and named in the log. On russell_a14 a second Android user's databases did not open with"
                   " the one key the extraction holds and gave no rows. Direction, Status and "
                   "Event Type are decoded from the message type after MessageTypes.java: "
                   "Direction is Incoming for base type 20 and for the incoming call types 1 and "
@@ -37,15 +38,27 @@ __artifacts_v2__ = {
                   "held one. Each revision of an edited message is its own row, linked by Latest "
                   "Revision ID and Original Message ID (2 rows on russell_a14). Not read: "
                   "signal-logs.db, the encryption state, the sticker and emoji catalogues, "
-                  "mention and group_receipts. On pixel7a_a14 Remote Deleted, View Once and "
+                  "and group_receipts. On pixel7a_a14 Remote Deleted, View Once and "
                   "Quoted Original Missing held 'No' on all 34 rows, and Disappearing Timer "
                   "(Seconds), Parent Story ID, Revision Number, Latest Revision ID and Original "
                   "Message ID had no value on any row. Quoted Message Sent, Quoted Message, "
                   "Quoted Author and Quoted Message ID had no value on any row on "
                   "hc_pixel8pro_a16, russell_pixel6a_a13, sharon_a14 and russell_a14. Event Type "
                   "had no value on any row on russell_pixel6a_a13. Read held one value, Yes, on "
-                  "all rows on sharon_a14 and sharon_a13. Reference: Signal-Android, "
-                  "'MessageTypes.java', "
+                  "all rows on sharon_a14 and sharon_a13. Deleted By is the recipient stored in "
+                  "the message's deleted_by column, which MessageTable.kt marks as the "
+                  "replacement of the deprecated remote_deleted, shown by display name, or by "
+                  "its recipient _id where it has none, as Reactions shows the reacting "
+                  "recipient; Mentions names its recipients the same way. "
+                  "Mentions lists the recipients the mention table records for the message, in "
+                  "range_start order, and Mentions Me is Yes when mentions_self is above 0. The "
+                  "databases of pixel7a_a14 and of a private sample have mentions_self and the "
+                  "mention table, with no value on any row, and no deleted_by column (they keep "
+                  "remote_deleted), so Deleted By is blank there. Verifying Deleted By, Mentions "
+                  "and Mentions Me needs an extraction with a value in those columns, and the "
+                  "per-user key order one with Signal under two Android users; none is available "
+                  "at the moment. Reference: "
+                  "Signal-Android, 'MessageTypes.java', "
                   "https://github.com/signalapp/Signal-Android/blob/ad141bb6af88ef67aea05d3d0e55cf9760fe56eb/app/src/main/java/org/thoughtcrime/securesms/database/MessageTypes.java"),
         "paths": ('*/org.thoughtcrime.securesms/databases/signal.db*',
                   '*/org.thoughtcrime.securesms/app_parts/*',
@@ -76,15 +89,16 @@ __artifacts_v2__ = {
     "get_signalCalls": {
         "name": "Signal - Calls",
         "description": "Parses the Signal call log, including call type, direction and outcome.",
-        "author": "Alexis Brignoni",
+        "author": "Alexis Brignoni, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
-                  "extraction); the write-ahead log is replayed. One key is read and applied to "
-                  "every Signal database found; a database it does not open is skipped and named "
-                  "in the log. On russell_a14 a second Android user's databases did not open with"
+                  "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
+                  "is kept, and each database is opened with the key of its own Android user "
+                  "first, the others only when that key does not open it; a database no key opens "
+                  "is skipped and named in the log. On russell_a14 a second Android user's databases did not open with"
                   " the one key the extraction holds and gave no rows. Call type, direction and "
                   "outcome are the Type, Direction and Event values defined by CallTable, which "
                   "lists call types 0 Audio, 1 Video, 3 Group and 4 Ad hoc with no type 2; codes "
@@ -112,15 +126,16 @@ __artifacts_v2__ = {
         "name": "Signal - Contacts",
         "description": ("Parses Signal recipients: phone numbers, ACI and PNI identifiers, "
                         "usernames and names."),
-        "author": "Alexis Brignoni, @kalink0",
+        "author": "Alexis Brignoni, @kalink0, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
-                  "extraction); the write-ahead log is replayed. One key is read and applied to "
-                  "every Signal database found; a database it does not open is skipped and named "
-                  "in the log. On russell_a14 a second Android user's databases did not open with"
+                  "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
+                  "is kept, and each database is opened with the key of its own Android user "
+                  "first, the others only when that key does not open it; a database no key opens "
+                  "is skipped and named in the log. On russell_a14 a second Android user's databases did not open with"
                   " the one key the extraction holds and gave no rows. Recipient Type names the "
                   "stored type after RecipientType in RecipientTable.kt at commit "
                   "ad141bb6af88ef67aea05d3d0e55cf9760fe56eb (L5158-5164), which defines "
@@ -169,15 +184,16 @@ __artifacts_v2__ = {
                         "names and the time the group row was created on this device "
                         "(groups.timestamp, which GroupTable.kt create() sets from the device's "
                         "clock at L722 of commit ad141bb6af88ef67aea05d3d0e55cf9760fe56eb)."),
-        "author": "Alexis Brignoni, @kalink0",
+        "author": "Alexis Brignoni, @kalink0, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
-                  "extraction); the write-ahead log is replayed. One key is read and applied to "
-                  "every Signal database found; a database it does not open is skipped and named "
-                  "in the log. On russell_a14 a second Android user's databases did not open with"
+                  "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
+                  "is kept, and each database is opened with the key of its own Android user "
+                  "first, the others only when that key does not open it; a database no key opens "
+                  "is skipped and named in the log. On russell_a14 a second Android user's databases did not open with"
                   " the one key the extraction holds and gave no rows. Avatar is the group "
                   "picture from app_avatars, matched by the group's recipient _id and decrypted "
                   "with the attachment key. pixel7a_a14 holds no group; the one group on "
@@ -201,9 +217,9 @@ __artifacts_v2__ = {
         "name": "Signal - Attachments",
         "description": ("Parses metadata for attachments referenced by Signal messages, and lists "
                         "app_parts files no attachment record names."),
-        "author": "Alexis Brignoni, @kalink0",
+        "author": "Alexis Brignoni, @kalink0, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Attachment files are decrypted with the modernKey from Secrets/secrets.json and each "
@@ -262,15 +278,16 @@ __artifacts_v2__ = {
         "name": "Signal - Account",
         "description": ("Account values and selected settings from Signal's key-value store "
                         "(signal-key-value.db)."),
-        "author": "@kalink0",
+        "author": "@kalink0, @G33KF, Claude",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
-                  "extraction); the write-ahead log is replayed. One key is read and applied to "
-                  "every Signal database found; a database it does not open is skipped and named "
-                  "in the log. On russell_a14 a second Android user's databases did not open with"
+                  "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
+                  "is kept, and each database is opened with the key of its own Android user "
+                  "first, the others only when that key does not open it; a database no key opens "
+                  "is skipped and named in the log. On russell_a14 a second Android user's databases did not open with"
                   " the one key the extraction holds and gave no rows. One row per listed key the"
                   " store holds; an absent key is not listed and Signal uses its default. "
                   "Encryption keys stored there are not reported. PIN is the PIN as stored by "
@@ -301,9 +318,9 @@ __artifacts_v2__ = {
         "name": "Signal - Image Cache",
         "description": ("Decrypts the files in Signal's Glide disk cache "
                         "(cache/image_manager_disk_cache) and shows them."),
-        "author": "@kalink0",
+        "author": "@kalink0, @G33KF, Claude",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Signal encrypts its Glide image cache with the attachment modernKey from "
@@ -364,9 +381,10 @@ from Crypto.Cipher import AES
 from Crypto.Util import Counter
 
 from scripts.sqlcipher_decrypt import decrypt_sqlcipher_db
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import (artifact_processor, logfunc, convert_unix_ts_to_utc,
                                check_in_embedded_media)
+
 
 SIGNAL_PACKAGE = 'org.thoughtcrime.securesms'
 
@@ -454,23 +472,29 @@ CALL_EVENTS = {
 # One decryption per database per run, shared by the artifacts in this module
 _decrypted_cache = {}
 _secrets_cache = {}
+_container_keys = {}
 
 
 def _read_signal_keys(secrets_path):
-    """Return (database_key, attachment_key) from an extraction secrets.json."""
-    database_key = attachment_key = None
+    """Return [(user_id, database_key, attachment_key)], one per Signal entry of a secrets.json.
+
+    An extraction of a device with several Android users carries one Signal
+    entry per user, so every entry is kept.
+    """
     try:
         with open(secrets_path, 'r', encoding='utf-8') as secrets_file:
             secrets = json.load(secrets_file)
     except (OSError, ValueError) as error:
         logfunc(f'Signal: could not read {secrets_path}: {error}')
-        return None, None
+        return []
 
     if not isinstance(secrets, list):
-        return None, None
+        return []
+    keys = []
     for entry in secrets:
         if not isinstance(entry, dict) or entry.get('app') != SIGNAL_PACKAGE:
             continue
+        database_key = attachment_key = None
         for item in entry.get('script_output', []):
             payload = item.get('payload') if isinstance(item, dict) else None
             if not isinstance(payload, dict):
@@ -480,7 +504,10 @@ def _read_signal_keys(secrets_path):
             attachment = payload.get('signal attachment key')
             if isinstance(attachment, dict) and attachment.get('modernKey'):
                 attachment_key = attachment['modernKey']
-    return database_key, attachment_key
+        if database_key or attachment_key:
+            user_id = entry.get('user_id')
+            keys.append(('' if user_id is None else str(user_id), database_key, attachment_key))
+    return keys
 
 
 def _is_secrets_file(path):
@@ -490,65 +517,80 @@ def _is_secrets_file(path):
 
 
 def _signal_secrets(context):
-    """Find and cache Signal's keys from the extraction's secrets.json.
+    """Find and cache every Signal key set in the extraction's secrets.json files.
 
-    The file comes from the artifact's own paths. The cache is keyed on the
+    The files come from the artifact's own paths. The cache is keyed on the
     secrets files found, so a second case processed in the same process (the
-    GUI) never reuses the first case's keys.
+    GUI) never reuses the first case's keys. No file means no keys, never an error.
     """
     secrets_files = tuple(sorted(str(path) for path in context.get_files_found()
                                  if _is_secrets_file(path)))
     if secrets_files in _secrets_cache:
         return _secrets_cache[secrets_files]
 
-    _secrets_cache[secrets_files] = (None, None)
+    keys = []
     if not secrets_files:
         logfunc('Signal: no Secrets/secrets.json found, the data stays encrypted')
-        return _secrets_cache[secrets_files]
-
     for secrets_path in secrets_files:
-        database_key, attachment_key = _read_signal_keys(secrets_path)
-        if database_key or attachment_key:
-            _secrets_cache[secrets_files] = (database_key, attachment_key)
-            break
-    return _secrets_cache[secrets_files]
+        for key_set in _read_signal_keys(secrets_path):
+            if key_set not in keys:
+                keys.append(key_set)
+    _secrets_cache[secrets_files] = keys
+    return keys
+
+
+def _keys_for(context, path):
+    """The key sets to try for a file: its own Android user's first, then the others."""
+    keys = _signal_secrets(context)
+    user = android_user(context.get_relative_path(path))
+    return [k for k in keys if k[0] == user] + [k for k in keys if k[0] != user]
 
 
 def _decrypted_database(context, database_path):
-    """Decrypt the Signal database once per run; return a path or None."""
+    """Decrypt the Signal database once per run; return a path or None.
+
+    The key of the database's own Android user is tried first; the other
+    entries of secrets.json only when it does not authenticate the database.
+    """
     if database_path in _decrypted_cache:
         return _decrypted_cache[database_path]
 
     _decrypted_cache[database_path] = None  # avoid retrying on later artifacts
 
-    database_key, _ = _signal_secrets(context)
-    if not database_key:
+    candidates = [k for k in _keys_for(context, database_path) if k[1]]
+    if not candidates:
         logfunc(f'Signal: no "sqlite db key" for Signal in a Secrets/secrets.json, so '
                 f'{database_path} stays encrypted')
         return None
 
     digest = hashlib.sha1(database_path.encode('utf-8', 'replace')).hexdigest()[:12]
     output_path = os.path.join(tempfile.gettempdir(), 'aleapp_signal', f'signal_{digest}.db')
-    try:
-        pages, verified = decrypt_sqlcipher_db(
-            database_path, database_key, output_path,
-            page_size=SIGNAL_PAGE_SIZE, kdf_iterations=SIGNAL_KDF_ITERATIONS,
-            hmac_algorithm=SIGNAL_HMAC, kdf_algorithm=SIGNAL_HMAC)
-    except Exception as error:  # pylint: disable=broad-except
-        logfunc(f'Signal: decryption failed for {database_path}: {error}')
-        return None
+    own_user = android_user(context.get_relative_path(database_path))
+    for user_id, database_key, attachment_key in candidates:
+        try:
+            pages, verified = decrypt_sqlcipher_db(
+                database_path, database_key, output_path,
+                page_size=SIGNAL_PAGE_SIZE, kdf_iterations=SIGNAL_KDF_ITERATIONS,
+                hmac_algorithm=SIGNAL_HMAC, kdf_algorithm=SIGNAL_HMAC)
+        except Exception as error:  # pylint: disable=broad-except
+            logfunc(f'Signal: decryption failed for {database_path}: {error}')
+            continue
+        if not pages or not verified:
+            continue
+        if verified != pages:
+            logfunc(f'Signal: {pages - verified} of {pages} decrypted pages failed HMAC '
+                    'verification, the recovered data may be incomplete')
+        if user_id and user_id != own_user:
+            logfunc(f'Signal: {database_path} was opened with the secrets.json key of Android '
+                    f'user {user_id}, not of user {own_user}')
+        _container_keys[_container(context, database_path)] = attachment_key
+        _decrypted_cache[database_path] = output_path
+        return output_path
 
-    if not pages or not verified:
-        logfunc(f'Signal: the key from secrets.json did not authenticate {database_path}. It may '
-                'belong to another Android user whose key was not captured, to another '
-                'extraction, or the app data was updated after the key was captured')
-        return None
-    if verified != pages:
-        logfunc(f'Signal: {pages - verified} of {pages} decrypted pages failed HMAC '
-                'verification, the recovered data may be incomplete')
-
-    _decrypted_cache[database_path] = output_path
-    return output_path
+    logfunc(f'Signal: no key from secrets.json authenticated {database_path}. Its Android '
+            "user's key may not have been captured, the keys may come from another "
+            'extraction, or the app data was updated after the keys were captured')
+    return None
 
 
 def _open_signal_database(context, database_name='signal.db'):
@@ -746,16 +788,40 @@ def _file_modified(context, path):
     return _sec_to_utc(recorded), no_zone
 
 
-def _modern_key(context):
-    """Return the raw attachment key, or None when it is unavailable."""
-    _, attachment_key = _signal_secrets(context)
-    if not attachment_key:
-        return None
+def _decode_modern_key(attachment_key):
     try:
         return base64.b64decode(attachment_key + '==')
     except (ValueError, TypeError):
         logfunc('Signal: the attachment modernKey is not valid base64')
         return None
+
+
+def _modern_key(context, path=None):
+    """Return the raw attachment key, or None when it is unavailable.
+
+    With a path, the key that belongs with that file's data directory: the one
+    whose database key opened the directory's database, else its own Android
+    user's. Without one, the first key available.
+    """
+    if path is not None:
+        container = _container(context, path)
+        if _container_keys.get(container):
+            return _decode_modern_key(_container_keys[container])
+    for _, _, attachment_key in (_keys_for(context, path) if path is not None
+                                 else _signal_secrets(context)):
+        if attachment_key:
+            return _decode_modern_key(attachment_key)
+    return None
+
+
+def _modern_keys(context, path):
+    """Every distinct raw attachment key, the one belonging with the path first."""
+    keys = []
+    for key in [_modern_key(context, path)] + [
+            _decode_modern_key(k[2]) for k in _keys_for(context, path) if k[2]]:
+        if key and key not in keys:
+            keys.append(key)
+    return keys
 
 
 # Older Signal releases keep attachments in a "part" table with a different
@@ -973,6 +1039,38 @@ def _reactions_by_message(connection, recipient_names):
     return reactions
 
 
+NO_DELETION_OR_MENTION = ('', '', '')
+
+
+def _deletions_and_mentions(connection, message_columns, recipient_names):
+    """Map message _id to (Deleted By, Mentions, Mentions Me) for the rows with any.
+
+    deleted_by is the recipient that deleted the message for everyone, the
+    column MessageTable.kt keeps in place of the deprecated remote_deleted; the
+    mention table holds one row per recipient a message mentions; mentions_self
+    is set when it mentions the local user. deleted_by, which the builds seen
+    lack, is read as NULL there.
+    """
+    def name(recipient_id):
+        return recipient_names.get(recipient_id, '') or recipient_id
+
+    mentions = {}
+    for message_id, recipient_id in connection.execute(
+            'SELECT message_id, recipient_id FROM mention ORDER BY message_id, range_start, _id'):
+        mentions.setdefault(message_id, []).append(str(name(recipient_id)))
+
+    found = {}
+    for message_id, deleted_by, mentions_self in connection.execute(
+            f"SELECT message._id, {_select_list(message_columns, 'message', ['deleted_by', 'mentions_self'])} "
+            'FROM message'):
+        values = (str(name(deleted_by)) if deleted_by else '',
+                  ', '.join(mentions.get(message_id, [])),
+                  'Yes' if (mentions_self or 0) > 0 else '')
+        if any(values):
+            found[message_id] = values
+    return found
+
+
 def _message_text(body, message_type):
     """The body as stored, or for a call row without one its name in square brackets.
 
@@ -1044,10 +1142,12 @@ def get_signalMessages(context):
         recipient_columns = _table_columns(connection, 'recipient')
         message_columns = _table_columns(connection, 'message')
         attachments_by_message, _, _, _ = _checked_in_attachments(
-            connection, modern_key, stored_files, _container(context, source_path))
+            connection, _modern_key(context, source_path), stored_files,
+            _container(context, source_path))
         recipient_names = _recipient_names(connection, recipient_columns)
         conversations = _conversation_labels(connection, recipient_names)
         reactions = _reactions_by_message(connection, recipient_names)
+        deletions_and_mentions = _deletions_and_mentions(connection, message_columns, recipient_names)
 
         # Signal stores the quoted message's send time in quote_id and its author
         # in quote_author, and finds the original by both (MessageTable.kt L5124
@@ -1125,6 +1225,7 @@ def get_signalMessages(context):
                 revision_number if in_revision_chain else '',
                 latest_revision_id if latest_revision_id is not None else '',
                 original_message_id if original_message_id is not None else '',
+                *deletions_and_mentions.get(row[5], NO_DELETION_OR_MENTION),
             ))
         connection.close()
 
@@ -1160,6 +1261,9 @@ def get_signalMessages(context):
         'Revision Number',
         'Latest Revision ID',
         'Original Message ID',
+        'Deleted By',
+        'Mentions',
+        'Mentions Me',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -1227,7 +1331,7 @@ def get_signalGroups(context):
             connection.close()
             continue
         avatars = _avatar_references(
-            modern_key, avatar_files, _container(context, source_path))
+            _modern_key(context, source_path), avatar_files, _container(context, source_path))
 
         # Membership lives in its own table, keyed by the textual group id
         members_by_group = {}
@@ -1295,7 +1399,7 @@ def get_signalContacts(context):
     for connection, source_path in _open_signal_database(context):
         sources.append(source_path)
         avatars = _avatar_references(
-            modern_key, avatar_files, _container(context, source_path))
+            _modern_key(context, source_path), avatar_files, _container(context, source_path))
         cursor = connection.cursor()
         recipient_columns = _table_columns(connection, 'recipient')
         cursor.execute(f'''
@@ -1367,7 +1471,7 @@ def get_signalAttachments(context):
         container = _container(context, source_path)
         read_containers.add(container)
         _, detected_types, thumbnails, own_references = _checked_in_attachments(
-            connection, modern_key, stored_files, container)
+            connection, _modern_key(context, source_path), stored_files, container)
         decrypted_count += len(detected_types)
 
         cursor = connection.cursor()
@@ -1524,7 +1628,11 @@ def get_signalImageCache(context):
         try:
             with open(file_found, 'rb') as cache_file:
                 stored = cache_file.read()
-            plaintext, status = _decrypt_cache_file(modern_key, stored)
+            plaintext, status = None, 'Not decrypted, no key'
+            for cache_key in _modern_keys(context, file_found):
+                plaintext, status = _decrypt_cache_file(cache_key, stored)
+                if plaintext is not None or status == 'Not an encrypted cache file':
+                    break
             if plaintext is not None:
                 extension, mime = _detect_format(plaintext)
                 detected = mime or 'unknown'
