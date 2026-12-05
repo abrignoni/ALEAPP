@@ -5,26 +5,22 @@ __artifacts_v2__ = {
                        "site or app, the sign-on realm and the user name",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-08",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per password_index row of com.google.android.gms/databases/chromesync.data_store: "
-                 "Origin, Username, Signon Realm and Account are the idx_origin, idx_username, "
-                 "idx_signon_realm and account columns as stored, and Entry ID is the id column. An origin "
-                 "beginning android:// names an Android app rather than a web site. The saved password is "
-                 "not reported: the entry's sync_entities value is a protobuf blob that is not decoded here, "
-                 "so whether it holds the password, and in what form, is not established. In Sync Entities "
-                 "says whether a sync_entities row with the same account and id exists (empty when the entry's "
-                 "account or its id is NULL, as a NULL value cannot be matched), and Deleted Locally "
-                 "(as stored) is that row's is_deleted_locally column. Account is the column as stored and "
-                 "its form is not interpreted. Whether an entry was saved on this device or synced from "
+                 "Origin, Username, Signon Realm and Account are the idx_origin, idx_username, idx_signon_realm "
+                 "and account columns as stored, and Entry ID is the id column. The saved password is not "
+                 "reported: the entry's sync_entities value is a protobuf blob that is not decoded here, so "
+                 "whether it holds the password, and in what form, is not established. In Sync Entities says "
+                 "whether a sync_entities row with the same account and id exists (empty when the entry's account "
+                 "or its id is NULL, as a NULL value cannot be matched), and Deleted Locally (as stored) is that "
+                 "row's is_deleted_locally column. Whether an entry was saved on this device or synced from "
                  "another device signed in to the same account is not established. The affiliation_data and "
                  "facet_group_data tables, which map sites to apps, and password_local_chrome_data are not "
-                 "reported, nor are the protobuf values. Each Android user's database is read; copies "
-                 "of one database under several storage views give their shared rows once, and a database "
-                 "goes to the source paths once it gave rows. Without a sync_entities table In Sync Entities "
-                 "and Deleted Locally are empty. The table holds no time, so the artifact is off the "
-                 "timeline.",
+                 "reported, nor are the protobuf values. Each Android user's database is read; copies of one "
+                 "database under several storage views give their shared rows once, and a database goes to the "
+                 "source paths once it gave rows. The table holds no time, so the artifact is off the timeline.",
         "paths": ('*/com.google.android.gms/databases/chromesync.data_store*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
@@ -43,7 +39,7 @@ __artifacts_v2__ = {
 import sqlite3
 
 from scripts.artifacts.storagePathViews import union_view_rows, user_files
-from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 _SYNC = '''
     SELECT p.idx_origin, p.idx_username, p.idx_signon_realm, p.account,
@@ -52,11 +48,6 @@ _SYNC = '''
     FROM password_index p
     LEFT JOIN sync_entities s ON s.account = p.account AND s.id = p.id
     ORDER BY p.idx_origin
-'''
-_ALONE = '''
-    SELECT idx_origin, idx_username, idx_signon_realm, account, NULL, NULL, id
-    FROM password_index
-    ORDER BY idx_origin
 '''
 
 
@@ -70,20 +61,11 @@ def google_password_manager(context):
                     'Deleted Locally (as stored)', 'Entry ID')
     file_rows, sources = [], []
     for file_found, user in user_files(context, 'chromesync.data_store', keep_differing_views=True):
-        query = _SYNC if does_table_exist_in_db(file_found, 'sync_entities') else _ALONE
         db = open_sqlite_db_readonly(file_found)
         if db is None:
             continue
         try:
-            try:
-                rows = db.execute(query).fetchall()
-            except sqlite3.Error as ex:
-                if query is not _SYNC:
-                    raise
-                # a sync_entities table without the joined columns: password_index is read on its own
-                logfunc(f'Google Password Manager: {context.get_relative_path(file_found)} sync_entities not '
-                        f'joined: {type(ex).__name__}; In Sync Entities left blank')
-                rows = db.execute(_ALONE).fetchall()
+            rows = db.execute(_SYNC).fetchall()
         except sqlite3.Error as ex:
             logfunc(f'Google Password Manager: {context.get_relative_path(file_found)} not read: '
                     f'{type(ex).__name__}')

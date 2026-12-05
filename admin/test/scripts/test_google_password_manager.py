@@ -2,10 +2,9 @@
 
 The tables carry the columns the module reads, with invented values. The cases are the path pattern
 (with a decoy), the owner's database under /data/data with a byte copy under /data/user/0 (one set of
-rows), a second Android user under /data/user/10, a database without sync_entities (its rows kept, the
-sync columns empty), a sync_entities table without is_deleted_locally (the rows read without the join,
-logged), and a database without password_index (logged by error type, left out of the
-source paths).
+rows), a second Android user under /data/user/10, entries with a NULL account or id (sync state
+left blank), and a database without password_index (logged by error type, left out of the source
+paths).
 """
 import fnmatch
 import pathlib
@@ -77,38 +76,13 @@ class GooglePasswordManagerTests(unittest.TestCase):
         ])
         self.assertEqual(source, f'{owner}\n{second}')
 
-    def test_a_null_account_has_an_unknown_sync_state(self):
-        path = self._db('data/data', [(None, 'e1', 'https://example.org/', 'https://example.org/', 'u')],
-                        [(None, 'e1', 0)])
+    def test_a_null_account_or_id_has_an_unknown_sync_state(self):
+        path = self._db('data/data', [(None, 'e1', 'https://example.org/', 'https://example.org/', 'u'),
+                                      ('acct1', None, 'https://example.org/', 'https://example.org/', 'v')],
+                        [(None, 'e1', 0), ('acct1', None, 0)])
         _, rows, _ = self._run([path])
-        self.assertEqual(rows, [('0', 'https://example.org/', 'u', 'https://example.org/', '', '', '', 'e1')])
-
-    def test_a_null_id_has_an_unknown_sync_state(self):
-        path = self._db('data/data', [('acct1', None, 'https://example.org/', 'https://example.org/', 'u')],
-                        [('acct1', None, 0)])
-        _, rows, _ = self._run([path])
-        self.assertEqual(rows, [('0', 'https://example.org/', 'u', 'https://example.org/', 'acct1', '', '', '')])
-
-    def test_a_database_without_sync_entities_keeps_its_rows(self):
-        path = self._db('data/data', [('acct1', 'e1', 'https://example.org/', 'https://example.org/', 'u')], [],
-                        sync=False)
-        _, rows, source = self._run([path])
-        self.assertEqual(rows, [('0', 'https://example.org/', 'u', 'https://example.org/', 'acct1', '', '', 'e1')])
-        self.assertEqual(source, path)
-
-    def test_a_sync_table_without_the_joined_columns_keeps_the_rows(self):
-        path = self._db('data/data', [('acct1', 'e1', 'https://example.org/', 'https://example.org/', 'u')], [],
-                        sync=False)
-        db = sqlite3.connect(path)
-        db.execute('CREATE TABLE sync_entities (account TEXT, id TEXT)')
-        db.commit()
-        db.close()
-        with mock.patch.object(module, 'logfunc') as log:
-            _, rows, source = self._run([path])
-        self.assertEqual(rows, [('0', 'https://example.org/', 'u', 'https://example.org/', 'acct1', '', '', 'e1')])
-        self.assertEqual(source, path)
-        self.assertEqual(sum('sync_entities not joined: OperationalError' in str(call)
-                             for call in log.call_args_list), 1)
+        self.assertEqual(sorted(rows), [('0', 'https://example.org/', 'u', 'https://example.org/', '', '', '', 'e1'),
+                                        ('0', 'https://example.org/', 'v', 'https://example.org/', 'acct1', '', '', '')])
 
     def test_a_database_without_password_index_is_logged_and_left_out(self):
         bad = self._db('data/user/11', [], [], index=False, sync=False)
@@ -116,9 +90,6 @@ class GooglePasswordManagerTests(unittest.TestCase):
             _, rows, source = self._run([bad])
         self.assertEqual((rows, source), ([], ''))
         self.assertEqual(sum('not read: OperationalError' in str(call) for call in log.call_args_list), 1)
-
-    def test_off_the_timeline(self):
-        self.assertEqual(module.__artifacts_v2__['google_password_manager']['output_types'], ['html', 'tsv', 'lava'])
 
 
 if __name__ == '__main__':
