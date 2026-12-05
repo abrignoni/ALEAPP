@@ -1,6 +1,6 @@
 {
   "case1": {
-    "description": "Synthetic fixture: hand-built databases, a preferences file and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows, and the whole SSIDLocationTable, are left only in the -wal so the WAL read is exercised. One Bundle is deliberately not a serialized object and one cellId is not an S2 cell id. No device data.",
+    "description": "Synthetic fixture: hand-built databases, a preferences file and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows, and the whole SSIDLocationTable, are left only in the -wal so the WAL read is exercised. One recent location stores its location pair as 0, 0 and the others as null. One Bundle is deliberately not a serialized object and one cellId is not an S2 cell id. No device data.",
     "maker": "@ganeshbs17, Claude",
     "os_name": "Android",
     "os_version": "16",
