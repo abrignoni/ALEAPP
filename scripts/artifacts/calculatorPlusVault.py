@@ -90,14 +90,13 @@ __artifacts_v2__ = {
 import hashlib
 import os
 import re
-import sqlite3
 import xml.etree.ElementTree as ET
 
 from Crypto.Cipher import DES
 
 import scripts.filetype as filetype
 from scripts.artifacts.storagePathViews import android_user, unique_files
-from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, get_sqlite_db_records, logfunc
 
 _PACKAGE = 'eztools.calculator.photo.vault'
 _DES_KEY = b'12345678'
@@ -140,23 +139,6 @@ def _in_photo_folder(context, path):
     return '/files/photo_encrypt/' in context.get_relative_path(path).replace('\\', '/')
 
 
-def _photo_rows(db_path):
-    """(name, dest_photo_path) of every cal.db photo row; a column the table lacks reads NULL. Only
-    these two are selected, so a value the module does not use cannot stop the rows being read."""
-    db = open_sqlite_db_readonly(db_path)
-    if db is None:
-        return []
-    try:
-        columns = {row[1].lower() for row in db.execute('PRAGMA table_info(photo)')}
-        picked = ', '.join(c if c in columns else 'NULL' for c in ('name', 'dest_photo_path'))
-        return db.execute(f'SELECT {picked} FROM photo').fetchall()
-    except sqlite3.Error as ex:
-        logfunc(f'Calculator+: cal.db has no readable photo table: {type(ex).__name__}')
-        return []
-    finally:
-        db.close()
-
-
 def _guid_of(dest):
     """The stored GUID a cal.db row names: the file name of its dest_photo_path, else ''."""
     return os.path.basename(dest.replace('\\', '/')) if isinstance(dest, str) and dest else ''
@@ -180,7 +162,7 @@ def calculatorplus_photos(context):
 
     data_list, sources, names, missing = [], [], {}, []
     for user, db_path in sorted(databases, key=lambda item: (_user_order(item[0]), item[1])):
-        rows = _photo_rows(db_path)
+        rows = list(get_sqlite_db_records(db_path, 'SELECT name, dest_photo_path FROM photo'))
         if rows:
             sources.append(db_path)
         for name, dest in rows:
