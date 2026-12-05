@@ -15,6 +15,7 @@ import leapp_functions.app.history as history
 
 from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
+from scripts.android_backup import FileSeekerAndroidBackup, cli_backup_password
 from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.html_safe import esc
 from leapp_functions.app.output import validate_output_folder_available
@@ -181,7 +182,7 @@ def main():
     check_runtime_dependencies()
     parser = argparse.ArgumentParser(
         description=f'{leapp.name} v{leapp.version}: {leapp.description}.')
-    parser.add_argument('-t', choices=['fs', 'tar', 'zip', 'gz', 'raw'], required=False, action="store",
+    parser.add_argument('-t', choices=['fs', 'tar', 'zip', 'gz', 'raw', 'ab'], required=False, action="store",
                         help=("Specify the input type. "
                               "'fs' for a folder containing extracted files with normal paths and names, "
                               "'tar', 'zip', or 'gz' for compressed packages containing files with normal names, "
@@ -194,7 +195,9 @@ def main():
                               ".ad1, is read as the files it holds): its "
                               "NTFS, FAT32, FAT16, FAT12, exFAT, ext2/3/4, F2FS, HFS+, APFS, QNX6, QNX4, "
                               "ETFS, EFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS and QNX IFS volumes "
-                              "are searched directly."
+                              "are searched directly. "
+                              "'ab' for a backup file written by adb backup (.ab), encrypted or not, "
+                              "its files searched under the paths they have on the device."
                               ))
     parser.add_argument('-o', '--output_path', required=False, action="store",
                         help='Path to base output folder (this must exist)')
@@ -212,11 +215,12 @@ def main():
                              'AFF or an FTK Imager AD-encrypted set), or a BitLocker, encrypted '
                              'APFS or LUKS volume in an image: read its password (for BitLocker, a '
                              'password or recovery password; for APFS, a password or personal '
-                             'recovery key; for LUKS, a passphrase) from the first line of this '
-                             'file')
+                             'recovery key; for LUKS, a passphrase), or an encrypted Android '
+                             'backup (-t ab): read its password from the first line of this file')
     parser.add_argument('--image_password_env', required=False, action="store",
                         help='For an encrypted image, or a BitLocker, encrypted APFS or LUKS '
-                             'volume in one (-t raw): take its password from this environment '
+                             'volume in one (-t raw), or an encrypted Android backup (-t ab): '
+                             'take its password from this environment '
                              'variable. Without either, it is asked for at a terminal')
     parser.add_argument('--image_private_key', required=False, action="store",
                         help='For an image sealed to a certificate (-t raw; an Apple disk image, '
@@ -427,6 +431,12 @@ def main():
         input_path = raw_input.input_path
         # what was found beside the image given, and any image given twice
         found_members = raw_input
+    elif extracttype == 'ab':
+        try:
+            image_password = cli_backup_password(input_path, args.image_password_file, args.image_password_env)
+        except ValueError as exc:
+            print(exc)
+            sys.exit(1)
 
     # Held in memory for this run only; never written to a profile or a report table. The log of
     # the run records it at its start (signal_backup.report_supplied_recovery_key).
@@ -527,6 +537,9 @@ def crunch_artifacts(
         elif extracttype == 'raw':
             seeker = FileSeekerRaw(input_path, out_params.data_folder, password=image_password,
                                    found=found_members)
+
+        elif extracttype == 'ab':
+            seeker = FileSeekerAndroidBackup(input_path, out_params.data_folder, password=image_password)
 
         else:
             logfunc('Error on argument -o (input type)')

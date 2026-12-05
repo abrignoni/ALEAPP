@@ -43,7 +43,8 @@ def crunch(request):
     try:
         return aleapp.crunch_artifacts(request.plugins, request.detected.kind, request.input_path,
                                        request.out_params, True, request.loader, request.case,
-                                       request.profile, image_password=request.image_keys,
+                                       request.profile,
+                                       image_password=request.image_keys or request.backup_password,
                                        found_members=request.found, hash_files=request.hash_files)
     finally:
         signal_backup.set_recovery_key(None)

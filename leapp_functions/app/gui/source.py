@@ -22,8 +22,10 @@ from leapp_functions.app.secret_fields import SECRETS
 from scripts.raw_image import (RAW_IMAGE_FILE_PATTERNS, RAW_IMAGE_LABEL, confirm_found_members,
                                selection_text)
 
-# A Berla iVe export, offered only by a LEAPP that reads one (VLEAPP)
-EXPORT_TYPES = (("Berla iVe export", "*.iVa"),) if "iva" in input_type.SUPPORTED else ()
+# A Berla iVe export and an Android backup, each offered only by a LEAPP that reads one
+# (VLEAPP, ALEAPP)
+EXPORT_TYPES = (((("Berla iVe export", "*.iVa"),) if "iva" in input_type.SUPPORTED else ())
+                + ((("Android backup", "*.ab"),) if "ab" in input_type.SUPPORTED else ()))
 FILE_TYPES = (("All supported files", " ".join(["*.tar *.zip *.gz *.xz", RAW_IMAGE_FILE_PATTERNS]
                                                + [pattern for _label, pattern in EXPORT_TYPES])),
               ("tar file", "*.tar"), ("zip file", "*.zip"), ("gz file", "*.gz"),
