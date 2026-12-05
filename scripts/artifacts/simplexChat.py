@@ -3,15 +3,19 @@ __artifacts_v2__ = {
         "name": "SimpleX Chat - Messages",
         "description": "Parses the messages held in the SimpleX Chat Android encrypted "
                        "database, with the direction, the contact and the message text.",
-        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
+        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per chat item. The app keeps its database encrypted with SQLCipher, and "
                  "this artifact reads it only when the extraction also carries the key: the "
                  "passphrase is taken from the SimpleX entry of a Secrets/secrets.json produced "
-                 "during acquisition, and without that file nothing is reported. Decryption uses "
+                 "during acquisition, and without that file nothing is reported. A passphrase that "
+                 "authenticates no page is refused, and with several Android users the key of the "
+                 "database's own user is tried first, the others only when it does not open the "
+                 "database. Verifying that key handling needs an extraction that holds SimpleX Chat "
+                 "with its secrets.json, and none is available at the moment. Decryption uses "
                  "the SQLCipher 4 defaults, a 4096 byte page with 256,000 PBKDF2 iterations and "
                  "HMAC-SHA512, and the reader verifies the HMAC of every page, so the decryption "
                  "is checked rather than assumed: on one of the two tested samples all 531 pages "
@@ -57,9 +61,9 @@ __artifacts_v2__ = {
         "name": "SimpleX Chat - Contacts",
         "description": "Parses the contacts held in the SimpleX Chat Android encrypted "
                        "database, with the display name and the last chat time.",
-        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
+        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-08-20",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per contact. Read from the same encrypted database as the "
@@ -84,9 +88,9 @@ __artifacts_v2__ = {
         "name": "SimpleX Chat - Files",
         "description": "Parses the file transfers recorded in the SimpleX Chat Android "
                        "encrypted database, and whether the stored file is present.",
-        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
+        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-08-20",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per file record. File Present states whether a file of that name is in "
@@ -118,9 +122,9 @@ __artifacts_v2__ = {
         "name": "SimpleX Chat - Message Edits",
         "description": "Parses the earlier versions of edited SimpleX Chat messages, which "
                        "record what a message said before it was changed.",
-        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
+        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per stored version of a message. The app keeps the previous "
@@ -144,9 +148,9 @@ __artifacts_v2__ = {
         "name": "SimpleX Chat - Reactions",
         "description": "Parses the reactions recorded against SimpleX Chat messages, with the reaction and its "
                        "direction.",
-        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
+        "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-08-20",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per reaction. Sent is the flag the record carries and separates a "
@@ -174,7 +178,7 @@ import sqlite3
 import tempfile
 from datetime import datetime
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.sqlcipher_decrypt import decrypt_sqlcipher_db
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_path, logfunc
 
@@ -222,12 +226,13 @@ def _direction(item_sent):
     return 'Sent' if item_sent else 'Received'
 
 
-def _passphrase(files_found):
-    '''The database passphrase from the acquisition's secrets file, or None.
+def _passphrases(files_found):
+    '''[(Android user, passphrase)] from the acquisition's secrets files, one per SimpleX entry.
 
     The key is not in the app's own storage. Without the secrets file the database cannot
     be opened, and this artifact reports nothing rather than guessing.
     '''
+    found = []
     for path in files_found:
         if os.path.basename(str(path)) != _SECRETS:
             continue
@@ -242,18 +247,23 @@ def _passphrase(files_found):
         for entry in secrets:
             if not isinstance(entry, dict) or entry.get('app') != _PACKAGE:
                 continue
+            user = '' if entry.get('user_id') is None else str(entry.get('user_id'))
             for item in entry.get('script_output') or []:
                 payload = item.get('payload') if isinstance(item, dict) else None
                 if isinstance(payload, dict) and payload.get(_PAYLOAD_KEY):
-                    return str(payload[_PAYLOAD_KEY])
-    return None
+                    key_set = (user, str(payload[_PAYLOAD_KEY]))
+                    if key_set not in found:
+                        found.append(key_set)
+    return found
 
 
 def _open_decrypted(database_path, passphrase):
-    '''The decrypted database, or None when it cannot be opened.
+    '''The decrypted database, or None when the passphrase does not open it.
 
     The decrypted copy is written under a per-file name in the system temporary
-    directory, so two databases in one extraction cannot overwrite each other.
+    directory, so two databases in one extraction cannot overwrite each other. A
+    passphrase that authenticates no page is a wrong one and gives None, and the copy is
+    read once before it is returned, so a database that does not open is never reported.
     '''
     digest = hashlib.sha1(str(database_path).encode()).hexdigest()[:16]
     folder = os.path.join(tempfile.gettempdir(), 'aleapp_simplex')
@@ -266,32 +276,52 @@ def _open_decrypted(database_path, passphrase):
     except Exception as error:                   # pylint: disable=broad-except
         logfunc(f'SimpleX Chat: decryption failed for {os.path.basename(database_path)}: {error}')
         return None
+    if not pages or not verified:
+        return None
     if verified < pages:
         logfunc(f'SimpleX Chat: {pages - verified} of {pages} pages did not verify their '
                 f'HMAC in {os.path.basename(database_path)}')
     try:
-        return sqlite3.connect(f'file:{get_sqlite_db_path(output)}?mode=ro', uri=True)
+        connection = sqlite3.connect(f'file:{get_sqlite_db_path(output)}?mode=ro', uri=True)
+        connection.execute('SELECT count(*) FROM sqlite_master').fetchone()
+        return connection
     except sqlite3.Error as error:
         logfunc(f'SimpleX Chat: could not open the decrypted database: {error}')
         return None
 
 
 def _databases(context):
-    '''[(relative path, open decrypted database)] for each store in the extraction.'''
+    '''[(relative path, open decrypted database)] for each store in the extraction.
+
+    Each store is opened with the key of its own Android user first; the other entries of
+    secrets.json are tried only when that key does not open it.
+    '''
     # The dedupe collapses the /data/data and /data/user/0 spellings of one file while
     # keeping a second Android user's copy, so a device with both is not counted twice.
     files = [str(f) for f in unique_files(context)]
-    passphrase = _passphrase(files)
+    passphrases = _passphrases(files)
     stores = [f for f in files if os.path.basename(f) == _DATABASE]
-    if stores and not passphrase:
+    if stores and not passphrases:
         logfunc('SimpleX Chat: the database is present but no key was found in a '
                 'Secrets/secrets.json, so nothing could be decrypted')
         return []
     opened = []
     for path in stores:
-        connection = _open_decrypted(path, passphrase)
-        if connection is not None:
-            opened.append((context.get_relative_path(path), connection))
+        relative = context.get_relative_path(path)
+        user = android_user(relative)
+        ordered = ([k for k in passphrases if k[0] == user]
+                   + [k for k in passphrases if k[0] != user])
+        for key_user, passphrase in ordered:
+            connection = _open_decrypted(path, passphrase)
+            if connection is None:
+                continue
+            if key_user != user:
+                logfunc(f'SimpleX Chat: {relative} was opened with the secrets.json key of '
+                        f'Android user {key_user or "(not stated)"}, not of user {user}')
+            opened.append((relative, connection))
+            break
+        else:
+            logfunc(f'SimpleX Chat: no key from secrets.json opened {relative}')
     return opened
 
 
