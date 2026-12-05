@@ -145,4 +145,30 @@ def unlock_backup(path, asker):
         prompt = f"{message}. {BACKUP_PROMPT}"
 
 
-UNLOCKERS = {"raw": raw_image_sequence, "itunes": backup_sequence}
+def android_backup_sequence(paths, detected):
+    """ The sequence that asks for the password of an encrypted Android backup (-t ab). """
+    if not detected.encrypted:
+        return None
+    return lambda asker: unlock_android_backup(paths[0], asker)
+
+
+def unlock_android_backup(path, asker):
+    """
+    Ask through asker for the password of the Android backup at path until one opens it.
+    Returns:
+        Backup(None, the password), or None when the examiner cancels. The password is passed
+        to the run and written nowhere.
+    """
+    # Only ALEAPP reads -t ab, so only ALEAPP has the reader
+    from scripts.android_backup import password_opens  # pylint: disable=import-outside-toplevel
+    prompt = BACKUP_PROMPT
+    while True:
+        password = asker.ask_secret(BACKUP_TITLE, prompt)
+        if password is None:
+            return None
+        if password_opens(path, password):
+            return Backup(None, password)
+        prompt = f"That password does not open the backup. {BACKUP_PROMPT}"
+
+
+UNLOCKERS = {"raw": raw_image_sequence, "itunes": backup_sequence, "ab": android_backup_sequence}
