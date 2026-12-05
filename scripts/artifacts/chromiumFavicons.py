@@ -6,7 +6,8 @@ import shutil
 import sqlite3
 import tempfile
 
-from scripts.artifacts.chrome import get_browser_name
+from scripts.artifacts.chrome import _app_folder, get_browser_name
+from scripts.artifacts.storagePathViews import android_user
 from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc, \
     open_sqlite_db_readonly
 
@@ -26,10 +27,10 @@ __artifacts_v2__ = {
                        "whether the urls table of the History database in the same folder holds "
                        "the page URL. Reads the Favicons databases found under the app_chrome, "
                        "app_sbrowser, app_opera and app_webview layouts; the browser is named from "
-                       "the package.",
-        "author": "@AlexisBrignoni, Claude",
+                       "the package, which is also reported as stored, with the Android user.",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-11-13",
-        "last_update_date": "2026-11-21",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Browsers",
         "notes": "One row per icon_mapping row, which Chromium's source describes as a page URL "
@@ -94,9 +95,16 @@ __artifacts_v2__ = {
                  "SQLite rolls the journal back, so its rows show the database with the journal's pages restored. That is the state before the unfinished write when the journal belongs to the file's last write, and the integrity check does not establish that. The rolled-back copy is used only if it passes SQLite's integrity check. Otherwise the file as found is used if it passes, with the journal ignored and the run log saying so. A file read this way can hold part of an unfinished write, and its rows are not marked in the report. The database is not read if neither passes, and the run log says so. Those two branches were exercised on constructed test databases, not on a corpus image. The artifact does not write to the evidence files, and the run log names each database read this way. The rollback read was exercised on Favicons databases on dragna_pixel9a_a16 "
                  "(Chrome, 32 rows) and russell_a14 (Brave, a second user, 14 rows); a History "
                  "database with a pending journal was not exercised. "
-                 "Source File is the extraction path of the Favicons file the rows came from and is the column that "
+                 "Source File is the extraction path of the Favicons file the rows came from and also "
                  "separates users. Values not reported include the favicon_bitmaps rows of icons "
-                 "that no page URL maps to (none on the tested images).",
+                 "that no page URL maps to (none on the tested images). Browser Package is the "
+                 "package folder that holds the app_* folder of the Favicons file, as stored (so "
+                 "two forks that Browser names alike stay apart), and Android User is the user "
+                 "whose storage holds that file: 0 under /data/data, <n> under /data/user/<n> and "
+                 "the /data_mirror views; both are blank for a path outside an app data folder. On every image "
+                 "measured each Browser Package matches one Browser and Android User is 0. Verifying the two "
+                 "columns needs an extraction that holds a second Android user's Favicons file, or two builds "
+                 "that Browser names alike, and none is available at the moment.",
         "paths": (
             '*/app_chrome/*/Favicons*',
             '*/app_sbrowser/*/Favicons*',
@@ -310,7 +318,7 @@ def _read_favicons(db):
 def chromiumFavicons(context):
     data_headers = (('Last Updated', 'datetime'), ('Last Requested', 'datetime'), 'Page URL',
                     'In History', 'Icon URL', 'Icon Type', 'Sizes', ('Icon', 'media'),
-                    'Page URL Type', 'Browser', 'Source File')
+                    'Page URL Type', 'Android User', 'Browser', 'Browser Package', 'Source File')
     files = [str(f) for f in context.get_files_found()]
     favicons = _dedupe_identical([f for f in files if os.path.basename(f) == 'Favicons'])
     histories = {os.path.dirname(f): f for f in files if os.path.basename(f) == 'History'}
@@ -344,6 +352,7 @@ def chromiumFavicons(context):
             if history_journal:
                 sources.append(history_journal)
         relative = context.get_relative_path(file_found)
+        package, user = _app_folder(relative)[0], android_user(relative)
         for page_url, icon_id, icon_url, icon_type, page_url_type in rows:
             updated, requested, sizes, largest = icons.get(icon_id, (0, 0, [], None))
             media = check_in_embedded_media(file_found, largest[1]) if largest else ''
@@ -351,6 +360,7 @@ def chromiumFavicons(context):
             data_list.append((_webkit_to_utc(updated), _webkit_to_utc(requested), page_url,
                               in_history, icon_url or '', _enum_label(_ICON_TYPES, icon_type),
                               ', '.join(sizes), media or '',
-                              _enum_label(_PAGE_URL_TYPES, page_url_type), browser, relative))
+                              _enum_label(_PAGE_URL_TYPES, page_url_type), user, browser, package,
+                              relative))
 
     return data_headers, data_list, '\n'.join(sources)
