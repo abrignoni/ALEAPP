@@ -5,20 +5,20 @@
     "function_name": "get_phonepe_bank_accounts",
     "case_number": "case1",
     "number_of_columns": 14,
-    "number_of_rows": 2,
-    "total_data_size_bytes": 425,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 588,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_bank_accounts.case1.zip",
-    "start_time": "2026-12-04T17:44:51.084609+00:00",
-    "end_time": "2026-12-04T17:44:51.174888+00:00",
-    "run_time_seconds": 0.006254434585571289,
+    "start_time": "2026-12-05T06:25:57.884579+00:00",
+    "end_time": "2026-12-05T06:25:57.923268+00:00",
+    "run_time_seconds": 0.004528522491455078,
     "last_commit": {
-      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "hash": "0a0a5e11c9d54b9f2df271724c580b66d8909b9a",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-04T23:13:14+05:30",
-      "message": "Add Paytm and PhonePe artifacts"
+      "date": "2026-12-05T08:31:27+05:30",
+      "message": "PhonePe: address review findings on direction, conversation key, UPI IDs and sources"
     }
   },
   "headers": [
@@ -68,6 +68,22 @@
       1,
       "",
       "A0000000000000000000002",
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+    ],
+    [
+      1766997000,
+      1766997000,
+      "SYNTHETIC HOLDER",
+      "XXXXXXXX0009",
+      "EXNO",
+      "EXNO0000001",
+      "CURRENT",
+      "noid@exupi (2025-12-29 08:30:00 UTC)",
+      0,
+      1,
+      1,
+      0,
+      "",
       "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ]
   ]

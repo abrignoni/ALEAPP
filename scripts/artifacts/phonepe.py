@@ -36,7 +36,9 @@ __artifacts_v2__ = {
                  "Global Payment ID: a bill payment was a PHONE_RECHARGE row and a SENT_PAYMENT row of the "
                  "same amount (3 bills), a fee-bearing bill also had a PRICING_APPLICABLE row, an in-app "
                  "purchase was a SENT_PAYMENT and an APP row, and 2 P2P_ENRICHMENT rows matched no statement "
-                 "row; count payments by Global Payment ID, not by row. A cashback or refund credit has its "
+                 "row; count payments by Global Payment ID where a row stores one, not by row, and take a row "
+                 "that stores none on its own Transaction ID and type (on the tested device 2 of the 25 rows "
+                 "stored none, both P2P_ENRICHMENT). A cashback or refund credit has its "
                  "own Transaction ID while the statement shows the parent payment's id, which the row holds "
                  "in Global Payment ID and Original Transaction ID (context originalTransaction). Counterparty "
                  "names are as stored and can differ from the names in the statement. Owner Instruments lists each instrument "
@@ -109,8 +111,8 @@ __artifacts_v2__ = {
                  "when it is another id; it is blank when the message has no sourceMemberId or the topic "
                  "has no ownMemberId, because the two cannot then be told apart. Conversation Key is the "
                  "database's report path and the Topic ID together, so that the same Topic ID in two app "
-                 "data folders is not shown as one conversation. Conversation is the name of the topic's other members (topicMember phonePeName, "
-                 "merchantName or storeName) and Other Member Phone their masked phone as stored. A payment "
+                 "data folders is not shown as one conversation; a message with no Topic ID is keyed on its own Message ID, or its row number when it has none. Conversation is the name of the topic's other members (topicMember phonePeName, "
+                 "merchantName or storeName) and Other Member Phone their masked phone as stored; both are blank when the topic has no ownMemberId, because the owner cannot then be left out of the member list. A payment "
                  "card's amount is stored in paise like the transactions' and Amount (INR) is it divided by 100; "
                  "on the tested device it matched the PhonePe "
                  "Transactions amount on all 7 cards whose transaction id is in transaction_core. Payment State and State are reported as "
@@ -216,6 +218,7 @@ __artifacts_v2__ = {
 
 import datetime
 import json
+import math
 import os
 
 from scripts.artifacts.storagePathViews import unique_files
@@ -320,7 +323,7 @@ def _instrument(item, accounts=None):
     if vpa:
         ident = f'{ident} via {vpa}' if ident else vpa
     text = ' '.join(str(v) for v in (item.get('type'), item.get('amount'), ident) if v not in (None, ''))
-    linked = (accounts or {}).get(item.get('accountId'))
+    linked = (accounts or {}).get(item.get('accountId')) if item.get('accountId') not in (None, '') else None
     if linked:
         text += f' ({" ".join(str(v) for v in linked if v)})'
     return text
@@ -357,7 +360,8 @@ def get_phonepe_transactions(context):
         accounts = {}
         if does_table_exist_in_db(db_path, 'accounts'):
             accounts = {account_id: (bank, kind) for account_id, bank, kind in _records(
-                db_path, 'SELECT account_id, bank_id, account_type FROM accounts')}
+                db_path, 'SELECT account_id, bank_id, account_type FROM accounts')
+                        if account_id not in (None, '')}
         for row in _records(db_path, '''
                 SELECT timestamp_created, timestamp_updated, type, state, tstore_data, instruments,
                        transaction_id, payment_reference
@@ -404,15 +408,15 @@ def get_phonepe_bank_accounts(context):
         if does_table_exist_in_db(db_path, 'vpa_v2'):
             for account_id, vpa, psp, created in _records(
                     db_path, 'SELECT account_id, vpa, psp, created_at FROM vpa_v2 ORDER BY created_at'):
-                if not vpa:
-                    continue  # a row with no VPA names no UPI ID
+                if not vpa or account_id in (None, ''):
+                    continue  # a row with no VPA names no UPI ID; one with no account id joins no account
                 vpas.setdefault(account_id, []).append((f'{vpa}@{psp}' if psp else vpa, created))
         for row in _records(db_path, '''
                 SELECT account_id, account_holder_name, account_no, bank_id, account_ifsc, account_type,
                        is_primary, is_active, is_linked, upi_lite_activated, vpas
                 FROM accounts ORDER BY _id'''):
             (account_id, holder, number, bank, ifsc, kind, primary, active, linked, lite, vpas_text) = row
-            ids = vpas.get(account_id)
+            ids = vpas.get(account_id) if account_id not in (None, '') else None
             if not ids:
                 ids = [(f"{entry.get('vpaPrefix')}@{psp.get('psp')}", psp.get('createdAt'))
                        for entry in _list(_json(vpas_text)) for psp in _list(entry.get('psps'))
@@ -453,14 +457,22 @@ def get_phonepe_chat_messages(context):
                     SELECT memberId, memberTopicId, phonePeName, merchantName, storeName, maskedPhoneNumber
                     FROM topicMember'''):
                 members.setdefault(topic, {})[member_id] = (name or merchant or store or '', _value(phone))
-        for row in _records(db_path, '''
+        for number, row in enumerate(_records(db_path, '''
                 SELECT createdTime, topicId, sourceMemberId, contentType, content, isDeleted, clientMessageId
-                FROM chatMessage ORDER BY createdTime'''):
+                FROM chatMessage ORDER BY createdTime'''), 1):
             created, topic, sender_id, content_type, content_text, deleted, message_id = row
             body = _dict(_dict(_json(content_text)).get('content'))
             topic_members = members.get(topic, {})
             own_id = own.get(topic)
-            others = [m for k, m in topic_members.items() if k != own_id]
+            # Without the topic's own member id the owner cannot be left out of the member list.
+            others = [m for k, m in topic_members.items() if k != own_id] if own_id else []
+            # A message with no topic id is keyed on itself, not grouped with every other such message.
+            if topic not in (None, ''):
+                thread = topic
+            elif message_id not in (None, ''):
+                thread = f'no topic id, message {message_id}'
+            else:
+                thread = f'no topic id, row {number}'
             if sender_id and own_id and sender_id == own_id:
                 direction, sender = 'Sent', 'Owner'
             else:
@@ -479,7 +491,7 @@ def get_phonepe_chat_messages(context):
                 text, _rupees(body.get('amount')), _value(body.get('amount')), _value(body.get('paymentState')), _value(body.get('state')),
                 _value(body.get('transactionId')), _value(_dict(body.get('metaData')).get('externalVpa')),
                 _value(body.get('instrumentUsed')), _join(o[1] for o in others), _value(kind),
-                _value(deleted), _value(message_id), _value(topic), f'{source} | {_value(topic)}', source,
+                _value(deleted), _value(message_id), _value(topic), f'{source} | {thread}', source,
             ))
 
     data_headers = (
@@ -492,10 +504,20 @@ def get_phonepe_chat_messages(context):
 
 
 def _coordinate(value):
+    """A finite float from a stored coordinate, or None for nothing or a value that is not such a number."""
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
+
+
+def _pair(latitude, longitude):
+    """(latitude, longitude) as floats when both are valid coordinates, else (None, None)."""
+    lat, lon = _coordinate(latitude), _coordinate(longitude)
+    if lat is None or lon is None or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+        return None, None
+    return lat, lon
 
 
 @artifact_processor
@@ -511,9 +533,10 @@ def get_phonepe_locations(context):
         for namespace, kind, manual, data in _records(
                 db_path, 'SELECT namespace, type, manual, data FROM location ORDER BY _id'):
             place = _dict(_json(data))
+            lat, lon = _pair(place.get('latitude'), place.get('longitude'))
             data_list.append((
-                _value(namespace), _value(kind), _value(manual), _value(_coordinate(place.get('latitude'))),
-                _value(_coordinate(place.get('longitude'))), _value(place.get('title')),
+                _value(namespace), _value(kind), _value(manual), _value(lat),
+                _value(lon), _value(place.get('title')),
                 _value(place.get('subLocality')), _value(place.get('locality')), _value(place.get('city')),
                 _value(place.get('district')), _value(place.get('state')), _value(place.get('pincode')),
                 _value(place.get('country')), source,
