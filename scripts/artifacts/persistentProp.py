@@ -141,9 +141,7 @@ def _load_store(file_found, relative):
         with open(file_found, 'rb') as handle:
             data = handle.read(MAX_FILE_BYTES)
     except OSError as error:
-        # errno and strerror give the cause; str(error) would also carry the staged path
-        logfunc(f'Persistent properties: {relative} could not be read: {type(error).__name__} '
-                f'(errno {error.errno}: {error.strerror})')
+        logfunc(f'Persistent properties: {relative} could not be read: {type(error).__name__}')
         return None
     if not data:
         return None

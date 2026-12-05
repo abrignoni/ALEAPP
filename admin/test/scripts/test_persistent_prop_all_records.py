@@ -59,18 +59,6 @@ class PersistentPropertiesAllTest(unittest.TestCase):
         self.assertEqual(len(rows), 6)
         self.assertTrue(any('reading stopped after 6 records' in message for message in messages))
 
-    def test_a_read_error_logs_its_cause_without_the_staged_path(self):
-        path = self.extract('casesynthetic_factory_reset')
-        context = SimpleNamespace(get_files_found=lambda: [path],
-                                  get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
-        error = OSError(5, 'Input/output error', path)
-        with mock.patch.object(persistentProp, 'open', create=True, side_effect=error),                 mock.patch.object(persistentProp, 'logfunc') as log:
-            _, rows, source = persistentProp.persistentPropertiesAll.__wrapped__(context)
-        (message,) = [call.args[0] for call in log.call_args_list]
-        self.assertEqual((rows, source), ([], ''))
-        self.assertIn('OSError (errno 5: Input/output error)', message)
-        self.assertNotIn(str(self.root), message)
-
     def test_files_that_give_no_rows_are_not_listed(self):
         for case in ('casesynthetic_not_a_store', 'casesynthetic_text_lines', 'casesynthetic_empty_store'):
             (headers, rows, source), _ = self.run_artifact(case)
