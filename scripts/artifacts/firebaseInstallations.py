@@ -24,25 +24,21 @@ __artifacts_v2__ = {
                  "part of the App ID. Installation ID, Status, Registration Error and Expires In are the "
                  "Fid, Status, FisError and ExpiresInSecs keys as stored. Token Created is "
                  "TokenCreationEpochInSecs read as Unix seconds in UTC by the device clock; 0 is shown "
-                 "blank, and a value that is not a number (a JSON true or false included) or is out of range is shown blank and logged. "
+                 "blank, and a value that is not a number or is out of range is shown blank and logged. "
                  "Token Expires (server) is the exp claim of the AuthToken JWT, Unix seconds set by the "
-                 "Firebase server; it is read only from a token of exactly three non-empty dot-separated "
-                 "segments whose payload is base64url, and is blank otherwise. The AuthToken and RefreshToken values are not reported: they are "
+                 "Firebase server. The AuthToken and RefreshToken values are not reported: they are "
                  "credentials of the app's Firebase installation, not of a user account, and the JWT "
                  "claims (appId, exp, fid, projectNumber) repeat the other columns. On the public images in "
                  "sample_data exp equalled TokenCreationEpochInSecs plus ExpiresInSecs within 4 seconds on "
-                 "418 of the 419 rows with a token, so the gap between the two times is the difference between the JWT "
-                 "expiry claim and the expiry computed from the stored device timestamp plus the duration; it "
-                 "includes any delay between the server issuing the token and the SDK recording its creation "
-                 "time, and is not a measure of the device clock alone. FisError was "
+                 "418 of the 419 rows with a token; a gap mixes the device clock with any delay before the "
+                 "SDK recorded the creation time. FisError was "
                  "held by the Status 4 files, which had no token, and by one Status 3 file with a token on "
-                 "userb2_a13. A row is an installation record the app's Firebase SDK persisted, with or "
-                 "without a token; Token Created is the stored creation time of the token when the file "
-                 "holds one, not a time the app was opened or signed in to. The pattern is not anchored to one "
+                 "userb2_a13. A row records that the app's Firebase SDK obtained a token at Token Created, "
+                 "not that the app was opened or signed in to then. The pattern is not anchored to one "
                  "package because the Firebase SDK writes the same file in each app that uses it. The "
                  "Garmin Connect copy is read like the others; GarminPersistent also reports the first "
                  "Garmin Connect file it finds. A file that cannot be read or is not a JSON object is "
-                 "logged and gives no row (JSON nested too deeply to read included); the source paths list the files that gave a row.",
+                 "logged and gives no row; the source paths list the files that gave a row.",
         "paths": ('*/PersistedInstallation.*.json',),
         "output_types": "standard",
         "artifact_icon": "key"
@@ -65,11 +61,9 @@ def _b64(part):
 
 def _utc(value):
     """Unix seconds as a UTC datetime; '' for 0 or a missing value; None when it cannot be converted."""
-    if isinstance(value, bool):
-        return None
     if value in (None, '', 0):
         return ''
-    if not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     try:
         return convert_unix_ts_to_utc(value)
@@ -80,13 +74,8 @@ def _utc(value):
 def _server_expiry(token):
     """The exp claim of the AuthToken JWT as a UTC datetime; '' when there is none or it cannot be read."""
     try:
-        segments = token.split('.')
-        if len(segments) != 3 or not all(segments):
-            return ''
-        # strict base64url: a segment that is not base64 (raw JSON, say) gives no expiry
-        part = segments[1].replace('-', '+').replace('_', '/')
-        exp = json.loads(base64.b64decode(part + '=' * (-len(part) % 4), validate=True).decode('utf-8')).get('exp')
-    except (AttributeError, ValueError, RecursionError):
+        exp = json.loads(_b64(token.split('.')[1])).get('exp')
+    except (AttributeError, IndexError, ValueError):
         return ''
     return _utc(exp) or ''
 
@@ -106,7 +95,7 @@ def firebaseInstallations(context):
         try:
             with open(file_found, encoding='utf-8') as f:
                 d = json.load(f)
-        except (OSError, ValueError, UnicodeDecodeError, RecursionError) as ex:
+        except (OSError, ValueError, UnicodeDecodeError) as ex:
             logfunc(f'Firebase Installations: {relative} not read: {type(ex).__name__}')
             continue
         if not isinstance(d, dict):
