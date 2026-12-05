@@ -1,5 +1,6 @@
 """Private Photo Vault login records are reported, and media rows carry the stored deletion,
-trash, favourite and upload dates. All values here are made up."""
+trash, favourite and upload dates and the video thumbnail path. video_thumbnail_path is declared as on
+the public images (TEXT, after thumbnail_path); all values here are made up."""
 # pylint: disable=protected-access
 import pathlib
 import sqlite3
@@ -21,11 +22,12 @@ def run(artifact):
                    'latitude REAL, longitude REAL, PRIMARY KEY(uid))')
         db.execute("INSERT INTO LoginRecord VALUES ('u1', '/made/up.jpg', '2024-05-01T10:00:00.000Z', 'kind', 1.5, -2.5)")
         db.execute('CREATE TABLE MediaFile (creation_date TEXT, bucket_id TEXT, file_path TEXT, thumbnail_path TEXT, '
-                   'mime_type TEXT, image_width INTEGER, image_height INTEGER, is_favourite INTEGER, is_deleted INTEGER, '
-                   'view_count INTEGER, encryption_key TEXT, local_iv TEXT, deleted_time TEXT, trashed_date TEXT, '
+                   'video_thumbnail_path TEXT, mime_type TEXT, image_width INTEGER, image_height INTEGER, '
+                   'is_favourite INTEGER, is_deleted INTEGER, view_count INTEGER, encryption_key TEXT, local_iv TEXT, '
+                   'deleted_time TEXT, trashed_date TEXT, '
                    'favourite_date TEXT, uploaded_date TEXT)')
-        db.execute("INSERT INTO MediaFile VALUES ('2024-01-01T00:00:00.000+00:00', 'albums', 'f', 't', 'image/jpeg', 1, 2, "
-                   "1, 1, 0, 'k', 'iv', 'D1', 'T1', 'F1', 'U1')")
+        db.execute("INSERT INTO MediaFile VALUES ('2024-01-01T00:00:00.000+00:00', 'albums', 'f', 't', 'vt', "
+                   "'image/jpeg', 1, 2, 1, 1, 0, 'k', 'iv', 'D1', 'T1', 'F1', 'U1')")
         db.commit()
         db.close()
         context = SimpleNamespace(get_files_found=lambda: [str(path)],
@@ -61,6 +63,15 @@ class MediaDates(unittest.TestCase):
         names = [h[0] if isinstance(h, tuple) else h for h in headers]
         self.assertEqual(names[2:6], ['Deleted Time (As Stored)', 'Trashed Date (As Stored)',
                                       'Favourite Date (As Stored)', 'Uploaded Date (As Stored)'])
+
+
+class MediaVideoThumbnail(unittest.TestCase):
+    def test_the_video_thumbnail_path_follows_the_thumbnail_path(self):
+        rows, headers = run('private_photo_vault_media')
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        self.assertEqual(names[9:12], ['Thumbnail Path', 'Video Thumbnail Path', 'MIME Type'])
+        self.assertEqual((rows[0]['Thumbnail Path'], rows[0]['Video Thumbnail Path'], rows[0]['MIME Type']),
+                         ('t', 'vt', 'image/jpeg'))
 
 
 class FavouriteFromDate(unittest.TestCase):
