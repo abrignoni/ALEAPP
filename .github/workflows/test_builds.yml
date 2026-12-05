@@ -1,0 +1,227 @@
+name: Test builds
+
+# Builds ALEAPP with packaging/build.py on every platform and architecture it ships for,
+# runs what came out, builds what each platform ships (an installer on macOS and Linux,
+# the single-file executable on Windows), and uploads the lot. Nothing here
+# is a release; release.yml runs the same steps when a version tag is pushed. It exists so
+# every platform's build is produced and actually executed, without anyone owning the
+# hardware.
+#
+# The smoke test is the point, not decoration. iLEAPP's frozen builds shipped a startup
+# crash for a long time (missing google.protobuf, PIL, leapp_functions) precisely because
+# nothing ever ran a built binary. `build.py smoke` runs the executable the ways a user
+# does: --version, a run over an empty extraction, a run over the NTFS raw fixture, the
+# mister_skinnylegs plugins the browser artifacts need, and the window's --selfcheck,
+# which counts the artifacts the build loaded against the source.
+#
+# Advisory rather than required, so a paths filter is fine here. A logic change inside an
+# existing module almost never breaks a build; packaging and dependency changes are where
+# the breaks come from, and the weekly build of main covers the rest.
+
+on:
+  workflow_dispatch:
+  # Monday 06:00 UTC.
+  schedule:
+    - cron: '0 6 * * 1'
+  pull_request:
+    paths:
+      - 'packaging/**'
+      - 'requirements.txt'
+      - 'LICENSES/**'
+      # data/ ships in the bundle and gives the build its version
+      - 'data/**'
+      - 'requirements-msl-lock.txt'
+      - '.github/workflows/test_builds.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # `os` is the runner; `name` is what the job and its artifact are called, since
+        # a runner label such as macos-latest does not say which machine it is.
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: windows-11-arm
+            name: windows-11-arm
+          - os: macos-latest
+            name: macos-apple_silicon
+          # Intel Macs. GitHub drops x86_64 macOS when macos-15-intel retires in 2027.
+          - os: macos-15-intel
+            name: macos-15-intel
+          # 22.04 rather than 24.04: a build runs only on the glibc it was made against or
+          # a newer one, and 22.04's 2.35 still covers the SIFT workstation and the LTS
+          # releases examiners keep.
+          - os: ubuntu-22.04
+            name: ubuntu-22.04-x64
+          - os: ubuntu-22.04-arm
+            name: ubuntu-22.04-arm
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          # Latest supported Python. On Windows ARM pip builds bcrypt 3.2.0 and lz4 from
+          # source; the runner's toolchain covers both.
+          python-version: '3.14'
+
+      - name: Linux, the window's toolkit and a display for its self-check
+        # The window imports tkinter, and PyInstaller needs that import to succeed at
+        # analysis time; the hard check turns a missing toolkit into a readable failure.
+        # xvfb gives the --selfcheck a display.
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libtcl8.6 libtk8.6 xvfb
+          python -c "import tkinter" || { echo "tkinter unavailable in this Python"; exit 1; }
+
+      # build.py installs requirements.txt and packaging/requirements-build.txt, then
+      # requirements-msl-lock.txt over them with --no-deps.
+      - name: Phase 1, the aleapp executable
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python packaging/build.py exe
+
+      - name: Smoke test the build
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a python packaging/build.py smoke
+          else
+            python packaging/build.py smoke
+          fi
+
+      # Windows ships only the single-file executable, in its portable zip; see release.yml.
+      # The folder build above is still made and smoke-tested here, and costs no signing.
+      # Nothing here is signed: signing is release.yml's, with SignPath.
+      - name: Phase 1, the single-file executable (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python packaging/build.py exe --onefile
+
+      - name: Smoke test the single-file executable (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python packaging/build.py smoke --onefile
+
+      - name: Phase 2, the disk image (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          python packaging/build.py installer
+          ls -l dist/ALEAPP-*.dmg
+
+      # build.py runs the finished AppImage once and requires it to report the version.
+      - name: Phase 2, the AppImage (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python packaging/build.py installer
+          ls -l dist/ALEAPP-*.AppImage
+
+      # The .deb and the .rpm are made in their own job from this folder build, as in
+      # release.yml. A tar keeps the executable bit and the symlinks, which an artifact
+      # zip drops.
+      - name: Linux, hand the folder build to the native packages job
+        if: runner.os == 'Linux'
+        shell: bash
+        run: tar -C dist -cf linux-folder.tar ALEAPP
+
+      - name: Linux, upload the folder build
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-folder-${{ matrix.name }}
+          path: linux-folder.tar
+          retention-days: 1
+          if-no-files-found: error
+
+      # The one-folder build, with Windows' single-file executable and Linux's AppImage.
+      - name: Upload the build (Windows, Linux)
+        if: runner.os != 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: aleapp-${{ matrix.name }}-test
+          path: |
+            dist/ALEAPP/
+            dist/aleapp.exe
+            dist/ALEAPP-*.AppImage
+          retention-days: 14
+          if-no-files-found: error
+
+      # macOS ships only the disk image. dist/ALEAPP/ is there too, the one-folder build
+      # PyInstaller copies into the .app, but nothing ships or tests it. The .app goes up
+      # inside its .dmg: an artifact zip keeps neither the bundle's symlinks nor its
+      # signature.
+      - name: Upload the build (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: aleapp-${{ matrix.name }}-test
+          path: dist/ALEAPP-*.dmg
+          retention-days: 14
+          if-no-files-found: error
+
+  # The steps release.yml's linux-packages job runs: build both packages from the folder
+  # build above, install each where its users would (the .deb on Ubuntu 22.04, the .rpm in
+  # a Fedora container), run it, and remove it.
+  linux-packages:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: ubuntu-22.04-x64
+          - os: ubuntu-22.04-arm
+            name: ubuntu-22.04-arm
+    name: linux packages (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Packaging tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q rpm desktop-file-utils
+
+      - name: Download the folder build
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-folder-${{ matrix.name }}
+
+      - name: Build the .deb and the .rpm
+        shell: bash
+        run: |
+          mkdir -p dist
+          tar -C dist -xf linux-folder.tar
+          python packaging/build.py linux-packages
+          VERSION="$(python -c "import sys; sys.path.insert(0, 'packaging'); import build; print(build.read_version())")"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Install and run both packages
+        shell: bash
+        run: bash packaging/check_linux_packages.sh "$VERSION"
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: aleapp-linux-packages-${{ matrix.name }}-test
+          path: |
+            dist/aleapp_*.deb
+            dist/aleapp-*.rpm
+          retention-days: 14
+          if-no-files-found: error

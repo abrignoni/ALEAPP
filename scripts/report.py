@@ -1,74 +1,54 @@
+"""
+Generates the HTML report output, including per-artifact pages,
+sidebar navigation, and the index summary page with case information and credits.
+"""
+
 import html
 import os
+import re
 from pathlib import Path
 import shutil
 
 from collections import OrderedDict
-from scripts.html_parts import *
-from scripts.ilapfuncs import logfunc
-from scripts.version_info import aleapp_version, aleapp_contributors
-from scripts.report_icons import icon_mappings, feather_icon_names
+from scripts.html_parts import nav_bar_script, nav_bar_script_footer, \
+    page_header, page_footer, body_start, body_end, body_sidebar_setup, body_sidebar_trailer, \
+    body_main_header, body_main_data_title, body_main_trailer, thank_you_note, credits_block, \
+    individual_contributor, blog_icon, twitter_icon, github_icon, blank_icon, tabs_code, \
+    body_sidebar_dynamic_data_placeholder
+from scripts.ilapfuncs import logfunc, html_tables_held_back
+import scripts.artifact_report as artifact_report
+from scripts.version_info import aleapp_contributors
 
-def get_icon_name(category, artifact):
+from leapp_functions.data_sources.text_files import get_txt_file_content
+from leapp_functions.data_sources.json_files import get_json_file_content
+from leapp_functions import leapp
+
+
+def get_tabler_icon_names():
+    """Returns a set of available tabler icon names by parsing the scripts/_elements/tabler-icons.css file."""
+    tabler_icons_css_content = get_txt_file_content(
+        Path(__file__).resolve().parent.joinpath("_elements", "tabler-icons.css"), line_by_line=True)
+    return set(line[4:line.find(":")] for line in tabler_icons_css_content if line.startswith(".ti-"))
+
+
+def generate_report(reportfolderbase, time_in_secs, time_hms, extraction_type, image_input_path,
+                    casedata, profile_filename, icons, stopped_note=''):
     """
-    Returns the icon name from the feathericons collection. To add an icon type for
-    an artifact, select one of the types from ones listed @ feathericons.com
-    If no icon is available, the alert triangle is returned as default icon.
+    Builds the full HTML report by assembling sidebar navigation from .temphtml artifact files,
+    writing final .html pages, and generating the index.html summary page.
+    stopped_note says why the run left artifacts unparsed, when it did.
     """
-    category = category.upper()
-    artifact = artifact.upper()
 
-    category_match = icon_mappings.get(category)
+    tabler_icon_names = get_tabler_icon_names()
+    tabler_icon_correction = get_json_file_content(
+        Path(__file__).resolve().parent.joinpath("data", "tabler_icon_correction.json"))
+    feather_to_tabler_icon_names = get_json_file_content(
+        Path(__file__).resolve().parent.joinpath("data", "feather_to_tabler_icon_names.json"))
 
-    if category_match:
-        if isinstance(category_match, str):
-            return category_match
-        elif isinstance(category_match, dict):
-            artifact_match = category_match.get(artifact)
-            if artifact_match:
-                return artifact_match
-            else:
-                if category_match.get('_mode') == 'search':
-                    for key, value in category_match.items():
-                        if artifact.find(key) >= 0:
-                            return value
-                    art_default = category_match.get('default')
-                    if art_default:
-                        return art_default
-                art_default = category_match.get('default')
-                if art_default:
-                    return art_default
-    else:
-        # search_set = get_search_mode_categories()
-        for r in search_set:
-            for record in search_set:
-                category_key, category_mapping = list(record.items())[0]
-                if category.find(category_key) >= 0:
-                    for key, value in category_mapping.items():
-                        if artifact.find(key) >= 0:
-                            return value
-                    art_default = category_mapping.get('default')
-                    if art_default:
-                        return art_default
-
-    return 'alert-triangle'
-
-
-def get_search_mode_categories():
-    search_mode_categories = []
-    for category, mappings in icon_mappings.items():
-        if isinstance(mappings, dict) and mappings.get('_mode') == 'search':
-            search_mode_categories.append({category: mappings})
-    return search_mode_categories
-# get them populated
-search_set = get_search_mode_categories()
-
-
-def generate_report(reportfolderbase, time_in_secs, time_HMS, extraction_type, image_input_path, casedata, profile_filename, icons):
     control = None
     side_heading = \
         """
-        <h6 class="sidebar-heading justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+        <h6 class="sidebar-heading justify-content-between align-items-center px-3 mt-4 mb-1">
             {0}
         </h6>
         """
@@ -76,56 +56,75 @@ def generate_report(reportfolderbase, time_in_secs, time_HMS, extraction_type, i
         """
         <li class="nav-item">
             <a class="nav-link {0}" href="{1}">
-                <span data-feather="{2}"></span> {3}
+                <span class="ti ti-{2}"></span> {3}
             </a>
         </li>
         """
     # Populate the sidebar dynamic data (depends on data/files generated by parsers)
     # Start with the 'saved reports' (home) page link and then append elements
-    nav_list_data = side_heading.format('Saved Reports') + list_item.format('', 'index.html', 'home', 'Report Home')
+    nav_list_data = side_heading.format('Saved Reports') + \
+        list_item.format('', 'index.html', 'home', 'Report Home')
     # Get all files
-    side_list = OrderedDict() # { Category1 : [path1, path2, ..], Cat2:[..] } Dictionary containing paths as values, key=category
+    # { Category1 : [path1, path2, ..], Cat2:[..] } Dictionary containing paths as values, key=category
+    side_list = OrderedDict()
 
-    for root, dirs, files in sorted(os.walk(reportfolderbase)):
+    for root, _, files in sorted(os.walk(reportfolderbase)):
         files = sorted(files)
         for file in files:
             if file.startswith('._'):
                 continue
             if file.endswith(".temphtml"):
-                fullpath = (os.path.join(root, file))
-                head, tail = os.path.split(fullpath)
+                fullpath = os.path.join(root, file)
+                _, tail = os.path.split(fullpath)
                 filename = tail.replace(".temphtml", "")
                 p = Path(fullpath)
-                SectionHeader = (p.parts[-2])
-                if SectionHeader == '_elements':
+                section_header = p.parts[-2]
+                if section_header == '_elements':
                     pass
                 else:
-                    if control != SectionHeader:
-                        control = SectionHeader
-                        side_list[SectionHeader] = []
-                        nav_list_data += side_heading.format(SectionHeader)
-                    side_list[SectionHeader].append(fullpath)
-                    icon_name = icons.get(SectionHeader, {}).get(filename, "")
-                    icon = icon_name if icon_name else get_icon_name(SectionHeader, filename)
-                    icon = icon if icon in feather_icon_names else 'alert-triangle'
-                    nav_list_data += list_item.format('', tail.replace(".temphtml", ".html").replace(" ", "_"), 
-                                                      icon, filename.replace("_", " "))
+                    if control != section_header:
+                        control = section_header
+                        side_list[section_header] = []
+                        nav_list_data += side_heading.format(section_header)
+                    side_list[section_header].append(fullpath)
+                    icon_name = icons.get(section_header, {}).get(filename, "")
+                    if not icon_name:
+                        # Some modules write reports under runtime names that differ from the
+                        # artifact metadata name (e.g. chrome.py's "Chrome - Web History" vs
+                        # "Web History", sms.py's "SMS & iMessage - ..." vs "SMS"). Fall back
+                        # to the longest registered artifact name the report name starts or
+                        # ends with, so those reports keep their artifact's icon.
+                        matches = [(len(art_name), art_icon)
+                                   for art_name, art_icon in icons.get(section_header, {}).items()
+                                   if filename.endswith(art_name) or filename.startswith(art_name)]
+                        if matches:
+                            icon_name = max(matches)[1]
+                    if icon_name in tabler_icon_names:
+                        if icon_name in tabler_icon_correction:
+                            icon_name = tabler_icon_correction[icon_name]
+                        icon = icon_name
+                    elif icon_name in feather_to_tabler_icon_names:
+                        icon = feather_to_tabler_icon_names[icon_name]
+                    else:
+                        icon = 'alert-triangle'
+
+                    nav_list_data += list_item.format(
+                        '', tail.replace(".temphtml", ".html").replace(" ", "_"),
+                        icon, filename.replace("_", " "))
 
     # Now that we have all the file paths, start writing the files
 
-    for category, path_list in side_list.items():
+    for _, path_list in side_list.items():
         for path in path_list:
             old_filename = os.path.basename(path)
             filename = old_filename.replace(".temphtml", ".html").replace(" ", "_")
             # search for it in nav_list_data, then mark that one as 'active' tab
             active_nav_list_data = mark_item_active(nav_list_data, filename) + nav_bar_script
-            artifact_data = get_file_content(path)
-
-            # Now write out entire html page for artifact
-            f = open(os.path.join(reportfolderbase, '_HTML', filename), 'w', encoding='utf8')
-            artifact_data = insert_sidebar_code(artifact_data, active_nav_list_data, path)
-            f.write(artifact_data)
-            f.close()
+            # Stream the (potentially very large) artifact page to its final
+            # location, injecting the sidebar navigation without loading the
+            # whole file into memory (iLEAPP issue #1746).
+            dest_path = os.path.join(reportfolderbase, '_HTML', filename)
+            stream_insert_sidebar_code(path, dest_path, active_nav_list_data)
 
             # Now delete .temphtml
             os.remove(path)
@@ -133,16 +132,17 @@ def generate_report(reportfolderbase, time_in_secs, time_HMS, extraction_type, i
             try:
                 os.rmdir(os.path.dirname(path))
             except OSError:
-                pass # Perhaps it was not empty!
+                pass  # Perhaps it was not empty!
 
     # Create index.html's page content
-    create_index_html(reportfolderbase, time_in_secs, time_HMS, extraction_type, image_input_path, nav_list_data, casedata, profile_filename)
+    create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type, image_input_path,
+                      nav_list_data, casedata, profile_filename, stopped_note)
     elements_folder = os.path.join(reportfolderbase, '_HTML', '_elements')
     __location__ = os.path.dirname(os.path.abspath(__file__))
 
-    def copy_no_perm(src, dst, *, follow_symlinks=True):
+    def copy_no_perm(src, dst):
         if not os.path.isdir(dst):
-            shutil.copyfile(src, dst)
+            shutil.copy2(src, dst)
         return dst
 
     try:
@@ -153,18 +153,91 @@ def generate_report(reportfolderbase, time_in_secs, time_HMS, extraction_type, i
             print("_elements folder seems fine. Probably nothing to worry about")
 
 
+# The run log and the processed files list are copied into two index tabs. Above this
+# size a tab shows a summary and a link to the full file instead. Measured 2026-09-19 in
+# Chromium with a 43 MB list of 229,869 paths: index.html opened in under a second, but
+# clicking the tab laid out 230,000 list items, blocked the page for over a minute and
+# took the browser to 12 GB.
+INDEX_TAB_EMBED_LIMIT = 2 * 1024 * 1024
+INDEX_TAB_LOG_LINES = 200         # lines kept from each end of a summarised run log
+INDEX_TAB_PATHS_PER_PATTERN = 200  # paths kept per search pattern in a summarised files list
+
+_ARTIFACT_BLOCK = re.compile(r'<b>For (.*?) module</b>(.*?)(?=<b>For |\Z)', re.S)
+_PATTERN_BLOCK = re.compile(
+    r'<ul><li>(?:No file found for regex <i>(.*?)</i>'
+    r'|(\d+) files? for regex <i>(.*?)</i> located at:((?:<ul><li>.*?</li></ul>)*))</li></ul>', re.S)
+_PATH_ITEM = re.compile(r'<ul><li>(.*?)</li></ul>', re.S)
+
+
+def _summary_link(path, label, size):
+    name = os.path.basename(path)
+    return (f'<p class="note note-warning mb-4">The full {label} is {size / 1048576:.1f} MB, above '
+            f'the {INDEX_TAB_EMBED_LIMIT // 1048576} MB this page copies in, so this tab shows a '
+            f'summary. <a href="_Script_Logs/{html.escape(name)}" target="_blank">Open '
+            f'{html.escape(name)}</a> for the whole file.</p>')
+
+
+def run_log_tab_content(path):
+    """The run log for its index tab: whole when small, both ends and a link when not."""
+    size = os.path.getsize(path)
+    text = get_file_content(path)
+    if size <= INDEX_TAB_EMBED_LIMIT:
+        return text
+    lines = text.split('\n')
+    if len(lines) <= 2 * INDEX_TAB_LOG_LINES:   # long lines, not many: nothing to leave out
+        return text
+    head, tail = lines[:INDEX_TAB_LOG_LINES], lines[-INDEX_TAB_LOG_LINES:]
+    omitted = len(lines) - len(head) - len(tail)
+    return (_summary_link(path, 'run log', size) + '\n'.join(head)
+            + f'<p class="note note-light mb-4">{omitted:,} lines not shown here.</p>' + '\n'.join(tail))
+
+
+def processed_files_tab_content(path):
+    """The processed files list for its index tab: whole when small, otherwise each
+    artifact's patterns with their counts and the first paths, and a link."""
+    size = os.path.getsize(path)
+    text = get_file_content(path)
+    if size <= INDEX_TAB_EMBED_LIMIT:
+        return text
+    out = [_summary_link(path, 'processed files list', size)]
+    first_block = text.find('<b>For ')
+    out.append(text[:first_block] if first_block > 0 else '')
+    for block in _ARTIFACT_BLOCK.finditer(text):
+        out.append(f'<b>For {block.group(1)} module</b>')
+        for pattern in _PATTERN_BLOCK.finditer(block.group(2)):
+            missing, count, regex, items = pattern.groups()
+            if missing is not None:
+                out.append(f'<ul><li>No file found for regex <i>{missing}</i></li></ul>')
+                continue
+            paths = _PATH_ITEM.findall(items)
+            shown = ''.join(f'<ul><li>{p}</li></ul>' for p in paths[:INDEX_TAB_PATHS_PER_PATTERN])
+            more = len(paths) - min(len(paths), INDEX_TAB_PATHS_PER_PATTERN)
+            if more:
+                shown += f'<ul><li><i>{more:,} more in the full list</i></li></ul>'
+            noun = 'file' if count == '1' else 'files'
+            out.append(f'<ul><li>{count} {noun} for regex <i>{regex}</i> located at:{shown}</li></ul>')
+    return ''.join(out)
+
+
 def get_file_content(path):
+    """Return UTF-8 text content from the file at the given path."""
     f = open(path, 'r', encoding='utf8')
     data = f.read()
     f.close()
     return data
 
-def create_index_html(reportfolderbase, time_in_secs, time_HMS, extraction_type, image_input_path, nav_list_data, casedata, profile_filename):
+
+def create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type, image_input_path,
+                      nav_list_data, casedata, profile_filename, stopped_note=''):
     '''Write out the index.html page to the report folder'''
     case_list = []
     agency_logo_mimetype = ''
     agency_logo_b64 = ''
     content = '<br />'
+    if stopped_note:
+        content += (f'<div class="note note-warning mb-4"><b>Incomplete report.</b> '
+                    f'{html.escape(stopped_note)} An artifact missing from this report may still '
+                    f'have data in the extraction.</div>')
     content += """
                    <div class="card bg-white" style="padding: 20px;">
                    <h2 class="card-title">Case Information</h2>
@@ -180,18 +253,28 @@ def create_index_html(reportfolderbase, time_in_secs, time_HMS, extraction_type,
                 continue
             if value:
                 case_list.append([key, value])
-    
+
     if profile_filename:
         case_list.append(['Profile loaded', profile_filename])
-    
+
     case_list += [
         ['Extraction location', image_input_path],
         ['Extraction type', extraction_type],
         ['Report directory', reportfolderbase],
-        ['Processing time', f'{time_HMS} (Total {time_in_secs} seconds)']
+        ['Run time (wall clock)', f'{time_hms} (Total {time_in_secs} seconds)']
     ]
-    
-    tab1_content = generate_key_val_table_without_headings('', case_list, agency_logo_mimetype, agency_logo_b64) + \
+
+    tab1_content = generate_key_val_table_without_headings('', case_list, agency_logo_mimetype, agency_logo_b64)
+    if html_tables_held_back:
+        held_back_items = ''.join(
+            f'<li><a href="{html.escape(table["page"])}">{html.escape(table["artifact_name"])}</a> '
+            f'({html.escape(table["category"])}): {table["rows"]:,} rows</li>'
+            for table in html_tables_held_back)
+        tab1_content += (
+            f'<div class="note note-warning mb-4">These tables have more than '
+            f'{artifact_report.HTML_TABLE_ROW_LIMIT:,} rows and are left off their HTML pages; each '
+            f'page says where the complete rows are.<ul>{held_back_items}</ul></div>')
+    tab1_content += \
         """
             <p class="note note-primary mb-4">
             All dates and times are in UTC unless noted otherwise!
@@ -199,16 +282,16 @@ def create_index_html(reportfolderbase, time_in_secs, time_HMS, extraction_type,
         """
 
     # Get script run log (this will be tab2)
-    devinfo_files_path = os.path.join(reportfolderbase, 'Script Logs', 'DeviceInfo.html')
+    devinfo_files_path = os.path.join(reportfolderbase, '_HTML', '_Script_Logs', 'DeviceInfo.html')
     tab2_content = get_file_content(devinfo_files_path)
 
     # Get script run log (this will be tab3)
-    script_log_path = os.path.join(reportfolderbase, 'Script Logs', 'Screen Output.html')
-    tab3_content = get_file_content(script_log_path)
+    script_log_path = os.path.join(reportfolderbase, '_HTML', '_Script_Logs', 'Screen_Output.html')
+    tab3_content = run_log_tab_content(script_log_path)
 
-    # Get processed files list (this will be tab3)
-    processed_files_path = os.path.join(reportfolderbase, 'Script Logs', 'ProcessedFilesLog.html')
-    tab4_content = get_file_content(processed_files_path)
+    # Get processed files list (this will be tab4)
+    processed_files_path = os.path.join(reportfolderbase, '_HTML', '_Script_Logs', 'ProcessedFilesLog.html')
+    tab4_content = processed_files_tab_content(processed_files_path)
 
     content += tabs_code.format(tab1_content, tab2_content, tab3_content, tab4_content)
 
@@ -219,16 +302,16 @@ def create_index_html(reportfolderbase, time_in_secs, time_HMS, extraction_type,
 
     # WRITE INDEX.HTML LAST
     filename = 'index.html'
-    page_title = 'ALEAPP Report'
-    body_heading = 'Android Logs Events And Protobuf Parser'
-    body_description = 'ALEAPP is an open source project that aims to parse every known Android artifact for the purpose of forensic analysis.'
+    page_title = f'{leapp.name} Report'
+    body_heading = leapp.description
+    body_description = leapp.report_description
     active_nav_list_data = mark_item_active(nav_list_data, filename) + nav_bar_script
 
     html_reportfolderbase = Path(reportfolderbase).joinpath('_HTML')
     html_reportfolderbase.mkdir(exist_ok=True)
     with html_reportfolderbase.joinpath(filename).open('w', encoding='utf8') as f:
         f.write(page_header.format(page_title))
-        f.write(body_start.format(f"ALEAPP {aleapp_version}"))
+        f.write(body_start.format(f"{leapp.name} {leapp.version}"))
         f.write(body_sidebar_setup + active_nav_list_data + body_sidebar_trailer)
         f.write(body_main_header + body_main_data_title.format(body_heading, body_description))
         f.write(content)
@@ -238,11 +321,11 @@ def create_index_html(reportfolderbase, time_in_secs, time_HMS, extraction_type,
 
     # Create Index Redirection Page
     redirection = \
-        """
+        f"""
         <html>
             <head>
                 <meta http-equiv="refresh" content="0; url=_HTML/index.html" />
-                <title>ALEAPP Report</title>
+                <title>{leapp.name} Report</title>
             </head>
         </html>
         """
@@ -251,10 +334,10 @@ def create_index_html(reportfolderbase, time_in_secs, time_HMS, extraction_type,
     f.close()
 
 
-
-def generate_authors_table_code(ileapp_contributors):
+def generate_authors_table_code(contributors):
+    """Reads the contributors JSON file and returns HTML markup for the authors credits table."""
     authors_data = ''
-    for author_name, blog, tweet_handle, git in aleapp_contributors:
+    for author_name, blog, tweet_handle, git in contributors:
         author_data = ''
         if blog:
             author_data += f'<a href="{blog}" target="_blank">{blog_icon}</a> &nbsp;\n'
@@ -271,6 +354,7 @@ def generate_authors_table_code(ileapp_contributors):
 
         authors_data += individual_contributor.format(author_name, author_data)
     return authors_data
+
 
 def generate_key_val_table_without_headings(title, data_list, agency_logo_mimetype, agency_logo_b64):
     '''Returns the html code for a key-value table (2 cols) without col names'''
@@ -299,21 +383,58 @@ def generate_key_val_table_without_headings(title, data_list, agency_logo_mimety
             style="min-width: 50px; max-width:200px"></div>\
             </td>'
     for row in data_list:
-        code += '<tr>' + ''.join( ('<td>{}</td>'.format(html.escape(str(x))) for x in row) ) + '</tr>'
+        code += '<tr>' + ''.join((f'<td>{html.escape(str(x))}</td>' for x in row)) + '</tr>'
 
     # Add footer
     code += table_footer_code
 
     return code
 
-def insert_sidebar_code(data, sidebar_code, filename):
-    pos = data.find(body_sidebar_dynamic_data_placeholder)
-    if pos < 0:
-        logfunc(f'Error, could not find {body_sidebar_dynamic_data_placeholder} in file {filename}')
-        return data
-    else:
-        ret = data[0: pos] + sidebar_code + data[pos + len(body_sidebar_dynamic_data_placeholder):]
-        return ret
+
+def stream_insert_sidebar_code(src_path, dest_path, sidebar_code):
+    """Copy the artifact page from src_path to dest_path, replacing the first
+    sidebar placeholder with sidebar_code, without loading the whole file into
+    memory.
+
+    Artifact pages can grow to several GB for large extractions, so reading an
+    entire page and concatenating strings (the previous approach) could exhaust
+    memory and raise MemoryError during report generation (iLEAPP issue #1746).
+    The placeholder is written near the top of every page, so only a small head
+    buffer is retained while searching for it; the large table body that
+    follows is streamed to the destination in fixed-size chunks."""
+    placeholder = body_sidebar_dynamic_data_placeholder
+    marker_len = len(placeholder)
+    chunk_size = 1024 * 1024  # 1 MiB
+    keep = marker_len - 1  # bytes a placeholder split across a chunk could span
+    with open(src_path, 'r', encoding='utf8') as src, \
+            open(dest_path, 'w', encoding='utf8') as dst:
+        buffer = ''
+        inserted = False
+        while True:
+            chunk = src.read(chunk_size)
+            if not chunk:
+                break
+            buffer += chunk
+            pos = buffer.find(placeholder)
+            if pos >= 0:
+                dst.write(buffer[:pos])
+                dst.write(sidebar_code)
+                dst.write(buffer[pos + marker_len:])
+                buffer = ''
+                inserted = True
+                # Copy the remainder of the (large) file in bounded chunks.
+                shutil.copyfileobj(src, dst, chunk_size)
+                break
+            # Placeholder not found yet: flush everything except a small tail
+            # that could still hold a placeholder split across the boundary.
+            if len(buffer) > keep:
+                dst.write(buffer[:-keep])
+                buffer = buffer[-keep:]
+        if not inserted:
+            if buffer:
+                dst.write(buffer)
+            logfunc(f'Error, could not find {placeholder} in file {src_path}')
+
 
 def mark_item_active(data, itemname):
     '''Finds itemname in data, then marks that node as active. Return value is changed data'''

@@ -1,28 +1,36 @@
-# Kijiji Conversations
-# Author:  Terry Chabot (Krypterry)
-# Version: 1.0.2
-# Kijiji App Version Tested: v17.5.0b172 (2022-05-06)
-# Requirements:  None
-#
-#   Description:
-#   Obtains individual chat messages that were sent and received using the Kijiji application.
-#
-#   Additional Info:
-#       Kijiji.ca is a Canadian online classified advertising website and part of eBay Classifieds Group, with over 16 million unique visitors per month.
-#
-#       Kijiji, May 2022 <https://help.kijiji.ca/helpdesk/basics/what-is-kijiji>
-#       Wikipedia - The Free Encyclopedia, May 2022, <https://en.wikipedia.org/wiki/Kijiji>
-import sqlite3
+__artifacts_v2__ = {
+    "get_kijijiConversations": {
+        "name": "kijijiConversations",
+        "description": "Kijiji messages from the conversations table of messageBoxDatabase, one row per message.",
+        "author": "Terry Chabot (Krypterry), @AlexisBrignoni, Codex",
+        "creation_date": "2022-05-13",
+        "last_update_date": "2026-10-04",
+        "requirements": "None",
+        "category": "Shopping & Marketplaces",
+        "notes": "Each conversations row stores its messages as a JSON list; one row is reported per list item. "
+                 "sortByDate (as stored) is the message's sortByDate value, unchanged; its unit, its time zone and "
+                 "what it marks are not established here, so it is not converted. "
+                 "Sender (as stored) is the message's sender value, unchanged. Sender Is ME is Yes when that value "
+                 "is the text ME and No otherwise. No source was found for what ME or any other sender value means, "
+                 "so the module does not name a sender or a recipient. Counterparty ID and Counterparty Name come "
+                 "from the conversation row's counterParty value and are the same on every message of a "
+                 "conversation; they do not say who sent a message. State is the message's state value as stored. "
+                 "No registered Android corpus holds this database (44 checked on 2026-10-04), so the columns are "
+                 "described from the code and were not measured on data.",
+        "paths": ('*/com.ebay.kijiji.ca/databases/messageBoxDatabase.*',),
+        "output_types": ['html', 'tsv', 'lava'],
+        "artifact_icon": "file",
+    }
+}
+
 import json
+import sqlite3
 
-from scripts.artifact_report import ArtifactHtmlReport
-from scripts.ilapfuncs import logfunc, tsv, open_sqlite_db_readonly, does_table_exist_in_db
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, does_table_exist_in_db
 
-LOCAL_USER = 'Local User'
 LOCAL_USER_INDICATOR = 'ME'
 
-conversations_query = \
-'''
+conversations_query = '''
     SELECT
         identifier,
         ad,
@@ -32,89 +40,49 @@ conversations_query = \
     ORDER BY sortByDate ASC;
 '''
 
-def get_kijijiConversations(files_found, report_folder, seeker, wrap_text):
-    file_found = str(files_found[0])
-    logfunc(f'Database file {file_found} is being interrogated...')
-    db = open_sqlite_db_readonly(file_found)
-    db.row_factory = sqlite3.Row # For fetching columns by name
-    tabCheck = does_table_exist_in_db(file_found, 'conversations')
-    if tabCheck == False:
-        logfunc('The conversations table was not found in the database!')
-        return False
 
-    cursor = db.cursor()
-    cursor.execute(conversations_query)
-    all_rows = cursor.fetchall()
-    if len(all_rows) > 0:
-        report = ArtifactHtmlReport('Kijiji Conversations')
-        report.start_artifact_report(report_folder, 'Kijiji Conversations')
-        report.add_script()
+def AppendMessageRowsToDataList(data_list, conversationId, advertId, advertTitle,
+                                conversationPartyId, conversationPartyName, messagesJson):
+    messages = json.loads(messagesJson)
+    for message in messages:
+        # The sender value is reported as stored. Only the value 'ME' is flagged; what any
+        # other value means is not established, so no sender or recipient is named.
+        sender = message['sender']
+        senderIsMe = 'Yes' if sender == LOCAL_USER_INDICATOR else 'No'
 
-        data_headers = ('Date Sent', 'Conversation ID', 'Ad ID', 'Ad Title', 'Message ID', 'Sender ID', 'Sender Name', 'Recipient ID', 'Recipient Name', 'State', 'Message')
-        data_list = []
+        data_list.append((message['sortByDate'], conversationId, advertId, advertTitle, message['identifier'],
+                          sender, senderIsMe, conversationPartyId, conversationPartyName,
+                          message['state'], message['text']))
+
+
+@artifact_processor
+def get_kijijiConversations(context):
+    files_found = context.get_files_found()
+    source_path = str(files_found[0])
+    logfunc(f'Database file {source_path} is being interrogated...')
+
+    data_list = []
+    if does_table_exist_in_db(source_path, 'conversations'):
+        db = open_sqlite_db_readonly(source_path)
+        db.row_factory = sqlite3.Row  # For fetching columns by name
+        cursor = db.cursor()
+        cursor.execute(conversations_query)
+        all_rows = cursor.fetchall()
+        db.close()
+
         for row in all_rows:
-            # Each row is for a conversation thread, with JSON for the individual message data.
             conversationId = row['identifier']
-            
-            # Determine the counter party for the conversation thread.
-            counterPartyJson = row['counterParty']
-            counterPartyInfo = json.loads(counterPartyJson)
+            counterPartyInfo = json.loads(row['counterParty'])
             counterPartyId = counterPartyInfo["identifier"]
             counterPartyName = counterPartyInfo["name"]
-            messagesJson = row['messages']
-
-            advertJson = row['ad']
-            advertInfo = json.loads(advertJson)
+            advertInfo = json.loads(row['ad'])
             advertId = advertInfo["identifier"]
             advertTitle = advertInfo["displayTitle"]
 
-            AppendMessageRowsToDataList(data_list,
-                conversationId,
-                advertId,
-                advertTitle,
-                counterPartyId,
-                counterPartyName,
-                messagesJson)
-
-        report.write_artifact_data_table(data_headers, data_list, file_found)
-        report.end_artifact_report()
-        
-        tsvname = f'Kijiji Conversations'
-        tsv(report_folder, data_headers, data_list, tsvname)
+            AppendMessageRowsToDataList(data_list, conversationId, advertId, advertTitle,
+                                        counterPartyId, counterPartyName, row['messages'])
     else:
-        logfunc('No Kijiji Conversations data was found.')
+        logfunc('The conversations table was not found in the database!')
 
-    db.close()
-    return True
-
-# Appends a row for each message sent in a unique conversation thread.
-#  Row ordinal: Date Sent, Message ID, Sender ID, Sender Name, Recipient ID, Recipient Name, State, Message
-def AppendMessageRowsToDataList(data_list, 
-    conversationId, 
-    advertId,
-    advertTitle,    
-    conversationPartyId,
-    conversationPartyName, 
-    messagesJson):
-    messages = json.loads(messagesJson)
-    for message in messages:
-        # Determine sender (local user or counter party)
-        if message['sender'] == LOCAL_USER_INDICATOR:
-            senderId = ''
-            senderName = LOCAL_USER
-            recipientId = conversationPartyId
-            recipientName = conversationPartyName
-        else:            
-            senderId = conversationPartyId
-            senderName = conversationPartyName
-            recipientId = ''
-            recipientName = LOCAL_USER
-
-        data_list.append((message['sortByDate'], conversationId, advertId, advertTitle, message['identifier'], senderId, senderName, recipientId, recipientName, message['state'], message['text']))
-
-__artifacts__ = {
-        "kijijiConversations": (
-                "Kijiji Conversations",
-                ('*/com.ebay.kijiji.ca/databases/messageBoxDatabase.*'),
-                get_kijijiConversations)
-}
+    data_headers = ('sortByDate (as stored)', 'Conversation ID', 'Ad ID', 'Ad Title', 'Message ID', 'Sender (as stored)', 'Sender Is ME', 'Counterparty ID', 'Counterparty Name', 'State', 'Message')
+    return data_headers, data_list, source_path

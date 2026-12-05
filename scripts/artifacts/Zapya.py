@@ -1,56 +1,45 @@
-import sqlite3
+__artifacts_v2__ = {
+    "get_Zapya": {
+        "name": "Zapya",
+        "description": "Reports Zapya transfer records with the stored direction and recorded device, name, timestamp, path and title from transfer20.db.",
+        "author": "@markmckinnon, @AlexisBrignoni, Codex",
+        "creation_date": "2020-03-21",
+        "last_update_date": "2026-10-06",
+        "requirements": "none",
+        "category": "Cloud & Files",
+        "notes": ("Direction (as stored) preserves the transfer table direction value without "
+                  "assigning a transfer direction. Recorded Device is the stored device field; "
+                  "its sender or recipient role is not established. No source or measurement "
+                  "for direction or device-role meanings is recorded here."),
+        "paths": ('*/com.dewmobile.kuaiya.play/databases/transfer20.db*',),
+        "output_types": "standard",
+        "artifact_icon": "download",
+    }
+}
+
 import datetime
 
-from scripts.artifact_report import ArtifactHtmlReport
-from scripts.ilapfuncs import logfunc, tsv, timeline, is_platform_windows, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, sqlite_databases
 
-def get_Zapya(files_found, report_folder, seeker, wrap_text):
-    file_found = str(files_found[0])
-    source_file = file_found.replace(seeker.data_folder, '')
-    db = open_sqlite_db_readonly(file_found)
+
+@artifact_processor
+def get_Zapya(context):
+    files_found = context.get_files_found()
+
+    source_path = sqlite_databases(files_found)[0]
+    db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()
     cursor.execute('''
-    SELECT device, name, direction, createtime/1000, path, title FROM transfer
+        SELECT device, name, direction, createtime/1000, path, title FROM transfer
     ''')
-
     all_rows = cursor.fetchall()
-    usageentries = len(all_rows)
-    if usageentries > 0:
-        report = ArtifactHtmlReport('Zapya')
-        report.start_artifact_report(report_folder, 'Zapya')
-        report.add_script()
-        data_headers = ('Device','Name','direction', 'fromid', 'toid', 'createtime','path', 'title') # Don't remove the comma, that is required to make this a tuple as there is only 1 element
-        data_list = []
-                        
-        for row in all_rows:
-            from_id = ''
-            to_id = ''
-            if (row[2] == 1):
-                direction = 'Outgoing'
-                to_id = row[0]
-            else:
-                direction = 'Incoming'
-                from_id = row[0]
-            
-            createtime = datetime.datetime.utcfromtimestamp(int(row[3])).strftime('%Y-%m-%d %H:%M:%S')            
-            data_list.append((row[0], row[1], direction, from_id, to_id, createtime, row[4], row[5]))
-
-        report.write_artifact_data_table(data_headers, data_list, file_found)
-        report.end_artifact_report()
-        
-        tsvname = f'Zapya'
-        tsv(report_folder, data_headers, data_list, tsvname, source_file)
-        
-        tlactivity = f'Zapya'
-        timeline(report_folder, tlactivity, data_list, data_headers)
-    else:
-        logfunc('No Zapya data available')
-    
     db.close()
 
-__artifacts__ = {
-        "Zapya": (
-                "File Transfer",
-                ('*/com.dewmobile.kuaiya.play/databases/transfer20.db*'),
-                get_Zapya)
-}
+    data_list = []
+    for row in all_rows:
+        createtime = datetime.datetime.fromtimestamp(int(row[3]), datetime.timezone.utc) if row[3] else ''
+        data_list.append((createtime, row[0], row[1], row[2], row[4], row[5]))
+
+    data_headers = (('createtime', 'datetime'), 'Recorded Device', 'Name',
+                    'Direction (as stored)', 'path', 'title')
+    return data_headers, data_list, source_path

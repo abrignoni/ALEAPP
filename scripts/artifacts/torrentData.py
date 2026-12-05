@@ -1,123 +1,82 @@
-import sqlite3
-import textwrap
-import bencoding
-import hashlib
-from datetime import datetime
-
-from scripts.artifact_report import ArtifactHtmlReport
-from scripts.ilapfuncs import logfunc, tsv, timeline, is_platform_windows, open_sqlite_db_readonly, kmlgen
-
-def get_TorrentData(files_found, report_folder, seeker, wrap_text):
-    
-    data_list = []
-    
-    for file_found in files_found:
-        file_name = str(file_found)
-        if file_found.endswith('.torrent'):
-            
-            with open(file_found, 'rb') as f:
-                encoded_data = f.read()
-                
-            decodedDict = bencoding.bdecode(encoded_data)
-            info_hash = hashlib.sha1(bencoding.bencode(decodedDict[b"info"])).hexdigest().upper()
-                
-            torrentihas = torrentname = spath = iname = tdown = tup = aggf = agg = ''
-            for key,value in decodedDict.items():
-                #print(key,value)
-                if key == b'info':
-                    for ikey, ivalue in value.items():
-                        if ikey == b'piece length':
-                            pass
-                        if ikey == b'name':
-                            try:
-                                torrentname = (ivalue.decode())
-                            except:
-                                torrentname = ivalue
-                            #print(torrentname)
-                        if ikey == b'files':
-                            aggf = '<table>'
-                            for files in ivalue:
-                                for iikey, iivalue in files.items():
-                                    if iikey == b'length':
-                                        lenghtf = (iivalue)
-                                    if iikey == b'path':
-                                        if len(iivalue) > 1:
-                                            try:
-                                                dirr = (iivalue[0].decode())
-                                                filen = (iivalue[1].decode())
-                                            except:
-                                                dirr = (iivalue[0])
-                                                filen = (iivalue[1])
-                                        else:
-                                            dirr = ''
-                                            try:
-                                                filen = (iivalue[0].decode())
-                                            except:
-                                                filen = (iivalue[0])
-                                                
-                                    #print(f'Path: {dirr}/{filen}')
-                                aggf = aggf + f'<tr><td>{dirr}</td><td>{filen}</td></tr>'
-                            aggf = aggf + f'</table>'    
-                        #print(ikey, ivalue)
-                elif key == b'trackers':
-                    pass
-                elif key == b'pieces':
-                    pass
-                elif key == b'peers':
-                    pass
-                elif key == b'banned_peers':
-                    pass
-                elif key == b'banned_peers6':
-                    pass
-                elif key == b'peers6':
-                    pass
-                elif key == b'mapped_files':
-                    pass
-                elif key == b'piece_priority':
-                    pass
-                elif key == b'file_priority':
-                    pass
-                elif key == b'info-hash':
-                    pass #need to use bencode tools to reverse engineer the number
-                elif key == b'info-hash2':
-                    pass
-                elif key == b'save_path':
-                    spath = value.decode()
-                elif key == b'name':
-                    iname = value.decode()
-                elif key == b'total_downloaded':
-                    tdown = value
-                elif key == b'total_uploaded':
-                    tup = value
-                else:
-                    if (isinstance(value, int)):
-                        value = value
-                    elif (isinstance(value, list)):
-                        value = str(value)
-                    else:
-                        value = value
-                    
-            data_list.append((torrentname,info_hash,aggf))
-    
-    if len(data_list) > 0:
-        report = ArtifactHtmlReport('Torrent Data')
-        report.start_artifact_report(report_folder, 'Torrent Data')
-        report.add_script()
-        data_headers = ('Torrent Name','Info Hash','Path')
-        report.write_artifact_data_table(data_headers, data_list, file_found,html_escape=False)
-        report.end_artifact_report()
-        
-        tsvname = f'Torrent Data'
-        tsv(report_folder, data_headers, data_list, tsvname)
-        
-    else:
-        logfunc('No Torrent Data available')
-        
-
-
-__artifacts__ = {
-        "TorrentData": (
-                "Torrent Data",
-                ('*/*.torrent'),
-                get_TorrentData)
+# pylint: disable=W0718
+__artifacts_v2__ = {
+    "get_TorrentData": {
+        "name": "TorrentData",
+        "description": "Parses the torrent name, the info hash (SHA-1 of the bencoded info "
+                       "dictionary, computed by this parser) and, for multi-file torrents, the "
+                       "folder and file name of each listed file from .torrent files.",
+        "author": "@abrignoni",
+        "creation_date": "2023-09-15",
+        "last_update_date": "2026-10-09",
+        "requirements": "none",
+        "category": "Cloud & Files",
+        "notes": "One row per .torrent file read. In the Path column each listed file is one "
+                 "line: the folder is every component of the file's path list except the last, "
+                 "joined with '/', and the file name is the last component. The info hash is "
+                 "computed after decoding and re-encoding the info dictionary; that the "
+                 "re-encoded bytes equal the bytes in the file was not established. Source File "
+                 "names the .torrent file each row was read from. A file that does not decode "
+                 "as bencoding, or that has no info dictionary, is named in the run log and "
+                 "produces no row.",
+        "paths": ('*/*.torrent',),
+        "output_types": ['html', 'tsv', 'lava'],
+        "artifact_icon": "download",
+        "html_columns": ['Path'],
+    }
 }
+
+import hashlib
+import os
+import bencoding
+
+from scripts.ilapfuncs import artifact_processor, logfunc
+from scripts.html_safe import esc
+
+
+def _text(value):
+    """Bytes as UTF-8 text (undecodable bytes shown as escapes); anything else as str."""
+    if isinstance(value, bytes):
+        return value.decode('utf-8', errors='backslashreplace')
+    return str(value)
+
+
+@artifact_processor
+def get_TorrentData(context):
+    files_found = context.get_files_found()
+
+    data_list = []
+    sources = []
+    for file_found in files_found:
+        file_found = str(file_found)
+        if not file_found.endswith('.torrent') or os.path.isdir(file_found):
+            continue
+
+        relative = context.get_relative_path(file_found)
+        try:
+            with open(file_found, 'rb') as f:
+                decoded = bencoding.bdecode(f.read())
+            info = decoded[b'info']
+            info_hash = hashlib.sha1(bencoding.bencode(info)).hexdigest().upper()
+            torrentname = _text(info[b'name']) if b'name' in info else ''
+            aggf = ''
+            if b'files' in info:
+                aggf = '<table>'
+                for entry in info[b'files']:
+                    parts = entry.get(b'path', [])
+                    if not isinstance(parts, (list, tuple)):
+                        parts = [parts]
+                    parts = [_text(part) for part in parts]
+                    dirr = '/'.join(parts[:-1])
+                    filen = parts[-1] if parts else ''
+                    aggf = aggf + f'<tr><td>{esc(dirr)}</td><td>{esc(filen)}</td></tr>'
+                aggf = aggf + '</table>'
+        except Exception as ex:
+            logfunc(f'TorrentData: could not read {relative}: {ex}')
+            continue
+
+        if file_found not in sources:
+            sources.append(file_found)
+        data_list.append((torrentname, info_hash, aggf, relative))
+
+    data_headers = ('Torrent Name', 'Info Hash', 'Path', 'Source File')
+    return data_headers, data_list, '\n'.join(sources)

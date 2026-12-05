@@ -1,153 +1,244 @@
 __artifacts_v2__ = {
     "alex_live_appops": {
         "name": "App Ops",
-        "description": "Reads App Ops Data \
-            from a PRFS backup created by ALEX.",
-        "author": "@C_Peter",
+        "description": "Reads App Ops Data from a PRFS backup created by ALEX.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-01-30",
         "last_update_date": "2026-01-30",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "One row per package and operation in app_ops.json, skipping operations "
+                 "whose value is ignore. Value is the operation's state string as "
+                 "stored. Access Timestamp and Reject Timestamp come from the time and "
+                 "rejectTime entries that follow the state, read as Unix seconds and "
+                 "reported as UTC; a row without them leaves those columns blank.",
         "paths": ('*/extra/app_ops.json'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "package"
     },
     "alex_live_wifi_conf_net": {
         "name": "Dumpsys - Configured Networks",
-        "description": "Outputs the configured \
-            (known) networks from the Dumpsys \
-                log of an ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the configured (known) networks from the Dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-02",
         "last_update_date": "2026-02-02",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "Rows are the ID and DSBLE ID entries under Configured networks in the "
+                 "wifi section of the dumpsys; DSBLE is true for an entry listed as "
+                 "DSBLE ID. Creation Time is the creation millis value when present, "
+                 "otherwise the creation time string; Last Connected is the "
+                 "lastConnected string. Both strings are parsed as UTC without "
+                 "adjustment, and a string the parser does not recognise is reported as "
+                 "written. Random MAC is mRandomizedMacAddress, Autojoin is 1 or 0 from "
+                 "the autojoin or allowAutojoin field, and Hidden is the HIDDEN value as "
+                 "dumped.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "wifi"
     },
     "alex_live_usagestats_events": {
         "name": "Dumpsys - Usagestats Events",
-        "description": "Outputs the Usagestats \
-            Event entries from the Dumpsys \
-                log of an ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the Usagestats Event entries from the Dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-03",
         "last_update_date": "2026-02-03",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "One row per line in the usagestats section of the dumpsys that starts "
+                 "with time= and carries type= and package=. Event Type, Package and "
+                 "Reason are as dumped; Event holds the line's remaining key=value "
+                 "pairs. The formats the time parser accepts carry no zone, so the time "
+                 "is reported as UTC without adjustment; a string it cannot parse is "
+                 "reported as written.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "activity"
     },
     "alex_live_usagestats_yearly": {
         "name": "Dumpsys - Usagestats (yearly)",
-        "description": "Outputs the Usagestats \
-            (yearly) entries from the Dumpsys \
-                log of an ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the Usagestats (yearly) entries from the Dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-04",
         "last_update_date": "2026-02-04",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "Rows are the package= lines carrying lastTime that follow the first "
+                 "In-memory yearly stats marker in the usagestats section of the "
+                 "dumpsys. Columns are the keys of the first such line, in dumped order. "
+                 "A value the time parser recognises is typed as a date and reported as "
+                 "UTC without adjustment; the rest are reported as dumped, with "
+                 "Arabic-Indic digits mapped to ASCII.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
-        "artifact_icon": "bar-chart-2"
+        "artifact_icon": "chart-bar"
     },
     "alex_live_bt_bonded": {
         "name": "Dumpsys - BTM Bonded Devices",
-        "description": "Outputs the Bonded \
-            Bluetooth devices from the Dumpsys \
-                log of an ALEX PRFS backup. \
-                    Usually only included if \
-                        Bluetooth was active \
-                            during backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the bonded Bluetooth devices from the dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-05",
         "last_update_date": "2026-02-05",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "Rows are the lines after Bonded devices: in the bluetooth_manager "
+                 "section of the dumpsys, up to the first blank line, that start with a "
+                 "MAC address; Name is the text after the address as dumped. Reports no "
+                 "rows when the dumpsys has no bluetooth_manager section.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "bluetooth"
     },
     "alex_live_companiondevice": {
         "name": "Dumpsys - Companiondevice",
-        "description": "Outputs the associated \
-            Companion devices from the Dumpsys \
-                log of an ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the associated Companion devices from the Dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-06",
         "last_update_date": "2026-02-06",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "One row per Association{...} line in the companiondevice section of "
+                 "the dumpsys. Columns are the field names of the first association, in "
+                 "dumped order. Values are reported as dumped with surrounding quotes "
+                 "removed and null or None reported blank; no field, including any "
+                 "timestamp, is converted.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
-        "artifact_icon": "watch"
+        "artifact_icon": "device-watch"
     },
     "alex_live_role": {
         "name": "Dumpsys - Role (Default Apps)",
-        "description": "Outputs the Default \
-            Apps from the Dumpsys \
-                log of an ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the Default Apps from the Dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-06",
         "last_update_date": "2026-02-06",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "Rows are the roles listed inside each user_states block of the role "
+                 "section of the dumpsys. Name and Holders are as dumped; User is the "
+                 "block's user_id.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
-        "artifact_icon": "check-circle"
+        "artifact_icon": "circle-check"
     },
     "alex_live_account": {
         "name": "Dumpsys - Accounts",
-        "description": "Outputs the Accounts \
-            from the Dumpsys log of an \
-                ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the Accounts from the Dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-06",
         "last_update_date": "2026-02-06",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "Rows are the Account {name=..., type=...} strings in the account "
+                 "section of the dumpsys, reported as dumped. Only the name and type are "
+                 "read; nothing else in the section is carried into the rows.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "user"
     },
     "alex_live_batterystats": {
         "name": "Dumpsys - Batterystats",
-        "description": "Outputs the Batterystats \
-            from the Dumpsys log of an \
-                ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Outputs the Batterystats from the Dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-19",
-        "last_update_date": "2026-03-19",
+        "last_update_date": "2026-10-04",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "Rows are the history lines of the batterystats section of the dumpsys. "
+                 "Time is text, not an instant: AOSP BatteryStats prints these times in "
+                 "the device's default time zone and the dump records no zone, so the "
+                 "wall clock is reported with no zone attached and no conversion "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/"
+                 "android-14.0.0_r1/core/java/android/os/BatteryStats.java#L6928 and "
+                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/"
+                 "android-16.0.0_r1/core/java/android/os/BatteryStats.java#L6983). "
+                 "A line that begins with a month-day time is reported as that date and "
+                 "time, with the year taken from the Unix timestamp in the dumpsys file "
+                 "name (1970 when the name carries none), and a month and day later than "
+                 "that timestamp's are given the previous year; the year is therefore "
+                 "derived, not dumped. A line that begins with a + offset or a bare 0 "
+                 "has that offset in Offset as written, and Time is the wall clock of "
+                 "the most recent line carrying TIME: plus the offset, counted from "
+                 "that line's own offset; this is plain arithmetic on the wall clock, "
+                 "so it does not follow a clock or zone change inside the span. When no "
+                 "line carrying TIME: has been read, Time is blank and only Offset is "
+                 "reported. Battery Level and Mask are as dumped. States (from Mask) "
+                 "decodes the mask against a table of the STATE_ flag bits of AOSP "
+                 "BatteryStats.HistoryItem chosen by the Android major version in "
+                 "device_info_alex.json, using the highest of the tables keyed 4, 5, 6 "
+                 "and 9 that does not exceed the version; without that file, or for a "
+                 "major version above 16, the column is blank. The tables were compared "
+                 "with BatteryStats.java at these tags: keyed 4 equals "
+                 "android-4.0.1_r1 (android-4.4_r1 names bit 24 WIFI_SCAN where the "
+                 "table says WIFI_SCAN_LOCK); keyed 5 equals android-5.0.0_r1 and "
+                 "android-5.1.0_r1; keyed 6 equals android-6.0.0_r1, android-7.0.0_r1 "
+                 "and android-8.0.0_r1; keyed 9 equals the first release tag of each "
+                 "major version from android-9.0.0_r1 to android-16.0.0_r1. Other "
+                 "releases were not compared. This artifact has not been run on a "
+                 "registered corpus; the time handling was exercised on a constructed "
+                 "dump. Continuation lines are skipped.",
         "paths": ('*/extra/dumpsys_*.txt',
             '*/device_info_alex.json'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "battery-charging"
     },
+    "alex_live_shortcut": {
+        "name": "Dumpsys - Shortcuts",
+        "description": "Outputs the shortcuts from the dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
+        "creation_date": "2026-08-30",
+        "last_update_date": "2026-09-05",
+        "requirements": "none",
+        "category": "ALEX Live Data",
+        "notes": "One row per ShortcutInfo block in the shortcut section of the dumpsys. "
+                 "Timestamp is the shortcut's timestamp field, which AOSP ShortcutInfo "
+                 "documents as the last time any of the fields was updated "
+                 "(ShortcutInfo.java at android-14.0.0_r1, getLastChangedTimestamp, lines "
+                 "1844 to 1849), converted from "
+                 "milliseconds to UTC. Intent is the intents field as dumped: each intent "
+                 "followed by its persistable extras. A dumped value of null or [] is "
+                 "reported blank in whichever column it lands.",
+        "paths": ('*/extra/dumpsys_*.txt'),
+        "output_types": ["html", "lava", "tsv"],
+        "artifact_icon": "link"
+    },
+    "alex_live_discord_shortcut": {
+        "name": "Dumpsys - Shortcuts (Discord)",
+        "description": "Parses the com.discord entries in the shortcut section of the dumpsys log of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
+        "creation_date": "2026-08-30",
+        "last_update_date": "2026-09-05",
+        "requirements": "none",
+        "category": "ALEX Live Data",
+        "notes": "One row per shortcut whose package is com.discord and whose intents field "
+                 "is populated. Guild ID, Channel ID, Message ID and User ID are read from "
+                 "the guild_id, channel_id, message_id and user_id keys of the intent's "
+                 "persistable extras, and User from user_username. Message is read from "
+                 "message_content, or from body when message_content cannot be read. "
+                 "Message Time is the JSON timestamp value in the extras, or scheduled_at "
+                 "when there is none; the string is read as UTC and an offset it carries is "
+                 "not applied. Timestamp (Shortcut) is the shortcut's own timestamp field, "
+                 "which AOSP ShortcutInfo documents as the last time any of the fields was "
+                 "updated (ShortcutInfo.java at android-14.0.0_r1, getLastChangedTimestamp, "
+                 "lines 1844 to 1849), converted from milliseconds to "
+                 "UTC. A key that is absent leaves its column blank.",
+        "paths": ('*/extra/dumpsys_*.txt'),
+        "output_types": ["html", "lava", "tsv"],
+        "artifact_icon": "link-plus"
+    },
     "alex_live_logcat": {
         "name": "Logcat",
-        "description": "Parses the Logcat \
-            logs of an \
-                ALEX PRFS backup.",
-        "author": "@C_Peter",
+        "description": "Parses the Logcat logs of an ALEX PRFS backup.",
+        "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-03",
         "last_update_date": "2026-03-03",
         "requirements": "none",
         "category": "ALEX Live Data",
-        "notes": "",
+        "notes": "One row per logcat.txt line of the form epoch seconds, PID, TID, level "
+                 "letter, tag and message; a line of another shape, including a "
+                 "continuation line of a multi-line message, is skipped. Timestamp is "
+                 "the epoch value reported as UTC. Level expands the letter to Verbose, "
+                 "Debug, Info, Warn, Error or Fatal.",
         "paths": ('*/extra/logcat.txt'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "terminal"
@@ -161,7 +252,7 @@ import datetime
 from scripts.ilapfuncs import artifact_processor, \
     get_file_path, logfunc
 
-_PARSED_DUMPSYS = False
+_PARSED_DUMPSYS = None
 _DUMPSYS_DICT = {}
 _DEVICE_TIME = 0
 #Convert arabic numbers:
@@ -267,16 +358,25 @@ def parse_relative_time(s):
     )
     return total_ms / 1000
 
+# Helper to clean "null" Values
+def clean(value):
+    """Helper to normalize `null` and `[]` to None"""
+    if value is None:
+        return None
+    value = value.strip()
+    return None if value == "null" or value == "[]" else value
+
 # Helper to split the Dumpsys Output
 def split_dumpsys_log(dumpsys_file) -> dict:
     """Function to split the dumpsys txt file in service parts"""
     global _PARSED_DUMPSYS, _DUMPSYS_DICT, _DEVICE_TIME # pylint: disable=global-statement
-    if _PARSED_DUMPSYS:
-        return
     if not dumpsys_file:
+        return
+    if _PARSED_DUMPSYS == dumpsys_file:
         return
 
     ds_filename = os.path.basename(dumpsys_file)
+    _DEVICE_TIME = 0
     try:
         _DEVICE_TIME = int(ds_filename.split('_', 1)[1].split('.', 1)[0])
     except (ValueError, IndexError):
@@ -323,18 +423,85 @@ def split_dumpsys_log(dumpsys_file) -> dict:
                 dur_match.group(2).strip(),
                 "%Y-%m-%d %H:%M:%S"
             )
+            # strptime returns a naive datetime and timestamp() reads a naive
+            # value in the host timezone, so this shifted by the offset of
+            # whoever ran the tool. Pinned to match the other converters here.
+            end_time = end_time.replace(tzinfo=datetime.timezone.utc)
             current_start_ts = (
                 end_time - datetime.timedelta(seconds=duration_s)
             ).timestamp()
 
     flush()
     _DUMPSYS_DICT = dumpdict
-    _PARSED_DUMPSYS = True
+    _PARSED_DUMPSYS = dumpsys_file
+
+# Helper for Dumpsys Shortcut Output
+def shortcut_data(shortcut_part, s_type="default"):
+    data_list = []
+    shortcut_pattern = re.compile(r'ShortcutInfo\s*\{(.*?)(?=^\s*ShortcutInfo\s*\{|\Z)', re.MULTILINE | re.DOTALL)
+    for match in shortcut_pattern.finditer(shortcut_part):
+        shortcut = match.group(1)
+        shortcut_id_pattern     = re.search(r'^id=(.*?), flags=', shortcut, re.MULTILINE)
+        package_name_pattern    = re.search(r'^\s*packageName=(.*)$', shortcut, re.MULTILINE)
+        short_label_pattern     = re.search(r'^\s*shortLabel=(.*?), resId=', shortcut, re.MULTILINE)
+        long_label_pattern      = re.search(r'^\s*longLabel=(.*?), resId=', shortcut, re.MULTILINE)
+        persons_pattern         = re.search(r'^\s*persons=(.*)$', shortcut, re.MULTILINE)
+        rank_timestamp_pattern  = re.search(r'^\s*rank=(.*?), timestamp=(.*)$', shortcut, re.MULTILINE)
+        intents_pattern         = re.search(r'^\s*intents=(.*?)^\s*extras=', shortcut, re.MULTILINE | re.DOTALL)
+
+        shortcut_id     = clean(shortcut_id_pattern.group(1) if shortcut_id_pattern else None)
+        package_name    = clean(package_name_pattern.group(1) if package_name_pattern else None)
+        short_label     = clean(short_label_pattern.group(1) if short_label_pattern else None)
+        long_label      = clean(long_label_pattern.group(1) if long_label_pattern else None)
+        persons         = clean(persons_pattern.group(1) if persons_pattern else None)
+        rank            = clean(rank_timestamp_pattern.group(1) if rank_timestamp_pattern else None)
+        timestamp       = clean(rank_timestamp_pattern.group(2) if rank_timestamp_pattern else None)
+        intents         = clean(intents_pattern.group(1) if intents_pattern else None)
+        if timestamp:
+            out_time = datetime.datetime.fromtimestamp(int(timestamp)/1000, tz=datetime.timezone.utc)
+        else:
+            out_time = None
+        if s_type == "default":
+            data_list.append((package_name, shortcut_id, out_time, short_label, long_label, persons, rank, intents))
+        elif s_type == "discord":
+            if package_name == "com.discord" and intents:
+                cid_pattern  = re.search(r'channel_id,\s*(\d+),', intents)
+                mid_pattern  = re.search(r'message_id,\s*(\d+),', intents)
+                gid_pattern  = re.search(r'guild_id,\s*(\d+),', intents)
+                usr_pattern  = re.search(r'user_username,\s*(.*?),\s*user_id,', intents)
+                uid_pattern  = re.search(r'user_id,\s*(\d+),', intents)
+                msg_pattern  = re.search(r'message_content,\s*(.*?),\s*user_username,', intents, re.DOTALL)
+                bod_pattern  = re.search(r'body,\s*(.*?),\s*icon,', intents, re.DOTALL)
+                time_pattern = re.search(r'"timestamp":"([^"]+)","pinned"', intents)
+                schd_pattern = re.search(r'scheduled_at,\s*([^,]+),\s*receiving_user_id,', intents)
+
+                cid = clean(cid_pattern.group(1) if cid_pattern else None)
+                mid = clean(mid_pattern.group(1) if mid_pattern else None)
+                gid = clean(gid_pattern.group(1) if gid_pattern else None)
+                msg = clean(msg_pattern.group(1) if msg_pattern else None)
+                usr = clean(usr_pattern.group(1) if usr_pattern else None)
+                uid = clean(uid_pattern.group(1) if uid_pattern else None)
+                if msg is None:
+                    msg = clean(bod_pattern.group(1) if bod_pattern else None)
+                rawtime = clean(time_pattern.group(1) if time_pattern else None)
+                if rawtime is None:
+                    rawtime = clean(schd_pattern.group(1) if schd_pattern else None)
+                msg_time = None
+                if rawtime:
+                    u_time = parse_timestamp(rawtime, _DEVICE_TIME)
+                    if u_time:
+                        msg_time = datetime.datetime.fromtimestamp(u_time, tz=datetime.timezone.utc)
+                    else:
+                        msg_time = None
+
+                data_list.append((shortcut_id, out_time, msg_time, long_label, gid, cid, mid, msg, usr, uid))
+    return data_list
 
 # Dumpsys - Wifi - Configured Networks
 @artifact_processor
-def alex_live_wifi_conf_net(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_wifi_conf_net(context):
     """Parses the dumpsys wifi dump for configured networks"""
+    files_found = context.get_files_found()
     source_path = files_found[0]
     data_list = []
     split_dumpsys_log(source_path)
@@ -457,8 +624,9 @@ def alex_live_wifi_conf_net(files_found, _report_folder, _seeker, _wrap_text):
 
 # Dumpsys - Usagestats - Events
 @artifact_processor
-def alex_live_usagestats_events(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_usagestats_events(context):
     """Parses the dumpsys usagestats dump for event logs"""
+    files_found = context.get_files_found()
     source_path = files_found[0]
     data_list = []
     split_dumpsys_log(source_path)
@@ -502,8 +670,9 @@ def alex_live_usagestats_events(files_found, _report_folder, _seeker, _wrap_text
 
 # Dumpsys - Usagestats - Packages (yearly)
 @artifact_processor
-def alex_live_usagestats_yearly(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_usagestats_yearly(context):
     """Parses the dumpsys usagestats dump for event logs"""
+    files_found = context.get_files_found()
     source_path = files_found[0]
     data_list = []
     data_headers = []
@@ -562,12 +731,13 @@ def alex_live_usagestats_yearly(files_found, _report_folder, _seeker, _wrap_text
 
             data_list.append(tuple(row_values))
 
-        return tuple(data_headers), data_list, source_path
+    return tuple(data_headers), data_list, source_path
 
 # Dumpsys - Bluetooth Manager - Bonded Devices
 @artifact_processor
-def alex_live_bt_bonded(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_bt_bonded(context):
     """Parses the dumpsys bluetooth_manager dump for bonded devices"""
+    files_found = context.get_files_found()
     source_path = files_found[0]
     data_list = []
     split_dumpsys_log(source_path)
@@ -607,14 +777,14 @@ def alex_live_bt_bonded(files_found, _report_folder, _seeker, _wrap_text):
                         data_list.append((mac, name.strip()))
                 else:
                     continue
-        data_headers = ('MAC', "Name")
-
+    data_headers = ('MAC', "Name")
     return data_headers, data_list, source_path
 
 # Dumpsys - Companiondevice
 @artifact_processor
-def alex_live_companiondevice(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_companiondevice(context):
     """Parses the dumpsys companiondevice dump for entries"""
+    files_found = context.get_files_found()
 
     source_path = files_found[0]
     data_list = []
@@ -625,8 +795,6 @@ def alex_live_companiondevice(files_found, _report_folder, _seeker, _wrap_text):
 
     if cmpd_dump is None:
         logfunc('Dumpsys does not include a "companiondevice" part.')
-        return data_headers, data_list, source_path
-    
     else:
         logtext = (
             'Dumpsys does include a \"companiondevice\" part without timestamp.'
@@ -663,12 +831,13 @@ def alex_live_companiondevice(files_found, _report_folder, _seeker, _wrap_text):
             row = tuple(assoc.get(key) for key in data_headers)
             data_list.append(row)
 
-        return data_headers, data_list, source_path
+    return data_headers, data_list, source_path
 
 # Dumpsys - Role (Default Apps)
 @artifact_processor
-def alex_live_role(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_role(context):
     """Parses the dumpsys role dump for entries"""
+    files_found = context.get_files_found()
     source_path = files_found[0]
     data_list = []
     split_dumpsys_log(source_path)
@@ -703,8 +872,9 @@ def alex_live_role(files_found, _report_folder, _seeker, _wrap_text):
 
 # Dumpsys - Accounts
 @artifact_processor
-def alex_live_account(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_account(context):
     """Parses the dumpsys account dump for entires"""
+    files_found = context.get_files_found()
     source_path = files_found[0]
     data_list = []
     split_dumpsys_log(source_path)
@@ -732,8 +902,9 @@ def alex_live_account(files_found, _report_folder, _seeker, _wrap_text):
 
 # Dumpsys - Batterystats
 @artifact_processor
-def alex_live_batterystats(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_batterystats(context):
     """Parses the dumpsys batterystats dump for entires"""
+    files_found = context.get_files_found()
     source_path = ""
     alex_device = ""
     for file_found in files_found:
@@ -786,14 +957,19 @@ def alex_live_batterystats(files_found, _report_folder, _seeker, _wrap_text):
                     }
 
         if software:
-            major = int(str(software).split('.', maxsplit=1)[0])
+            try:
+                major = int(str(software).split('.', maxsplit=1)[0])
+            except ValueError:
+                major = None
             mask_versions = sorted(bs_dict.keys())
             selected_v = None
-            for v in mask_versions:
-                if major >= v:
-                    selected_v = v
-                else:
-                    break
+            # The table keyed 9 was compared with AOSP up to Android 16.
+            if major is not None and major <= 16:
+                for v in mask_versions:
+                    if major >= v:
+                        selected_v = v
+                    else:
+                        break
         else:
             selected_v = None
         BATTERY_RE = re.compile(r'\s(\d{3})\s')
@@ -819,7 +995,6 @@ def alex_live_batterystats(files_found, _report_folder, _seeker, _wrap_text):
                 parts = line.split()
                 ts_str = parts[0] + " " + parts[1]
                 current_ts = parse_timestamp(ts_str, _DEVICE_TIME)
-                out_time = datetime.datetime.fromtimestamp(current_ts / 1000, tz=datetime.timezone.utc)
                 battery = parts[2] if len(parts) > 2 else None
                 if not (battery and battery.strip().isdigit() and len(battery.strip()) == 3):
                     continue
@@ -853,10 +1028,12 @@ def alex_live_batterystats(files_found, _report_folder, _seeker, _wrap_text):
             else:
                 # ignoring multiline - mostly Stats messages
                 continue
+            # The dump prints these times in the device's default time zone and
+            # records no zone, so the wall clock is reported as text. The UTC
+            # object below only carries the arithmetic; no zone is asserted.
             if current_ts:
-                out_time = datetime.datetime.fromtimestamp(current_ts, tz=datetime.timezone.utc)
-            elif time_part:
-                out_time = time_part
+                wall = datetime.datetime.fromtimestamp(current_ts, tz=datetime.timezone.utc)
+                out_time = wall.strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]
             else:
                 out_time = None
             if isinstance(hex_mask, str):
@@ -875,14 +1052,67 @@ def alex_live_batterystats(files_found, _report_folder, _seeker, _wrap_text):
             else:
                 stat1 = None
 
-            data_list.append((out_time, battery, hex_mask, stat1, message))
-    data_headers = (('Time', 'datetime'), 'Battery Level', 'Mask', 'States (from Mask)', 'Message')
+            data_list.append((out_time, time_part, battery, hex_mask, stat1, message))
+    data_headers = ('Time', 'Offset', 'Battery Level', 'Mask', 'States (from Mask)', 'Message')
+    return data_headers, data_list, source_path
+
+# Dumpsys - Shortcut (Discord)
+@artifact_processor
+def alex_live_shortcut(context):
+    """Parses the dumpsys shortcut dump for entires"""
+    files_found = context.get_files_found()
+    source_path = files_found[0]
+    data_list = []
+    split_dumpsys_log(source_path)
+    acc_dump, acc_ts = _DUMPSYS_DICT.get("shortcut", (None, None))
+
+    if acc_dump is None:
+        logfunc('Dumpsys does not include an "shortcut" part.')
+    else:
+        logtext = (
+            'Dumpsys does include a \"shortcut\" part without timestamp.'
+            if acc_ts is None
+            else f'Dumpsys does include a \"shortcut\" part with timestamp: {str(acc_ts)}'
+        )
+        logfunc(logtext)
+        data_list = shortcut_data(acc_dump)
+    
+    data_headers = ('Package', 'ID', ('Timestamp', 'datetime'), 'Short Label', 'Long Label', 'Persons', 'Rank', 'Intent')       
+    return data_headers, data_list, source_path
+
+
+    # App specific:
+
+@artifact_processor
+def alex_live_discord_shortcut(context):
+    """Parses Discord-specific entries from the ‘Shortcuts’ section of an ALEX PRFS backup."""
+    files_found = context.get_files_found()
+    source_path = files_found[0]
+    data_list = []
+    split_dumpsys_log(source_path)
+    acc_dump, acc_ts = _DUMPSYS_DICT.get("shortcut", (None, None))
+
+    if acc_dump is None:
+        logfunc('Dumpsys does not include a "shortcut" part.')
+    elif "packageName=com.discord" not in acc_dump:
+        logfunc('Dumpsys "shortcut" part holds no com.discord entries.')
+    else:
+        logtext = (
+            'Dumpsys does include a \"shortcut\" part for discord without timestamp.'
+            if acc_ts is None
+            else f'Dumpsys does include a \"shortcut\" part for discord with timestamp: {str(acc_ts)}'
+        )
+        logfunc(logtext)
+        data_list = shortcut_data(acc_dump, "discord")
+
+    data_headers = ('Shortcut ID', ('Timestamp (Shortcut)', 'datetime'), ('Message Time', 'datetime'), 'Label', 'Guild ID', 'Channel ID', 'Message ID', 'Message', 'User', 'User ID')
     return data_headers, data_list, source_path
 
 # App Ops
 @artifact_processor
-def alex_live_appops(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_appops(context):
     """Parses the app_ops.json included in an ALEX PRFS Backup"""
+    files_found = context.get_files_found()
     source_path = get_file_path(files_found, "app_ops.json")
     data_list = []
     try:
@@ -932,8 +1162,9 @@ def alex_live_appops(files_found, _report_folder, _seeker, _wrap_text):
 
 # Logcat (Android 10 and up as these allow the epoch-timestamps)
 @artifact_processor
-def alex_live_logcat(files_found, _report_folder, _seeker, _wrap_text):
+def alex_live_logcat(context):
     """Parses the logcat logs"""
+    files_found = context.get_files_found()
     source_path = get_file_path(files_found, "logcat.txt")
     data_list = []
     log_pattern = re.compile(

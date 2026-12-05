@@ -1,69 +1,68 @@
-# Get Information stored in the Garmin Log file
-# Author: Fabian Nunes {fabiannunes12@gmail.com}
-# Date: 2023-02-24
-# Version: 1.0
-# Requirements: Python 3.7 or higher
-
-from scripts.artifact_report import ArtifactHtmlReport
-from scripts.ilapfuncs import logfunc, tsv
-
-
-def get_log(files_found, report_folder, seeker, wrap_text):
-    # Dictionary to store the user information
-    user_info = {}
-    # Attributes to be extracted from the xml file
-    attribute = ["access_token", "expires_in", "refresh_token", "token_type", "id_token", "Authorization"]
-    auth = False
-    logfunc("Processing data for Garmin Logs")
-    file = str(files_found[0])
-    logfunc("Processing file: " + file)
-    #Open text file
-    with open(file, "r") as f:
-        # Read the file line by line
-        for line in f:
-            # Get the user information
-            for i in attribute:
-                if i in line:
-                    if i == "Authorization" and auth == False:
-                        value = line.split(":")[1].strip()
-                        # Split by ,
-                        value = value.split(",")
-                        # Get different values
-                        for j in value:
-                            # Split by =
-                            j = j.split("=")
-                            user_info[j[0].strip()] = j[1].strip()
-                        auth = True
-                    else:
-                        # Get value from line after :
-                        value = line.split(":")[1].strip()
-                        # Remove "
-                        value = value.replace('"', '')
-                        # Remove ,
-                        value = value.replace(',', '')
-                        # Add to dictionary
-                        user_info[i] = value
-
-    if len(user_info) > 0:
-        logfunc("Found Garmin Log file")
-        report = ArtifactHtmlReport('Log')
-        report.start_artifact_report(report_folder, 'Log')
-        report.add_script()
-        data_headers = ('Name', 'Value')
-        data_list = []
-        for key, value in user_info.items():
-            data_list.append((key, value))
-        report.write_artifact_data_table(data_headers, data_list, file)
-        report.end_artifact_report()
-        tsvname = f'Garmin Log'
-        tsv(report_folder, data_headers, data_list, tsvname)
-    else:
-        logfunc("No Garmin Log data found")
-
-
-__artifacts__ = {
-    "GarminLog": (
-        "Garmin-Files",
-        ('*/com.garmin.android.apps.connectmobile/files/logs/app.log*'),
-        get_log)
+__artifacts_v2__ = {
+    "get_log": {
+        "name": "Garmin - Matching Log Lines",
+        "description": "Reports matching lines from Garmin Connect app.log inputs, with line numbers and evidence sources. Case-sensitive matches use access_token, expires_in, refresh_token, token_type, id_token and Authorization; rows are log-line evidence, not decoded credentials.",
+        "author": "Fabian Nunes {fabiannunes12@gmail.com}, @AlexisBrignoni, Codex",
+        "creation_date": "2023-02-24",
+        "last_update_date": "2026-10-05",
+        "requirements": "Python 3.7 or higher",
+        "category": "Health & Fitness",
+        "notes": "One row represents one LF-delimited source line containing any listed attribute; "
+                 "all matched attributes are listed without splitting values or inferring a timestamp. "
+                 "Repeated lines and later Authorization records remain separate. Line terminators "
+                 "are retained in Log Line and Raw Line Bytes (hex). UTF-8 display escapes invalid "
+                 "bytes with backslash notation; the hex column preserves the exact original bytes "
+                 "and distinguishes invalid bytes from literal escape text. Text Decoding identifies "
+                 "this condition. Canonical storage aliases use a preferred evidence path; rotations, "
+                 "other Android users and distinct evidence roots remain separate. Read failures are "
+                 "logged by evidence source and other logs continue. No timestamp, credential validity "
+                 "or account/event meaning is inferred. The registered pixel7a sample contains a log "
+                 "but no matching lines; positive real matching-line coverage remains unavailable.",
+        "paths": ('*/com.garmin.android.apps.connectmobile/files/logs/app.log*',),
+        "output_types": ['html', 'tsv', 'lava'],
+        "artifact_icon": "activity",
+        "sample_data": {
+            "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows",
+        },
+    }
 }
+
+from pathlib import Path
+
+from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, logfunc
+
+ATTRIBUTES = ('access_token', 'expires_in', 'refresh_token', 'token_type', 'id_token',
+              'Authorization')
+
+
+@artifact_processor
+def get_log(context):
+    data_list = []
+    source_paths = []
+    files = sorted(unique_files(context), key=context.get_relative_path)
+    for file_found in files:
+        file_found = str(file_found)
+        if not Path(file_found).name.startswith('app.log'):
+            continue
+        relative = context.get_relative_path(file_found)
+        try:
+            with open(file_found, 'rb') as stream:
+                source_paths.append(file_found)
+                for line_number, raw_line in enumerate(stream, 1):
+                    matched = [name for name in ATTRIBUTES if name.encode('ascii') in raw_line]
+                    if not matched:
+                        continue
+                    try:
+                        line = raw_line.decode('utf-8')
+                        decoding = 'UTF-8'
+                    except UnicodeDecodeError:
+                        line = raw_line.decode('utf-8', errors='backslashreplace')
+                        decoding = 'Invalid UTF-8 bytes escaped; original bytes in hex'
+                    data_list.append((line_number, ', '.join(matched), line, raw_line.hex(),
+                                      decoding, relative))
+        except OSError as error:
+            logfunc(f'Garmin log read error for {relative}: {error.strerror or type(error).__name__}')
+    data_headers = ('Line Number', 'Matched Attributes', 'Log Line (as stored)',
+                    'Raw Line Bytes (hex)', 'Text Decoding', 'Source File')
+    return data_headers, data_list, '\n'.join(source_paths)

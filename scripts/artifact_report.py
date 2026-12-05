@@ -2,7 +2,54 @@ import html
 import os
 import sys
 from scripts.html_parts import *
-from scripts.version_info import aleapp_version
+from leapp_functions import leapp
+
+# Rows above which write_artifact_data_table leaves the table off the page and writes a
+# notice pointing at the LAVA database and the TSV export instead. Measured 2026-09-19 on
+# a 16-column messages page in Chromium: 25,000 rows were usable 5.9 s after opening,
+# 50,000 in 11.3 s and 100,000 in 25.8 s with the browser holding 1.7 GB for the page; at
+# 150,000 the table script failed with "Maximum call stack size exceeded" inside jQuery,
+# the loading spinner never cleared and the browser held 9 GB. The main script sets this
+# from --html_row_limit; 0 turns the limit off.
+HTML_TABLE_ROW_LIMIT = 50000
+
+LAVA_DATABASE_LOCATION = ('the LAVA database (<code>_lava_artifacts.db</code> in the report '
+                          'folder, opened with LAVA)')
+
+
+def set_html_row_limit(limit):
+    """Set the row limit for HTML tables; 0 turns it off."""
+    global HTML_TABLE_ROW_LIMIT  # pylint: disable=global-statement
+    HTML_TABLE_ROW_LIMIT = max(0, int(limit))
+
+
+def cell_html(value, header, html_no_escape, html_multiline):
+    """One cell's markup. Only the page changes: the stored value keeps its plain newlines."""
+    text = str(value) if value not in [None, 'N/A'] else ''
+    if header in html_no_escape:
+        return text
+    escaped = html.escape(text)
+    if header not in html_multiline:
+        return escaped
+    return escaped.replace('\r\n', '\n').replace('\r', '\n').replace('\n', '<br>')
+
+
+def tsv_export_location(tsv_name):
+    """Describe an artifact's TSV export for the held-back table notice."""
+    return f'the TSV export <code>_TSV Exports/{html.escape(tsv_name)}.tsv</code>'
+
+
+def table_held_back_notice(num_entries, row_limit, full_data_locations=None):
+    """The notice written in place of a table that exceeds the row limit."""
+    if full_data_locations:
+        where = ' and in '.join(full_data_locations)
+    else:
+        where = "the report's other outputs, such as the LAVA database and the TSV export"
+    return (f'<p class="note note-warning">This table has {num_entries:,} rows, above the '
+            f'{row_limit:,}-row limit for HTML report pages, so it is not shown here. The '
+            f'complete rows are in {where}. Run with <code>--html_row_limit 0</code> to write '
+            f'it anyway.</p>')
+
 
 class ArtifactHtmlReport:
 
@@ -20,8 +67,8 @@ class ArtifactHtmlReport:
     def start_artifact_report(self, report_folder, artifact_file_name, artifact_description=''):
         '''Creates the report HTML file and writes the artifact name as a heading'''
         self.report_file = open(os.path.join(report_folder, f'{artifact_file_name}.temphtml'), 'w', encoding='utf8')
-        self.report_file.write(page_header.format(f'ALEAPP - {self.artifact_name} report'))
-        self.report_file.write(body_start.format(f'ALEAPP {aleapp_version}'))
+        self.report_file.write(page_header.format(f'{leapp.name} - {self.artifact_name} report'))
+        self.report_file.write(body_start.format(f'{leapp.name} {leapp.version}'))
         self.report_file.write(body_sidebar_setup)
         self.report_file.write(body_sidebar_dynamic_data_placeholder) # placeholder for sidebar data
         self.report_file.write(body_sidebar_trailer)
@@ -48,7 +95,11 @@ class ArtifactHtmlReport:
         table_responsive=True,
         table_style='',
         table_id='dtBasicExample',
-        html_no_escape=[]
+        html_no_escape=[],
+        row_count=None,
+        row_limit=None,
+        full_data_locations=None,
+        html_multiline=()
     ):
         ''' Writes info about data, then writes the table to html file
             Parameters
@@ -74,11 +125,22 @@ class ArtifactHtmlReport:
             table_id       : Specify an identifier string, which will be referenced in javascript
 
             html_no_escape  : if html_escape=True, list of columns not to escape
+
+            html_multiline  : columns still escaped, whose line breaks show as <br> on the page
+
+            row_count       : Optional precomputed row count for streaming data_list iterables
+            row_limit      : Rows above which the table is left off the page and a notice
+                             written instead; None uses HTML_TABLE_ROW_LIMIT, 0 means no limit
+
+            full_data_locations : HTML fragments naming where the complete rows are, for
+                             the notice (see LAVA_DATABASE_LOCATION and tsv_export_location)
+
+            Returns True when the table was held back, False when it was written.
         '''
         if (not self.report_file):
             raise ValueError('Output report file is closed/unavailable!')
 
-        num_entries = len(data_list)
+        num_entries = row_count if row_count is not None else len(data_list)
         if write_total:
             self.write_minor_header(f'Total number of entries: {num_entries}', 'h6')
         if write_location:
@@ -89,6 +151,12 @@ class ArtifactHtmlReport:
             self.write_lead_text(f'{self.artifact_name} located at: {source_path}')
 
         self.report_file.write('<br />')
+
+        if row_limit is None:
+            row_limit = HTML_TABLE_ROW_LIMIT
+        if row_limit and num_entries > row_limit:
+            self.report_file.write(table_held_back_notice(num_entries, row_limit, full_data_locations))
+            return True
 
         if table_responsive:
             self.report_file.write("<div class='table-responsive'>")
@@ -102,10 +170,10 @@ class ArtifactHtmlReport:
 
         if html_escape:
             for row in data_list:
-                if html_no_escape:
-                    self.report_file.write('<tr>' + ''.join(('<td>{}</td>'.format(html.escape(
-                        str(x) if x not in [None, 'N/A'] else '')) if h not in html_no_escape else '<td>{}</td>'.format(
-                        str(x) if x not in [None, 'N/A'] else '') for x, h in zip(row, data_headers))) + '</tr>')
+                if html_no_escape or html_multiline:
+                    self.report_file.write('<tr>' + ''.join(
+                        '<td>{}</td>'.format(cell_html(x, h, html_no_escape, html_multiline))
+                        for x, h in zip(row, data_headers)) + '</tr>')
                 else:
                     self.report_file.write('<tr>' + ''.join(
                         ('<td>{}</td>'.format(html.escape(str(x) if x not in [None, 'N/A'] else '')) for x in
@@ -121,6 +189,7 @@ class ArtifactHtmlReport:
         self.report_file.write('</table>')
         if table_responsive:
             self.report_file.write("</div>")
+        return False
 
     def add_section_heading(self, heading, size='h2'):
         heading = html.escape(heading)

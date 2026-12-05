@@ -1,618 +1,276 @@
+"""
+The new LEAPPs GUI.
+"""
+
+import subprocess
+import sys
 import tkinter as tk
-import typing
-import json
+from pathlib import Path
+from tkinter import messagebox, ttk
+
+from leapp_functions.app.gui import quick_exit
+from leapp_functions import leapp
+from leapp_functions.app import artifact_list, history
+from leapp_functions.app.gui import images, themes, window_area
+from leapp_functions.app.gui.app_state import AppState
+from leapp_functions.app.gui.header import Header
+from leapp_functions.app.gui.steps import Steps
+from leapp_functions.app.gui.artifacts import ArtifactsScreen
+from leapp_functions.app.gui.case import CaseScreen
+from leapp_functions.app.gui.custom_widgets import MARGIN, ScrollArea
+from leapp_functions.app.gui.results import ResultsScreen
+from leapp_functions.app.gui.review import ReviewScreen
+from leapp_functions.app.gui.run import RunControl, RunScreen
+from leapp_functions.app.gui.settings import SettingsControl
+from leapp_functions.app.gui.source import SourceScreen
+from leapp_functions.app.gui.status_bar import StatusBar
 import aleapp
-import webbrowser
-import base64
+from scripts import signal_backup
+from scripts.version_info import check_runtime_dependencies
 
-import scripts.plugin_loader as plugin_loader
+MIN_SIZE = (1000, 700)
+UNLOCK_POLL = 100
 
-from PIL import Image, ImageTk
-from tkinter import ttk, filedialog as tk_filedialog, messagebox as tk_msgbox
-from scripts.version_info import aleapp_version
-from scripts.search_files import *
-from scripts.modules_to_exclude import modules_to_exclude
-from scripts.lavafuncs import *
+SCREENS = {"case": CaseScreen, "source": SourceScreen, "artifacts": ArtifactsScreen,
+           "review": ReviewScreen, "run": RunScreen, "results": ResultsScreen}
 
 
-def pickModules():
-    '''Create a list of available modules:
-        - usagestatsVersion that is required is excluded
-        - ones that take a long time to run are deselected by default'''
-    global mlist
-    for plugin in sorted(loader.plugins, key=lambda p: p.category.upper()):
-        # Modules that are required are not added to the dictionary
-        if plugin.name == 'usagestatsVersion':
-            continue
-        # Items that take a long time to execute are deselected by default
-        # and referenced in the modules_to_exclude list in an external file (modules_to_exclude.py).
-        plugin_enabled = tk.BooleanVar(value=False) if plugin.module_name in modules_to_exclude else tk.BooleanVar(value=True)
-        plugin_module_name = plugin.artifact_info.get('name', plugin.name) if hasattr(plugin, 'artifact_info') else plugin.name
-        mlist[plugin.name] = [plugin.category, plugin_module_name, plugin.module_name, plugin_enabled]
-
-
-def get_selected_modules():
-    '''Update the number and return the list of selected modules'''
-    selected_modules = []
-
-    for artifact_name, module_infos in mlist.items():
-        if module_infos[-1].get():
-            selected_modules.append(artifact_name)
-
-    selected_modules_label.config(text=f'Number of selected modules: {len(selected_modules)} / {len(mlist)}')
-    return selected_modules
-
-
-def select_all():
-    '''Select all modules in the list of available modules and execute get_selected_modules'''
-    for module_infos in mlist.values():
-        module_infos[-1].set(True)
-
-    get_selected_modules()
-
-
-def deselect_all():
-    '''Unselect all modules in the list of available modules and execute get_selected_modules'''
-    for module_infos in mlist.values():
-        module_infos[-1].set(False)
-
-    get_selected_modules()
-
-
-def filter_modules(*args):
-    mlist_text.config(state='normal')
-    filter_term = modules_filter_var.get().lower()
-
-    mlist_text.delete('0.0', tk.END)
-
-    for artifact_name, module_infos in mlist.items():
-        filter_modules_info = f"{module_infos[0]} {module_infos[1]}".lower()
-        if filter_term in filter_modules_info:
-            cb = tk.Checkbutton(mlist_text, name=f'mcb_{artifact_name}',
-                                text=f'{module_infos[0]} [{module_infos[1]} | {module_infos[2]}.py]',
-                                variable=module_infos[-1], onvalue=True, offvalue=False, command=get_selected_modules)
-            cb.config(background=theme_bgcolor, fg=theme_fgcolor, selectcolor=theme_bgcolor, 
-                    highlightthickness=0, activebackground=theme_bgcolor, activeforeground=theme_fgcolor)
-            mlist_text.window_create('insert', window=cb)
-            mlist_text.insert('end', '\n')
-    mlist_text.config(state='disabled')
-
-def load_profile():
-    '''Select modules from a profile file'''
-    global profile_filename
-
-    destination_path = tk_filedialog.askopenfilename(parent=main_window, 
-                                                     title='Load a profile', 
-                                                     filetypes=(('ALEAPP Profile', '*.alprofile'),))
-
-    if destination_path and os.path.exists(destination_path):
-        profile_load_error = None
-        with open(destination_path, 'rt', encoding='utf-8') as profile_in:
-            try:
-                profile = json.load(profile_in)
-            except:
-                profile_load_error = 'File was not a valid profile file: invalid format'
-        if not profile_load_error:
-            if isinstance(profile, dict):
-                if profile.get('leapp') != 'aleapp' or profile.get('format_version') != 1:
-                    profile_load_error = 'File was not a valid profile file: incorrect LEAPP or version'
-                else:
-                    deselect_all()
-                    ticked = set(profile.get('plugins', []))
-                    for artifact_name, module_infos in mlist.items():
-                        if artifact_name in ticked:
-                            module_infos[-1].set(True)
-                    get_selected_modules()
-            else:
-                profile_load_error = 'File was not a valid profile file: invalid format'
-        if profile_load_error:
-            tk_msgbox.showerror(title='Error', message=profile_load_error, parent=main_window)
-        else:
-            profile_filename = destination_path
-            tk_msgbox.showinfo(
-                title='Profile loaded', message=f'Loaded profile: {destination_path}', parent=main_window)
-
-
-def save_profile():
-    '''Save selected modules in a profile file'''
-    destination_path = tk_filedialog.asksaveasfilename(parent=main_window, 
-                                                       title='Save a profile', 
-                                                       filetypes=(('ALEAPP Profile', '*.alprofile'),),
-                                                       defaultextension='.alprofile')
-
-    if destination_path:
-        selected_modules = get_selected_modules()
-        with open(destination_path, 'wt', encoding='utf-8') as profile_out:
-            json.dump({'leapp': 'aleapp', 'format_version': 1, 'plugins': selected_modules}, profile_out)
-        tk_msgbox.showinfo(
-            title='Save a profile', message=f'Profile saved: {destination_path}', parent=main_window)
-
-
-def scroll(event):
-    '''Continue to scroll the list with mouse wheel when cursor hover a checkbutton'''
-    parent = main_window.nametowidget(event.widget.winfo_parent())
-    parent.event_generate('<MouseWheel>', delta=event.delta, when='now')
-
-
-def ValidateInput():
-    '''Returns tuple (success, extraction_type)'''
-    i_path = input_entry.get()  # input file/folder
-    o_path = output_entry.get()  # output folder
-    ext_type = ''
-
-    # check input
-    if len(i_path) == 0:
-        tk_msgbox.showerror(title='Error', message='No INPUT file or folder selected!', parent=main_window)
-        return False, ext_type
-    elif not os.path.exists(i_path):
-        tk_msgbox.showerror(title='Error', message='INPUT file/folder does not exist!', parent=main_window)
-        return False, ext_type
-    elif os.path.isdir(i_path):
-        ext_type = 'fs'
-    else:
-        ext_type = Path(i_path).suffix[1:].lower()
-
-    # check output now
-    if len(o_path) == 0:  # output folder
-        tk_msgbox.showerror(title='Error', message='No OUTPUT folder selected!', parent=main_window)
-        return False, ext_type
-
-    # check if at least one module is selected
-    if len(get_selected_modules()) == 0:
-        tk_msgbox.showerror(title='Error', message='No module selected for processing!', parent=main_window)
-        return False, ext_type
-
-    return True, ext_type
-
-
-def open_report(report_path):
-    '''Open report and Quit after processing completed'''
-    webbrowser.open_new_tab('file://' + report_path)
-    main_window.quit()
-
-
-def open_website(url):
-    webbrowser.open_new_tab(url)
-
-
-def resource_path(filename):
+def crunch(request):
+    """ The parser. The Signal recovery key is held for this run only, as the command line
+    holds it: never written anywhere, and cleared when the run ends, whatever its end. """
+    key = request.secrets.get("signal_recovery_key")
+    signal_backup.set_recovery_key(signal_backup.normalise_recovery_key(key) if key else None)
     try:
-        base_path = sys._MEIPASS
-    except Exception:
-        base_path = os.path.abspath(".")
+        return aleapp.crunch_artifacts(request.plugins, request.detected.kind, request.input_path,
+                                       request.out_params, True, request.loader, request.case,
+                                       request.profile, image_password=request.image_keys,
+                                       found_members=request.found, hash_files=request.hash_files)
+    finally:
+        signal_backup.set_recovery_key(None)
 
-    return os.path.join(base_path, 'assets', filename)
 
-def process(casedata):
-    '''Execute selected modules and create reports'''
-    # check if selections made properly; if not we will return to input form without exiting app altogether
-    is_valid, extracttype = ValidateInput()
+class MainWindow(tk.Tk):
+    """ Main application window for the LEAPP GUI. """
 
-    if is_valid:
-        GuiWindow.window_handle = main_window
-        input_path = input_entry.get()
-        output_folder = output_entry.get()
+    def __init__(self, show=True):
+        """ Initialize the window, application state, and widgets.
 
-        # Android file system extractions contain paths > 260 char, which causes problems
-        # This fixes the problem by prefixing \\?\ on each windows path.
-        if is_platform_windows():
-            if input_path[1] == ':' and extracttype == 'fs': input_path = '\\\\?\\' + input_path.replace('/', '\\')
-            if output_folder[1] == ':': output_folder = '\\\\?\\' + output_folder.replace('/', '\\')
+        Args:
+            show (bool): False builds everything but never puts the window on screen, for
+                --selfcheck.
+        """
+        super().__init__()
+        self.title(f"{leapp.name} version {leapp.version}")
+        self.icon = images.load("icon.png")
+        self.iconphoto(True, self.icon)
+        self.screen_area = window_area.measure(self)
+        self.minsize(min(MIN_SIZE[0], self.screen_area[2]), min(MIN_SIZE[1], self.screen_area[3]))
 
-        # re-create modules list based on user selection
-        selected_modules = get_selected_modules()
-        selected_modules.insert(0, 'usagestatsVersion') # Force usagestatsVersion as first item to be parsed
-        selected_modules = [loader[module] for module in selected_modules]
-        progress_bar.config(maximum=len(selected_modules))
-        casedata = {key: value.get() for key, value in casedata.items()}
-        out_params = OutputParameters(output_folder)
-        wrap_text = True
+        self.app_state = AppState(self.refresh_steps)
+        self.app_state.artifacts = artifact_list.load_artifacts()
+        self.appearance = themes.Appearance(leapp.theme, history.get_appearance(leapp.name))
+        ttk.Style(self).theme_use("clam")
 
-        logtext_frame.grid(row=1, column=0, rowspan=3, padx=14, pady=4, sticky='nswe')
-        bottom_frame.grid_remove()
-        progress_bar.grid(padx=16, sticky='we')
-
-        initialize_lava(input_path, out_params.report_folder_base, extracttype)
-
-        crunch_successful = aleapp.crunch_artifacts(
-            selected_modules, extracttype, input_path, out_params, wrap_text, loader, 
-            casedata, profile_filename)
-        
-        lava_finalize_output(out_params.report_folder_base)
-
-        if crunch_successful:
-            report_path = os.path.join(out_params.report_folder_base, 'index.html')
-            if report_path.startswith('\\\\?\\'):  # windows
-                report_path = report_path[4:]
-            if report_path.startswith('\\\\'):  # UNC path
-                report_path = report_path[2:]
-            progress_bar.grid_remove()
-            open_report_button = ttk.Button(main_window, text='Open Report & Close', command=lambda: open_report(report_path))
-            open_report_button.grid(ipadx=8)
+        settings = SettingsControl(self)
+        if sys.platform == "darwin":
+            # On macOS: Settings item in the application menu and ⌘,
+            self.createcommand("::tk::mac::ShowPreferences", settings.open)
+            self.createcommand("::tk::mac::Quit", self.close)
         else:
-            log_path = out_params.screen_output_file_path
-            if log_path.startswith('\\\\?\\'):  # windows
-                log_path = log_path[4:]
-            tk_msgbox.showerror(
-                title='Error',
-                message=f'Processing failed  :( \nSee log for error details..\nLog file located at {log_path}',
-                parent=main_window)
+            # Other platforms: Ctrl,
+            self.bind_all("<Control-comma>", lambda _event: settings.open())
+
+        self.bind("<Control-i>", lambda _event: self.focus_field("focus_input"))
+        self.bind("<Control-o>", lambda _event: self.focus_field("focus_output"))
+        self.bind("<Control-f>", lambda _event: self.focus_field("focus_search"))
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.bind(sequence, self.on_wheel)
+        self.bind("<FocusIn>", self.on_focus)
+        try:
+            self.bind("<TouchpadScroll>", self.on_touchpad)
+        except tk.TclError:
+            pass
+
+        self.protocol("WM_DELETE_WINDOW", self.close)
+
+        self.widgets = {}
+        self.unlock_watch = None
+        self.run_control = RunControl(self, crunch)
+
+        self.build()
+        self.fix_size()
+        if show:
+            self.deiconify()
+            self.watch_unlock()
+            if sys.platform == "darwin":
+                self.after(300, self.redraw)
+
+    def on_wheel(self, event):
+        """ The mouse wheel, anywhere in the window. """
+        self.widgets["scroll"].wheel(event)
+
+    def on_touchpad(self, event):
+        """ The touchpad, anywhere in the window. """
+        self.widgets["scroll"].touchpad(event)
+
+    def on_focus(self, event):
+        """ A widget has got the focus. """
+        self.widgets["scroll"].reveal(event)
+
+    def fix_size(self):
+        """ Give the window the width its first screen asks for, within the display. It then keeps
+        its size on every screen, unless the user changes it. """
+        self.update_idletasks()
+        width = min(max(self.winfo_reqwidth(), MIN_SIZE[0]), self.screen_area[2])
+        height = min(MIN_SIZE[1], self.screen_area[3])
+        self.geometry(f"{width}x{height}")
+        window_area.place(self, self.screen_area, width, height)
+
+    def redraw(self):
+        """ On macOS, a window opened from a terminal stays empty until it is clicked:
+        resizing it by one pixel and back makes it draw. Then it is brought to the front. """
+        width, height = self.winfo_width(), self.winfo_height()
+        self.geometry(f"{width + 1}x{height}")
+        self.update_idletasks()
+        self.geometry(f"{width}x{height}")
+
+        self.activate_application()
+
+    def activate_application(self):
+        """ Make the program the active application. """
+        bundle = Path(sys.base_prefix) / "Resources" / "Python.app"
+        if getattr(sys, "frozen", False) or not bundle.is_dir():
+            return
+        try:
+            subprocess.run(["open", str(bundle)], check=False, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    @property
+    def colors(self):
+        """ The palette in use """
+        return self.appearance.colors
+
+    def build(self):
+        """ Build or replace every widget using the current palette. """
+        for name in ("header", "body"):
+            if name in self.widgets:
+                self.widgets[name].destroy()
+        self.configure(bg=self.colors.main_bg)
+        themes.apply_styles(ttk.Style(self), self.colors)
+        themes.title_bar(self, self.appearance.is_dark)
+
+        self.widgets["header"] = Header(self, self)
+        self.widgets["header"].pack(fill="x")
+
+        body = self.widgets["body"] = tk.Frame(self, bg=self.colors.main_bg)
+        body.pack(fill="both", expand=True, padx=(MARGIN, 0), pady=(16, 8))
+        body.columnconfigure(0, weight=1)
+        body.rowconfigure(1, weight=1)
+
+        self.widgets["steps"] = Steps(body, self)
+        self.widgets["steps"].grid(row=0, column=0, sticky="ew", padx=(0, MARGIN), pady=(0, 24))
+
+        self.widgets["scroll"] = ScrollArea(body, self)
+        self.widgets["scroll"].grid(row=1, column=0, sticky="nsew")
+
+        self.show_screen()
+
+        self.widgets["status_bar"] = StatusBar(body, self)
+        self.widgets["status_bar"].grid(row=2, column=0, sticky="ew", padx=(0, MARGIN),
+                                        pady=(16, 8))
+
+    def show_screen(self):
+        """ Build the screen of the step. """
+        old = self.widgets.pop("screen", None)
+        if old is not None:
+            old.destroy()
+        step = self.app_state.step
+        screen = SCREENS[step](self.widgets["scroll"].content, self)
+        self.widgets["screen"] = screen
+        self.widgets["scroll"].show(screen)
+
+    def go(self, step):
+        """ Navigate to a step when the current application state allows it. """
+        state = self.app_state
+        if step == "run" and state.run_status == "idle":
+            step = "review"
+        if state.can_go(step):
+            state.left.add(state.step)
+            state.step = step
+            self.show_screen()
+            self.refresh_steps()
+
+    def go_back(self):
+        """ Navigate to the previous step. """
+        previous = self.app_state.previous_open()
+        if previous is not None:
+            self.go(previous)
+
+    def go_next(self):
+        """ Navigate to the next step. """
+        state = self.app_state
+        if state.step in ("case", "source", "artifacts"):
+            self.go(state.neighbour(1))
+        elif state.step == "review":
+            self.run_control.start()
+        elif state.step == "run" and state.run_status == "running":
+            self.run_control.stop()
+        elif state.step == "run":
+            self.go("results")
+        else:
+            self.run_control.new_run()
+
+    def close(self):
+        """ The window's close button. Closing during a run stops it where it is. """
+        if self.app_state.run_status == "running" and not messagebox.askokcancel(
+                "Processing still running",
+                "A run is still in progress.\n\nClosing now stops it where it is. The report and "
+                "the LAVA project will be incomplete, and temporary files may be left behind.\n\n"
+                "Close anyway?", icon=messagebox.WARNING, default=messagebox.CANCEL, parent=self):
+            return
+        self.destroy()
+
+    def watch_unlock(self):
+        """ Follow the sequence that opens the source, whatever the screen on show. """
+        self.app_state.poll_unlock()
+        self.unlock_watch = self.after(UNLOCK_POLL, self.watch_unlock)
+
+    def destroy(self):
+        """ Stop following the sequence and the run before the window goes. """
+        if self.unlock_watch is not None:
+            self.after_cancel(self.unlock_watch)
+            self.unlock_watch = None
+        self.run_control.stop_watching()
+        super().destroy()
+
+    def refresh_steps(self):
+        """ Redraw the steps ans status bar after the application state changes. """
+        for name in ("steps", "status_bar", "checks"):
+            if name in self.widgets:
+                self.widgets[name].refresh()
+
+    def focus_field(self, method):
+        """ Ask the screen on show to put the cursor in one of its fields, if it has that field. """
+        action = getattr(self.widgets.get("screen"), method, None)
+        if action is not None:
+            action()
 
 
-def select_input(button_type):
-    '''Select source and insert its path into input field'''
-    if button_type == 'file':
-        input_filename = tk_filedialog.askopenfilename(parent=main_window,
-                                                       title='Select a file',
-                                                       filetypes=(('All supported files', '*.tar *.zip *.gz'),
-                                                                  ('tar file', '*.tar'), ('zip file', '*.zip'),
-                                                                  ('gz file', '*.gz')))
-    else:
-        input_filename = tk_filedialog.askdirectory(parent=main_window, title='Select a folder')
-    input_entry.delete(0, 'end')
-    input_entry.insert(0, input_filename)
+def selfcheck():
+    """ Build the window without showing it, then exit: a built binary is smoke tested with this
+    (packaging/build.py smoke). The line printed is the one smoke reads. """
+    window = MainWindow(show=False)
+    print(f"selfcheck passed: {len(window.app_state.artifacts.loader)} artifacts, "
+          f"Tk {window.tk.call('info', 'patchlevel')}")
+    window.destroy()
+    sys.exit(0)
 
 
-def select_output():
-    '''Select target and insert its path into output field'''
-    output_filename = tk_filedialog.askdirectory(parent=main_window, title='Select a folder')
-    output_entry.delete(0, 'end')
-    output_entry.insert(0, output_filename)
-
-
-def case_data():
-    # GUI layout
-    ## Case Data
-    '''Add Case Data window'''
-    global casedata
-
-    def clear():
-        '''Remove the contents of all fields'''
-        case_number_entry.delete(0, 'end')
-        case_agency_name_entry.delete(0, 'end')
-        case_agency_logo_path_entry.delete(0, 'end')
-        case_agency_logo_mimetype.delete(0, 'end')
-        case_agency_logo_b64.delete(0, 'end')
-        case_examiner_entry.delete(0, 'end')
-
-    def save_case():
-        '''Save case data in a Case Data file'''
-        destination_path = tk_filedialog.asksaveasfilename(parent=case_window,
-                                                           title='Save a case data file',
-                                                           filetypes=(('LEAPP Case Data', '*.lcasedata'),))
-
-        if destination_path:
-            json_casedata = {key: value.get() for key, value in casedata.items()}
-            with open(destination_path, 'wt', encoding='utf-8') as case_data_out:
-                json.dump({'leapp': 'case_data', 'case_data_values': json_casedata}, case_data_out)
-            tk_msgbox.showinfo(
-                title='Save Case Data', message=f'Case Data saved: {destination_path}', parent=case_window)
-
-    def load_case():
-        '''Import case data from a Case Data file'''
-        destination_path = tk_filedialog.askopenfilename(parent=case_window,
-                                                         title='Load case data',
-                                                         filetypes=(('LEAPP Case Data', '*.lcasedata'),))
-
-        if destination_path and os.path.exists(destination_path):
-            case_data_load_error = None
-            with open(destination_path, 'rt', encoding='utf-8') as case_data_in:
-                try:
-                    case_data = json.load(case_data_in)
-                except:
-                    case_data_load_error = 'File was not a valid case data file: invalid format'
-            if not case_data_load_error:
-                if isinstance(case_data, dict):
-                    if case_data.get('leapp') != 'case_data':
-                        case_data_load_error = 'File was not a valid case data file'
-                    else:
-                        casedata = case_data.get('case_data_values', {})
-                        case_number_entry.delete(0, 'end')
-                        case_number_entry.insert(0, casedata.get('Case Number', ''))
-                        case_agency_name_entry.delete(0, 'end')
-                        case_agency_name_entry.insert(0, casedata.get('Agency', ''))
-                        case_agency_logo_path_entry.delete(0, 'end')
-                        case_agency_logo_path_entry.insert(0, casedata.get('Agency Logo Path', ''))
-                        case_agency_logo_mimetype.delete(0, 'end')
-                        case_agency_logo_mimetype.insert(0, casedata.get('Agency Logo mimetype', ''))
-                        case_agency_logo_b64.delete(0, 'end')
-                        case_agency_logo_b64.insert(0, casedata.get('Agency Logo base64', ''))
-                        case_examiner_entry.delete(0, 'end')
-                        case_examiner_entry.insert(0, casedata.get('Examiner', ''))
-                else:
-                    case_data_load_error = 'File was not a valid case data file: invalid format'
-            if case_data_load_error:
-                tk_msgbox.showerror(title='Error', message=case_data_load_error, parent=case_window)
-            else:
-                tk_msgbox.showinfo(
-                    title='Load Case Data', message=f'Loaded Case Data: {destination_path}', parent=case_window)
-
-    def add_agency_logo():
-        '''Import image file and covert it into base64'''
-        logo_path = tk_filedialog.askopenfilename(parent=case_window,
-                                                         title='Add agency logo',
-                                                         filetypes=(('All supported files', '*.png *.jpg *.gif'), ))
-
-        if logo_path and os.path.exists(logo_path):
-            agency_logo_load_error = None
-            with open(logo_path, 'rb') as agency_logo_file:
-                agency_logo_mimetype = guess_mime(agency_logo_file)
-                if agency_logo_mimetype and 'image' in agency_logo_mimetype:
-                    try:
-                        agency_logo_base64_encoded = base64.b64encode(agency_logo_file.read())
-                    except:
-                        agency_logo_load_error = 'Unable to encode the selected file in base64.'
-                else:
-                    agency_logo_load_error = 'Selected file is not a valid picture file.'
-            if agency_logo_load_error:
-                tk_msgbox.showerror(title='Error', message=agency_logo_load_error, parent=case_window)
-            else:
-                case_agency_logo_path_entry.delete(0, 'end')
-                case_agency_logo_path_entry.insert(0, logo_path)
-                case_agency_logo_mimetype.delete(0, 'end')
-                case_agency_logo_mimetype.insert(0, agency_logo_mimetype)
-                case_agency_logo_b64.delete(0, 'end')
-                case_agency_logo_b64.insert(0, agency_logo_base64_encoded)
-                tk_msgbox.showinfo(
-                    title='Add agency logo', message=f'{logo_path} was added as Agency logo', parent=case_window)
-
-    ### Case Data Window creation
-    case_window = tk.Toplevel(main_window)
-    case_window_width = 560
-    if is_platform_linux():
-        case_window_height = 325
-    else:
-        case_window_height = 305
-
-    #### Places Case Data window in the center of the screen
-    screen_width = main_window.winfo_screenwidth()
-    screen_height = main_window.winfo_screenheight()
-    margin_width = (screen_width - case_window_width) // 2
-    margin_height = (screen_height - case_window_height) // 2
-
-    #### Case Data window properties
-    case_window.geometry(f'{case_window_width}x{case_window_height}+{margin_width}+{margin_height}')
-    case_window.resizable(False, False)
-    case_window.configure(bg=theme_bgcolor)
-    case_window.title('Add Case Data')
-    case_window.grid_columnconfigure(0, weight=1)
-
-    #### Layout
-    case_title_label = ttk.Label(case_window, text='Add Case Data', font=('Helvetica 18'))
-    case_title_label.grid(row=0, column=0, padx=14, pady=7, sticky='w')
-    case_number_frame = ttk.LabelFrame(case_window, text=' Case Number ')
-    case_number_frame.grid(row=1, column=0, padx=14, pady=5, sticky='we')
-    case_number_entry = ttk.Entry(case_number_frame, textvariable=casedata['Case Number'])
-    case_number_entry.pack(padx=5, pady=4, fill='x')
-    case_number_entry.focus()
-    case_agency_frame = ttk.LabelFrame(case_window, text=' Agency ')
-    case_agency_frame.grid(row=2, column=0, padx=14, pady=5, sticky='we')
-    case_agency_frame.grid_columnconfigure(1, weight=1)
-    case_agency_name_label = ttk.Label(case_agency_frame, text="Name:")
-    case_agency_name_label.grid(row=0, column=0, padx=5, pady=4, sticky='w')
-    case_agency_name_entry = ttk.Entry(case_agency_frame, textvariable=casedata['Agency'])
-    case_agency_name_entry.grid(row=0, column=1, columnspan=2, padx=5, pady=4, sticky='we')
-    case_agency_logo_label = ttk.Label(case_agency_frame, text="Logo:")
-    case_agency_logo_label.grid(row=1, column=0, padx=5, pady=6, sticky='w')
-    case_agency_logo_path_entry = ttk.Entry(case_agency_frame, textvariable=casedata['Agency Logo Path'])
-    case_agency_logo_mimetype = ttk.Entry(case_agency_frame, textvariable=casedata['Agency Logo mimetype'])
-    case_agency_logo_b64 = ttk.Entry(case_agency_frame, textvariable=casedata['Agency Logo base64'])
-    case_agency_logo_path_entry.grid(row=1, column=1, padx=5, pady=6, sticky='we')
-    case_agency_logo_button = ttk.Button(case_agency_frame, text='Add File', command=add_agency_logo)
-    case_agency_logo_button.grid(row=1, column=2, padx=5, pady=6)
-    case_examiner_frame = ttk.LabelFrame(case_window, text=' Examiner ')
-    case_examiner_frame.grid(row=3, column=0, padx=14, pady=5, sticky='we')
-    case_examiner_entry = ttk.Entry(case_examiner_frame, textvariable=casedata['Examiner'])
-    case_examiner_entry.pack(padx=5, pady=4, fill='x')
-    modules_btn_frame = ttk.Frame(case_window)
-    modules_btn_frame.grid(row=4, column=0, padx=14, pady=16, sticky='we')
-    modules_btn_frame.grid_columnconfigure(2, weight=1)
-    load_case_button = ttk.Button(modules_btn_frame, text='Load Case Data File', command=load_case)
-    load_case_button.grid(row=0, column=0, padx=5)
-    save_case_button = ttk.Button(modules_btn_frame, text='Save Case Data File', command=save_case)
-    save_case_button.grid(row=0, column=1, padx=5)
-    ttk.Separator(modules_btn_frame, orient='vertical').grid(row=0, column=2, padx=20, sticky='ns')
-    clear_case_button = ttk.Button(modules_btn_frame, text='Clear', command=clear)
-    clear_case_button.grid(row=0, column=3, padx=5)
-    close_case_button = ttk.Button(modules_btn_frame, text='Close', command=case_window.destroy)
-    close_case_button.grid(row=0, column=4, padx=5)
-
-    case_window.grab_set()
-
-
-## Main window creation
-main_window = tk.Tk()
-window_width = 890
-window_height = 620
-
-## Variables
-icon = resource_path('icon.png')
-loader: typing.Optional[plugin_loader.PluginLoader] = None
-loader = plugin_loader.PluginLoader()
-mlist = {}
-profile_filename = None
-casedata = {'Case Number': tk.StringVar(),
-            'Agency': tk.StringVar(),
-            'Agency Logo Path': tk.StringVar(),
-            'Agency Logo mimetype': tk.StringVar(),
-            'Agency Logo base64': tk.StringVar(),
-            'Examiner': tk.StringVar(),
-            }
-modules_filter_var = tk.StringVar()
-modules_filter_var.trace_add("write", filter_modules)  # Trigger filtering on input change
-pickModules()
-
-## Theme properties
-theme_bgcolor = '#586A60'
-theme_inputcolor = '#fcfff6'
-theme_fgcolor = '#d0dbbd'
-theme_button = '#d0dbbd'
-
-if is_platform_macos():
-    mlist_window_height = 24
-    log_text_height = 37
-elif is_platform_linux():
-    mlist_window_height = 17
-    log_text_height = 28
-else:
-    mlist_window_height = 19
-    log_text_height = 30
-
-## Places main window in the center
-screen_width = main_window.winfo_screenwidth()
-screen_height = main_window.winfo_screenheight()
-margin_width = (screen_width - window_width) // 2
-margin_height = (screen_height - window_height) // 2
-
-## Main window properties
-main_window.geometry(f'{window_width}x{window_height}+{margin_width}+{margin_height}')
-main_window.title(f'ALEAPP version {aleapp_version}')
-main_window.resizable(False, False)
-main_window.configure(bg=theme_bgcolor)
-logo_icon = tk.PhotoImage(file=icon)
-main_window.iconphoto(True, logo_icon)
-main_window.grid_columnconfigure(0, weight=1)
-
-## Widgets default style
-style = ttk.Style()
-style.theme_use('default')
-style.configure('.',
-                background=theme_bgcolor,
-                foreground=theme_fgcolor)
-style.configure('TButton')
-style.map('TButton',
-          background=[('active', 'black'), ('!disabled', theme_button)], 
-          foreground=[('active', theme_button), ('!disabled', 'black')])
-style.configure('TEntry', fieldbackground=theme_inputcolor, foreground='#000000', highlightthickness=0)
-style.configure(
-    'TCombobox', selectforeground=theme_fgcolor,
-    selectbackground=theme_button, arrowcolor=theme_fgcolor)
-style.map('TCombobox',
-          fieldbackground=[('active', theme_inputcolor), ('readonly', theme_inputcolor)],
-          )
-style.configure('TScrollbar', background=theme_button, arrowcolor='black', troughcolor=theme_inputcolor)
-style.configure('TProgressbar', thickness=4, background='DarkGreen')
-
-## Main Window Layout
-### Top part of the window
-title_frame = ttk.Frame(main_window)
-title_frame.grid(padx=14, pady=8, sticky='we')
-title_frame.grid_columnconfigure(0, weight=1)
-ileapp_logo = ImageTk.PhotoImage(file=resource_path("ALEAPP_logo.png"))
-ileapp_logo_label = ttk.Label(title_frame, image=ileapp_logo)
-ileapp_logo_label.grid(row=0, column=0, sticky='w')
-leapps_logo = ImageTk.PhotoImage(Image.open(resource_path("leapps_a_logo.png")).resize((110, 51)))
-leapps_logo_label = ttk.Label(title_frame, image=leapps_logo, cursor="target")
-leapps_logo_label.grid(row=0, column=1, sticky='w')
-leapps_logo_label.bind("<Button-1>", lambda e: open_website("https://leapps.org"))
-
-### Input output selection
-input_frame = ttk.LabelFrame(
-    main_window, 
-    text=' Select the file (tar/zip/gz) or directory of the target Android full file system extraction for parsing: ')
-input_frame.grid(padx=14, pady=2, sticky='we')
-input_frame.grid_columnconfigure(0, weight=1)
-input_entry = ttk.Entry(input_frame)
-input_entry.grid(row=0, column=0, padx=5, pady=4, sticky='we')
-input_file_button = ttk.Button(input_frame, text='Browse File', command=lambda: select_input('file'))
-input_file_button.grid(row=0, column=1, padx=5, pady=4)
-input_folder_button = ttk.Button(input_frame, text='Browse Folder', command=lambda: select_input('folder'))
-input_folder_button.grid(row=0, column=2, padx=5, pady=4)
-
-output_frame = ttk.LabelFrame(main_window, text=' Select Output Folder: ')
-output_frame.grid(padx=14, pady=5, sticky='we')
-output_frame.grid_columnconfigure(0, weight=1)
-output_entry = ttk.Entry(output_frame)
-output_entry.grid(row=0, column=0, padx=5, pady=4, sticky='we')
-output_folder_button = ttk.Button(output_frame, text='Browse Folder', command=select_output)
-output_folder_button.grid(row=0, column=1, padx=5, pady=4)
-
-mlist_frame = ttk.LabelFrame(main_window, text=' Available Modules: ', name='f_list')
-mlist_frame.grid(padx=14, pady=5, sticky='we')
-mlist_frame.grid_columnconfigure(0, weight=1)
-
-button_frame = ttk.Frame(mlist_frame)
-button_frame.grid(row=0, column=0, columnspan=2,pady=4, sticky='we')
-button_frame.grid_columnconfigure(1, weight=1)
-
-if is_platform_macos():
-    modules_filter_icon = ttk.Label(button_frame, text="\U0001F50E")
-    modules_filter_icon.grid(row=0, column=0, padx=4)
-else:
-    modules_filter_img = ImageTk.PhotoImage(file=resource_path("magnif_glass.png"))
-    modules_filter_icon = ttk.Label(button_frame, image=modules_filter_img)
-    modules_filter_icon.grid(row=0, column=0, padx=4)
-modules_filter_entry = ttk.Entry(button_frame, textvariable=modules_filter_var)
-modules_filter_entry.grid(row=0, column=1, padx=1, sticky='we')
-ttk.Separator(button_frame, orient='vertical').grid(row=0, column=2, padx=10, sticky='ns')
-all_button = ttk.Button(button_frame, text='Select All', command=select_all)
-all_button.grid(row=0, column=3, padx=5)
-none_button = ttk.Button(button_frame, text='Deselect All', command=deselect_all)
-none_button.grid(row=0, column=4, padx=5)
-ttk.Separator(button_frame, orient='vertical').grid(row=0, column=5, padx=10, sticky='ns')
-load_button = ttk.Button(button_frame, text='Load Profile', command=load_profile)
-load_button.grid(row=0, column=6, padx=5)
-save_button = ttk.Button(button_frame, text='Save Profile', command=save_profile)
-save_button.grid(row=0, column=7, padx=5)
-v = ttk.Scrollbar(mlist_frame, orient='vertical')
-v.grid(row=1, column=1, sticky='ns')
-mlist_text = tk.Text(mlist_frame, name='tbox', bg=theme_bgcolor, highlightthickness=0,
-                     yscrollcommand=v.set, height=mlist_window_height)
-mlist_text.grid(row=1, column=0, sticky='we')
-v.config(command=mlist_text.yview)
-filter_modules()
-mlist_text.config(state='disabled')
-main_window.bind_class('Checkbutton', '<MouseWheel>', scroll)
-main_window.bind_class('Checkbutton', '<Button-4>', scroll)
-main_window.bind_class('Checkbutton', '<Button-5>', scroll)
-
-### Process
-bottom_frame = ttk.Frame(main_window)
-bottom_frame.grid(padx=16, pady=6, sticky='we')
-bottom_frame.grid_columnconfigure(2, weight=1)
-bottom_frame.grid_columnconfigure(4, weight=1)
-process_button = ttk.Button(bottom_frame, text='Process', command=lambda: process(casedata))
-process_button.grid(row=0, column=0, rowspan=2, padx=5)
-close_button = ttk.Button(bottom_frame, text='Close', command=main_window.quit)
-close_button.grid(row=0, column=1, rowspan=2, padx=5)
-ttk.Separator(bottom_frame, orient='vertical').grid(row=0, column=2, rowspan=2, padx=10, sticky='ns')
-case_data_button = ttk.Button(bottom_frame, text='Case Data', command=case_data)
-case_data_button.grid(row=0, column=3, rowspan=2, padx=5)
-ttk.Separator(bottom_frame, orient='vertical').grid(row=0, column=4, rowspan=2, padx=10, sticky='ns')
-selected_modules_label = ttk.Label(bottom_frame, text='Number of selected modules: ')
-selected_modules_label.grid(row=0, column=5, padx=5, sticky='e')
-auto_unselected_modules_text = '(Modules making some time to run were automatically unselected)'
-if is_platform_macos():
-    auto_unselected_modules_label = ttk.Label(
-        bottom_frame,
-        text=auto_unselected_modules_text,
-        font=('Helvetica 10'))
-else:
-    auto_unselected_modules_label = ttk.Label(bottom_frame, text=auto_unselected_modules_text)
-auto_unselected_modules_label.grid(row=1, column=5, padx=5, sticky='e')
-get_selected_modules()
-
-#### Logs
-logtext_frame = ttk.Frame(main_window, name='logs_frame')
-logtext_frame.grid_columnconfigure(0, weight=1)
-vlog = ttk.Scrollbar(logtext_frame, orient='vertical')
-vlog.grid(row=0, column=1, pady=10, sticky='ns')
-log_text = tk.Text(
-    logtext_frame, name='log_text', bg=theme_button, fg='#000000',
-    highlightthickness=1, yscrollcommand=vlog.set, height=log_text_height)
-log_text.grid(row=0, column=0, padx=4, pady=10, sticky='we')
-vlog.config(command=log_text.yview)
-
-### Progress bar
-progress_bar = ttk.Progressbar(main_window, orient='horizontal')
-
-### Push main window on top
-def OnFocusIn(event):
-    if type(event.widget).__name__ == 'Tk':
-        event.widget.attributes('-topmost', False)
-
-main_window.attributes('-topmost', True)
-main_window.focus_force()
-main_window.bind('<FocusIn>', OnFocusIn)
-
+check_runtime_dependencies()
+if "--selfcheck" in sys.argv[1:]:
+    selfcheck()
+main_window = MainWindow()
 main_window.mainloop()
+if main_window.app_state.run_status != "running":
+    quick_exit.window_closed()
