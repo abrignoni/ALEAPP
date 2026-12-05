@@ -1,0 +1,183 @@
+"""Threema reads groups, distribution lists and distribution list messages of threema4.db.
+
+The table layouts are copied from the public images pixel7a_a14 (Threema database version 97, the owner's
+database) and pixel3_a12 (version 66, the second user's older one), where these tables exist with no row; every
+value is an invented example. The databases are plaintext SQLite files; the Threema module's key lookup
+and SQLCipher open are replaced so they open the plaintext file, and everything else (container pairing,
+schema-tolerant selects, body decoding) is the Threema module's own code. The cases are the path patterns (a decoy
+beside them), the owner's database under
+/data/data and /data/user/0 (read once), a second Android user under /data/user/10 with the older layout (columns
+missing, logged), a createdAt written as a number (digit text in the VARCHAR column) and as a date text, exact rows,
+and a database that does not open (skipped, still cited).
+"""
+import fnmatch
+import pathlib
+import shutil
+import sqlite3
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from scripts.artifacts import Threema
+
+OWNER_SCHEMA = '''
+    CREATE TABLE `contacts` (`identity` VARCHAR ,`publicKey` BLOB ,`firstName` VARCHAR ,`lastName`
+    VARCHAR ,`publicNickName` VARCHAR ,`verificationLevel` INTEGER ,`state` VARCHAR DEFAULT 'ACTIVE'
+    NOT NULL ,`androidContactId` VARCHAR ,`featureLevel` INTEGER DEFAULT 0 NOT NULL ,`idColorIndex`
+    INTEGER ,`avatarExpires` BIGINT,`isWork` TINYINT DEFAULT 0,`type` INT DEFAULT 0,`profilePicBlobID`
+    BLOB DEFAULT NULL,`dateCreated` BIGINT DEFAULT 0,"acquaintanceLevel" TINYINT DEFAULT
+    0,`isRestored` TINYINT DEFAULT 0,`isArchived` TINYINT DEFAULT 0,`readReceipts` TINYINT DEFAULT
+    0,`typingIndicators` TINYINT DEFAULT 0,`forwardSecurityState` TINYINT DEFAULT 0, `lastUpdate`
+    INTEGER, `syncState` INTEGER NOT NULL DEFAULT 0,PRIMARY KEY (`identity`) );
+    CREATE TABLE `m_group` (`id` INTEGER PRIMARY KEY AUTOINCREMENT , `apiGroupId` VARCHAR , `name`
+    VARCHAR , `creatorIdentity` VARCHAR , `createdAt` VARCHAR , `synchronizedAt` BIGINT , `deleted`
+    SMALLINT , `isArchived` TINYINT DEFAULT 0, `groupDesc` VARCHAR DEFAULT NULL,
+    `changedGroupDescTimestamp` VARCHAR DEFAULT NULL, `lastUpdate` INTEGER, `colorIndex` INTEGER
+    DEFAULT 0 NOT NULL);
+    CREATE TABLE `group_member` (`id` INTEGER PRIMARY KEY AUTOINCREMENT , `identity` VARCHAR ,
+    `groupId` INTEGER );
+    CREATE TABLE `distribution_list` (`id` INTEGER PRIMARY KEY AUTOINCREMENT , `name` VARCHAR ,
+    `createdAt` VARCHAR, `isArchived` TINYINT DEFAULT 0 , `isHidden` TINYINT DEFAULT 0 , `lastUpdate`
+    INTEGER);
+    CREATE TABLE `distribution_list_member`(`id` INTEGER PRIMARY KEY AUTOINCREMENT , `identity`
+    VARCHAR , `distributionListId` INTEGER , `isActive` SMALLINT NOT NULL);
+    CREATE TABLE `distribution_list_message`(`id` INTEGER PRIMARY KEY AUTOINCREMENT ,`uid` VARCHAR
+    ,`apiMessageId` VARCHAR ,`distributionListId` INTEGER NOT NULL ,`identity` VARCHAR ,`outbox`
+    SMALLINT ,`type` INTEGER ,`correlationId` VARCHAR ,`body` VARCHAR ,`caption` VARCHAR ,`isRead`
+    SMALLINT ,`isSaved` SMALLINT ,`isQueued` TINYINT ,`state` VARCHAR ,`postedAtUtc` BIGINT
+    ,`createdAtUtc` BIGINT ,`modifiedAtUtc` BIGINT ,`isStatusMessage` SMALLINT ,`quotedMessageId`
+    VARCHAR ,`messageContentsType` TINYINT ,`messageFlags` INT ,`deliveredAtUtc` DATETIME ,`readAtUtc`
+    DATETIME ,`forwardSecurityMode` TINYINT DEFAULT 0 ,`displayTags` TINYINT DEFAULT 0 , `editedAtUtc`
+    DATETIME, `deletedAtUtc` DATETIME);
+    INSERT INTO contacts (identity, firstName, lastName, publicNickName)
+        VALUES ('AAAA1111', 'Ann', 'Lee', NULL), ('BBBB2222', NULL, NULL, 'bobby');
+    INSERT INTO m_group (id, apiGroupId, name, creatorIdentity, createdAt, groupDesc, lastUpdate)
+        VALUES (1, 'abc123', 'Hikers', 'AAAA1111', 1700000000000, 'weekend walks', 1700000100000);
+    INSERT INTO group_member (identity, groupId) VALUES ('AAAA1111', 1), ('BBBB2222', 1);
+    INSERT INTO distribution_list (id, name, createdAt) VALUES (7, 'Neighbours', '2023-11-14 10:00:00'),
+        (8, 'Cousins', 1700000000000);
+    INSERT INTO distribution_list_member (identity, distributionListId, isActive) VALUES ('BBBB2222', 7, 1);
+    INSERT INTO distribution_list_message (id, distributionListId, outbox, type, body, caption, state, isRead,
+                                           createdAtUtc, postedAtUtc)
+        VALUES (1, 7, 1, 0, 'see you', NULL, 'STATE_X', 1, 1700000000000, 1700000001000),
+               (2, 7, 1, 1, NULL, 'photo', NULL, 0, 1700000002000, NULL);
+'''
+OLD_SCHEMA = '''
+    CREATE TABLE `contacts` (`identity` VARCHAR ,`publicKey` BLOB ,`firstName` VARCHAR ,`lastName`
+    VARCHAR ,`publicNickName` VARCHAR ,`verificationLevel` INTEGER ,`state` VARCHAR DEFAULT 'ACTIVE'
+    NOT NULL ,`androidContactId` VARCHAR ,`threemaAndroidContactId` VARCHAR ,`isSynchronized` SMALLINT
+    DEFAULT 0 ,`featureLevel` INTEGER DEFAULT 0 NOT NULL ,`color` INTEGER ,`avatarExpires`
+    BIGINT,`isWork` TINYINT DEFAULT 0,`type` INT DEFAULT 0,`profilePicSent` BIGINT DEFAULT
+    0,`dateCreated` BIGINT DEFAULT 0,`isHidden` TINYINT DEFAULT 0,`isRestored` TINYINT DEFAULT
+    0,`isArchived` TINYINT DEFAULT 0,`readReceipts` TINYINT DEFAULT 0,`typingIndicators` TINYINT
+    DEFAULT 0,PRIMARY KEY (`identity`) );
+    CREATE TABLE `m_group` (`id` INTEGER PRIMARY KEY AUTOINCREMENT , `apiGroupId` VARCHAR , `name`
+    VARCHAR , `creatorIdentity` VARCHAR , `createdAt` VARCHAR , `synchronizedAt` BIGINT , `deleted`
+    SMALLINT , `isArchived` TINYINT DEFAULT 0, `groupKind` INT DEFAULT 0 );
+    CREATE TABLE `group_member` (`id` INTEGER PRIMARY KEY AUTOINCREMENT , `identity` VARCHAR ,
+    `groupId` INTEGER , `isActive` SMALLINT NOT NULL );
+    CREATE TABLE `distribution_list` (`id` INTEGER PRIMARY KEY AUTOINCREMENT , `name` VARCHAR ,
+    `createdAt` VARCHAR, `isArchived` TINYINT DEFAULT 0 );
+    CREATE TABLE `distribution_list_member`(`id` INTEGER PRIMARY KEY AUTOINCREMENT , `identity`
+    VARCHAR , `distributionListId` INTEGER , `isActive` SMALLINT NOT NULL);
+    CREATE TABLE `distribution_list_message`(`id` INTEGER PRIMARY KEY AUTOINCREMENT ,`uid` VARCHAR
+    ,`apiMessageId` VARCHAR ,`distributionListId` INTEGER NOT NULL ,`identity` VARCHAR ,`outbox`
+    SMALLINT ,`type` INTEGER ,`correlationId` VARCHAR ,`body` VARCHAR ,`caption` VARCHAR ,`isRead`
+    SMALLINT ,`isSaved` SMALLINT ,`isQueued` TINYINT ,`state` VARCHAR ,`postedAtUtc` BIGINT
+    ,`createdAtUtc` BIGINT ,`modifiedAtUtc` BIGINT ,`isStatusMessage` SMALLINT ,`quotedMessageId`
+    VARCHAR ,`messageContentsType` TINYINT ,`messageFlags` INT );
+    INSERT INTO m_group (id, apiGroupId, name, creatorIdentity, createdAt)
+        VALUES (3, 'def456', 'Old', 'CCCC3333', 1600000000000);
+'''
+
+
+class ThreemaGroupsTests(unittest.TestCase):
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _db(self, prefix, schema):
+        path = self.root / prefix / 'ch.threema.app' / 'databases' / 'threema4.db'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        con = sqlite3.connect(path)
+        con.executescript(schema)
+        con.close()
+        return str(path)
+
+    def _run(self, function, paths, unopened=()):
+        context = SimpleNamespace(get_files_found=lambda: paths,
+                                  get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
+
+        def open_db(path, _key):
+            return None if path in unopened else sqlite3.connect(path)
+
+        with mock.patch.object(Threema, '_SQLCIPHER_AVAILABLE', True), \
+                mock.patch.object(Threema, '_keys', return_value=[b'key']), \
+                mock.patch.object(Threema, '_open_decrypted_db', side_effect=open_db), \
+                mock.patch.object(Threema, 'logfunc') as log:
+            result = getattr(Threema, function).__wrapped__(context)
+        return result, log
+
+    def test_path_patterns_are_anchored_on_the_package(self):
+        for key in ('threema_groups', 'threema_distribution_list_messages'):
+            patterns = Threema.__artifacts_v2__[key]['paths']
+            matches = lambda path, patterns=patterns: any(fnmatch.fnmatch(path, p) for p in patterns)
+            self.assertTrue(matches('/data/data/ch.threema.app/databases/threema4.db'), key)
+            self.assertTrue(matches('/data/user/10/ch.threema.app.work/databases/threema4.db-wal'), key)
+            self.assertTrue(matches('/data/data/ch.threema.app/files/key.dat'), key)
+            self.assertFalse(matches('/data/data/com.example.chat/databases/threema4.db'), key)
+
+    def _paths(self):
+        owner = self._db('data/data', OWNER_SCHEMA)
+        return owner, [owner, self._db('data/user/0', OWNER_SCHEMA), self._db('data/user/10', OLD_SCHEMA)]
+
+    def test_groups_and_lists_owner_views_once_and_second_user(self):
+        owner, paths = self._paths()
+        (headers, rows, source), log = self._run('threema_groups', paths)
+
+        self.assertEqual(headers[0], ('Created', 'datetime'))
+        self.assertEqual(len(headers), 12)
+        self.assertEqual(len(rows), 4)
+        group, distribution, cousins, old = rows
+        self.assertEqual(str(group[0])[:19], '2023-11-14 22:13:20')
+        self.assertEqual(str(group[1])[:19], '2023-11-14 22:15:00')
+        self.assertEqual(group[2:], ('0', 'abc123', 'Group', 'Hikers', 'Ann Lee', 2, 'Ann Lee, bobby',
+                                     'weekend walks', '', ''))
+        self.assertEqual(distribution, (None, None, '0', 7, 'Distribution list', 'Neighbours', '', 1, 'bobby',
+                                        '', '', '2023-11-14 10:00:00'))
+        self.assertEqual(str(cousins[0])[:19], '2023-11-14 22:13:20')
+        self.assertEqual(cousins[2:], ('0', 8, 'Distribution list', 'Cousins', '', 0, '', '', '', ''))
+        self.assertEqual(str(old[0])[:19], '2020-09-13 12:26:40')
+        self.assertIsNone(old[1])
+        self.assertEqual(old[2:], ('10', 'def456', 'Group', 'Old', 'CCCC3333', 0, '', '', '', ''))
+        self.assertEqual(source.split('\n'), [owner, paths[2]])
+        self.assertIn('no lastUpdate, groupDesc, userState', str(log.call_args_list))
+
+    def test_distribution_list_messages(self):
+        _owner, paths = self._paths()
+        (headers, rows, _), _log = self._run('threema_distribution_list_messages', paths)
+
+        self.assertEqual(len(headers), 21)
+        self.assertEqual(len(rows), 2)
+        text, image = rows
+        self.assertEqual(str(text[0])[:19], '2023-11-14 22:13:20')
+        self.assertEqual(str(text[1])[:19], '2023-11-14 22:13:21')
+        self.assertEqual(text[2:7], (None,) * 5)
+        self.assertEqual(text[7:], ('0', 1, 'Sent', 'Local User', 'see you', 'Neighbours', 'Text', 'see you', '',
+                                    None, None, None, 'STATE_X', 'Yes'))
+        self.assertEqual(image[7:], ('0', 2, 'Sent', 'Local User', 'photo', 'Neighbours', 'Image', '', '',
+                                     None, None, None, '', ''))
+
+    def test_a_database_that_does_not_open_is_skipped_and_still_cited(self):
+        owner, paths = self._paths()
+        (_, rows, source), _log = self._run('threema_groups', paths, unopened=(owner,))
+        self.assertEqual([row[2] for row in rows], ['10'])
+        self.assertEqual(source.split('\n'), [owner, paths[2]])
+
+
+if __name__ == '__main__':
+    unittest.main()
