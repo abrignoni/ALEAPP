@@ -16,18 +16,21 @@ __artifacts_v2__ = {
                        "and the payment references.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per transaction_core row, read from its tstore_data and instruments JSON. The "
                  "counterparty is tstore_data 'from' for RECEIVED_PAYMENT and 'to' for SENT_PAYMENT; for "
                  "PHONE_RECHARGE (bill payments on the tested device) it is the biller (feedSource "
-                 "providerName) and Biller Account is contactId; for APP it is the merchant id. Counterparty Type is "
+                 "providerName) and Biller Account is contactId; for APP it is the merchant id; a 'from' or 'to' "
+                 "entry that holds no name, UPI ID, phone or type is treated as absent. Counterparty Type is "
                  "the stored type of that 'from' or 'to' entry and is blank for the other transaction types, "
                  "which store none (the 3 PHONE_RECHARGE rows and the APP row on the tested device). "
                  "Amount (paise, as stored) is "
-                 "tstore_data amount, or the sum of the 'to' amounts for a sent payment; Amount (INR) is that "
-                 "value divided by 100. The paise unit and the identifiers were "
+                 "tstore_data amount, or, when that is not a number, the sum of the 'to' amounts for a sent "
+                 "payment when each of them is one; a stored amount that is not a number is otherwise "
+                 "reported as stored with Amount (INR) blank. Amount (INR) is the amount divided by 100. "
+                 "The paise unit and the identifiers were "
                  "matched by the contributor against the app's own exported statement for one test device, "
                  "not taken from vendor documentation: each of the statement's 18 rows up to the extraction "
                  "matched a row here on its transaction id (the statement prints Transaction ID or Global "
@@ -48,7 +51,7 @@ __artifacts_v2__ = {
                  "credit card linked for UPI, which is why an ACCOUNT instrument is followed by the bank id "
                  "and account type of the accounts row it names, and received payments the statement shows "
                  "as to an account were stored as EXTERNAL_VPA. Details holds the fee breakdown of PRICING_APPLICABLE rows, the cart of APP rows "
-                 "and the group id of P2P_ENRICHMENT rows. Type, State, Counterparty Type, Transfer Mode, "
+                 "and the group id of P2P_ENRICHMENT rows: the first of the three that holds a value. Type, State, Counterparty Type, Transfer Mode, "
                  "Response Code and Error Code are reported as stored; State held COMPLETED on all 25 rows of the "
                  "tested device. Not parsed: "
                  "transaction_text_attribute, transaction_numeric_attribute and txn_search_token, which on "
@@ -80,15 +83,19 @@ __artifacts_v2__ = {
                        "created on each account with their creation times, and the stored flags.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per accounts row. UPI IDs are the vpa_v2 rows of the account as vpa@psp, each with "
+        "notes": "One row per accounts row. UPI IDs are the vpa_v2 rows of the account as vpa@psp (the vpa "
+                 "alone when it already holds an '@'), each with "
                  "its created_at time; on the tested device the transactions' instruments named "
                  "the savings account's ID in that form (prefix@ibl for its vpa_v2 row with psp ibl). First and Last UPI ID "
                  "Created are the earliest and latest of those times, not when the account was linked, which "
-                 "the table does not record. A vpa_v2 row with no vpa is not listed. When vpa_v2 has no usable rows for an account the UPI "
-                 "IDs come from the account's vpas JSON, from entries that have both a prefix and a psp. Account Number is as stored (masked by the app). Primary, Active, "
+                 "the table does not record. A vpa_v2 row with no vpa or no account_id is not listed. A vpa_v2 row "
+                 "with a vpa and no psp is a name with no provider, not a complete UPI ID: when vpa_v2 gives no "
+                 "complete UPI ID for an account the UPI "
+                 "IDs come from the account's vpas JSON, from entries that have both a prefix and a psp, and "
+                 "only when that holds none either are the vpa_v2 names reported as stored. Account Number is as stored (masked by the app). Primary, Active, "
                  "Linked and UPI Lite Activated are reported as stored. The test fixture is synthetic.",
         "paths": ('*/com.phonepe.app/databases/phonepe_core*',),
         "output_types": "standard",
@@ -104,22 +111,23 @@ __artifacts_v2__ = {
                        "state, transaction id and the UPI ID it names.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Direction is Sent when the message's sourceMemberId is the topic's ownMemberId and Received "
                  "when it is another id; it is blank when the message has no sourceMemberId or the topic "
                  "has no ownMemberId, because the two cannot then be told apart. Conversation Key is the "
                  "database's report path and the Topic ID together, so that the same Topic ID in two app "
-                 "data folders is not shown as one conversation; a message with no Topic ID is keyed on its own Message ID, or its row number when it has none. Conversation is the name of the topic's other members (topicMember phonePeName, "
-                 "merchantName or storeName) and Other Member Phone their masked phone as stored; both are blank when the topic has no ownMemberId, because the owner cannot then be left out of the member list. A payment "
+                 "data folders is not shown as one conversation; a message with no Topic ID is keyed on its own Message ID, or its row number when it has none, and is matched to no topic, so its Direction, Conversation and Other Member Phone are blank. Conversation is the name of the topic's other members (topicMember phonePeName, "
+                 "merchantName or storeName) and Other Member Phone their masked phone as stored; both are blank when the topic has no ownMemberId, because the owner cannot then be left out of the member list. A chatTopicMeta or topicMember row with no topic id or no member id is matched to nothing. A payment "
                  "card's amount is stored in paise like the transactions' and Amount (INR) is it divided by 100; "
                  "on the tested device it matched the PhonePe "
                  "Transactions amount on all 7 cards whose transaction id is in transaction_core. Payment State and State are reported as "
                  "stored. Card UPI ID is the card's metaData externalVpa. A card with no message text of its "
                  "own (all 22 on the tested device) gets a Message the module composes from the card's "
                  "amount and payment state, 'Payment card: Rs <amount> <payment state>', so the row reads in "
-                 "the conversation view; that line is not text the app stored. On the tested device the 28 "
+                 "the conversation view; that line is not text the app stored, and a part the card does not "
+                 "hold is left out of it. On the tested device the 28 "
                  "messages were 22 PAYMENT_INFO_CARD and 6 TEXT_MESSAGE; other content types are reported "
                  "with their stored type and no text. Deleted is isDeleted as stored and held 0 on all 28 rows. Not "
                  "parsed: chatTopic and topicSyncPointer (sync state), chatTopicLastMessage (a copy of each "
@@ -148,11 +156,13 @@ __artifacts_v2__ = {
                        "type and manual flag, the coordinates and the address fields.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "The table stores no time, so a row says the app held this location when the device was "
-                 "imaged, not when it was recorded. Namespace, Type and Manual are reported as stored; on the "
+                 "imaged, not when it was recorded. Latitude and Longitude are used only when both are numbers, "
+                 "or plain decimal text, that are finite with latitude within 90 and longitude within 180 "
+                 "degrees; any other pair is left blank. Namespace, Type and Manual are reported as stored; on the "
                  "tested device the types were CURRENT_LOCATION and LAST_LOCATION. The address fields are "
                  "the app's own reverse geocoding as stored. On the tested device Title, City, District, State and "
                  "Country held one value on all 3 rows (all three places were in one city); they are kept "
@@ -172,7 +182,7 @@ __artifacts_v2__ = {
                        "it.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Each row holds an SMS sender address, body and receive time as the app stored them. Whether "
@@ -220,6 +230,7 @@ import datetime
 import json
 import math
 import os
+import re
 
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
@@ -237,8 +248,11 @@ def _databases(context, name):
 
 
 def _utc(ms):
-    """A UTC datetime from epoch milliseconds, or '' for nothing, zero or a negative value."""
-    if isinstance(ms, bool) or not isinstance(ms, (int, float)) or ms <= 0:
+    """A UTC datetime from epoch milliseconds, held as a number or as its digits in text; '' for
+    nothing, zero, a negative value or anything else."""
+    if isinstance(ms, str) and ms.isascii() and ms.isdigit() and len(ms) <= 18:
+        ms = int(ms)
+    if isinstance(ms, bool) or not isinstance(ms, (int, float)) or not ms > 0:
         return ''
     try:
         return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.timezone.utc)
@@ -252,7 +266,7 @@ def _json(text):
         return {}
     try:
         return json.loads(text)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):  # RecursionError: nesting deeper than the decoder reads
         return {}
 
 
@@ -270,8 +284,55 @@ def _value(value):
     return '' if value is None else value
 
 
+def _text(value):
+    """A stored value as text: '' for nothing, JSON for a nested JSON value, str() for the rest."""
+    if value is None:
+        return ''
+    if isinstance(value, (dict, list)):
+        return json.dumps(value)
+    return str(value)
+
+
 def _join(values):
-    return '; '.join(str(v) for v in values if v not in (None, ''))
+    return '; '.join(_text(v) for v in values if v not in (None, ''))
+
+
+def _key(value):
+    """A stored id as text, for matching one table's rows (or a JSON field) to another's; '' when
+    there is none.
+
+    A NULL or empty id names nothing, so it is never matched to another NULL or empty id; 7 and '7'
+    are the same id whichever way each side stored it; a JSON object or list is not an id.
+    """
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return ''
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return ''
+        if value.is_integer():
+            value = int(value)
+    return str(value)
+
+
+#: A plain decimal number. float() would also take '1_0', padded text and non-ASCII digits.
+_DECIMAL = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?')
+
+
+def _number(value):
+    """A finite float from a stored number or its plain decimal text, else None.
+
+    A boolean, NaN, an infinity, an integer too large for a float and any other text or type is not
+    a number here.
+    """
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return None
+    if isinstance(value, str) and (len(value) > 40 or not _DECIMAL.fullmatch(value)):
+        return None
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _party(tstore, txn_type):
@@ -282,13 +343,14 @@ def _party(tstore, txn_type):
         parties = _list(tstore.get('to'))
     else:
         parties = []
-    if parties:
-        return (
-            _join(p.get('name') or p.get('displayName') for p in parties),
-            _join(p.get('fullVpa') or p.get('vpa') for p in parties),
-            _join(p.get('phone') for p in parties),
-            _join(p.get('type') for p in parties), '',
-        )
+    fields = (
+        _join(p.get('name') or p.get('displayName') for p in parties),
+        _join(p.get('fullVpa') or p.get('vpa') for p in parties),
+        _join(p.get('phone') for p in parties),
+        _join(p.get('type') for p in parties),
+    )
+    if any(fields):  # entries that name nobody do not stand in for the biller or merchant below
+        return fields + ('',)
     feed = _dict(tstore.get('feedSource'))
     if feed:
         return _value(feed.get('providerName')), '', '', '', _value(tstore.get('contactId'))
@@ -298,49 +360,65 @@ def _party(tstore, txn_type):
 
 
 def _amount(tstore, txn_type):
-    if tstore.get('amount') not in (None, ''):
-        return tstore.get('amount')
+    """The transaction's amount in paise: tstore amount when it is a number, else the sum of a sent
+    payment's 'to' amounts when each is one, else whatever tstore amount holds."""
+    stored = tstore.get('amount')
+    if _number(stored) is not None:
+        return stored
     if txn_type == 'SENT_PAYMENT':
-        amounts = [p.get('amount') for p in _list(tstore.get('to'))]
-        if amounts and all(isinstance(a, (int, float)) for a in amounts):
-            return sum(amounts)
-    return ''
+        amounts = [_number(p.get('amount')) for p in _list(tstore.get('to'))]
+        if amounts and all(a is not None for a in amounts):
+            total = sum(amounts)
+            return int(total) if total.is_integer() else total
+    return _value(stored)
 
 
 def _rupees(paise):
-    """paise / 100, or '' when the stored value is not a number."""
-    try:
-        return round(float(paise) / 100, 2)
-    except (TypeError, ValueError):
-        return ''
+    """paise / 100, or '' when the stored value is not a number (_number)."""
+    number = _number(paise)
+    return '' if number is None else round(number / 100, 2)
+
+
+def _upi_id(vpa, psp):
+    """(UPI ID, whether it is complete) of a vpa_v2 row: its vpa when that already holds an '@', else
+    vpa@psp, else the vpa alone, which is a name with no provider and not a complete UPI ID."""
+    vpa = _text(vpa)
+    if '@' in vpa:
+        return vpa, True
+    if psp not in (None, ''):
+        return f'{vpa}@{_text(psp)}', True
+    return vpa, False
 
 
 def _instrument(item, accounts=None):
     """'TYPE amount identifier (bank account type)' of one instrument; the bank and type come from the
     accounts row whose account_id the instrument names."""
-    ident = item.get('accountNumber') or item.get('maskCardNumber') or item.get('programName') or ''
-    vpa = item.get('vpa')
+    ident = _text(item.get('accountNumber') or item.get('maskCardNumber') or item.get('programName'))
+    vpa = _text(item.get('vpa'))
     if vpa:
         ident = f'{ident} via {vpa}' if ident else vpa
-    text = ' '.join(str(v) for v in (item.get('type'), item.get('amount'), ident) if v not in (None, ''))
-    linked = (accounts or {}).get(item.get('accountId')) if item.get('accountId') not in (None, '') else None
+    text = ' '.join(_text(v) for v in (item.get('type'), item.get('amount'), ident) if v not in (None, ''))
+    account_id = _key(item.get('accountId'))
+    linked = (accounts or {}).get(account_id) if account_id else None
     if linked:
         text += f' ({" ".join(str(v) for v in linked if v)})'
     return text
 
 
 def _details(tstore, txn_type):
-    if tstore.get('amountDetails'):
-        return _join(f"{_value(d.get('title'))} {_value(d.get('value'))}".strip()
-                     for d in _list(tstore.get('amountDetails')))
-    cart = _list(_dict(tstore.get('appFeedContext')).get('cartItems'))
-    if cart:
-        parts = []
-        for item in cart:
-            when = _dict(item.get('dateOfTravel')).get('timestampInMillis')
-            parts.append(' '.join(str(v) for v in (
-                item.get('category'), _dict(item.get('from')).get('stationName'), '->',
-                _dict(item.get('to')).get('stationName'), _utc(when), item.get('itemId')) if v not in (None, '')))
+    """The first of amountDetails, the cart items and a P2P_ENRICHMENT's groupId that holds something."""
+    details = _join(f"{_text(d.get('title'))} {_text(d.get('value'))}".strip()
+                    for d in _list(tstore.get('amountDetails')))
+    if details:
+        return details
+    parts = []
+    for item in _list(_dict(tstore.get('appFeedContext')).get('cartItems')):
+        when = _dict(item.get('dateOfTravel')).get('timestampInMillis')
+        stations = (_dict(item.get('from')).get('stationName'), _dict(item.get('to')).get('stationName'))
+        fields = (item.get('category'), stations[0], '->' if any(v not in (None, '') for v in stations) else '',
+                  stations[1], _utc(when), item.get('itemId'))
+        parts.append(' '.join(_text(v) for v in fields if v not in (None, '')))
+    if _join(parts):
         return _join(parts)
     if txn_type == 'P2P_ENRICHMENT':
         return _value(tstore.get('groupId'))
@@ -359,9 +437,9 @@ def get_phonepe_transactions(context):
         source = context.get_relative_path(db_path)
         accounts = {}
         if does_table_exist_in_db(db_path, 'accounts'):
-            accounts = {account_id: (bank, kind) for account_id, bank, kind in _records(
+            accounts = {_key(account_id): (bank, kind) for account_id, bank, kind in _records(
                 db_path, 'SELECT account_id, bank_id, account_type FROM accounts')
-                        if account_id not in (None, '')}
+                        if _key(account_id)}
         for row in _records(db_path, '''
                 SELECT timestamp_created, timestamp_updated, type, state, tstore_data, instruments,
                        transaction_id, payment_reference
@@ -408,22 +486,27 @@ def get_phonepe_bank_accounts(context):
         if does_table_exist_in_db(db_path, 'vpa_v2'):
             for account_id, vpa, psp, created in _records(
                     db_path, 'SELECT account_id, vpa, psp, created_at FROM vpa_v2 ORDER BY created_at'):
-                if not vpa or account_id in (None, ''):
+                if vpa in (None, '') or not _key(account_id):
                     continue  # a row with no VPA names no UPI ID; one with no account id joins no account
-                vpas.setdefault(account_id, []).append((f'{vpa}@{psp}' if psp else vpa, created))
+                vpas.setdefault(_key(account_id), []).append(_upi_id(vpa, psp) + (created,))
         for row in _records(db_path, '''
                 SELECT account_id, account_holder_name, account_no, bank_id, account_ifsc, account_type,
                        is_primary, is_active, is_linked, upi_lite_activated, vpas
                 FROM accounts ORDER BY _id'''):
             (account_id, holder, number, bank, ifsc, kind, primary, active, linked, lite, vpas_text) = row
-            ids = vpas.get(account_id) if account_id not in (None, '') else None
+            rows = vpas.get(_key(account_id), []) if _key(account_id) else []
+            ids = [(vpa, created) for vpa, complete, created in rows if complete]
             if not ids:
-                ids = [(f"{entry.get('vpaPrefix')}@{psp.get('psp')}", psp.get('createdAt'))
+                # vpa_v2 gave no complete UPI ID for the account: the account's own vpas JSON is read,
+                # and only when that holds none either is a vpa_v2 name with no provider reported.
+                ids = [(f"{_text(entry.get('vpaPrefix'))}@{_text(psp.get('psp'))}", psp.get('createdAt'))
                        for entry in _list(_json(vpas_text)) for psp in _list(entry.get('psps'))
-                       if entry.get('vpaPrefix') and psp.get('psp')]
-            times = [t for _vpa, t in ids if isinstance(t, (int, float)) and t > 0]
+                       if _key(entry.get('vpaPrefix')) and _key(psp.get('psp'))]
+            if not ids:
+                ids = [(vpa, created) for vpa, _complete, created in rows]
+            times = [stamp for stamp in (_utc(t) for _vpa, t in ids) if stamp]
             data_list.append((
-                _utc(min(times)) if times else '', _utc(max(times)) if times else '', _value(holder),
+                min(times) if times else '', max(times) if times else '', _value(holder),
                 _value(number), _value(bank), _value(ifsc), _value(kind),
                 _join(f"{vpa} ({_utc(t).strftime('%Y-%m-%d %H:%M:%S')} UTC)" if _utc(t) else vpa for vpa, t in ids),
                 _value(primary), _value(active), _value(linked), _value(lite), _value(account_id), source,
@@ -450,20 +533,27 @@ def get_phonepe_chat_messages(context):
         source = context.get_relative_path(db_path)
         own = {}
         if does_table_exist_in_db(db_path, 'chatTopicMeta'):
-            own = dict(_records(db_path, 'SELECT topicId, ownMemberId FROM chatTopicMeta'))
+            # Ids are held as text (_key); a row with no topic id or no member id is left out, as an
+            # empty id would match every other empty id.
+            own = {_key(topic): _key(member) for topic, member in _records(
+                db_path, 'SELECT topicId, ownMemberId FROM chatTopicMeta') if _key(topic) and _key(member)}
         members = {}
         if does_table_exist_in_db(db_path, 'topicMember'):
             for member_id, topic, name, merchant, store, phone in _records(db_path, '''
                     SELECT memberId, memberTopicId, phonePeName, merchantName, storeName, maskedPhoneNumber
                     FROM topicMember'''):
-                members.setdefault(topic, {})[member_id] = (name or merchant or store or '', _value(phone))
+                if _key(topic) and _key(member_id):
+                    members.setdefault(_key(topic), {})[_key(member_id)] = (
+                        name or merchant or store or '', _value(phone))
         for number, row in enumerate(_records(db_path, '''
                 SELECT createdTime, topicId, sourceMemberId, contentType, content, isDeleted, clientMessageId
                 FROM chatMessage ORDER BY createdTime'''), 1):
             created, topic, sender_id, content_type, content_text, deleted, message_id = row
             body = _dict(_dict(_json(content_text)).get('content'))
-            topic_members = members.get(topic, {})
-            own_id = own.get(topic)
+            # A message with no topic id belongs to no topic's members or owner.
+            topic_members = members.get(_key(topic), {}) if _key(topic) else {}
+            own_id = own.get(_key(topic), '') if _key(topic) else ''
+            sender_key = _key(sender_id)
             # Without the topic's own member id the owner cannot be left out of the member list.
             others = [m for k, m in topic_members.items() if k != own_id] if own_id else []
             # A message with no topic id is keyed on itself, not grouped with every other such message.
@@ -473,17 +563,20 @@ def get_phonepe_chat_messages(context):
                 thread = f'no topic id, message {message_id}'
             else:
                 thread = f'no topic id, row {number}'
-            if sender_id and own_id and sender_id == own_id:
+            if sender_key and own_id and sender_key == own_id:
                 direction, sender = 'Sent', 'Owner'
             else:
                 # Without the topic's own member id a sender cannot be told from the owner.
-                direction = 'Received' if sender_id and own_id else ''
-                sender = topic_members.get(sender_id, (sender_id or '', ''))[0] or _value(sender_id)
+                direction = 'Received' if sender_key and own_id else ''
+                sender = (topic_members.get(sender_key, ('', ''))[0] if sender_key else '') or _value(sender_id)
             kind = content_type or body.get('contentType')
             if body.get('message') not in (None, ''):
                 text = body.get('message')
             elif kind == 'PAYMENT_INFO_CARD':
-                text = f"Payment card: Rs {_rupees(body.get('amount'))} {_value(body.get('paymentState'))}".strip()
+                # Composed by the module from the card's amount and state; a part the card lacks is left out.
+                amount = _rupees(body.get('amount'))
+                parts = [f'Rs {amount}' if amount != '' else '', _text(body.get('paymentState'))]
+                text = ' '.join(['Payment card:'] + [p for p in parts if p]) if any(parts) else 'Payment card'
             else:
                 text = ''
             data_list.append((
@@ -503,18 +596,9 @@ def get_phonepe_chat_messages(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
-def _coordinate(value):
-    """A finite float from a stored coordinate, or None for nothing or a value that is not such a number."""
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
-
-
 def _pair(latitude, longitude):
-    """(latitude, longitude) as floats when both are valid coordinates, else (None, None)."""
-    lat, lon = _coordinate(latitude), _coordinate(longitude)
+    """(latitude, longitude) as floats when both are numbers (_number) within range, else (None, None)."""
+    lat, lon = _number(latitude), _number(longitude)
     if lat is None or lon is None or not -90 <= lat <= 90 or not -180 <= lon <= 180:
         return None, None
     return lat, lon
