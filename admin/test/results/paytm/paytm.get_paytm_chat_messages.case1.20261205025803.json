@@ -4,21 +4,21 @@
     "artifact_name": "Paytm Chat Messages",
     "function_name": "get_paytm_chat_messages",
     "case_number": "case1",
-    "number_of_columns": 18,
+    "number_of_columns": 19,
     "number_of_rows": 1,
-    "total_data_size_bytes": 186,
+    "total_data_size_bytes": 247,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_chat_messages.case1.zip",
-    "start_time": "2026-12-04T17:44:49.632536+00:00",
-    "end_time": "2026-12-04T17:44:49.734681+00:00",
-    "run_time_seconds": 0.009302139282226562,
+    "start_time": "2026-12-05T02:58:03.753903+00:00",
+    "end_time": "2026-12-05T02:58:03.789887+00:00",
+    "run_time_seconds": 0.005798816680908203,
     "last_commit": {
-      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "hash": "b4d30ea82351d4c56eb9369b641dd0c33cdb31da",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-04T23:13:14+05:30",
-      "message": "Add Paytm and PhonePe artifacts"
+      "date": "2026-12-05T02:22:39+05:30",
+      "message": "Paytm: read databases that lack a column, correct notes"
     }
   },
   "headers": [
@@ -39,6 +39,7 @@
     "File URL",
     "Message ID",
     "Channel URL",
+    "Conversation Key",
     "Source File"
   ],
   "data": [
@@ -60,6 +61,7 @@
       "",
       1767000060000,
       "chan-p2p",
+      "Dump/data/data/net.one97.paytm/databases/chatDb.db | chan-p2p",
       "Dump/data/data/net.one97.paytm/databases/chatDb.db"
     ]
   ]

@@ -99,7 +99,10 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Direction is Sent when the message's sender id is the TBL_USERS member with isMe 1 and "
-                 "Received otherwise. The payment fields come from the message's data JSON and are reported as "
+                 "Received when it is another id; it is blank when the message has no sender id or the "
+                 "database names no member with isMe 1, because the two cannot then be told apart. Conversation "
+                 "Key is the database's report path and the Channel URL together, so that the same "
+                 "Channel URL in two app data folders is not shown as one conversation. The payment fields come from the message's data JSON and are reported as "
                  "stored; Payment Time is its messageTimestamp. On the tested device the table held a single "
                  "TRANSFER message, so file and image messages (fileUrl, fileName) are code-present but "
                  "unexercised and no media is linked; Note, File Name and File URL held no value on that 1 row. "
@@ -112,7 +115,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Channel URL",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Sent",
@@ -137,7 +140,8 @@ __artifacts_v2__ = {
                  "applied, so rows are removed from the table. "
                  "Latitude and Longitude are the payload's coordinates when the payload holds them (the "
                  "location_event events), otherwise the event's own latitude and longitude fields; 0.0 for "
-                 "both is reported blank, as on the tested device's location_state_event. A coordinate is the "
+                 "both of the event's own fields is reported blank, as on the tested device's "
+                 "location_state_event, while a payload pair is reported as stored. A coordinate is the "
                  "value the event stored; it is not the place of a payment. IP Address is the event's ip field as stored; whether it is the device's address is "
                  "not established. Store names the database the row came from. The test fixture is synthetic.",
         "paths": (
@@ -227,10 +231,10 @@ def get_paytm_passbook(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'passbook.db'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'UthListingEntity'):
             logfunc(f'Paytm passbook: no UthListingEntity in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         instruments = {}
         if does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
@@ -319,10 +323,10 @@ def get_paytm_chat_channels(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'chatDb.db'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'TBL_CHANNELS'):
             logfunc(f'Paytm chat: no TBL_CHANNELS in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
                                  else ({}, '', {}))
@@ -363,10 +367,10 @@ def get_paytm_chat_messages(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'chatDb.db'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'ChatMessageEntity'):
             logfunc(f'Paytm chat: no ChatMessageEntity in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         users, owner, members = (_chat_users(db_path) if does_table_exist_in_db(db_path, 'TBL_USERS')
                                  else ({}, '', {}))
@@ -379,19 +383,21 @@ def get_paytm_chat_messages(context):
             if not isinstance(payload, dict):
                 payload = {}
             others = _others(users, members, url)
-            direction = 'Sent' if sender and owner and sender == owner else 'Received' if sender else ''
+            # Direction needs both ids: without the owner's id a sender cannot be told from the owner.
+            direction = ('Sent' if sender == owner else 'Received') if sender and owner else ''
             data_list.append((
                 _utc(created), _utc(payload.get('messageTimestamp')), direction, sender_name or _value(sender),
                 _join(others, 'name') or url, _value(text), _value(payload.get('amount')),
                 _value(payload.get('note')), _value(payload.get('paymentmode')), _value(payload.get('msgStatus')),
                 _value(payload.get('rrn')), _value(payload.get('txnId')), _value(custom_type), _value(file_name),
-                _value(file_url), _value(message_id), url, source,
+                _value(file_url), _value(message_id), url, f'{source} | {url}', source,
             ))
 
     data_headers = (
         ('Created', 'datetime'), ('Payment Time', 'datetime'), 'Direction', 'Sender', 'Channel', 'Message',
         'Amount', 'Note', 'Payment Mode', 'Payment Status', 'RRN', 'Transaction ID',
-        'Message Type (as stored)', 'File Name', 'File URL', 'Message ID', 'Channel URL', 'Source File',
+        'Message Type (as stored)', 'File Name', 'File URL', 'Message ID', 'Channel URL', 'Conversation Key',
+        'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -410,10 +416,10 @@ def get_paytm_signal_events(context):
     sources = []
     for name in ('bank_signal', 'pai_signal', 'pai_push_signal'):
         for db_path in _databases(context, name):
+            sources.append(db_path)
             if not does_table_exist_in_db(db_path, 'SignalEventDb'):
                 logfunc(f'Paytm signals: no SignalEventDb in {db_path}')
                 continue
-            sources.append(db_path)
             source = context.get_relative_path(db_path)
             for device_ms, event_text in _records(
                     db_path, 'SELECT deviceDateTime, signalEvent FROM SignalEventDb ORDER BY deviceDateTime'):
@@ -427,8 +433,9 @@ def get_paytm_signal_events(context):
                 lat, lon = _coordinate(payload.get('latitude')), _coordinate(payload.get('longitude'))
                 if lat is None or lon is None:
                     lat, lon = _coordinate(event.get('latitude')), _coordinate(event.get('longitude'))
-                if lat == 0 and lon == 0:
-                    lat = lon = None
+                    # Only the event's own pair is treated as a placeholder at 0, 0 (see notes).
+                    if lat == 0 and lon == 0:
+                        lat = lon = None
                 data_list.append((
                     _utc(device_ms if device_ms else event.get('deviceDateTime')), _value(event.get('eventType')),
                     _value(lat), _value(lon), _value(payload.get('speed')),
