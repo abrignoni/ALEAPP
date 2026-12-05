@@ -16,7 +16,7 @@ __artifacts_v2__ = {
                        "user IDs. Key blobs are not parsed or reported.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per keyentry row of persistent.sqlite, joined to its keymetadata, keyparameter, "
@@ -72,8 +72,8 @@ __artifacts_v2__ = {
                  "are not parsed or reported. Grants lists each grant row's grantee UID, with its Owner when one resolves, and access_vector as "
                  "stored (94 rows on 35 images). Not reported: blob contents, blobmetadata, the version table (one row on every tested image), keymetadata tags other "
                  "than CreationDate, keyparameter tags other than those named, the slotentry, slotmetadata and "
-                 "pqc_keyparameter tables on anne_a15 (no rows), and vpnprofilestore.sqlite beside the database, which is "
-                 "not read. Labels never seen on a tested image (states Existing and "
+                 "pqc_keyparameter tables on anne_a15 (no rows), and vpnprofilestore.sqlite beside the database, which "
+                 "Keystore VPN Profiles reads. Labels never seen on a tested image (states Existing and "
                  "Unreferenced, domains GRANT, BLOB and KEY_ID, TRIPLE_DES, ATTEST_KEY, origins DERIVED, RESERVED "
                  "and SECURELY_IMPORTED, security level KEYSTORE) are from the source only. Byte-identical copies "
                  "of persistent.sqlite are read once. On each of the 37 tested images the row count equalled the keyentry row count.",
@@ -163,6 +163,37 @@ __artifacts_v2__ = {
             "pixel3_a12": "Android 12 | 0 rows (no files under user_<n>)",
             "hickman_a13": "Android 13 | 0 rows (no files under user_<n>)",
             "emu_a15_keystore_known_20261115": "Android 15 | 0 rows (no files under user_<n>)",
+        },
+    },
+    "androidKeystoreVpnProfiles": {
+        "name": "Keystore VPN Profiles",
+        "description": "The legacy VPN profiles Keystore 2.0 keeps in vpnprofilestore.sqlite (misc/keystore): "
+                       "per profile its owner UID, the owner named as in Keystore Key Entries, the alias and "
+                       "the size of the stored profile. The profile itself is not decoded.",
+        "author": "@G33KF, Claude",
+        "creation_date": "2026-12-05",
+        "last_update_date": "2026-12-05",
+        "requirements": "none",
+        "category": "Accounts & Credentials",
+        "notes": "One row per row of the profiles table of vpnprofilestore.sqlite, which keystore2 keeps "
+                 "for the legacy VPN profiles (AOSP keystore2 vpnprofilestore). Owner UID is the owner "
+                 "column as stored; Android User is that UID divided by 100000 and Owner is resolved as "
+                 "in Keystore Key Entries (fixed AID name, else packages.list under the same data root). "
+                 "Alias is the alias read as UTF-8, invalid bytes replaced. The profile blob can hold VPN "
+                 "credentials and is not decoded; only its length in bytes is reported. The table holds "
+                 "no time. A row says the profile was stored when the database was copied, not that the "
+                 "VPN was ever connected. Byte-identical copies are read once. The profiles table exists "
+                 "with no row on the images in sample_data and on private samples. Verifying it needs an "
+                 "extraction that holds rows there, and none is available at the moment.",
+        "paths": ('*/misc/keystore/vpnprofilestore.sqlite*', '*/system/packages.list'),
+        "output_types": "standard",
+        "artifact_icon": "lock",
+        "sample_data": {
+            "hickman_a13": "Android 13 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "pixel7a_a14": "Android 14 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
         },
     },
 }
@@ -531,3 +562,39 @@ def androidKeystoreLegacyEntries(context):
     data_headers = (('Modified (UTC)', 'datetime'), 'Modified (no zone, as stored)', 'Android User', 'Owner UID',
                     'Owner', 'Alias', 'Kinds', 'Files')
     return data_headers, data_list, '\n'.join(dict.fromkeys(sources))
+
+
+@artifact_processor
+def androidKeystoreVpnProfiles(context):
+    files_found = context.get_files_found()
+    packages_by_root = _packages_by_root(files_found)
+    databases = _dedupe_identical([p for p in files_found if p.endswith('vpnprofilestore.sqlite')])
+    data_list = []
+    sources = []
+    for db_path in databases:
+        packages = packages_by_root.get(_data_root(db_path, '/misc/keystore/'), {})
+        db = open_sqlite_db_readonly(db_path)
+        if db is None:
+            logfunc(f'Keystore VPN Profiles: could not open {db_path}')
+            continue
+        try:
+            rows = db.execute('SELECT owner, alias, length(profile) FROM profiles ORDER BY owner, alias').fetchall()
+        except sqlite3.Error as ex:
+            logfunc(f'Keystore VPN Profiles: could not read {db_path}: {type(ex).__name__}')
+            continue
+        finally:
+            db.close()
+        sources.append(db_path)
+        for owner, alias, size in rows:
+            if isinstance(alias, bytes):
+                alias = alias.decode('utf-8', 'replace')
+            data_list.append((
+                owner // _AID_USER_OFFSET if isinstance(owner, int) else '',
+                owner if owner is not None else '',
+                _uid_owner(owner, packages),
+                alias if alias is not None else '',
+                size if size is not None else '',
+            ))
+
+    data_headers = ('Android User', 'Owner UID', 'Owner', 'Alias', 'Profile Size (bytes)')
+    return data_headers, data_list, '\n'.join(sources)
