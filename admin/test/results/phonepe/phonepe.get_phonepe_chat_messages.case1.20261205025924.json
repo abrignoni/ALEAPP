@@ -4,21 +4,21 @@
     "artifact_name": "PhonePe Chat Messages",
     "function_name": "get_phonepe_chat_messages",
     "case_number": "case1",
-    "number_of_columns": 19,
+    "number_of_columns": 20,
     "number_of_rows": 2,
-    "total_data_size_bytes": 364,
+    "total_data_size_bytes": 492,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_chat_messages.case1.zip",
-    "start_time": "2026-12-04T17:44:50.910143+00:00",
-    "end_time": "2026-12-04T17:44:50.999362+00:00",
-    "run_time_seconds": 0.007435798645019531,
+    "start_time": "2026-12-05T02:59:24.142490+00:00",
+    "end_time": "2026-12-05T02:59:24.174531+00:00",
+    "run_time_seconds": 0.005415201187133789,
     "last_commit": {
-      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "hash": "2ff2f6f18567efa42637b508148c9558c5e14553",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-04T23:13:14+05:30",
-      "message": "Add Paytm and PhonePe artifacts"
+      "date": "2026-12-05T02:22:47+05:30",
+      "message": "PhonePe: stored counterparty type only, read databases that lack a column, correct notes"
     }
   },
   "headers": [
@@ -40,6 +40,7 @@
     "Deleted (as stored)",
     "Message ID",
     "Topic ID",
+    "Conversation Key",
     "Source File"
   ],
   "data": [
@@ -62,6 +63,7 @@
       0,
       "msg1",
       "GPSYNTH1",
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core | GPSYNTH1",
       "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
@@ -83,6 +85,7 @@
       0,
       "msg2",
       "GPSYNTH1",
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core | GPSYNTH1",
       "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ]
   ]

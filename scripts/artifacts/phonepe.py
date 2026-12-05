@@ -85,8 +85,8 @@ __artifacts_v2__ = {
                  "its created_at time; on the tested device the transactions' instruments named "
                  "the savings account's ID in that form (prefix@ibl for its vpa_v2 row with psp ibl). First and Last UPI ID "
                  "Created are the earliest and latest of those times, not when the account was linked, which "
-                 "the table does not record. When vpa_v2 has no rows for an account the UPI IDs come from the "
-                 "account's vpas JSON. Account Number is as stored (masked by the app). Primary, Active, "
+                 "the table does not record. A vpa_v2 row with no vpa is not listed. When vpa_v2 has no usable rows for an account the UPI "
+                 "IDs come from the account's vpas JSON, from entries that have both a prefix and a psp. Account Number is as stored (masked by the app). Primary, Active, "
                  "Linked and UPI Lite Activated are reported as stored. The test fixture is synthetic.",
         "paths": ('*/com.phonepe.app/databases/phonepe_core*',),
         "output_types": "standard",
@@ -106,7 +106,10 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Direction is Sent when the message's sourceMemberId is the topic's ownMemberId and Received "
-                 "otherwise. Conversation is the name of the topic's other members (topicMember phonePeName, "
+                 "when it is another id; it is blank when the message has no sourceMemberId or the topic "
+                 "has no ownMemberId, because the two cannot then be told apart. Conversation Key is the "
+                 "database's report path and the Topic ID together, so that the same Topic ID in two app "
+                 "data folders is not shown as one conversation. Conversation is the name of the topic's other members (topicMember phonePeName, "
                  "merchantName or storeName) and Other Member Phone their masked phone as stored. A payment "
                  "card's amount is stored in paise like the transactions' and Amount (INR) is it divided by 100; "
                  "on the tested device it matched the PhonePe "
@@ -127,7 +130,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Topic ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Sent",
@@ -346,10 +349,10 @@ def get_phonepe_transactions(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'phonepe_core'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'transaction_core'):
             logfunc(f'PhonePe: no transaction_core in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         accounts = {}
         if does_table_exist_in_db(db_path, 'accounts'):
@@ -392,15 +395,17 @@ def get_phonepe_bank_accounts(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'phonepe_core'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'accounts'):
             logfunc(f'PhonePe: no accounts table in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         vpas = {}
         if does_table_exist_in_db(db_path, 'vpa_v2'):
             for account_id, vpa, psp, created in _records(
                     db_path, 'SELECT account_id, vpa, psp, created_at FROM vpa_v2 ORDER BY created_at'):
+                if not vpa:
+                    continue  # a row with no VPA names no UPI ID
                 vpas.setdefault(account_id, []).append((f'{vpa}@{psp}' if psp else vpa, created))
         for row in _records(db_path, '''
                 SELECT account_id, account_holder_name, account_no, bank_id, account_ifsc, account_type,
@@ -410,7 +415,8 @@ def get_phonepe_bank_accounts(context):
             ids = vpas.get(account_id)
             if not ids:
                 ids = [(f"{entry.get('vpaPrefix')}@{psp.get('psp')}", psp.get('createdAt'))
-                       for entry in _list(_json(vpas_text)) for psp in _list(entry.get('psps'))]
+                       for entry in _list(_json(vpas_text)) for psp in _list(entry.get('psps'))
+                       if entry.get('vpaPrefix') and psp.get('psp')]
             times = [t for _vpa, t in ids if isinstance(t, (int, float)) and t > 0]
             data_list.append((
                 _utc(min(times)) if times else '', _utc(max(times)) if times else '', _value(holder),
@@ -433,10 +439,10 @@ def get_phonepe_chat_messages(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'phonepe_core'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'chatMessage'):
             logfunc(f'PhonePe: no chatMessage in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         own = {}
         if does_table_exist_in_db(db_path, 'chatTopicMeta'):
@@ -458,7 +464,8 @@ def get_phonepe_chat_messages(context):
             if sender_id and own_id and sender_id == own_id:
                 direction, sender = 'Sent', 'Owner'
             else:
-                direction = 'Received' if sender_id else ''
+                # Without the topic's own member id a sender cannot be told from the owner.
+                direction = 'Received' if sender_id and own_id else ''
                 sender = topic_members.get(sender_id, (sender_id or '', ''))[0] or _value(sender_id)
             kind = content_type or body.get('contentType')
             if body.get('message') not in (None, ''):
@@ -472,14 +479,14 @@ def get_phonepe_chat_messages(context):
                 text, _rupees(body.get('amount')), _value(body.get('amount')), _value(body.get('paymentState')), _value(body.get('state')),
                 _value(body.get('transactionId')), _value(_dict(body.get('metaData')).get('externalVpa')),
                 _value(body.get('instrumentUsed')), _join(o[1] for o in others), _value(kind),
-                _value(deleted), _value(message_id), _value(topic), source,
+                _value(deleted), _value(message_id), _value(topic), f'{source} | {_value(topic)}', source,
             ))
 
     data_headers = (
         ('Created', 'datetime'), ('Payment Updated', 'datetime'), 'Direction', 'Sender', 'Conversation',
         'Message', ('Amount (INR)', 'number'), 'Amount (paise, as stored)', 'Payment State (as stored)', 'State (as stored)', 'Transaction ID',
         'Card UPI ID', 'Instrument Used', 'Other Member Phone', 'Content Type', 'Deleted (as stored)',
-        'Message ID', 'Topic ID', 'Source File',
+        'Message ID', 'Topic ID', 'Conversation Key', 'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -496,10 +503,10 @@ def get_phonepe_locations(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'phonepe_core'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'location'):
             logfunc(f'PhonePe: no location table in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for namespace, kind, manual, data in _records(
                 db_path, 'SELECT namespace, type, manual, data FROM location ORDER BY _id'):
@@ -525,10 +532,10 @@ def get_phonepe_sms(context):
     data_list = []
     sources = []
     for db_path in _databases(context, 'inference_data_provider'):
+        sources.append(db_path)
         if not does_table_exist_in_db(db_path, 'sms_buffer'):
             logfunc(f'PhonePe: no sms_buffer in {db_path}')
             continue
-        sources.append(db_path)
         source = context.get_relative_path(db_path)
         for received, address, body, meta, sms_id in _records(
                 db_path, 'SELECT time_received, address, body, complete_meta, id FROM sms_buffer '
@@ -560,9 +567,9 @@ def get_phonepe_account(context):
     )
     for name, table, query in queries:
         for db_path in _databases(context, name):
+            sources.append(db_path)
             if not does_table_exist_in_db(db_path, table):
                 continue
-            sources.append(db_path)
             source = context.get_relative_path(db_path)
             for row in _records(db_path, query):
                 data_list.append(tuple(_value(v) for v in row) + (f'{name} {table}', source))
