@@ -93,33 +93,29 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-04",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid does not end in @g.us or @newsletter. g.us is the server name the third-party open-source client whatsmeow gives for group jids (GroupServer, https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); no WhatsApp source for it is cited here. On the 12 listed images this selects the same rows as message.recipient_count = 0, which this artifact used before: every message in an @g.us chat stored a recipient_count of 1 or more, and every message in another chat stored 0. A chat keyed by any other jid form is reported here as stored; on the listed images the chats holding these rows were keyed by @s.whatsapp.net and @lid jids only. Message Type shows this module's label for message_type 0, 1, 2, 3, 5, 7, 9 and 16, for which no source is cited here, and for 90 (Call) the label two third-party catalogs give (whacodes.py of b16f00t/whapa, utility.py of KnugiHK/WhatsApp-Chat-Exporter), not a WhatsApp source; other values are shown as stored. A chat keyed by a LID jid (...@lid) is matched to wa.db contacts through msgstore.db jid_map when that table exists. Messages whose chat matches no contact are still reported. With no wa.db every message is still reported and the participant is shown by jid; run on copies of the 12 listed images' msgstore.db with wa.db left out, the artifact reported the same number of rows as with it. When no contact matches, or the contact has no WhatsApp name, the participant is shown by jid. Other Participant JID is the jid of the matched wa_contacts row, otherwise the jid that jid_map links the chat's LID jid to, otherwise the chat's jid; it is filled on incoming and outgoing rows. The conversation view groups rows by Other Participant JID and labels each conversation with Other Participant WA User Name, so a LID-keyed chat and the phone-number chat that jid_map links it to are shown as one conversation, and two chats whose contacts share a WhatsApp name are shown as two conversations. On the listed images 9 WhatsApp names were each shared by the chats of two @s.whatsapp.net jids (1 on hc_pixel8pro_a16, 1 on hc_pixel8pro_a17, 1 on kevin_pocox7_a15, 1 on russell_a14, 2 on sharon_a13, 3 on sharon_a14). On sharon_a14, 48 LID-keyed chats each had such a phone-number chat. Messages in channel (newsletter) chats are not reported here; WhatsApp - Channel Messages reports them. "
+        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid does not end in @g.us or @newsletter. g.us is the server name the third-party open-source client whatsmeow gives for group jids (GroupServer, https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); no WhatsApp source for it is cited here. On the 12 listed images this selects the same rows as message.recipient_count = 0, which this artifact used before: every message in an @g.us chat stored a recipient_count of 1 or more, and every message in another chat stored 0. A chat keyed by any other jid form is reported here as stored; on the listed images the chats holding these rows were keyed by @s.whatsapp.net and @lid jids only. Message Type shows this module's label for message_type 0, 1, 2, 3, 5, 7, 9 and 16, for which no source is cited here, and for 90 (Call) the label of ANDROID_MESSAGE_TYPE in whacodes.py of the third-party b16f00t/whapa (https://github.com/b16f00t/whapa/blob/c17ca34e570411280fa2ccd3db0b08394da246b3/libs/whacodes.py#L103), not a WhatsApp source; other values are shown as stored. A chat keyed by a LID jid (...@lid) is matched to wa.db contacts through msgstore.db jid_map when that table exists. Messages whose chat matches no contact are still reported. With no wa.db every message is still reported and the participant is shown by jid; run on copies of the 12 listed images' msgstore.db with wa.db left out, the artifact reported the same number of rows as with it. When no contact matches, or the contact has no WhatsApp name, the participant is shown by jid. Other Participant JID is the jid of the matched wa_contacts row, otherwise the jid that jid_map links the chat's LID jid to, otherwise the chat's jid; it is filled on incoming and outgoing rows. The conversation view groups rows by Other Participant JID and labels each conversation with Other Participant WA User Name, so a LID-keyed chat and the phone-number chat that jid_map links it to are shown as one conversation, and two chats whose contacts share a WhatsApp name are shown as two conversations. On the listed images 9 WhatsApp names were each shared by the chats of two @s.whatsapp.net jids (1 on hc_pixel8pro_a16, 1 on hc_pixel8pro_a17, 1 on kevin_pocox7_a15, 1 on russell_a14, 2 on sharon_a13, 3 on sharon_a14). On sharon_a14, 48 LID-keyed chats each had such a phone-number chat. Messages in channel (newsletter) chats are not reported here; WhatsApp - Channel Messages reports them. "
                  "Content says what the row was, from the msgstore.db tables that record it, parts joined by '; ': "
-                 "message_call_log joined to call_log (voice or video, the duration and the call_result, or that "
-                 "the call_log record is gone) and message_system (System event: <what> (action type N), <what> as "
-                 "SYSTEM_ACTION_TYPE of whacodes.py and determine_metadata of utility.py read the action type, "
-                 "both readings where they differ, and in neither catalog for other values). The call result is "
-                 "read the same way from CALL_RESULT of whacodes.py and _construct_call_description of "
-                 "android_handler.py of WhatsApp-Chat-Exporter, with the stored value in brackets. After those, "
-                 "for each table named message_system_<name> with rows for the message, '<name>: ' and its stored "
-                 "values under their own column names: a *_jid_row_id or *_lid_row_id column as the jid it points "
-                 "to ('(not in jid)' when that jid row is gone, '(jid row has no raw string)' when it holds no string), a BLOB as its size, empty and NULL values left "
-                 "out. The table and column names are WhatsApp's; this artifact gives them no further meaning. "
-                 "Quoted Sender and Quoted Message are the message_quoted row of the message: Self when its "
-                 "from_me is 1, else its sender jid, else the chat jid when the chat is not a group, broadcast or "
-                 "channel; its text_data, else the quoted message type in brackets. That is the quote as the "
-                 "replying message stores it, which can differ from the original or outlive it. Reactions lists "
-                 "each message_add_on_reaction of the message in add-on time order, as the reaction followed by "
+                 "message_call_log joined to call_log (voice or video, the duration and the call_result, or that the "
+                 "call_log record is gone) and message_system (System event: <what> (action type N), or the action "
+                 "type as stored where no label is given). The labels are given only for the values seen on "
+                 "hickman_a13 and pixel7a_a14 (action types 4, 5, 11, 12, 14, 15, 20, 67 and 129, call result 5) and "
+                 "are the third-party readings of SYSTEM_ACTION_TYPE and CALL_RESULT in whacodes.py of b16f00t/whapa "
+                 "(https://github.com/b16f00t/whapa/blob/c17ca34e570411280fa2ccd3db0b08394da246b3/libs/whacodes.py#L168-L213) "
+                 "and of determine_metadata and _construct_call_description of KnugiHK/WhatsApp-Chat-Exporter "
+                 "(https://github.com/KnugiHK/WhatsApp-Chat-Exporter/blob/66e0161d5388b20b12503598808cc51fa0280a59/Whatsapp_Chat_Exporter/utility.py#L638-L722, https://github.com/KnugiHK/WhatsApp-Chat-Exporter/blob/66e0161d5388b20b12503598808cc51fa0280a59/Whatsapp_Chat_Exporter/android_handler.py#L1050-L1064), "
+                 "not a WhatsApp source. After those, for each table named message_system_<name> with rows for the "
+                 "message, '<name>: ' and its stored values under their own column names: a *_jid_row_id or "
+                 "*_lid_row_id column as the jid it points to ('(not in jid)' when that jid row is gone), a BLOB as "
+                 "its size, empty and NULL values left out. The table and column names are WhatsApp's; this artifact "
+                 "gives them no further meaning. Quoted Sender and Quoted Message are the message_quoted row of the "
+                 "message: Self when its from_me is 1, else its sender jid, else the chat jid when the chat is not a "
+                 "group, broadcast or channel; its text_data, else the quoted message type in brackets. That is the "
+                 "quote as the replying message stores it, which can differ from the original or outlive it. Reactions "
+                 "lists each message_add_on_reaction of the message in add-on time order, as the reaction followed by "
                  "Self or the sender, read as for the quote; an empty reaction is not listed. Media File Hash (as "
-                 "stored) is message_media.file_hash (a BLOB shown as base64); third-party readings take it for "
-                 "the base64 SHA-256 of the media file, which this artifact does not check. It is kept when the "
-                 "file is gone (deleted or never downloaded). A table or column the database lacks adds nothing, "
-                 "and Message stays the stored text_data. On hickman_a13 Content was filled on 4 of 29 rows (the "
-                 "4 calls) and on pixel7a_a14 on 49 of 73 (4 calls and system events with message_system_group, "
-                 "_initial_privacy_provider, _chat_participant and _business_state details); Quoted Sender, Quoted "
-                 "Message and Reactions on 1 row of pixel7a_a14; Media File Hash on 7 rows of hickman_a13 and 2 of "
-                 "pixel7a_a14. pixel3_a11 and pixel3_a12 have no message table rows for this artifact. Quotes, "
-                 "reactions and message_system_<name> details were also seen on a private sample.",
+                 "stored) is message_media.file_hash (a BLOB shown as base64), kept when the file is gone (deleted or "
+                 "never downloaded). A table the database lacks adds nothing, and Message stays the stored text_data. "
+                 "Quotes, reactions and message_system_<name> details were also seen on a private sample.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -161,8 +157,7 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "Rows are selected by the chat's jid: every message in a chat whose jid ends in @g.us. g.us is the server name the third-party open-source client whatsmeow gives for group jids (GroupServer, https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); no WhatsApp source for it is cited here. On the 12 listed images this selects the same rows as message.recipient_count >= 1, which this artifact used before. Message Type shows this module's label for message_type 0, 1, 2, 3, 5, 7, 9 and 16, for which no source is cited here, and for 90 (Call) the third-party catalog label WhatsApp - One To One Messages describes; other values are shown as stored. A sender keyed by a LID jid (...@lid) is matched to wa.db contacts through msgstore.db jid_map when that table exists. A sender that matches no contact, or has no WhatsApp name, is shown by jid. On outgoing rows Sending Party reads Self and Sending Party JID is blank. With no wa.db every message is still reported and incoming senders are shown by jid; run on copies of the 12 listed images' msgstore.db with wa.db left out, the artifact reported the same number of rows as with it. Group JID is the raw_string of the chat's jid row. The conversation view groups rows by Group JID and uses Conversation Name, the chat's subject, as the label. Distinct group jids remain separate conversations when their subjects match or are empty. "
                  "Content, Quoted Sender, Quoted Message, Reactions and Media File Hash (as stored) are read as "
-                 "the notes of WhatsApp - One To One Messages describe. On hickman_a13 Content was filled on "
-                 "10 of 10 rows and on pixel7a_a14 on 120 of 156.",
+                 "the notes of WhatsApp - One To One Messages describe.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -422,12 +417,13 @@ __artifacts_v2__ = {
         "notes": "One row per jid_map row, in lid_row_id order: LID JID is the jid of lid_row_id, Phone JID "
                  "the jid of jid_row_id, WhatsApp Name the wa_name of the wa.db wa_contacts row whose jid is "
                  "Phone JID (empty without wa.db or such a row). A side whose jid row is gone reads "
-                 "'no jid row' and the stored row id; a jid row with no raw string reads 'jid row <id> has no raw string'. Older databases have no jid_map table and "
-                 "give no row. The message and call artifacts of this module match a LID jid through the "
+                 "'no jid row' and the stored row id. Older databases have no jid_map table and give no "
+                 "row. The message and call artifacts of this module match a LID jid through the "
                  "same table; this artifact lists the links themselves. Of the images listed here only "
-                 "pixel7a_a14 has a jid_map table: 1702 rows, 12 of them with a WhatsApp Name. Each Android "
-                 "user's msgstore.db is read with the wa.db of its own folder, and copies of one database "
-                 "under several storage views give their shared rows once.",
+                 "pixel7a_a14 has jid_map rows. Each Android user's msgstore.db is read with the wa.db of "
+                 "its own folder, and copies of one database under several storage views give their shared "
+                 "rows once. A msgstore.db goes to the source paths once it gave rows, and its wa.db once it "
+                 "filled a WhatsApp Name.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "link",
@@ -489,8 +485,8 @@ _LOCATION_HEADERS = ('Shared Latitude/Starting Latitude (Live Location)',
 _CONTENT_HEADERS = ('Content', 'Quoted Sender', 'Quoted Message', 'Reactions', 'Media File Hash (as stored)')
 _NO_CONTENT = ('',) * len(_CONTENT_HEADERS)
 
-# The label two third-party catalogs give message_type 90 (whacodes.py of b16f00t/whapa, utility.py of
-# KnugiHK/WhatsApp-Chat-Exporter); no WhatsApp source.
+# The label ANDROID_MESSAGE_TYPE of the third-party b16f00t/whapa gives message_type 90 (libs/whacodes.py:103
+# at c17ca34e570411280fa2ccd3db0b08394da246b3); no WhatsApp source.
 _TYPE_LABELS = {90: 'Call'}
 
 _MESSAGE_TYPE_CASE = '''CASE
@@ -505,34 +501,23 @@ _MESSAGE_TYPE_CASE = '''CASE
         ''' + ''.join(f'WHEN message.message_type={k} THEN "{v}"\n        ' for k, v in _TYPE_LABELS.items()) + '''ELSE message.message_type
         END'''
 
-# message_system.action_type and call_log.call_result as two third-party catalogs read them
-# (SYSTEM_ACTION_TYPE and CALL_RESULT of whacodes.py, b16f00t/whapa; determine_metadata of utility.py
-# and _construct_call_description of android_handler.py, KnugiHK/WhatsApp-Chat-Exporter), not a
-# WhatsApp source; where the two differ both readings are given.
+# message_system.action_type and call_log.call_result as third-party catalogs read them, not a WhatsApp
+# source, for the values seen on hickman_a13 and pixel7a_a14 only. W: SYSTEM_ACTION_TYPE and CALL_RESULT of
+# b16f00t/whapa libs/whacodes.py at c17ca34e570411280fa2ccd3db0b08394da246b3; U: determine_metadata in
+# Whatsapp_Chat_Exporter/utility.py and A: _construct_call_description in android_handler.py of
+# KnugiHK/WhatsApp-Chat-Exporter at 66e0161d5388b20b12503598808cc51fa0280a59.
 _ACTION_LABELS = {
-    1: 'group name changed', 2: 'group created by the user', 4: 'contact added to the group or broadcast list',
-    5: 'participant left the group', 6: 'group icon changed',
-    7: 'removed from the broadcast list (whapa) or you were removed (WhatsApp-Chat-Exporter)',
-    8: 'message could not be sent to the group', 9: 'broadcast list created', 10: 'number changed',
-    11: 'group or community created', 12: 'contact added to the group or community',
-    14: 'user removed from the group or community', 15: 'group admin assigned', 18: 'security code changed',
-    19: 'chat end-to-end encrypted', 20: 'joined through an invite link', 27: 'group description changed',
-    28: 'number changed', 29: 'only admins can edit the group settings', 30: 'all members can edit the group settings',
-    31: 'only admins can send messages to the group', 32: 'all members can send messages to the group',
-    47: 'official business account', 50: 'account changed from business to standard',
-    56: 'disappearing messages timer changed', 57: 'security code changed', 58: 'contact blocked or unblocked',
-    59: 'disappearing messages turned off', 67: 'end-to-end encryption notice (start of the chat)',
-    68: 'default disappearing messages timer for new chats', 79: 'participant joined the group from the community',
-    81: 'community admin assigned', 82: 'community admin removed', 84: 'admin approval to join the group turned on',
-    87: 'community deactivated', 91: 'group or community settings changed',
-    129: "the sender is not in the user's contacts", 132: 'channel created',
-    134: 'privacy notice on joining or creating a channel', 137: 'any community member can add groups',
-    138: 'only community admins can add groups', 144: 'welcome to the community',
-    145: 'approval review of a group joining the community', 148: 'welcome to the General group (community created)',
-    149: 'welcome to the General group (joined)'}
-_CALL_RESULTS = {0: 'cancelled or missed', 2: 'not answered', 3: 'unavailable',
-                 4: 'rejected by all participants (whapa) or cancelled or missed (WhatsApp-Chat-Exporter)',
-                 5: 'answered', 7: 'cancelled or missed', 8: 'joined a group voice chat'}
+    4: 'contact added to the group or broadcast list',  # W:170, U:653
+    5: 'participant left the group',  # W:171, U:655
+    11: 'group or community created',  # W:174, U:674
+    12: 'contact added to the group or community',  # W:175, U:676
+    14: 'user removed from the group or community',  # W:176, U:680
+    15: 'group admin assigned',  # W:177, U:682
+    20: 'joined through an invite link',  # U:691
+    67: 'end-to-end encryption notice (start of the chat)',  # W:186, U:721
+    129: "the sender is not in the user's contacts",  # W:194
+}
+_CALL_RESULTS = {5: 'answered'}  # W:211, A:1064
 
 
 def _str_to_utc(value):
@@ -655,98 +640,68 @@ def _ms_to_utc(value):
 
 
 def _call_text(video, duration, result):
-    """'Voice call' or 'Video call', the duration as call_log stores it and the result as the catalogs read it."""
+    """'Voice call' or 'Video call' (A:1053), the duration as call_log stores it and the result as the catalogs
+    read it."""
     parts = [{0: 'Voice call', 1: 'Video call'}.get(video, 'Call')]
     if isinstance(duration, int):
         parts.append(f'duration {duration // 3600:02}:{duration % 3600 // 60:02}:{duration % 60:02}')
     if result is not None:
         parts.append(f'{_CALL_RESULTS[result]} (call result {result})' if result in _CALL_RESULTS
-                     else f'call result {result} (as stored: in neither catalog)')
+                     else f'call result {result} (as stored)')
     return ', '.join(parts)
-
-
-def _quote(name):
-    """name as a quoted SQL identifier."""
-    return '"' + name.replace('"', '""') + '"'
 
 
 def _contents(connection):
     """{message _id: the _CONTENT_HEADERS values}: what the row was (calls, system events and the rows of
     each message_system_<name> table), the message_quoted sender and text, the message_add_on_reaction
-    reactions in add-on time order and message_media.file_hash as stored (a BLOB as base64). A table or
-    column the database lacks contributes nothing."""
+    reactions in add-on time order and message_media.file_hash as stored (a BLOB as base64). A table the
+    database lacks contributes nothing."""
     tables = {n for (n,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     out, quotes, reactions, hashes = {}, {}, {}, {}
-
-    def columns(table):
-        return {c[1] for c in connection.execute(f'PRAGMA table_info("{table}")')} if table in tables else set()
 
     def add(row_id, text):
         out.setdefault(row_id, []).append(text)
 
     # A call in the chat: audio or video and the duration as call_log stores them, the result as the
-    # catalogs read it. call_log can hold no row for the message's call_log_row_id, and a database can lack
-    # call_log or its _id: the two cases are told apart, each as observed.
-    if {'message_row_id', 'call_log_row_id'} <= columns('message_call_log'):
-        logged = columns('call_log')
-
-        def col(name):
-            return f'c.{name}' if '_id' in logged and name in logged else 'NULL'
+    # catalogs read it; a call_log row that is gone is said so.
+    if {'message_call_log', 'call_log'} <= tables:
         for row_id, found, video, duration, result in connection.execute(
-                f"SELECT x.message_row_id, {col('_id')}, {col('video_call')}, {col('duration')}, {col('call_result')} "
-                'FROM message_call_log x' + (' LEFT JOIN call_log c ON c._id = x.call_log_row_id' if '_id' in logged else '')):
-            if found is None:
-                add(row_id, 'Call: call_log holds no row with its call_log_row_id' if '_id' in logged
-                    else 'Call: call_log not read (no call_log table or _id column)')
-                continue
-            add(row_id, _call_text(video, duration, result))
-    def sender(alias, cols):
-        """(from_me, sender jid) select expressions for a row of a table with these columns, and its joins: the
-        sender jid, else the chat's jid when that is not a group, broadcast or channel (a one-to-one chat stores
-        no sender for the other party)."""
-        if 'raw_string' not in columns('jid'):
-            return f"{f'{alias}.from_me' if 'from_me' in cols else 'NULL'}, NULL", ''
-        own = 'sender_jid_row_id' in cols
-        chat = 'chat_row_id' in cols and {'_id', 'jid_row_id'} <= columns('chat')
-        peer = "CASE WHEN cj.raw_string NOT LIKE '%@g.us' AND cj.raw_string NOT LIKE '%@broadcast' " \
-               "AND cj.raw_string NOT LIKE '%@newsletter' THEN cj.raw_string END"
-        value = ', '.join((['sj.raw_string'] if own else []) + ([peer] if chat else [])) or 'NULL'
-        return (f"{f'{alias}.from_me' if 'from_me' in cols else 'NULL'}, COALESCE({value}, NULL)",
-                (f' LEFT JOIN jid sj ON sj._id = {alias}.sender_jid_row_id' if own else '')
-                + (f' LEFT JOIN chat ch ON ch._id = {alias}.chat_row_id LEFT JOIN jid cj ON cj._id = ch.jid_row_id'
-                   if chat else ''))
+                'SELECT x.message_row_id, c._id, c.video_call, c.duration, c.call_result FROM message_call_log x '
+                'LEFT JOIN call_log c ON c._id = x.call_log_row_id'):
+            add(row_id, _call_text(video, duration, result) if found is not None
+                else 'Call: call_log holds no row with its call_log_row_id')
+
+    def sender(alias):
+        """(from_me, sender jid) select expressions for a row of message_quoted or message_add_on, and its joins:
+        the sender jid, else the chat's jid when that is not a group, broadcast or channel (a one-to-one chat
+        stores no sender for the other party)."""
+        return (f"{alias}.from_me, COALESCE(sj.raw_string, CASE WHEN cj.raw_string NOT LIKE '%@g.us' "
+                "AND cj.raw_string NOT LIKE '%@broadcast' AND cj.raw_string NOT LIKE '%@newsletter' "
+                "THEN cj.raw_string END)",
+                f' LEFT JOIN jid sj ON sj._id = {alias}.sender_jid_row_id'
+                f' LEFT JOIN chat ch ON ch._id = {alias}.chat_row_id LEFT JOIN jid cj ON cj._id = ch.jid_row_id')
 
     def who(from_me, jid):
         return 'Self' if from_me == 1 else str(jid or '')
 
-    if {'message_row_id', 'action_type'} <= columns('message_system'):
+    if 'message_system' in tables:
         for row_id, action in connection.execute('SELECT message_row_id, action_type FROM message_system'):
             add(row_id, f'System event: {_ACTION_LABELS[action]} (action type {action})' if action in _ACTION_LABELS
-                else f'System event, action type {action} (as stored: in neither catalog)')
+                else f'System event, action type {action} (as stored)')
     # The event's details as WhatsApp's own message_system_<name> tables store them, each read whole: no
     # table is given a meaning of its own.
-    jids = None
+    jids = dict(connection.execute('SELECT _id, raw_string FROM jid')) if 'jid' in tables else {}
     for table in sorted(t for t in tables if t.startswith('message_system_')):
         cols = [c[1] for c in connection.execute(f'PRAGMA table_info("{table}")') if c[1] not in ('message_row_id', '_id')]
-        if 'message_row_id' not in columns(table) or not cols:
-            continue
-        if jids is None and any(c.endswith(('_jid_row_id', '_lid_row_id')) for c in cols):
-            jids = dict(connection.execute('SELECT _id, raw_string FROM jid')) if 'raw_string' in columns('jid') else {}
         details = {}
-        select = f'SELECT message_row_id, {", ".join(_quote(c) for c in cols)} FROM {_quote(table)}'
-        try:
-            table_rows = connection.execute(select + ' ORDER BY rowid').fetchall()
-        except sqlite3.OperationalError:   # a WITHOUT ROWID table: read it in stored order
-            table_rows = connection.execute(select).fetchall()
-        for row in table_rows:
+        for row in connection.execute(f'SELECT message_row_id, {", ".join(cols)} FROM {table} ORDER BY rowid'):
             shown = {}
             for column, value in zip(cols, row[1:]):
                 if value in (None, '', b''):
                     continue
                 if column.endswith(('_jid_row_id', '_lid_row_id')):
                     column = column[:-7]
-                    value = (jids[value] or f'{value} (jid row has no raw string)') if value in jids \
-                        else f'{value} (not in jid)'
+                    value = jids[value] if value in jids else f'{value} (not in jid)'
                 shown[column] = f'{len(value)} bytes' if isinstance(value, bytes) else str(value)
             if shown:
                 details.setdefault(row[0], []).append(shown)
@@ -755,25 +710,20 @@ def _contents(connection):
             text = (f'{keys[0]} ' + ', '.join(r[keys[0]] for r in rows) if len(keys) == 1
                     else ' / '.join(', '.join(f'{k} {v}' for k, v in r.items()) for r in rows))
             add(row_id, f"{table[len('message_system_'):]}: {text}")
-    quoted = columns('message_quoted')
-    if 'message_row_id' in quoted:
-        party, joins = sender('q', quoted)
+    if 'message_quoted' in tables:
+        party, joins = sender('q')
         for row_id, from_me, jid, text, kind in connection.execute(
-                f"SELECT q.message_row_id, {party}, {'q.text_data' if 'text_data' in quoted else 'NULL'}, "
-                f"{'q.message_type' if 'message_type' in quoted else 'NULL'} FROM message_quoted q" + joins):
+                f'SELECT q.message_row_id, {party}, q.text_data, q.message_type FROM message_quoted q' + joins):
             label = _TYPE_LABELS.get(kind, f'message type {kind}') if kind is not None else 'no text'
             quotes[row_id] = (who(from_me, jid), str(text) if text not in (None, '') else f'[{label}]')
-    added = columns('message_add_on')
-    if {'message_add_on_row_id', 'reaction'} <= columns('message_add_on_reaction') \
-            and {'_id', 'parent_message_row_id'} <= added:
-        party, joins = sender('a', added)
+    if {'message_add_on_reaction', 'message_add_on'} <= tables:
+        party, joins = sender('a')
         for parent, reaction, from_me, jid in connection.execute(
-                f"SELECT a.parent_message_row_id, r.reaction, {party} FROM message_add_on_reaction r "
-                'JOIN message_add_on a ON a._id = r.message_add_on_row_id' + joins
-                + f" ORDER BY {'a.timestamp, ' if 'timestamp' in added else ''}a._id"):
+                f'SELECT a.parent_message_row_id, r.reaction, {party} FROM message_add_on_reaction r '
+                'JOIN message_add_on a ON a._id = r.message_add_on_row_id' + joins + ' ORDER BY a.timestamp, a._id'):
             if reaction not in (None, ''):
                 reactions.setdefault(parent, []).append(f'{reaction} {who(from_me, jid)}'.strip())
-    if {'message_row_id', 'file_hash'} <= columns('message_media'):
+    if 'message_media' in tables:
         for row_id, digest in connection.execute('SELECT message_row_id, file_hash FROM message_media'):
             if digest not in (None, '', b''):
                 hashes[row_id] = base64.b64encode(digest).decode() if isinstance(digest, bytes) else str(digest)
@@ -1286,23 +1236,24 @@ def get_whatsapp_lid_map(context):
     file_rows, sources = [], []
     for msg, user in user_files(context, 'msgstore.db', keep_differing_views=True):
         wa = [f for f in files if os.path.basename(f) == 'wa.db' and os.path.dirname(f) == os.path.dirname(msg)]
-        db, cursor, _source, _wa = _open_msgstore([msg] + wa[:1])
+        db, cursor, _source, wa_db = _open_msgstore([msg] + wa[:1])
         rows = []
         if _has_table(cursor, 'jid_map'):
             contacts = _wa_contacts(cursor)
             # LEFT JOINs keep a jid_map row whose jid row is gone: that side shows its stored row id
             rows = [(user,) + tuple(row) for row in _run(cursor, f'''
-            SELECT CASE WHEN l._id IS NULL THEN 'no jid row ' || m.lid_row_id
-                        ELSE COALESCE(l.raw_string, 'jid row ' || m.lid_row_id || ' has no raw string') END,
-                   CASE WHEN p._id IS NULL THEN 'no jid row ' || m.jid_row_id
-                        ELSE COALESCE(p.raw_string, 'jid row ' || m.jid_row_id || ' has no raw string') END,
+            SELECT COALESCE(l.raw_string, 'no jid row ' || m.lid_row_id),
+                   COALESCE(p.raw_string, 'no jid row ' || m.jid_row_id),
                    wa_contacts.wa_name FROM jid_map m
             LEFT JOIN jid l ON l._id = m.lid_row_id LEFT JOIN jid p ON p._id = m.jid_row_id
             LEFT JOIN {contacts} ON wa_contacts.jid = p.raw_string
             ORDER BY m.lid_row_id''')]
         db.close()
         file_rows.append((msg, rows))
-        sources.append(msg)
+        if rows:
+            sources.append(msg)
+        if wa_db and any(row[3] for row in rows):
+            sources.append(wa_db)
 
     data_headers = ('Android User', 'LID JID', 'Phone JID', 'WhatsApp Name')
     return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
@@ -1318,7 +1269,7 @@ def get_whatsapp_profile_photos(context):
     for file_found in sorted(unique_files(context)):
         file_found = str(file_found)
         name = os.path.basename(file_found)
-        if not name.endswith('.j') or '/Avatars/' not in file_found.replace('\\', '/'):
+        if not name.endswith('.j'):
             continue
         jid = name[:-2]
         suffix = jid.split('@')[-1]

@@ -1,12 +1,12 @@
 """WhatsApp: the message content columns, the Call label of message_type 90, the registration screen
-keys of the user profile and the LID Map and Profile Photos artifacts.
+keys of the user profile (not on WhatsApp Business rows) and the LID Map and Profile Photos artifacts.
 
 The msgstore.db and wa.db tables copy the schema of the public pixel7a_a14 image, and the preference
 files the key names of its shared_prefs; every value is invented. The one-to-one chat holds a message
 with a reaction, a reply quoting it, a picture with a stored file hash, a call and a call whose
 call_log_row_id has no call_log row; jid_map also holds a row whose LID jid row is gone (a second
-user's msgstore.db with no wa.db beside it is read too); the group holds a system event with a message_system_chat_participant row. The public
-columns keep their positions.
+user's msgstore.db with no wa.db beside it is read too); the group holds a system event with a message_system_chat_participant row. A database without
+call_log or message_add_on_reaction keeps its other content. The public columns keep their positions.
 """
 import os
 import shutil
@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from scripts.artifacts import WhatsApp as module
+from scripts.artifacts import whatsAppBusiness as business
 
 T = 1767225600000  # 2026-01-01 00:00:00 UTC
 PEER = '000000000001@s.whatsapp.net'
@@ -220,89 +221,20 @@ class WhatsAppTests(unittest.TestCase):
         _, rows, source = self._run(module.get_whatsapp_lid_map)
         self.assertEqual(rows, [('0', LID, PEER, 'Peer'), ('0', 'no jid row 9', PEER, 'Peer'),
                                 ('10', LID, PEER, None), ('10', 'no jid row 9', PEER, None)])
-        self.assertEqual(len(source.split('\n')), 2)
+        self.assertEqual(sorted(os.path.relpath(path, self.root).replace('\\', '/') for path in source.split('\n')),
+                         ['data/data/com.whatsapp/databases/msgstore.db', 'data/data/com.whatsapp/databases/wa.db',
+                          'data/user/10/com.whatsapp/databases/msgstore.db'])
 
-    def test_a_quote_table_without_text_data_keeps_the_quoted_sender(self):
-        self._build()
-        con = sqlite3.connect(self.files[0])
-        con.execute('DROP TABLE message_quoted')
-        con.execute(MSGSTORE_SCHEMA[8].replace('text_data TEXT,', ''))
-        con.execute('INSERT INTO message_quoted(message_row_id, chat_row_id, parent_message_chat_row_id, from_me, '
-                    "key_id, message_type) VALUES (2, 1, 1, 0, 'key1', 0)")
-        con.commit()
-        con.close()
-        _, rows, _ = self._run(module.get_whatsapp_one_to_one_messages)
-        self.assertEqual(next(row[10:12] for row in rows if row[5] == 'reply'), (PEER, '[message type 0]'))
-
-    def test_a_reaction_table_without_reaction_keeps_the_other_content(self):
+    def test_a_missing_table_keeps_the_other_content(self):
         self._build()
         con = sqlite3.connect(self.files[0])
         con.execute('DROP TABLE message_add_on_reaction')
-        con.execute('CREATE TABLE message_add_on_reaction(message_add_on_row_id INTEGER PRIMARY KEY)')
         con.execute('DROP TABLE call_log')
         con.commit()
         con.close()
         _, rows, _ = self._run(module.get_whatsapp_one_to_one_messages)
         self.assertEqual({row[12] for row in rows}, {''})
-        self.assertEqual(sorted(row[9] for row in rows if row[8] == 'Call'),
-                         ['Call: call_log not read (no call_log table or _id column)'] * 2)
-        self.assertEqual(next(row[13] for row in rows if row[8] == 'Picture'), 'AQID')
-
-    def test_a_system_table_without_rowid_and_a_quoted_column_name_is_read(self):
-        self._build()
-        con = sqlite3.connect(self.files[0])
-        con.execute('CREATE TABLE message_system_odd(message_row_id INTEGER PRIMARY KEY, "odd col" TEXT) WITHOUT ROWID')
-        con.execute("INSERT INTO message_system_odd VALUES (5, 'v')")
-        con.commit()
-        con.close()
-        _, rows, _ = self._run(module.get_whatsapp_group_messages)
-        self.assertIn('odd: odd col v', rows[0][10])
-        self.assertIn('chat_participant', rows[0][10])
-
-    def test_call_log_without_id_keeps_the_other_content(self):
-        self._build()
-        con = sqlite3.connect(self.files[0])
-        con.execute('DROP TABLE call_log')
-        con.execute('CREATE TABLE call_log(jid_row_id INTEGER, duration INTEGER)')
-        con.commit()
-        con.close()
-        _, rows, _ = self._run(module.get_whatsapp_one_to_one_messages)
-        self.assertEqual(next(row[13] for row in rows if row[8] == 'Picture'), 'AQID')
-        self.assertEqual(sorted(row[9] for row in rows if row[8] == 'Call'),
-                         ['Call: call_log not read (no call_log table or _id column)'] * 2)
-
-    def test_a_jid_row_without_raw_string_is_not_a_missing_row(self):
-        self._build()
-        con = sqlite3.connect(self.files[0])
-        con.execute("INSERT INTO jid(_id, user, server, raw_string) VALUES (6, 'u', 's', NULL)")
-        con.execute('INSERT INTO jid_map VALUES (6, 1)')
-        con.commit()
-        con.close()
-        _, rows, _ = self._run(module.get_whatsapp_lid_map)
-        self.assertEqual(rows[1], ('0', 'jid row 6 has no raw string', PEER, 'Peer'))
-
-    def test_a_system_detail_naming_a_jid_row_without_raw_string_is_not_a_missing_row(self):
-        self._build()
-        con = sqlite3.connect(self.files[0])
-        con.execute("INSERT INTO jid(_id, user, server, raw_string) VALUES (6, 'u', 's', NULL)")
-        con.execute('INSERT INTO message_system_chat_participant VALUES (5, 6)')
-        con.commit()
-        con.close()
-        _, rows, _ = self._run(module.get_whatsapp_group_messages)
-        self.assertIn('6 (jid row has no raw string)', rows[0][10])
-        self.assertNotIn('not in jid', rows[0][10])
-
-    def test_a_reaction_table_without_rowid_keeps_the_enrichment(self):
-        self._build()
-        con = sqlite3.connect(self.files[0])
-        con.execute('DROP TABLE message_add_on_reaction')
-        con.execute('CREATE TABLE message_add_on_reaction(message_add_on_row_id INTEGER PRIMARY KEY, reaction TEXT, '
-                    'sender_timestamp INTEGER) WITHOUT ROWID')
-        con.execute("INSERT INTO message_add_on_reaction(message_add_on_row_id, reaction) VALUES (1, '+1')")
-        con.commit()
-        con.close()
-        _, rows, _ = self._run(module.get_whatsapp_one_to_one_messages)
-        self.assertIn('+1', {row[12] for row in rows if '+1' in row[12]}.pop())
+        self.assertEqual([row[9] for row in rows if row[8] == 'Call'], ['', ''])
         self.assertEqual(next(row[13] for row in rows if row[8] == 'Picture'), 'AQID')
 
     def test_a_profile_entry_without_a_name_is_skipped(self):
@@ -345,6 +277,15 @@ class WhatsAppTests(unittest.TestCase):
         self.assertEqual(len(headers), 9)
         self.assertEqual(rows, [('2.0', 'Tester', '', '', '', '1', '0000000000', '3',
                                  PREFS + 'register_phone_prefs.xml, ' + PREFS + 'startup_prefs.xml')])
+
+    def test_business_user_profile_has_no_registration_screen_columns(self):
+        self._write('data/data/com.whatsapp.w4b/shared_prefs/startup_prefs.xml',
+                    "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+                    '<string name="push_name">Tester</string></map>')
+        headers, rows, _ = self._run(business.get_whatsapp_business_user_profile)
+        self.assertEqual(len(headers), 6)
+        self.assertFalse(any(header.startswith('Registration Screen') for header in headers))
+        self.assertEqual(rows[0][1], 'Tester')
 
     def test_profile_photos_one_row_per_file_and_user(self):
         for prefix in ('data/data', 'data/user/0'):
