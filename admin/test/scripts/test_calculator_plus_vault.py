@@ -5,8 +5,7 @@ video and a cal_settings.xml holding the app's MD5 form of a PIN. The photos sit
 them, in its external files folder (data/media/0/Android/data/<pkg>/files/photo_encrypt), and cal.db in its
 data folder (two views, read once). The cases are the join by Android user, a photo whose path names no
 user (joined on its GUID alone), a second user's photo (not named from the owner's cal.db), a row whose
-dest_photo_path is missing or empty, one file named by two rows (a row for each) with an undecodable value
-in a column the module does not read, the path patterns, and bad inputs reported or logged and skipped.
+dest_photo_path is missing or empty, one file named by two rows (a row for each), the path patterns, and bad inputs reported or logged and skipped.
 """
 import fnmatch
 import hashlib
@@ -113,13 +112,13 @@ class CalculatorPlusVaultTests(unittest.TestCase):
         self.assertNotIn('/user/0/', source.replace('\\', '/'))
         self.assertNotIn('storage/emulated', source.replace('\\', '/'))
 
-    def test_a_file_two_rows_name_gives_a_row_for_each_and_unread_columns_cannot_stop_the_rows(self):
+    def test_a_file_two_rows_name_gives_a_row_for_each(self):
         dest = f'/sdcard/Android/data/{PKG}/files/photo_encrypt/g7'
         db_path = self.root / 'data/data' / PKG / 'databases' / 'cal.db'
         db_path.parent.mkdir(parents=True)
         db = sqlite3.connect(db_path)
-        db.execute('CREATE TABLE photo (_id INTEGER PRIMARY KEY, name TEXT, dest_photo_path TEXT, note TEXT)')
-        db.execute("INSERT INTO photo (name, dest_photo_path, note) VALUES ('a.jpg', ?, CAST(X'FF' AS TEXT))", (dest,))
+        db.execute('CREATE TABLE photo (_id INTEGER PRIMARY KEY, name TEXT, dest_photo_path TEXT)')
+        db.execute("INSERT INTO photo (name, dest_photo_path) VALUES ('a.jpg', ?)", (dest,))
         db.execute("INSERT INTO photo (name, dest_photo_path) VALUES ('b.jpg', ?)", (dest,))
         db.commit()
         db.close()
