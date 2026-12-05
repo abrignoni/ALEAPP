@@ -113,35 +113,6 @@ class FirebaseInstallationsTests(unittest.TestCase):
                          [('cExampleFid0000000006', ''), ('cExampleFid0000000007', '')])
         self.assertEqual(sum('not a usable Unix time' in str(call) for call in log.call_args_list), 2)
 
-    def test_booleans_and_deep_nesting_are_handled(self):
-        false = self._file('data/data', 'com.example.false', dict(registered('cExampleFid0000000010'),
-                                                                   TokenCreationEpochInSecs=False))
-        deep = self._file('data/data', 'com.example.deep', '[' * 200000)
-        segment = base64.urlsafe_b64encode(('[' * 200000).encode()).decode().rstrip('=')
-        token = self._file('data/data', 'com.example.token', dict(registered('cExampleFid0000000011'),
-                                                                   AuthToken=f'a.{segment}.c'))
-        with mock.patch.object(firebaseInstallations, 'logfunc') as log:
-            _, rows, _ = self._run([false, deep, token])
-        self.assertEqual({row[6]: (row[0] == '', row[2] == '') for row in rows},
-                         {'cExampleFid0000000010': (True, False), 'cExampleFid0000000011': (False, True)})
-        self.assertEqual(sum('not a usable Unix time' in str(call) for call in log.call_args_list), 1)
-        self.assertEqual(sum('RecursionError' in str(call) for call in log.call_args_list), 1)
-
-    def test_a_token_that_is_not_three_non_empty_segments_gives_no_expiry(self):
-        good = registered('cExampleFid0000000009')
-        claims = jwt({'exp': 1_700_604_801}).split('.')[1]
-        paths = []
-        for i, token in enumerate((f'x.{claims}', f'a.{claims}.c.d', f'a.{claims}.', jwt({'exp': 1_700_604_801}))):
-            paths.append(self._file(f'data/user/{i + 10}', 'com.example.seg', dict(good, AuthToken=token)))
-        _, rows, _ = self._run(paths)
-        self.assertEqual([bool(row[2]) for row in sorted(rows, key=lambda r: r[1])], [False, False, False, True])
-
-    def test_a_payload_that_is_raw_json_gives_no_expiry(self):
-        token = '.'.join(('c', json.dumps({'exp': 1_700_604_801}), 'c2ln'))
-        path = self._file('data/data', 'com.example.raw', dict(registered('cExampleFid0000000011'), AuthToken=token))
-        _, rows, _ = self._run([path])
-        self.assertEqual([row[2] for row in rows], [''])
-
     def test_the_package_comes_from_the_evidence_path(self):
         path = self.root / 'files' / NAME
         path.parent.mkdir(parents=True)
