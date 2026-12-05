@@ -2,13 +2,17 @@ __artifacts_v2__ = {
     "get_mms_from_backup": {
         "name": "SMS and MMS Backup - MMS",
         "description": "MMS messages recovered from backup.ab telephony backup files",
-        "author": "@ydkhatri",
+        "author": "@ydkhatri, @G33KF, Claude",
         "creation_date": "2024-08-15",
-        "last_update_date": "2026-07-03",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "",
-        "paths": ('*/com.android.providers.telephony/d_f/*_backup',),
+        "notes": "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
+                 "folder is /data/user_de/<n>/com.android.providers.telephony/files/, and the second pattern "
+                 "reads the same *_backup file names there, decoded the same way. Verifying that pattern needs an "
+                 "extraction that holds such a file there, and none is available at the moment.",
+        "paths": ('*/com.android.providers.telephony/d_f/*_backup',
+                  '*/user_de/*/com.android.providers.telephony/files/*_backup'),
         "output_types": "standard",
         "artifact_icon": "message",
         "data_views": {
@@ -26,13 +30,17 @@ __artifacts_v2__ = {
     "get_sms_from_backup": {
         "name": "SMS and MMS Backup - SMS",
         "description": "SMS messages recovered from backup.ab telephony backup files",
-        "author": "@ydkhatri",
+        "author": "@ydkhatri, @G33KF, Claude",
         "creation_date": "2024-08-15",
-        "last_update_date": "2026-07-03",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "",
-        "paths": ('*/com.android.providers.telephony/d_f/*_backup',),
+        "notes": "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
+                 "folder is /data/user_de/<n>/com.android.providers.telephony/files/, and the second pattern "
+                 "reads the same *_backup file names there, decoded the same way. Verifying that pattern needs an "
+                 "extraction that holds such a file there, and none is available at the moment.",
+        "paths": ('*/com.android.providers.telephony/d_f/*_backup',
+                  '*/user_de/*/com.android.providers.telephony/files/*_backup'),
         "output_types": "standard",
         "artifact_icon": "message",
         "data_views": {
