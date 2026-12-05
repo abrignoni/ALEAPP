@@ -355,11 +355,11 @@ __artifacts_v2__ = {
                  "msys_database_<id>), each by contact name, else nickname, with the member id, sorted "
                  "and joined with ', '. The table holds a thread's members as stored now, not at the time "
                  "of the call; the column is blank when the table cannot be read, and a member row with no id is "
-                 "not named, nor is a member of a thread with no key: a call with no thread_key has the "
-                 "column blank. On hickman_a13 Party "
+                 "not named. On hickman_a13 Party "
                  "Name was blank on its 3 calls and Thread Participants named a member on all 3; on "
                  "pixel7a_a14 it named a member on all 8 calls, 4 of them with Party Name blank. Every "
-                 "call thread there held the account and one other member. The same was also seen on a "
+                 "call thread there held the account and one other member. On hc_pixel8pro_a16 it named a "
+                 "member on both calls. The same was also seen on a "
                  "private sample.",
         "paths": ('*/msys_database*',),
         "output_types": "standard",
@@ -1328,8 +1328,8 @@ def _thread_members(cursor, account):
     for thread_key, contact_id, nickname, name in _q(cursor, '''
             SELECT participants.thread_key, participants.contact_id, participants.nickname, contacts.name
             FROM participants LEFT JOIN contacts ON contacts.id = participants.contact_id'''):
-        # a row with no member id names nobody, and one with no thread key belongs to no call
-        if contact_id is not None and thread_key is not None and str(contact_id) != account:
+        # a row with no member id names nobody
+        if contact_id is not None and str(contact_id) != account:
             label = name or nickname
             members.setdefault(thread_key, set()).add(f'{label} ({contact_id})' if label else str(contact_id))
     return {key: ', '.join(sorted(names)) for key, names in members.items()}

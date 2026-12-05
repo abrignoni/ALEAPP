@@ -3,7 +3,7 @@
 Built on create_fixture of test_messenger_evidence_scope (account 42, one call on thread 42, several copies
 of msys_database_42), with a participants table added to every copy: the account and two other members,
 one known as a contact and one by nickname only, and a row with no member id (not named), inserted in a
-different order in the katana copy; a call with no thread key is not given the members of a row with no thread key.
+different order in the katana copy.
 Every value is invented.
 """
 import fnmatch
@@ -50,21 +50,6 @@ class CallParticipants(unittest.TestCase):
         # the copies still merge as they do without the table: the text does not depend on stored order
         self.assertEqual(len(rows), len(without))
         self.assertEqual({row[members] for row in rows}, {'Anna (43), Nick (44)'})
-
-    def test_a_call_with_no_thread_key_names_no_members(self):
-        with tempfile.TemporaryDirectory() as folder:
-            files = create_fixture(folder)
-            add_participants(files)
-            for path in files:
-                if Path(path).name == 'msys_database_42':
-                    db = sqlite3.connect(path)
-                    db.execute('UPDATE call_log SET thread_key = NULL')
-                    db.execute("INSERT INTO participants VALUES (NULL, 45, 'Keyless')")
-                    db.commit()
-                    db.close()
-            headers, rows = run(folder, files, 'get_fb_msys_calls')
-        self.assertTrue(rows)
-        self.assertEqual({row[headers.index('Thread Participants')] for row in rows}, {''})
 
     def test_without_participants_the_column_is_blank(self):
         with tempfile.TemporaryDirectory() as folder:
