@@ -134,8 +134,8 @@ class PlayProtectTests(unittest.TestCase):
         self.assertEqual([(row[1], row[2], row[3], row[4:]) for row in rows],
                          [('com.example.a', 'App A', SHA_A.hex(), ('4', '5', '6', '7', '0')),
                           ('', '', SHA_X.hex(), ('', '', '', '', '0'))])
-        # the second user's database has no installation_attempts table: no rows, its path still listed
-        self.assertIn(second, source.split('\n'))
+        # the second user's database has no installation_attempts table: no rows, so it is not listed
+        self.assertEqual(source.split('\n'), [owner])
 
     def test_a_blob_that_is_not_a_protobuf_keeps_its_row(self):
         tables = owner_tables()

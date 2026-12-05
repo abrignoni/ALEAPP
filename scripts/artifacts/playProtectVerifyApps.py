@@ -142,7 +142,6 @@ def playProtectApks(context):
                     'Android User')
     file_rows, sources = [], []
     for path, user, relative, t in _databases(context):
-        sources.append(path)
         apks = [(_hex(pk), m) for pk, m in t['apk_info']]
         known = {sha for sha, _ in apks}
         state = {_hex(m.get('3')): m for _, m in t['package_installation_state'] if m.get('3')}
@@ -157,6 +156,8 @@ def playProtectApks(context):
             st = state.get(sha, {})
             rows.append((_ms(st.get('2')), _ms(v.get('2')), _text(m.get('2')), _label(m),
                          _text(m.get('3')), sha, _text(v.get('3')), _text(v.get('8')), _text(v.get('18')), user))
+        if rows:
+            sources.append(path)
         file_rows.append((path, rows))
     return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
 
@@ -168,7 +169,6 @@ def playProtectInstallAttempts(context):
                     'Android User')
     file_rows, sources = [], []
     for path, user, _, t in _databases(context):
-        sources.append(path)
         apks = {_hex(pk): m for pk, m in t['apk_info'] if pk}
         rows = []
         for sha256, m in t['installation_attempts']:
@@ -176,5 +176,7 @@ def playProtectInstallAttempts(context):
             apk = apks.get(sha, {}) if sha else {}
             rows.append((_ms(m.get('2')), _text(apk.get('2')), _label(apk), sha,
                          _text(m.get('3')), _text(m.get('4')), _text(m.get('7')), _text(m.get('8')), user))
+        if rows:
+            sources.append(path)
         file_rows.append((path, rows))
     return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
