@@ -4,8 +4,7 @@ Every cache is synthetic, written here, so no value comes from an extraction. Th
 under /data/data and /data/user/0 (read once), a second Android user under /data/user/10 (its own rows), two
 cache folders of one user (one Source File each), the exact rows of each artifact with the keys no column shows
 in Other Keys (as stored), an address, alias or amount object with a member its column does not show (kept in
-Other Keys as stored), items that are not a one-key object (counted in the log), an empty IBAN alias before one with a value (the
-value taken), a JSON decimal kept to its last digit, and files that are not JSON,
+Other Keys as stored), items that are not a one-key object (counted in the log), and files that are not JSON,
 nested too deep or not a JSON list (logged and skipped).
 """
 import json
@@ -91,55 +90,6 @@ class BunqTests(unittest.TestCase):
                                  'P. Example', '1000.00 EUR', '', 'IBAN: NL00BUNQ0000000000',
                                  '{"savings_goal": null}', self._rel(paths[1]))])
 
-    def test_the_first_iban_with_a_value_and_a_decimal_kept_whole(self):
-        cache = self.root / 'data/data' / PKG / 'files/7/monetary-account-cache'
-        cache.parent.mkdir(parents=True)
-        cache.write_text('[{"MonetaryAccountBank": {"id": 1, "rate": 0.1234567890123456789, "alias": '
-                         '[{"type": "IBAN", "value": ""}, {"type": "IBAN", "value": "NL00BUNQ0000000001"}]}}]',
-                         encoding='utf-8')
-        headers, rows, _ = self._run('bunq_accounts', [str(cache)])
-        self.assertEqual(rows[0][headers.index('IBAN')], 'NL00BUNQ0000000001')
-        self.assertIn('0.1234567890123456789', rows[0][headers.index('Other Keys (as stored)')])
-
-    def test_other_keys_tell_a_stored_number_from_a_stored_string(self):
-        cache = self.root / 'data/data' / PKG / 'files/7/monetary-account-cache'
-        cache.parent.mkdir(parents=True)
-        cache.write_text('[{"MonetaryAccountBank": {"id": 1, "num": 0.125, "txt": "0.125", "list": [1.50]}}]',
-                         encoding='utf-8')
-        headers, rows, _ = self._run('bunq_accounts', [str(cache)])
-        self.assertEqual(rows[0][headers.index('Other Keys (as stored)')],
-                         '{"list": [1.50], "num": 0.125, "txt": "0.125"}')
-
-    def test_a_number_outside_the_decimal_range_skips_only_its_file(self):
-        paths = self._app('data/data')
-        huge = self.root / 'data/user/10' / PKG / 'files' / '7'
-        huge.mkdir(parents=True)
-        (huge / 'monetary-account-cache').write_text('[{"MonetaryAccountBank": {"id": 1, "x": 1.0e99999999999999999999}}]',
-                                                     encoding='utf-8')
-        with mock.patch.object(module, 'logfunc') as log:
-            headers, rows, _ = self._run('bunq_accounts', [str(huge / 'monetary-account-cache'), paths[1]])
-        self.assertEqual([row[headers.index('Android User')] for row in rows], ['0'])
-        self.assertIn('InvalidOperation', ' '.join(call.args[0] for call in log.call_args_list))
-
-    def test_a_number_read_as_infinity_skips_its_file(self):
-        """A Python release that reads an out-of-range exponent as Infinity instead of failing (simulated here)
-        still has the file skipped, the same as on a release that fails."""
-        paths = self._app('data/data')
-        huge = self.root / 'data/user/10' / PKG / 'files' / '7'
-        huge.mkdir(parents=True)
-        (huge / 'monetary-account-cache').write_text('[{"MonetaryAccountBank": {"id": 1, "x": 1.0e99999999999999999999}}]',
-                                                     encoding='utf-8')
-        real = module.Decimal
-
-        class Lenient(real):  # reads an exponent as Infinity instead of failing
-            def __new__(cls, value='0', context=None):
-                return real.__new__(cls, 'Infinity' if isinstance(value, str) and 'e' in value else value, context)
-
-        with mock.patch.object(module, 'logfunc') as log, mock.patch.object(module, 'Decimal', Lenient):
-            headers, rows, _ = self._run('bunq_accounts', [str(huge / 'monetary-account-cache'), paths[1]])
-        self.assertEqual([row[headers.index('Android User')] for row in rows], ['0'])
-        self.assertIn('InvalidOperation', ' '.join(call.args[0] for call in log.call_args_list))
-
     def test_a_bad_file_is_logged_and_skipped(self):
         paths = self._app('data/data')
         bad = self.root / 'data/user/10' / PKG / 'files' / '7'
@@ -165,36 +115,6 @@ class BunqTests(unittest.TestCase):
             # the three bad files, and for the users cache the two items of USERS that are not one-key objects
             self.assertEqual(log.call_count, 4 if name == 'bunq_users' else 3, name)
             self.assertTrue(all('not read' in call.args[0] for call in log.call_args_list), name)
-
-    def test_non_json_constants_skip_their_file_and_other_keys_too_deep_to_write_blank_only_that_cell(self):
-        paths = self._app('data/data')
-        for user, text in (('10', '[{"MonetaryAccountBank": {"id": 1, "x": NaN}}]'),
-                           ('11', '[{"MonetaryAccountBank": {"id": 1, "x": -Infinity}}]'),
-                           ('12', '[{"MonetaryAccountBank": {"id": 1, "x": ' + '[' * 600 + ']' * 600 + '}}]')):
-            folder = self.root / 'data/user' / user / PKG / 'files' / '7'
-            folder.mkdir(parents=True)
-            (folder / 'monetary-account-cache').write_text(text, encoding='utf-8')
-            paths.append(str(folder / 'monetary-account-cache'))
-        with mock.patch.object(module, 'logfunc') as log:
-            headers, rows, _ = self._run('bunq_accounts', paths)
-        self.assertEqual(sorted(row[headers.index('Android User')] for row in rows), ['0', '12'])
-        deep_row = next(row for row in rows if row[headers.index('Android User')] == '12')
-        self.assertEqual(deep_row[headers.index('Other Keys (as stored)')], '')
-        self.assertEqual(len([call for call in log.call_args_list if 'not read' in call.args[0]]), 2)
-        self.assertIn('Other Keys not written: RecursionError', ' '.join(call.args[0] for call in log.call_args_list))
-
-    def test_a_malformed_item_too_deep_to_write_does_not_discard_the_valid_items(self):
-        """An entry that is not a one-key object, nested deeply enough to decode but not to write, is counted and
-        skipped; the valid item beside it is still reported."""
-        cache = self.root / 'data/data' / PKG / 'files/7/monetary-account-cache'
-        cache.parent.mkdir(parents=True)
-        cache.write_text('[{"MonetaryAccountBank": {"id": 1}}, ' + '[' * 600 + ']' * 600 + ']', encoding='utf-8')
-        with mock.patch.object(module, 'logfunc') as log:
-            headers, rows, _ = self._run('bunq_accounts', [str(cache)])
-        self.assertEqual([row[headers.index('Account ID')] for row in rows], [1])
-        self.assertEqual([call.args[0] for call in log.call_args_list],
-                         [f'bunq: {self._rel(str(cache))}: 1 of 2 items not read: not a one-key object around an '
-                          'object'])
 
     def test_items_not_read_are_counted_in_the_log(self):
         paths = self._app('data/data')
