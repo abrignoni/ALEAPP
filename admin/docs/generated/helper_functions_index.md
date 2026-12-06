@@ -33,7 +33,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 34 | `checkabx` | `checkabx(in_path)` | (no docstring) |
 | 29 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 24 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
-| 22 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
+| 23 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
 | 19 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
 | 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 9 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
@@ -45,10 +45,10 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 3 | `alex_default_row_filter` | `alex_default_row_filter(path, table, alias=None)` | A SQL condition that leaves out the rows of an ALEX rebuild that are not records. |
 | 3 | `attach_sqlite_db_readonly` | `attach_sqlite_db_readonly(path, db_name)` | Return the query to attach a sqlite db in read-only mode. |
 | 3 | `get_txt_file_content` | `get_txt_file_content(file_path)` | (no docstring) |
-| 2 | `get_binary_file_content` | `get_binary_file_content(file_path)` | (no docstring) |
 | 2 | `get_file_path_list_checking_uid` | `get_file_path_list_checking_uid(files_found, filename, position, skip=False)` | Returns a list containing the paths of the searched filename after checking |
 | 1 | `convert_local_to_utc` | `convert_local_to_utc(local_timestamp_str)` | (no docstring) |
 | 1 | `convert_ts_int_to_utc` | `convert_ts_int_to_utc(ts)` | (no docstring) |
+| 1 | `get_binary_file_content` | `get_binary_file_content(file_path)` | (no docstring) |
 | 1 | `utf8_in_extended_ascii` | `utf8_in_extended_ascii(input_string, *, raise_on_unexpected=False)` | Returns a tuple of bool (whether mis-encoded utf-8 is present) and str (the converted string) |
 | 0 | `check_output_types` | `check_output_types(type, output_types)` | (no docstring) |
 | 0 | `close_screen_log` | `close_screen_log()` | Flush pending run messages and release the HTML log handle. |
@@ -95,7 +95,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | ---: | --- | --- | --- |
 | 324 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
 | 71 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 45 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 49 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 40 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 21 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 5 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
