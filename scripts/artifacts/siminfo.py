@@ -11,18 +11,21 @@ __artifacts_v2__ = {
         "notes": "Read from the siminfo table of telephony.db. Number is the number column. Number "
                  "From Carrier and Number From IMS are the phone_number_source_carrier and "
                  "phone_number_source_ims columns, reported as stored and not compared with Number; "
-                 "they are blank where the table has no such column. Of the seven public test images "
+                 "they are blank where the table has no such column or the value is NULL. Of the seven public test images "
                  "galaxys10_a10, hickman_a13, pixel3_a11, pixel3_a12, pixel7a_a14, samsunga53_a14 and "
                  "userb2_a13, hickman_a13, pixel7a_a14, samsunga53_a14 and userb2_a13 have them, and "
-                 "there 3 rows had a blank Number and a value in one of them.\n"
+                 "on those four 3 rows had a blank Number and a value in at least one of the two.\n"
                  "SIM Slot (sim_id) is the slot index as stored. AOSP defines -1 in that column as "
                  "SIM not inserted (Reference: AOSP Telephony.java, COLUMN_SIM_SLOT_INDEX and "
                  "SIM_NOT_INSERTED, https://android.googlesource.com/platform/frameworks/base/+/"
                  "299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/core/java/android/provider/"
-                 "Telephony.java#4305), so the table keeps rows for SIMs that were not in a slot when "
-                 "it was written. On the seven images 8 of 15 rows had -1.\n"
-                 "IMSI, ISO Code and Carrier ID are blank where the value is NULL. An older table "
-                 "without imsi, iso_country_code or carrier_id is read with those three blank.\n"
+                 "Telephony.java#4305). A row with -1 is a subscription the table recorded as not "
+                 "inserted; nothing here establishes when or why a row got that value. On the seven "
+                 "images 8 of 15 rows had -1.\n"
+                 "IMSI, ISO Code and Carrier ID are blank where the value is NULL. A table missing any "
+                 "one of imsi, iso_country_code or carrier_id is read with all three blank, including "
+                 "any of the three it does have. No test image has such a table; a unit test covers "
+                 "that path.\n"
                  "MCC and MNC are the siminfo mcc_string and mnc_string values as stored, text, so a "
                  "leading zero is kept; blank where the table has no such column or the value is NULL. "
                  "They are not checked against the IMSI prefix. On the seven images every siminfo "
@@ -125,7 +128,7 @@ def get_siminfo(context):
                 '' if value is None else value for value in row[7:12])
             data_list.append((uid, sim_slot, row[0], carrier_number, ims_number, imsi, row[2], row[3],
                               iso_code, carrier_id, row[6], mcc, mnc))
-            logdevinfo(f"<b>SIM Number & IMSI: </b>{row[0]} - {imsi}")
+            logdevinfo(f"<b>SIM Number & IMSI: </b>{row[0] or ''} - {imsi}")
             logdevinfo(f"<b>SIM Display Name: </b>{row[2]}")
         source_paths.append(file_found)
 
