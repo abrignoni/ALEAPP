@@ -22,7 +22,8 @@ __artifacts_v2__ = {
                  "exercised here. A backup written to another folder, or held only by a cloud "
                  "service, would sit outside this glob and go unreported. A backup file records "
                  "the messages as they stood when it was written, so it can hold messages that "
-                 "are no longer in the live message store.",
+                 "are no longer in the live message store. "
+                 "Android User is the Android user id read from the backup file's path (0 for data/data), so two users' backups with the same file name stay apart; it is blank for a path outside the app data folders.",
         "paths": ('*/com.riteshsahu.SMSBackupRestore/files/sms-*.xml',
                   '*/com.riteshsahu.SMSBackupRestore/files/calls-*.xml'),
         "output_types": "standard",
@@ -58,7 +59,8 @@ __artifacts_v2__ = {
                  "named here so the gap is visible rather than silent. "
                  "The conversation view groups the rows by Number and shows a row whose Direction "
                  "is Sent as the local user's and any other row as one received from Number, so a "
-                 "type stored as anything other than 1 or 2 is shown as received there.",
+                 "type stored as anything other than 1 or 2 is shown as received there. "
+                 "Android User is the Android user id read from the backup file's path (0 for data/data), so two users' backups with the same file name stay apart; it is blank for a path outside the app data folders.",
         "paths": ('*/com.riteshsahu.SMSBackupRestore/files/sms-*.xml',),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -80,7 +82,7 @@ import os
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 BACKUP_DIR = 'com.riteshsahu.SMSBackupRestore/files/'
 # 1 was observed on the tested image; 2 is not established. Anything else is reported as stored.
@@ -135,14 +137,15 @@ def smsbackuprestore_backup_sets(context):
             root.get('count') or '',
             parsed,
             root.get('type') or '',
-            root.get('backup_set') or ''))
+            root.get('backup_set') or '',
+            android_user(context.get_relative_path(path))))
         if path not in sources:
             sources.append(path)
 
     data_list.sort(key=lambda row: row[0], reverse=True)
     data_headers = (
         ('Backup Time', 'datetime'), 'Backup File', 'Item Count (as stored)',
-        'Items Parsed', 'Backup Type', 'Backup Set')
+        'Items Parsed', 'Backup Type', 'Backup Set', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -167,7 +170,8 @@ def smsbackuprestore_messages(context):
                 sms.get('contact_name') or '',
                 sms.get('readable_date') or '',
                 sms.get('read') or '',
-                os.path.basename(path)))
+                os.path.basename(path),
+                android_user(context.get_relative_path(path))))
         if seen and path not in sources:
             sources.append(path)
 
@@ -175,5 +179,5 @@ def smsbackuprestore_messages(context):
     data_headers = (
         ('Timestamp', 'datetime'), ('Date Sent', 'datetime'), 'Direction', 'Number', 'Message',
         'Contact Name (as stored)', 'Readable Date (as stored)', 'Read (as stored)',
-        'Backup File')
+        'Backup File', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
