@@ -20,7 +20,12 @@ __artifacts_v2__ = {
                  "found, vendor file first. On the four images run that was "
                  "ro.vendor.build.version.release and ro.vendor.build.version.sdk from the vendor "
                  "file. Where the vendor file carries neither, they take ro.build.version.release and "
-                 "ro.build.version.sdk. The Device Info line uses the same value. Version Release "
+                 "ro.build.version.sdk. The Device Info line uses the same value. The Android version "
+                 "that other artifacts check before they run is not taken from this label. The OS "
+                 "Version artifact sets it from the usagestats version file and runs first. When that "
+                 "left it unset, this artifact sets it from ro.system.build.version.release in the "
+                 "system file, else ro.build.version.release in the system file, and leaves it unset "
+                 "when the system file has neither. Version Release "
                  "holds ro.system.build.version.release. On the four images run that key was present "
                  "only in the system file; the module accepts it from either file. In AOSP "
                  "android-11.0.0_r1, tools/buildinfo_common.sh takes a partition name and writes "
@@ -103,6 +108,10 @@ BUILD_PROPS = {
     'ro.system.build.version.release': 'Version Release',
 }
 
+# keys read, in this order, for the Android version other artifacts check; only
+# values from system/build.prop are used
+SYSTEM_VERSION_KEYS = ('ro.system.build.version.release', 'ro.build.version.release')
+
 # labels whose device info entry keeps its historical wording
 DEVINFO_TEXT = {
     'Build Version Release (vendor file first)': 'Build version release per build.prop (vendor file first)',
@@ -119,11 +128,15 @@ def get_build(context):
     data_list = []
     seen_labels = set()
     source_paths = []
+    system_versions = {}
 
     for file_found in files_found:
+        is_system = file_found.replace('\\', '/').endswith('/system/build.prop')
         with open(file_found, "r", encoding='utf-8', errors='replace') as f:
             for line in f:
                 key, sep, value = line.strip().partition('=')
+                if sep and is_system and key in SYSTEM_VERSION_KEYS:
+                    system_versions.setdefault(key, value)
                 label = BUILD_PROPS.get(key)
                 if not sep or label is None or label in seen_labels:
                     continue
@@ -132,10 +145,19 @@ def get_build(context):
                 if file_found not in source_paths:
                     source_paths.append(file_found)
                 if label == 'Build Version Release (vendor file first)':
-                    if scripts.artifacts.artGlobals.versionf == 0:
-                        scripts.artifacts.artGlobals.versionf = value
                     logfunc(f"Build version release per build.prop (vendor file first): {value}")
                 logdevinfo(f"<b>{DEVINFO_TEXT.get(label, label)}: </b>{value}")
+
+    # The Android version other artifacts check is the system partition's, not the
+    # vendor partition's. usagestatsVersion runs first and sets it when the usagestats
+    # version file is present; this only fills it when that left it unset.
+    system_version = next((system_versions[k] for k in SYSTEM_VERSION_KEYS if system_versions.get(k)), None)
+    if scripts.artifacts.artGlobals.versionf == 0:
+        if system_version is not None:
+            scripts.artifacts.artGlobals.versionf = system_version
+            logfunc(f"Android version for version checks, per system/build.prop: {system_version}")
+        else:
+            logfunc("Android version for version checks: not set, no release value in system/build.prop")
 
     if not source_paths:
         source_paths.append(files_found[0])
