@@ -12,13 +12,13 @@ __artifacts_v2__ = {
         },
         "notes": "One row per backup file the app wrote, read from the file's own <smses> or "
                  "<calls> element. Backup Time is that element's backup_date attribute, Unix "
-                 "milliseconds, reported as UTC; on the tested image it matched the run to the "
-                 "second. Item Count is the count attribute the app wrote, and Items Parsed is "
+                 "milliseconds, reported as UTC; on the tested image it is 342 seconds after the "
+                 "newest message in the file. Item Count is the count attribute the app wrote, and Items Parsed is "
                  "how many child elements this module actually read, so a disagreement between "
                  "the two is visible rather than hidden. Backup Set is the backup_set attribute "
                  "as stored. Backup Type is the type attribute, 'full' on the tested image. On "
                  "the tested device the backup location was the app's own files directory, which "
-                 "is why the path is inside the app container, and that is the only location "
+                 "is why the source path is inside the app container, and that is the only location "
                  "exercised here. A backup written to another folder, or held only by a cloud "
                  "service, would sit outside this glob and go unreported. A backup file records "
                  "the messages as they stood when it was written, so it can hold messages that "
@@ -46,10 +46,10 @@ __artifacts_v2__ = {
                  "The file also carries the app's own readable_date, which is a local time string "
                  "with no zone, and it is reported as stored beside the converted value so the "
                  "two can be compared; on the tested image 1788675512995 and 'Sep 6, 2026 2:18:32 "
-                 "AM' are the same moment in the device's America/New_York zone. "
-                 "Direction is decoded from the type attribute, where 1 is a received message and "
-                 "2 is a sent one, taken from the values present rather than from any published "
-                 "source, so anything else is reported as stored. Read is the app's read flag as "
+                 "AM' are the same moment at UTC-4, which is the America/New_York offset on that date. "
+                 "Direction is decoded from the type attribute: 1 is shown as Received and 2 as "
+                 "Sent. Only type 1 was present on the tested image, so the meaning of 2 is not "
+                 "established here. Any other value is reported as stored. Read is the app's read flag as "
                  "stored. Contact Name is the contact_name attribute as stored; it read "
                  "'(Unknown)' on all three rows of the tested image, where no contacts were "
                  "saved. Whether it holds a name when the number is in contacts was not "
@@ -83,7 +83,7 @@ from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfun
 from scripts.artifacts.storagePathViews import unique_files
 
 BACKUP_DIR = 'com.riteshsahu.SMSBackupRestore/files/'
-# Observed on the tested image; anything else is reported as stored.
+# 1 was observed on the tested image; 2 is not established. Anything else is reported as stored.
 DIRECTIONS = {'1': 'Received', '2': 'Sent'}
 
 

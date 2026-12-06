@@ -51,8 +51,8 @@ __artifacts_v2__ = {
                  "store in the tested images; a store with no matching recorded address keeps a "
                  "blank Account. Because the store id followed the address and not the Android "
                  "user on every tested store, Account and Account ID would not separate two "
-                 "Android users' stores for one account, so Android User names the user whose storage "
-                 "holds the store each row came from (0 under data/data). A store that cannot be opened or queried is logged and skipped "
+                 "Android users' stores for one account. "
+                 "Android User is the Android user id read from the store's path: 0 for data/data and the number in the path for data/user/<n> and data_mirror. It is blank for a store outside those folders, such as a rollback snapshot under misc_ce. A store that cannot be opened or queried is logged and skipped "
                  "without dropping the other accounts' rows.\n"
                  "Field 2 Addresses and Field 4 Addresses list the address entries of the "
                  "message's fields 2 and 4 (address 2, name 3, read as text) as \"Name <address>\", "
@@ -109,8 +109,8 @@ __artifacts_v2__ = {
                  "- App Emails. "
                  "Label values are reported as stored. Because the store id followed the address "
                  "and not the Android user on every tested store, Account and Account ID would not"
-                 " separate two Android users' stores for one account, so Android User names the "
-                 "user whose storage holds the store each row came from (0 under data/data).",
+                 " separate two Android users' stores for one account. "
+                 "Android User is the Android user id read from the store's path: 0 for data/data and the number in the path for data/user/<n> and data_mirror. It is blank for a store outside those folders, such as a rollback snapshot under misc_ce.",
         "paths": ('*/com.google.android.gm/databases/bigTopDataDB.*','*/com.google.android.gm/shared_prefs/Gmail.xml'),
         "output_types": ["html","tsv","lava"],
         "artifact_icon": "mail",
@@ -142,7 +142,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Email",
-        "notes": "Every matched downloader.db is read, across every Android user of the device, with duplicate storage spellings collapsed first and stores read in sorted path order. Android User is the user whose storage holds the database (0 under data/data).",
+        "notes": "Every matched downloader.db is read, across every Android user of the device, with duplicate storage spellings collapsed first and stores read in sorted path order. Android User is the Android user id read from the database's path (0 for data/data). It is blank for a path outside the app data folders, such as a rollback snapshot.",
         "paths": ('*/com.google.android.gm/databases/downloader.db*'),
         "output_types": "standard",
         "artifact_icon": "download",

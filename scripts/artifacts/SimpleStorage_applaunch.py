@@ -5,7 +5,6 @@ __artifacts_v2__ = {
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2022-12-13",
         "last_update_date": "2026-12-06",
-        "last_updated": "2025-09-12",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "The query and the Launched From names for launchLocationId values 1, 2, 4, 7, 8, "
@@ -18,8 +17,9 @@ __artifacts_v2__ = {
                  "does not report those columns, so the report shows each combination three times. "
                  "Whether the three rows are one launch is not established here. Each SimpleStorage "
                  "database found is read, a file held under two storage views once, and a second "
-                 "Android user's copy adds its own rows; Android User is the user whose storage holds "
-                 "the database (0 under data/data). russell_pixel6a_a13 holds a "
+                 "Android user's copy adds its own rows; Android User is the Android user id read "
+                 "from the database's path (0 for data/data); it is blank for a path outside the app "
+                 "data folders, such as a rollback snapshot. russell_pixel6a_a13 holds a "
                  "second one under data/user/10 with 60 rows, so the artifact gives 174 rows there "
                  "(both tables counted directly). Raw Timestamp "
                  "Millis and Launch Location ID preserve the source values beside the converted "
