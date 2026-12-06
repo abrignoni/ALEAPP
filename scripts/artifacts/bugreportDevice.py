@@ -3,7 +3,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - Device Facts",
         "description": "Build and security properties and header lines of an Android bug report text (dumpstate), "
                        "with the report time and the time zone used for the UTC values in the other bug report artifacts.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-27",
         "requirements": "none",
@@ -46,7 +46,7 @@ __artifacts_v2__ = {
         "description": "Device identifier properties (serial numbers, IMEI and MEID values, SIM card numbers, Bluetooth and "
                        "Wi-Fi addresses, device ids), the kernel command line and the bootconfig lines of an Android bug report "
                        "text (dumpstate), as printed.",
-        "author": "@danjethh, @AlexisBrignoni, Claude",
+        "author": "@danjethh, @AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-10-27",
         "last_update_date": "2026-10-27",
         "requirements": "none",
@@ -102,7 +102,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - Sections",
         "description": "The command and dumpsys service sections that an Android bug report text opens, with their line "
                        "ranges and the Android Bug Report artifacts that present each one.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -146,9 +146,9 @@ __artifacts_v2__ = {
         "name": "Bug Report - Installed Packages",
         "description": "One row per Package block of the package service dump in an Android bug report text, "
                        "with version, code path, flags, installer fields and the per-user state as printed.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per Package [name] block of the Packages: and Hidden system packages: parts of the package service dump "
@@ -178,9 +178,11 @@ __artifacts_v2__ = {
                  "number of Package headers counted in the raw text and to an independent parser, field by field. Two Android users "
                  "in one dump were seen on one of the five reports; the per-user columns were also built on constructed text. Also "
                  "run on the corpus Samsung Android 13 report of s20fe_a13: 465 rows, equal to the Package headers counted in its "
-                 "raw text. Not examined: Android 11, 12 and 14, other vendors, and dumps from a device with work profiles or a Private Space.",
+                 "raw text. Not examined: Android 11, 12 and 14, other vendors, and dumps from a device with work profiles or a Private Space.\n"
+                 "Prereboot package dump. The file data/misc/prereboot/package is the text of the package service dump that the platform's PreRebootLogger writes before a shutdown or reboot when ADB is enabled and a staged install session is active; a later shutdown deletes it, so it is a snapshot of that moment. It is read here by the same parser as the package service dump of a bug report, with the section header line added in front because the file has no dumpstate banner (the file is found by its exact name and any other file of the paths goes to the bug report reader as before; a second copy with identical bytes is read once; Source Line is the line of the file). The file holds no time zone property, so Time (UTC) is empty and the printed time is kept, with the Time Note saying so. On the public Android 12 image pixel3_a12 the file gives 370 rows (326 in the Packages part, 44 in the Hidden system packages part). The rollback and system log dumps of the same folder are not read here.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
+                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip',
+                  '*/data/misc/prereboot/package'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "package",
         "sample_data": {
@@ -188,15 +190,16 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "pixel3_a12": "Android 12 | prereboot package | 370 rows",
         },
     },
     "bugreport_package_times": {
         "name": "Bug Report - Package Times",
         "description": "The firstInstallTime, lastUpdateTime and timeStamp values printed in the package service dump "
                        "of an Android bug report text, with a note on unset values and image-wide placeholder values.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per firstInstallTime, lastUpdateTime and timeStamp value printed in a Package block of the package "
@@ -229,9 +232,11 @@ __artifacts_v2__ = {
                  "of the same rule. The thresholds (20 packages, 2 and 30 seconds) were chosen on these five reports. On the "
                  "corpus report of s20fe_a13, 1,230 of 1,395 rows carry one marked value, a test 1 placeholder printed for 410 "
                  "packages. Daylight-saving edges and a report with no time zone were tested on constructed text "
-                 "only.",
+                 "only.\n"
+                 "Prereboot package dump. The file data/misc/prereboot/package is the text of the package service dump that the platform's PreRebootLogger writes before a shutdown or reboot when ADB is enabled and a staged install session is active; a later shutdown deletes it, so it is a snapshot of that moment. It is read here by the same parser as the package service dump of a bug report, with the section header line added in front because the file has no dumpstate banner (the file is found by its exact name and any other file of the paths goes to the bug report reader as before; a second copy with identical bytes is read once; Source Line is the line of the file). The file holds no time zone property, so Time (UTC) is empty and the printed time is kept, with the Time Note saying so. On the public Android 12 image pixel3_a12 the file gives 1,110 rows, all with the Time Note 'no time zone in the report: no UTC value'. The rollback and system log dumps of the same folder are not read here.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
+                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip',
+                  '*/data/misc/prereboot/package'),
         "output_types": "standard",
         "artifact_icon": "clock",
         "sample_data": {
@@ -239,17 +244,67 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "pixel3_a12": "Android 12 | prereboot package | 1,110 rows",
         },
     },
 }
 
+import fnmatch
+import hashlib
+import itertools
+
 from scripts import dumpstate_reader
 from scripts.ilapfuncs import artifact_processor, logfunc
 
+PREREBOOT_PACKAGE = '*/data/misc/prereboot/package'
+PREREBOOT_HEADER = b'DUMP OF SERVICE package:\n'
+
+
+def _prereboot_report(path):
+    """The package dump that the platform saves before a reboot, read as the package section of a bug report.
+
+    The file has no dumpstate banner; the section header line of a bug report is fed first, so the lines counted
+    are one more than the file's, and the line numbers kept are moved back to the file's own."""
+    report = dumpstate_reader.Report(dumpstate_reader.Source(path, None))
+    with open(path, 'rb') as stream:
+        dumpstate_reader.scan_lines(itertools.chain([PREREBOOT_HEADER], dumpstate_reader.iter_lines(stream)), report)
+    report.finish()
+    report.packages = [item._replace(line=item.line - 1) for item in report.packages]
+    report.package_times = [item._replace(line=item.line - 1) for item in report.package_times]
+    return report
+
+
+def _digest(path):
+    """SHA-256 of a file, read in blocks."""
+    digest = hashlib.sha256()
+    with open(path, 'rb') as handle:
+        for block in iter(lambda: handle.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
 
 def _reports(context):
-    """The bug report texts among the staged files, as (Source File label, Report) pairs."""
-    return dumpstate_reader.load_reports(context.get_files_found(), context.get_relative_path, logfunc)
+    """The bug report texts and prereboot package dumps among the staged files, as (Source File label, Report) pairs."""
+    others, prereboot = [], []
+    for path in context.get_files_found():
+        (prereboot if fnmatch.fnmatch(str(path).replace('\\', '/'), PREREBOOT_PACKAGE) else others).append(path)
+    reports = dumpstate_reader.load_reports(others, context.get_relative_path, logfunc)
+    seen = {}
+    for path in prereboot:
+        label = context.get_relative_path(path)
+        try:
+            digest = _digest(path)
+            if digest in seen:
+                dumpstate_reader.say_once(logfunc, f'Prereboot package dump {label}: byte-identical to {seen[digest]}, read once')
+                continue
+            report = _prereboot_report(path)
+            seen[digest] = label
+            for warning in report.warnings:
+                dumpstate_reader.say_once(logfunc, f'Prereboot package dump {label}: {warning}')
+            reports.append((label, report))
+        except OSError as ex:
+            dumpstate_reader.say_once(logfunc, f'Prereboot package dump {label}: not read ({type(ex).__name__})')
+    return reports
 
 
 def _source_path(context, reports):
