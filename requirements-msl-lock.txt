@@ -18,9 +18,9 @@
 # failing the whole cache, and resumes after a damaged block in a LevelDB log.
 # On the 47 registered Android corpora with a file at Default/Web Data, the 8
 # browser artifacts that produced rows gave the same rows as the previous pin
-# on 44; the other 20 produced none under either pin. On
-# hc_pixel8pro_a16, hc_pixel8pro_a17 and hc_pixel8pro_a17_20261104 they gave
-# only added rows, from profiles the previous pin skipped with an error.
+# on 44; the other 20 produced none under either pin. On the remaining 3, among
+# them hc_pixel8pro_a16 and hc_pixel8pro_a17, they gave only added rows, from
+# profiles the previous pin skipped with an error.
 # The reader now reports these skips through the logging module;
 # browserArtifactsViaMisterSkinnylegs.py writes those warnings to the case log.
 
