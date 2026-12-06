@@ -159,13 +159,13 @@ __artifacts_v2__ = {
                  "with file names. The file used is one named att. or prev. plus that "
                  "value and an extension, in the same container and in the account folder named by the "
                  "store's own msys_database_<id> file name, att. first; Attachment Persisted Path then "
-                 "stays blank. This found 1 GIF on each of hc_pixel8pro_a16, hc_pixel8pro_a17 and "
-                 "hc_pixel8pro_a17_20261104, where its attachment has no store key and a NULL "
+                 "stays blank. This found 1 GIF on each of hc_pixel8pro_a16 and hc_pixel8pro_a17, "
+                 "where its attachment has no store key and a NULL "
                  "metadata_v2, and 2 images on each of samsung_a166u_a16_known_20261116 and "
                  "samsung_a166u_a16_known_20261117, where metadata_v2 held the same hashes as the "
                  "transport table. metadata_v2 held a plaintext_hash only on those two images. On every "
-                 "attachment that had a store key and a file named by one of its hashes (9 across "
-                 "anne_a15, pixel7a_a14, the three hc_pixel8pro images and the two samsung_a166u images), "
+                 "attachment that had a store key and a file named by one of its hashes (on "
+                 "anne_a15, pixel7a_a14, hc_pixel8pro_a16, hc_pixel8pro_a17 and the two samsung_a166u images), "
                  "the att. file the hash named was a file a store key named. On anne_a15 the hash also "
                  "named a prev. file that no store key names. The Facebook app copies' hashes named files "
                  "only in the Messenger container, and a hash links only within the store's own "
@@ -176,11 +176,10 @@ __artifacts_v2__ = {
                  "1 on anne_a15 and the 2 preview files on pixel7a_a14 that no reported store key names. "
                  "Attachment Size is client_attachments.filesize as stored. It equalled the byte count of "
                  "the found file on the 5 attachments carrying both on the four images, and differed on 2 "
-                 "of 2 on pixel3_a12, 1 video of 3 on hc_pixel8pro_a17_20261104 and 3 of 3 on each "
+                 "of 2 on pixel3_a12 and 3 of 3 on each "
                  "samsung_a166u image; what the value measures is not established. Attachment "
                  "Type (as stored) is attachment_type with no sourced meaning; values 1, 2, 3 and 7 were "
-                 "seen, and the 6 rows with 7 had no MIME type and no store key. Value 4 was seen on the "
-                 "video on hc_pixel8pro_a17_20261104. A row read from both copies "
+                 "seen, and the 6 rows with 7 had no MIME type and no store key. A row read from both copies "
                  "with every compared value equal is reported once with both files in Source File, within "
                  "one evidence root, storage class and Android user. A row merges only with a row from "
                  "another file, one to one, so identical rows of one file are all kept, and Local Send "
@@ -212,7 +211,6 @@ __artifacts_v2__ = {
             "cookbook_a11": "Android 11 | com.facebook.katana vc 447626370, com.facebook.orca vc 317412704 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 20 rows",
             "hc_pixel8pro_a17": "Android 17 | com.facebook.katana vc 473224492, com.facebook.orca vc 344211717 | 20 rows",
-            "hc_pixel8pro_a17_20261104": "Android 17 | com.facebook.katana vc 476015655, com.facebook.orca vc 347015066 | 26 rows",
             "hickman_a13": "Android 13 | com.facebook.orca vc 304612195 | 20 rows",
             "pixel3_a11": "Android 11 | com.facebook.orca vc 243644802 | 0 rows",
             "pixel3_a12": "Android 12 | com.facebook.orca vc 297217591 | 14 rows",
@@ -250,7 +248,7 @@ __artifacts_v2__ = {
                  "sandboxes, or one row per linking client_attachments row when more than one links it. The "
                  "Messenger and Facebook app copies of one attachment are separate rows, so a file linked "
                  "from both stores is listed once for each. No file was "
-                 "linked to more than one on the nine images holding media bank files. Copies of one file under /data/data, "
+                 "linked to more than one on the eight images holding media bank files. Copies of one file under /data/data, "
                  "/data/user/0 and data_mirror are reported once. Linked By says how the file is tied to a "
                  "client_attachments row of an msys_database in the same evidence root, storage class and "
                  "Android user. The store is in the same app container, except for the last basis below. 'store key persisted_path': that attachment's "
@@ -282,24 +280,22 @@ __artifacts_v2__ = {
                  "on its linked rows: every linked file on an image is tied to a message in a thread with the "
                  "same participants. Linked By and "
                  "Attachment MIME Type each held one value on hickman_a13, pixel3_a12 and pixel7a_a14, and "
-                 "Name Hash Matches Content held Yes on every pixel7a_a14 row. Measured on the nine images holding media bank "
-                 "files, 36 files: 11 linked by store key only (the 8 on hickman_a13 and pixel3_a12, named "
+                 "Name Hash Matches Content held Yes on every pixel7a_a14 row. Measured on the eight images holding media bank "
+                 "files, 30 files: 10 linked by store key only (the 8 on hickman_a13 and pixel3_a12, named "
                  "<time>.att.<uuid>.jpg or <time>.prev.<uuid>.jpg in dated subfolders, and 1 file with no "
-                 "extension on each hc_pixel8pro image), 10 by store key and the transport hash, 2 by all "
-                 "three, 4 by the transport hash alone (1 GIF on each hc_pixel8pro image and 1 prev. file "
-                 "on anne_a15), 8 by both hashes without a store key (on the two samsung_a166u images), "
-                 "and 1 not linked, a 0-byte file named with 16 hexadecimal characters and .uid on "
-                 "hc_pixel8pro_a17_20261104. Name Hash Matches Content was Yes on 21 of the 24 files named "
+                 "extension on each hc_pixel8pro image), 7 by store key and the transport hash, 2 by all "
+                 "three, 3 by the transport hash alone (1 GIF on each hc_pixel8pro image and 1 prev. file "
+                 "on anne_a15) and 8 by both hashes without a store key (on the two samsung_a166u images); "
+                 "every file was linked. Name Hash Matches Content was Yes on 17 of the 20 files named "
                  "with a hash and No on 3 prev. files, 1 on anne_a15 and 1 on each samsung_a166u image; "
                  "each of the three carries the hash of the att. file of the same attachment, which is also "
                  "in the media bank. Attachment Size equalled the linked att. file's byte count, where both are present, except on "
-                 "pixel3_a12 (2 of 2), the video on hc_pixel8pro_a17_20261104 and the three attachments on "
+                 "pixel3_a12 (2 of 2) and the three attachments on "
                  "each samsung_a166u image; what the value measures is not established. No file was found "
                  "under com.facebook.katana/files/bankAndEcho on these images. Not read: the media bank "
                  "staging folders and com.facebook.katana/files/mib_msys/<account>/media_bank, which held "
                  "no file with data on these images, the bankAndEcho/echo folder, bankAndEcho/mms_media_manager "
-                 "(2 files on hc_pixel8pro_a17_20261104) and bankAndEcho/mms_media_key_store (1 file on that "
-                 "image and on each samsung_a166u image).",
+                 "and bankAndEcho/mms_media_key_store (1 file on each samsung_a166u image).",
         "paths": (
             '*/com.facebook.orca/databases/msys_database_*',
             '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
@@ -313,7 +309,6 @@ __artifacts_v2__ = {
             "cookbook_a11": "Android 11 | com.facebook.orca vc 317412704 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.orca vc 343213368 | 3 rows",
             "hc_pixel8pro_a17": "Android 17 | com.facebook.orca vc 344211717 | 3 rows",
-            "hc_pixel8pro_a17_20261104": "Android 17 | com.facebook.orca vc 347015066 | 6 rows",
             "hickman_a13": "Android 13 | com.facebook.orca vc 304612195 | 4 rows",
             "pixel3_a11": "Android 11 | com.facebook.orca vc 243644802 | 0 rows",
             "pixel3_a12": "Android 12 | com.facebook.orca vc 297217591 | 4 rows",
