@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Message parts from the Google Messages bugle_db: one row per part (text or attachment) with its message's sender and conversation.",
         "author": "Josh Hickman (josh@thebinaryhick.blog)",
         "creation_date": "2021-01-30",
-        "last_update_date": "2026-08-10",
+        "last_update_date": "2026-12-05",
         "requirements": "None",
         "category": "Messaging",
         "notes": ("Direction comes from the sending participant's sub_id. AOSP treats -2 as the "
@@ -17,7 +17,30 @@ __artifacts_v2__ = {
                   "isSelf())', https://android.googlesource.com/platform/packages/apps/Messaging/"
                   "+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/datamodel/data/ParticipantData.java#54 "
                   "(the rule is taken from the AOSP Messaging source; the Google Messages build is "
-                  "not open source)"),
+                  "not open source)""\n"
+                  "Read and Seen are messages.read and messages.seen of the part's message, as stored, so a "
+                  "message with several parts repeats them on each row. A bugle_db without one of these columns "
+                  "shows it blank. AOSP Messaging uses a database of the same name with these columns; its comment "
+                  "on seen is 'When the message has been seen by a user in a notification', and its comment on read "
+                  "says the message has been read. There, dismissing the notification marks messages seen, in every "
+                  "conversation when the notification names none.\n"
+                  "References: AOSP Messaging, 'DatabaseHelper (MessageColumns SEEN and READ)', "
+                  "https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/datamodel/DatabaseHelper.java#230; "
+                  "'NotificationReceiver (ACTION_RESET_NOTIFICATIONS)', "
+                  "https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/receiver/NotificationReceiver.java#41; "
+                  "'MarkAsSeenAction', "
+                  "https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/datamodel/action/MarkAsSeenAction.java#76\n"
+                  "Tested with known data on emu_a15_messages_seen_known_20261206 (Android 15 emulator, Google "
+                  "Messages versionCode 242498063, three texts sent to it, each step done with power key, swipe "
+                  "and tap input sent over adb): Seen stayed 0 when the screen was woken to the lock screen and when the "
+                  "notification shade was opened. One swipe of the Messages notification, which listed both "
+                  "texts, set Seen to 1 on two texts in two different conversations, so Seen 1 does not show which message a person saw. "
+                  "Read became 1 only on the text whose notification was tapped, which opened its conversation, "
+                  "and Seen became 1 on it too; whether opening a conversation sets Seen without the notification "
+                  "was not separated. Each incoming text also had a second messages row with message_status 206 "
+                  "and no parts; this artifact lists parts, so that row is not shown, and what 206 means is not "
+                  "established. Other Google Messages versions and real phones were not tested. On russell_a14, 71 "
+                  "incoming rows had Read 0, 70 of them with Seen 1 and 1 with Seen 0."),
         "paths": ('*/com.google.android.apps.messaging/databases/bugle_db*',),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -30,6 +53,8 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.google.android.apps.messaging vc 293261063 | 40 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.messaging vc 161637900 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.messaging vc 186597063 | 36 rows",
+            "russell_a14": "Android 14 | com.google.android.apps.messaging vc 242498063 | 405 rows",
+            "emu_a15_messages_seen_known_20261206": "Android 15 | com.google.android.apps.messaging vc 242498063 (known data) | 3 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.messaging vc 259818063 | 21 rows",
         },
         "data_views": {
@@ -88,7 +113,9 @@ def get_googleMessages(context):
         WHEN participants.sub_id IS NULL THEN ''
         WHEN participants.sub_id != -2 THEN 'Outgoing'
         ELSE 'Incoming'
-        END AS "Direction"
+        END AS "Direction",
+        messages.read AS "Read",
+        messages.seen AS "Seen"
         FROM
         parts
         JOIN messages ON messages._id=parts.message_id
@@ -101,7 +128,7 @@ def get_googleMessages(context):
 
         for row in all_rows:
             timestamp = datetime.datetime.fromtimestamp(int(row[0]) / 1000, datetime.timezone.utc) if row[0] else ''
-            data_list.append((timestamp, row[8], row[3], row[2], row[4], row[1], row[5], row[6], row[7]))
+            data_list.append((timestamp, row[8], row[3], row[2], row[4], row[9], row[10], row[1], row[5], row[6], row[7]))
 
-    data_headers = (('Message Timestamp', 'datetime'), 'Direction', ('Message Sender', 'phonenumber'), 'Other Participant/Conversation Name', 'Message', 'Message Type', 'Attachment Byte Size', 'Attachment Location', 'Conversation ID')
+    data_headers = (('Message Timestamp', 'datetime'), 'Direction', ('Message Sender', 'phonenumber'), 'Other Participant/Conversation Name', 'Message', 'Read', 'Seen', 'Message Type', 'Attachment Byte Size', 'Attachment Location', 'Conversation ID')
     return data_headers, data_list, '\n'.join(source_paths)
