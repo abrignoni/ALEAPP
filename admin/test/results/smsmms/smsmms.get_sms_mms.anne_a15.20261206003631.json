@@ -4,21 +4,21 @@
     "artifact_name": "SMS Messages",
     "function_name": "get_sms_mms",
     "case_number": "anne_a15",
-    "number_of_columns": 11,
+    "number_of_columns": 12,
     "number_of_rows": 25,
-    "total_data_size_bytes": 2703,
+    "total_data_size_bytes": 2728,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/smsmms/testdata.smsmms.get_sms_mms.anne_a15.zip",
-    "start_time": "2026-09-02T15:09:46.872533+00:00",
-    "end_time": "2026-09-02T15:09:46.929736+00:00",
-    "run_time_seconds": 0.018566131591796875,
+    "start_time": "2026-12-06T00:36:31.595420+00:00",
+    "end_time": "2026-12-06T00:36:31.659818+00:00",
+    "run_time_seconds": 0.030603885650634766,
     "last_commit": {
-      "hash": "eec585da062524ba5d7bb64bf2412ed043e0fd60",
+      "hash": "03e7e357286310ff96cca9feddca85fd7fadff26",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-08-27T22:40:27-05:00",
-      "message": "Re-derive stale sample_data row counts for four more corpora"
+      "date": "2026-11-25T23:52:22-05:00",
+      "message": "Leave out ALEX rebuild rows whose _id is not a whole number"
     }
   },
   "headers": [
@@ -31,6 +31,7 @@
     "Thread ID",
     "Contact ID",
     "Read",
+    "Seen",
     "Service Center",
     "Error Code"
   ],
@@ -45,6 +46,7 @@
       1,
       null,
       1,
+      1,
       "+14054724087",
       0
     ],
@@ -57,6 +59,7 @@
       2,
       2,
       null,
+      1,
       1,
       "+12063130004",
       0
@@ -71,6 +74,7 @@
       2,
       null,
       1,
+      1,
       "+12063130004",
       0
     ],
@@ -83,6 +87,7 @@
       4,
       2,
       null,
+      1,
       1,
       "+12063130004",
       0
@@ -97,6 +102,7 @@
       2,
       null,
       1,
+      1,
       null,
       -1
     ],
@@ -109,6 +115,7 @@
       6,
       2,
       null,
+      1,
       1,
       null,
       -1
@@ -123,6 +130,7 @@
       2,
       null,
       1,
+      1,
       "+12063130004",
       0
     ],
@@ -135,6 +143,7 @@
       8,
       2,
       null,
+      1,
       1,
       null,
       -1
@@ -149,6 +158,7 @@
       6,
       null,
       1,
+      1,
       null,
       -1
     ],
@@ -161,6 +171,7 @@
       10,
       2,
       null,
+      1,
       1,
       "+12063130004",
       0
@@ -175,6 +186,7 @@
       2,
       null,
       1,
+      1,
       "+12063130004",
       0
     ],
@@ -187,6 +199,7 @@
       12,
       1,
       null,
+      1,
       1,
       "+14054724087",
       0
@@ -201,6 +214,7 @@
       6,
       null,
       1,
+      1,
       null,
       -1
     ],
@@ -213,6 +227,7 @@
       14,
       2,
       null,
+      1,
       1,
       null,
       -1
@@ -227,6 +242,7 @@
       7,
       null,
       1,
+      1,
       "+14054724087",
       -1
     ],
@@ -239,6 +255,7 @@
       16,
       3,
       null,
+      1,
       1,
       "+12063130004",
       -1
@@ -253,6 +270,7 @@
       8,
       null,
       1,
+      1,
       "+14054724087",
       -1
     ],
@@ -266,6 +284,7 @@
       9,
       null,
       0,
+      1,
       "+12063130004",
       -1
     ],
@@ -278,6 +297,7 @@
       20,
       12,
       null,
+      1,
       1,
       "+14054724087",
       -1
@@ -292,6 +312,7 @@
       6,
       null,
       1,
+      1,
       "+14054724087",
       -1
     ],
@@ -304,6 +325,7 @@
       22,
       6,
       null,
+      1,
       1,
       null,
       -1
@@ -318,6 +340,7 @@
       6,
       null,
       1,
+      1,
       null,
       -1
     ],
@@ -330,6 +353,7 @@
       24,
       6,
       null,
+      1,
       1,
       null,
       -1
@@ -344,6 +368,7 @@
       6,
       null,
       1,
+      1,
       null,
       -1
     ],
@@ -356,6 +381,7 @@
       26,
       15,
       null,
+      1,
       1,
       "+14054724086",
       -1
