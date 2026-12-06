@@ -17,16 +17,20 @@ __artifacts_v2__ = {
                  "TechCrunch, "
                  "https://techcrunch.com/2021/09/09/epic-games-to-shut-down-houseparty-in-october-including-the-video-chat-fortnite-mode-feature/ "
                  "Direction is derived by comparing each message's senderId against the id of the "
-                 "first row in class_RealmUser, which is the identity the store itself records. It "
+                 "first row in class_RealmUser, which is the identity the store itself records; "
+                 "class_RealmUser held 1 row on the tested extraction. It "
                  "is left empty when there is no account id or the message has no senderId. Sender "
                  "and Recipient show the userName class_RealmPublicUser records for that id. When "
                  "userName is empty the fullName is shown. When the store holds no name for the id, "
-                 "the id is shown as stored. The fullName case was not present on the tested "
-                 "extraction. Media holds the id of the class_RealmFacemail row the note's facemail "
+                 "the id is shown as stored. Neither the fullName case nor the id case was present on "
+                 "the tested extraction. Facemail ID holds the id of the class_RealmFacemail row the note's facemail "
                  "link points to. The mediaId, thumbnail and watched values of that row are not "
                  "reported, and no media file is resolved. This path was not exercised on the "
                  "tested extraction: the link was null on every message and class_RealmFacemail "
-                 "held no rows. Sent At is the store's sentAt value in UTC, cut to whole seconds. "
+                 "held no rows. "
+                 "Links are followed as row positions, which is how Realm file format 9, the format of "
+                 "the tested store, records them. A store in a later file format was not tested. "
+                 "Sent At is the store's sentAt value in UTC, cut to whole seconds. "
                  "On the tested extraction the same row also carried sentAtSeconds, which matched "
                  "Sent At on all 7 rows, and a non-zero sentAtNanos, which is not reported. "
                  "The thread's archived and unread flags are in Houseparty - Conversations. "
@@ -50,7 +54,6 @@ __artifacts_v2__ = {
                 "directionSentValue": "Outgoing",
                 "timeColumn": "Sent At",
                 "senderColumn": "Sender",
-                "mediaColumn": "Media",
             },
         },
         "sample_data": {
@@ -59,27 +62,30 @@ __artifacts_v2__ = {
     },
     "housepartyConversations": {
         "name": "Houseparty - Conversations",
-        "description": "Direct message threads the Houseparty app's Realm store holds in "
-                       "class_RealmConversation, with the time and text of the last message, "
-                       "the account that sent it and the archived and unread flags stored for "
-                       "the thread.",
+        "description": "Rows of class_RealmConversation in the Houseparty store, with the "
+                       "stored sentAt time, the last message text and sender, and the archived "
+                       "and unread flags stored on the row.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-06",
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "Read from class_RealmConversation in the app's Realm store, one row per stored "
-                 "thread. Last Message At is the row's sentAt in UTC, cut to whole seconds. Last "
+        "notes": "Read from class_RealmConversation in the app's Realm store, one row per "
+                 "class_RealmConversation row. Last Message At is the row's sentAt in UTC, cut to whole seconds. Last "
                  "Message Sender follows the row's lastMessageSender link, which the store's own "
                  "schema points at class_RealmPublicUser, and shows that row's userName, or its "
-                 "fullName when userName is empty, or its id. Archived, Has Unread Content and Last "
+                 "fullName when userName is empty, or its id. "
+                 "Links are followed as row positions, which is how Realm file format 9, the format of "
+                 "the tested store, records them. A store in a later file format was not tested. "
+                 "Archived, Has Unread Content and Last "
                  "Message Is Facemail are isArchived, hasUnreadContent and isLatestMessageFacemail "
-                 "as stored: the app's state for the thread when the store was last written. What "
+                 "as stored. What "
                  "sets or clears them is not established. Type is an integer the store does not "
                  "explain and is reported as stored. Conversation ID is the row's id as stored. On "
-                 "pixel3_a11 the store held 1 row. Its Conversation ID equalled the id of the other "
-                 "account in the Direct Messages artifact, its sentAt and last message equalled the "
-                 "newest class_RealmNote row, and Archived, Has Unread Content and Last Message Is "
+                 "pixel3_a11 the store held 1 row. Its Conversation ID equalled the Account ID, in the "
+                 "Contacts artifact, of the other account on all 7 class_RealmNote rows. Its "
+                 "sentAt, to the whole second, and its last message equalled those of the newest "
+                 "class_RealmNote row, and Archived, Has Unread Content and Last Message Is "
                  "Facemail were all False.",
         "paths": ('*/com.herzick.houseparty/files/default.realm',),
         "output_types": ["html", "tsv", "lava"],
@@ -101,21 +107,26 @@ __artifacts_v2__ = {
         "notes": "Read from class_RealmRoom in the app's Realm store, with the session joined "
                  "from class_RealmRoomSession through the row's own realmRoomSession link and the "
                  "server host joined from class_RealmMediaServerEndpoint through the session's "
-                 "mediaServerEndpoint link. A room row records that the app held a room, not that "
+                 "mediaServerEndpoint link. "
+                 "Links are followed as row positions, which is how Realm file format 9, the format of "
+                 "the tested store, records them. A store in a later file format was not tested. "
+                 "A room row records that the app held a room, not that "
                  "a call took place or who was in it. This artifact reports no participants. The "
                  "invitedUsers list on every room row and the users list on every session row were "
                  "empty on the tested extraction. The Contacts artifact reports the room id a "
                  "presence record carries, which on the tested extraction matched one room for the "
-                 "device account. Locked, Video Tech and Secret Version are reported as stored. The "
+                 "class_RealmUser account. Locked, Video Tech and Secret Version are reported as stored. The "
                  "session's latestTicketString and createdAt, and the endpoint's port and processId, "
                  "are not reported. Locking User is lockingUserId shown as the userName "
                  "class_RealmPublicUser records for it, or the fullName when userName is empty, or "
-                 "the id as stored when the store holds no name for it. No room on "
-                 "the tested extraction was locked, so Locking User is empty on all of them. The "
+                 "the id as stored when the store holds no name for it. On the tested extraction no "
+                 "room was locked and lockingUserId was empty on all 4 rows, so Locking User is "
+                 "empty. The "
                  "media server host is joined from the session's own mediaServerEndpoint link "
                  "and is the host the store records for that session, not an address the device "
-                 "is shown to have reached. Colour is the color "
-                 "value the room row carries, a hex RGB string reported as stored.",
+                 "is shown to have reached. Colour is the color value the room row carries, reported "
+                 "as stored. On the tested extraction it was a # followed by six hex digits on all "
+                 "4 rows.",
         "paths": ('*/com.herzick.houseparty/files/default.realm',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "video",
@@ -136,7 +147,11 @@ __artifacts_v2__ = {
         "category": "Calls & Contacts",
         "notes": "Read from class_RealmUser in the app's Realm store, with the settings joined "
                  "from class_RealmUserSettings through the row's own realmUserSettings link and "
-                 "the token dates from class_RealmToken matched on the account id. What a token "
+                 "the token dates from class_RealmToken matched on the account id. When more than one "
+                 "token row matches, the first is reported; the tested extraction held one. "
+                 "Links are followed as row positions, which is how Realm file format 9, the format of "
+                 "the tested store, records them. A store in a later file format was not tested. "
+                 "What a token "
                  "row represents in the app is not established. These are "
                  "values the account record held in the app; "
                  "they are not verified identifiers. Birthday is reported as the date part of the "
@@ -160,8 +175,8 @@ __artifacts_v2__ = {
         "name": "Houseparty - Contacts",
         "description": "Houseparty account records the app held in class_RealmPublicUser, "
                        "with the user name and display "
-                       "name each carried, when each was last seen, and the relationship and "
-                       "time-together values the app recorded for them.",
+                       "name each carried, the lastSeen value of its presence record, and the "
+                       "relationship and time-together values stored for it.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-02",
         "last_update_date": "2026-12-06",
@@ -171,7 +186,10 @@ __artifacts_v2__ = {
                  "joined from class_RealmUserPresence through the row's own userPresence link "
                  "and the relationship, together-minutes and last-interaction values joined "
                  "from class_RealmRelationshipInfo, class_RealmWithSomeoneData and "
-                 "class_RealmLocalWithSomeoneData on the account id. The account in "
+                 "class_RealmLocalWithSomeoneData on the account id. "
+                 "Links are followed as row positions, which is how Realm file format 9, the format of "
+                 "the tested store, records them. A store in a later file format was not tested. "
+                 "The account in "
                  "class_RealmUser "
                  "appears here as well as in the Account artifact, because the store keeps a "
                  "public record for it too. Last Seen and Room Created are the lastSeen and "
@@ -179,11 +197,13 @@ __artifacts_v2__ = {
                  "them is not established, so on their own they do not show activity on this "
                  "device. "
                  "Presence Type, Relationship Status and Game Type are reported as stored. "
-                 "Together Minutes and Local Minutes are the app's own counters, in minutes as "
-                 "stored. Last Together and Together Minutes come from class_RealmWithSomeoneData. "
+                 "Together Minutes and Local Minutes are activeWithSomeoneMinutes and localMinutes as "
+                 "stored. The unit is taken from the field names. Last Together and Together Minutes come from class_RealmWithSomeoneData. "
                  "class_RealmLocalWithSomeoneData holds its own lastWithSomeoneAt and a "
                  "remoteActiveWithSomeoneMinutes counter, which are not reported and differed from "
-                 "those values on the tested extraction. Notifications Enabled and Ghosting are reported as stored.",
+                 "those values on the tested extraction. Notifications Enabled and Ghosting are "
+                 "reported as stored. class_RealmContact and class_RealmLocalContact are separate "
+                 "classes and are not read. Both held no rows on the tested extraction.",
         "paths": ('*/com.herzick.houseparty/files/default.realm',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "users",
@@ -334,7 +354,7 @@ def housepartyMessages(context):
         'Sender',
         'Conversation',
         'Message',
-        'Media',
+        'Facemail ID',
         'Recipient',
         'Is Unread (as stored)',
         'Hidden',
