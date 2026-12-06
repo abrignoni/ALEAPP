@@ -1,0 +1,58 @@
+{
+  "metadata": {
+    "module_name": "copilot",
+    "artifact_name": "Copilot - Account",
+    "function_name": "copilot_account",
+    "case_number": "caseandroid_copilot",
+    "number_of_columns": 14,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 205,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/copilot/testdata.copilot.copilot_account.caseandroid_copilot.zip",
+    "start_time": "2026-12-05T04:08:15.979563+00:00",
+    "end_time": "2026-12-05T04:08:16.001224+00:00",
+    "run_time_seconds": 0.000244140625,
+    "last_commit": {
+      "hash": "817d15027583b3fdf1e96afd712b016788ec2301",
+      "author_name": "Dolly Aswin",
+      "author_email": "dolly.aswin@gmail.com",
+      "date": "2026-07-22T22:42:12+07:00",
+      "message": "Add missing fields citations on copilot_sessions_conversation function"
+    }
+  },
+  "headers": [
+    "Token Issued",
+    "Token Expired",
+    "Account ID",
+    "Display Name",
+    "First Name",
+    "Last Name",
+    "Email",
+    "Login Name",
+    "Account Type",
+    "Birthday",
+    "Location",
+    "Realm Name",
+    "Sovereignty",
+    "Source File"
+  ],
+  "data": [
+    [
+      1778340864,
+      1778427564,
+      "862b29a35de7930c",
+      "Test User",
+      "Test",
+      "User",
+      "test.user@example.com",
+      "test.user@example.com",
+      "MSA",
+      "2000-01-01",
+      "ID",
+      "Personal",
+      "Global",
+      "sample_data/com.microsoft.copilot/shared_prefs/com.microsoft.oneauth.accounts.xml"
+    ]
+  ]
+}

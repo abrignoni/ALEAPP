@@ -1,0 +1,52 @@
+{
+  "caseandroid_copilot": {
+    "description": "Microsoft Copilot (com.microsoft.copilot) app 30.0.440505001 on a OnePlus 5T, Android 10. Files: com.microsoft.oneauth.accounts.xml, offline_sessions.json and offline_conv_*.json. SANITIZED before committing: account names, e-mail, login, birthday, session titles, message text, citation titles and URLs replaced; ids remapped consistently (session id still matches conversationId and the offline_conv_<id>.json file name). Timestamps, author, channel, type and flag values, and the JSON/XML structure are unchanged. 1 account, 17 sessions, 112 messages.",
+    "maker": "Dolly Aswin Harahap (@dollyaswin)",
+    "os_name": "Android",
+    "os_version": "10",
+    "make_data": {
+      "input_data_path": "copilot_sample_data.zip",
+      "os": "macOS-27.0-arm64-arm-64bit",
+      "timestamp": "2026-12-05T11:00:50.765297",
+      "last_commit": {
+        "hash": "817d15027583b3fdf1e96afd712b016788ec2301",
+        "author_name": "Dolly Aswin",
+        "author_email": "dolly.aswin@gmail.com",
+        "date": "2026-07-22T22:42:12+07:00",
+        "message": "Add missing fields citations on copilot_sessions_conversation function"
+      }
+    },
+    "artifacts": {
+      "copilot_account": {
+        "search_patterns": [
+          "*/com.microsoft.copilot/shared_prefs/com.microsoft.oneauth.accounts.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "copilot_sessions": {
+        "search_patterns": [
+          "*/com.microsoft.copilot/files/offline_cache/offline_sessions.json"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "copilot_sessions_conversation": {
+        "search_patterns": [
+          "*/com.microsoft.copilot/files/offline_cache/offline_conv_*.json"
+        ],
+        "file_count": 17,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
