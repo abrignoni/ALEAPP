@@ -57,6 +57,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 5 rows",
             "hc_pixel8pro_a17": "Android 17 | kik.android | 0 rows",
+            "pixel3_a12": "Android 12 | kik.android | 67 rows",
         },
     },
     "kik_attachments": {
@@ -104,7 +105,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 1 row",
             "hc_pixel8pro_a17": "Android 17 | kik.android | 0 rows",
-            "pixel3_a12": "Android 12 | kik.android | 67 rows",
+            "pixel3_a12": "Android 12 | kik.android | 3 rows",
         },
     },
     "kik_local_account": {
