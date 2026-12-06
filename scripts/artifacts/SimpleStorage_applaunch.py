@@ -4,8 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the EchoAppLaunchMetricsEvents table of the SimpleStorage database (com.google.android.as): timestamp, package name and launch location id",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2022-12-13",
-        "last_update_date": "2026-12-03",
-        "last_updated": "2025-09-12",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "The query and the Launched From names for launchLocationId values 1, 2, 4, 7, 8, "
@@ -18,8 +17,9 @@ __artifacts_v2__ = {
                  "does not report those columns, so the report shows each combination three times. "
                  "Whether the three rows are one launch is not established here. Each SimpleStorage "
                  "database found is read, a file held under two storage views once, and a second "
-                 "Android user's copy adds its own rows; Android User is the user whose storage holds "
-                 "the database (0 under data/data). russell_pixel6a_a13 holds a "
+                 "Android user's copy adds its own rows; Android User is the Android user id read "
+                 "from the database's path (0 for data/data); it is blank for a path outside the app "
+                 "data folders, such as a rollback snapshot. russell_pixel6a_a13 holds a "
                  "second one under data/user/10 with 60 rows, so the artifact gives 174 rows there "
                  "(both tables counted directly). Raw Timestamp "
                  "Millis and Launch Location ID preserve the source values beside the converted "
@@ -88,9 +88,8 @@ def SimpleStorage_applaunch(context):
                 pass
             else:
                 time_launched = convert_utc_human_to_timezone(convert_ts_human_to_utc(time_launched),'UTC')
-            data_list.append((time_launched,record[1],record[2],record[3],record[4], Context.get_relative_path(source_path),
-                              user))
+            data_list.append((time_launched,record[1],record[2],record[3],record[4],user))
 
     data_headers = (('App Launched Timestamp','datetime'),'Raw Timestamp Millis','App Name',
-                    'Launch Location ID (as stored)','Launched From', 'Source File', 'Android User')
+                    'Launch Location ID (as stored)','Launched From', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
