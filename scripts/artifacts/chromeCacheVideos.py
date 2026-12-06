@@ -13,9 +13,12 @@ __artifacts_v2__ = {
         "category": "Browsers",
         "notes": (
             "Video is rebuilt by the vendored chromiumcacheprobe from MP4 fragments found in "
-            "the files of the cache folder. Simple Cache entry files, including the sparse _s "
-            "files, are read by their structure when their end record is valid. An entry file "
-            "that fails that check, and any other file there, is scanned as one block. "
+            "the files of the cache folder. A sparse _s file is read range by range and stops at "
+            "the first range header that does not check, so bytes after a damaged range are not "
+            "searched. Other Simple Cache entry files are read by their structure when their end "
+            "record is valid; one that fails that check is scanned from the end of its key as one "
+            "block. A file without the Simple Cache header, or with a bad key length, is scanned "
+            "whole. "
             "Sample bytes are copied as stored and only the container is written; no decoder is "
             "run. Recovery Method says whether a clip was rebuilt or was a complete MP4 copied "
             "byte for byte; a copied file's codec is not checked. "
