@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 14,
     "number_of_rows": 14,
-    "total_data_size_bytes": 5256,
+    "total_data_size_bytes": 4094,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/AIChatbotNovaMediastore/testdata.AIChatbotNovaMediastore.nova_user_submissions.case1.zip",
-    "start_time": "2026-10-05T20:23:05.643633+00:00",
-    "end_time": "2026-10-05T20:23:05.678802+00:00",
-    "run_time_seconds": 0.001722097396850586,
+    "start_time": "2026-12-06T22:12:50.333723+00:00",
+    "end_time": "2026-12-06T22:12:50.363757+00:00",
+    "run_time_seconds": 0.0015780925750732422,
     "last_commit": {
-      "hash": "c8ff1f1e064c4653d919a464eb8886135a2ac8ad",
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-10-04T02:02:01-04:00",
-      "message": "Correct artifact descriptions and notes against the code and sources"
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -35,7 +35,7 @@
     "Filesystem Candidate Sources",
     "Filesystem Match Scope",
     "Message Type",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -52,7 +52,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       0,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776760580,
@@ -68,7 +68,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       0,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777893350,
@@ -84,7 +84,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       0,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1775593718,
@@ -100,7 +100,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1775607777,
@@ -116,7 +116,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776163113,
@@ -132,7 +132,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776163113,
@@ -148,7 +148,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776163388,
@@ -164,7 +164,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776163388,
@@ -180,7 +180,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776848415,
@@ -196,7 +196,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776848415,
@@ -212,7 +212,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777803605,
@@ -228,7 +228,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777803605,
@@ -244,7 +244,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       1,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777816067,
@@ -260,7 +260,7 @@
       "",
       "0 same scope; 0 unknown scope; 0 other scope",
       0,
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ]
   ]
 }
