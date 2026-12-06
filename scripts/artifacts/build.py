@@ -2,29 +2,36 @@ __artifacts_v2__ = {
     "get_build": {
         "name": "Build",
         "description": "Reads thirteen named build properties from the vendor and system "
-                       "build.prop files and reports seven labels this module assigns "
-                       "(Manufacturer, Brand, Model, Device, Android Version, SDK, Version "
-                       "Release). Each label is reported once, with one value.",
+                       "build.prop files and reports up to seven labels this module assigns "
+                       "(Manufacturer, Brand, Model, Device, Build Version Release (vendor file first), "
+                       "Build Version SDK (vendor file first), Version Release). A label is reported at most "
+                       "once, with one value.",
         "author": "@abrignoni",
         "creation_date": "2020-03-30",
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Device Information",
         "notes": "The Label column holds this module's label, not the stored property key. A "
-                 "label is reported once, from the first file and line that carries one of its "
-                 "keys, vendor file first. When both files carry a key for the same label, the "
+                 "label is reported at most once, from the first file and line that carries one of "
+                 "its keys, vendor file first. When both files carry a key for the same label, the "
                  "vendor file's value is reported and the system file's value is not shown here. A "
-                 "label with no key in the vendor file takes the system file's value. Version "
-                 "Release is read only from the system file. Android Version and SDK hold the vendor "
-                 "partition's build properties (ro.vendor.build.version.release and "
-                 "ro.vendor.build.version.sdk) when the vendor file carries them, and otherwise "
-                 "ro.build.version.release and ro.build.version.sdk from the system file. Version "
-                 "Release holds ro.system.build.version.release from the system file. AOSP writes "
-                 "these keys per partition when that partition's image is built (Reference: AOSP "
-                 "platform/build, android-11.0.0_r1, https://android.googlesource.com/platform/build/+/9d2242d67e673ed357812999705a7b91be3a1f58/tools/buildinfo_common.sh#20), so a vendor "
-                 "partition value describes the vendor image and is not established here as the "
-                 "running system's version. Recognized Build Property Observations lists every "
-                 "matching line with its stored key.",
+                 "label with no key in the vendor file takes the system file's value. "
+                 "Build Version Release (vendor file first) and Build Version SDK (vendor file first) take the first of their two keys "
+                 "found, vendor file first. On the four images run that was "
+                 "ro.vendor.build.version.release and ro.vendor.build.version.sdk from the vendor "
+                 "file. Where the vendor file carries neither, they take ro.build.version.release and "
+                 "ro.build.version.sdk. The Device Info line uses the same value. Version Release "
+                 "holds ro.system.build.version.release. On the four images run that key was present "
+                 "only in the system file; the module accepts it from either file. In AOSP "
+                 "android-11.0.0_r1, tools/buildinfo_common.sh takes a partition name and writes "
+                 "ro.<partition>.build.version.release and ro.<partition>.build.version.sdk (lines 20 "
+                 "and 22, https://android.googlesource.com/platform/build/+/9d2242d67e673ed357812999705a7b91be3a1f58/tools/buildinfo_common.sh#20). core/Makefile at the same commit calls "
+                 "it with 'vendor' for the vendor build.prop and 'system' for the system build.prop. "
+                 "The unqualified ro.build.version.* keys are written by tools/buildinfo.sh. A "
+                 "vendor's own build system can differ. A vendor partition value is not established "
+                 "here as the running system's version: on samsunga53_a14 the vendor file and the "
+                 "system file carry different release and SDK values. Recognized Build Property "
+                 "Observations lists every matching line with its stored key.",
         "paths": ('*/vendor/build.prop', '*/system/build.prop'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "info-circle",
@@ -46,24 +53,29 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "Uses the original build parser's thirteen recognized property keys. Each matching "
-                 "line is retained, including repeated keys and empty values. Property Value uses "
-                 "UTF-8 replacement decoding, whole-line trimming and the first '=' separator, "
-                 "as the original parser does. Raw Line Hex preserves that original physical line "
-                 "including its LF, CRLF or CR terminator. Input Occurrence follows stable "
-                 "vendor-first file order; Line Ordinal includes skipped physical lines. These "
-                 "ordinals are not timestamps. Files found at different paths are each reported, even "
-                 "when their content is the same; this case was not present on the images run. "
-                 "No preferred or authoritative device identity is inferred. The Build artifact "
-                 "reports one value per label and prefers the vendor file. This artifact lists every "
-                 "matching line from both files. "
+        "notes": "Uses the same thirteen property keys as the Build artifact. Each matching line is "
+                 "retained, including repeated keys and empty values; neither was present on the four "
+                 "images run. Property Value uses UTF-8 replacement decoding, whole-line trimming and "
+                 "the first '=' separator, as the Build artifact does. Raw Line Hex preserves that "
+                 "original physical line including its LF, CRLF or CR terminator; only LF was present "
+                 "on the four images run. Input Occurrence numbers the matched files, vendor files "
+                 "first, including a file that could not be read. Line Ordinal includes skipped "
+                 "physical lines. These ordinals are not timestamps. Files found at different paths "
+                 "are each reported, even when their content is the same; this case was not present "
+                 "on the four images run (galaxys10_a10, pixel7a_a14, russell_pixel6a_a13, "
+                 "samsunga53_a14). No preferred or authoritative device identity is inferred. The "
+                 "Build artifact reports one value per label and prefers the vendor file. This "
+                 "artifact lists every matching line from each matched file it could read. "
                  "Only contributing sources are listed; Source File appears when multiple "
                  "distinct origins contribute. Unknown property keys are not reported.",
         "paths": ('*/vendor/build.prop', '*/system/build.prop'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "list",
         "sample_data": {
+            "galaxys10_a10": "Android 10 | 13 rows",
             "pixel7a_a14": "Android 14 | 13 rows",
+            "russell_pixel6a_a13": "Android 13 | 13 rows",
+            "samsunga53_a14": "Android 14 | 13 rows",
         },
     }
 }
@@ -84,16 +96,16 @@ BUILD_PROPS = {
     'ro.product.system.model': 'Model',
     'ro.product.vendor.device': 'Device',
     'ro.product.system.device': 'Device',
-    'ro.vendor.build.version.release': 'Android Version',
-    'ro.build.version.release': 'Android Version',
-    'ro.vendor.build.version.sdk': 'SDK',
-    'ro.build.version.sdk': 'SDK',
+    'ro.vendor.build.version.release': 'Build Version Release (vendor file first)',
+    'ro.build.version.release': 'Build Version Release (vendor file first)',
+    'ro.vendor.build.version.sdk': 'Build Version SDK (vendor file first)',
+    'ro.build.version.sdk': 'Build Version SDK (vendor file first)',
     'ro.system.build.version.release': 'Version Release',
 }
 
 # labels whose device info entry keeps its historical wording
 DEVINFO_TEXT = {
-    'Android Version': 'Android version per build.props',
+    'Build Version Release (vendor file first)': 'Build version release per build.prop (vendor file first)',
     'Version Release': 'Version release',
 }
 
@@ -119,10 +131,10 @@ def get_build(context):
                 data_list.append((label, value))
                 if file_found not in source_paths:
                     source_paths.append(file_found)
-                if label == 'Android Version':
+                if label == 'Build Version Release (vendor file first)':
                     if scripts.artifacts.artGlobals.versionf == 0:
                         scripts.artifacts.artGlobals.versionf = value
-                    logfunc(f"Android version per build.props: {value}")
+                    logfunc(f"Build version release per build.prop (vendor file first): {value}")
                 logdevinfo(f"<b>{DEVINFO_TEXT.get(label, label)}: </b>{value}")
 
     if not source_paths:
