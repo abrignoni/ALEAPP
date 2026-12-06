@@ -56,8 +56,8 @@ class BuildPropertyObservationsTest(unittest.TestCase):
                     artGlobals.versionf=initial;output.write_text('prefix\n')
                     with patch.object(parser,'logfunc') as log:
                         _,rows,source=parser.get_build.__wrapped__(context(root,[system,vendor]))
-                    expected=[('Manufacturer','value0'),('Brand','value2'),('Model','value4'),('Device','value6'),('Android Version','value8'),('SDK','value10'),('Version Release','value12')]
-                    self.assertEqual(rows,expected);self.assertEqual(source,str(vendor));self.assertEqual(artGlobals.versionf,'value8' if initial==0 else initial);log.assert_called_once_with('Android version per build.props: value8')
+                    expected=[('Manufacturer','value0'),('Brand','value2'),('Model','value4'),('Device','value6'),('Build Version Release (vendor file first)','value8'),('Build Version SDK (vendor file first)','value10'),('Version Release','value12')]
+                    self.assertEqual(rows,expected);self.assertEqual(source,str(vendor));self.assertEqual(artGlobals.versionf,'value8' if initial==0 else initial);log.assert_called_once_with('Build version release per build.prop (vendor file first): value8')
                     before=output.read_bytes();parser.get_build_property_observations.__wrapped__(context(root,[system,vendor]));self.assertEqual(output.read_bytes(),before)
                     self.assertEqual(before.count(b'<br>'),7)
             finally:
