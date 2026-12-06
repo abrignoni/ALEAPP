@@ -9,43 +9,49 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Read from the messages and message_threads tables of the per-workspace store "
-                 "databases/org_<team id>. Every org_ file under databases that holds the messages "
+        "notes": "Read from the messages table of the per-workspace store databases/org_<team id> "
+                 "and, where the store has one, its message_threads table. Every org_ file under databases that holds the messages "
                  "and conversation tables is read as a workspace store, the duplicate storage "
                  "paths of one file being read once; senders, conversations and file records are "
                  "resolved inside the store a row came from. A Workspace Store column, the store's "
-                 "file path, is added only when more than one store is read. Both tables are reported "
-                 "here, distinguished by the Record Source column, so a thread reply appears "
-                 "alongside the message it replies to.\n"
+                 "file path, is added only when more than one store is read. The Record Source "
+                 "column says which table a row came from, so a thread reply appears alongside the "
+                 "message it replies to. The store on pixel3_a12 has no message_threads table.\n"
                  "The message text is taken from the text field of the message_json (or "
                  "message_blob) document on the row; the column itself holds a JSON document for "
                  "the whole message. User mentions appear in that text as <@Uxxxxxxxx> tokens, the "
                  "mention syntax Slack documents for message text (Reference: Slack, 'Formatting "
                  "message text', https://docs.slack.dev/messaging/formatting-message-text/); they "
-                 "are reported as stored rather than substituted, and the Slack - Users artifact "
-                 "maps those ids to names.\n"
+                 "are reported as stored rather than substituted. Where the store has a users "
+                 "table, the Slack - Users artifact lists those ids with their names; the store on "
+                 "pixel3_a12 has none.\n"
                  "Sender is resolved through users.id where the store has a users table. The older "
                  "store on pixel3_a12 has none, and there Sender Name holds the stored user id. "
                  "The conversation name is resolved through conversation.conversation_id. For a "
-                 "DM the stored name is the other party's user id, shown as that user's name "
-                 "where the users table has it. Timestamps are the ts column, which is Unix epoch "
+                 "DM the stored name is a user id, shown as that user's name where the users table "
+                 "has it; on both tested images one DM held the account's own user id and the others "
+                 "held another user's. On pixel3_a12 a DM's Conversation shows the stored user id. Timestamps are the ts column, which is Unix epoch "
                  "seconds with a fractional part, held as text.\n"
                  "Subtype is reported as stored. Rows whose subtype is CHANNEL_JOIN and similar "
                  "are events the client recorded in the same table as ordinary messages, not text "
                  "the user typed.\n"
                  "Attachments are linked by recorded identity, not by correlation. This artifact "
-                 "takes the SHA-256 of each URL held on the file record and looks the hex digest "
+                 "takes the SHA-256 of each of nine URL fields on the file record (url_private, "
+                 "url_private_download, permalink and six thumb_ sizes) and looks the hex digest "
                  "up among the names of the files under slack_image_cache that end in .1; the "
                  "matching file is checked in as media. When a message carries more than one file, "
                  "Attachment shows the first one found in the cache and Attachment Names lists "
-                 "them all. Only cache files named with the SHA-256 of a URL on the file record are "
-                 "looked up. The older cache on pixel3_a12 names its files with 32 characters, not "
-                 "a SHA-256, and is not matched. So a file with no match does not show that no copy "
+                 "them all. A cache file is matched only when its name is the SHA-256 of one of those "
+                 "URL fields. The older cache on pixel3_a12 names its files with 32 hexadecimal "
+                 "characters, not a SHA-256, and is not matched; there 2 of the 4 file entries have "
+                 "a cache file named with the MD5 of a thumbnail URL, which this artifact does not "
+                 "look up. So a file with no match does not show that no copy "
                  "is in the extraction, or that the file was never on the device. The matched file "
-                 "can be a thumbnail rather than the shared file; the Slack - Files artifact's "
-                 "Matched On column says which URL matched.\n"
-                 "Reaction Emoji Count is the number of entries in the message's reactions list, "
-                 "one per distinct emoji. How many people used each emoji is not counted.",
+                 "can be a thumbnail rather than the shared file; where the store has a files table, "
+                 "the Slack - Files artifact's Matched On column says which URL matched.\n"
+                 "Reaction Entry Count is the number of entries in the message's reactions list. "
+                 "On pixel7a_a14 each entry held a name, a count and a users list (2 messages, one "
+                 "entry each). The per-entry count and users are not summed.",
         "paths": ('*/com.Slack/databases/org_*',
                   '*/com.Slack/cache/slack_image_cache/*/*'),
         "output_types": "standard",
@@ -79,7 +85,9 @@ __artifacts_v2__ = {
                  "being read once. A Workspace Store column, the store's file path, is added only "
                  "when more than one store is read.\n"
                  "The Kind column is "
-                 "the stored type value, observed as PUBLIC and DM in the tested corpus.\n"
+                 "the stored type value, observed as PUBLIC and DM on pixel7a_a14 and pixel3_a12. "
+                 "For a DM the stored name is a user id, shown as the user's name where the store "
+                 "has a users table; on pixel3_a12 it shows the id.\n"
                  "Two column meanings come from the developers' own comments in the CREATE TABLE "
                  "text of this database: is_member is documented there as being set to NULL for "
                  "DMs and group DMs, so an empty Is Member on a DM row is the documented state "
@@ -148,16 +156,17 @@ __artifacts_v2__ = {
                  "The cached copy is linked by recorded identity rather than by correlation. The "
                  "app's image cache keeps DiskLruCache files: a journal, and a <key>.0 and <key>.1 "
                  "file per entry. The journal lists keys and does not say how a key is made. That "
-                 "the key is the SHA-256 of the requested URL is observed: on pixel7a_a14 each of "
+                 "the key is the SHA-256 of a URL is observed: on pixel7a_a14 each of "
                  "the 4 file records matched a .1 file named with the SHA-256 of one of its URLs. "
-                 "Every URL on the file record is hashed and looked up, and the .1 file at that key "
-                 "is checked in as media. On pixel7a_a14 "
+                 "Nine URL fields on the file record are hashed and looked up (url_private, "
+                 "url_private_download, permalink and six thumb_ sizes), and the .1 file at the "
+                 "first key found is checked in as media. On pixel7a_a14 "
                  "three files matched on the full-size url_private and one only on its thumb_720 "
                  "thumbnail, so the Matched On column records which URL produced the hit and "
                  "therefore whether the checked-in image is the full file or a thumbnail.\n"
                  "No match means no .1 file under slack_image_cache is named with the SHA-256 of one "
-                 "of those URLs. The older cache on pixel3_a12 names its files with 32 characters "
-                 "and is not matched, so no match does not show that no copy is in the extraction, "
+                 "of those URLs. The older cache on pixel3_a12 names its files with 32 hexadecimal "
+                 "characters and is not matched, so no match does not show that no copy is in the extraction, "
                  "or that the file was never on the device.",
         "paths": ('*/com.Slack/databases/org_*',
                   '*/com.Slack/cache/slack_image_cache/*/*'),
@@ -181,9 +190,10 @@ __artifacts_v2__ = {
                  "That table also holds token_encrypted, token_encrypted_ext1 and "
                  "token_encrypted_ext1_checksum, and the older store on pixel3_a12 also a token "
                  "column. They are not reported. Their names suggest the account's sign-in token; "
-                 "nothing here establishes more than the names. On both tested images "
-                 "token_encrypted and token_encrypted_ext1 held one 192-character value and the "
-                 "checksum and token columns were empty.\n"
+                 "nothing here establishes more than the names. On pixel7a_a14 and pixel3_a12 the "
+                 "one account row held a 192-character text value in token_encrypted and a "
+                 "different one in token_encrypted_ext1. The checksum column was NULL on both, and "
+                 "the token column was NULL on pixel3_a12.\n"
                  "A column the store version does not have is reported empty.",
         "paths": ('*/com.Slack/databases/account_manager*',),
         "output_types": "standard",
@@ -296,7 +306,7 @@ def _json_or_empty(value):
 def _lookups(path):
     """Build {user id: (name, real name)} and {conversation id: (name, kind)}.
 
-    For a DM the conversation's name_or_user column holds the other party's user
+    For a DM the conversation's name_or_user column holds a user
     id rather than a name, so resolve it through the users table."""
     users = {}
     if does_table_exist_in_db(path, 'users'):
@@ -407,7 +417,7 @@ _MESSAGE_HEADERS = (
     'Conversation Kind',
     'Subtype (as stored)',
     'Edited',
-    'Reaction Emoji Count',
+    'Reaction Entry Count',
     'Record Source',
     'Sender User ID',
     'Conversation ID',
@@ -576,8 +586,8 @@ def slack_account(context):
     data_list = []
 
     if source_path and does_table_exist_in_db(source_path, 'accounts'):
-        # token_encrypted and token_encrypted_ext1 are session credentials and are
-        # deliberately not selected.
+        # The token_ columns are deliberately not selected; their meaning is not
+        # established beyond the names.
         query = '''
         SELECT last_accessed, email, user_id, team_id, team_domain, enterprise_id,
                environment_variant, secondary_auth_enabled, is_logged_out, created_ts, team_json
