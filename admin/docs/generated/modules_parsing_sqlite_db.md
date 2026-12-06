@@ -117,6 +117,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | osmand |
 | phoneLink |
 | pinterest |
+| playProtectVerifyApps |
 | poweramp |
 | protonmailDbMail |
 | protonmailInbox |
@@ -341,6 +342,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | googleMapsSync |
 | googleMessages |
 | googleNowPlaying |
+| googlePasswordManager |
 | googlePay |
 | googlePhotos |
 | googleQuickSearchboxKeyValueCache |
