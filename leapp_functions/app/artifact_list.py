@@ -2,8 +2,10 @@
 The artifacts lists, and those selected when it opens.
 """
 
+import os
 from collections import namedtuple
 from fnmatch import fnmatchcase
+from pathlib import Path
 from types import SimpleNamespace
 
 from leapp_functions import leapp
@@ -108,6 +110,7 @@ def load_profile(path, artifacts):
     names = read_profile(path)
     listed = {artifact.name for artifact in artifacts.listed}
     artifacts.profile = Profile(path, listed.intersection(names), sorted(set(names) - listed))
+    artifacts.selection_memory = {}  # explicitly loading a profile replaces earlier choices
     artifacts.selected.clear()
     artifacts.selected.update(artifacts.profile.names)
 
@@ -129,15 +132,218 @@ def run_order(artifacts):
             if plugin.name in artifacts.selected]
 
 
-def load_artifacts():
-    """ Load every artifact module once.
+SKIPPED_FOLDERS = ("__pycache__",)
+
+
+class CustomArtifactError(ValueError):
+    """ A custom module failed to import or declared an artifact that cannot run. """
+
+
+def validate_custom_module(module):
+    """ Reject unusable custom declarations instead of quietly omitting them from a run. """
+    definitions, version = plugin_loader.artifact_definitions(module)
+    if definitions is None:
+        return  # helper modules need not declare artifacts
+    if not isinstance(definitions, dict):
+        raise ValueError("artifact definitions must be a dictionary")
+    for key, definition in definitions.items():
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("artifact keys must be nonempty strings")
+        if version == 2:
+            if not isinstance(definition, dict):
+                raise ValueError(f"{key}: artifact metadata must be a dictionary")
+            title, category, paths = (definition.get(field) for field in ('name', 'category', 'paths'))
+            function = getattr(module, key, None)
+            if not (callable(function) and hasattr(function, '__wrapped__')):
+                function_name = definition.get('function')
+                function = getattr(module, function_name, None) if isinstance(function_name, str) else None
+        else:
+            title = key
+            if not isinstance(definition, (tuple, list)) or len(definition) != 3:
+                raise ValueError(f"{key}: legacy artifacts need category, paths and function")
+            category, paths, function = definition
+        if not all(isinstance(value, str) and value.strip() for value in (title, category)):
+            raise ValueError(f"{key}: name and category must be nonempty strings")
+        if not isinstance(paths, (str, tuple, list)) or not paths or not all(
+                isinstance(path, str) and path for path in ([paths] if isinstance(paths, str) else paths)):
+            raise ValueError(f"{key}: paths must contain nonempty strings")
+        if not callable(function):
+            raise ValueError(f"{key}: no callable artifact function found")
+
+
+def raise_error(error):
+    """ os.walk's onerror: a folder that cannot be read stops the loading rather than being left
+    out quietly. """
+    raise error
+
+
+def custom_artifact_folders(path, recursive=False):
+    """ The folders to load custom artifacts from: path, and with recursive every folder under it
+    too, top down in alphabetical order. __pycache__ and hidden folders (a name starting with
+    ".") are left out, and neither links nor junctions are followed, so nothing outside path is
+    loaded.
+    Raises:
+        OSError: the root is linked or, with recursive, a folder under path cannot be read.
+    """
+    root = Path(path)
+    # Do not resolve first: that would erase the aliases this policy must reject.
+    absolute = root.absolute()
+    component = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        component /= part
+        if plugin_loader.is_link(component):
+            raise OSError(f"Custom artifacts folder must not be linked: {component}")
+    if not recursive:
+        return [root]
+    folders = []
+    for folder, subfolders, _files in os.walk(root, onerror=raise_error):
+        subfolders[:] = sorted(name for name in subfolders
+                               if name not in SKIPPED_FOLDERS and not name.startswith(".")
+                               and not plugin_loader.is_link(os.path.join(folder, name)))
+        folders.append(Path(folder))
+    return folders
+
+
+class CustomArtifactsLoader(plugin_loader.PluginLoader):
+    """ The loader of the built-in artifacts and of those of a custom artifacts folder, each
+    module imported once. While it loads, it records the file of each custom artifact and refuses
+    an artifact key that two custom files define.
+    Attributes:
+        custom (dict): {artifact key: file name} of the custom artifacts, the file name relative
+            to the custom artifacts folder.
+    Raises:
+        KeyError: a repeated artifact key or display name, or a custom module filename
+            reserved by a built-in module. Custom artifacts cannot replace built-in artifacts.
+        OSError: see custom_artifact_folders.
+        Exception: whatever a custom module raises on import.
+    """
+
+    def __init__(self, custom_path="", recursive=False):
+        self.custom = {}
+        self.custom_root = Path(custom_path) if custom_path else None
+        folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
+        built_in = plugin_loader.PLUGINPATH.resolve()
+        folders = [folder for folder in folders if folder.resolve() != built_in]
+        # Reserve filenames even for built-in modules without registered artifacts. Check
+        # before importing any custom code, including files in recursive subfolders.
+        reserved = {path.stem.casefold(): path for path in plugin_loader.plugin_files(built_in)}
+        for folder in folders:
+            for path in plugin_loader.plugin_files(folder, exclude_links=True):
+                previous = reserved.get(path.stem.casefold())
+                if previous is not None:
+                    raise KeyError(f"Custom module {path.as_posix()} conflicts with built-in "
+                                   f"module {previous.as_posix()}")
+        self.custom_folders = set(folders)
+        super().__init__(plugin_paths=[plugin_loader.PLUGINPATH, *folders])
+
+    def _load_plugins(self, plugin_path):
+        """ The shared loader's, then the custom artifacts of plugin_path recorded. """
+        if plugin_path not in self.custom_folders:
+            super()._load_plugins(plugin_path)
+            return
+        before = dict(self._plugin_sources)
+        super()._load_plugins(plugin_path)
+        for name, source in self._plugin_sources.items():
+            if source != plugin_path or before.get(name) == plugin_path:
+                continue
+            file_name = (plugin_path.relative_to(self.custom_root)
+                         / f"{self._plugins[name].module_name}.py").as_posix()
+            self.custom[name] = file_name
+
+    def _plugin_files(self, folder):
+        """ Apply the no-links policy only to custom modules, preserving built-in discovery. """
+        return plugin_loader.plugin_files(folder, exclude_links=folder in self.custom_folders)
+
+    def _load_module(self, path):
+        """ Import once; custom failures identify the source file for both CLI and Settings. """
+        if path.parent not in self.custom_folders:
+            return super()._load_module(path)
+        try:
+            module = super()._load_module(path)
+            validate_custom_module(module)
+            return module
+        except SystemExit as error:
+            raise CustomArtifactError(
+                f"{path}: a custom module called sys.exit({error.code!r}) on import") from error
+        except Exception as error:
+            raise CustomArtifactError(f"{path}: {type(error).__name__}: {error}") from error
+
+
+def load_artifacts(custom_path="", recursive=False):
+    """ Load every artifact module once, with those of a custom artifacts folder added, as the
+    command line's --custom_artifacts_path (and --custom_artifacts_recursive) does.
+    Args:
+        custom_path (str): the custom artifacts folder, "" for the built-in artifacts only.
+        recursive (bool): load the custom artifacts of the folders under custom_path too.
     Returns:
         SimpleNamespace: loader; listed, the artifacts that can be
         chosen; selected, the names of those selected by default; search, the text searched;
-        view, how the list is shown; profile, the Profile loaded.
+        view, how the list is shown; profile, the Profile loaded; custom_path, the custom
+        artifacts folder; custom_recursive, whether its subfolders were loaded; custom, the
+        artifacts it defines, {artifact key: file name}.
+    Raises:
+        Exception: see CustomArtifactsLoader.
     """
-    loader = plugin_loader.PluginLoader()
+    recursive = bool(custom_path) and recursive
+    loader = CustomArtifactsLoader(custom_path, recursive)
     listed = list_artifacts(loader)
     return SimpleNamespace(loader=loader, listed=listed,
                            selected={artifact.name for artifact in listed if artifact.default},
-                           search="", view="all", profile=None)
+                           search="", view="all", profile=None, selection_memory={},
+                           custom_path=custom_path, custom_recursive=recursive,
+                           custom=loader.custom)
+
+
+def selection_identity(artifacts, name):
+    """ Remember custom choices by resolved source and key, not by a reusable key alone. """
+    source = artifacts.custom.get(name)
+    if source is not None:
+        return str((Path(artifacts.custom_path) / source).resolve()), name
+    return None, name
+
+
+def replace_artifacts(artifacts, loaded):
+    """ Put the artifacts of load_artifacts in place of those listed, in place. What was
+    selected stays selected; artifacts new to the list get their default. The search, the view
+    and the profile are kept, the profile showing the artifacts it names that are now listed.
+    """
+    before = {artifact.name: selection_identity(artifacts, artifact.name)
+              for artifact in artifacts.listed}
+    after = {artifact.name: selection_identity(loaded, artifact.name) for artifact in loaded.listed}
+    unchanged = {name for name, identity in after.items() if before.get(name) == identity}
+    memory = getattr(artifacts, 'selection_memory', {})
+    memory.update({identity: name in artifacts.selected for name, identity in before.items()})
+    artifacts.selection_memory = memory
+    profile = artifacts.profile
+    following_profile = profile is not None and artifacts.selected == profile.names
+    kept = artifacts.selected.intersection(unchanged)
+    added = {artifact.name for artifact in loaded.listed
+             if artifact.default and artifact.name not in unchanged}
+    artifacts.loader, artifacts.listed = loaded.loader, loaded.listed
+    artifacts.custom_path, artifacts.custom = loaded.custom_path, loaded.custom
+    artifacts.custom_recursive = loaded.custom_recursive
+    artifacts.selected.clear()
+    artifacts.selected.update(kept | added)
+    if profile is not None:
+        listed = {artifact.name for artifact in artifacts.listed}
+        names = profile.names | set(profile.unknown)
+        artifacts.profile = Profile(profile.path, listed.intersection(names), sorted(names - listed))
+        if following_profile:
+            artifacts.selected.clear()
+            artifacts.selected.update(artifacts.profile.names)
+    # A reduced profile can look unmodified after custom keys disappear. Restore the
+    # examiner's last choice for returning keys, even when it differs from that profile.
+    for name, identity in after.items():
+        if name not in unchanged and identity in memory:
+            if memory[identity]:
+                artifacts.selected.add(name)
+            else:
+                artifacts.selected.discard(name)
+
+
+def custom_for_run(artifacts):
+    """ The custom artifacts for crunch_artifacts: (folder, {artifact key: file name}, recursive),
+    or None when no custom artifacts folder is applied. """
+    if not artifacts.custom_path:
+        return None
+    return artifacts.custom_path, artifacts.custom, artifacts.custom_recursive

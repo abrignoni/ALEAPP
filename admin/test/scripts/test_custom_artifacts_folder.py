@@ -1,0 +1,843 @@
+"""
+A custom artifacts folder (--custom_artifacts_path, --custom_artifacts_recursive and the window's
+Settings): which files are loaded, each once, which repeated keys are refused, that nothing
+outside the folder is reached, and the window's and the command line's loading surviving a module
+that calls sys.exit().
+"""
+
+import os
+import io
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from leapp_functions.app import artifact_list
+from leapp_functions.app.gui import settings
+from leapp_functions.app.gui.app_state import AppState
+from leapp_functions.app.gui import run
+from scripts import plugin_loader
+
+REPO = Path(__file__).resolve().parents[3]
+
+MODULE = '''
+__artifacts_v2__ = {{
+    "{key}": {{
+        "name": "{key} title",
+        "description": "test",
+        "author": "@test",
+        "creation_date": "2026-12-01",
+        "last_update_date": "2026-12-01",
+        "requirements": "none",
+        "category": "Test custom",
+        "notes": "",
+        "paths": ("*/nothing/here.db",),
+        "output_types": "none",
+        "function": "run_it",
+    }}
+}}
+
+
+def run_it(*_args):
+    return (), [], ""
+'''
+
+
+def write_module(folder, file_name, key):
+    """ A custom artifact module defining one artifact key. """
+    os.makedirs(folder, exist_ok=True)
+    Path(folder, file_name).write_text(MODULE.format(key=key), encoding="utf8")
+
+
+class CustomArtifactsLoaderTest(unittest.TestCase):
+    """ CustomArtifactsLoader and custom_artifact_folders, over a small built-in folder. """
+
+    def setUp(self):
+        # System temp paths can contain aliases (for example macOS /var/folders).
+        # Canonicalize the fixture root before creating deliberate links below it.
+        self.root = str(Path(tempfile.mkdtemp()).resolve())
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.custom = os.path.join(self.root, "custom")
+        self.built_in = os.path.join(self.root, "built_in")
+        write_module(self.built_in, "builtin.py", "builtInKey")
+        patcher = mock.patch.object(plugin_loader, "PLUGINPATH", Path(self.built_in))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def custom_files(self, recursive=False):
+        """ What the loader records of the custom folder. """
+        return artifact_list.CustomArtifactsLoader(self.custom, recursive).custom
+
+    def test_flat_reads_the_folder_only(self):
+        write_module(self.custom, "top.py", "customTop")
+        write_module(os.path.join(self.custom, "sub"), "nested.py", "customNested")
+        self.assertEqual(self.custom_files(), {"customTop": "top.py"})
+
+    def test_recursive_reads_the_folders_under_it(self):
+        write_module(self.custom, "top.py", "customTop")
+        write_module(os.path.join(self.custom, "sub", "a"), "nested.py", "customNested")
+        write_module(os.path.join(self.custom, ".hidden"), "hidden.py", "customHidden")
+        write_module(os.path.join(self.custom, "__pycache__"), "cached.py", "customCached")
+        self.assertEqual(self.custom_files(recursive=True),
+                         {"customTop": "top.py", "customNested": "sub/a/nested.py"})
+
+    def test_python_named_directories_are_traversed_not_imported(self):
+        # A reserved module basename must not make a directory fail validation either.
+        write_module(os.path.join(self.custom, "builtin.py"), "nested.py", "customNested")
+        write_module(os.path.join(self.custom, "archive.py"), "other.py", "customOther")
+        self.assertEqual(self.custom_files(), {})
+        self.assertEqual(self.custom_files(recursive=True),
+                         {"customNested": "builtin.py/nested.py",
+                          "customOther": "archive.py/other.py"})
+
+    def test_a_key_repeated_in_one_folder_is_refused(self):
+        # refused by the shared PluginLoader itself, for files of the same folder
+        write_module(self.custom, "a.py", "customSame")
+        write_module(self.custom, "b.py", "customSame")
+        with self.assertRaises(KeyError):
+            self.custom_files()
+
+    def test_a_key_repeated_across_subfolders_is_refused(self):
+        # Refuse the collision before registering the second definition.
+        write_module(os.path.join(self.custom, "one"), "a.py", "customSame")
+        write_module(os.path.join(self.custom, "two"), "b.py", "customSame")
+        with self.assertRaises(KeyError) as raised:
+            self.custom_files(recursive=True)
+        self.assertIn("one/a.py", str(raised.exception))
+        self.assertIn("two/b.py", str(raised.exception))
+
+    def test_custom_keys_cannot_override_built_in_keys(self):
+        for recursive in (False, True):
+            folder = os.path.join(self.custom, "sub") if recursive else self.custom
+            write_module(folder, "override.py", "builtInKey")
+            with self.subTest(recursive=recursive), self.assertRaises(KeyError) as raised:
+                artifact_list.load_artifacts(self.custom, recursive)
+            self.assertIn("builtInKey", str(raised.exception))
+            self.assertIn("builtin.py", str(raised.exception))
+            self.assertIn("override.py", str(raised.exception))
+
+    def test_module_filename_collision_is_refused_before_import(self):
+        folder = os.path.join(self.custom, "sub")
+        write_module(folder, "BUILTIN.py", "differentKey")
+        with open(os.path.join(folder, "BUILTIN.py"), "a", encoding="utf8") as module:
+            module.write("\nraise RuntimeError('must not import')\n")
+        with self.assertRaises(KeyError) as raised:
+            self.custom_files(recursive=True)
+        self.assertIn("BUILTIN.py", str(raised.exception))
+        self.assertIn("builtin.py", str(raised.exception))
+
+    def test_display_name_cannot_impersonate_built_in_artifact(self):
+        write_module(self.custom, "other.py", "differentKey")
+        path = Path(self.custom, "other.py")
+        path.write_text(path.read_text(encoding="utf8").replace(
+            'differentKey title', 'builtInKey title'), encoding="utf8")
+        with self.assertRaisesRegex(KeyError, "Duplicate artifact name"):
+            self.custom_files()
+
+    def test_shared_loader_does_not_replace_registered_artifacts(self):
+        write_module(self.custom, "mixed.py", "builtInKey")
+        loader = plugin_loader.PluginLoader([Path(self.built_in)])
+        original = loader["builtInKey"]
+        with self.assertRaises(KeyError):
+            loader._load_plugins(Path(self.custom))  # pylint: disable=protected-access
+        self.assertIs(loader["builtInKey"], original)
+
+    def test_legacy_artifact_cannot_override_a_built_in_key(self):
+        os.makedirs(self.custom)
+        Path(self.custom, "legacy.py").write_text(
+            "def run_it(*args):\n    return (), [], ''\n"
+            "__artifacts__ = {'builtInKey': ('Test', ('*/nothing',), run_it)}\n",
+            encoding="utf8")
+        with self.assertRaisesRegex(KeyError, "Duplicate artifact key 'builtInKey'"):
+            self.custom_files()
+
+    def test_metadata_format_selection_and_empty_declarations(self):
+        module = SimpleNamespace(__artifacts_v2__={}, __artifacts__={'unused': ()})
+        self.assertEqual(plugin_loader.artifact_definitions(module), ({}, 2))
+        artifact_list.validate_custom_module(module)
+        for definitions in ([], '', 0, {'bad': None}, {'': {}},
+                            {'bad': {'name': 'title', 'category': 'Test', 'paths': []}}):
+            with self.subTest(definitions=definitions), self.assertRaises(ValueError):
+                artifact_list.validate_custom_module(SimpleNamespace(__artifacts_v2__=definitions))
+
+    def test_helper_and_decorated_modules_remain_supported(self):
+        write_module(self.custom, 'decorated.py', 'customDecorated')
+        path = Path(self.custom, 'decorated.py')
+        path.write_text(path.read_text(encoding='utf8') +
+                        '\ncustomDecorated = run_it\ncustomDecorated.__wrapped__ = run_it\n'
+                        "del __artifacts_v2__['customDecorated']['function']\n", encoding='utf8')
+        Path(self.custom, 'helper.py').write_text('CONSTANT = 42\n', encoding='utf8')
+        self.assertEqual(self.custom_files(), {'customDecorated': 'decorated.py'})
+
+    def test_import_namespace_distinguishes_same_named_directories(self):
+        folder_a = Path(self.root, "one", "artifacts")
+        folder_b = Path(self.root, "two", "artifacts")
+        write_module(folder_a, "same.py", "keyA")
+        write_module(folder_b, "same.py", "keyB")
+        first = plugin_loader.PluginLoader.load_module_lazy(folder_a / "same.py")
+        second = plugin_loader.PluginLoader.load_module_lazy(folder_b / "same.py")
+        self.assertNotEqual(first.__name__, second.__name__)
+
+    @unittest.skipUnless(os.name == "posix", "surrogate-escaped filesystem paths require POSIX")
+    def test_import_from_directory_with_non_utf8_bytes(self):
+        folder = os.fsdecode(os.fsencode(self.custom) + b'/non_utf8_\xff')
+        write_module(folder, "custom.py", "customBytes")
+        loaded = artifact_list.CustomArtifactsLoader(folder)
+        self.assertEqual(loaded.custom, {"customBytes": "custom.py"})
+        self.assertEqual(loaded["customBytes"].method(), ((), [], ""))
+
+    def test_each_custom_module_is_imported_once(self):
+        counter = os.path.join(self.root, "imports.txt")
+        write_module(self.custom, "counted.py", "customCounted")
+        with open(os.path.join(self.custom, "counted.py"), "a", encoding="utf8") as module:
+            module.write(f"\nwith open({counter!r}, 'a', encoding='utf8') as seen:\n"
+                         "    seen.write('imported\\n')\n")
+        loaded = artifact_list.load_artifacts(self.custom, recursive=True)
+        self.assertEqual(loaded.custom, {"customCounted": "counted.py"})
+        self.assertEqual(Path(counter).read_text(encoding="utf8"), "imported\n")
+
+    def test_built_in_folder_is_not_counted_as_custom(self):
+        for folder in (self.built_in, os.path.join(self.built_in, "..", "built_in")):
+            with self.subTest(folder=folder):
+                loaded = artifact_list.CustomArtifactsLoader(folder)
+                self.assertEqual(loaded.custom, {})
+                self.assertEqual(len(loaded), 1)
+
+    def test_recursive_custom_folder_excludes_built_in_directory(self):
+        write_module(self.custom, "top.py", "customTop")
+        loaded = artifact_list.CustomArtifactsLoader(self.root, recursive=True)
+        self.assertEqual(loaded.custom, {"customTop": "custom/top.py"})
+        self.assertEqual(len(loaded), 2)
+
+    def test_a_folder_that_cannot_be_read_stops_the_loading(self):
+        with self.assertRaises(OSError):
+            artifact_list.custom_artifact_folders(os.path.join(self.root, "missing"), True)
+
+    def test_flat_folder_enumeration_error_is_not_treated_as_empty(self):
+        os.makedirs(self.custom)
+        original_iterdir = Path.iterdir
+
+        def iterdir(path):
+            if path == Path(self.custom):
+                raise PermissionError("custom folder cannot be listed")
+            return original_iterdir(path)
+
+        # Model glob suppressing the access error, as it can on supported Python versions.
+        with mock.patch.object(Path, "iterdir", iterdir), \
+                mock.patch.object(Path, "glob", return_value=iter(())):
+            with self.assertRaisesRegex(PermissionError, "cannot be listed"):
+                self.custom_files()
+
+    def test_linked_root_is_rejected_before_loading_modules(self):
+        os.makedirs(self.custom)
+        original = plugin_loader.is_link
+
+        def is_link(path):
+            return Path(path) == Path(self.custom) or original(path)
+
+        with mock.patch.object(plugin_loader, "is_link", side_effect=is_link), \
+                mock.patch.object(plugin_loader.PluginLoader, "load_module_lazy") as load:
+            for recursive in (False, True):
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked") as raised:
+                    self.custom_files(recursive)
+                self.assertIn(str(Path(self.custom)), str(raised.exception))
+            load.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "directory junctions exist on Windows only")
+    def test_junction_root_is_rejected(self):
+        outside = os.path.join(self.root, "outside")
+        write_module(outside, "outside.py", "customOutside")
+        subprocess.run(["cmd", "/c", "mklink", "/J", self.custom, outside],
+                       check=True, capture_output=True)
+        for recursive in (False, True):
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked") as raised:
+                self.custom_files(recursive)
+            self.assertIn(str(Path(self.custom)), str(raised.exception))
+
+    def test_linked_parent_is_rejected_before_loading_modules(self):
+        nested = Path(self.custom, 'real_child')
+        nested.mkdir(parents=True)
+        original = plugin_loader.is_link
+
+        def is_link(path):
+            return Path(path) == Path(self.custom) or original(path)
+
+        with mock.patch.object(plugin_loader, 'is_link', side_effect=is_link), \
+                mock.patch.object(plugin_loader.PluginLoader, 'load_module_lazy') as load:
+            for recursive in (False, True):
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked') as raised:
+                    artifact_list.CustomArtifactsLoader(str(nested), recursive)
+                self.assertIn(str(Path(self.custom)), str(raised.exception))
+            load.assert_not_called()
+
+    @unittest.skipUnless(os.name == 'nt', 'directory junctions exist on Windows only')
+    def test_junction_parent_with_real_child_is_rejected(self):
+        outside = Path(self.root, 'outside', 'real_child')
+        write_module(outside, 'outside.py', 'outsideKey')
+        subprocess.run(['cmd', '/c', 'mklink', '/J', self.custom, str(outside.parent)],
+                       check=True, capture_output=True)
+        for recursive in (False, True):
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked') as raised:
+                artifact_list.CustomArtifactsLoader(str(Path(self.custom, 'real_child')), recursive)
+            self.assertIn(str(Path(self.custom)), str(raised.exception))
+
+    def test_built_in_link_discovery_is_preserved_with_and_without_custom_folder(self):
+        builtin = Path(self.built_in, 'builtin.py')
+        write_module(self.custom, 'extra.py', 'extraKey')
+        original = plugin_loader.is_link
+
+        def is_link(path):
+            return Path(path) == builtin or original(path)
+
+        # Model a linked built-in module on hosts without symlink privileges.
+        with mock.patch.object(plugin_loader, 'is_link', side_effect=is_link):
+            self.assertIn('builtInKey', plugin_loader.PluginLoader())
+            self.assertIn('builtInKey', artifact_list.CustomArtifactsLoader())
+            loaded = artifact_list.CustomArtifactsLoader(self.custom)
+            self.assertIn('builtInKey', loaded)
+            self.assertEqual(loaded.custom, {'extraKey': 'extra.py'})
+
+    def test_a_link_to_a_folder_is_not_followed(self):
+        outside = os.path.join(self.root, "outside")
+        write_module(outside, "outside.py", "customOutside")
+        write_module(self.custom, "top.py", "customTop")
+        try:
+            os.symlink(outside, os.path.join(self.custom, "link"), target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("this system does not let the tests make a symbolic link")
+        self.assertEqual(self.custom_files(recursive=True), {"customTop": "top.py"})
+
+    def test_linked_module_is_not_imported_or_logged(self):
+        outside = Path(self.root, "outside.py")
+        marker = Path(self.root, "executed.txt")
+        outside.write_text(MODULE.format(key="outsideKey") +
+                           f"\nopen({str(marker)!r}, 'w').close()\n", encoding="utf8")
+        write_module(self.custom, "top.py", "customTop")
+        sub = Path(self.custom, "sub")
+        sub.mkdir()
+        try:
+            # A reserved filename must be excluded from validation as well as importing.
+            os.symlink(outside, Path(self.custom, "builtin.py"))
+            os.symlink(outside, sub / "linked.py")
+        except (OSError, NotImplementedError):
+            self.skipTest("this system does not let the tests make a symbolic link")
+        for recursive in (False, True):
+            with self.subTest(recursive=recursive):
+                self.assertEqual(self.custom_files(recursive), {"customTop": "top.py"})
+        self.assertFalse(marker.exists())
+
+    def test_reparse_module_files_are_excluded_from_validation_and_import(self):
+        write_module(self.custom, "top.py", "customTop")
+        linked = Path(self.custom, "builtin.py")
+        linked.write_text("raise RuntimeError('must not execute')\n", encoding="utf8")
+        original_lstat = os.lstat
+
+        def file_attributes(path, *args, **kwargs):
+            if Path(path) == linked:
+                return SimpleNamespace(st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+            return original_lstat(path, *args, **kwargs)
+
+        # Model a Windows reparse file even when symlink creation needs privileges.
+        with mock.patch.object(os.path, "islink", return_value=False), \
+                mock.patch.object(os, "lstat", side_effect=file_attributes):
+            self.assertEqual(self.custom_files(), {"customTop": "top.py"})
+
+    @unittest.skipUnless(os.name == "nt", "directory junctions exist on Windows only")
+    def test_a_junction_is_not_followed(self):
+        outside = os.path.join(self.root, "outside")
+        write_module(outside, "outside.py", "customOutside")
+        write_module(self.custom, "top.py", "customTop")
+        subprocess.run(["cmd", "/c", "mklink", "/J", os.path.join(self.custom, "junction"), outside],
+                       check=True, capture_output=True)
+        self.assertEqual(self.custom_files(recursive=True), {"customTop": "top.py"})
+
+
+class CommandLineTest(unittest.TestCase):
+    """ aleapp.py's --custom_artifacts_path. """
+
+    def test_built_in_sys_exit_is_unchanged_with_custom_folder(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            builtin = root / 'built_in'
+            custom = root / 'custom'
+            builtin.mkdir()
+            custom.mkdir()
+            (builtin / 'exit_builtin.py').write_text('import sys\nsys.exit(9)\n', encoding='utf8')
+            for use_custom in (False, True):
+                argv = ['aleapp.py', '-t', 'fs', '-i', str(root), '-o', str(root)]
+                if use_custom:
+                    argv += ['--custom_artifacts_path', str(custom)]
+                with self.subTest(custom=use_custom), \
+                        mock.patch.object(plugin_loader, 'PLUGINPATH', builtin), \
+                        mock.patch.object(sys, 'argv', argv), \
+                        mock.patch.object(sys, 'stderr', new_callable=io.StringIO) as stderr:
+                    with self.assertRaises(SystemExit) as exiting:
+                        aleapp.main()
+                    self.assertEqual(exiting.exception.code, 9)
+                    self.assertNotIn('--custom_artifacts_path:', stderr.getvalue())
+
+    def test_automatic_built_in_key_is_an_argument_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
+            write_module(folder, "override.py", "usagestatsVersion")
+            ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs",
+                                  "-i", folder, "-o", folder, "--custom_artifacts_path", folder],
+                                 cwd=REPO, capture_output=True, text=True, check=False)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertIn("Duplicate artifact key 'usagestatsVersion'", ran.stderr)
+
+    def test_broken_custom_modules_are_argument_errors_with_source_paths(self):
+        failures = (
+            "import missing_aleapp_custom_dependency\n",
+            "def invalid syntax\n",
+            MODULE.format(key="badFunction").replace('"function": "run_it"', '"function": "absent"'),
+            MODULE.format(key="badCategory").replace('"category": "Test custom"', '"category": None'),
+            "__artifacts__ = {'broken': ('Test', ('*/nothing',), None)}\n",
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
+            path = Path(folder, "broken.py")
+            for content in failures:
+                with self.subTest(content=content[:60]):
+                    path.write_text(content, encoding="utf8")
+                    ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs",
+                                          "-i", folder, "-o", folder,
+                                          "--custom_artifacts_path", folder],
+                                         cwd=REPO, capture_output=True, text=True, check=False)
+                    self.assertEqual(ran.returncode, 2, ran.stderr)
+                    self.assertIn(str(path), ran.stderr)
+                    self.assertNotIn("Traceback", ran.stderr)
+
+    def test_artifact_path_export_supports_custom_list_patterns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
+            custom = Path(folder, 'custom')
+            write_module(custom, 'listed.py', 'customListPatterns')
+            path = custom / 'listed.py'
+            path.write_text(path.read_text(encoding='utf8').replace(
+                '("*/nothing/here.db",)', '["*/review_first.db", "*/review_second.db"]'),
+                encoding='utf8')
+            ran = subprocess.run([sys.executable, str(REPO / 'aleapp.py'), '--artifact_paths',
+                                  '--custom_artifacts_path', str(custom)],
+                                 cwd=folder, capture_output=True, text=True, check=False)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            exported = Path(folder, 'path_list.txt').read_text(encoding='utf8').splitlines()
+            self.assertIn('*/review_first.db', exported)
+            self.assertIn('*/review_second.db', exported)
+
+    def test_sys_exit_in_a_custom_module_is_an_argument_error(self):
+        folder = str(Path(tempfile.mkdtemp()).resolve())
+        self.addCleanup(shutil.rmtree, folder, True)
+        Path(folder, "bad.py").write_text("import sys\nsys.exit(0)\n", encoding="utf8")
+        ran = subprocess.run([sys.executable, str(REPO / "aleapp.py"), "-t", "fs", "-i", folder,
+                              "-o", folder, "--custom_artifacts_path", folder],
+                             cwd=REPO, capture_output=True, text=True, check=False)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertIn("sys.exit(0)", ran.stderr)
+        self.assertIn(str(Path(folder, "bad.py")), ran.stderr)
+
+    def test_recursive_sys_exit_reports_the_nested_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = str(Path(folder).resolve())
+            nested = Path(folder, 'nested')
+            nested.mkdir()
+            bad = nested / 'bad.py'
+            bad.write_text('import sys\nsys.exit(7)\n', encoding='utf8')
+            ran = subprocess.run([sys.executable, str(REPO / 'aleapp.py'), '-t', 'fs',
+                                  '-i', folder, '-o', folder, '--custom_artifacts_path', folder,
+                                  '--custom_artifacts_recursive'],
+                                 cwd=REPO, capture_output=True, text=True, check=False)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertIn(str(bad), ran.stderr)
+        self.assertIn('sys.exit(7)', ran.stderr)
+        self.assertNotIn('Traceback', ran.stderr)
+
+
+class CustomArtifactsLogTest(unittest.TestCase):
+    """ The log includes an automatic custom override and distinguishes selection. """
+
+    def test_automatic_override_is_counted_and_labelled(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        custom = ("custom", {"usagestatsVersion": "version.py", "chosen": "other.py",
+                             "skipped": "other.py"}, False)
+        with mock.patch.object(aleapp, "logfunc") as log:
+            aleapp.log_custom_artifacts(custom, [SimpleNamespace(name="chosen")])
+        lines = [call.args[0] for call in log.call_args_list]
+        self.assertIn("  Custom artifacts identified: 3 in 2 file(s), of which 2 will be run", lines)
+        self.assertIn("    version.py: usagestatsVersion (automatic)", lines)
+        self.assertIn("    other.py: chosen, skipped (not selected)", lines)
+
+
+class StubApp:
+    """ What SettingsControl needs of the main window, without Tk. """
+
+    def __init__(self):
+        self.app_state = SimpleNamespace(run_status="idle", artifacts_loading=False, artifacts=SimpleNamespace(
+            custom_path="", custom_recursive=False, custom={}))
+        self.pending = []
+
+    def bind(self, *_args):
+        """ No events without Tk. """
+
+    def after(self, _delay, callback, *args):
+        """ Kept, and run by pump(). """
+        self.pending.append((callback, args))
+
+    def winfo_children(self):
+        """ No window above this one. """
+        return []
+
+    def show_screen(self):
+        """ No screen to build again. """
+
+    def refresh_steps(self):
+        """ No steps to show. """
+
+    def pump(self):
+        """ Run what was scheduled until nothing is left. """
+        while self.pending:
+            callback, args = self.pending.pop(0)
+            callback(*args)
+
+
+class SettingsLoadingTest(unittest.TestCase):
+    """ SettingsControl's loading on a worker thread. """
+
+    def setUp(self):
+        self.root = str(Path(tempfile.mkdtemp()).resolve())
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def test_collision_preserves_active_artifacts_and_selections(self):
+        built_in = Path(self.root, "built_in")
+        custom = Path(self.root, "custom")
+        write_module(built_in, "builtin.py", "builtInKey")
+        write_module(custom, "mixed.py", "builtInKey")
+        # A valid definition precedes the collision in this same module. None of the
+        # candidate loader's artifacts may become active when the load fails.
+        path = custom / "mixed.py"
+        text = path.read_text(encoding="utf8")
+        text += ("\n__artifacts_v2__ = {'newKey': dict(__artifacts_v2__['builtInKey'], "
+                 "name='new title'), **__artifacts_v2__}\n")
+        path.write_text(text, encoding="utf8")
+        with mock.patch.object(plugin_loader, "PLUGINPATH", built_in):
+            app = StubApp()
+            app.app_state.artifacts = artifact_list.load_artifacts()
+            active = app.app_state.artifacts
+            loader = active.loader
+            selected = set(active.selected)
+            control = settings.SettingsControl(app)
+            with mock.patch.object(settings.messagebox, "showerror") as showerror:
+                control.apply_custom(str(custom))
+                control.loading.join()
+                app.pump()
+        self.assertIsNone(control.loading)
+        showerror.assert_called_once()
+        self.assertIs(active.loader, loader)
+        self.assertEqual(active.selected, selected)
+        self.assertEqual(active.custom_path, "")
+        self.assertNotIn("newKey", active.loader)
+
+    def test_sys_exit_in_a_custom_module_is_shown_as_an_error(self):
+        Path(self.root, "bad.py").write_text("import sys\nsys.exit(3)\n", encoding="utf8")
+        control = settings.SettingsControl(StubApp())
+        with mock.patch.object(settings.messagebox, "showerror") as showerror:
+            control.apply_custom(self.root)
+            control.loading.join()
+            control.app.pump()
+        self.assertIsNone(control.loading)
+        showerror.assert_called_once()
+        self.assertIn("sys.exit(3)", showerror.call_args.args[1])
+        self.assertIn(str(Path(self.root, 'bad.py')), showerror.call_args.args[1])
+        self.assertEqual(control.app.app_state.artifacts.custom_path, "")
+
+    def test_recursive_sys_exit_reports_nested_source_in_settings(self):
+        nested = Path(self.root, 'nested')
+        nested.mkdir()
+        bad = nested / 'bad.py'
+        bad.write_text("import sys\nsys.exit('stopped')\n", encoding='utf8')
+        control = settings.SettingsControl(StubApp())
+        control.set_recursive(True)
+        with mock.patch.object(settings.messagebox, 'showerror') as error:
+            control.apply_custom(self.root)
+            control.loading.join()
+            control.app.pump()
+        error.assert_called_once()
+        self.assertIn(str(bad), error.call_args.args[1])
+        self.assertIn("sys.exit('stopped')", error.call_args.args[1])
+        self.assertIsNone(control.loading)
+        self.assertFalse(control.app.app_state.artifacts_loading)
+        self.assertEqual(control.app.app_state.artifacts.custom_path, '')
+
+    def test_unreadable_folder_reports_error_and_keeps_active_artifacts(self):
+        app = StubApp()
+        active = app.app_state.artifacts
+        control = settings.SettingsControl(app)
+        with mock.patch.object(Path, "iterdir", side_effect=PermissionError("cannot list folder")), \
+                mock.patch.object(Path, "glob", return_value=iter(())), \
+                mock.patch.object(settings.messagebox, "showerror") as error, \
+                mock.patch.object(settings.messagebox, "showwarning") as warning:
+            control.apply_custom(self.root)
+            control.loading.join()
+            app.pump()
+        error.assert_called_once()
+        self.assertIn("cannot list folder", error.call_args.args[1])
+        warning.assert_not_called()
+        self.assertIsNone(control.loading)
+        self.assertIs(app.app_state.artifacts, active)
+        self.assertEqual(active.custom_path, "")
+
+    def test_a_folder_name_ending_with_a_space_is_used_as_given(self):
+        folder = self.root + os.sep + "spaced "
+        try:
+            os.makedirs(folder)
+        except OSError:
+            self.skipTest("this file system does not keep a space at the end of a name")
+        if not os.path.isdir(folder) or os.path.isdir(folder.rstrip()):
+            self.skipTest("this file system does not keep a space at the end of a name")
+        control = settings.SettingsControl(StubApp())
+        with mock.patch.object(settings.artifact_list, "load_artifacts") as load, \
+                mock.patch.object(settings.messagebox, "showerror") as showerror:
+            control.apply_custom(folder)
+            control.loading.join()
+        showerror.assert_not_called()
+        load.assert_called_once_with(folder, False)
+
+    def test_recursive_on_a_folder_gone_shows_what_is_applied(self):
+        gone = os.path.join(self.root, "gone")
+        app = StubApp()
+        app.app_state.artifacts.custom_path = gone
+        control = settings.SettingsControl(app)
+        with mock.patch.object(settings.messagebox, "showerror") as showerror:
+            control.set_recursive(True)
+        showerror.assert_called_once()
+        self.assertIsNone(control.loading)
+        self.assertFalse(control.recursive)
+
+    def test_recursive_keeps_the_folder_typed(self):
+        # with a folder applied and another typed, the box loads the applied one again and the
+        # field is left as typed
+        app = StubApp()
+        app.app_state.artifacts.custom_path = self.root
+        control = settings.SettingsControl(app)
+        loaded = SimpleNamespace(custom={"customTop": "top.py"})
+        with mock.patch.object(settings.artifact_list, "load_artifacts", return_value=loaded), \
+                mock.patch.object(settings.artifact_list, "replace_artifacts") as replace, \
+                mock.patch.object(control, "refresh_window") as refresh:
+            control.set_recursive(True)
+            control.loading.join()
+            app.pump()
+        replace.assert_called_once_with(app.app_state.artifacts, loaded)
+        self.assertEqual(refresh.call_args, mock.call(applied=False))
+
+    def test_thread_start_failure_restores_state(self):
+        app = StubApp()
+        app.app_state.artifacts.custom_path = self.root
+        control = settings.SettingsControl(app)
+        with mock.patch.object(settings.threading.Thread, "start", side_effect=RuntimeError("no thread")), \
+                mock.patch.object(settings.messagebox, "showerror") as error:
+            control.set_recursive(True)
+        self.assertIsNone(control.loading)
+        self.assertFalse(app.app_state.artifacts_loading)
+        self.assertFalse(control.recursive)
+        error.assert_called_once()
+
+    def test_closing_settings_does_not_allow_run_while_loading(self):
+        app = StubApp()
+        # Use the actual readiness rule while keeping source validation out of this test.
+        state = app.app_state
+        state.missing_for = lambda step: AppState.missing_for(state, step)
+        state.missing_for_source = lambda: ""
+        state.missing_for_output = lambda: ""
+        state.missing_for_secrets = lambda: ""
+        state.artifacts.selected = {"builtInKey"}
+        control = settings.SettingsControl(app)  # window=None represents closed Settings
+        release = threading.Event()
+        loaded = SimpleNamespace(custom={"newKey": "new.py"})
+
+        def load(*_args):
+            if not release.wait(5):
+                raise RuntimeError("test did not release worker")
+            return loaded
+
+        with mock.patch.object(settings.artifact_list, "load_artifacts", side_effect=load), \
+                mock.patch.object(settings.artifact_list, "replace_artifacts"), \
+                mock.patch.object(run, "RunWorker") as worker, \
+                mock.patch.object(run, "build_request") as request:
+            control.apply_custom(self.root)
+            try:
+                self.assertEqual(state.missing_for("run"), "Artifacts are still loading.")
+                run.RunControl(app, mock.Mock()).start()
+                worker.assert_not_called()
+                request.assert_not_called()
+                control.set_recursive(True)  # even a stale checkbox callback cannot change it
+                self.assertFalse(control.recursive)
+            finally:
+                release.set()
+                control.loading.join(5)
+            app.pump()
+        self.assertFalse(state.artifacts_loading)
+        self.assertEqual(state.missing_for("run"), "")
+
+    def test_return_during_recursive_load_preserves_requested_mode(self):
+        app = StubApp()
+        app.app_state.artifacts.custom_path = self.root
+        control = settings.SettingsControl(app)
+        release = threading.Event()
+        started = threading.Event()
+        loaded = SimpleNamespace(custom={"customTop": "top.py"}, custom_recursive=True)
+
+        def load(_path, _recursive):
+            started.set()
+            if not release.wait(5):
+                raise RuntimeError("test did not release worker")
+            return loaded
+
+        def replace(artifacts, candidate):
+            artifacts.custom_recursive = candidate.custom_recursive
+
+        with mock.patch.object(settings.artifact_list, "load_artifacts", side_effect=load) as loading, \
+                mock.patch.object(settings.artifact_list, "replace_artifacts", side_effect=replace), \
+                mock.patch.object(control, "refresh_window") as refresh:
+            control.set_recursive(True)
+            worker = control.loading
+            try:
+                self.assertTrue(started.wait(5))
+                refresh.reset_mock()
+                control.apply_custom(self.root)  # Return binding while Recursive reloads
+                self.assertIs(control.loading, worker)
+                self.assertTrue(control.recursive)
+                refresh.assert_not_called()
+                loading.assert_called_once_with(self.root, True)
+            finally:
+                release.set()
+                worker.join(5)
+            app.pump()
+        self.assertIsNone(control.loading)
+        self.assertTrue(control.recursive)
+        self.assertTrue(app.app_state.artifacts.custom_recursive)
+
+    def test_spaces_only_stand_for_no_folder(self):
+        control = settings.SettingsControl(StubApp())
+        with mock.patch.object(settings.artifact_list, "load_artifacts") as load:
+            control.apply_custom("   ")
+            control.loading.join()
+        load.assert_called_once_with("", False)
+
+
+class ProfileReloadTest(unittest.TestCase):
+    """ Profiles remain exact selections across apply, recursive reload and clear. """
+
+    def state(self, names, selected, profile):
+        listed = [artifact_list.Artifact(key, key, "Test", key, default)
+                  for key, default in names]
+        return SimpleNamespace(listed=listed, selected=set(selected), profile=profile,
+                               search="retained", view="selected", loader=None,
+                               custom_path="", custom={}, custom_recursive=False)
+
+    def source_state(self, folder, filename='module.py', selected=False, profile=None):
+        state = self.state([('builtIn', True), ('shared', True)],
+                           {'builtIn', 'shared'} if selected else {'builtIn'}, profile)
+        state.custom_path = str(folder)
+        state.custom = {'shared': filename}
+        return state
+
+    def test_different_custom_sources_do_not_inherit_choices_for_same_key(self):
+        for clear_first in (False, True):
+            for profiled in (False, True):
+                with self.subTest(clear=clear_first, profile=profiled):
+                    profile = artifact_list.Profile('case.alprofile', {'builtIn', 'shared'}, []) \
+                        if profiled else None
+                    active = self.source_state(REPO / 'source_a', profile=profile)
+                    if clear_first:
+                        artifact_list.replace_artifacts(active, self.state([('builtIn', True)], set(), None))
+                    artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_b'))
+                    self.assertEqual(active.selected, {'builtIn', 'shared'})
+                    artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a'))
+                    self.assertEqual(active.selected, {'builtIn'})
+
+    def test_changed_source_file_in_same_folder_gets_its_default(self):
+        active = self.source_state(REPO / 'source_a', 'first.py')
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a', 'second.py'))
+        self.assertIn('shared', active.selected)
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a', 'first.py'))
+        self.assertNotIn('shared', active.selected)
+
+    def test_equivalent_source_paths_preserve_choices(self):
+        active = self.source_state(REPO / 'source_a')
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'other' / '..' / 'source_a'))
+        self.assertNotIn('shared', active.selected)
+
+    def test_manual_selection_does_not_transfer_to_another_source(self):
+        active = self.source_state(REPO / 'source_a', selected=True)
+        other = self.source_state(REPO / 'source_b')
+        other.listed = [artifact._replace(default=False) if artifact.name == 'shared' else artifact
+                        for artifact in other.listed]
+        artifact_list.replace_artifacts(active, other)
+        self.assertNotIn('shared', active.selected)
+        artifact_list.replace_artifacts(active, self.source_state(REPO / 'source_a'))
+        self.assertIn('shared', active.selected)
+
+    def test_profile_selects_newly_available_keys_without_unrelated_defaults(self):
+        profile = artifact_list.Profile("case.alprofile", {"builtIn"}, ["wanted"])
+        active = self.state([("builtIn", True)], {"builtIn"}, profile)
+        loaded = self.state([("builtIn", True), ("wanted", False), ("unrelated", True)], set(), None)
+        artifact_list.replace_artifacts(active, loaded)
+        self.assertEqual(active.selected, {"builtIn", "wanted"})
+        self.assertEqual(active.profile.unknown, [])
+        self.assertEqual(artifact_list.profile_for_report(active), "case.alprofile")
+        self.assertEqual((active.search, active.view), ("retained", "selected"))
+        cleared = self.state([("builtIn", True)], set(), None)
+        artifact_list.replace_artifacts(active, cleared)
+        self.assertEqual(active.selected, {"builtIn"})
+        self.assertEqual(active.profile.unknown, ["wanted"])
+        artifact_list.replace_artifacts(active, loaded)
+        self.assertEqual(active.selected, {"builtIn", "wanted"})
+
+    def test_manual_changes_to_profile_selection_are_preserved(self):
+        profile = artifact_list.Profile("case.alprofile", {"one", "two"}, [])
+        active = self.state([("one", True), ("two", True)], {"one"}, profile)
+        loaded = self.state([("one", True), ("two", True)], set(), None)
+        artifact_list.replace_artifacts(active, loaded)
+        self.assertEqual(active.selected, {"one"})
+        self.assertIsNone(artifact_list.profile_for_report(active))
+
+    def test_manual_deselection_survives_clear_and_reapply(self):
+        profile = artifact_list.Profile('case.alprofile', {'builtIn', 'custom'}, [])
+        active = self.state([('builtIn', True), ('custom', True)], {'builtIn'}, profile)
+        cleared = self.state([('builtIn', True)], set(), None)
+        loaded = self.state([('builtIn', True), ('custom', True)], set(), None)
+        for _ in range(2):
+            artifact_list.replace_artifacts(active, cleared)
+            artifact_list.replace_artifacts(active, loaded)
+            self.assertEqual(active.selected, {'builtIn'})
+            self.assertIsNone(artifact_list.profile_for_report(active))
+
+    def test_manual_selection_outside_profile_survives_clear_and_reapply(self):
+        profile = artifact_list.Profile('case.alprofile', {'builtIn'}, [])
+        active = self.state([('builtIn', True), ('custom', False)], {'builtIn', 'custom'}, profile)
+        artifact_list.replace_artifacts(active, self.state([('builtIn', True)], set(), None))
+        artifact_list.replace_artifacts(active, self.state(
+            [('builtIn', True), ('custom', False)], set(), None))
+        self.assertEqual(active.selected, {'builtIn', 'custom'})
+
+    def test_explicit_profile_load_resets_remembered_deselection(self):
+        profile = artifact_list.Profile('case.alprofile', {'builtIn', 'custom'}, [])
+        active = self.state([('builtIn', True), ('custom', True)], {'builtIn'}, profile)
+        artifact_list.replace_artifacts(active, self.state([('builtIn', True)], set(), None))
+        with mock.patch.object(artifact_list, 'read_profile', return_value=['builtIn', 'custom']):
+            artifact_list.load_profile('new.alprofile', active)
+        artifact_list.replace_artifacts(active, self.state(
+            [('builtIn', True), ('custom', True)], set(), None))
+        self.assertEqual(active.selected, {'builtIn', 'custom'})
+        self.assertEqual(artifact_list.profile_for_report(active), 'new.alprofile')
+
+
+if __name__ == "__main__":
+    unittest.main()
