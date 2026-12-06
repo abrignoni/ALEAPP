@@ -5,34 +5,45 @@ __artifacts_v2__ = {
                        "addresses and database hash named by the files, the services it lists and its counts",
         "author": "@G33KF, Claude",
         "creation_date": "2026-12-02",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "AOSP android-14.0.0_r1 packages/modules/Bluetooth, system/bta/gatt/bta_gattc_db_storage.cc "
                  "(https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/"
                  "android-14.0.0_r1/system/bta/gatt/bta_gattc_db_storage.cc): bta_gattc_cache_write saves a "
                  "remote device's database as /data/misc/bluetooth/gatt_hash_<database hash>, then links "
-                 "gatt_cache_<address> to it as a hard link; a cache reset removes only the address link, and "
-                 "hash files are deleted after 604800 seconds (7 days) without use or beyond 30 files. On "
+                 "gatt_cache_<address> to it as a hard link; a cache reset removes only the address link. Each "
+                 "time a hash file is written, hash files that no address file links to are deleted when "
+                 "their modification time is more than 604800 seconds (7 days) old, and when there are more "
+                 "than 30 hash files the unlinked one with the oldest modification time is deleted. On "
                  "Android 12 and earlier only gatt_cache_<address> is written. So the files of one folder "
                  "holding the same bytes are one database: one row each, with every address and hash naming "
-                 "them; a hash file with no address link gives a row with no address. The function's own "
-                 "comment says the caller makes sure the device is bonded. "
+                 "them. The address is the 12 hex digits after gatt_cache_ in the file name, shown in upper "
+                 "case with colons added. The function's comment tells the caller to make sure the device "
+                 "is bonded first. In bta_gattc_cache.cc of the same tag the address link is made only for "
+                 "a bonded device, while with robust caching enabled the hash file is written for any "
+                 "device. So a row with no address is a hash file with no address link: that happens after "
+                 "a cache reset, and also when robust caching is enabled and the device was not bonded. "
+                 "The row does not say which. "
                  "Layout (database.h of the same tag): uint16 version 6, uint16 count, then count records of "
                  "38 bytes (uint16 handle, 16-byte big-endian type UUID, then the service, included service "
-                 "or characteristic fields). Services lists the 0x2800 and 0x2801 records in file order; a "
+                 "or characteristic fields, or for a descriptor a uint16 extended properties value). Services lists the 0x2800 and 0x2801 records in file order; a "
                  "16-bit UUID is named from the Bluetooth SIG Assigned Numbers service_uuids.yaml (commit "
                  "785389415fdf, https://bitbucket.org/bluetooth-SIG/public/src/"
                  "785389415fdf85b76d7f239cf9e9a41ab6e3ea24/assigned_numbers/uuids/service_uuids.yaml); "
-                 "company UUIDs (member_uuids.yaml, for example 0xFE26) and 128-bit UUIDs are left unnamed. "
+                 "a 16-bit UUID that is not in that file at that commit (for example a company UUID from "
+                 "member_uuids.yaml) is shown as its number with no name, and 32-bit and 128-bit UUIDs are "
+                 "shown in full with no name. "
                  "Only version 6 is decoded: in AOSP that is Android 12 to 16, while Android 10 and 11 write "
                  "version 5 and Android 9 version 4, so a file from those versions gives a row marked not "
                  "decoded. Another version, or a size that disagrees with the count, is reported in Decoded, "
                  "and Services and the counts are blank. Only files directly in a misc/bluetooth folder and "
                  "named exactly gatt_cache_ with 12 hex digits or gatt_hash_ with 32 are read, so a .bak or "
-                 "temporary copy is not. The files hold no time: File Modified and File Modified (no zone, "
-                 "as stored) are the latest modification time the extraction recorded for the files of the "
-                 "row, in UTC and as a reading with no zone, each from its own kind of reading.",
+                 "temporary copy is not. The files hold no time. File Modified is the latest modification "
+                 "time the input records in UTC for the files of the row. File Modified (no zone, as "
+                 "stored) is filled only from files for which the input records no UTC time, with the "
+                 "latest reading that has no zone, so on a row with several files the two columns can come "
+                 "from different files. The no zone column was blank on every row of the sample runs.",
         "paths": ('*/misc/bluetooth/gatt_cache_*', '*/misc/bluetooth/gatt_hash_*'),
         "output_types": "standard",
         "artifact_icon": "bluetooth",
