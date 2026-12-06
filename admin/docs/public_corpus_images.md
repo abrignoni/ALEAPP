@@ -48,6 +48,7 @@ rows marked MD5 where the two are known to agree.
 | `cookbook_a11` | Samsung Galaxy S21 SM-G991U, Android 11 | Cody Bounds, Digital Forensics Cookbook Datasets | `Android.7z` | `7188177ACDC73A5EDB8F6B969E9D6881` | Extraction metadata |
 | `pixel3_a11` | Google Pixel 3, Android 11 | Josh Hickman, public images | `android_11.zip` | `9553729D10BC6CAE84916A506CB74D98` | Extraction metadata |
 | `pixel3_a12` | Google Pixel 3, Android 12 | Josh Hickman, public images | `android_12.zip` | `B9CB5E213B765D5D649A9634E119B3AA` | Extraction metadata |
+| `hickman_a13` | Google Pixel 5a, Android 13 | Josh Hickman, public images | `android_13_data.tar.gz` | `74B97F0AFE6CC0A79E81C39F3D01F4EF` | Extraction metadata |
 | `russell_pixel6a_a13` | Google Pixel 6a, Android 13 | Cellebrite CTF 2023 ("Russell") | `CellebriteCTF23_Russell.zip` | `DC5C077DBD2C2DF6C644473447DE092B` | Extraction metadata |
 | `sharon_a13` | Samsung Galaxy S21 5G SM-G991B, Android 13 | Cellebrite CTF 2023 ("Sharon") | `CellebriteCTF23_Sharon.zip` | `C94AB827D5AF5ED22A394FD45D676DE3` | Extraction metadata |
 | `userb2_a13` | Android 13, data partition only | Hexordia, Magnet Virtual Summit CTF 2025 | `UserB2.7z` | `76077DCE06C68D8EC5505173180E0A5F` | Extraction metadata |
