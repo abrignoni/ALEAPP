@@ -51,6 +51,34 @@ __artifacts_v2__ = {
             "russell_pixel6a_a13": "Android 13 | 227 rows",
             "userb2_a13": "Android 13 | 108 rows",
         }
+    },
+    "accounts_ce_extras": {
+        "name": "Account Extras",
+        "description": "Per-account key and value pairs recorded in the extras table of accounts_ce.db.",
+        "author": "@AlexisBrignoni, @G33KF, Claude",
+        "creation_date": "2026-10-08",
+        "last_update_date": "2026-12-04",
+        "requirements": "none",
+        "category": "Accounts & Credentials",
+        "notes": "One row per extras row joined to its accounts row by accounts_id, in each user's "
+                 "accounts_ce.db. Android User is the folder above the database, which the module "
+                 "requires to be a number, as in Accounts_ce. Account ID is extras.accounts_id as stored, the "
+                 "_id of the accounts row it belongs to. An extras row whose account is not in the accounts "
+                 "table keeps its Account ID and blank Account Type "
+                 "and Account Name, so rows of one missing "
+                 "account can still be told apart from rows of another. Keys and values are shown as "
+                 "stored; each app chooses its own keys, so their meaning is not interpreted here, and a "
+                 "value is not converted to a date. Google Accounts reports four of the com.google keys "
+                 "in columns of its own; this artifact lists every key of every account type.",
+        "paths": ('*/system_ce/*/accounts_ce.db*'),
+        "output_types": ["html", "lava", "tsv"],
+        "artifact_icon": "key",
+        "sample_data": {
+            "pixel3_a12": "Android 12 | 438 rows",
+            "pixel7a_a14": "Android 14 | 383 rows",
+            "samsunga53_a14": "Android 14 | 407 rows",
+            "userb2_a13": "Android 13 | 257 rows",
+        }
     }
 }
 
@@ -58,8 +86,7 @@ __artifacts_v2__ = {
 from pathlib import Path
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import artifact_processor, \
-    get_file_path_list_checking_uid, get_sqlite_db_records
+from scripts.ilapfuncs import artifact_processor, get_file_path_list_checking_uid, get_sqlite_db_records
 
 
 def user_databases(context):
@@ -117,6 +144,23 @@ def accounts_ce_authtokens(context):
     '''
 
     data_headers = ('Android User', 'Account Type', 'Account Name', 'Authtoken Type', 'Authtoken')
+
+    data_list = rows_per_user(source_path_list, query)
+    source_path = '\n'.join(source_path_list)
+
+    return data_headers, data_list, source_path
+
+
+@artifact_processor
+def accounts_ce_extras(context):
+    source_path_list = user_databases(context)
+    data_headers = ('Android User', 'Account ID', 'Account Type', 'Account Name', 'Key', 'Value')
+
+    query = '''
+    SELECT extras.accounts_id, accounts.type, accounts.name, extras.key, extras.value
+    FROM extras
+    LEFT JOIN accounts ON accounts._id = extras.accounts_id
+    '''
 
     data_list = rows_per_user(source_path_list, query)
     source_path = '\n'.join(source_path_list)
