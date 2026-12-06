@@ -32,7 +32,7 @@ This document outlines the various device information collected by LEAPP modules
 | Last Boot Modified (No Zone): {boot_time_as_stored} | last_boot_time |
 | Last Boot Timestamp (UTC): {boot_time.strftime('%Y-%m-%d %H:%M:%S')} | last_boot_time |
 | SIM Display Name: {row[2]} | siminfo |
-| SIM Number & IMSI: {row[0]} - {imsi} | siminfo |
+| SIM Number & IMSI: {row[0] or ''} - {imsi} | siminfo |
 | {DEVINFO_TEXT.get(label, label)}: {value} | build |
 <!-- LOGDEVINFO_END -->
 
