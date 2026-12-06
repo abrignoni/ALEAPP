@@ -1,19 +1,29 @@
 __artifacts_v2__ = {
     "get_build": {
         "name": "Build",
-        "description": "Parses thirteen named build properties from the vendor and system "
-                       "build.prop files and reports each under a label this module assigns "
+        "description": "Reads thirteen named build properties from the vendor and system "
+                       "build.prop files and reports seven labels this module assigns "
                        "(Manufacturer, Brand, Model, Device, Android Version, SDK, Version "
-                       "Release) with its value. When both files are present the "
-                       "vendor values are reported.",
+                       "Release). Each label is reported once, with one value.",
         "author": "@abrignoni",
         "creation_date": "2020-03-30",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Device Information",
         "notes": "The Label column holds this module's label, not the stored property key. A "
                  "label is reported once, from the first file and line that carries one of its "
-                 "keys, vendor file first. Recognized Build Property Observations lists every "
+                 "keys, vendor file first. When both files carry a key for the same label, the "
+                 "vendor file's value is reported and the system file's value is not shown here. A "
+                 "label with no key in the vendor file takes the system file's value. Version "
+                 "Release is read only from the system file. Android Version and SDK hold the vendor "
+                 "partition's build properties (ro.vendor.build.version.release and "
+                 "ro.vendor.build.version.sdk) when the vendor file carries them, and otherwise "
+                 "ro.build.version.release and ro.build.version.sdk from the system file. Version "
+                 "Release holds ro.system.build.version.release from the system file. AOSP writes "
+                 "these keys per partition when that partition's image is built (Reference: AOSP "
+                 "platform/build, android-11.0.0_r1, https://android.googlesource.com/platform/build/+/9d2242d67e673ed357812999705a7b91be3a1f58/tools/buildinfo_common.sh#20), so a vendor "
+                 "partition value describes the vendor image and is not established here as the "
+                 "running system's version. Recognized Build Property Observations lists every "
                  "matching line with its stored key.",
         "paths": ('*/vendor/build.prop', '*/system/build.prop'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -33,7 +43,7 @@ __artifacts_v2__ = {
         "description": "Recognized build-property occurrences with stored keys, decoded values and original line bytes.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-10-06",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Uses the original build parser's thirteen recognized property keys. Each matching "
@@ -42,9 +52,11 @@ __artifacts_v2__ = {
                  "as the original parser does. Raw Line Hex preserves that original physical line "
                  "including its LF, CRLF or CR terminator. Input Occurrence follows stable "
                  "vendor-first file order; Line Ordinal includes skipped physical lines. These "
-                 "ordinals are not timestamps. Repeated paths and aliases remain observations. "
-                 "No preferred or authoritative device identity is inferred. Original build "
-                 "parser by @abrignoni remains unchanged and retains its vendor-first preference. "
+                 "ordinals are not timestamps. Files found at different paths are each reported, even "
+                 "when their content is the same; this case was not present on the images run. "
+                 "No preferred or authoritative device identity is inferred. The Build artifact "
+                 "reports one value per label and prefers the vendor file. This artifact lists every "
+                 "matching line from both files. "
                  "Only contributing sources are listed; Source File appears when multiple "
                  "distinct origins contribute. Unknown property keys are not reported.",
         "paths": ('*/vendor/build.prop', '*/system/build.prop'),
