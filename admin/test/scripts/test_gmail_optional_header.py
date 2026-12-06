@@ -115,7 +115,7 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             self.assertEqual(headers[0], ('Timestamp', 'datetime'))
             self.assertEqual(headers[15:20], ('Field 2 Addresses', 'Field 4 Addresses', 'Thread Sender',
                                               'Thread Sender Name', 'Labels'))
-            self.assertEqual(headers[-1], 'Source File')
+            self.assertEqual(headers[-1], 'Android User')
             self.assertEqual(source, str(path))
             self.assertEqual(len(rows), 8)
             self.assertEqual([r[3] for r in rows[:4]], ['1', '1', 'duplicate', 'duplicate'])
@@ -126,7 +126,7 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             self.assertTrue(all(r[12] == 'Subject' for r in rows))
             # No thread summary table in this store: the new columns stay blank
             self.assertTrue(all(r[15:20] == ('',) * 5 for r in rows))
-            self.assertTrue(all(r[-1] == str(path.relative_to(root)) for r in rows))
+            self.assertTrue(all(r[-1] == '0' for r in rows))
             for row in [rows[0], rows[1], rows[-1]]:
                 self.assertEqual(row[10:12] + row[13:15],
                                  ('reply@example.org', 'Reply Name', 'mailer', 'signer'))

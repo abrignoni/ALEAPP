@@ -44,7 +44,7 @@ class SmsBackupRestoreTests(unittest.TestCase):
         names = [h[0] if isinstance(h, tuple) else h for h in headers]
         self.assertEqual(names, ['Timestamp', 'Date Sent', 'Direction', 'Number', 'Message',
                                  'Contact Name (as stored)', 'Readable Date (as stored)', 'Read (as stored)',
-                                 'Backup File', 'Source File'])
+                                 'Backup File'])
         for role in ('conversationDiscriminatorColumn', 'textColumn', 'directionColumn', 'timeColumn',
                      'senderColumn'):
             self.assertIn(view[role], names)
@@ -54,12 +54,11 @@ class SmsBackupRestoreTests(unittest.TestCase):
         _, rows, source = module.smsbackuprestore_messages.__wrapped__(self.context)
         self.assertEqual(rows, [
             (datetime.datetime(2023, 11, 14, 22, 16, 40, tzinfo=UTC), '', '5 (as stored)', '+15550000002', 'failed',
-             '', 'Nov 14, 2023 5:16:40 PM', '0', 'sms-20231114.xml', self.relative),
+             '', 'Nov 14, 2023 5:16:40 PM', '0', 'sms-20231114.xml'),
             (datetime.datetime(2023, 11, 14, 22, 15, tzinfo=UTC), '', 'Sent', '+15550000001', 'reply',
-             '(Unknown)', 'Nov 14, 2023 5:15:00 PM', '1', 'sms-20231114.xml', self.relative),
+             '(Unknown)', 'Nov 14, 2023 5:15:00 PM', '1', 'sms-20231114.xml'),
             (datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC),
-             'Received', '+15550000001', 'hello', '(Unknown)', 'Nov 14, 2023 5:13:20 PM', '1', 'sms-20231114.xml',
-             self.relative),
+             'Received', '+15550000001', 'hello', '(Unknown)', 'Nov 14, 2023 5:13:20 PM', '1', 'sms-20231114.xml'),
         ])
         self.assertEqual(source, self.path)
 
@@ -67,7 +66,7 @@ class SmsBackupRestoreTests(unittest.TestCase):
         headers, rows, _ = module.smsbackuprestore_backup_sets.__wrapped__(self.context)
         self.assertEqual(headers[0], ('Backup Time', 'datetime'))
         self.assertEqual(rows, [(datetime.datetime(2023, 11, 14, 22, 18, 20, tzinfo=UTC), 'sms-20231114.xml', '3', 3,
-                                 'full', 'set-1', self.relative)])
+                                 'full', 'set-1')])
 
 
 if __name__ == '__main__':

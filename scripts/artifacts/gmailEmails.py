@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses emails from Gmail",
         "author": "Alexis Brignoni, Patrick Dalla, @stark4n6; @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2023-01-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-06",
         "requirements": "BeautifulSoup",
         "category": "Email",
         "notes": "Recipient and Recipient Name are protobuf fields 1.2 and 1.3, Reply To and "
@@ -51,8 +51,8 @@ __artifacts_v2__ = {
                  "store in the tested images; a store with no matching recorded address keeps a "
                  "blank Account. Because the store id followed the address and not the Android "
                  "user on every tested store, Account and Account ID would not separate two "
-                 "Android users' stores for one account, so Source File names the store each row "
-                 "came from. A store that cannot be opened or queried is logged and skipped "
+                 "Android users' stores for one account, so Android User names the user whose storage "
+                 "holds the store each row came from (0 under data/data). A store that cannot be opened or queried is logged and skipped "
                  "without dropping the other accounts' rows.\n"
                  "Field 2 Addresses and Field 4 Addresses list the address entries of the "
                  "message's fields 2 and 4 (address 2, name 3, read as text) as \"Name <address>\", "
@@ -98,7 +98,7 @@ __artifacts_v2__ = {
         "description": "Parses email label metadata from Gmail",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-04",
-        "last_update_date": "2026-08-24",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Email",
         "notes": "One row per label per account store. Every matched bigTopDataDB.<id> store is "
@@ -109,8 +109,8 @@ __artifacts_v2__ = {
                  "- App Emails. "
                  "Label values are reported as stored. Because the store id followed the address "
                  "and not the Android user on every tested store, Account and Account ID would not"
-                 " separate two Android users' stores for one account, so Source File names the "
-                 "store each row came from.",
+                 " separate two Android users' stores for one account, so Android User names the "
+                 "user whose storage holds the store each row came from (0 under data/data).",
         "paths": ('*/com.google.android.gm/databases/bigTopDataDB.*','*/com.google.android.gm/shared_prefs/Gmail.xml'),
         "output_types": ["html","tsv","lava"],
         "artifact_icon": "mail",
@@ -139,10 +139,10 @@ __artifacts_v2__ = {
         "description": "Parses download requests from Gmail",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-01-04",
-        "last_update_date": "2026-08-24",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Email",
-        "notes": "Every matched downloader.db is read, across every Android user of the device, with duplicate storage spellings collapsed first and stores read in sorted path order.",
+        "notes": "Every matched downloader.db is read, across every Android user of the device, with duplicate storage spellings collapsed first and stores read in sorted path order. Android User is the user whose storage holds the database (0 under data/data).",
         "paths": ('*/com.google.android.gm/databases/downloader.db*'),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -172,7 +172,7 @@ from bs4.builder import ParserRejectedMarkup
 from bs4.element import PreformattedString, Tag
 
 from scripts.artifacts.gmail import _parse_xml
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.context import Context
 from scripts.ilapfuncs import open_sqlite_db_readonly, check_in_media, get_sqlite_db_records, artifact_processor, \
     decode_protobuf, logfunc, is_sqlite_sidecar
@@ -555,11 +555,11 @@ def gmailEmails(context):
             message_text, message_links = body_text_and_links(messagehtml)
             data_list.append((timestamp,account,account_id,serverid,message_text,message_links,attachment,attachname,to,toname,replyto,replytoname,subjectline,mailedby,signedby,
                               field_2,field_4,_text(thread_sender.get('2')),
-                              _text(thread_sender.get('3')),' '.join(labels),source_file))
+                              _text(thread_sender.get('3')),' '.join(labels),android_user(source_file)))
 
     data_headers = (('Timestamp','datetime'),'Account','Account ID','Email ID','Message','Links',('Attachment','media'),'Attachment Name','Recipient','Recipient Name','Reply To','Reply To Name','Subject Line','Mailed By','Signed by',
                     'Field 2 Addresses','Field 4 Addresses','Thread Sender',
-                    'Thread Sender Name','Labels','Source File')
+                    'Thread Sender Name','Labels','Android User')
     return data_headers, data_list, '\n'.join(sorted(source_paths))
 
 @artifact_processor
@@ -589,9 +589,9 @@ def gmailLabels(context):
         db_records = get_sqlite_db_records(bigTopDataDB, query)
 
         for record in db_records:
-            data_list.append((account,account_id,record[0],record[1],record[2],record[3],source_file))
+            data_list.append((account,account_id,record[0],record[1],record[2],record[3],android_user(source_file)))
 
-    data_headers = ('Account','Account ID','Label','Unread Count','Total Count','Unseen Count','Source File')
+    data_headers = ('Account','Account ID','Label','Unread Count','Total Count','Unseen Count','Android User')
     return data_headers, data_list, '\n'.join(sorted(source_paths))
 
 @artifact_processor
@@ -621,7 +621,7 @@ def gmailDownloadRequests(context):
         db_records = get_sqlite_db_records(downloaderDB, query)
 
         for record in db_records:
-            data_list.append((record[0],record[1],record[2],record[3],record[4],record[5],record[6],record[7],source_file))
+            data_list.append((record[0],record[1],record[2],record[3],record[4],record[5],record[6],record[7],android_user(source_file)))
 
-    data_headers = (('Timestamp Requested','datetime'),'Account Name','Download Type','Caller ID','URL','Target File Path','Target File Size','Priority','Source File')
+    data_headers = (('Timestamp Requested','datetime'),'Account Name','Download Type','Caller ID','URL','Target File Path','Target File Size','Priority','Android User')
     return data_headers, data_list, '\n'.join(sorted(source_paths))

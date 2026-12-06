@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the EchoAppLaunchMetricsEvents table of the SimpleStorage database (com.google.android.as): timestamp, package name and launch location id",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2022-12-13",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-06",
         "last_updated": "2025-09-12",
         "requirements": "none",
         "category": "Device Activity",
@@ -88,9 +88,8 @@ def SimpleStorage_applaunch(context):
                 pass
             else:
                 time_launched = convert_utc_human_to_timezone(convert_ts_human_to_utc(time_launched),'UTC')
-            data_list.append((time_launched,record[1],record[2],record[3],record[4], Context.get_relative_path(source_path),
-                              user))
+            data_list.append((time_launched,record[1],record[2],record[3],record[4],user))
 
     data_headers = (('App Launched Timestamp','datetime'),'Raw Timestamp Millis','App Name',
-                    'Launch Location ID (as stored)','Launched From', 'Source File', 'Android User')
+                    'Launch Location ID (as stored)','Launched From', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)

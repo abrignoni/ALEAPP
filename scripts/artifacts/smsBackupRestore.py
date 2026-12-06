@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Backup files SMS Backup and Restore wrote, with the time of each and the number of items it recorded",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
         "sample_data": {
@@ -33,7 +33,7 @@ __artifacts_v2__ = {
         "description": "Text messages recorded inside the backup files SMS Backup and Restore wrote",
         "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
         "sample_data": {
@@ -135,15 +135,14 @@ def smsbackuprestore_backup_sets(context):
             root.get('count') or '',
             parsed,
             root.get('type') or '',
-            root.get('backup_set') or '',
-            context.get_relative_path(path)))
+            root.get('backup_set') or ''))
         if path not in sources:
             sources.append(path)
 
     data_list.sort(key=lambda row: row[0], reverse=True)
     data_headers = (
         ('Backup Time', 'datetime'), 'Backup File', 'Item Count (as stored)',
-        'Items Parsed', 'Backup Type', 'Backup Set', 'Source File')
+        'Items Parsed', 'Backup Type', 'Backup Set')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -168,8 +167,7 @@ def smsbackuprestore_messages(context):
                 sms.get('contact_name') or '',
                 sms.get('readable_date') or '',
                 sms.get('read') or '',
-                os.path.basename(path),
-                context.get_relative_path(path)))
+                os.path.basename(path)))
         if seen and path not in sources:
             sources.append(path)
 
@@ -177,5 +175,5 @@ def smsbackuprestore_messages(context):
     data_headers = (
         ('Timestamp', 'datetime'), ('Date Sent', 'datetime'), 'Direction', 'Number', 'Message',
         'Contact Name (as stored)', 'Readable Date (as stored)', 'Read (as stored)',
-        'Backup File', 'Source File')
+        'Backup File')
     return data_headers, data_list, '\n'.join(sources)
