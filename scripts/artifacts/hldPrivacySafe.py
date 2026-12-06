@@ -6,12 +6,13 @@ __artifacts_v2__ = {
                        "for a file and the times recorded for it",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-06",
         "requirements": "sqlcipher3",
         "category": "Photos & Media",
         "notes": "The vault's index, .privacy_safe/db/privacy_safe.db, is a SQLCipher database. "
-                 "Its passphrase is the same fixed string that decrypts the preferences and the "
-                 "stored media, the ASCII Rny48Ni8aPjYCnUI. The SQLCipher parameter set "
+                 "Its passphrase is the same fixed string that decrypts the preferences, the ASCII "
+                 "Rny48Ni8aPjYCnUI. The App Locker artifact applies the same value to the stored "
+                 "media. The SQLCipher parameter set "
                  "differed between the tested images and is not read from the file, so this "
                  "artifact tries the version 4 defaults first and then falls back to the "
                  "version 3 set (page size 1024, 64000 KDF iterations, HMAC_SHA1, "
@@ -21,23 +22,35 @@ __artifacts_v2__ = {
                  "Path are the ORIGIN_NAME and ORIGIN_PATH columns, and Encrypted Name and "
                  "Encrypted Path are the ENCRYPT_NAME and ENCRYPT_PATH columns, all reported as "
                  "stored; File Length matched the byte size of the stored file on the one row "
-                 "of each corpus below. The stored file itself is not decrypted here, because "
-                 "the existing App Locker artifact already decrypts .privacy_safe/picture and "
-                 "video with this same key. Media is the THUMBNAIL column, a WebP image the "
-                 "index stores unencrypted, so a preview is available from the index even where "
-                 "the stored file is absent. Added To Vault and Original Created are TEXT with "
+                 "of each corpus below. Album is the FOLDER_NAME column and matches a SAFE_BOX "
+                 "row name. It is not necessarily the folder in Encrypted Path: on one corpus "
+                 "below the row's Album was Files while its Encrypted Path was under picture. "
+                 "Size, Image Size and Suffix are the SIZE, IMAGE_SIZE and SUFFIX text columns, "
+                 "reported as stored. The table's ROTATE column is not reported. The stored file "
+                 "itself is not read here. The existing App Locker artifact applies this same "
+                 "fixed key to the files under .privacy_safe/picture and video that it does not "
+                 "already recognise as media. That its output is the original file was not "
+                 "checked here. Media is the THUMBNAIL column, a WebP image that carries no "
+                 "encryption of its own beyond the SQLCipher index it sits in, so a preview is "
+                 "available once the index is opened even where the stored file is absent. "
+                 "Added To Vault and Original Created are TEXT with "
                  "no zone recorded, so they are reported exactly as stored and are not "
                  "converted. On one tested image Original Created was five hours behind the "
-                 "time embedded in the camera file name of the same row, taken to be UTC; that "
-                 "one row is the only comparison recorded, so which clock either column "
-                 "follows is not established, and no such check is recorded for Added To "
-                 "Vault. "
-                 "Because they carry no zone this artifact emits no datetime column and its "
-                 "rows do not reach the timeline. In Decoy Space is the IS_MOCK_SPACE column, "
-                 "reported as stored; it was 0 on every row below, and what sets it was not "
-                 "sourced. Account held the same short numeric value that the preferences store "
-                 "under number_password. Type, Encrypt Type and Delete Time are reported as "
-                 "stored, no source for their code lists having been located. The index holds "
+                 "time embedded in the camera file name of the same row, taken to be UTC. On a "
+                 "second tested image Original Created was one second after the time embedded "
+                 "in a screenshot file name of the same row, with no hour offset. Which clock "
+                 "either file name follows was not sourced. Those two rows are the only "
+                 "comparisons recorded, so which clock either column follows is not "
+                 "established, and no such check is recorded for Added To Vault. "
+                 "Because they carry no zone this artifact declares no datetime column. With the "
+                 "standard output types its rows are still written to the timeline database, "
+                 "keyed by the Added To Vault text as stored, with no zone. Is Mock Space (as "
+                 "stored) is the IS_MOCK_SPACE column; it was 0 on every row below, and what "
+                 "sets it was not sourced. Account held the same short numeric value that the "
+                 "preferences store under number_password. Type and Encrypt Type are reported "
+                 "as stored, no source for their code lists having been located. Delete Time is "
+                 "the DELETE_TIME column, an INTEGER that was empty on every row below. Its "
+                 "epoch and unit are not established, so it is reported as stored. The index holds "
                  "eight further tables which were present and empty on all three corpora below "
                  "and so have no artifact here: NOTE, BOOKMARK, HIDE_APP, LOCK_APP, "
                  "INTRUDER_SHOOT, IMEI, PAY_ORDER and SAMPLE. From Folder is the "
@@ -59,7 +72,7 @@ __artifacts_v2__ = {
                        "cover",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-06",
         "requirements": "sqlcipher3",
         "category": "Photos & Media",
         "notes": "Each SAFE_BOX row carries an album name (FOLDER_NAME) and is read from the same "
@@ -68,10 +81,11 @@ __artifacts_v2__ = {
                  "Pictures, Videos and Files; they are index rows rather than folders on disk, "
                  "File Count is the stored value, and an item's album is not necessarily the "
                  "directory its stored file sits in. Cover is the THUMBNAIL column, a WebP image "
-                 "stored unencrypted in the index, and Cover File Name is the COVER_FILE_NAME "
+                 "that carries no encryption of its own beyond the SQLCipher index it sits in, "
+                 "and Cover File Name is the COVER_FILE_NAME "
                  "column, reported as stored. Sort Type, Sort Index, Span Count, Cover Type and "
                  "Rotate are reported as stored, no source for their code lists having been "
-                 "located. In Decoy Space is the IS_MOCK_SPACE column and was 0 on every row "
+                 "located. Is Mock Space (as stored) is the IS_MOCK_SPACE column and was 0 on every row "
                  "below. Account (as stored) held the same value on all four rows of each "
                  "corpus, and what it distinguishes was not exercised; the same is true of "
                  "Cover Always First, which was 1 on every row. Both are kept as stored.",
@@ -87,11 +101,11 @@ __artifacts_v2__ = {
     "hld_privacy_safe_preferences": {
         "name": "HLD Vault - Preferences",
         "description": "Entries from the share_privacy_safe.xml preferences file of "
-                       "com.hld.anzenbokusucal, with the name and the value of each entry "
-                       "decrypted",
+                       "com.hld.anzenbokusucal, with the name of each entry decrypted and, "
+                       "for string entries, the value decrypted",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "The share_privacy_safe.xml preferences file of com.hld.anzenbokusucal stores "
@@ -100,13 +114,14 @@ __artifacts_v2__ = {
                  "initialisation vector 526e7934384e693861506a59436e5549, which is the ASCII "
                  "string Rny48Ni8aPjYCnUI used as both the key and the initialisation vector. "
                  "That value is fixed rather than derived per device: the same key opens all "
-                 "three corpora below and is the one this repository's App Locker Pat artifact "
-                 "has carried for the sibling package com.hld.anzenbokusufake since 2021. It is "
+                 "three corpora below and is the one this repository's App Locker - Stored "
+                 "Preference artifact (created 2021) uses for the sibling package "
+                 "com.hld.anzenbokusufake. It is "
                  "not present as a literal string in base.vdex from the same extraction, in ASCII "
                  "or in either hex case; where it comes from was not established. Every name "
                  "decrypted on the three corpora below, 19 of 19, 20 of 20 and 13 of 13, each to "
-                 "a printable lower case identifier matching the type "
-                 "of the value stored under it, which is what a correct key produces and a wrong "
+                 "a printable lower case identifier with valid padding, "
+                 "which is what a correct key produces and a wrong "
                  "one does not. The names recovered include number_password, holding a short "
                  "numeric value; recovery_email, holding an email address; security_question, "
                  "holding a JSON object with a question and an answer; app_start_time and "
@@ -114,7 +129,7 @@ __artifacts_v2__ = {
                  "are the application's own names for its entries, read out of the file; what "
                  "the app does with each one was not tested, and no claim is made here about "
                  "the effect of entering any stored value into the application. The same key "
-                 "decrypts the name the App Locker Pat artifact matches on the sibling package "
+                 "decrypts the name the App Locker - Stored Preference artifact matches on the sibling package "
                  "to gesture_password. Preference (as stored) and Value (as stored) carry the "
                  "hexadecimal forms so the decryption can be checked. Boolean, integer and long "
                  "entries store their values unencrypted, so Value repeats the stored value for "
@@ -122,8 +137,8 @@ __artifacts_v2__ = {
                  "with Unix epoch milliseconds; which event each records is not established, so "
                  "no date conversion is applied. The vault's stored items are kept outside the "
                  "package directory, in a .privacy_safe folder on external storage. Items under "
-                 "its picture and video folders are not read here, being decrypted by the "
-                 "existing App Locker artifact using this same key, and the index under its db "
+                 "its picture and video folders are not read here. The existing App Locker "
+                 "artifact applies this same key to them, and the index under its db "
                  "folder is read by the Hidden Files and Albums artifacts in this module. "
                  "The package's other "
                  "shared_prefs files were read and are not parsed: on the corpora below they "
@@ -261,6 +276,7 @@ _CIPHER_PARAMETER_SETS = (
 FILE_HEADERS = (
     'Added To Vault (as stored)',
     'Original Created (as stored)',
+    'Delete Time (as stored)',
     ('Media', 'media'),
     'Original Name',
     'Original Path',
@@ -271,11 +287,10 @@ FILE_HEADERS = (
     'File Length',
     'Image Size',
     'Suffix',
-    'In Decoy Space',
+    'Is Mock Space (as stored)',
     'Account (as stored)',
     'Type (as stored)',
     'Encrypt Type (as stored)',
-    'Delete Time (as stored)',
     'From Folder',
 )
 
@@ -285,7 +300,7 @@ ALBUM_HEADERS = (
     'File Count',
     'Cover File Name',
     'Cover Suffix',
-    'In Decoy Space',
+    'Is Mock Space (as stored)',
     'Account (as stored)',
     'Cover Always First',
     'Span Count',
@@ -405,13 +420,15 @@ def hld_privacy_safe_files(context):
                 db_path, bytes(thumbnail), f'{origin_name or encrypt_name} thumbnail',
                 force_type='image/webp', force_extension='webp')
         data_list.append((
-            added or '', created or '', media, origin_name or '', origin_path or '',
+            added or '', created or '',
+            delete_time if delete_time is not None else '',
+            media, origin_name or '', origin_path or '',
             album or '', encrypt_name or '', encrypt_path or '', size or '',
             length if length is not None else '', image_size or '', suffix or '',
             mock if mock is not None else '', account or '',
             kind if kind is not None else '',
             encrypt_type if encrypt_type is not None else '',
-            delete_time if delete_time is not None else '', from_folder or '',
+            from_folder or '',
         ))
     return FILE_HEADERS, data_list, '\n'.join(source_paths)
 
