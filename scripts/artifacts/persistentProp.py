@@ -5,9 +5,9 @@ __artifacts_v2__ = {
                        "read from the protobuf store when the file is one, otherwise text lines selected by the existing reboot-like "
                        "prefix rules. The last comma field is converted using the Unix-seconds rule when representable; raw text and "
                        "conversion status are retained.",
-        "author": "@abrignoni, @AlexisBrignoni, Codex, @danjethh, Claude",
+        "author": "@abrignoni, @AlexisBrignoni, Codex, @danjethh, @G33KF, Claude",
         "creation_date": "2021-08-18",
-        "last_update_date": "2026-10-28",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Device Information",
         "notes": "These are the platform's kept boot reason texts, not proof of a reboot, wipe, event completion or ownership: an entry "
@@ -68,7 +68,46 @@ __artifacts_v2__ = {
             "userb2_a13": "Android 13 | 2 rows",
             "emu_a15_reset_known_20261116": "Android 15 | 2 rows (known data; one reboot,factory_reset entry in the same second as the factory_reset file; wipe by the mint record)",
         },
-    }
+    },
+    "persistentPropertiesAll": {
+        "name": "Persistent Properties - Store Records",
+        "description": "Name and value records of the persistent property store (persistent_properties) that init "
+                       "keeps across reboots",
+        "author": "@G33KF, Claude",
+        "creation_date": "2026-12-03",
+        "last_update_date": "2026-12-03",
+        "requirements": "none",
+        "category": "Device Information",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 97 rows",
+            "hickman_a13": "Android 13 | 223 rows",
+            "pixel3_a11": "Android 11 | 58 rows",
+            "pixel3_a12": "Android 12 | 85 rows",
+            "pixel7a_a14": "Android 14 | 191 rows",
+            "samsunga53_a14": "Android 14 | 177 rows",
+            "userb2_a13": "Android 13 | 140 rows",
+        },
+        "notes": "One row per named record of the store, read with android_boot_reason.read_persistent_properties, "
+                 "the reader of Persistent Properties - Matched Text Observations (a repeated record, name = field 1, "
+                 "value = field 2); a record with no name is skipped. Property and Value are shown as stored, decoded "
+                 "as UTF-8 with replacement, so bytes that are not UTF-8 show as the replacement character; their "
+                 "meaning is the owner's of each property and is not interpreted here. Record Order is the position "
+                 "of the record among the named records of the file: it is not chronological and the file is not "
+                 "sorted by name. The file holds no times. "
+                 "The boot reason records are also reported, split into entries and dated, by Persistent "
+                 "Properties - Matched Text Observations, and persist.sys.device_provisioned and the "
+                 "persist.sys.setupwizard records by Setup Flags, which reads the same file; here they are "
+                 "the raw records among the others. A file that is not a store gives no rows here and is left to "
+                 "Persistent Properties - Matched Text Observations, which reads it as text. The first 16 MiB of a "
+                 "file are read, and the reader keeps the first 1 MiB of a value (the longest on the public images "
+                 "in sample_data is 85 characters) and stops after 200000 records, with a log line. Each file that "
+                 "gives rows is listed among the source paths and numbers its records from 1; a Source File column "
+                 "names the file of each row when more than one file gives rows. "
+                 "The same record layout was also seen on a private sample.",
+        "paths": ('*/property/persistent_properties',),
+        "output_types": "standard",
+        "artifact_icon": "settings",
+    },
 }
 
 import datetime
@@ -95,13 +134,14 @@ def _matched_observation(raw, description, clean, ordinal, relative, branch):
     return timestamp, raw, description, status, ordinal, clean
 
 
-def _read_store(file_found, relative):
-    """The boot reason rows of a file that is a persistent property store, or None when it is not one."""
+def _load_store(file_found, relative):
+    """The records of a persistent property store (read from its first MAX_FILE_BYTES), or None when the file
+    cannot be read, is empty or is not a store."""
     try:
         with open(file_found, 'rb') as handle:
             data = handle.read(MAX_FILE_BYTES)
     except OSError as error:
-        logfunc(f'Persistent properties: {relative} could not be read: {error}')
+        logfunc(f'Persistent properties: {relative} could not be read: {type(error).__name__}')
         return None
     if not data:
         return None
@@ -111,6 +151,14 @@ def _read_store(file_found, relative):
         return None
     if warning:
         logfunc(f'Persistent properties: {relative}: {warning}')
+    return records
+
+
+def _read_store(file_found, relative):
+    """The boot reason rows of a file that is a persistent property store, or None when it is not one."""
+    records = _load_store(file_found, relative)
+    if records is None:
+        return None
     rows = []
     for item in boot.rows_from_records(records):
         status = ('Converted by Unix-seconds rule (2009 to 2100)' if item.moment else
@@ -167,6 +215,28 @@ def get_persistentProp(context):
                     'Timestamp Conversion Status', 'Input Line Ordinal',
                     'Matched Text (replacement decoded)', 'Property', 'Reason', 'Subreason', 'Position',
                     'factory_reset Reason Present')
+    if len(contributors) > 1:
+        data_headers += ('Source File',)
+        data_list = [row + (origin,) for row, origin in zip(data_list, origins)]
+    return data_headers, data_list, '\n'.join(contributors)
+
+
+@artifact_processor
+def persistentPropertiesAll(context):
+    data_list = []
+    contributors = []
+    origins = []
+    for file_found in context.get_files_found():
+        file_found = str(file_found)
+        relative = context.get_relative_path(file_found)
+        records = _load_store(file_found, relative)
+        if not records:
+            continue
+        contributors.append(relative)
+        origins.extend([relative] * len(records))
+        data_list.extend((record.name, record.value, order) for order, record in enumerate(records, 1))
+
+    data_headers = ('Property', 'Value', 'Record Order')
     if len(contributors) > 1:
         data_headers += ('Source File',)
         data_list = [row + (origin,) for row, origin in zip(data_list, origins)]
