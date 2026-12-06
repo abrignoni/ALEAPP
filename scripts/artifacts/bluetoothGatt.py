@@ -1,7 +1,7 @@
 __artifacts_v2__ = {
     "bluetoothGatt": {
         "name": "Bluetooth GATT Databases",
-        "description": "One row per GATT database the Bluetooth stack kept for a remote device: the device "
+        "description": "One row per distinct GATT database the Bluetooth stack kept for remote devices: the device "
                        "addresses and database hash named by the files, the services it lists and its counts",
         "author": "@G33KF, Claude",
         "creation_date": "2026-12-02",
@@ -22,11 +22,14 @@ __artifacts_v2__ = {
                  "case with colons added. The function's comment tells the caller to make sure the device "
                  "is bonded first. In bta_gattc_cache.cc of the same tag the address link is made only for "
                  "a bonded device, while with robust caching enabled the hash file is written for any "
-                 "device. So a row with no address is a hash file with no address link: that happens after "
-                 "a cache reset, and also when robust caching is enabled and the device was not bonded. "
+                 "device. So a row with no address is a hash file with no gatt_cache file of the same bytes "
+                 "beside it. In the source that can follow a cache reset, the address being linked to a "
+                 "newer database of the same device, or robust caching being enabled with a device that was "
+                 "not bonded. "
                  "The row does not say which. "
-                 "Layout (database.h of the same tag): uint16 version 6, uint16 count, then count records of "
-                 "38 bytes (uint16 handle, 16-byte big-endian type UUID, then the service, included service "
+                 "Layout (bta_gattc_store_db in the same file, and StoredAttribute in database.h of the same "
+                 "tag): uint16 version 6, uint16 count, then count records of 38 bytes (the size database.h "
+                 "names kSizeOnDisk at android-16.0.0_r1) (uint16 handle, 16-byte big-endian type UUID, then the service, included service "
                  "or characteristic fields, or for a descriptor a uint16 extended properties value). Services lists the 0x2800 and 0x2801 records in file order; a "
                  "16-bit UUID is named from the Bluetooth SIG Assigned Numbers service_uuids.yaml (commit "
                  "785389415fdf, https://bitbucket.org/bluetooth-SIG/public/src/"
@@ -34,13 +37,16 @@ __artifacts_v2__ = {
                  "a 16-bit UUID that is not in that file at that commit (for example a company UUID from "
                  "member_uuids.yaml) is shown as its number with no name, and 32-bit and 128-bit UUIDs are "
                  "shown in full with no name. "
-                 "Only version 6 is decoded: in AOSP that is Android 12 to 16, while Android 10 and 11 write "
+                 "Only version 6 is decoded: in AOSP that is Android 12 to 17 at the release tags checked, while Android 10 and 11 write "
                  "version 5 and Android 9 version 4, so a file from those versions gives a row marked not "
-                 "decoded. Another version, or a size that disagrees with the count, is reported in Decoded, "
+                 "decoded. A file shorter than 4 bytes, another version, or a size that disagrees with the "
+                 "count is reported in Decoded, "
                  "and Services and the counts are blank. Only files directly in a misc/bluetooth folder and "
                  "named exactly gatt_cache_ with 12 hex digits or gatt_hash_ with 32 are read, so a .bak or "
                  "temporary copy is not. The files hold no time. File Modified is the latest modification "
-                 "time the input records in UTC for the files of the row. File Modified (no zone, as "
+                 "time the input records in UTC for the files of the row. On a folder input it is the "
+                 "modification time of the file as it sits in that folder, which is the copy's time and may "
+                 "not be the device's. File Modified (no zone, as "
                  "stored) is filled only from files for which the input records no UTC time, with the "
                  "latest reading that has no zone, so on a row with several files the two columns can come "
                  "from different files. The no zone column was blank on every row of the sample runs.",
