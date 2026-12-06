@@ -42,6 +42,41 @@ __artifacts_v2__ = {
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.wellbeing vc 495937 | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.wellbeing vc 668567 | 0 rows",
         },
+    },
+    "get_wellbeing_apps": {
+        "name": "Digital Wellbeing - App Settings",
+        "description": "Packages in the Digital Wellbeing app_config database with their app timer and pause values as stored",
+        "author": "@AlexisBrignoni, @G33KF, Claude",
+        "creation_date": "2026-10-09",
+        "last_update_date": "2026-12-05",
+        "requirements": "none",
+        "category": "Device Activity",
+        "notes": (
+            "Read from the apps and suspensions tables of app_config, one row per apps row, ordered by package "
+            "name. System App and Allow Pause are the is_system and "
+            "allow_suspend columns as stored. App Timer is limit_millis divided by 60,000 and rounded to one "
+            "decimal; 0 or NULL is shown blank, and a blank is not by itself evidence that no timer was ever set. "
+            "Last Timer Warning is last_warning_epoch_millis read as Unix milliseconds, UTC; 0 is shown blank. "
+            "Paused (as stored) is the reason value of the suspensions rows whose package_id is the package's "
+            "apps._id, joined with commas, blank where there is none; the reason values are not decoded. The "
+            "groups, limits, grayscale and session tables are not reported. A row is not by itself evidence "
+            "that the app was used. Copies of one app_config under another storage path are read as one store, "
+            "and Android User is the user the store's path denotes, as for the events artifacts. The apps table "
+            "gave rows on pixel3_a11, pixel3_a12, hickman_a13, userb2_a13 and pixel7a_a14, and was seen on a "
+            "private sample; no app timer, last timer warning or suspension was stored on any of them. "
+            "Verifying App Timer, Last Timer Warning and Paused needs an extraction that holds a value in "
+            "those columns, and none is available at the moment."
+        ),
+        "paths": ('*/com.google.android.apps.wellbeing/databases/app_config*',),
+        "output_types": "standard",
+        "artifact_icon": "package",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | 313 rows",
+            "pixel3_a12": "Android 12 | 318 rows",
+            "hickman_a13": "Android 13 | 347 rows",
+            "pixel7a_a14": "Android 14 | 366 rows",
+            "userb2_a13": "Android 13 | 299 rows",
+        },
     }
 }
 
@@ -149,4 +184,27 @@ def get_wellbeing_url(context):
     data_headers = (
         ('Timestamp', 'datetime'), 'Event ID', 'Package ID', 'Package Name', 'Component Name', 'Event',
         'Android User')
+    return data_headers, data_list, '\n'.join(source_paths)
+
+
+@artifact_processor
+def get_wellbeing_apps(context):
+    data_list = []
+    source_paths = []
+    for source_path in [str(path) for path in unique_files(context) if str(path).endswith('app_config')]:
+        user = android_user(context.get_relative_path(source_path))
+        all_rows = _rows(source_path, '''
+            SELECT package_name, is_system, allow_suspend, limit_millis, last_warning_epoch_millis,
+                (SELECT group_concat(reason) FROM suspensions WHERE package_id = apps._id)
+            FROM apps ORDER BY package_name
+        ''')
+        if all_rows is None:
+            continue
+        source_paths.append(source_path)
+        for package, system, allow, limit, warned, reasons in all_rows:
+            data_list.append((_ms_to_utc(warned), user, package, system, allow,
+                              round(limit / 60000, 1) if limit else '', reasons or ''))
+
+    data_headers = (('Last Timer Warning', 'datetime'), 'Android User', 'Package Name', 'System App (as stored)',
+                    'Allow Pause (as stored)', 'App Timer (minutes)', 'Paused (as stored)')
     return data_headers, data_list, '\n'.join(source_paths)
