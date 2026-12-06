@@ -4,11 +4,11 @@ __artifacts_v2__ = {
         "description": "Extracts conversation index from Nova AI Chatbot",
         "author": "Guilherme Guilherme, @AlexisBrignoni, Codex",
         "creation_date": "2026-05-29",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
-            "Selected User Message uses the earliest non-NULL stored createdAt among type 0 messages, with the lowest message id breaking timestamp ties. Undated messages follow dated messages; when all eligible messages are undated, the lowest id is a deterministic fallback, not evidence of chronological order. Selection Basis identifies the fallback and histories without eligible messages. Selected message text is retained as stored. The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Type 0 is read as the user side on the same basis as the model names. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. The store's MyBot table holds two integer columns and no text, and its Assistant table held no rows in the tested extraction, so neither is reported. Created At and Updated At are separate stored columns and hold the same value on every row of the committed test case, where no conversation had been updated after it was created."
+            "Selected User Message uses the earliest non-NULL stored createdAt among type 0 messages, with the lowest message id breaking timestamp ties. Undated messages follow dated messages; when all eligible messages are undated, the lowest id is a deterministic fallback, not evidence of chronological order. Selection Basis identifies the fallback and histories without eligible messages. Selected message text is retained as stored. The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Type 0 is read as the user side on the same basis as the model names. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Android User is the Android user number taken from the path of the database the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. The store's MyBot table holds two integer columns and no text, and its Assistant table held no rows in the tested extraction, so neither is reported. Created At and Updated At are separate stored columns and hold the same value on every row of the committed test case, where no conversation had been updated after it was created."
         ),
         "paths": ("*/com.scaleup.chatai/databases/chat-ai.db",),
         "output_types": "standard",
@@ -19,12 +19,12 @@ __artifacts_v2__ = {
         "description": "Extracts individual messages from Nova AI Chatbot",
         "author": "Guilherme Guilherme, @AlexisBrignoni, Codex",
         "creation_date": "2026-05-29",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
-            "Raw code columns retain the source values beside author-observed interpretations; those meanings are not vendor-verified. URL (as stored) does not establish cloud ownership. Source File identifies each database. "
-            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Role reads type 0 as USER and 1 as ASSISTANT on the same basis. Token (as stored) is the store's token column as stored; what it counts is not established. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. Has Link reads No on every row of the committed test case because that store's HistoryDetailLink table holds no rows."
+            "Raw code columns retain the source values beside author-observed interpretations; those meanings are not vendor-verified. URL (as stored) does not establish cloud ownership. "
+            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Role reads type 0 as USER and 1 as ASSISTANT on the same basis. Token (as stored) is the store's token column as stored; what it counts is not established. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Android User is the Android user number taken from the path of the database the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. Has Link reads No on every row of the committed test case because that store's HistoryDetailLink table holds no rows."
         ),
         "paths": ("*/com.scaleup.chatai/databases/chat-ai.db",),
         "output_types": "standard",
@@ -35,12 +35,12 @@ __artifacts_v2__ = {
         "description": "Extracts document records from Nova AI Chatbot with the URL stored for each",
         "author": "Guilherme Guilherme, @AlexisBrignoni, Codex",
         "creation_date": "2026-05-29",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
-            "Raw code columns retain the source values beside author-observed interpretations; those meanings are not vendor-verified. URL (as stored) does not establish cloud ownership. Source File identifies each database. "
-            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Submitted By is the message's type column read as USER for 0 and ASSISTANT for 1 on the same basis; it is the side of the conversation the message belongs to and does not by itself establish who supplied the file. Source Type prints Local File for a stored 0 and Remote File for a stored 1; that mapping is the author's observation and is not vendor-documented. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. The Size (as stored) column is the integer the store keeps under that name, reported without a unit: its unit is not established, and all three records in the tested extraction hold 3, one of them a video."
+            "Raw code columns retain the source values beside author-observed interpretations; those meanings are not vendor-verified. URL (as stored) does not establish cloud ownership. "
+            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Submitted By is the message's type column read as USER for 0 and ASSISTANT for 1 on the same basis; it is the side of the conversation the message belongs to and does not by itself establish who supplied the file. Source Type prints Local File for a stored 0 and Remote File for a stored 1; that mapping is the author's observation and is not vendor-documented. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Android User is the Android user number taken from the path of the database the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. The Size (as stored) column is the integer the store keeps under that name, reported without a unit: its unit is not established, and all three records in the tested extraction hold 3, one of them a video."
         ),
         "paths": ("*/com.scaleup.chatai/databases/chat-ai.db",),
         "output_types": "standard",
@@ -51,12 +51,12 @@ __artifacts_v2__ = {
         "description": "Extracts image records from Nova AI Chatbot with the URL stored for each",
         "author": "Guilherme Guilherme, @AlexisBrignoni, Codex",
         "creation_date": "2026-05-29",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
-            "Raw code columns retain the source values beside author-observed interpretations; those meanings are not vendor-verified. URL (as stored) does not establish cloud ownership. Source File identifies each database. "
-            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Submitted By is the message's type column read as USER for 0 and ASSISTANT for 1 on the same basis; it does not by itself establish who supplied or generated the image. State prints Pending, Success and Failed for stored 0, 1 and 2; that mapping is the author's observation and is not vendor-documented. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory."
+            "Raw code columns retain the source values beside author-observed interpretations; those meanings are not vendor-verified. URL (as stored) does not establish cloud ownership. "
+            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Submitted By is the message's type column read as USER for 0 and ASSISTANT for 1 on the same basis; it does not by itself establish who supplied or generated the image. State prints Pending, Success and Failed for stored 0, 1 and 2; that mapping is the author's observation and is not vendor-documented. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Android User is the Android user number taken from the path of the database the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory."
         ),
         "paths": ("*/com.scaleup.chatai/databases/chat-ai.db",),
         "output_types": "standard",
@@ -67,11 +67,11 @@ __artifacts_v2__ = {
         "description": "Extracts link records from Nova AI Chatbot",
         "author": "Guilherme Guilherme",
         "creation_date": "2026-05-29",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
-            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Role reads type 0 as USER and 1 as ASSISTANT on the same basis. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. The HistoryDetailLink table held no rows in the committed test case, so this artifact is code present and unexercised by it."
+            "The AI Model and Assistant Persona names are mapped from the numeric codes as observed in the app by the author; the mapping is not vendor-documented, so the stored code is shown beside every name and an unmapped code is reported as stored. Role reads type 0 as USER and 1 as ASSISTANT on the same basis. Stored epochs are read as milliseconds above 1e11 and as seconds below it, and reported in UTC; every timestamp in the tested extraction was a 13-digit millisecond value. An extraction can carry one chat-ai.db per Android user and every copy is read, so the located at line lists each database and the row identifiers are per database. Android User is the Android user number taken from the path of the database the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. Developed against the author's own installation; no registered corpus image carries this app. The committed test case is the author's own extraction of the app's private data directory. The HistoryDetailLink table held no rows in the committed test case, so this artifact is code present and unexercised by it."
         ),
         "paths": ("*/com.scaleup.chatai/databases/chat-ai.db",),
         "output_types": "standard",
@@ -83,7 +83,7 @@ import datetime
 
 import os
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import (
     artifact_processor,
     get_sqlite_db_records,
@@ -276,7 +276,7 @@ def nova_chatbot_history(context):
         "Selected User Message ID",
         "Selected User Message",
         "Selection Basis",
-        "Source File",
+        "Android User",
     )
 
     db_paths = _nova_databases(context)
@@ -331,7 +331,7 @@ def nova_chatbot_history(context):
                     _as_stored(row[16]),
                     _as_stored(row[15]),
                     basis,
-                    context.get_relative_path(db_path),
+                    android_user(context.get_relative_path(db_path)),
                 )
             )
 
@@ -363,7 +363,7 @@ def nova_chatbot_history_detail(context):
         "Has Image",
         "Has Document",
         "Has Link",
-        "Source File",
+        "Android User",
     )
 
     db_paths = _nova_databases(context)
@@ -409,7 +409,7 @@ def nova_chatbot_history_detail(context):
                     "Yes" if row[16] else "No",
                     "Yes" if row[17] else "No",
                     "Yes" if row[18] else "No",
-                    context.get_relative_path(db_path),
+                    android_user(context.get_relative_path(db_path)),
                 )
             )
 
@@ -439,7 +439,7 @@ def nova_chatbot_documents(context):
         "Source Type",
         "Source Type Code (as stored)",
         "URL (as stored)",
-        "Source File",
+        "Android User",
     )
 
     db_paths = _nova_databases(context)
@@ -488,7 +488,7 @@ def nova_chatbot_documents(context):
                     doc_type,
                     row[4],
                     row[2] or "",
-                    context.get_relative_path(db_path),
+                    android_user(context.get_relative_path(db_path)),
                 )
             )
 
@@ -519,7 +519,7 @@ def nova_chatbot_images(context):
         "Style ID",
         "MIME Type",
         "URL (as stored)",
-        "Source File",
+        "Android User",
     )
 
     db_paths = _nova_databases(context)
@@ -568,7 +568,7 @@ def nova_chatbot_images(context):
                     _as_stored(row[6]),
                     row[5] or "",
                     row[2] or "",
-                    context.get_relative_path(db_path),
+                    android_user(context.get_relative_path(db_path)),
                 )
             )
 
@@ -592,6 +592,7 @@ def nova_chatbot_links(context):
         "Msg Text",
         ("Msg Timestamp", "datetime"),
         "URL",  # Kept as text to natively display remote paths safely
+        "Android User",
     )
 
     db_paths = _nova_databases(context)
@@ -635,6 +636,7 @@ def nova_chatbot_links(context):
                     row[5] or "",  # message text
                     _epoch_to_utc(row[6]),  # createdAt
                     row[2] or "",  # URL string output safely as text
+                    android_user(context.get_relative_path(db_path)),
                 )
             )
 

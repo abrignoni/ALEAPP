@@ -95,18 +95,19 @@ class TestNovaMediaCandidates(unittest.TestCase):
             self.assertEqual(len(rows), 6)
             self.assertEqual(headers[0], ('Message Timestamp (UTC)', 'datetime'))
             records = named_rows(headers, rows)
-            self.assertEqual(len({row['Source File'] for row in records}), 3)
+            self.assertEqual({row['Android User'] for row in records}, {'0', '10', ''})
+            self.assertNotIn('Source File', headers)
             images = [row for row in records if row['Image URL (as stored)']]
             self.assertTrue(all(not row['Image Media Candidate'] for row in images))
             self.assertTrue(all('unknown' in row['Image Filesystem Match Scope'] for row in images))
             self.assertTrue(all(len(row['Image MediaStore Candidate Sources'].splitlines()) == 6
                                 for row in images))
             known_docs = [row for row in records if row['Document Name']
-                          and not row['Source File'].startswith('misc/')]
+                          and row['Android User']]
             self.assertTrue(all(row['Document Media Candidate'] for row in known_docs))
             self.assertTrue(all('data/media/' in row['Document Media Candidate Source']
                                 for row in known_docs))
-            unknown = next(row for row in records if row['Source File'].startswith('misc/'))
+            unknown = next(row for row in records if not row['Android User'])
             self.assertIn('unknown', unknown['Document MediaStore Match Scope'])
             self.assertFalse(unknown['Document Media Candidate'])
             self.assertTrue(all(not Path(source).is_absolute() for source in sources.splitlines()))
@@ -119,10 +120,10 @@ class TestNovaMediaCandidates(unittest.TestCase):
                 headers, rows, _ = conversations.nova_chatbot_conversations.__wrapped__(
                     Context(root, files))
             images = [row for row in named_rows(headers, rows) if row['Image URL (as stored)']]
-            ten = next(row for row in images if '/user/10/' in row['Source File'])
+            ten = next(row for row in images if row['Android User'] == '10')
             self.assertEqual(ten['Image Media Candidate'], 'candidate')
             self.assertTrue(ten['Image Media Candidate Source'].startswith('data/media/10/'))
-            zero = next(row for row in images if row['Source File'].startswith('data/data/'))
+            zero = next(row for row in images if row['Android User'] == '0')
             self.assertFalse(zero['Image Media Candidate'])
             self.assertIn('2 same scope', zero['Image Filesystem Match Scope'])
 
@@ -137,10 +138,11 @@ class TestNovaMediaCandidates(unittest.TestCase):
             self.assertEqual(len(records), 11)  # Six DB records and five ambiguous/orphan files.
             db_rows = [row for row in records if row['Type'] != 'Filesystem Media']
             self.assertEqual({row['Message Type'] for row in db_rows}, {None, 0, 1})
-            self.assertEqual(len({row['Source File'] for row in db_rows}), 3)
+            self.assertEqual({row['Android User'] for row in db_rows}, {'0', '10', ''})
             physical = [row for row in records if row['Type'] == 'Filesystem Media']
             self.assertEqual(len(physical), 5)
-            self.assertEqual(len({row['Source File'] for row in physical}), 5)
+            self.assertEqual(len({row['Filesystem Candidate Paths'] for row in physical}), 5)
+            self.assertTrue({row['Android User'] for row in physical} <= {'0', '10', ''})
             exported_paths = {call.args[0] for call in export.call_args_list}
             self.assertEqual(len(exported_paths), 7)
             self.assertTrue(all(Path(path).is_file() for path in exported_paths))

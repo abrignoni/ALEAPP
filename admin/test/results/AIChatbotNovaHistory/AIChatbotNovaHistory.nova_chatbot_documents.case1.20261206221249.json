@@ -1,24 +1,24 @@
 {
   "metadata": {
     "module_name": "AIChatbotNovaHistory",
-    "artifact_name": "HistoryDetailDocuments",
+    "artifact_name": "Nova - HistoryDetailDocuments",
     "function_name": "nova_chatbot_documents",
     "case_number": "case1",
     "number_of_columns": 19,
     "number_of_rows": 3,
-    "total_data_size_bytes": 1093,
+    "total_data_size_bytes": 844,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/AIChatbotNovaHistory/testdata.AIChatbotNovaHistory.nova_chatbot_documents.case1.zip",
-    "start_time": "2026-10-06T05:16:56.785609+00:00",
-    "end_time": "2026-10-06T05:16:56.815420+00:00",
-    "run_time_seconds": 0.0007529258728027344,
+    "start_time": "2026-12-06T22:12:49.989809+00:00",
+    "end_time": "2026-12-06T22:12:50.011393+00:00",
+    "run_time_seconds": 0.0005412101745605469,
     "last_commit": {
-      "hash": "ae4a008781c05a567be4042c1aaa338bf6e78464",
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-10-05T21:00:03-04:00",
-      "message": "Select Nova history messages by recorded chronology"
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -40,7 +40,7 @@
     "Source Type",
     "Source Type Code (as stored)",
     "URL (as stored)",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -62,7 +62,7 @@
       "Local File",
       0,
       "/document/oxaXUSH6SPOLUG0dx7VVFyd45kV2/1775592705970/document-input-78c45e5f-f15f-4c92-a57a-cf8f348c8547",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776760580,
@@ -83,7 +83,7 @@
       "Local File",
       0,
       "/document/oxaXUSH6SPOLUG0dx7VVFyd45kV2/1776760471697/document-input-fd450a6a-ff96-4c84-a994-2c4d1278b51d",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777893350,
@@ -104,7 +104,7 @@
       "Unknown (2)",
       2,
       "/document/oxaXUSH6SPOLUG0dx7VVFyd45kV2/1777893311569/document-input-cb81d6c4-5908-4836-9e3a-ca3cb255a56f",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ]
   ]
 }

@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Extracts account info, decoded Firebase JWT data, device identifiers, and usage metrics.",
         "author": "Guilherme Guilherme",
         "creation_date": "2026-05-30",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
@@ -14,6 +14,7 @@ __artifacts_v2__ = {
             "the email, name, user id and sign in provider from its payload; JWT payloads "
             "are base64-decoded for display without signature verification. An extraction can "
             "carry one copy of this file per Android user, and every copy is read. "
+            "Android User is the Android user number taken from the path of the file the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. "
             "Developed against the author's own installation; no registered corpus image "
             "carries this app. The committed test case is the author's own extraction of "
             "the app's private data directory."
@@ -27,7 +28,7 @@ __artifacts_v2__ = {
         "description": "Extracts payment profile and installation metadata from AdaptySDKPrefs.xml.",
         "author": "Guilherme Guilherme, @AlexisBrignoni, Codex",
         "creation_date": "2026-05-30",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
@@ -37,6 +38,7 @@ __artifacts_v2__ = {
             "oldAppInstanceId and paywallType values of its JSON. Blank selected-field cells "
             "mean the attribute was absent from the JSON or null, a null installation member is blank as well, and stored text None is retained. An extraction can "
             "carry one copy of this file per Android user, and every copy is read. "
+            "Android User is the Android user number taken from the path of the file the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. "
             "Developed against the author's own installation; no registered corpus image "
             "carries this app. The committed test case is the author's own extraction of "
             "the app's private data directory."
@@ -53,7 +55,7 @@ import json
 import os
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
 
@@ -90,7 +92,7 @@ def format_key_name(key):
 
 @artifact_processor
 def get_nova_momo_prefs(context):
-    data_headers = ("Category", "Field", "Value")
+    data_headers = ("Category", "Field", "Value", "Android User")
     data_list = []
     sources = []
 
@@ -100,6 +102,7 @@ def get_nova_momo_prefs(context):
         except Exception as e:  # pylint: disable=broad-exception-caught
             logfunc(f"Nova account preferences - could not parse XML: {e}")
             continue
+        rows = []
 
         for elem in root:
             name = elem.get("name")
@@ -116,14 +119,16 @@ def get_nova_momo_prefs(context):
                         ("UID", decoded.get("user_id")),
                         ("Provider", decoded.get("firebase", {}).get("sign_in_provider")),
                     ]:
-                        data_list.append(("Account", k, v))
+                        rows.append(("Account", k, v))
             elif name.startswith("KEY_DID_") or name.startswith("KEY_IS_"):
-                data_list.append(
+                rows.append(
                     ("Settings", format_key_name(name), "Yes" if value == "true" else "No")
                 )
             else:
-                data_list.append(("Data", format_key_name(name), value))
+                rows.append(("Data", format_key_name(name), value))
 
+        user = android_user(context.get_relative_path(file_path))
+        data_list.extend(row + (user,) for row in rows)
         sources.append(file_path)
 
     return data_headers, data_list, "\n".join(sources)
@@ -131,7 +136,7 @@ def get_nova_momo_prefs(context):
 
 @artifact_processor
 def get_nova_adapty_prefs(context):
-    data_headers = ("Category", "Field", "Value")
+    data_headers = ("Category", "Field", "Value", "Android User")
     data_list = []
     sources = []
 
@@ -141,6 +146,7 @@ def get_nova_adapty_prefs(context):
         except Exception as e:  # pylint: disable=broad-exception-caught
             logfunc(f"Nova Adapty preferences - could not parse XML: {e}")
             continue
+        rows = []
 
         for elem in root:
             name = elem.get("name")
@@ -150,7 +156,7 @@ def get_nova_adapty_prefs(context):
 
             if name == "LAST_SENT_INSTALLATION_META":
                 for k, v in json.loads(value).items():
-                    data_list.append(("Installation Meta", k, "" if v is None else str(v)))
+                    rows.append(("Installation Meta", k, "" if v is None else str(v)))
             elif name in ["get_purchaser_info_response", "PROFILE"]:
                 p_data = json.loads(value)
                 attrs = p_data.get("data", p_data).get("attributes", p_data)
@@ -161,8 +167,10 @@ def get_nova_adapty_prefs(context):
                     ("Total Revenue", attrs.get("total_revenue_usd")),
                     ("Paywall", custom.get("paywallType")),
                 ]:
-                    data_list.append(("Payment Profile", k, "" if v is None else str(v)))
+                    rows.append(("Payment Profile", k, "" if v is None else str(v)))
 
+        user = android_user(context.get_relative_path(file_path))
+        data_list.extend(row + (user,) for row in rows)
         sources.append(file_path)
 
     return data_headers, data_list, "\n".join(sources)

@@ -1,24 +1,24 @@
 {
   "metadata": {
     "module_name": "AIChatbotNovaHistory",
-    "artifact_name": "History",
+    "artifact_name": "Nova - History",
     "function_name": "nova_chatbot_history",
     "case_number": "case1",
     "number_of_columns": 20,
     "number_of_rows": 14,
-    "total_data_size_bytes": 4285,
+    "total_data_size_bytes": 3123,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/AIChatbotNovaHistory/testdata.AIChatbotNovaHistory.nova_chatbot_history.case1.zip",
-    "start_time": "2026-10-06T00:51:30.571376+00:00",
-    "end_time": "2026-10-06T00:51:30.653595+00:00",
-    "run_time_seconds": 0.005178928375244141,
+    "start_time": "2026-12-06T22:12:49.930040+00:00",
+    "end_time": "2026-12-06T22:12:49.950145+00:00",
+    "run_time_seconds": 0.0006613731384277344,
     "last_commit": {
-      "hash": "c8ff1f1e064c4653d919a464eb8886135a2ac8ad",
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-10-04T02:02:01-04:00",
-      "message": "Correct artifact descriptions and notes against the code and sources"
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -41,7 +41,7 @@
     "Selected User Message ID",
     "Selected User Message",
     "Selection Basis",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -64,7 +64,7 @@
       5,
       "Hello nova what is the best model?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1775593718,
@@ -86,7 +86,7 @@
       1,
       "I want to generate an image with the theme Digital Forensics",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1775594170,
@@ -108,7 +108,7 @@
       9,
       "Why nova AI chat doesn't record history?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776162995,
@@ -130,7 +130,7 @@
       21,
       "What are the main features of deepseek ai chatbot?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776163113,
@@ -152,7 +152,7 @@
       15,
       "I want to generate a Logo with the theme Forensic Analysis of Mobile Applications\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776163388,
@@ -174,7 +174,7 @@
       25,
       "I Want a tattoo to generate my passion of forensic analysis of Android Mobile Applications",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776760580,
@@ -196,7 +196,7 @@
       27,
       "What should I do as a Cibersecurity student for this project?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776761092,
@@ -218,7 +218,7 @@
       17,
       "Should I forensically investigate Chatbot apps in android?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776761291,
@@ -240,7 +240,7 @@
       13,
       "I want to learn math, how differential equations work?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1776848415,
@@ -262,7 +262,7 @@
       33,
       "Generate a signature for my name Joao Silva\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777280257,
@@ -284,7 +284,7 @@
       35,
       "Can you give me links to the bets Android phones?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777814599,
@@ -306,7 +306,7 @@
       39,
       "Eventos de carros em Portugal Neste fim de semana\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777814928,
@@ -328,7 +328,7 @@
       43,
       "Qual o estado do tempo para esta semana, posso ir a praia?\n",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ],
     [
       1777816067,
@@ -350,7 +350,7 @@
       49,
       "What is this?",
       "earliest recorded timestamp",
-      "full_system_dump_nova_ai_reference/data/data/com.scaleup.chatai/databases/chat-ai.db"
+      "0"
     ]
   ]
 }
