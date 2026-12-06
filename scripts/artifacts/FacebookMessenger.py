@@ -328,9 +328,9 @@ __artifacts_v2__ = {
     "get_fb_msys_calls": {
         "name": "Facebook Messenger - Calls (msys_database)",
         "description": "Facebook/Messenger call log (msys_database)",
-        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
+        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Rows that are the same record found in more than one place are merged, and the "
@@ -349,14 +349,27 @@ __artifacts_v2__ = {
                  "against known calls, so what each stored value means is not established. On "
                  "pixel7a_a14 (8 rows) and hc_pixel8pro_a16 (2 rows) the 3 rows with has_been_seen "
                  "0 all carried a Call Duration above zero. Party Name is the contacts name whose "
-                 "id equals the call's thread_key. It was filled on 4 of 8 rows on pixel7a_a14 and "
-                 "on 0 of 2 rows on hc_pixel8pro_a16.",
+                 "id equals the call's thread_key. It was filled on 4 of 8 rows on pixel7a_a14 and on "
+                 "0 of 2 rows on hc_pixel8pro_a16. Thread Participants names the call thread's members in the "
+                 "participants table other than the account (the id in the database's name, "
+                 "msys_database_<id>), each by contact name, else nickname, with the member id, sorted "
+                 "and joined with ', '. The table holds a thread's members as stored now, not at the time "
+                 "of the call; the column is blank when the table cannot be read, and a member row with no id is "
+                 "not named. On hickman_a13 Party "
+                 "Name was blank on its 3 calls and Thread Participants named a member on all 3; on "
+                 "pixel7a_a14 it named a member on all 8 calls, 4 of them with Party Name blank. Every "
+                 "call thread there held the account and one other member. On hc_pixel8pro_a16 it named a "
+                 "member on both calls. The same was also seen on a "
+                 "private sample.",
         "paths": ('*/msys_database*',),
         "output_types": "standard",
         "artifact_icon": "phone",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 2 rows",
+            "hickman_a13": "Android 13 | 3 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
             "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 8 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 0 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 0 rows",
@@ -1308,6 +1321,20 @@ def facebook_messenger_media_bank(context):
         [media_file for media_file in sorted(media_index.values())] + used)
 
 
+def _thread_members(cursor, account):
+    """{thread_key: text} naming each thread's members in participants other than the account: contact name,
+    else nickname, with the member id; sorted and deduplicated, so every copy of a store gives the same text."""
+    members = {}
+    for thread_key, contact_id, nickname, name in _q(cursor, '''
+            SELECT participants.thread_key, participants.contact_id, participants.nickname, contacts.name
+            FROM participants LEFT JOIN contacts ON contacts.id = participants.contact_id'''):
+        # a row with no member id names nobody
+        if contact_id is not None and str(contact_id) != account:
+            label = name or nickname
+            members.setdefault(thread_key, set()).add(f'{label} ({contact_id})' if label else str(contact_id))
+    return {key: ', '.join(sorted(names)) for key, names in members.items()}
+
+
 @artifact_processor
 def get_fb_msys_calls(context):
     files_found = unique_files(context)
@@ -1336,12 +1363,14 @@ def get_fb_msys_calls(context):
         FROM call_log
         LEFT JOIN contacts ON contacts.id = call_log.thread_key
         ''')
+        members = _thread_members(cursor, _store_account(file_found))
         for row in rows:
-            data_list.append((_str_to_utc(row[0]), row[1], row[2], row[3], row[4], row[5], row[6],
-                              rel))
+            data_list.append((_str_to_utc(row[0]), row[1], row[2], members.get(row[6], ''), row[3], row[4], row[5],
+                              row[6], rel))
         db.close()
 
-    data_headers = (('Call Timestamp', 'datetime'), 'Call Duration', 'Party Name', 'Call Direction',
+    data_headers = (('Call Timestamp', 'datetime'), 'Call Duration', 'Party Name',
+                    'Thread Participants', 'Call Direction',
                     'Video Call', 'Has Been Seen (as stored)', 'Thread Key', 'Source File')
     return data_headers, _merge_by_source(data_list), source
 
