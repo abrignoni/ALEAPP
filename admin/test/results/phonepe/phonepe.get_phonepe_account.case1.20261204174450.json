@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "module_name": "phonepe",
+    "artifact_name": "PhonePe Account",
+    "function_name": "get_phonepe_account",
+    "case_number": "case1",
+    "number_of_columns": 11,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 275,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_account.case1.zip",
+    "start_time": "2026-12-04T17:44:50.614510+00:00",
+    "end_time": "2026-12-04T17:44:50.721000+00:00",
+    "run_time_seconds": 0.007771968841552734,
+    "last_commit": {
+      "hash": "5d45713ec377f22e0aa642cff473a94617a98691",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-04T23:13:14+05:30",
+      "message": "Add Paytm and PhonePe artifacts"
+    }
+  },
+  "headers": [
+    "User ID",
+    "Display Name",
+    "Name",
+    "Phone Number",
+    "Phone (E.164)",
+    "Email",
+    "Email Verified (as stored)",
+    "Phone Verified (as stored)",
+    "Region",
+    "Table",
+    "Source File"
+  ],
+  "data": [
+    [
+      "USYNTH000001",
+      "Synthetic",
+      "Synthetic User",
+      "9000000000",
+      "+919000000000",
+      "synthetic@example.invalid",
+      0,
+      1,
+      "IN",
+      "accounts_db account",
+      "Dump/data/data/com.phonepe.app/databases/accounts_db"
+    ],
+    [
+      "uSYNTH",
+      "",
+      "Synthetic User",
+      "9000000000",
+      "+919000000000",
+      "",
+      "",
+      1,
+      "IN",
+      "phonepe_core users",
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+    ]
+  ]
+}
