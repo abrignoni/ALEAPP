@@ -10,19 +10,25 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("Time (date column) is the messages 'date' column read as Unix milliseconds in "
-                  "UTC. Whether it marks the start of the call is not established.\n"
+        "notes": ("Time (date column) is the messages 'date' column divided by 1000 and read as Unix "
+                  "seconds in UTC. The millisecond unit is taken from the size of the values (13 "
+                  "digits, all in 2020 on pixel3_a11), not from app code. Whether it marks the start "
+                  "of the call is not established.\n"
                   "Call Direction is decoded from the messages table 'message_direction' column, the "
                   "same column and mapping used by Text Now - Messages. Values 1 and 2 are "
                   "labelled Incoming and Outgoing. No source or measurement for that mapping is given "
                   "here, so the labels are unverified. Unrecognized values are reported as stored.\n"
-                  "The messages table has no end time column. End Time is the date value plus the "
-                  "'message_text' column read as a number of seconds. That column is not established "
-                  "to hold a duration, so this value is a computation and not a recorded end time.\n"
-                  "From ID and To ID are filled only when the direction value is recognized.\n"
+                  "On the tested images the messages table has no end time column. End Time is the date "
+                  "value plus the 'message_text' column read as a number of seconds. Text that is not "
+                  "a number is read as 0, so End Time then equals Time. On pixel3_a11 the 3 rows held "
+                  "digits only. That column is not established to hold a duration, so this value is a "
+                  "computation and not a recorded end time.\n"
+                  "From ID and To ID are the row's contact_value, which is not always a phone number. "
+                  "They are filled only when the direction value is recognized.\n"
                   "Contact Name is the contact_name the messages row stores. "
-                  "Each database is read once across its data/data, data/user/0 and data_mirror "
-                  "copies, and a database goes to the source paths once it gave rows. On pixel3_a11 the "
+                  "Where an extraction holds the database under data/data, data/user/<n> and "
+                  "data_mirror, only the copy under the preferred path is read; the other copies "
+                  "are not read or compared. A database goes to the source paths once it gave rows. On pixel3_a11 the "
                   "database is present under data/data and data/user/0 with identical bytes; one copy is "
                   "read and each of the 3 rows is reported once."),
         "sample_data": {
@@ -35,7 +41,10 @@ __artifacts_v2__ = {
     },
     "get_textnow_messages": {
         "name": "Text Now - Messages",
-        "description": "Parses TextNow messages (timestamp, sender and recipient IDs, direction, message, read state and attachments) from the TextNow textnow_data.db.",
+        "description": "Parses rows of the messages table of the TextNow textnow_data.db whose "
+                       "message_type is not 100 or 102: the row time, thread ID, From ID and To ID, "
+                       "direction, message text, read value, attachment value, message type, message ID "
+                       "and contact name.",
         "author": "@markmckinnon, @G33KF, Claude",
         "creation_date": "2021-03-15",
         "last_update_date": "2026-12-06",
@@ -43,16 +52,21 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": ("Each messages table row with a message_type other than 100 or 102 is reported "
                   "once, whether or not its contact_value is present in the contacts table. A row "
-                  "with no message_type would be reported by neither this artifact nor Call Logs; no "
-                  "tested image held one. Message Type (as stored) is that value. The meaning of the "
+                  "with no message_type would be reported by neither this artifact nor Call Logs; "
+                  "pixel3_a11 held none in 28 rows, and pixel3_a12 held no rows. Message Type (as stored) is that value. The meaning of the "
                   "type values is not sourced, so not every row is established to be a message: on "
                   "pixel3_a11 the 25 rows held six type values and 3 rows had an empty message text. "
-                  "Message ID is the stored message_id, which the Earliest Message ID of Text Now - "
-                  "Conversation Files refers to.\n"
-                  "Timestamp (date column) is the messages 'date' column read as Unix milliseconds in "
-                  "UTC. Whether it is a send, receive or server time is not established.\n"
-                  "On pixel3_a11 the store held 25 such messages and 25 rows are reported; on "
-                  "pixel3_a12 the messages table was empty.\n"
+                  "Message ID is the stored message_id. On pixel3_a11 each of the 16 Earliest Message ID "
+                  "values of Text Now - Conversation Files equals the Message ID of a row in this "
+                  "artifact.\n"
+                  "Timestamp (date column) is the messages 'date' column divided by 1000 and read as Unix "
+                  "seconds in UTC. The millisecond unit is taken from the size of the values (13 "
+                  "digits, all in 2020 on pixel3_a11), not from app code. Whether it is a send, receive or server time is not established.\n"
+                  "On pixel3_a11 the store held 25 such rows and 25 rows are reported. On pixel3_a12 "
+                  "the messages table was empty.\n"
+                  "Read is the messages 'read' column as stored (0 or 1 on pixel3_a11). Its meaning is "
+                  "not sourced. Attachment is the messages 'attach' column as stored. On pixel3_a11 it "
+                  "was filled on 1 of 25 rows with a file path. The file itself is not reported.\n"
                   "Direction is decoded from the messages table 'message_direction' column, the same "
                   "column and mapping used by Text Now - Call Logs. Values 1 and 2 are labelled "
                   "Incoming and Outgoing. No source or measurement for that mapping is given here, so "
@@ -65,8 +79,9 @@ __artifacts_v2__ = {
                   "image exercised the group or unrecognized-direction branches.\n"
                   "Contact Name is the contact_name the messages row stores; on pixel3_a11 it was "
                   "filled on 21 of the 25 rows. "
-                  "Each database is read once across its data/data, data/user/0 and data_mirror "
-                  "copies, and a database goes to the source paths once it gave rows. On pixel3_a11 the "
+                  "Where an extraction holds the database under data/data, data/user/<n> and "
+                  "data_mirror, only the copy under the preferred path is read; the other copies "
+                  "are not read or compared. A database goes to the source paths once it gave rows. On pixel3_a11 the "
                   "database is present under data/data and data/user/0 with identical bytes; one copy is "
                   "read and each of the 25 rows is reported once."),
         "paths": ('*/com.enflick.android.TextNow/databases/textnow_data.db*',),
@@ -86,11 +101,14 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("Contact Value is the contacts.contact_value column. It is a phone number on most "
-                  "rows and can be an email address or other handle: on pixel3_a11, 26 of 30 values "
-                  "had a full international phone shape. "
-                  "Each database is read once across its data/data, data/user/0 and data_mirror "
-                  "copies, and a database goes to the source paths once it gave rows. On pixel3_a11 the "
+        "notes": ("Contact Value is the contacts.contact_value column. On pixel3_a11, 26 of 30 values "
+                  "had a full international phone shape (a plus sign and 11 to 15 digits). The other 4 "
+                  "were two shorter digit strings, one email-shaped value and one alphanumeric string. "
+                  "Name (contact value when none stored) is contact_name, or the contact value when "
+                  "contact_name is empty. "
+                  "Where an extraction holds the database under data/data, data/user/<n> and "
+                  "data_mirror, only the copy under the preferred path is read; the other copies "
+                  "are not read or compared. A database goes to the source paths once it gave rows. On pixel3_a11 the "
                   "database is present under data/data and data/user/0 with identical bytes; one copy is "
                   "read and each of the 30 rows is reported once."),
         "paths": ('*/com.enflick.android.TextNow/databases/textnow_data.db*',),
@@ -110,11 +128,12 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per shared_prefs/convo_<contact>.xml file. Contact is the file name after convo_, as "
-                 "the app wrote it. Earliest Message ID (as stored) is the value of the "
+        "notes": "One row per shared_prefs/convo_<contact>.xml file. Contact is the file name between convo_ "
+                 "and .xml. Earliest Message ID (as stored) is the value of the "
                  "earliest_message_id_<contact> key. On pixel3_a11 each of the 16 files names a contact of the "
-                 "conversations table and its value equals the message_id of a messages row of that contact. Contact is a phone "
-                 "number on most rows and can be an email address. On pixel3_a12 17 files are present while "
+                 "conversations table and its value equals the message_id of a messages row of that contact. On pixel3_a11, 15 of "
+                 "the 16 contacts had a phone number shape and 1 an email shape; on pixel3_a12 it was 16 "
+                 "and 1 of 17. On pixel3_a12 17 files are present while "
                  "the messages, conversations and contacts tables are empty; whether the tables once held rows "
                  "for these contacts was not measured. A file is a preference file named for that contact and "
                  "says nothing about when or what was exchanged. On pixel3_a11 each of the 16 files also holds "
@@ -179,8 +198,8 @@ def get_textnow_call_logs(context):
     data_headers = (
         ('Time (date column)', 'datetime'),
         ('End Time (computed from message_text)', 'datetime'),
-        ('From ID', 'phonenumber'),
-        ('To ID', 'phonenumber'),
+        'From ID',
+        'To ID',
         'Call Direction',
         'Contact Name',
     )
@@ -292,7 +311,7 @@ def get_textnow_contacts(context):
 
             db.close()
 
-    data_headers = ('Contact Value', 'name')
+    data_headers = ('Contact Value', 'Name (contact value when none stored)')
     return data_headers, data_list, '\n'.join(source_paths)
 
 
