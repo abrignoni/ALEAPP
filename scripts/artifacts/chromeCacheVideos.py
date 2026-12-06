@@ -3,37 +3,66 @@
 __artifacts_v2__ = {
     "get_chromeCacheVideos": {
         "name": "Chrome Cache - Videos",
-        "description": "H.264 video rebuilt from MP4 fragments in the Android Chrome cache, with the "
-                       "HTTP and cache times of each video and, when one is cached, the Reddit post that references it.",
+        "description": "Video recovered from the Android Chrome cache: H.264 video rebuilt from MP4 "
+                       "fragments, and whole MP4 files copied as stored, with the HTTP and cache times "
+                       "of the cache entry and, when one is cached, the Reddit post that references the video",
         "author": "@ForensikITGmbH, @AlexisBrignoni, Claude",
         "creation_date": "2026-10-02",
-        "last_update_date": "2026-10-15",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Browsers",
         "notes": (
             "Video is rebuilt by the vendored chromiumcacheprobe from MP4 fragments found in "
-            "the cache's entry files, including the sparse _s files. Sample bytes are copied as stored and only the "
-            "container is written; no decoder is run. Recovery Method says whether a clip was "
-            "rebuilt or was a complete MP4 copied byte for byte. The file "
+            "the files of the cache folder. Simple Cache entry files, including the sparse _s "
+            "files, are read by their structure; any other file there is scanned whole. "
+            "Sample bytes are copied as stored and only the container is written; no decoder is "
+            "run. Recovery Method says whether a clip was rebuilt or was a complete MP4 copied "
+            "byte for byte; a copied file's codec is not checked. "
+            "One cached video can give several rows. A rebuilt row is one unbroken run of frames "
+            "that starts at a key frame: frames before the first key frame, frames that conflict "
+            "and frames after a gap are left out or start a new row. Video Frames and Video "
+            "Seconds count the row's clip, not the original video. The file "
             "chromeCacheVideos_provenance.json in the report's Browsers folder lists the source "
-            "file hashes and the offset and size of every sample. "
+            "file hashes, the offset and size of every sample and each clip's position in the "
+            "original stream. Resource ID is made by this artifact, not by Chrome; rows with the "
+            "same Resource ID came from the same cached resource. "
+            "Audio says whether an audio track was written into the rebuilt clip. It is written "
+            "only when the same cache resource holds AAC audio with its original configuration, "
+            "so No does not mean the video had no sound. Audio is blank for a byte copy. "
+            "Warnings lists the probe's codes: video_header_reconstructed (no original header was "
+            "cached, so the header was built from the stream's own parameter sets), "
+            "audio_omitted_discontinuous and other_tracks_omitted. "
             "Response Time and Request Time are the HTTP exchange times Chrome stored with the "
             "cache entry, and Last Used is the entry's time in the cache index. They are not "
-            "playback times, and cached video does not show it was watched. A time is blank "
-            "when the video's entries disagree or none holds it; the per-entry values are in "
-            "Cache Metadata. A Reddit post is linked only when a cached Reddit JSON response "
-            "stores the video URL (compared without its fragment) in a reddit_video or "
-            "reddit_video_preview field; Media Field names the field. Promoted is Yes or No from "
-            "the post's promoted field, or Not recorded when the field is absent or not a "
-            "boolean; Post Context holds the value as stored. History visits, Media History "
-            "records and tab session entries are linked by the video URL, the post permalink "
-            "(both compared without fragment), or the post ID in the listing request's "
-            "source_post_id parameter. That last link can be a different post from the video's "
-            "own, and what Reddit means by the parameter is not sourced here; Browser "
-            "Relationship says which link was used. Browser records are linked only when the "
-            "same Android user's storage holds one Chrome profile, because the cache does not "
-            "record its profile. No link is made by time. Brotli-compressed responses are read "
-            "only when the brotli package is installed."
+            "playback times, and cached video does not show it was watched. Chrome updates "
+            "Request Time and Response Time when it revalidates the entry, so they can be later "
+            "than the first download; when Chrome stored the original response time it is in "
+            "Cache Metadata. Last Used is stored in whole seconds and is read only from a "
+            "version 9 index. All three times belong to the cache entry, and every row from that "
+            "entry repeats them. A time is blank when the video's entries disagree or none holds "
+            "it; the per-entry values are in Cache Metadata. "
+            "A Reddit post is linked only when a cached Reddit JSON response stores the video "
+            "URL (compared without its fragment) in a reddit_video or reddit_video_preview "
+            "field; Media Field names the field. Post URLs is the permalink path stored in the "
+            "response with https://www.reddit.com added in front, and Post Context holds the "
+            "same built value. Promoted is Yes or No from the linked post's promoted field. It is "
+            "Not recorded when that field is absent or not a boolean, and also when no post is "
+            "linked; with several linked posts it lists each distinct value. Post Context holds "
+            "the promoted value as stored and leaves it out when the post has none. "
+            "History visits, Media History records and tab session entries are linked by the "
+            "video URL, the post permalink (both compared without fragment), or the post ID in "
+            "the listing request's source_post_id parameter. That last link can be a different "
+            "post from the video's own, and what Reddit means by the parameter is not sourced "
+            "here. Browser Relationship lists the kinds of link used on the row; Activity "
+            "Context pairs each browser record with its link, kind and time. Browser records are "
+            "linked only when the same Android user's storage holds one Chrome profile, because "
+            "the cache does not record its profile. No link is made by time. Browser Profiles "
+            "lists the Chrome profile folders found in the same Android user's storage; it is "
+            "not a profile recorded for the video. "
+            "Responses in an encoding other than gzip, deflate or brotli, responses over the "
+            "size limits and JSON bodies over the node limit are not read, so a post link can be "
+            "missing; the provenance file counts them under context_diagnostics. "
+            "Brotli-compressed responses are read only when the brotli package is installed."
         ),
         "paths": (
             "*/com.android.chrome/cache/[Cc]ache/*",
@@ -152,14 +181,17 @@ def _reddit_posts(document, request_url, targets):
                     continue
                 for field, value in video.items():
                     for resource in targets.get(_url(value), []):
-                        yield resource, {
+                        record = {
                             "post_id": post, "title": item.get("title", ""),
                             "permalink": "https://www.reddit.com" + link,
                             "media_field": media_name + "." + field_name + "." + field,
                             "media_url": value,
-                            "promoted": item.get("promoted", ""),
                             "source_post_ids": [p[3:] for p in source_ids if re.fullmatch(r"t3_[a-z0-9]+", p)],
                             "request_url": request_url}
+                        # Post Context keeps the value as stored, so an absent field stays absent.
+                        if "promoted" in item:
+                            record["promoted"] = item["promoted"]
+                        yield resource, record
 
 
 # Each matcher reads one decoded JSON response and yields (resource, post) pairs for
