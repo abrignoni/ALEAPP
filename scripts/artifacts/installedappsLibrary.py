@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses rows of the ownership table (purchase_time, account and doc_id) from the Play Store library.db. A row does not establish that the item is an application or that it was installed on the device.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Known data (Android 16 emulator, com.android.vending vc 85441140, one free app, "
@@ -15,9 +15,18 @@ __artifacts_v2__ = {
                  "adb shell pm uninstall and reinstalled from the Play Store's Manage apps list of "
                  "apps not installed. After the Play Store's own data was cleared (adb shell pm "
                  "clear), the rebuilt library.db held a row for the app with the same Purchase "
-                 "Time to the millisecond, so the value was restored from outside the Play "
-                 "Store's own data. Whether it comes from the Google account or another store on "
-                 "the device was not verified, and which clock sets the value was not tested. Not "
+                 "Time to the millisecond. After a second clear done with no network, the table "
+                 "had no rows. It stayed empty after the network returned and was filled again, "
+                 "with the same value, once the Play Store was force-stopped and started online. "
+                 "Source (decompiled base APK of the same build, read, not stepped through): on "
+                 "the paths traced (library sync and app acquire), the Play Store copies the value "
+                 "unchanged from a field of the library entry in Google's server response and "
+                 "does not compute it. Licensing and Play Pass rows are the exception: the app "
+                 "writes 0 for them, shown here as a blank Purchase Time. Other update paths and "
+                 "the split APKs were not traced. A library update replaces the row of each entry "
+                 "it carries, so the stored value is the one from the most recent update that "
+                 "carried the entry. How the server sets the value (which event, which clock) is "
+                 "not established. Not "
                  "tested: app updates, paid apps, in-app purchases, a second account, a second "
                  "Android user, a device restore, a physical device, other Android versions, "
                  "other Play Store versions and an uninstall from Settings or the launcher.",
