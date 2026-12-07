@@ -143,6 +143,9 @@ def validate_custom_module(module):
     """ Reject unusable custom declarations instead of quietly omitting them from a run. """
     definitions, version = plugin_loader.artifact_definitions(module)
     if definitions is None:
+        declared = [name for name in ('__artifacts_v2__', '__artifacts__') if hasattr(module, name)]
+        if declared:
+            raise ValueError(f"{', '.join(declared)}: artifact definitions must be a dictionary, not None")
         return  # helper modules need not declare artifacts
     if not isinstance(definitions, dict):
         raise ValueError("artifact definitions must be a dictionary")
@@ -211,6 +214,8 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
     Attributes:
         custom (dict): {artifact key: file name} of the custom artifacts, the file name relative
             to the custom artifacts folder.
+        custom_root (Path): validated absolute root captured for source attribution and run logs,
+            or None when no custom folder was supplied.
     Raises:
         CustomArtifactError: custom discovery, import, validation or registration failed.
         Exception: built-in loading errors propagate unchanged.
@@ -220,11 +225,15 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         self.custom = {}
         self.custom_sources = {}
         self._module_sources = {}
-        self.custom_root = Path(custom_path) if custom_path else None
+        self.custom_root = None
         built_in = plugin_loader.PLUGINPATH.resolve()
         try:
             folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
-            folders = [folder for folder in folders if folder.resolve() != built_in]
+            # Freeze the validated root before importing code or handing state to the GUI.
+            # Keep the original argument separately for the editable Settings field.
+            self.custom_root = Path(custom_path).resolve() if custom_path else None
+            folders = [folder.resolve() for folder in folders]
+            folders = [folder for folder in folders if folder != built_in]
         except OSError as error:
             raise CustomArtifactError(f"{custom_path}: {type(error).__name__}: {error}") from error
         # Reserve filenames even for built-in modules without registered artifacts. Check
@@ -350,8 +359,8 @@ def replace_artifacts(artifacts, loaded):
 
 
 def custom_for_run(artifacts):
-    """ The custom artifacts for crunch_artifacts: (folder, {artifact key: file name}, recursive),
-    or None when no custom artifacts folder is applied. """
+    """ The custom artifacts for crunch_artifacts: (captured absolute folder, source files,
+    recursive), or None when no custom artifacts folder is applied. """
     if not artifacts.custom_path:
         return None
-    return artifacts.custom_path, artifacts.custom, artifacts.custom_recursive
+    return str(artifacts.loader.custom_root), artifacts.custom, artifacts.custom_recursive

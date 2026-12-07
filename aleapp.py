@@ -295,7 +295,7 @@ def main():
     except CustomArtifactError as ex:
         parser.error(f'--custom_artifacts_path: {ex}')
     if args.custom_artifacts_path:
-        custom_artifacts = (args.custom_artifacts_path, loader.custom,
+        custom_artifacts = (str(loader.custom_root), loader.custom,
                             args.custom_artifacts_recursive)
     available_plugins = list(loader.plugins)
 

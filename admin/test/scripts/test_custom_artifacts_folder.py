@@ -9,6 +9,7 @@ import os
 import io
 import py_compile
 import shutil
+import site
 import stat
 import subprocess
 import sys
@@ -175,6 +176,54 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
                         "del __artifacts_v2__['customDecorated']['function']\n", encoding='utf8')
         Path(self.custom, 'helper.py').write_text('CONSTANT = 42\n', encoding='utf8')
         self.assertEqual(self.custom_files(), {'customDecorated': 'decorated.py'})
+
+    def test_explicit_null_declarations_reject_a_folder_with_other_valid_modules(self):
+        declarations = ('__artifacts_v2__ = None', '__artifacts__ = None',
+                        '__artifacts_v2__ = None\n__artifacts__ = None')
+        for index, declaration in enumerate(declarations):
+            folder = Path(self.custom, str(index))
+            write_module(folder, 'valid.py', 'validCompanion')
+            path = folder / 'null.py'
+            path.write_text(declaration + '\n', encoding='utf8')
+            with self.subTest(declaration=declaration), \
+                    self.assertRaises(artifact_list.CustomArtifactError) as raised:
+                artifact_list.load_artifacts(str(folder))
+            self.assertIn(str(path), str(raised.exception))
+            self.assertIn('not None', str(raised.exception))
+
+    def test_null_declarations_can_use_a_valid_fallback(self):
+        for index, declarations in enumerate((
+                "__artifacts_v2__ = None\n__artifacts__ = {'fallback': ('Test', ('*/nothing',), run_it)}\n",
+                MODULE.format(key='fallback') + '\n__artifacts__ = None\n',
+                '__artifacts_v2__ = None\n__artifacts__ = {}\n')):
+            folder = Path(self.custom, str(index))
+            folder.mkdir(parents=True)
+            path = folder / 'fallback.py'
+            path.write_text('def run_it(*_args):\n    return None\n' + declarations, encoding='utf8')
+            with self.subTest(index=index):
+                loaded = artifact_list.load_artifacts(str(folder))
+                self.assertEqual(set(loaded.custom), set() if index == 2 else {'fallback'})
+
+    def test_relative_root_is_captured_for_logging_before_cwd_changes(self):
+        write_module(self.custom, 'relative.py', 'customRelative')
+        expected_root = str(Path(self.custom).resolve())
+        elsewhere = Path(self.root, 'elsewhere')
+        elsewhere.mkdir()
+        original_cwd = os.getcwd()
+        try:
+            os.chdir(self.root)
+            loaded = artifact_list.load_artifacts('custom')
+            self.assertEqual(loaded.custom_path, 'custom')
+            os.chdir(elsewhere)
+            custom = artifact_list.custom_for_run(loaded)
+            self.assertEqual(custom, (expected_root, {'customRelative': 'relative.py'}, False))
+            active = artifact_list.load_artifacts()
+            artifact_list.replace_artifacts(active, loaded)
+            self.assertEqual(artifact_list.custom_for_run(active), custom)
+            artifact_list.replace_artifacts(active, artifact_list.load_artifacts())
+            self.assertIsNone(artifact_list.custom_for_run(active))
+        finally:
+            os.chdir(original_cwd)
 
     def test_import_namespace_distinguishes_same_named_directories(self):
         folder_a = Path(self.root, "one", "artifacts")
@@ -467,6 +516,35 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
 class CommandLineTest(unittest.TestCase):
     """ aleapp.py's --custom_artifacts_path. """
 
+    def test_relative_custom_folder_is_logged_as_captured_absolute_root(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            custom = root / 'custom'
+            write_module(custom, 'root.py', 'customRoot')
+            source = root / 'input'
+            source.mkdir()
+            home = root / 'home'
+            home.mkdir()
+            profile = root / 'case.alprofile'
+            profile.write_text(
+                f'{{"leapp":"{artifact_list.PROFILE_LEAPP}","format_version":1,"plugins":["customRoot"]}}',
+                encoding='utf8')
+            env = dict(os.environ, HOME=str(home), APPDATA=str(home), XDG_CONFIG_HOME=str(home),
+                       PYTHONUSERBASE=os.environ.get('PYTHONUSERBASE') or site.getuserbase())
+            for recursive in (False, True):
+                out = root / f'out_{recursive}'
+                out.mkdir()
+                command = [sys.executable, str(REPO / 'aleapp.py'), '-t', 'fs', '-i', str(source),
+                           '-o', str(out), '-m', str(profile), '--custom_artifacts_path', 'custom']
+                if recursive:
+                    command.append('--custom_artifacts_recursive')
+                with self.subTest(recursive=recursive):
+                    ran = subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                                         capture_output=True, text=True, timeout=60, check=False)
+                    self.assertEqual(ran.returncode, 0, ran.stderr)
+                    self.assertIn(f'Custom artifacts folder: {custom}', ran.stdout)
+                    self.assertIn('root.py: customRoot', ran.stdout)
+
     def test_built_in_key_and_resource_errors_are_not_custom_argument_errors(self):
         import aleapp  # pylint: disable=import-outside-toplevel
         with tempfile.TemporaryDirectory() as folder:
@@ -559,9 +637,12 @@ class CommandLineTest(unittest.TestCase):
             MODULE.format(key="badFunction").replace('"function": "run_it"', '"function": "absent"'),
             MODULE.format(key="badCategory").replace('"category": "Test custom"', '"category": None'),
             "__artifacts__ = {'broken': ('Test', ('*/nothing',), None)}\n",
+            '__artifacts_v2__ = None\n',
+            '__artifacts__ = None\n',
         )
         with tempfile.TemporaryDirectory() as folder:
             folder = str(Path(folder).resolve())
+            write_module(folder, 'valid.py', 'validCompanion')
             path = Path(folder, "broken.py")
             for content in failures:
                 with self.subTest(content=content[:60]):
