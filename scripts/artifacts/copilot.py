@@ -35,7 +35,7 @@ __artifacts_v2__ = {
         "notes": ("Read from files/offline_cache/offline_sessions.json. The Session ID matches the "
                   "Conversation ID in Copilot - Conversations. On the test device (OnePlus 5T, "
                   "Android 10, app 30.0.440505001) these fields were empty in every session: "
-                  "<EMPTY_SESSION_FIELDS>."),
+                  "continuedAt, group, url."),
         "paths": ('*/com.microsoft.copilot/files/offline_cache/offline_sessions.json',),
         "output_types": "standard",
         "artifact_icon": "list"
