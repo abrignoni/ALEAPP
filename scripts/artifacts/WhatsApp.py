@@ -113,8 +113,8 @@ __artifacts_v2__ = {
                  "quote as the replying message stores it, which can differ from the original or outlive it. Reactions "
                  "lists each message_add_on_reaction of the message in add-on time order, as the reaction followed by "
                  "Self or the sender, read as for the quote; an empty reaction is not listed. Media File Hash (as "
-                 "stored) is message_media.file_hash (a BLOB shown as base64), kept when the file is gone (deleted or "
-                 "never downloaded). A table the database lacks adds nothing, and Message stays the stored text_data. "
+                 "stored) is message_media.file_hash (a BLOB shown as base64), reported even when the media file is "
+                 "not in the extraction. A table the database lacks adds nothing, and Message stays the stored text_data. "
                  "Quotes, reactions and message_system_<name> details were also seen on a private sample.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
