@@ -55,7 +55,7 @@ __artifacts_v2__ = {
                   "offline_sessions.json in the same folder; it is blank when the conversation is not "
                   "listed there. Text parts are joined into Message and citation parts into Citations. "
                   "Every other part is counted by type in Other Parts, and any prompt or URL value it "
-                  "holds is listed in Other Part Details; the rest of such a part is not read. "
+                  "holds, to 32 levels of nesting, is listed in Other Part Details; the rest of such a part is not read. "
                   "Channel is reported as stored. On the test device (OnePlus 5T, Android 10, app "
                   "30.0.440505001) every message had channel web or ios, none android, so the channel "
                   "does not show that a message was typed on this phone, and whether it was is not "
@@ -272,7 +272,7 @@ DETAIL_KEY_WORDS = ('prompt', 'url', 'uri')
 def _part_details(node, path='', depth=0):
     """Prompt and URL string values anywhere in a non-text part, as 'key=value'."""
     found = []
-    if depth > 4:
+    if depth > 32:
         return found
     if isinstance(node, dict):
         for key, value in node.items():
@@ -283,8 +283,13 @@ def _part_details(node, path='', depth=0):
             else:
                 found.extend(_part_details(value, name, depth + 1))
     elif isinstance(node, list):
+        key = path.rsplit('.', 1)[-1].lower()
         for value in node:
-            found.extend(_part_details(value, path, depth + 1))
+            if isinstance(value, str):  # a list of strings under a prompt or URL field
+                if value and any(word in key for word in DETAIL_KEY_WORDS):
+                    found.append(f'{path}={value}')
+            else:
+                found.extend(_part_details(value, path, depth + 1))
     return found
 
 

@@ -576,6 +576,18 @@ class GeneralTests(CopilotCase):
 
 
 
+class PartDetailsTests(unittest.TestCase):  # pylint: disable=protected-access
+    def test_values_deeper_than_four_levels_are_listed(self):
+        part = {'card': {'a': [{'b': {'c': {'url': 'https://example.com/deep'}}}]}}
+        self.assertEqual(copilot._part_details(part), ['card.a.b.c.url=https://example.com/deep'])
+
+    def test_a_list_of_strings_under_a_url_field_is_listed(self):
+        part = {'card': {'urls': ['https://example.com/1', '', 'https://example.com/2'],
+                         'tags': ['not a link']}}
+        self.assertEqual(copilot._part_details(part),
+                         ['card.urls=https://example.com/1', 'card.urls=https://example.com/2'])
+
+
 class CfttMapTests(unittest.TestCase):
     def test_every_scenario_has_one_test_and_every_test_one_scenario(self):
         tests = {name for cls in CopilotCase.__subclasses__() for name in dir(cls)
