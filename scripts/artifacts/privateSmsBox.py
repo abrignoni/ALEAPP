@@ -5,16 +5,21 @@ __artifacts_v2__ = {
                        "the stored type and status codes",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Private SMS Box (com.privatesmsbox, and com.privatesmsbox.calc, its calculator-styled build) keeps "
-                 "the messages and calls of chosen numbers behind a PIN, in privatesms.db; App names the build. "
-                 "Time is the time column "
-                 "read as Unix time with the unit taken from its magnitude, and Time (as stored) keeps the number. "
-                 "Delivered, Read and Composed are _delivertime, _readtime and _composetime read the same way; a "
-                 "zero or empty value gives an empty time. Type (as stored) is _type and Error Code (as stored) is "
-                 "_error_code. Their meanings are not published and are not labelled, so the conversation view "
+        "notes": "Private SMS Box (com.privatesmsbox, and com.privatesmsbox.calc, a second package of the app; the "
+                 "images hold only the latter) keeps messages, calls and a list of numbers in privatesms.db; App "
+                 "is the package folder above databases. On pixel3_a12 the app's settings file setting_pref.xml "
+                 "holds a password_new entry and com.privatesmsbox.calc_preferences.xml need_to_enter_pin and "
+                 "hide_app entries, so the app can ask for a password; what each setting does was not tested. "
+                 "Conversation Key (Android User, App and Number) keys the conversation view, so two users or "
+                 "two packages with one number stay apart. Time is the time column read as Unix time with the "
+                 "unit taken from its magnitude, and Time (as stored) keeps the number. Delivered, Read and "
+                 "Composed are _delivertime, _readtime and _composetime read the same way; a zero or empty value "
+                 "gives an empty time. No image has a row to check these readings against. Type (as stored) is "
+                 "_type and Error Code (as stored) is _error_code. The schema gives _error_code and _sim_sub_id a "
+                 "default of -1. Their meanings are not published and are not labelled, so the conversation view "
                  "shows no direction and names no sender: Number is the one counterpart column of every row, sent "
                  "or received. Network (as stored) is _network, not labelled. Attachment is _file and MMS Content "
                  "Type is _mmsct, as stored. The photo blobs (_photobytes, _photothumb) are not exported. A column "
@@ -24,9 +29,14 @@ __artifacts_v2__ = {
                  "none is available at the moment. Text is reported as stored. Whether the app stores it in clear "
                  "or encoded was not "
                  "established, and nothing is decrypted. The settings of the protection (the PIN, the disguise) "
-                 "are not in privatesms.db and are not read. The app's shared_prefs and files folders were not "
-                 "surveyed. Its other two databases on the tested image, com.google.android.datatransport.events "
-                 "and google_app_measurement_local.db, are Google telemetry queues and were empty there.",
+                 "are not in privatesms.db and are not read. Also not read: the shared_prefs files (on pixel3_a12 "
+                 "the app settings above, a phone number and device and push identifiers in SMARTCALL.xml, and "
+                 "SDK files), which hold settings and identifiers rather than messages, calls or contacts and are "
+                 "left to a separate artifact; logs/Calculator_*.log (files/logs on hickman_a13), three files of "
+                 "one debug line each on pixel3_a12 (a date, a level and a CallService call, no message or "
+                 "number); and files/psb/calc/dbs/psb_before_upgrade.db$ on hickman_a13, not examined. Its other "
+                 "two databases, com.google.android.datatransport.events and google_app_measurement_local.db, "
+                 "are Google telemetry queues and were empty there.",
         "sample_data": {"pixel3_a12": "Android 12 | com.privatesmsbox.calc | 0 rows",
                         "hickman_a13": "Android 13 | com.privatesmsbox.calc | 0 rows"},
         "paths": ('*/com.privatesmsbox*/databases/privatesms.db*',),
@@ -34,7 +44,7 @@ __artifacts_v2__ = {
         "artifact_icon": "message-square",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Number",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "textColumn": "Text",
                 "timeColumn": "Time",
             },
@@ -46,7 +56,7 @@ __artifacts_v2__ = {
                        "the stored block codes",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "One row per callhistory record of privatesms.db of Private SMS Box (com.privatesmsbox and "
@@ -71,7 +81,7 @@ __artifacts_v2__ = {
                        "number, block codes, draft and note",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "One row per usermaster record of privatesms.db of Private SMS Box (com.privatesmsbox and "
@@ -133,6 +143,10 @@ def _read(context, table, wanted, convert):
             continue
         try:
             present = {row[1] for row in db.execute(f'PRAGMA table_info("{table}")')}
+            sources.append(file_found)
+            if not present:
+                logfunc(f'Private SMS Box: no {table} table in {relative}')
+                continue
             select = ', '.join(f'"{c}"' if c in present else 'NULL' for c in wanted)
             rows = db.execute(f'SELECT {select} FROM "{table}"').fetchall()
         except sqlite3.Error as ex:
@@ -140,16 +154,16 @@ def _read(context, table, wanted, convert):
             continue
         finally:
             db.close()
-        sources.append(file_found)
-        app = next(part for part in re.split(r'[\\/]', relative) if part.startswith('com.privatesmsbox'))
+        parts = re.split(r'[\\/]', relative)
+        app = parts[-3] if len(parts) >= 3 and parts[-2] == 'databases' else ''
         data_list.extend(convert(row, (android_user(relative), app)) for row in rows)
     return data_list, '\n'.join(sources)
 
 
 def _message(row, owner):
-    stamp, delivered, read, composed, text, *rest = row
+    stamp, delivered, read, composed, text, number, *rest = row
     return (_utc(stamp), _blank(stamp), _utc(delivered), _utc(read), _utc(composed), _blank(text), *owner,
-            *(_blank(v) for v in rest))
+            _blank(number), *(_blank(v) for v in rest), f'{owner[0]}/{owner[1]}/{_blank(number)}')
 
 
 def _call(row, owner):
@@ -167,7 +181,7 @@ def privatesmsbox_messages(context):
                     ('Composed', 'datetime'), 'Text', 'Android User', 'App', 'Number', 'Number Short',
                     'Type (as stored)', 'Error Code (as stored)', 'Starred (as stored)', 'Call Duration (as stored)',
                     'Attachment', 'MMS Content Type', 'Media Size', 'Message ID', 'SIM Subscription (as stored)',
-                    'Network (as stored)', 'Row ID')
+                    'Network (as stored)', 'Row ID', 'Conversation Key')
     data_list, source = _read(context, 'smshistory', _SMS, _message)
     return data_headers, data_list, source
 

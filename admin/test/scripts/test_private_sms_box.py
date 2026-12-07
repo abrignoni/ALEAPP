@@ -4,7 +4,9 @@ The table layouts are copied from the public image pixel3_a12 (privatesms.db of 
 three tables exist with no row; every value is an invented example. The cases are the path pattern (a decoy beside
 it), the owner's database under /data/data and /data/user/0 (one set of rows), a second Android user under
 /data/user/10 running the calculator build whose smshistory lacks the _network column (the layout minus that one
-column, reported empty), and a file that is not a database (logged by error type and skipped).
+column, reported empty), and a file that is not a database (logged by error type and skipped). Further cases:
+the conversation key of two users with one number, App taken from the folder above databases when a parent
+folder also starts with com.privatesmsbox, and a database without the table (logged, kept in the sources).
 """
 import fnmatch
 import pathlib
@@ -101,6 +103,36 @@ class PrivateSmsBoxTests(unittest.TestCase):
         self.assertEqual((owner[10], owner[19], owner[20]), (2, 1, 7))
         self.assertEqual(other[:8], (stamp, 1700000000, '', '', '', 'other', '10', 'com.privatesmsbox.calc'))
         self.assertEqual(other[19], '')
+        self.assertEqual((owner[-1], other[-1]), ('0/com.privatesmsbox/+10000000001',
+                                                  '10/com.privatesmsbox.calc/+10000000002'))
+
+    def _context(self, paths):
+        return SimpleNamespace(get_files_found=lambda: paths,
+                               get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
+
+    def test_two_users_with_one_number_are_two_conversations(self):
+        paths = [self._db('data/data', 'com.privatesmsbox'), self._db('data/user/10', 'com.privatesmsbox')]
+        _, rows, _ = module.privatesmsbox_messages.__wrapped__(self._context(paths))
+        self.assertEqual(sorted(row[-1] for row in rows), ['0/com.privatesmsbox/+10000000001',
+                                                           '10/com.privatesmsbox/+10000000001'])
+
+    def test_app_is_the_folder_above_databases(self):
+        paths = [self._db('com.privatesmsbox-export/data/data', 'com.privatesmsbox.calc')]
+        _, rows, _ = module.privatesmsbox_calls.__wrapped__(self._context(paths))
+        self.assertEqual(rows[0][2], 'com.privatesmsbox.calc')
+
+    def test_a_database_without_the_table_is_logged_and_kept_in_the_sources(self):
+        path = self.root / 'data/data/com.privatesmsbox/databases/privatesms.db'
+        path.parent.mkdir(parents=True)
+        db = sqlite3.connect(path)
+        db.execute('CREATE TABLE android_metadata (locale TEXT)')
+        db.commit()
+        db.close()
+        with mock.patch.object(module, 'logfunc') as log:
+            _, rows, source = module.privatesmsbox_calls.__wrapped__(self._context([str(path)]))
+        self.assertEqual((rows, source), ([], str(path)))
+        self.assertEqual([c.args[0] for c in log.call_args_list],
+                         ['Private SMS Box: no callhistory table in data/data/com.privatesmsbox/databases/privatesms.db'])
 
     def test_calls(self):
         rows = self._run(module.privatesmsbox_calls)
