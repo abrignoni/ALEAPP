@@ -100,8 +100,32 @@ CFTT_MAP = {
 }
 
 
-# Nesting deeper than the JSON decoder can follow: json.load raises RecursionError.
+# Deeply nested JSON. Whether the decoder can follow it depends on the Python version and the
+# stack size: Python 3.11-3.13 stop at the recursion limit, while 3.14+ measure the C stack and
+# can decode it on a machine with a large stack. Tests with TOO_DEEP therefore check only what
+# holds either way: nothing escapes and the other files or entries are still reported.
 TOO_DEEP = '[' * 100000 + ']' * 100000
+# A file or JSON string whose whole content is this marker makes json.load / json.loads raise
+# RecursionError, so the log-and-skip handler is exercised the same way on every Python version
+# and stack size. Only the whole content counts, so an outer JSON that carries the marker as a
+# string value (e.g. additional_properties) still decodes and only the inner read fails.
+DEEP_MARKER = '__copilot_test_too_deep__'
+_REAL_LOADS = json.loads
+
+
+def _loads_hitting_the_limit(text, *args, **kwargs):
+    if isinstance(text, (bytes, bytearray)):
+        text = text.decode('utf-8-sig')
+    if text.strip() == DEEP_MARKER:
+        raise RecursionError('maximum recursion depth exceeded while decoding a JSON array')
+    return _REAL_LOADS(text, *args, **kwargs)
+
+
+def decoder_limit():
+    """Patch json.load and json.loads as copilot.py sees them to fail on DEEP_MARKER."""
+    return mock.patch.multiple(
+        copilot.json, loads=_loads_hitting_the_limit,
+        load=lambda fp, *args, **kwargs: _loads_hitting_the_limit(fp.read(), *args, **kwargs))
 
 
 def utc(*args):
@@ -269,12 +293,21 @@ class AccountTests(CopilotCase):
         self.assertEqual(len(self.accounts()), 1)
 
     def test_tc_acc_10_too_deep_json_skips_only_that_entry(self):
-        self.write_accounts([('deep', TOO_DEEP), ('acc-1', account()),
-                             ('acc-2', account(id='acc-2', additional_properties=TOO_DEEP))])
-        rows = {r['Account ID']: r for r in self.accounts()}
-        self.assertEqual(sorted(rows), ['00000000-0000-0000-abcd-1234567890ab', 'acc-2'])
-        self.assertIsNone(rows['acc-2']['Token Issued'])     # row kept, token values blank
-        self.assertTrue(any('RecursionError' in line for line in self.logs))
+        with self.subTest('real deep nesting: nothing escapes, other accounts reported'):
+            self.write_accounts([('deep', TOO_DEEP), ('acc-1', account()),
+                                 ('acc-2', account(id='acc-2', additional_properties=TOO_DEEP))])
+            rows = {r['Account ID']: r for r in self.accounts()}
+            self.assertEqual(sorted(rows), ['00000000-0000-0000-abcd-1234567890ab', 'acc-2'])
+            self.assertIsNone(rows['acc-2']['Token Issued'])
+        with self.subTest('decoder limit reached: entry skipped and logged'):
+            self.logs.clear()
+            self.write_accounts([('deep', DEEP_MARKER), ('acc-1', account()),
+                                 ('acc-2', account(id='acc-2', additional_properties=DEEP_MARKER))])
+            with decoder_limit():
+                rows = {r['Account ID']: r for r in self.accounts()}
+            self.assertEqual(sorted(rows), ['00000000-0000-0000-abcd-1234567890ab', 'acc-2'])
+            self.assertIsNone(rows['acc-2']['Token Issued'])     # row kept, token values blank
+            self.assertTrue(any('RecursionError' in line for line in self.logs))
 
     def test_tc_acc_11_future_expiry_is_reported_as_stored(self):
         exp = 4102444800                                     # 2100-01-01T00:00:00Z
@@ -353,9 +386,16 @@ class SessionTests(CopilotCase):
         self.assertIs(flags['s-false'][0], False)      # a recorded false stays False
 
     def test_tc_ses_12_too_deep_json_is_skipped_and_logged(self):
-        self.write_bytes(CACHE / 'offline_sessions.json', ('{"sessions": ' + TOO_DEEP + '}').encode())
-        self.assertEqual(self.sessions(), [])
-        self.assertTrue(any('RecursionError' in line for line in self.logs))
+        with self.subTest('real deep nesting: nothing escapes, no session rows'):
+            self.write_bytes(CACHE / 'offline_sessions.json',
+                             ('{"sessions": ' + TOO_DEEP + '}').encode())
+            self.assertEqual(self.sessions(), [])
+        with self.subTest('decoder limit reached: file skipped and logged'):
+            self.logs.clear()
+            self.write_bytes(CACHE / 'offline_sessions.json', DEEP_MARKER.encode())
+            with decoder_limit():
+                self.assertEqual(self.sessions(), [])
+            self.assertTrue(any('RecursionError' in line for line in self.logs))
 
     def test_tc_ses_10_timestamp_variants_are_converted_to_utc(self):
         cases = {
@@ -509,11 +549,17 @@ class ConversationTests(CopilotCase):
         self.assertEqual(titles, {'u0': 'User 0 title', 'mirror': 'B', 'u10': ''})
 
     def test_tc_conv_15_too_deep_json_skips_only_that_file(self):
-        self.write_bytes(CACHE / f'offline_conv_{SID_B}.json',
-                         ('{"messages": ' + TOO_DEEP + '}').encode())
         self.write_conv(SID_A, [message('m1', 'human', 'kept')])
-        self.assertEqual([r['Message'] for r in self.conversations()], ['kept'])
-        self.assertTrue(any(SID_B in line and 'RecursionError' in line for line in self.logs))
+        with self.subTest('real deep nesting: nothing escapes, other file reported'):
+            self.write_bytes(CACHE / f'offline_conv_{SID_B}.json',
+                             ('{"messages": ' + TOO_DEEP + '}').encode())
+            self.assertEqual([r['Message'] for r in self.conversations()], ['kept'])
+        with self.subTest('decoder limit reached: only that file skipped and logged'):
+            self.logs.clear()
+            self.write_bytes(CACHE / f'offline_conv_{SID_B}.json', DEEP_MARKER.encode())
+            with decoder_limit():
+                self.assertEqual([r['Message'] for r in self.conversations()], ['kept'])
+            self.assertTrue(any(SID_B in line and 'RecursionError' in line for line in self.logs))
 
     def test_tc_conv_13_a_second_user_keeps_its_own_titles(self):
         self.write_sessions([session(SID_A, title='User 0 title')])
