@@ -28,7 +28,7 @@ class SignalKeyOrder(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def _open(self, entries, right, folder):
+    def _open(self, entries, right, folder, name='signal.db'):
         secrets = self.root / 'extra/Secrets/secrets.json'
         secrets.parent.mkdir(parents=True)
         secrets.write_text(json.dumps([
@@ -37,7 +37,7 @@ class SignalKeyOrder(unittest.TestCase):
                                {'payload': {'signal attachment key': {
                                    'classicCipherKey': 'Yw==', 'classicMacKey': 'ZA==', 'modernKey': att}}}]}
             for user, key, att in entries]), encoding='utf-8')
-        database = str(self.root / folder / DATABASE)
+        database = str(self.root / folder / DATABASE.replace('signal.db', name))
         files = [str(secrets), database]
         context = SimpleNamespace(get_files_found=lambda: files,
                                   get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
@@ -65,6 +65,19 @@ class SignalKeyOrder(unittest.TestCase):
         _, _, out = self._open([(0, 'k0', 'YQ=='), (10, 'k10', 'Yg==')], 'k10', 'data/user/10')
         self.assertTrue(out)
         self.assertEqual(self.tried, ['k10'])
+
+    def test_attachments_never_use_another_users_key(self):
+        # No key opened anything for user 0's directory: its own user's attachment key, never user 10's.
+        context, database, out = self._open([(10, 'k10', 'Yg==')], 'none', 'data/data')
+        self.assertIsNone(out)
+        self.assertIsNone(sig._modern_key(context, database))  # pylint: disable=protected-access
+
+    def test_key_value_store_does_not_set_the_attachment_key(self):
+        context, database, out = self._open([(0, 'k0', 'YQ=='), (10, 'k10', 'Yg==')], 'k10', 'data/data',
+                                            'signal-key-value.db')
+        self.assertTrue(out)
+        self.assertEqual(sig._container_keys, {})  # pylint: disable=protected-access
+        self.assertEqual(sig._modern_key(context, database), b'a')  # pylint: disable=protected-access
 
 
 if __name__ == '__main__':

@@ -149,6 +149,25 @@ class SignalDeletionsAndMentionsTest(unittest.TestCase):
                          {1: 'Local, +15550000003'})
         self.assertEqual(names(headers)[-3:], ['Deleted By', 'Mentions', 'Mentions Me'])
 
+    def test_a_build_without_the_mention_table_keeps_its_messages(self):
+        connection = database()
+        connection.execute('DROP TABLE mention')
+        headers, rows, _ = run(connection)
+        col = {name: i for i, name in enumerate(names(headers))}
+        self.assertEqual(len(rows), 4)
+        self.assertEqual({row[col['Mentions']] for row in rows}, {''})
+        self.assertEqual({row[col['Message ID']]: row[col['Deleted By']] for row in rows if row[col['Deleted By']]},
+                         {2: 'Alice', 4: '4'})
+
+    def test_a_mention_without_a_recipient_is_skipped(self):
+        connection = database()
+        connection.execute('INSERT INTO mention (thread_id, message_id, recipient_id, range_start, range_length) '
+                           'VALUES (1, 3, NULL, 0, 4)')
+        headers, rows, _ = run(connection)
+        col = {name: i for i, name in enumerate(names(headers))}
+        self.assertEqual({row[col['Message ID']]: row[col['Mentions']] for row in rows if row[col['Mentions']]},
+                         {1: 'Local, +15550000003'})
+
 
 if __name__ == '__main__':
     unittest.main()
