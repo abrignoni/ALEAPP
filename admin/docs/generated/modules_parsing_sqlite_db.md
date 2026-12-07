@@ -117,6 +117,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | osmand |
 | paytm |
 | phoneLink |
+| phonepe |
 | pinterest |
 | playProtectVerifyApps |
 | poweramp |
