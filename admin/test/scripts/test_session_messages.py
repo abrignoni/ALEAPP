@@ -204,5 +204,28 @@ class SessionMessagesTests(unittest.TestCase):
         self.assertEqual(len(os.listdir(self.out / 'session_decrypted')), 1)
 
 
+    def test_a_key_that_is_not_text_is_skipped_and_the_next_key_is_used(self):
+        database = self._database('data/data', 'key-owner', [(1, 1, '05aa', 1, 1, 20, 'hi', 0)])
+        secrets = self._secrets([], entries=[
+            {'app': PACKAGE, 'script_output': [{'payload': {'sqlite db key': ['a']}},
+                                               {'payload': {'sqlite db key': {'a': 1}}},
+                                               {'payload': {'sqlite db key': 'key-owner'}}]}])
+        (_, rows, _), decrypt, _ = self._run([database, secrets])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual([call.args[1] for call in decrypt.call_args_list], ['key-owner'])
+
+    def test_a_non_empty_wal_is_logged_as_not_read(self):
+        database = self._database('data/data', 'key-owner', [(1, 1, '05aa', 1, 1, 20, 'hi', 0)])
+        secrets = self._secrets(['key-owner'])
+        wal = database + '-wal'
+        pathlib.Path(wal).write_bytes(b'')
+        (_, rows, _), _, log = self._run([database, wal, secrets])
+        self.assertEqual(len(rows), 1)
+        self.assertNotIn('is not read', str(log.call_args_list))
+        pathlib.Path(wal).write_bytes(b'x' * 32)
+        (_, rows, _), _, log = self._run([database, wal, secrets])
+        self.assertEqual(len(rows), 1)
+        self.assertIn('session.db-wal is not read', str(log.call_args_list))
+
 if __name__ == '__main__':
     unittest.main()

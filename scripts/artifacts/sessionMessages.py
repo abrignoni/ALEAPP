@@ -29,7 +29,9 @@ __artifacts_v2__ = {
                  "loki_user_display_name_database, groups and the community displayName, where present; "
                  "names kept only in libsession config blobs are not read, so Chat and Sender then show "
                  "the Session ID or group address. Session - Account, Session - Preferences and Session - Attachment "
-                 "Files read other files of the app. The databases found are listed as sources even when no key "
+                 "Files read other files of the app. A -wal file beside a database is not decrypted or read, so "
+                 "changes kept only in it are not shown; a non-empty one is logged. The databases found are "
+                 "listed as sources even when no key "
                  "opens them. On a private sample the databases decrypted with the stored key and held no "
                  "messages; pixel7a_a14 and hickman_a13 hold the database without a key, so it stays encrypted "
                  "there (0 rows).",
@@ -91,7 +93,7 @@ def _keys(context, secrets_files):
             for item in outputs:
                 payload = item.get('payload') if isinstance(item, dict) else None
                 key = payload.get('sqlite db key') if isinstance(payload, dict) else None
-                if key and (key, user) not in keys:
+                if isinstance(key, str) and key and (key, user) not in keys:
                     keys.append((key, user))
     return keys
 
@@ -231,6 +233,10 @@ def get_sessionMessages(context):
         logfunc(f'Session - Messages: no "sqlite db key" for {PACKAGE} in Secrets/secrets.json, '
                 'the messages stay encrypted')
         return data_headers, [], '\n'.join(databases)
+    for wal in files:
+        if wal.endswith('-wal') and wal[:-4] in databases and os.path.getsize(wal):
+            logfunc(f'Session - Messages: {context.get_relative_path(wal)} is not read, changes kept only in it '
+                    'are not shown')
     data_list = []
     for file_found in databases:
         relative = context.get_relative_path(file_found)
