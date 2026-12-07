@@ -1,10 +1,11 @@
 """huarenjie reads the account tables of foa.db of com.huarenjie.gj.
 
-No extraction holding foa.db is available, so every store is built here with the tables and columns the earlier
-ALEAPP module for this app read, and every value is an invented example. The cases are the path pattern (decoys
-beside it), the owner's store under /data/data and /data/user/0 (read once), a second Android user under
-/data/user/10 (its own rows), the exact rows of both tables (the pwd column never reported), a store holding one
-of the two tables, and stores that are not databases or hold neither table (logged by error type and skipped).
+Every store is built here with the tables and columns seen on a private sample, and every value is an invented
+example. The cases are the path pattern (decoys beside it), the owner's store under /data/data and /data/user/0
+(read once when the copies read alike, both read with the shared rows once when they differ), a second Android
+user under /data/user/10 (its own rows), the exact rows of both tables (the pwd column never reported), a stored 0
+kept as 0, a store holding one of the two tables, and stores that are not databases or hold neither table (logged
+by error type and skipped).
 """
 import fnmatch
 import pathlib
@@ -20,12 +21,14 @@ from scripts.artifacts import huarenjie as module
 PKG = 'com.huarenjie.gj'
 
 
-def _foa(path, tables=('UserCurrEntity', 'OaUsercurr')):
+def _foa(path, tables=('UserCurrEntity', 'OaUsercurr'), extra=()):
     db = sqlite3.connect(path)
     db.execute('CREATE TABLE HttpResp (url TEXT, body TEXT)')
     if 'UserCurrEntity' in tables:
         db.execute('CREATE TABLE UserCurrEntity (_id INTEGER PRIMARY KEY, uid TEXT, phone TEXT, nick TEXT, data TEXT)')
         db.execute("INSERT INTO UserCurrEntity VALUES (1, 'u-1', '5550100', 'nick-1', '{\"vip\": 0}')")
+        for row in extra:
+            db.execute('INSERT INTO UserCurrEntity (uid, phone, nick, data) VALUES (?, ?, ?, ?)', row)
     if 'OaUsercurr' in tables:
         db.execute('CREATE TABLE OaUsercurr (_id INTEGER PRIMARY KEY, uid TEXT, phone TEXT, pwd TEXT, data TEXT)')
         db.execute("INSERT INTO OaUsercurr VALUES (1, 'u-1', NULL, 'secret-hash', NULL)")
@@ -73,6 +76,14 @@ class HuarenjieTests(unittest.TestCase):
         self.assertEqual(rows, [('0', 'u-1', '5550100', 'nick-1', 'UserCurrEntity', '{"vip": 0}'),
                                 ('0', 'u-1', '', '', 'OaUsercurr', '')])
         self.assertFalse(any('secret-hash' in str(row) for row in rows))
+
+    def test_differing_owner_copies_are_both_read_and_shared_rows_reported_once(self):
+        paths = self._app('data/data') + self._app('data/user/0', extra=[('u-2', 0, None, None)])
+        _, rows, source = self._run(paths)
+        self.assertEqual(rows, [('0', 'u-1', '5550100', 'nick-1', 'UserCurrEntity', '{"vip": 0}'),
+                                ('0', 'u-1', '', '', 'OaUsercurr', ''),
+                                ('0', 'u-2', '0', '', 'UserCurrEntity', '')])
+        self.assertEqual(source.split('\n'), paths)
 
     def test_a_store_with_one_table(self):
         paths = self._app('data/data', tables=('OaUsercurr',))

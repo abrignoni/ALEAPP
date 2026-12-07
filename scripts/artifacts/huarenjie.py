@@ -3,9 +3,9 @@ __artifacts_v2__ = {
         "name": "Huarenjie - Account",
         "description": "Signed-in account rows kept by the Huarenjie (华人街) app in the UserCurrEntity and "
                        "OaUsercurr tables of foa.db",
-        "author": "@AlexisBrignoni, @G33KF, Claude",
+        "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per UserCurrEntity and OaUsercurr row of foa.db, Table naming it. UID, Phone and Nickname "
@@ -13,9 +13,9 @@ __artifacts_v2__ = {
                  "empty there); Data is the data column, a JSON text, kept whole. OaUsercurr also has a pwd column, "
                  "which is not reported. HttpResp holds cached server responses keyed by URL and sp_db the app's "
                  "settings; neither is reported. A store with neither table, and a file that is not a database, are "
-                 "logged and skipped. The tables and columns come from an earlier ALEAPP module for this app. "
-                 "On a private sample the app held no foa.db, so builds that do not write it give no row. "
-                 "Verifying it needs an extraction that holds foa.db, and none is available at the moment.",
+                 "logged and skipped. Phone, Nickname and Data show a stored 0 as 0 and a NULL as blank. Every "
+                 "copy of foa.db that reads differently is read, and the rows the copies share are reported "
+                 "once. The tables and columns were seen on a private sample; no public image holds the app.",
         "paths": ('*/com.huarenjie.gj/databases/foa.db*',),
         "output_types": "standard",
         "artifact_icon": "user"
@@ -24,7 +24,7 @@ __artifacts_v2__ = {
 
 import sqlite3
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 _TABLES = ('UserCurrEntity', 'OaUsercurr')
@@ -46,14 +46,15 @@ def _read(db):
     return rows
 
 
+def _blank(value):
+    return '' if value is None else value
+
+
 @artifact_processor
 def huarenjie_account(context):
     data_headers = ('Android User', 'UID', 'Phone', 'Nickname', 'Table', 'Data')
-    data_list, sources = [], []
-    for file_found in unique_files(context):
-        file_found = str(file_found)
-        if file_found.replace('\\', '/').rsplit('/', 1)[-1] != 'foa.db':
-            continue
+    file_rows, sources = [], []
+    for file_found, user in user_files(context, 'foa.db', keep_differing_views=True):
         relative = context.get_relative_path(file_found)
         sources.append(file_found)
         db = open_sqlite_db_readonly(file_found)
@@ -66,7 +67,6 @@ def huarenjie_account(context):
             continue
         finally:
             db.close()
-        user = android_user(relative)
-        for uid, phone, nick, table, data in rows:
-            data_list.append((user, uid, phone or '', nick or '', table, data or ''))
-    return data_headers, data_list, '\n'.join(sources)
+        file_rows.append((file_found, [(user, uid, _blank(phone), _blank(nick), table, _blank(data))
+                                       for uid, phone, nick, table, data in rows]))
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
