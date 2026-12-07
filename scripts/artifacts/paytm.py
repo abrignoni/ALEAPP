@@ -13,7 +13,7 @@ __artifacts_v2__ = {
                        "counterparty name and identifier, UPI reference number, order id, tag, remarks, error code and the owner's instrument.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per UthListingEntity row; the instrument columns come from UthInstrumentEntity "
@@ -55,13 +55,13 @@ __artifacts_v2__ = {
                  "with the -wal), paytm_error_analytics and paytmbank_error_analytics (app error telemetry), "
                  "VAULT.xml, bank_secure_prefs.xml and two GUID-named preference files (encrypted values), "
                  "and shared_jsons (per-module configuration). "
-                 "The test fixture is synthetic.",
+                 "The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, net.one97.paytm 10.72.0), where this artifact gave 11 rows; no sample data is "
+                 "recorded for it.",
         "paths": ('*/net.one97.paytm/databases/passbook.db*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 11 rows",
-        },
     },
     "get_paytm_chat_channels": {
         "name": "Paytm Chat Channels",
@@ -70,7 +70,7 @@ __artifacts_v2__ = {
                        "kept for the channel, its amount, who sent it, and the unread count.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "A channel's other party is the TBL_USERS member of the channel (DBChannelUserEntryCrossRef) "
@@ -87,13 +87,13 @@ __artifacts_v2__ = {
                  "notices (Last Message Type GENERIC_NOTIF); they are kept because each names a merchant "
                  "channel the account held. Not parsed: TBL_MEMBERSHIP_STATE, TBL_MESSAGE_HISTORY, "
                  "TBL_ROLE, ChatMentionUserEntity and SendbirdNotification, all empty on the tested device. "
-                 "The test fixture is synthetic.",
+                 "The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, net.one97.paytm 10.72.0), where this artifact gave 62 rows; no sample data is "
+                 "recorded for it.",
         "paths": ('*/net.one97.paytm/databases/chatDb.db*',),
         "output_types": "standard",
         "artifact_icon": "messages",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 62 rows",
-        },
     },
     "get_paytm_chat_messages": {
         "name": "Paytm Chat Messages",
@@ -102,7 +102,7 @@ __artifacts_v2__ = {
                        "amount, note, mode, status, UPI reference (RRN) and transaction id.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Direction is Sent when the message's sender id is a TBL_USERS member with isMe 1 and "
@@ -113,13 +113,13 @@ __artifacts_v2__ = {
                  "stored; Payment Time is its messageTimestamp. On the tested device the table held a single "
                  "TRANSFER message, so file and image messages (fileUrl, fileName) are code-present but "
                  "unexercised and no media is linked; Note, File Name and File URL held no value on that 1 row. "
-                 "The test fixture is synthetic.",
+                 "The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, net.one97.paytm 10.72.0), where this artifact gave 1 row; no sample data is "
+                 "recorded for it.",
         "paths": ('*/net.one97.paytm/databases/chatDb.db*',),
         "output_types": "standard",
         "artifact_icon": "message",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 1 row",
-        },
         "data_views": {
             "conversation": {
                 "conversationDiscriminatorColumn": "Conversation Key",
@@ -139,7 +139,7 @@ __artifacts_v2__ = {
                        "carrier and connection the event recorded, and its payload.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "The rows cover short, recent stretches, not a history: on the tested device every event's "
@@ -148,11 +148,14 @@ __artifacts_v2__ = {
                  "Latitude and Longitude are the payload's coordinates when the payload holds them (the "
                  "location_event events), otherwise the event's own latitude and longitude fields; 0.0 for "
                  "both of the event's own fields is reported blank, as on the tested device's "
-                 "location_state_event, while a payload pair is reported as stored. A pair is used only when both values are numbers, or plain decimal text, that are finite with latitude within 90 and longitude within 180 degrees; any other value (a JSON true or false, NaN, an infinity, other text) is left blank and stays visible in Payload. A coordinate is the "
+                 "location_state_event, while a payload pair is reported as stored. A pair is used only when both values are numbers, or plain decimal text, that are finite with latitude within 90 and longitude within 180 degrees; when the payload's pair is anything else (a JSON true or false, NaN, an infinity, other text, a value out of range) the event's own latitude and longitude fields are used instead, under the same test, and the payload's values stay visible in Payload. A coordinate is the "
                  "value the event stored; it is not the place of a payment. IP Address is the event's ip field as stored; whether it is the device's address is "
                  "not established. Device Time is the row's deviceDateTime column, or the event's own "
                  "deviceDateTime when the column holds no usable time. Store names the database the row came "
-                 "from. The test fixture is synthetic.",
+                 "from. The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, net.one97.paytm 10.72.0), where this artifact gave 10 rows; no sample data is "
+                 "recorded for it.",
         "paths": (
             '*/net.one97.paytm/databases/bank_signal*',
             '*/net.one97.paytm/databases/pai_signal*',
@@ -160,9 +163,6 @@ __artifacts_v2__ = {
         ),
         "output_types": "all",
         "artifact_icon": "map-pin",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | net.one97.paytm 10.72.0 | 10 rows",
-        },
     },
 }
 
