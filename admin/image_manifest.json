@@ -80,8 +80,8 @@
       "image_name": "hickman_a13",
       "sample_data_key": "hickman_a13",
       "description": "Google Pixel 5a, Android 13. Josh Hickman, public images.",
-      "published_file": "android_13_data.tar.gz",
-      "download_url": "https://digitalcorpora.org/corpora/cell-phones/",
+      "published_file": "Android_13_Image – Data.tar.gz",
+      "download_url": "https://digitalcorpora.org/corpora/cell-phones/android-13-image/",
       "author": {
         "name": "Josh Hickman"
       },
@@ -93,7 +93,7 @@
       "file_info": {
         "md5_hash": "74b97f0afe6cc0a79e81c39f3d01f4ef"
       },
-      "notes": "Published MD5 is of the publisher's wrapper archive; a working copy is usually the un-nested inner image whose hash cannot match it by construction. Correlate by extraction metadata. See admin/docs/public_corpus_images.md."
+      "notes": "The file name and MD5 are those of Josh Hickman's release post; Digital Corpora names the same download android_13_data.tar.gz and gives no hash. A working copy is usually the un-nested inner image, whose hash cannot match the published one by construction. Correlate by extraction metadata. See admin/docs/public_corpus_images.md."
     },
     {
       "image_name": "russell_pixel6a_a13",

@@ -48,7 +48,7 @@ rows marked MD5 where the two are known to agree.
 | `cookbook_a11` | Samsung Galaxy S21 SM-G991U, Android 11 | Cody Bounds, Digital Forensics Cookbook Datasets | `Android.7z` | `7188177ACDC73A5EDB8F6B969E9D6881` | Extraction metadata |
 | `pixel3_a11` | Google Pixel 3, Android 11 | Josh Hickman, public images | `android_11.zip` | `9553729D10BC6CAE84916A506CB74D98` | Extraction metadata |
 | `pixel3_a12` | Google Pixel 3, Android 12 | Josh Hickman, public images | `android_12.zip` | `B9CB5E213B765D5D649A9634E119B3AA` | Extraction metadata |
-| `hickman_a13` | Google Pixel 5a, Android 13 | Josh Hickman, public images | `android_13_data.tar.gz` | `74B97F0AFE6CC0A79E81C39F3D01F4EF` | Extraction metadata |
+| `hickman_a13` | Google Pixel 5a, Android 13 | Josh Hickman, public images | `Android_13_Image – Data.tar.gz` | `74B97F0AFE6CC0A79E81C39F3D01F4EF` | Extraction metadata |
 | `russell_pixel6a_a13` | Google Pixel 6a, Android 13 | Cellebrite CTF 2023 ("Russell") | `CellebriteCTF23_Russell.zip` | `DC5C077DBD2C2DF6C644473447DE092B` | Extraction metadata |
 | `sharon_a13` | Samsung Galaxy S21 5G SM-G991B, Android 13 | Cellebrite CTF 2023 ("Sharon") | `CellebriteCTF23_Sharon.zip` | `C94AB827D5AF5ED22A394FD45D676DE3` | Extraction metadata |
 | `userb2_a13` | Android 13, data partition only | Hexordia, Magnet Virtual Summit CTF 2025 | `UserB2.7z` | `76077DCE06C68D8EC5505173180E0A5F` | Extraction metadata |
@@ -59,6 +59,11 @@ rows marked MD5 where the two are known to agree.
 | `anne_a15` | Samsung SM-S911U1, Android 15 | Cellebrite CTF 2025 ("Anne Lockwood") | `2025CellebriteCTF_AnneLockwood.zip` | `D2E42194B1B16E35FBB0F84EEF924FB5` | Extraction metadata |
 | `kevin_pocox7_a15` | Xiaomi Poco X7 Pro, Android 15 | Cellebrite CTF 2025 ("Kevin Mallory") | `2025CellebriteCTF_KevinMallory.zip` | `3DBE94D72CB6C76F03E0995F1F20E55E` | Extraction metadata |
 | `df020_mavic_pro_android` | Paired phone for a DJI Mavic Pro, Android logical | VTO Labs / NIST CFReDS Drone Forensics Program, ref DF020 | `Android_Logical.zip` | `6BC5CDC147E813F8744C04814A89E18A` | Publisher datasheet |
+
+**`hickman_a13` names the file the hash was published for.** The file name and the MD5 come from
+Hickman's release post (<https://thebinaryhick.blog/2022/12/07/android-13-image-now-available/>). Digital
+Corpora names the same download `android_13_data.tar.gz` and gives no hash
+(<https://digitalcorpora.org/corpora/cell-phones/android-13-image/>).
 
 **`pixel7a_a14` is the one row not to quote as established.** The extraction is a UFED full
 filesystem of a Pixel 7a on Android 14 taken 2024-07-28, which is the same date as our copy of
