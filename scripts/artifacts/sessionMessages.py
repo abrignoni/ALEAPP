@@ -4,29 +4,35 @@ __artifacts_v2__ = {
         "description": "Session messages from the sms and mms tables, decrypted with the key from secrets.json",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Requires a Secrets/secrets.json entry for network.loki.messenger holding \"sqlite db key\", "
                  "the form Signal - Messages reads for Signal; without it the databases stay encrypted, "
                  "nothing is reported and the absence of rows says nothing about the messages. Format only, "
-                 "from Session-Android (dev a8011acb, tags 1.18.5, 1.20.0, 1.29.0): messages are in the sms "
-                 "and mms tables of databases/session.db, signal_v4.db or signal.db, depending on the app "
-                 "version; a migrated device may keep an older file, named in Database and reported separately, "
-                 "and a file without these tables adds no row. The SQLCipher settings of each era "
-                 "(session.db SHA-512 with 1 KDF iteration, signal_v4.db SHA-512 with 256000, signal.db "
-                 "SHA-1 with 1) are tried, the file's own first, and a database is used only when its "
-                 "HMAC verifies. Direction, Deleted (base types 19 and 28) and Event come from the stored "
+                 "from Session-Android: the app's database is databases/session.db, created with the sms and "
+                 "mms tables, opened with kdf_iter 1 and a 4096-byte page on SQLCipher 4 defaults (SHA-512) "
+                 "(https://github.com/session-foundation/session-android/blob/a8011acb1abebb783cd93b9e6976a77c9c5d36b3/app/src/main/java/org/thoughtcrime/securesms/database/helpers/SQLCipherOpenHelper.java#L122, "
+                 "#L141-L142, #L187-L188; table names SmsDatabase.java#L85 and MmsDatabase.kt#L1047). At tag "
+                 "1.20.0 it was signal_v4.db with kdf_iter 256000 on SQLCipher 4 defaults, and an older signal.db "
+                 "with cipher_compatibility 3 (SHA-1) and kdf_iter 1 "
+                 "(https://github.com/session-foundation/session-android/blob/56c48768dc97cac2c7b752ddb1dfde199f5e91ff/app/src/main/java/org/thoughtcrime/securesms/database/helpers/SQLCipherOpenHelper.java#L97-L98, "
+                 "#L143-L152). A migrated device may keep an older file, named in Database and reported separately, "
+                 "and a file without these tables adds no row. These settings are tried, the file's own first, and "
+                 "a database is used only when its HMAC verifies. The keys recorded for the database's own Android "
+                 "user are tried first, then keys recorded with no user, then the other users' keys; trying another "
+                 "user's key is unexercised. The decrypted copy is written under the report folder, and a copy no "
+                 "key verified is deleted. Direction, Deleted (base types 19 and 28) and Event come from the stored "
                  "type: base type in the low five bits, flags above. sms date_sent and mms date are the "
                  "sent time, sms date and mms date_received the received time, in milliseconds. Chat and "
                  "Sender names come from session_contact_database (nickname first), recipient_settings, "
                  "loki_user_display_name_database, groups and the community displayName, where present; "
                  "names kept only in libsession config blobs are not read, so Chat and Sender then show "
                  "the Session ID or group address. Session - Account, Session - Preferences and Session - Attachment "
-                 "Files read other files of the app. On a private sample the databases decrypted with the stored key and "
-                 "held no messages; pixel7a_a14 and hickman_a13 hold the database without a key, so it stays "
-                 "encrypted there (0 rows). Verifying it needs an extraction that holds messages and their key, "
-                 "and none is available at the moment.",
+                 "Files read other files of the app. The databases found are listed as sources even when no key "
+                 "opens them. On a private sample the databases decrypted with the stored key and held no "
+                 "messages; pixel7a_a14 and hickman_a13 hold the database without a key, so it stays encrypted "
+                 "there (0 rows).",
         "sample_data": {"pixel7a_a14": "Android 14 | 0 rows", "hickman_a13": "Android 13 | 0 rows"},
         "paths": ('*/network.loki.messenger/databases/session.db*',
                   '*/network.loki.messenger/databases/signal_v4.db*',
@@ -42,7 +48,6 @@ import json
 import os
 import sqlite3
 import struct
-import tempfile
 
 from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
@@ -66,7 +71,8 @@ def _is_secrets_file(path):
 
 
 def _keys(context, secrets_files):
-    """Every "sqlite db key" of a network.loki.messenger entry, in file order, without repeats."""
+    """[(key, Android user as text or '' when the entry names none)] of every network.loki.messenger
+    "sqlite db key", in file order, without repeats."""
     keys = []
     for path in secrets_files:
         try:
@@ -78,20 +84,32 @@ def _keys(context, secrets_files):
         for entry in secrets if isinstance(secrets, list) else []:
             if not isinstance(entry, dict) or entry.get('app') != PACKAGE:
                 continue
-            for item in entry.get('script_output') or []:
+            outputs = entry.get('script_output')
+            if not isinstance(outputs, list):
+                continue
+            user = '' if entry.get('user_id') is None else str(entry.get('user_id'))
+            for item in outputs:
                 payload = item.get('payload') if isinstance(item, dict) else None
                 key = payload.get('sqlite db key') if isinstance(payload, dict) else None
-                if key and key not in keys:
-                    keys.append(key)
+                if key and (key, user) not in keys:
+                    keys.append((key, user))
     return keys
 
 
-def _decrypted(path, keys):
-    """A decrypted copy of a Session database, or None when no key and setting authenticates it."""
+def _ordered(keys, user):
+    """The database's own user's keys first, then keys with no user, then the others, without repeats."""
+    ranked = sorted(keys, key=lambda item: 0 if item[1] == user else 1 if not item[1] else 2)
+    return list(dict.fromkeys(key for key, _ in ranked))
+
+
+def _decrypted(context, path, keys):
+    """A decrypted copy of a Session database under the report folder, or None when no key and setting
+    authenticates it (an unverified copy is deleted)."""
     first = _SETTINGS[os.path.basename(path)]
     order = [first] + [setting for setting in _SETTINGS.values() if setting != first]
     digest = hashlib.sha1(path.encode('utf-8', 'replace')).hexdigest()[:12]
-    output = os.path.join(tempfile.gettempdir(), 'aleapp_session', f'session_{digest}.db')
+    output = os.path.join(context.get_report_folder(), 'session_decrypted', f'{digest}_{os.path.basename(path)}')
+    os.makedirs(os.path.dirname(output), exist_ok=True)
     for key in keys:
         for algorithm, iterations in order:
             try:
@@ -106,6 +124,8 @@ def _decrypted(path, keys):
                     logfunc(f'Session - Messages: {pages - verified} of {pages} pages failed HMAC '
                             'verification, the recovered data may be incomplete')
                 return output
+    if os.path.exists(output):
+        os.remove(output)  # this module's own unauthenticated output, not evidence
     return None
 
 
@@ -210,20 +230,18 @@ def get_sessionMessages(context):
     if not keys:
         logfunc(f'Session - Messages: no "sqlite db key" for {PACKAGE} in Secrets/secrets.json, '
                 'the messages stay encrypted')
-        return data_headers, [], ''
-    data_list, sources = [], []
+        return data_headers, [], '\n'.join(databases)
+    data_list = []
     for file_found in databases:
         relative = context.get_relative_path(file_found)
-        decrypted = _decrypted(file_found, keys)
+        user = android_user(relative)
+        decrypted = _decrypted(context, file_found, _ordered(keys, user))
         if not decrypted:
             logfunc(f'Session - Messages: no key in secrets.json authenticated {relative}')
             continue
-        db = sqlite3.connect(decrypted)  # the decrypted copy in the temp folder, not the evidence
+        db = sqlite3.connect(decrypted)  # the decrypted copy under the report folder, not the evidence
         try:
-            data_list += _messages(db, os.path.basename(file_found), android_user(relative))
+            data_list += _messages(db, os.path.basename(file_found), user)
         finally:
             db.close()
-        sources.append(file_found)
-    if sources:
-        sources += secrets_files
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, data_list, '\n'.join(databases + secrets_files)

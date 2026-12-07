@@ -7,7 +7,9 @@ replaced by a stand-in that "authenticates" a file only for the key and SQLCiphe
 in it, so the test covers which keys and settings are tried, not the cipher (sqlcipher_decrypt has
 its own tests). The cases are the path patterns (decoys beside them), the owner's database under
 /data/data and /data/user/0 (read once), a second Android user under /data/user/10 with its own
-key, exact rows from sms and mms, and a run without a usable key (logged by error type, no rows).
+key, exact rows from sms and mms, the database's own user's key tried first, a script_output that is not
+a list skipped, and a run without a usable key (logged by error type, no rows, the database still a
+source, and the unverified decrypted copy deleted from the report folder).
 """
 import fnmatch
 import json
@@ -78,10 +80,9 @@ def fake_decrypt(path, key, output, **kwargs):
     con = sqlite3.connect(path)
     wanted = con.execute('SELECT key, algorithm, iterations FROM test_key').fetchone()
     con.close()
+    shutil.copyfile(path, output)  # written whether or not the key is right, as the real decryption does
     if wanted != (key, kwargs['hmac_algorithm'], kwargs['kdf_iterations']):
         return 2, 0
-    os.makedirs(os.path.dirname(output), exist_ok=True)
-    shutil.copyfile(path, output)
     return 2, 2
 
 
@@ -112,19 +113,20 @@ class SessionMessagesTests(unittest.TestCase):
         con.close()
         return str(path)
 
-    def _secrets(self, keys, text=None):
+    def _secrets(self, keys, text=None, entries=None):
         path = self.root / 'extra' / 'Secrets' / 'secrets.json'
         path.parent.mkdir(parents=True, exist_ok=True)
-        entries = [{'app': PACKAGE, 'script_output': [{'payload': {'sqlite db key': key}} for key in keys]},
-                   {'app': 'org.thoughtcrime.securesms', 'script_output': [{'payload': {'sqlite db key': 'other'}}]}]
+        entries = entries or [
+            {'app': PACKAGE, 'script_output': 1},
+            {'app': PACKAGE, 'script_output': [{'payload': {'sqlite db key': key}} for key in keys]},
+            {'app': 'org.thoughtcrime.securesms', 'script_output': [{'payload': {'sqlite db key': 'other'}}]}]
         path.write_text(text if text is not None else json.dumps(entries), encoding='utf-8')
         return str(path)
 
     def _run(self, paths):
-        context = SimpleNamespace(get_files_found=lambda: paths,
+        context = SimpleNamespace(get_files_found=lambda: paths, get_report_folder=lambda: str(self.out),
                                   get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
         with mock.patch.object(module, 'decrypt_sqlcipher_db', side_effect=fake_decrypt) as decrypt, \
-                mock.patch.object(module.tempfile, 'gettempdir', return_value=str(self.out)), \
                 mock.patch.object(module, 'logfunc') as log:
             result = module.get_sessionMessages.__wrapped__(context)
         return result, decrypt, log
@@ -176,7 +178,7 @@ class SessionMessagesTests(unittest.TestCase):
     def test_without_a_usable_key_nothing_is_reported_and_it_is_logged(self):
         database = self._database('data/data', 'key-owner', [(1, 1, '05aa', 1, 1, 20, 'hi', 0)])
         (_, rows, source), decrypt, log = self._run([database])
-        self.assertEqual((rows, source), ([], ''))
+        self.assertEqual((rows, source), ([], database))
         decrypt.assert_not_called()
         self.assertIn('stay encrypted', str(log.call_args_list))
 
@@ -187,8 +189,19 @@ class SessionMessagesTests(unittest.TestCase):
 
         wrong = self._secrets(['wrong-key'])
         (_, rows, source), _, log = self._run([database, wrong])
-        self.assertEqual((rows, source), ([], ''))
+        self.assertEqual((rows, source.split('\n')), ([], [database, wrong]))
         self.assertIn('authenticated', str(log.call_args_list))
+        self.assertEqual(os.listdir(self.out / 'session_decrypted'), [])
+
+    def test_the_database_users_own_key_is_tried_first(self):
+        database = self._database('data/data', 'key-owner', [(1, 1, '05aa', 1, 1, 20, 'hi', 0)])
+        secrets = self._secrets([], entries=[
+            {'app': PACKAGE, 'user_id': 10, 'script_output': [{'payload': {'sqlite db key': 'key-ten'}}]},
+            {'app': PACKAGE, 'user_id': 0, 'script_output': [{'payload': {'sqlite db key': 'key-owner'}}]}])
+        (_, rows, _), decrypt, _ = self._run([database, secrets])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual([call.args[1] for call in decrypt.call_args_list], ['key-owner'])
+        self.assertEqual(len(os.listdir(self.out / 'session_decrypted')), 1)
 
 
 if __name__ == '__main__':
