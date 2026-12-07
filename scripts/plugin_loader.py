@@ -190,6 +190,11 @@ class PluginLoader:
         """ Read declarations, allowing validated custom loaders to reuse a snapshot. """
         return artifact_definitions(module)
 
+    def _attach_artifact_info(self, function, artifact_info, _name, _source_path):
+        """ Attach v2 metadata; specialized loaders can identify custom assignment failures. """
+        if function:
+            function.artifact_info = artifact_info
+
     def _load_plugins(self, plugin_path: pathlib.Path):
         """ Register a directory and return only the artifact keys added by this call. """
         registered = []
@@ -231,8 +236,8 @@ class PluginLoader:
                     raise KeyError(f"Duplicate artifact name '{artifact_name}' in "
                                    f"{(prev_path / prev_file).as_posix()} and {py_file.as_posix()}")
 
-                if version == 2 and func:
-                    func.artifact_info = artifact_info
+                if version == 2:
+                    self._attach_artifact_info(func, artifact_info, name, py_file)
                 self._artifact_names[artifact_name] = (py_file.name, plugin_path)
                 self._plugin_sources[name] = plugin_path
                 self._plugin_file_paths[name] = py_file

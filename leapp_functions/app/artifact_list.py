@@ -314,6 +314,20 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             return validated.definitions, validated.version
         return super()._artifact_definitions(module, _source_path)
 
+    def _attach_artifact_info(self, function, artifact_info, _name, _source_path):
+        """ Report custom callable metadata failures without changing built-in handling. """
+        if _source_path.parent not in self.custom_folders:
+            return super()._attach_artifact_info(function, artifact_info, _name, _source_path)
+        try:
+            return super()._attach_artifact_info(function, artifact_info, _name, _source_path)
+        except SystemExit as error:
+            raise CustomArtifactError(
+                f"{_source_path}: {_name}: callable metadata assignment called sys.exit({error.code!r})") from error
+        except Exception as error:
+            raise CustomArtifactError(
+                f"{_source_path}: {_name}: callable metadata assignment failed: "
+                f"{type(error).__name__}: {error}") from error
+
     def _load_module(self, path):
         """ Import once; custom failures identify the source file for both CLI and Settings. """
         if path.parent not in self.custom_folders:

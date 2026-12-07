@@ -346,6 +346,39 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         self.assertIs(loader['builtInKey'], original)
         self.assertEqual(original.method.artifact_info, info)
 
+    def test_custom_callable_metadata_failures_identify_source_and_key(self):
+        write_module(self.custom, 'metadata.py', 'metadataKey')
+        path = Path(self.custom, 'metadata.py')
+        failures = [('run_it = len\n', AttributeError),
+                    ('class Entry:\n    __slots__ = ()\n'
+                     '    def __call__(self): pass\nrun_it = Entry()\n', AttributeError)]
+        for error in (AttributeError, TypeError, RuntimeError, SystemExit):
+            for hook in ('__setattr__(self, name, value)', '__bool__(self)'):
+                failures.append(('class Entry:\n    def __call__(self): pass\n'
+                                 f'    def {hook}: raise {error.__name__}(17)\n'
+                                 'run_it = Entry()\n', error))
+        for source, error in failures:
+            path.write_text(MODULE.format(key='metadataKey') + source, encoding='utf8')
+            with self.subTest(source=source), self.assertRaises(artifact_list.CustomArtifactError) as raised:
+                artifact_list.CustomArtifactsLoader(self.custom)
+            self.assertIn(str(path), str(raised.exception))
+            self.assertIn('metadataKey', str(raised.exception))
+            self.assertIsInstance(raised.exception.__cause__, error)
+
+    def test_built_in_callable_metadata_failures_propagate_unchanged(self):
+        path = Path(self.built_in, 'builtin.py')
+        Path(self.custom).mkdir()
+        failures = [('run_it = len\n', AttributeError),
+                    ('class Entry:\n    def __call__(self): pass\n'
+                     '    def __setattr__(self, name, value): raise SystemExit(17)\n'
+                     'run_it = Entry()\n', SystemExit)]
+        for source, error in failures:
+            path.write_text(MODULE.format(key='builtInKey') + source, encoding='utf8')
+            for custom in ('', self.custom):
+                with self.subTest(error=error, custom=custom), self.assertRaises(error) as raised:
+                    artifact_list.CustomArtifactsLoader(custom)
+                self.assertNotIsInstance(raised.exception, artifact_list.CustomArtifactError)
+
     def test_valid_duplicate_is_rejected_before_metadata_attachment(self):
         loader = plugin_loader.PluginLoader([Path(self.built_in)])
         original = loader['builtInKey']
@@ -972,6 +1005,27 @@ class CommandLineTest(unittest.TestCase):
         self.assertIn('first.py', ran.stderr)
         self.assertIn('second.py', ran.stderr)
         self.assertNotIn('Traceback', ran.stderr)
+
+    def test_custom_callable_metadata_failures_are_argument_errors(self):
+        failures = ('run_it = len\n',
+                    'class Entry:\n    def __call__(self): pass\n'
+                    '    def __setattr__(self, name, value): raise SystemExit(17)\n'
+                    'run_it = Entry()\n')
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            path = root / 'metadata.py'
+            for source in failures:
+                path.write_text(MODULE.format(key='metadataKey') + source, encoding='utf8')
+                with self.subTest(source=source):
+                    ran = subprocess.run([sys.executable, str(REPO / 'aleapp.py'), '-t', 'fs',
+                                          '-i', str(root), '-o', str(root),
+                                          '--custom_artifacts_path', str(root)],
+                                         cwd=REPO, capture_output=True, text=True, check=False)
+                    self.assertEqual(ran.returncode, 2, ran.stderr)
+                    self.assertIn('--custom_artifacts_path:', ran.stderr)
+                    self.assertIn(str(path), ran.stderr)
+                    self.assertIn('metadataKey', ran.stderr)
+                    self.assertNotIn('Traceback', ran.stderr)
 
     def test_custom_discovery_error_is_an_argument_error(self):
         import aleapp  # pylint: disable=import-outside-toplevel
