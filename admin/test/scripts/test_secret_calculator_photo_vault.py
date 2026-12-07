@@ -4,8 +4,9 @@ No extraction holding the app is available, so the files are built here to the f
 describes (github.com/4n6chewtoy/SecretCalculatorPhotoVault): encrypted files under
 files/calculator_encrypted_DoNotDelete and AppPreferences.xml holding three base64 key entries; every value is
 an invented example. The cases are the owner's folder under /data/data and /data/user/0 (one set of rows), a
-second Android user under /data/user/10, and preference files that do not parse, lack an entry or hold one
-that is not base64 (each logged and skipped).
+second Android user under /data/user/10, the file times the seeker records (a UTC time, a reading with no zone,
+none), and preference files that do not parse, lack an entry or hold one that is not base64 (each logged,
+skipped and left out of the sources).
 """
 import base64
 import fnmatch
@@ -50,8 +51,9 @@ class SecretCalculatorPhotoVaultTests(unittest.TestCase):
             path.write_bytes(data)
         return str(path)
 
-    def _run(self, function, paths):
-        context = SimpleNamespace(get_files_found=lambda: paths,
+    def _run(self, function, paths, file_infos=None):
+        seeker = SimpleNamespace(file_infos=file_infos or {})
+        context = SimpleNamespace(get_files_found=lambda: paths, get_seeker=lambda: seeker,
                                   get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
         with mock.patch.object(module, 'logfunc') as log:
             result = function.__wrapped__(context)
@@ -69,13 +71,21 @@ class SecretCalculatorPhotoVaultTests(unittest.TestCase):
         folder = 'files/calculator_encrypted_DoNotDelete/'
         paths = [self._file('data/data', folder + 'a1', bytes(40)),
                  self._file('data/user/0', folder + 'a1', bytes(40)),
-                 self._file('data/user/10', folder + 'b2', bytes(7))]
+                 self._file('data/user/10', folder + 'b2', bytes(7)),
+                 self._file('data/user/10', folder + 'c3', bytes(3))]
+        infos = {paths[0]: SimpleNamespace(times=SimpleNamespace(modified=1_700_000_000, modified_no_zone='')),
+                 paths[2]: SimpleNamespace(times=SimpleNamespace(modified=0, modified_no_zone='2023-11-14 23:13:20'))}
 
-        (headers, rows, source), _ = self._run(module.secretcalcphotovault, paths)
+        (headers, rows, source), _ = self._run(module.secretcalcphotovault, paths, infos)
 
-        self.assertEqual(headers, ('Android User', 'File Name', 'Stored Size', 'Stored File'))
-        self.assertEqual(sorted(row[:3] for row in rows), [('0', 'a1', 40), ('10', 'b2', 7)])
-        self.assertEqual(len(source.split('\n')), 2)
+        self.assertEqual(headers, (('File Modified Time', 'datetime'), 'File Modified (no zone, as stored)',
+                                   'Android User', 'File Name', 'Stored Size', 'Stored File'))
+        rows = sorted(rows, key=lambda row: row[3])
+        self.assertEqual([row[1:5] for row in rows], [('', '0', 'a1', 40), ('2023-11-14 23:13:20', '10', 'b2', 7),
+                                                      ('', '10', 'c3', 3)])
+        self.assertEqual(str(rows[0][0])[:19], '2023-11-14 22:13:20')
+        self.assertEqual((rows[1][0], rows[2][0]), ('', ''))
+        self.assertEqual(len(source.split('\n')), 3)
         self.assertNotIn('/user/0/', source.replace('\\', '/'))
 
     def test_key_material_per_user_and_bad_files_logged(self):
@@ -96,7 +106,8 @@ class SecretCalculatorPhotoVaultTests(unittest.TestCase):
         self.assertEqual(len(logged), 3)
         self.assertTrue(any(line.endswith("not read: ParseError')") for line in logged))
         self.assertTrue(any(line.endswith("not base64: Error')") for line in logged))
-        self.assertEqual(len(source.split('\n')), 4)
+        self.assertEqual(len(source.split('\n')), 2)      # only the two files that gave a row
+        self.assertNotRegex(source.replace('\\', '/'), 'user/1[123]/')
 
 
 if __name__ == '__main__':
