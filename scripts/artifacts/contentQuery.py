@@ -71,6 +71,11 @@ __artifacts_v2__ = {
                   '*/extra/content_provider/*.status.json'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "file-text",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 126 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 126 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 126 rows",
+        },
     },
     "content_query_sms": {
         "name": "SMS (content query)",
@@ -121,6 +126,11 @@ __artifacts_v2__ = {
         "paths": ('*/content_provider_*/sms/sms.txt', '*/extra/content_provider/sms/sms.txt'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 6 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 9 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 8 rows",
+        },
         "multiline_columns": ["Body", "Parse Note"],
     },
     "content_query_mms": {
@@ -194,6 +204,11 @@ __artifacts_v2__ = {
                   '*/content_provider_*/mms/mms_addr.txt', '*/extra/content_provider/mms/mms_addr.txt'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Subject", "Parse Note"],
     },
     "content_query_mms_addresses": {
@@ -247,6 +262,11 @@ __artifacts_v2__ = {
                   '*/content_provider_*/mms/mms.txt', '*/extra/content_provider/mms/mms.txt'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "users",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Parse Note"],
     },
     "content_query_mms_parts": {
@@ -292,6 +312,11 @@ __artifacts_v2__ = {
         "paths": ('*/content_provider_*/mms/mms_part.txt', '*/extra/content_provider/mms/mms_part.txt'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "paperclip",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 1 row",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 1 row",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 1 row",
+        },
         "multiline_columns": ["Text", "Parse Note"],
     },
     "content_query_call_log": {
@@ -340,6 +365,11 @@ __artifacts_v2__ = {
                   '*/extra/content_provider/call_log/call_log_calls.txt'),
         "output_types": "standard",
         "artifact_icon": "phone",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Parse Note"],
     },
     "content_query_contacts": {
@@ -388,6 +418,11 @@ __artifacts_v2__ = {
                   '*/extra/content_provider/com.android.contacts/com.android.contacts_contacts.txt'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "users",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Display Name", "Parse Note"],
     },
     "content_query_contact_phones": {
@@ -440,6 +475,11 @@ __artifacts_v2__ = {
                   '*/extra/content_provider/com.android.contacts/com.android.contacts_data_phones.txt'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "users",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Display Name", "Parse Note"],
     },
     "content_query_calendar_events": {
@@ -480,6 +520,11 @@ __artifacts_v2__ = {
         "paths": ('*/*_contentprovider/calendar_events.txt',),
         "output_types": "standard",
         "artifact_icon": "calendar",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Title", "Description", "Location", "Parse Note"],
     },
     "content_query_calendar_event_entities": {
@@ -533,6 +578,11 @@ __artifacts_v2__ = {
                   '*/extra/content_provider/com.android.calendar/com.android.calendar_event_entities.txt'),
         "output_types": "standard",
         "artifact_icon": "calendar",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Title", "Description", "Location", "Parse Note"],
     },
     "content_query_calendars": {
@@ -576,6 +626,11 @@ __artifacts_v2__ = {
                   '*/extra/content_provider/com.android.calendar/com.android.calendar_calendars.txt'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "calendar",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 0 rows",
+        },
         "multiline_columns": ["Parse Note"],
     },
     "content_query_media_files": {
@@ -627,6 +682,11 @@ __artifacts_v2__ = {
                   '*/extra/content_provider/media/media_external_file.txt'),
         "output_types": "standard",
         "artifact_icon": "photo",
+        "sample_data": {
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX ed3d41eb PRFS | 16 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX ed3d41eb PRFS | 16 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX ed3d41eb PRFS | 16 rows",
+        },
         "multiline_columns": ["Parse Note"],
     },
 }

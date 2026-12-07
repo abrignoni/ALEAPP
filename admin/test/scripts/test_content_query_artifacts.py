@@ -200,7 +200,7 @@ class AlexPrfsTest(unittest.TestCase):
                    '{"uri": "content://sms", "status": "rows"}')
         self.write('call_log/call_log_calls', 'No result found.\n', '{"uri": "content://call_log/calls", '
                                                                     '"status": "empty"}')
-        # ALEX's own parser finds no row when the first row-like line is not 'Row: 0'.
+        # A made-up status that disagrees with the rows the reader finds.
         self.write('mms/mms', 'Row: 1 note=x\nRow: 0 _id=7, thread_id=5, date=1767243600, msg_box=1\n',
                    '{"uri": "content://mms", "status": "error"}')
         self.write('mms/mms_addr', None, '{"uri": "content://mms/addr", "status": "empty"}')

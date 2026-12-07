@@ -30,8 +30,8 @@ write. These cases are built:
   zip under one folder (as the alex_live_data cases do), with LF line endings and a <name>.status.json beside
   most files: rows that ALEX also marks rows, 'No result found.' and an empty file marked
   empty, a SecurityException marked error, an MMS file whose first row-like line is
-  'Row: 1' (ALEX's own parser then finds no row and marks it error, while the reader finds
-  the rows), a file with no status file beside it, a status file with no text file (the
+  'Row: 1' and whose status file says error (made up, so that the status and the rows the
+  reader finds disagree), a file with no status file beside it, a status file with no text file (the
   MediaStore query), a view ALEX also queries (sms_inbox, not read) and the <name>.json
   that ALEX writes with JSON output on (not read);
 * ``triage``: an android_triage folder with LF line endings, 'No result found.', an empty
