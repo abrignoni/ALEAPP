@@ -49,12 +49,22 @@ def plugin_files(folder, exclude_links=False):
             yield path
 
 
+def read_artifact_definitions(module):
+    """ Read each declaration at most once, retaining absent-versus-null information. """
+    missing = object()
+    definitions = getattr(module, '__artifacts_v2__', missing)
+    if definitions is not missing and definitions is not None:
+        return definitions, 2, ('__artifacts_v2__',)
+    legacy = getattr(module, '__artifacts__', missing)
+    declared = tuple(name for name, value in (('__artifacts_v2__', definitions), ('__artifacts__', legacy))
+                     if value is not missing)
+    return (None if legacy is missing else legacy), 1, declared
+
+
 def artifact_definitions(module):
     """ Select a metadata format consistently, including empty v2 declarations. """
-    definitions = getattr(module, '__artifacts_v2__', None)
-    if definitions is not None:
-        return definitions, 2
-    return getattr(module, '__artifacts__', None), 1
+    definitions, version, _declared = read_artifact_definitions(module)
+    return definitions, version
 
 
 def artifact_function(module, name, artifact):
@@ -176,22 +186,20 @@ class PluginLoader:
             print(f"Warning: No matching function found for artifact '{name}' in module '{source_path.stem}'")
         return function
 
+    def _artifact_definitions(self, module, _source_path):
+        """ Read declarations, allowing validated custom loaders to reuse a snapshot. """
+        return artifact_definitions(module)
+
     def _load_plugins(self, plugin_path: pathlib.Path):
         """ Register a directory and return only the artifact keys added by this call. """
         registered = []
         for py_file in self._plugin_files(plugin_path):
             mod = self._load_module(py_file)
-            mod_artifacts, version = artifact_definitions(mod)
+            mod_artifacts, version = self._artifact_definitions(mod, py_file)
             if mod_artifacts is None:
                 continue  # no artifacts defined in this plugin
 
             for name, artifact in mod_artifacts.items():
-                # Check before attaching metadata or changing any registry. Loading a later
-                # directory must never replace a plugin registered by an earlier directory.
-                if name in self._plugins:
-                    previous = self._plugin_file_paths[name]
-                    raise KeyError(f"Duplicate artifact key '{name}' in {previous.as_posix()} "
-                                   f"and {py_file.as_posix()}")
                 if version == 2:
                     category = artifact.get('category')
                     search = artifact.get('paths')
@@ -204,14 +212,18 @@ class PluginLoader:
 
                     # Store the entire artifact dictionary as artifact_info
                     artifact_info = artifact
-                    if func:
-                        func.artifact_info = artifact_info  # Attach artifact_info to the function
-
                 else:
                     # 4. If no v2, then use v1
                     artifact_name = name
                     category, search, func = artifact
                     artifact_info = {'category': category, 'paths': search}
+
+                # Preserve the built-in missing-function skip above, but reject all usable
+                # collisions before attaching metadata or changing any registry.
+                if name in self._plugins:
+                    previous = self._plugin_file_paths[name]
+                    raise KeyError(f"Duplicate artifact key '{name}' in {previous.as_posix()} "
+                                   f"and {py_file.as_posix()}")
 
                 # Display names must remain unambiguous across directories too.
                 if artifact_name in self._artifact_names:
@@ -219,6 +231,8 @@ class PluginLoader:
                     raise KeyError(f"Duplicate artifact name '{artifact_name}' in "
                                    f"{(prev_path / prev_file).as_posix()} and {py_file.as_posix()}")
 
+                if version == 2 and func:
+                    func.artifact_info = artifact_info
                 self._artifact_names[artifact_name] = (py_file.name, plugin_path)
                 self._plugin_sources[name] = plugin_path
                 self._plugin_file_paths[name] = py_file

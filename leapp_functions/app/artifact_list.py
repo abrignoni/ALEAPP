@@ -139,17 +139,35 @@ class CustomArtifactError(ValueError):
     """ Custom discovery, import, validation or registration failed. """
 
 
+ValidatedArtifacts = namedtuple('ValidatedArtifacts', 'definitions version functions')
+
+
+def _copy_custom_definitions(definitions, version):
+    """ Detach declaration mappings and mutable search paths before resolving entry points. """
+    copied = {}
+    for key, definition in definitions.items():
+        if version == 2 and isinstance(definition, dict):
+            definition = dict(definition)
+            if isinstance(definition.get('paths'), list):
+                definition['paths'] = list(definition['paths'])
+        elif version == 1 and isinstance(definition, (tuple, list)) and len(definition) == 3:
+            category, paths, function = definition
+            definition = (category, list(paths) if isinstance(paths, list) else paths, function)
+        copied[key] = definition
+    return copied
+
+
 def validate_custom_module(module):
-    """ Reject unusable declarations and return the checked entry points for registration. """
+    """ Return a single checked declaration/version/function snapshot for registration. """
     functions = {}
-    definitions, version = plugin_loader.artifact_definitions(module)
+    definitions, version, declared = plugin_loader.read_artifact_definitions(module)
     if definitions is None:
-        declared = [name for name in ('__artifacts_v2__', '__artifacts__') if hasattr(module, name)]
         if declared:
             raise ValueError(f"{', '.join(declared)}: artifact definitions must be a dictionary, not None")
-        return functions  # helper modules need not declare artifacts
+        return ValidatedArtifacts(None, version, functions)  # helper module
     if not isinstance(definitions, dict):
         raise ValueError("artifact definitions must be a dictionary")
+    definitions = _copy_custom_definitions(definitions, version)
     for key, definition in definitions.items():
         if not isinstance(key, str) or not key.strip():
             raise ValueError("artifact keys must be nonempty strings")
@@ -171,7 +189,7 @@ def validate_custom_module(module):
         if not callable(function):
             raise ValueError(f"{key}: no callable artifact function found")
         functions[key] = function
-    return functions
+    return ValidatedArtifacts(definitions, version, functions)
 
 
 def raise_error(error):
@@ -234,7 +252,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         self.custom = {}
         self.custom_sources = {}
         self._module_sources = {}
-        self._module_functions = {}
+        self._validated_modules = {}
         self._custom_files = {}
         self.custom_root = None
         built_in = plugin_loader.PLUGINPATH.resolve()
@@ -286,8 +304,15 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
     def _artifact_function(self, module, name, artifact, source_path):
         """ Register the callable that validation checked, without invoking module hooks again. """
         if source_path.parent in self.custom_folders:
-            return self._module_functions[source_path][name]
+            return self._validated_modules[source_path].functions[name]
         return super()._artifact_function(module, name, artifact, source_path)
+
+    def _artifact_definitions(self, module, _source_path):
+        """ Use the declarations and format already checked when the module was imported. """
+        if _source_path.parent in self.custom_folders:
+            validated = self._validated_modules[_source_path]
+            return validated.definitions, validated.version
+        return super()._artifact_definitions(module, _source_path)
 
     def _load_module(self, path):
         """ Import once; custom failures identify the source file for both CLI and Settings. """
@@ -299,7 +324,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
                 raise OSError(f"Validated custom module is no longer an unlinked file: {path}")
             source = str(path.resolve())
             module = self.load_module_lazy(path, fresh_source=True)
-            self._module_functions[path] = validate_custom_module(module)
+            self._validated_modules[path] = validate_custom_module(module)
             self._module_sources[path] = source
             return module
         except SystemExit as error:

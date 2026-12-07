@@ -249,6 +249,117 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         self.assertEqual(function(), ((), [], ''))
         self.assertEqual(function.__globals__['lookups'], ['dynamic_run'])
 
+    def test_registration_reuses_declarations_and_version_from_first_read(self):
+        later = {
+            'none': 'None',
+            'empty': '{}',
+            'new_key': "{'newKey': dict(first_definitions['wanted'], name='New title')}",
+            'legacy_fallback': 'None',
+        }
+        for case, expression in later.items():
+            folder = Path(self.custom, case)
+            write_module(folder, 'dynamic.py', 'wanted')
+            path = folder / 'dynamic.py'
+            text = path.read_text(encoding='utf8').replace('__artifacts_v2__', 'first_definitions')
+            text += ("\nreads = []\n"
+                     "def __getattr__(name):\n"
+                     "    if name == '__artifacts_v2__':\n"
+                     "        reads.append(name)\n"
+                     f"        return first_definitions if len(reads) == 1 else {expression}\n")
+            if case == 'legacy_fallback':
+                text += ("    if name == '__artifacts__':\n"
+                         "        reads.append(name)\n"
+                         "        return {'legacyKey': ('Legacy', ('*/other',), run_it)}\n")
+            text += "    raise AttributeError(name)\n"
+            path.write_text(text, encoding='utf8')
+            with self.subTest(case=case):
+                loaded = artifact_list.CustomArtifactsLoader(str(folder))
+                self.assertEqual(loaded.custom, {'wanted': 'dynamic.py'})
+                self.assertEqual(loaded['wanted'].artifact_info['name'], 'wanted title')
+                self.assertEqual(loaded['wanted'].method.__globals__['reads'], ['__artifacts_v2__'])
+
+    def test_dynamic_legacy_fallback_keeps_the_validated_format(self):
+        os.makedirs(self.custom)
+        path = Path(self.custom, 'dynamic.py')
+        path.write_text("def run_it(*_args):\n    return 'legacy'\n"
+                        "legacy_definitions = {'legacyKey': ('Legacy', ['*/original'], run_it)}\n"
+                        "reads = []\n"
+                        "def __getattr__(name):\n"
+                        "    if name == '__artifacts_v2__':\n"
+                        "        if '__artifacts__' in reads:\n            return {}\n"
+                        "        reads.append(name)\n        return None\n"
+                        "    if name == '__artifacts__':\n"
+                        "        reads.append(name)\n        return legacy_definitions\n"
+                        "    raise AttributeError(name)\n", encoding='utf8')
+        loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertEqual(loaded.custom, {'legacyKey': 'dynamic.py'})
+        self.assertEqual(loaded['legacyKey'].method(), 'legacy')
+        self.assertEqual(loaded['legacyKey'].search, ['*/original'])
+        self.assertEqual(loaded['legacyKey'].method.__globals__['reads'],
+                         ['__artifacts_v2__', '__artifacts__'])
+
+    def test_null_declaration_is_not_probed_again_to_classify_it(self):
+        write_module(self.custom, 'valid.py', 'validCompanion')
+        path = Path(self.custom, 'dynamic.py')
+        path.write_text("reads = 0\n"
+                        "def __getattr__(name):\n"
+                        "    global reads\n"
+                        "    if name == '__artifacts_v2__':\n"
+                        "        reads += 1\n"
+                        "        if reads == 1:\n            return None\n"
+                        "    raise AttributeError(name)\n", encoding='utf8')
+        with self.assertRaisesRegex(artifact_list.CustomArtifactError, 'not None'):
+            artifact_list.CustomArtifactsLoader(self.custom)
+
+    def test_function_hook_cannot_mutate_the_validated_metadata_snapshot(self):
+        write_module(self.custom, 'dynamic.py', 'wanted')
+        path = Path(self.custom, 'dynamic.py')
+        text = path.read_text(encoding='utf8').replace('"function": "run_it"', '"function": "dynamic_run"')
+        text = text.replace('("*/nothing/here.db",)', '["*/nothing/here.db"]')
+        text += ("\ndef __getattr__(name):\n"
+                 "    if name == 'dynamic_run':\n"
+                 "        __artifacts_v2__['wanted']['name'] = 'Changed title'\n"
+                 "        __artifacts_v2__['wanted']['category'] = None\n"
+                 "        __artifacts_v2__['wanted']['paths'][0] = '*/changed'\n"
+                 "        __artifacts_v2__['unexpected'] = dict(__artifacts_v2__['wanted'])\n"
+                 "        return run_it\n"
+                 "    raise AttributeError(name)\n")
+        path.write_text(text, encoding='utf8')
+        loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertEqual(loaded.custom, {'wanted': 'dynamic.py'})
+        self.assertEqual(loaded['wanted'].category, 'Test custom')
+        self.assertEqual(loaded['wanted'].search, ['*/nothing/here.db'])
+        self.assertEqual(loaded['wanted'].artifact_info['name'], 'wanted title')
+
+    def test_built_in_missing_function_is_skipped_before_duplicate_check(self):
+        loader = plugin_loader.PluginLoader([Path(self.built_in)])
+        original = loader['builtInKey']
+        info = dict(original.artifact_info)
+        write_module(self.custom, 'missing.py', 'builtInKey')
+        path = Path(self.custom, 'missing.py')
+        path.write_text(path.read_text(encoding='utf8').replace(
+            '"function": "run_it"', '"function": "missing_function"'), encoding='utf8')
+        with mock.patch.object(sys, 'stdout', new_callable=io.StringIO) as stdout:
+            added = loader._load_plugins(Path(self.custom))  # pylint: disable=protected-access
+        self.assertEqual(added, [])
+        self.assertIn('No matching function', stdout.getvalue())
+        self.assertIs(loader['builtInKey'], original)
+        self.assertEqual(original.method.artifact_info, info)
+
+    def test_valid_duplicate_is_rejected_before_metadata_attachment(self):
+        loader = plugin_loader.PluginLoader([Path(self.built_in)])
+        original = loader['builtInKey']
+        info = dict(original.artifact_info)
+        write_module(self.custom, 'duplicate.py', 'builtInKey')
+        for key, title in (('builtInKey', 'Changed title'), ('otherKey', info['name'])):
+            definition = dict(info, name=title, function='shared_function')
+            module = SimpleNamespace(__artifacts_v2__={key: definition}, shared_function=original.method)
+            with self.subTest(key=key), mock.patch.object(loader, '_load_module', return_value=module):
+                with self.assertRaises(KeyError):
+                    loader._load_plugins(Path(self.custom))  # pylint: disable=protected-access
+            self.assertEqual(original.method.artifact_info, info)
+            self.assertIs(loader['builtInKey'], original)
+
     def test_actual_decorated_attribute_keeps_precedence_over_declared_function(self):
         write_module(self.custom, 'real.py', 'realKey')
         path = Path(self.custom, 'real.py')
@@ -396,7 +507,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             registered[folder] = added
             if folder == Path(self.built_in):
                 for field in ('_plugins', '_plugin_sources', '_plugin_file_paths', '_artifact_names',
-                              '_module_sources', '_module_functions'):
+                              '_module_sources', '_validated_modules'):
                     setattr(loader, field, NoRegistryScan(getattr(loader, field)))
             return added
 
