@@ -7,6 +7,7 @@ that calls sys.exit().
 
 import os
 import io
+import json
 import py_compile
 import shutil
 import site
@@ -24,7 +25,9 @@ from leapp_functions.app import artifact_list
 from leapp_functions.app.gui import settings
 from leapp_functions.app.gui.app_state import AppState
 from leapp_functions.app.gui import run
+from leapp_functions.app.gui import review
 from scripts import plugin_loader
+from scripts.text_labels import single_line_text
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -217,6 +220,8 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             os.chdir(elsewhere)
             custom = artifact_list.custom_for_run(loaded)
             self.assertEqual(custom, (expected_root, {'customRelative': 'relative.py'}, False))
+            self.assertEqual(review.custom_text(loaded),
+                             f'{single_line_text(expected_root)}\n1 custom artifact, 1 selected')
             active = artifact_list.load_artifacts()
             artifact_list.replace_artifacts(active, loaded)
             self.assertEqual(artifact_list.custom_for_run(active), custom)
@@ -521,14 +526,17 @@ class CommandLineTest(unittest.TestCase):
             root = Path(folder).resolve()
             custom = root / 'custom'
             write_module(custom, 'root.py', 'customRoot')
+            key = 'chosen\nFORGED\r\u2028key'
+            (custom / 'control.py').write_text(
+                "def run(*_args):\n    return None\n"
+                f"__artifacts__ = {{{key!r}: ('Test', ('*/nothing',), run)}}\n", encoding='utf8')
             source = root / 'input'
             source.mkdir()
             home = root / 'home'
             home.mkdir()
             profile = root / 'case.alprofile'
-            profile.write_text(
-                f'{{"leapp":"{artifact_list.PROFILE_LEAPP}","format_version":1,"plugins":["customRoot"]}}',
-                encoding='utf8')
+            profile.write_text(json.dumps({'leapp': artifact_list.PROFILE_LEAPP, 'format_version': 1,
+                                           'plugins': ['customRoot', key]}), encoding='utf8')
             env = dict(os.environ, HOME=str(home), APPDATA=str(home), XDG_CONFIG_HOME=str(home),
                        PYTHONUSERBASE=os.environ.get('PYTHONUSERBASE') or site.getuserbase())
             for recursive in (False, True):
@@ -542,8 +550,14 @@ class CommandLineTest(unittest.TestCase):
                     ran = subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
                                          capture_output=True, text=True, timeout=60, check=False)
                     self.assertEqual(ran.returncode, 0, ran.stderr)
-                    self.assertIn(f'Custom artifacts folder: {custom}', ran.stdout)
+                    self.assertIn(f'Custom artifacts folder: {single_line_text(custom)}', ran.stdout)
                     self.assertIn('root.py: customRoot', ran.stdout)
+                    label = single_line_text(key)
+                    self.assertIn(f'control.py: {label}', ran.stdout)
+                    records = ran.stdout.splitlines()
+                    self.assertEqual(sum(label in line and 'artifact started at' in line for line in records), 1)
+                    self.assertEqual(sum(label in line and 'artifact completed in' in line for line in records), 1)
+                    self.assertFalse(any(line.startswith('FORGED') for line in records))
 
     def test_built_in_key_and_resource_errors_are_not_custom_argument_errors(self):
         import aleapp  # pylint: disable=import-outside-toplevel
@@ -702,6 +716,42 @@ class CommandLineTest(unittest.TestCase):
 
 class CustomArtifactsLogTest(unittest.TestCase):
     """ The log includes an automatic custom override and distinguishes selection. """
+
+    def test_labels_escape_every_line_separator_and_preserve_distinctions(self):
+        for separator in '\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029':
+            with self.subTest(separator=repr(separator)):
+                self.assertEqual(len(single_line_text('before' + separator + 'after').splitlines()), 1)
+        self.assertEqual(single_line_text('line\nreturn\r tab\t'), r'line\nreturn\r tab\t')
+        self.assertNotEqual(single_line_text('literal\\n'), single_line_text('literal\n'))
+        self.assertEqual(single_line_text('terminal\x1b'), r'terminal\u001b')
+        self.assertEqual(single_line_text('undecodable\udcff'), r'undecodable\udcff')
+        self.assertEqual(single_line_text('direction\u202e'), r'direction\u202e')
+        self.assertEqual(single_line_text('tag\U000e0001'), r'tag\U000e0001')
+        self.assertEqual(single_line_text('café'), 'café')
+
+    def test_custom_source_labels_cannot_create_extra_log_records(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        key = 'chosen\nFORGED'
+        source = 'module\r\nnext.py'
+        custom = ('/root\nfolder', {key: source, 'literal\\n': source}, False)
+        with mock.patch.object(aleapp, 'logfunc') as log:
+            aleapp.log_custom_artifacts(custom, [SimpleNamespace(name=key)])
+        lines = [call.args[0] for call in log.call_args_list]
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(all(len(line.splitlines()) == 1 for line in lines))
+        self.assertEqual(lines[0], r'  Custom artifacts folder: /root\nfolder')
+        self.assertIn(r'module\r\nnext.py: chosen\nFORGED, literal\\n (not selected)', lines[2])
+        self.assertIn('of which 1 will be run', lines[1])
+        self.assertEqual(custom[1][key], source)  # escaping must not mutate source identities
+
+    def test_review_uses_captured_root_and_keeps_source_labels_on_one_line(self):
+        captured = Path('/captured\nsource')
+        artifacts = SimpleNamespace(custom_path='relative', loader=SimpleNamespace(custom_root=captured),
+                                    custom={'key': 'module.py'}, selected={'key'}, custom_recursive=True)
+        text = review.custom_text(artifacts)
+        self.assertEqual(text, f'{single_line_text(captured)} (recursive)\n1 custom artifact, 1 selected')
+        self.assertEqual(len(text.splitlines()), 2)
+        self.assertEqual(artifacts.custom_path, 'relative')
 
     def test_automatic_override_is_counted_and_labelled(self):
         import aleapp  # pylint: disable=import-outside-toplevel

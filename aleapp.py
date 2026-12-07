@@ -17,6 +17,7 @@ from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wil
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
 from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.html_safe import esc
+from scripts.text_labels import single_line_text
 from leapp_functions.app.output import validate_output_folder_available
 from leapp_functions import leapp
 from scripts.version_info import check_runtime_dependencies
@@ -518,14 +519,15 @@ def log_custom_artifacts(custom_artifacts, plugins):
     by_file = {}
     for name, file_name in artifact_files.items():
         by_file.setdefault(file_name, []).append(name)
-    logfunc(f'  Custom artifacts folder: {folder}'
+    logfunc(f'  Custom artifacts folder: {single_line_text(folder)}'
             + (' (and the folders under it)' if recursive else ''))
     logfunc(f'  Custom artifacts identified: {len(artifact_files):,} in {len(by_file):,} file(s), '
             f'of which {len(to_run.intersection(artifact_files)):,} will be run')
     for file_name, names in sorted(by_file.items(), key=lambda item: item[0].lower()):
-        logfunc(f'    {file_name}: ' + ', '.join(
-            f'{name} (automatic)' if name in automatic else
-            name if name in to_run else f'{name} (not selected)' for name in sorted(names)))
+        logfunc(f'    {single_line_text(file_name)}: ' + ', '.join(
+            f'{single_line_text(name)} (automatic)' if name in automatic else
+            single_line_text(name) if name in to_run else f'{single_line_text(name)} (not selected)'
+            for name in sorted(names)))
 
 
 @screen_log_session
@@ -636,7 +638,9 @@ def crunch_artifacts(
             logfunc()
             position = plugin_number - added_first
             counter = f'[{position}/{selected_count}]' if position > 0 else '[-]'
-            logfunc(f'{counter} {plugin.name} [{plugin.module_name}] artifact started at '
+            name_label = single_line_text(plugin.name)
+            module_label = single_line_text(plugin.module_name)
+            logfunc(f'{counter} {name_label} [{module_label}] artifact started at '
                     f'{strftime("%H:%M:%S", gmtime())} UTC')
             if isinstance(plugin.search, list) or isinstance(plugin.search, tuple):
                 search_regexes = plugin.search
@@ -686,7 +690,7 @@ def crunch_artifacts(
                     try:
                         os.makedirs(category_folder)
                     except (FileExistsError, FileNotFoundError) as ex:
-                        logfunc('Error creating {} report directory at path {}'.format(plugin.name, category_folder))
+                        logfunc('Error creating {} report directory at path {}'.format(name_label, single_line_text(category_folder)))
                         logfunc('Error was {}'.format(str(ex)))
                         lava_add_module(plugin.module_name, "Error", len(files_found), plugin.name)
                         continue  # cannot do work
@@ -694,13 +698,13 @@ def crunch_artifacts(
                     plugin.method(files_found, category_folder, seeker, wrap_text)
                     lava_commit()
                 except Exception as ex:  # pylint: disable=broad-exception-caught
-                    logfunc('Reading {} artifact had errors!'.format(plugin.name))
+                    logfunc('Reading {} artifact had errors!'.format(name_label))
                     logfunc('Error was {}'.format(str(ex)))
                     logfunc('Exception Traceback: {}'.format(traceback.format_exc()))
                     plugin_elapsed = perf_counter() - plugin_start
                     plugin_run_times.append((plugin.name, plugin_elapsed))
                     logfunc('{} [{}] artifact failed after {:.1f}s'.format(
-                        plugin.name, plugin.module_name, plugin_elapsed))
+                        name_label, module_label, plugin_elapsed))
                     lava_add_module(plugin.module_name, "Error", len(files_found), plugin.name)
                     lava_commit()
                     continue  # nope
@@ -711,7 +715,7 @@ def crunch_artifacts(
             plugin_elapsed = perf_counter() - plugin_start
             plugin_run_times.append((plugin.name, plugin_elapsed))
             logfunc('{} [{}] artifact completed in {:.1f}s'.format(
-                plugin.name, plugin.module_name, plugin_elapsed))
+                name_label, module_label, plugin_elapsed))
             log.flush()
         if not GuiWindow.stopped:
             GuiWindow.SetProgressBar(len(plugins), len(plugins))
@@ -742,7 +746,7 @@ def crunch_artifacts(
             logfunc('')
             logfunc('Slowest artifacts:')
             for artifact_name, elapsed in slowest:
-                logfunc('  {:>8.1f}s  {}'.format(elapsed, artifact_name))
+                logfunc('  {:>8.1f}s  {}'.format(elapsed, single_line_text(artifact_name)))
 
         logfunc('')
         logfunc('Report generation started.')
