@@ -1,7 +1,7 @@
-"""calculatorPlusVault reads the photos, videos and PIN of Calculator+ (eztools.calculator.photo.vault).
+"""calculatorPlusVault reads the photos and PIN of Calculator+ (eztools.calculator.photo.vault).
 
-Every file is synthetic, written here: DES-encrypted photos and a cal.db photo table, a byte-shifted
-video and a cal_settings.xml holding the app's MD5 form of a PIN. The photos sit where the app writes
+Every file is synthetic, written here: DES-encrypted photos and a cal.db photo table, and a
+cal_settings.xml holding the app's MD5 form of a PIN. The photos sit where the app writes
 them, in its external files folder (data/media/0/Android/data/<pkg>/files/photo_encrypt), and cal.db in its
 data folder (two views, read once). The cases are the join by Android user, a photo whose path names no
 user (joined on its GUID alone), a second user's photo (not named from the owner's cal.db), a row whose
@@ -23,7 +23,6 @@ from scripts.artifacts import calculatorPlusVault as module
 
 PKG = 'eztools.calculator.photo.vault'
 JPEG = b'\xff\xd8\xff\xe0' + bytes(28)
-AVI = b'RIFF\x00\x00\x00\x00AVI LIST' + bytes(16)
 
 
 def des(data):
@@ -129,22 +128,6 @@ class CalculatorPlusVaultTests(unittest.TestCase):
                          [('0', 'a.jpg', 'Decrypted'), ('0', 'b.jpg', 'Decrypted')])
         self.assertEqual(media.call_count, 1)
         self.assertNotIn('/user/10/', source.replace('\\', '/'))  # a cal.db with no rows is not a source
-
-    def test_videos_are_the_files_that_become_a_video_after_the_shift(self):
-        shifted = bytes((b + 1) & 0xFF for b in AVI)
-        paths = [self._file('data/data', 'files/vids/v1', shifted),
-                 self._file('data/user/0', 'files/vids/v1', shifted),
-                 self._file('data/user/10', 'files/vids/v1', shifted),
-                 self._file('data/data', 'files/vids/plain.jpg', JPEG),
-                 self._file('data/data', 'files/vids/other', b'\x05\x06\x07'),
-                 self._file('data/data', 'files/photo_encrypt/g1', bytes((b + 1) & 0xFF for b in AVI))]
-
-        (_, rows, source), media = self._run(module.calculatorplus_videos, paths)
-        self.assertEqual(sorted((row[2], row[0]) + row[3:6] for row in rows),
-                         [('v1', '0', 'vids', 'video/x-msvideo', len(AVI)),
-                          ('v1', '10', 'vids', 'video/x-msvideo', len(AVI))])
-        self.assertEqual(media.call_args.args[1], AVI)
-        self.assertEqual(len(source.split('\n')), 2)
 
     def test_pin_recovered_per_user_and_unmatched_or_bad_files_reported(self):
         prefs = '<?xml version="1.0"?><map><string name="vault_password">{}</string></map>'

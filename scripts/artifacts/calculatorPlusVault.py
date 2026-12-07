@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "records for each",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-30",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Each file under files/photo_encrypt is named by a GUID, has no extension and is DES in "
@@ -29,37 +29,21 @@ __artifacts_v2__ = {
                  "are views of one storage) are reported once. A file with no such row is named by its GUID, "
                  "and a row whose file is absent is kept as Not decrypted: file not found. Other cal.db columns are not reported. Evidence tier: the method follows the published study of how this app "
                  "works, tested on the app by its author on one Android 9/10 device; this code was run on "
-                 "synthetic files built to that study. Newer app and OS versions need to be checked.",
+                 "synthetic files built to that study. Newer app and OS versions need to be checked. No image "
+                 "in sample_data holds the app (checked absence).",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
+            "pixel7a_a14": "Android 14 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+        },
         "paths": ('*/eztools.calculator.photo.vault/databases/cal.db*',
                   '*/eztools.calculator.photo.vault/files/photo_encrypt/*'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
-    },
-    "calculatorplus_videos": {
-        "name": "Calculator+ (eztools) - Hidden Videos",
-        "description": "Files under the files folder of Calculator+ (eztools.calculator.photo.vault) that become "
-                       "a recognised video once one is subtracted from each byte",
-        "author": "@G33KF, Claude",
-        "creation_date": "2026-10-30",
-        "last_update_date": "2026-12-04",
-        "requirements": "none",
-        "category": "Photos & Media",
-        "notes": "The published technique describes the app storing videos with 1 added to every byte; "
-                 "reading them back subtracts 1 from every byte (modulo 256). It is an obfuscation, not "
-                 "encryption, and the vault PIN plays no part. The folder the app writes videos to is not "
-                 "established (it is named by an obfuscated constant), so every file under the app's "
-                 "files folder is tried, except the photo_encrypt folder and files already recognisable "
-                 "as media, and a row is written only when the shifted bytes are a video the tool "
-                 "recognises; any other file gives no row. The check is made on the first 8,192 bytes, "
-                 "and only a file whose shifted start is a video is read whole. No cal.db video table was "
-                 "documented, so "
-                 "original names and albums are not available. Evidence tier: the method follows the "
-                 "published study of how this app works, tested on the app by its author on one Android "
-                 "9/10 device; this code was run on synthetic files built to that study. Newer app and OS "
-                 "versions need to be checked.",
-        "paths": ('*/eztools.calculator.photo.vault/files/*',),
-        "output_types": ['html', 'tsv', 'lava'],
-        "artifact_icon": "movie",
     },
     "calculatorplus_pin": {
         "name": "Calculator+ (eztools) - Vault PIN",
@@ -67,7 +51,7 @@ __artifacts_v2__ = {
                        "unsalted MD5 value stored in cal_settings.xml",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-30",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Stored Hash (as stored) is the vault_password string of shared_prefs/cal_settings.xml. "
@@ -76,11 +60,21 @@ __artifacts_v2__ = {
                  "zero padding, so a byte below 0x10 becomes one character and the value is usually "
                  "shorter than 32 characters. Recovered PIN is the candidate from 1000 to 9999 (no leading "
                  "zero) whose hash written that way equals the stored value; Outcome is Not matched when "
-                 "none does, and no PIN is guessed. The PIN is not the key of the hidden photos or videos "
-                 "(see the two artifacts above); no claim is made about what entering it does. Evidence "
+                 "none does, and no PIN is guessed. The PIN is not the key of the hidden photos (see "
+                 "Hidden Photos); no claim is made about what entering it does. Evidence "
                  "tier: the method follows the published study of how this app works, tested on the app by "
                  "its author on one Android 9/10 device; this code was run on synthetic files built to that "
-                 "study. Newer app and OS versions need to be checked.",
+                 "study. Newer app and OS versions need to be checked. No image in sample_data holds the "
+                 "app (checked absence).",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
+            "pixel7a_a14": "Android 14 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+        },
         "paths": ('*/eztools.calculator.photo.vault/shared_prefs/cal_settings.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
@@ -101,10 +95,6 @@ from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, get_s
 _PACKAGE = 'eztools.calculator.photo.vault'
 _DES_KEY = b'12345678'
 _BLOCK = 8
-# the bytes filetype.guess looks at
-_HEAD = 8192
-# the app's +1 byte shift undone
-_UNSHIFT = bytes((b - 1) & 0xFF for b in range(256))
 # the Android user whose external storage holds a file: data/media/N, media/N, storage/emulated/N
 _STORAGE_USER = re.compile(r'(?:^|/)(?:media|emulated)/(\d+)/')
 
@@ -202,45 +192,6 @@ def calculatorplus_photos(context):
             data_list.extend((user, media or '', name, guid, status, kind.mime if kind else '', len(blob), relative)
                              for name in labels)
     return data_headers, data_list + missing, '\n'.join(sources)
-
-
-@artifact_processor
-def calculatorplus_videos(context):
-    data_headers = ('Android User', ('Media', 'media'), 'File Name', 'Vault Folder', 'Detected Type',
-                    'Stored Size', 'Stored File')
-    data_list, sources = [], []
-    for file_found in unique_files(context):
-        file_found = str(file_found)
-        if not os.path.isfile(file_found) or _in_photo_folder(context, file_found):
-            continue
-        relative = context.get_relative_path(file_found)
-        try:
-            with open(file_found, 'rb') as f:
-                head = f.read(_HEAD)
-        except OSError as ex:
-            logfunc(f'Calculator+: {relative} not read: {type(ex).__name__}')
-            continue
-        if not head or filetype.guess(head):
-            continue  # empty, or already readable media: not a shifted vault file
-        kind = filetype.guess(head.translate(_UNSHIFT))
-        if not kind or not kind.mime.startswith('video/'):
-            continue
-        # ponytail: a confirmed video is shifted whole in memory for the media check-in; stream to a temp file
-        # if vault videos outgrow memory
-        try:
-            with open(file_found, 'rb') as f:
-                blob = f.read()
-        except OSError as ex:
-            logfunc(f'Calculator+: {relative} not read: {type(ex).__name__}')
-            continue
-        recovered = blob.translate(_UNSHIFT)
-        name = os.path.basename(file_found)
-        media = check_in_embedded_media(file_found, recovered, f'{name}.{kind.extension}',
-                                        force_type=kind.mime, force_extension=kind.extension)
-        data_list.append((android_user(relative), media or '', name,
-                          os.path.basename(os.path.dirname(file_found)), kind.mime, len(blob), relative))
-        sources.append(file_found)
-    return data_headers, data_list, '\n'.join(sources)
 
 
 def _app_hex(digest):
