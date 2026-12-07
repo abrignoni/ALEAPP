@@ -234,6 +234,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         self.custom = {}
         self.custom_sources = {}
         self._module_sources = {}
+        self._custom_files = {}
         self.custom_root = None
         built_in = plugin_loader.PLUGINPATH.resolve()
         try:
@@ -247,14 +248,17 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             raise CustomArtifactError(f"{custom_path}: {type(error).__name__}: {error}") from error
         # Reserve filenames even for built-in modules without registered artifacts. Check
         # before importing any custom code, including files in recursive subfolders.
-        reserved = {path.stem.casefold(): path for path in plugin_loader.plugin_files(built_in)}
+        self._builtin_files = tuple(plugin_loader.plugin_files(plugin_loader.PLUGINPATH))
+        reserved = {path.stem.casefold(): path for path in self._builtin_files}
         for folder in folders:
             try:
-                for path in plugin_loader.plugin_files(folder, exclude_links=True):
+                files = tuple(plugin_loader.plugin_files(folder, exclude_links=True))
+                for path in files:
                     previous = reserved.get(path.stem.casefold())
                     if previous is not None:
                         raise CustomArtifactError(f"Custom module {path.as_posix()} conflicts with built-in "
                                                   f"module {previous.as_posix()}")
+                self._custom_files[folder] = files
             except OSError as error:
                 raise CustomArtifactError(f"{folder}: {type(error).__name__}: {error}") from error
         self.custom_folders = set(folders)
@@ -278,14 +282,17 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             self.custom_sources[name] = self._module_sources[module_path]
 
     def _plugin_files(self, folder):
-        """ Apply the no-links policy only to custom modules, preserving built-in discovery. """
-        return plugin_loader.plugin_files(folder, exclude_links=folder in self.custom_folders)
+        """ Import exactly the files used for validation, without rescanning directories. """
+        return iter(self._custom_files[folder] if folder in self.custom_folders else self._builtin_files)
 
     def _load_module(self, path):
         """ Import once; custom failures identify the source file for both CLI and Settings. """
         if path.parent not in self.custom_folders:
             return super()._load_module(path)
         try:
+            custom_artifact_folders(path.parent)  # check ancestors again before import
+            if plugin_loader.is_link(path) or not path.is_file():
+                raise OSError(f"Validated custom module is no longer an unlinked file: {path}")
             source = str(path.resolve())
             module = self.load_module_lazy(path, fresh_source=True)
             validate_custom_module(module)

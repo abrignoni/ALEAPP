@@ -20,3 +20,8 @@ def single_line_text(value):
         else:
             result.append(character)
     return ''.join(result)
+
+
+def quoted_text(value):
+    """ Delimit source data so punctuation and status-like text cannot act as log syntax. """
+    return '"' + single_line_text(value).replace('"', r'\"') + '"'

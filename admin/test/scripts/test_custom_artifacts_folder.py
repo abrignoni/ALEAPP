@@ -7,6 +7,7 @@ that calls sys.exit().
 
 import os
 import io
+import ast
 import json
 import py_compile
 import shutil
@@ -27,7 +28,7 @@ from leapp_functions.app.gui.app_state import AppState
 from leapp_functions.app.gui import run
 from leapp_functions.app.gui import review
 from scripts import plugin_loader
-from scripts.text_labels import single_line_text
+from scripts.text_labels import quoted_text, single_line_text
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -221,7 +222,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             custom = artifact_list.custom_for_run(loaded)
             self.assertEqual(custom, (expected_root, {'customRelative': 'relative.py'}, False))
             self.assertEqual(review.custom_text(loaded),
-                             f'{single_line_text(expected_root)}\n1 custom artifact, 1 selected')
+                             f'{quoted_text(expected_root)}\n1 custom artifact, 1 selected')
             active = artifact_list.load_artifacts()
             artifact_list.replace_artifacts(active, loaded)
             self.assertEqual(artifact_list.custom_for_run(active), custom)
@@ -257,6 +258,119 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         self.assertEqual(loaded.custom, {"customCounted": "counted.py"})
         self.assertEqual(Path(counter).read_text(encoding="utf8"), "imported\n")
 
+    def test_imports_reuse_validated_snapshots_and_rescan_on_next_apply(self):
+        write_module(self.custom, 'good.py', 'goodKey')
+        original_load = plugin_loader.PluginLoader._load_plugins  # pylint: disable=protected-access
+
+        def add_after_validation(loader, folder):
+            if folder == Path(self.built_in):
+                write_module(self.custom, 'later.py', 'laterKey')
+            return original_load(loader, folder)
+
+        with mock.patch.object(plugin_loader.PluginLoader, '_load_plugins', add_after_validation), \
+                mock.patch.object(plugin_loader, 'plugin_files', wraps=plugin_loader.plugin_files) as scan:
+            loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertEqual(loaded.custom, {'goodKey': 'good.py'})
+        self.assertEqual(scan.call_count, 2)  # one built-in scan and one custom scan
+        self.assertEqual(self.custom_files(), {'goodKey': 'good.py', 'laterKey': 'later.py'})
+
+    def test_reserved_file_added_after_validation_is_not_imported(self):
+        write_module(self.custom, 'good.py', 'goodKey')
+        marker = Path(self.root, 'reserved-imported.txt')
+        original_load = plugin_loader.PluginLoader._load_plugins  # pylint: disable=protected-access
+
+        def add_reserved(loader, folder):
+            if folder == Path(self.built_in):
+                write_module(self.custom, 'builtin.py', 'uniqueKey')
+                path = Path(self.custom, 'builtin.py')
+                path.write_text(path.read_text(encoding='utf8') +
+                                f"\nopen({str(marker)!r}, 'w').close()\n", encoding='utf8')
+            return original_load(loader, folder)
+
+        with mock.patch.object(plugin_loader.PluginLoader, '_load_plugins', add_reserved):
+            self.assertEqual(self.custom_files(), {'goodKey': 'good.py'})
+        self.assertFalse(marker.exists())
+        with self.assertRaisesRegex(artifact_list.CustomArtifactError, 'conflicts with built-in'):
+            self.custom_files()
+
+    def test_builtin_reservations_and_imports_use_the_same_snapshot(self):
+        write_module(self.custom, 'later_builtin.py', 'customKey')
+        original_load = plugin_loader.PluginLoader._load_plugins  # pylint: disable=protected-access
+
+        def add_builtin(loader, folder):
+            if folder == Path(self.built_in):
+                write_module(self.built_in, 'later_builtin.py', 'lateBuiltin')
+            return original_load(loader, folder)
+
+        with mock.patch.object(plugin_loader.PluginLoader, '_load_plugins', add_builtin):
+            loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertNotIn('lateBuiltin', loaded)
+        self.assertEqual(loaded.custom, {'customKey': 'later_builtin.py'})
+        with self.assertRaisesRegex(artifact_list.CustomArtifactError, 'conflicts with built-in'):
+            self.custom_files()  # the next load considers the new built-in module
+
+    def test_snapshot_file_removed_or_changed_to_directory_reports_a_load_error(self):
+        original_load = plugin_loader.PluginLoader._load_plugins  # pylint: disable=protected-access
+        for shape in ('missing', 'directory'):
+            folder = Path(self.custom, shape)
+            write_module(folder, 'good.py', 'goodKey')
+            path = folder / 'good.py'
+
+            def replace_file(loader, plugin_folder, source_path=path, source_shape=shape):
+                if plugin_folder == Path(self.built_in):
+                    source_path.unlink()
+                    if source_shape == 'directory':
+                        source_path.mkdir()
+                return original_load(loader, plugin_folder)
+
+            with self.subTest(shape=shape), \
+                    mock.patch.object(plugin_loader.PluginLoader, '_load_plugins', replace_file), \
+                    self.assertRaises(artifact_list.CustomArtifactError) as raised:
+                artifact_list.CustomArtifactsLoader(str(folder))
+            self.assertIn(str(path), str(raised.exception))
+
+    def test_snapshot_file_changed_to_a_link_is_rejected_before_import(self):
+        write_module(self.custom, 'good.py', 'goodKey')
+        path = Path(self.custom, 'good.py')
+        outside = Path(self.root, 'outside.py')
+        marker = Path(self.root, 'outside-imported.txt')
+        outside.write_text(f"open({str(marker)!r}, 'w').close()\n", encoding='utf8')
+        original_load = plugin_loader.PluginLoader._load_plugins  # pylint: disable=protected-access
+
+        def replace_file(loader, folder):
+            if folder == Path(self.built_in):
+                path.unlink()
+                try:
+                    path.symlink_to(outside)
+                except (OSError, NotImplementedError):
+                    self.skipTest('this system does not let the tests make a symbolic link')
+            return original_load(loader, folder)
+
+        with mock.patch.object(plugin_loader.PluginLoader, '_load_plugins', replace_file):
+            with self.assertRaisesRegex(artifact_list.CustomArtifactError, 'no longer an unlinked file'):
+                self.custom_files()
+        self.assertFalse(marker.exists())
+
+    def test_snapshot_parent_changed_to_a_link_is_rejected(self):
+        write_module(self.custom, 'good.py', 'goodKey')
+        original_load = plugin_loader.PluginLoader._load_plugins  # pylint: disable=protected-access
+        original_link = plugin_loader.is_link
+        changed = False
+
+        def replace_parent(loader, folder):
+            nonlocal changed
+            if folder == Path(self.built_in):
+                changed = True
+            return original_load(loader, folder)
+
+        def is_link(path):
+            return changed and Path(path) == Path(self.custom) or original_link(path)
+
+        with mock.patch.object(plugin_loader.PluginLoader, '_load_plugins', replace_parent), \
+                mock.patch.object(plugin_loader, 'is_link', side_effect=is_link):
+            with self.assertRaisesRegex(artifact_list.CustomArtifactError, 'must not be linked'):
+                self.custom_files()
+
     @unittest.skipUnless(os.name == 'nt', 'uppercase module extensions are discovered on Windows')
     def test_actual_module_filename_is_preserved_in_metadata_and_log(self):
         import aleapp  # pylint: disable=import-outside-toplevel
@@ -267,7 +381,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
                          str(Path(self.custom, 'Parser.PY').resolve()))
         with mock.patch.object(aleapp, 'logfunc') as log:
             aleapp.log_custom_artifacts(artifact_list.custom_for_run(loaded), list(loaded.loader.plugins))
-        self.assertIn('    Parser.PY: customUpper', [call.args[0] for call in log.call_args_list])
+        self.assertIn('    "Parser.PY": "customUpper"', [call.args[0] for call in log.call_args_list])
 
     @unittest.skipUnless(os.name == 'nt', 'uppercase module extensions are discovered on Windows')
     def test_duplicate_diagnostics_preserve_both_actual_filenames(self):
@@ -550,10 +664,10 @@ class CommandLineTest(unittest.TestCase):
                     ran = subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
                                          capture_output=True, text=True, timeout=60, check=False)
                     self.assertEqual(ran.returncode, 0, ran.stderr)
-                    self.assertIn(f'Custom artifacts folder: {single_line_text(custom)}', ran.stdout)
-                    self.assertIn('root.py: customRoot', ran.stdout)
+                    self.assertIn(f'Custom artifacts folder: {quoted_text(custom)}', ran.stdout)
+                    self.assertIn('"root.py": "customRoot"', ran.stdout)
                     label = single_line_text(key)
-                    self.assertIn(f'control.py: {label}', ran.stdout)
+                    self.assertIn(f'"control.py": {quoted_text(key)}', ran.stdout)
                     records = ran.stdout.splitlines()
                     self.assertEqual(sum(label in line and 'artifact started at' in line for line in records), 1)
                     self.assertEqual(sum(label in line and 'artifact completed in' in line for line in records), 1)
@@ -717,6 +831,42 @@ class CommandLineTest(unittest.TestCase):
 class CustomArtifactsLogTest(unittest.TestCase):
     """ The log includes an automatic custom override and distinguishes selection. """
 
+    def test_quoted_labels_round_trip_without_turning_data_into_syntax(self):
+        for value in ('alpha (not selected)', 'a, b', 'quotes" and \\slashes',
+                      'line\nnext', 'unicode\u202e', 'undecodable\udcff', 'tag\U000e0001'):
+            with self.subTest(value=repr(value)):
+                self.assertEqual(ast.literal_eval(quoted_text(value)), value)
+                self.assertEqual(len(quoted_text(value).splitlines()), 1)
+
+    def test_key_and_file_punctuation_cannot_impersonate_selection_status(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        filename = 'file: "key", next.py'
+        names = ('alpha', 'alpha (not selected)', 'a, b', 'say "yes"')
+        custom = ('/root', dict.fromkeys(names, filename), False)
+        selected = [SimpleNamespace(name=name) for name in names if name != 'alpha']
+        with mock.patch.object(aleapp, 'logfunc') as log:
+            aleapp.log_custom_artifacts(custom, selected)
+        lines = [call.args[0] for call in log.call_args_list]
+        self.assertIn('of which 3 will be run', lines[1])
+        self.assertEqual(lines[2],
+                         r'    "file: \"key\", next.py": "a, b", "alpha" (not selected), "alpha (not selected)", "say \"yes\""')
+
+    def test_folder_names_cannot_impersonate_recursion_annotations(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        with mock.patch.object(aleapp, 'logfunc') as log:
+            aleapp.log_custom_artifacts(('/root (and the folders under it)', {}, False), [])
+            first = log.call_args_list[0].args[0]
+            log.reset_mock()
+            aleapp.log_custom_artifacts(('/root', {}, True), [])
+            second = log.call_args_list[0].args[0]
+        self.assertNotEqual(first, second)
+        artifacts = SimpleNamespace(custom_path='relative', custom={}, selected=set(), custom_recursive=False,
+                                    loader=SimpleNamespace(custom_root='/root (recursive)'))
+        first = review.custom_text(artifacts)
+        artifacts.loader.custom_root = '/root'
+        artifacts.custom_recursive = True
+        self.assertNotEqual(first, review.custom_text(artifacts))
+
     def test_labels_escape_every_line_separator_and_preserve_distinctions(self):
         for separator in '\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029':
             with self.subTest(separator=repr(separator)):
@@ -739,8 +889,8 @@ class CustomArtifactsLogTest(unittest.TestCase):
         lines = [call.args[0] for call in log.call_args_list]
         self.assertEqual(len(lines), 3)
         self.assertTrue(all(len(line.splitlines()) == 1 for line in lines))
-        self.assertEqual(lines[0], r'  Custom artifacts folder: /root\nfolder')
-        self.assertIn(r'module\r\nnext.py: chosen\nFORGED, literal\\n (not selected)', lines[2])
+        self.assertEqual(lines[0], r'  Custom artifacts folder: "/root\nfolder"')
+        self.assertIn(r'"module\r\nnext.py": "chosen\nFORGED", "literal\\n" (not selected)', lines[2])
         self.assertIn('of which 1 will be run', lines[1])
         self.assertEqual(custom[1][key], source)  # escaping must not mutate source identities
 
@@ -749,7 +899,7 @@ class CustomArtifactsLogTest(unittest.TestCase):
         artifacts = SimpleNamespace(custom_path='relative', loader=SimpleNamespace(custom_root=captured),
                                     custom={'key': 'module.py'}, selected={'key'}, custom_recursive=True)
         text = review.custom_text(artifacts)
-        self.assertEqual(text, f'{single_line_text(captured)} (recursive)\n1 custom artifact, 1 selected')
+        self.assertEqual(text, f'{quoted_text(captured)} (recursive)\n1 custom artifact, 1 selected')
         self.assertEqual(len(text.splitlines()), 2)
         self.assertEqual(artifacts.custom_path, 'relative')
 
@@ -761,8 +911,8 @@ class CustomArtifactsLogTest(unittest.TestCase):
             aleapp.log_custom_artifacts(custom, [SimpleNamespace(name="chosen")])
         lines = [call.args[0] for call in log.call_args_list]
         self.assertIn("  Custom artifacts identified: 3 in 2 file(s), of which 2 will be run", lines)
-        self.assertIn("    version.py: usagestatsVersion (automatic)", lines)
-        self.assertIn("    other.py: chosen, skipped (not selected)", lines)
+        self.assertIn('    "version.py": "usagestatsVersion" (automatic)', lines)
+        self.assertIn('    "other.py": "chosen", "skipped" (not selected)', lines)
 
 
 class StubApp:

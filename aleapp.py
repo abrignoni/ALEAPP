@@ -17,7 +17,7 @@ from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wil
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
 from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.html_safe import esc
-from scripts.text_labels import single_line_text
+from scripts.text_labels import quoted_text, single_line_text
 from leapp_functions.app.output import validate_output_folder_available
 from leapp_functions import leapp
 from scripts.version_info import check_runtime_dependencies
@@ -519,14 +519,14 @@ def log_custom_artifacts(custom_artifacts, plugins):
     by_file = {}
     for name, file_name in artifact_files.items():
         by_file.setdefault(file_name, []).append(name)
-    logfunc(f'  Custom artifacts folder: {single_line_text(folder)}'
+    logfunc(f'  Custom artifacts folder: {quoted_text(folder)}'
             + (' (and the folders under it)' if recursive else ''))
     logfunc(f'  Custom artifacts identified: {len(artifact_files):,} in {len(by_file):,} file(s), '
             f'of which {len(to_run.intersection(artifact_files)):,} will be run')
     for file_name, names in sorted(by_file.items(), key=lambda item: item[0].lower()):
-        logfunc(f'    {single_line_text(file_name)}: ' + ', '.join(
-            f'{single_line_text(name)} (automatic)' if name in automatic else
-            single_line_text(name) if name in to_run else f'{single_line_text(name)} (not selected)'
+        logfunc(f'    {quoted_text(file_name)}: ' + ', '.join(
+            f'{quoted_text(name)} (automatic)' if name in automatic else
+            quoted_text(name) if name in to_run else f'{quoted_text(name)} (not selected)'
             for name in sorted(names)))
 
 
