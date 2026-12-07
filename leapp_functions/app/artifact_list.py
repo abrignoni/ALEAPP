@@ -180,6 +180,15 @@ def raise_error(error):
     raise error
 
 
+def absolute_custom_path(path):
+    """ Capture cwd for a relative argument without resolving away link or '..' components. """
+    root = Path(path)
+    if root.is_absolute():
+        return str(root)
+    base = Path(os.path.abspath(root.drive + '.')) if root.drive else Path.cwd()
+    return str(base / root)
+
+
 def custom_artifact_folders(path, recursive=False):
     """ The folders to load custom artifacts from: path, and with recursive every folder under it
     too, top down in alphabetical order. __pycache__ and hidden folders (a name starting with

@@ -159,13 +159,26 @@ class SettingsControl:
             return
         if not path.strip():
             path = ""
+        artifacts = self.app.app_state.artifacts
         parent = self.opened() or self.app
         if self.custom_locked():
             self.undo_recursive(path)
             return
-        if path and not os.path.isdir(path):
+        # Reapplying the displayed text reloads the active source, even if a custom
+        # import or another operation has changed cwd since the first Apply.
+        try:
+            if path and path == artifacts.custom_path:
+                load_path = str(artifacts.loader.custom_root)
+            else:
+                load_path = artifact_list.absolute_custom_path(path) if path else ""
+        except OSError as error:
             self.undo_recursive(path)
-            messagebox.showerror("Custom artifacts", f"This folder does not exist:\n{path}",
+            messagebox.showerror("Custom artifacts", f"Unable to locate folder {path}:\n{error}",
+                                 parent=parent)
+            return
+        if path and not os.path.isdir(load_path):
+            self.undo_recursive(path)
+            messagebox.showerror("Custom artifacts", f"This folder does not exist:\n{load_path}",
                                  parent=parent)
             return
         result = {}
@@ -174,15 +187,16 @@ class SettingsControl:
         def load():
             """ Touches no widget: Tk is not thread-safe. """
             try:
-                result["loaded"] = artifact_list.load_artifacts(path, recursive)
+                result["loaded"] = artifact_list.load_artifacts(load_path, recursive)
+                result["loaded"].custom_path = path  # retain the entered text for display/recovery
             except Exception as error:  # pylint: disable=broad-exception-caught
                 # a custom module that fails to import, or that repeats an artifact's key, must
                 # not take the window down with it: the artifacts loaded before stay in place
                 result["error"] = error
             except SystemExit as error:
-                # a custom module calling sys.exit() on import ends only this thread, without a
-                # result: it is an error of the folder like any other
-                result["error"] = f"A custom module called sys.exit({error.code!r}) on import."
+                # Custom exits already carry source-specific errors. An exit reaching here
+                # came from built-in loading and must not be blamed on a custom module.
+                result["error"] = f"Artifact loading ended with sys.exit({error.code!r})."
 
         # Tk variables of widgets already destroyed (the screens are built again after each
         # load) are freed here, on the main thread: freed by a collection on the worker, they

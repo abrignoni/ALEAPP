@@ -754,6 +754,156 @@ class SettingsLoadingTest(unittest.TestCase):
         self.root = str(Path(tempfile.mkdtemp()).resolve())
         self.addCleanup(shutil.rmtree, self.root, True)
 
+    def relative_reload_folders(self):
+        first = Path(self.root, 'first')
+        second = Path(self.root, 'second')
+        builtin = Path(self.root, 'built_in')
+        write_module(builtin, 'builtin.py', 'builtInKey')
+        write_module(first / 'custom', 'first.py', 'firstCustom')
+        write_module(first / 'custom' / 'nested', 'nested.py', 'firstNested')
+        write_module(second / 'custom', 'second.py', 'secondCustom')
+        write_module(second / 'other', 'other.py', 'explicitOther')
+        return first, second, builtin
+
+    def test_relative_recursive_and_apply_reloads_keep_the_captured_source(self):
+        first, second, builtin = self.relative_reload_folders()
+        previous_cwd = os.getcwd()
+        try:
+            with mock.patch.object(plugin_loader, 'PLUGINPATH', builtin):
+                app = StubApp()
+                app.app_state.artifacts = artifact_list.load_artifacts()
+                control = settings.SettingsControl(app)
+                os.chdir(first)
+                control.apply_custom('custom')
+                control.loading.join()
+                app.pump()
+                os.chdir(second)
+                for recursive in (True, False):
+                    with self.subTest(recursive=recursive):
+                        control.set_recursive(recursive)
+                        control.loading.join()
+                        app.pump()
+                        active = app.app_state.artifacts
+                        self.assertEqual(active.loader.custom_root, first / 'custom')
+                        self.assertEqual(active.custom_path, 'custom')
+                        self.assertEqual(active.custom_recursive, recursive)
+                        self.assertEqual(set(active.custom), {'firstCustom', 'firstNested'}
+                                         if recursive else {'firstCustom'})
+                control.apply_custom('custom')  # the same Return/Apply entry is also a reload
+                control.loading.join()
+                app.pump()
+                self.assertEqual(app.app_state.artifacts.loader.custom_root, first / 'custom')
+                control.apply_custom('other')  # a genuinely new relative path uses current cwd
+                control.loading.join()
+                app.pump()
+                self.assertEqual(app.app_state.artifacts.loader.custom_root, second / 'other')
+                self.assertEqual(app.app_state.artifacts.custom_path, 'other')
+        finally:
+            os.chdir(previous_cwd)
+
+    def test_initial_relative_apply_captures_cwd_before_starting_worker(self):
+        first, second, builtin = self.relative_reload_folders()
+        previous_cwd = os.getcwd()
+        original_start = threading.Thread.start
+
+        def change_cwd_then_start(worker):
+            os.chdir(second)
+            return original_start(worker)
+
+        try:
+            with mock.patch.object(plugin_loader, 'PLUGINPATH', builtin):
+                app = StubApp()
+                app.app_state.artifacts = artifact_list.load_artifacts()
+                control = settings.SettingsControl(app)
+                os.chdir(first)
+                with mock.patch.object(threading.Thread, 'start', change_cwd_then_start):
+                    control.apply_custom('custom')
+                    control.loading.join()
+                app.pump()
+                self.assertEqual(app.app_state.artifacts.loader.custom_root, first / 'custom')
+                self.assertEqual(app.app_state.artifacts.custom_path, 'custom')
+                self.assertEqual(set(app.app_state.artifacts.custom), {'firstCustom'})
+        finally:
+            os.chdir(previous_cwd)
+
+    def test_absolute_capture_keeps_link_components_for_validation(self):
+        captured = Path(artifact_list.absolute_custom_path(os.path.join('alias', '..', 'custom')))
+        self.assertTrue(captured.is_absolute())
+        self.assertEqual(captured.parts[-3:], ('alias', '..', 'custom'))
+
+    def test_initial_path_capture_error_is_reported_without_starting_worker(self):
+        control = settings.SettingsControl(StubApp())
+        with mock.patch.object(artifact_list, 'absolute_custom_path', side_effect=OSError('cwd unavailable')), \
+                mock.patch.object(settings.messagebox, 'showerror') as error, \
+                mock.patch.object(threading.Thread, 'start') as start:
+            control.apply_custom('new')
+        error.assert_called_once()
+        self.assertIn('cwd unavailable', error.call_args.args[1])
+        start.assert_not_called()
+        self.assertIsNone(control.loading)
+        self.assertFalse(control.app.app_state.artifacts_loading)
+
+    def test_built_in_exit_is_not_reported_as_a_custom_module_exit(self):
+        first, _second, builtin = self.relative_reload_folders()
+        with mock.patch.object(plugin_loader, 'PLUGINPATH', builtin):
+            app = StubApp()
+            app.app_state.artifacts = artifact_list.load_artifacts()
+            original_loader = app.app_state.artifacts.loader
+            (builtin / 'exit_builtin.py').write_text('import sys\nsys.exit(9)\n', encoding='utf8')
+            control = settings.SettingsControl(app)
+            with mock.patch.object(settings.messagebox, 'showerror') as error:
+                control.apply_custom(str(first / 'custom'))
+                control.loading.join()
+                app.pump()
+        error.assert_called_once()
+        self.assertIn('Artifact loading ended with sys.exit(9)', error.call_args.args[1])
+        self.assertNotIn('custom module', error.call_args.args[1])
+        self.assertIs(app.app_state.artifacts.loader, original_loader)
+        self.assertFalse(app.app_state.artifacts_loading)
+
+    def test_relative_reload_errors_preserve_display_path_and_applied_mode(self):
+        first, second, builtin = self.relative_reload_folders()
+        previous_cwd = os.getcwd()
+        try:
+            with mock.patch.object(plugin_loader, 'PLUGINPATH', builtin):
+                app = StubApp()
+                app.app_state.artifacts = artifact_list.load_artifacts()
+                control = settings.SettingsControl(app)
+                os.chdir(first)
+                control.apply_custom('custom')
+                control.loading.join()
+                app.pump()
+                active = app.app_state.artifacts
+                original_loader = active.loader
+                os.chdir(second)
+                actual_isdir = os.path.isdir
+
+                def unavailable(path):
+                    return False if Path(path) == first / 'custom' else actual_isdir(path)
+
+                with mock.patch.object(os.path, 'isdir', side_effect=unavailable), \
+                        mock.patch.object(settings.messagebox, 'showerror') as error:
+                    control.set_recursive(True)
+                error.assert_called_once()
+                self.assertIn(str(first / 'custom'), error.call_args.args[1])
+                self.assertFalse(control.recursive)
+                self.assertIsNone(control.loading)
+                bad = first / 'custom' / 'nested' / 'bad.py'
+                bad.write_text('__artifacts_v2__ = None\n', encoding='utf8')
+                with mock.patch.object(settings.messagebox, 'showerror') as error:
+                    control.set_recursive(True)
+                    control.loading.join()
+                    app.pump()
+                error.assert_called_once()
+                self.assertIn(str(bad), error.call_args.args[1])
+                self.assertIs(active.loader, original_loader)
+                self.assertEqual(active.custom_path, 'custom')
+                self.assertFalse(active.custom_recursive)
+                self.assertFalse(control.recursive)
+                self.assertFalse(app.app_state.artifacts_loading)
+        finally:
+            os.chdir(previous_cwd)
+
     def test_collision_preserves_active_artifacts_and_selections(self):
         built_in = Path(self.root, "built_in")
         custom = Path(self.root, "custom")
@@ -853,6 +1003,7 @@ class SettingsLoadingTest(unittest.TestCase):
         gone = os.path.join(self.root, "gone")
         app = StubApp()
         app.app_state.artifacts.custom_path = gone
+        app.app_state.artifacts.loader = SimpleNamespace(custom_root=Path(gone))
         control = settings.SettingsControl(app)
         with mock.patch.object(settings.messagebox, "showerror") as showerror:
             control.set_recursive(True)
@@ -865,6 +1016,7 @@ class SettingsLoadingTest(unittest.TestCase):
         # field is left as typed
         app = StubApp()
         app.app_state.artifacts.custom_path = self.root
+        app.app_state.artifacts.loader = SimpleNamespace(custom_root=Path(self.root))
         control = settings.SettingsControl(app)
         loaded = SimpleNamespace(custom={"customTop": "top.py"})
         with mock.patch.object(settings.artifact_list, "load_artifacts", return_value=loaded), \
@@ -879,6 +1031,7 @@ class SettingsLoadingTest(unittest.TestCase):
     def test_thread_start_failure_restores_state(self):
         app = StubApp()
         app.app_state.artifacts.custom_path = self.root
+        app.app_state.artifacts.loader = SimpleNamespace(custom_root=Path(self.root))
         control = settings.SettingsControl(app)
         with mock.patch.object(settings.threading.Thread, "start", side_effect=RuntimeError("no thread")), \
                 mock.patch.object(settings.messagebox, "showerror") as error:
@@ -928,6 +1081,7 @@ class SettingsLoadingTest(unittest.TestCase):
     def test_return_during_recursive_load_preserves_requested_mode(self):
         app = StubApp()
         app.app_state.artifacts.custom_path = self.root
+        app.app_state.artifacts.loader = SimpleNamespace(custom_root=Path(self.root))
         control = settings.SettingsControl(app)
         release = threading.Event()
         started = threading.Event()
