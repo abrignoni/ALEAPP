@@ -111,6 +111,7 @@ class PluginLoader:
         self._plugins: dict[str, PluginSpec] = {}
         self._artifact_names = {}
         self._plugin_sources = {}
+        self._plugin_file_paths = {}
         for path in self._plugin_paths:
             self._load_plugins(path)
 
@@ -133,7 +134,10 @@ class PluginLoader:
         # A directory's basename is not unique. Keep imports from different trees separate.
         namespace = hashlib.sha256(os.fsencode(path.parent.resolve())).hexdigest()
         module_name = f"leapp_plugins_{namespace}.{path.stem}"
-        source_loader = CurrentSourceLoader(module_name, str(path)) if fresh_source else None
+        # Discovery already selected Python source; do not infer its loader from a
+        # case-sensitive suffix check that rejects .PY files accepted on Windows.
+        loader_class = CurrentSourceLoader if fresh_source else importlib.machinery.SourceFileLoader
+        source_loader = loader_class(module_name, str(path))
         spec = importlib.util.spec_from_file_location(module_name, path, loader=source_loader)
         if fresh_source:
             # Custom Apply must read the source even when size and timestamp match a pyc.
@@ -165,7 +169,7 @@ class PluginLoader:
                 # Check before attaching metadata or changing any registry. Loading a later
                 # directory must never replace a plugin registered by an earlier directory.
                 if name in self._plugins:
-                    previous = self._plugin_sources[name] / f'{self._plugins[name].module_name}.py'
+                    previous = self._plugin_file_paths[name]
                     raise KeyError(f"Duplicate artifact key '{name}' in {previous.as_posix()} "
                                    f"and {py_file.as_posix()}")
                 if version == 2:
@@ -210,6 +214,7 @@ class PluginLoader:
 
                 self._artifact_names[artifact_name] = (py_file.name, plugin_path)
                 self._plugin_sources[name] = plugin_path
+                self._plugin_file_paths[name] = py_file
 
                 # Add artifact_info to PluginSpec
                 self._plugins[name] = PluginSpec(name, py_file.stem, category, search, func, artifact_info)

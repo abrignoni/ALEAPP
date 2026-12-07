@@ -220,7 +220,6 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         self.custom = {}
         self.custom_sources = {}
         self._module_sources = {}
-        self._module_paths = {}
         self.custom_root = Path(custom_path) if custom_path else None
         built_in = plugin_loader.PLUGINPATH.resolve()
         try:
@@ -256,7 +255,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         for name, source in self._plugin_sources.items():
             if source != plugin_path or before.get(name) == plugin_path:
                 continue
-            module_path = self._module_paths[(plugin_path, self._plugins[name].module_name)]
+            module_path = self._plugin_file_paths[name]
             self.custom[name] = module_path.relative_to(self.custom_root).as_posix()
             self.custom_sources[name] = self._module_sources[module_path]
 
@@ -273,7 +272,6 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             module = self.load_module_lazy(path, fresh_source=True)
             validate_custom_module(module)
             self._module_sources[path] = source
-            self._module_paths[(path.parent, path.stem)] = path
             return module
         except SystemExit as error:
             raise CustomArtifactError(
@@ -316,8 +314,9 @@ def selection_identity(artifacts, name):
 
 def replace_artifacts(artifacts, loaded):
     """ Put the artifacts of load_artifacts in place of those listed, in place. What was
-    selected stays selected; artifacts new to the list get their default. The search, the view
-    and the profile are kept, the profile showing the artifacts it names that are now listed.
+    selected stays selected for unchanged sources. New sources use profile membership when a
+    profile is loaded, otherwise module defaults; remembered source choices override both.
+    The search, view and profile are kept, with profile membership rematched to the new list.
     """
     before = {artifact.name: selection_identity(artifacts, artifact.name)
               for artifact in artifacts.listed}
@@ -327,10 +326,11 @@ def replace_artifacts(artifacts, loaded):
     memory.update({identity: name in artifacts.selected for name, identity in before.items()})
     artifacts.selection_memory = memory
     profile = artifacts.profile
-    following_profile = profile is not None and artifacts.selected == profile.names
+    requested = profile.names | set(profile.unknown) if profile is not None else None
     kept = artifacts.selected.intersection(unchanged)
     added = {artifact.name for artifact in loaded.listed
-             if artifact.default and artifact.name not in unchanged}
+             if artifact.name not in unchanged
+             and (artifact.name in requested if requested is not None else artifact.default)}
     artifacts.loader, artifacts.listed = loaded.loader, loaded.listed
     artifacts.custom_path, artifacts.custom = loaded.custom_path, loaded.custom
     artifacts.custom_sources = getattr(loaded, 'custom_sources', {})
@@ -339,13 +339,8 @@ def replace_artifacts(artifacts, loaded):
     artifacts.selected.update(kept | added)
     if profile is not None:
         listed = {artifact.name for artifact in artifacts.listed}
-        names = profile.names | set(profile.unknown)
-        artifacts.profile = Profile(profile.path, listed.intersection(names), sorted(names - listed))
-        if following_profile:
-            artifacts.selected.clear()
-            artifacts.selected.update(artifacts.profile.names)
-    # A reduced profile can look unmodified after custom keys disappear. Restore the
-    # examiner's last choice for returning keys, even when it differs from that profile.
+        artifacts.profile = Profile(profile.path, listed.intersection(requested), sorted(requested - listed))
+    # Returning sources recover their last choice even when it differs from the profile.
     for name, identity in after.items():
         if name not in unchanged and identity in memory:
             if memory[identity]:

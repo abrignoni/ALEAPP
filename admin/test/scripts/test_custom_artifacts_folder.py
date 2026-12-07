@@ -215,6 +215,63 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             aleapp.log_custom_artifacts(artifact_list.custom_for_run(loaded), list(loaded.loader.plugins))
         self.assertIn('    Parser.PY: customUpper', [call.args[0] for call in log.call_args_list])
 
+    @unittest.skipUnless(os.name == 'nt', 'uppercase module extensions are discovered on Windows')
+    def test_duplicate_diagnostics_preserve_both_actual_filenames(self):
+        for duplicate_kind in ('key', 'title'):
+            for recursive in (False, True):
+                with self.subTest(kind=duplicate_kind, recursive=recursive):
+                    folder = Path(self.custom, f'{duplicate_kind}_{recursive}')
+                    first = folder / 'one' if recursive else folder
+                    second = folder / 'two' if recursive else folder
+                    write_module(first, 'AParser.PY', 'firstKey')
+                    write_module(second, 'ZParser.PY', 'firstKey' if duplicate_kind == 'key' else 'secondKey')
+                    if duplicate_kind == 'title':
+                        path = second / 'ZParser.PY'
+                        path.write_text(path.read_text(encoding='utf8').replace(
+                            'secondKey title', 'firstKey title'), encoding='utf8')
+                    with self.assertRaises(artifact_list.CustomArtifactError) as raised:
+                        artifact_list.CustomArtifactsLoader(str(folder), recursive)
+                    diagnostic = str(raised.exception)
+                    self.assertIn((first / 'AParser.PY').as_posix(), diagnostic)
+                    self.assertIn((second / 'ZParser.PY').as_posix(), diagnostic)
+
+    @unittest.skipUnless(os.name == 'nt', 'uppercase module extensions are discovered on Windows')
+    def test_built_in_uppercase_module_uses_normal_source_loading(self):
+        write_module(self.built_in, 'BuiltinUpper.PY', 'builtinUpper')
+        with mock.patch.object(plugin_loader.CurrentSourceLoader, 'get_code',
+                               side_effect=AssertionError('built-ins must keep their normal loader')):
+            loaded = plugin_loader.PluginLoader()
+        self.assertIn('builtinUpper', loaded)
+        self.assertEqual(loaded._plugin_file_paths['builtinUpper'].name, 'BuiltinUpper.PY')  # pylint: disable=protected-access
+
+    def test_same_file_multiple_keys_keep_the_registered_source(self):
+        write_module(self.custom, 'multiple.py', 'first')
+        path = Path(self.custom, 'multiple.py')
+        path.write_text(path.read_text(encoding='utf8') +
+                        "\n__artifacts_v2__['second'] = dict(__artifacts_v2__['first'], name='Second title')\n",
+                        encoding='utf8')
+        loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertEqual(loaded.custom, {'first': 'multiple.py', 'second': 'multiple.py'})
+        self.assertEqual(loaded.custom_sources,
+                         {'first': str(path.resolve()), 'second': str(path.resolve())})
+
+    def test_real_custom_reload_combines_profile_manual_changes_and_history(self):
+        write_module(self.custom, 'wanted.py', 'wanted')
+        write_module(self.custom, 'unrelated.py', 'unrelated')
+        with mock.patch.object(artifact_list, 'modules_to_exclude', ['wanted']):
+            active = artifact_list.load_artifacts()
+            active.profile = artifact_list.Profile('case.alprofile', {'builtInKey'}, ['wanted'])
+            active.selected.clear()  # manual change to the profile's existing selection
+            loaded = artifact_list.load_artifacts(self.custom)
+            artifact_list.replace_artifacts(active, loaded)
+            self.assertEqual(active.selected, {'wanted'})
+            self.assertIsNone(artifact_list.profile_for_report(active))
+            active.selected.clear()
+            active.selected.add('unrelated')  # choose against both profile defaults
+            artifact_list.replace_artifacts(active, artifact_list.load_artifacts())
+            artifact_list.replace_artifacts(active, artifact_list.load_artifacts(self.custom))
+            self.assertEqual(active.selected, {'unrelated'})
+
     def test_reapply_uses_current_source_even_with_matching_cached_bytecode(self):
         write_module(self.custom, 'cached.py', 'customCached')
         path = Path(self.custom, 'cached.py')
@@ -902,6 +959,31 @@ class ProfileReloadTest(unittest.TestCase):
         self.assertEqual(active.profile.unknown, ["wanted"])
         artifact_list.replace_artifacts(active, loaded)
         self.assertEqual(active.selected, {"builtIn", "wanted"})
+
+    def test_profile_initializes_new_keys_after_manual_changes(self):
+        for wanted_default in (False, True):
+            for unrelated_default in (False, True):
+                with self.subTest(wanted=wanted_default, unrelated=unrelated_default):
+                    profile = artifact_list.Profile('case.alprofile', {'keep', 'unticked'}, ['wanted'])
+                    active = self.state([('keep', True), ('unticked', True), ('manual', False)],
+                                        {'keep', 'manual'}, profile)
+                    loaded = self.state([('keep', True), ('unticked', True), ('manual', False),
+                                         ('wanted', wanted_default), ('unrelated', unrelated_default)],
+                                        set(), None)
+                    artifact_list.replace_artifacts(active, loaded)
+                    self.assertEqual(active.selected, {'keep', 'manual', 'wanted'})
+                    self.assertEqual(active.profile.unknown, [])
+                    self.assertIsNone(artifact_list.profile_for_report(active))
+
+    def test_source_history_overrides_profile_initialization_for_returning_keys(self):
+        profile = artifact_list.Profile('case.alprofile', {'keep'}, ['wanted'])
+        active = self.state([('keep', True)], {'keep'}, profile)
+        active.selection_memory = {(None, 'wanted'): False, (None, 'unrelated'): True}
+        loaded = self.state([('keep', True), ('wanted', True), ('unrelated', False)], set(), None)
+        artifact_list.replace_artifacts(active, loaded)
+        self.assertEqual(active.selected, {'keep', 'unrelated'})
+        self.assertEqual(active.profile.unknown, [])
+        self.assertIsNone(artifact_list.profile_for_report(active))
 
     def test_manual_changes_to_profile_selection_are_preserved(self):
         profile = artifact_list.Profile("case.alprofile", {"one", "two"}, [])
