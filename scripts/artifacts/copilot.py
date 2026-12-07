@@ -11,9 +11,9 @@ __artifacts_v2__ = {
         "name": "Copilot - Account",
         "description": "Accounts signed in to the Microsoft Copilot app, from the OneAuth account store.",
         "author": "@dollyaswin",
-        "version": "0.4",
+        "version": "0.5",
         "creation_date": "2026-05-09",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "xml, json",
         "category": "AI Assistants",
         "notes": ("Read from shared_prefs/com.microsoft.oneauth.accounts.xml. Each preference holds one "
@@ -27,13 +27,14 @@ __artifacts_v2__ = {
         "name": "Copilot - Sessions",
         "description": "Conversation sessions listed by the Microsoft Copilot app.",
         "author": "@dollyaswin",
-        "version": "0.4",
+        "version": "0.5",
         "creation_date": "2026-05-09",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "json",
         "category": "AI Assistants",
         "notes": ("Read from files/offline_cache/offline_sessions.json. The Session ID matches the "
-                  "Conversation ID in Copilot - Conversations. On the test device (OnePlus 5T, "
+                  "Conversation ID in Copilot - Conversations. Is Pinned and Has Unread Messages are "
+                  "blank when the session has no such field. On the test device (OnePlus 5T, "
                   "Android 10, app 30.0.440505001) these fields were empty in every session: "
                   "continuedAt, group, url."),
         "paths": ('*/com.microsoft.copilot/files/offline_cache/offline_sessions.json',),
@@ -44,9 +45,9 @@ __artifacts_v2__ = {
         "name": "Copilot - Conversations",
         "description": "Messages of Microsoft Copilot conversations cached by the app (the Author column indicates human or ai).",
         "author": "@dollyaswin",
-        "version": "0.4",
+        "version": "0.5",
         "creation_date": "2026-05-09",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "json",
         "category": "AI Assistants",
         "notes": ("Read from files/offline_cache/offline_conv_<conversation id>.json, one file per "
@@ -83,7 +84,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
 
 
 def _iso_to_utc(value):
@@ -107,6 +108,16 @@ def _files(context, suffix):
         if os.path.isfile(file_found) and file_found.endswith(suffix):
             found.append(file_found)
     return found
+
+
+def _folder_key(context, path):
+    """Storage-view independent key of the folder that holds path.
+
+    data/data/<pkg>, data/user/0/<pkg> and data_mirror/data_ce/<volume>/0/<pkg> give the
+    same key, while another Android user (data/user/10/<pkg>) gets its own.
+    """
+    folder = os.path.dirname(str(context.get_relative_path(path)).replace('\\', '/'))
+    return canonical_path(folder + '/')[0]
 
 
 def _load_json(path):
@@ -227,10 +238,10 @@ def copilot_sessions(context):
                 session.get('id', ''),
                 session.get('title', ''),
                 session.get('type', ''),
-                session.get('isPinned', False),
+                session.get('isPinned'),            # None when the app wrote no value
                 session.get('url') or '',
                 session.get('group') or '',
-                session.get('hasUnreadMessages', False),
+                session.get('hasUnreadMessages'),   # None when the app wrote no value
                 relative,
             ))
 
@@ -278,10 +289,11 @@ def _part_details(node, path='', depth=0):
 
 
 def _session_titles(context):
-    """{(offline_cache folder, session id): title} from every offline_sessions.json found.
+    """{(folder key, session id): title} from every offline_sessions.json found.
 
-    Keyed by folder so a conversation only takes a title from the session list next to it,
-    which keeps a second Android user's titles apart.
+    The folder key is the canonical storage-view key, so a session list and a conversation
+    file of one Android user match whichever storage view each was found under, and a
+    second Android user's titles stay apart.
     """
     titles = {}
     for file_found in _files(context, 'offline_sessions.json'):
@@ -289,7 +301,7 @@ def _session_titles(context):
         sessions = raw_data.get('sessions') if isinstance(raw_data, dict) else None
         if not isinstance(sessions, list):
             continue
-        folder = os.path.dirname(file_found)
+        folder = _folder_key(context, file_found)
         for session in sessions:
             if isinstance(session, dict) and session.get('id'):
                 titles[(folder, session['id'])] = session.get('title') or ''
@@ -312,7 +324,7 @@ def copilot_sessions_conversation(context):
             continue
 
         conversation_id = raw_data.get('conversationId', '')
-        conversation_title = titles.get((os.path.dirname(file_found), conversation_id), '')
+        conversation_title = titles.get((_folder_key(context, file_found), conversation_id), '')
 
         messages = raw_data.get('messages')
         if not isinstance(messages, list):

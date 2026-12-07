@@ -10,15 +10,15 @@
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/copilot/testdata.copilot.copilot_sessions.caseandroid_copilot.zip",
-    "start_time": "2026-12-07T03:52:37.617744+00:00",
-    "end_time": "2026-12-07T03:52:37.647134+00:00",
-    "run_time_seconds": 0.00018930435180664062,
+    "start_time": "2026-12-07T18:14:01.523015+00:00",
+    "end_time": "2026-12-07T18:14:01.560461+00:00",
+    "run_time_seconds": 0.0007371902465820312,
     "last_commit": {
-      "hash": "a53c7fb96bfefd4a3bc50c5dafb3906be83b8c64",
+      "hash": "f303e622bc3e578bd52bae426a728791f8268ab4",
       "author_name": "Dolly Aswin",
       "author_email": "dolly.aswin@gmail.com",
-      "date": "2026-12-07T10:26:45+07:00",
-      "message": "Add test case based on CFTT Mobile Device Forensic Tool Specification v3.3"
+      "date": "2026-12-07T22:37:23+07:00",
+      "message": "copilot: fill <EMPTY_SESSION_FIELDS>"
     }
   },
   "headers": [

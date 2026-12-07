@@ -70,6 +70,7 @@ CFTT_MAP = {
     'TC-SES-08': 3,
     'TC-SES-09': 2,
     'TC-SES-10': 4,
+    'TC-SES-11': 1,
     'TC-CONV-01': 1,
     'TC-CONV-02': 2,
     'TC-CONV-03': 2,
@@ -83,6 +84,7 @@ CFTT_MAP = {
     'TC-CONV-11': 1,
     'TC-CONV-12': 1,
     'TC-CONV-13': 7,
+    'TC-CONV-14': 7,
     'TC-DEL-01': 5,
     'TC-DEL-02': 5,
     'TC-DEL-03': 5,
@@ -172,8 +174,10 @@ class CopilotCase(unittest.TestCase):
 
     # -- runners -------------------------------------------------------------------------
     def run_artifact(self, func, files):
-        context = SimpleNamespace(get_files_found=lambda: [str(f) for f in files],
-                                  get_relative_path=str)
+        # relative paths, as ALEAPP gives them, so storage-view keys are computed the same way
+        context = SimpleNamespace(
+            get_files_found=lambda: [str(f) for f in files],
+            get_relative_path=lambda p: Path(p).relative_to(self.root).as_posix())
         headers, rows, source = func.__wrapped__(context)
         names = [h[0] if isinstance(h, tuple) else h for h in headers]
         return [dict(zip(names, r)) for r in rows], source
@@ -204,7 +208,7 @@ class AccountTests(CopilotCase):
         self.assertEqual(row['Email'], 'test.user@example.com')
         self.assertEqual(row['Token Issued'], utc(2025, 5, 9, 0, 20))
         self.assertEqual(row['Token Expired'], utc(2025, 5, 10, 0, 20))
-        self.assertEqual(row['Source File'], str(self.root / ACCOUNTS))
+        self.assertEqual(row['Source File'], ACCOUNTS.as_posix())
 
     def test_tc_acc_02_empty_file_gives_no_rows_and_a_log_line(self):
         self.write_bytes(ACCOUNTS, b'')
@@ -292,7 +296,8 @@ class SessionTests(CopilotCase):
         row = self.sessions()[0]
         self.assertIsNone(row['Updated At'])
         self.assertEqual(row['Title'], '')
-        self.assertIs(row['Is Pinned'], False)
+        self.assertIsNone(row['Is Pinned'])            # absent, not "unpinned"
+        self.assertIsNone(row['Has Unread Messages'])  # absent, not "read"
 
     def test_tc_ses_07_unparseable_timestamp_is_blank_and_logged(self):
         self.write_sessions([session(updatedAt='yesterday')])
@@ -309,6 +314,19 @@ class SessionTests(CopilotCase):
     def test_tc_ses_09_non_object_entries_are_skipped(self):
         self.write_sessions(['text', 42, None, session()])
         self.assertEqual([r['Session ID'] for r in self.sessions()], [SID_A])
+
+    def test_tc_ses_11_recorded_booleans_kept_and_absent_ones_blank(self):
+        self.write_sessions([
+            session('s-false', isPinned=False, hasUnreadMessages=False),
+            session('s-true', isPinned=True, hasUnreadMessages=True),
+            {'id': 's-absent', 'title': 'no flags'},
+            session('s-null', isPinned=None, hasUnreadMessages=None),
+        ])
+        flags = {r['Session ID']: (r['Is Pinned'], r['Has Unread Messages'])
+                 for r in self.sessions()}
+        self.assertEqual(flags, {'s-false': (False, False), 's-true': (True, True),
+                                 's-absent': (None, None), 's-null': (None, None)})
+        self.assertIs(flags['s-false'][0], False)      # a recorded false stays False
 
     def test_tc_ses_10_timestamp_variants_are_converted_to_utc(self):
         cases = {
@@ -437,6 +455,30 @@ class ConversationTests(CopilotCase):
             'image: prompt=a red bicycle', 'image: url=https://example.com/i.png',
             'card: data.link.url=https://example.com/w'])
 
+    def test_tc_conv_14_title_joins_across_storage_views_of_one_user(self):
+        sessions_dir = self.root / CACHE                                    # data/data/...
+        conv_dir = self.root / Path('data', 'user', '0', 'com.microsoft.copilot',
+                                    'files', 'offline_cache')               # same user 0
+        user10_dir = self.root / Path('data', 'user', '10', 'com.microsoft.copilot',
+                                      'files', 'offline_cache')            # another user
+        mirror_dir = self.root / Path('data_mirror', 'data_ce', 'null', '0',
+                                      'com.microsoft.copilot', 'files', 'offline_cache')
+        for folder in (conv_dir, user10_dir, mirror_dir):
+            folder.mkdir(parents=True)
+        self.write_sessions([session(SID_A, title='User 0 title'), session(SID_B, title='B')])
+        self.write_json(conv_dir.relative_to(self.root) / f'offline_conv_{SID_A}.json',
+                        {'conversationId': SID_A, 'messages': [message('m1', 'human', 'u0')]})
+        self.write_json(mirror_dir.relative_to(self.root) / f'offline_conv_{SID_B}.json',
+                        {'conversationId': SID_B, 'messages': [message('m1', 'human', 'mirror')]})
+        self.write_json(user10_dir.relative_to(self.root) / f'offline_conv_{SID_A}.json',
+                        {'conversationId': SID_A, 'messages': [message('m1', 'human', 'u10')]})
+        files = [sessions_dir / 'offline_sessions.json',
+                 conv_dir / f'offline_conv_{SID_A}.json',
+                 mirror_dir / f'offline_conv_{SID_B}.json',
+                 user10_dir / f'offline_conv_{SID_A}.json']
+        titles = {r['Message']: r['Conversation Title'] for r in self.conversations(files)}
+        self.assertEqual(titles, {'u0': 'User 0 title', 'mirror': 'B', 'u10': ''})
+
     def test_tc_conv_13_a_second_user_keeps_its_own_titles(self):
         self.write_sessions([session(SID_A, title='User 0 title')])
         self.write_conv(SID_A, [message('m1', 'human', 'user 0')])
@@ -521,7 +563,7 @@ class GeneralTests(CopilotCase):
     def test_tc_gen_04_every_row_names_the_file_it_came_from(self):
         self.populate()
         for row in self.conversations():
-            path = Path(row['Source File'])
+            path = self.root / row['Source File']
             self.assertTrue(path.name.endswith(f"{row['Conversation ID']}.json"))
             data = json.loads(path.read_text(encoding='utf-8'))
             self.assertIn(row['Message ID'], [m['id'] for m in data['messages']])
