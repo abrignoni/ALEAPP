@@ -1,20 +1,36 @@
 __artifacts_v2__ = {
     "get_mms_from_backup": {
         "name": "SMS and MMS Backup - MMS",
-        "description": "MMS messages recovered from backup.ab telephony backup files",
+        "description": "MMS messages from the telephony provider's backup files, in an adb backup archive or in the provider's files folder in user_de",
         "author": "@ydkhatri, @G33KF, Claude",
         "creation_date": "2024-08-15",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
-                 "folder is /data/user_de/<n>/com.android.providers.telephony/files/, and the second pattern "
-                 "reads the same *_backup file names there, decoded the same way. Verifying that pattern needs an "
-                 "extraction that holds such a file there, and none is available at the moment.",
+                 "folder is data/user_de/<n>/com.android.providers.telephony/files/, also reachable as "
+                 "data_mirror/data_de/<volume>/<n>/com.android.providers.telephony/files/; the same *_backup "
+                 "files are read there, decoded the same way, and one copy is kept when both views hold it. "
+                 "TelephonyBackupAgent writes these files during a backup and deletes each one once it is "
+                 "handed to the backup "
+                 "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#596), "
+                 "and the restore service deletes each file it has restored "
+                 "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#682), "
+                 "so an extraction rarely holds one in that folder.",
         "paths": ('*/com.android.providers.telephony/d_f/*_backup',
-                  '*/user_de/*/com.android.providers.telephony/files/*_backup'),
+                  '*/user_de/*/com.android.providers.telephony/files/*_backup',
+                  '*/data_mirror/data_de/*/*/com.android.providers.telephony/files/*_backup'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "pixel7a_a14": "Android 14 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
+        },
         "data_views": {
             "conversation": {
                 "conversationDiscriminatorColumn": "Recipients",
@@ -29,20 +45,36 @@ __artifacts_v2__ = {
     },
     "get_sms_from_backup": {
         "name": "SMS and MMS Backup - SMS",
-        "description": "SMS messages recovered from backup.ab telephony backup files",
+        "description": "SMS messages from the telephony provider's backup files, in an adb backup archive or in the provider's files folder in user_de",
         "author": "@ydkhatri, @G33KF, Claude",
         "creation_date": "2024-08-15",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
-                 "folder is /data/user_de/<n>/com.android.providers.telephony/files/, and the second pattern "
-                 "reads the same *_backup file names there, decoded the same way. Verifying that pattern needs an "
-                 "extraction that holds such a file there, and none is available at the moment.",
+                 "folder is data/user_de/<n>/com.android.providers.telephony/files/, also reachable as "
+                 "data_mirror/data_de/<volume>/<n>/com.android.providers.telephony/files/; the same *_backup "
+                 "files are read there, decoded the same way, and one copy is kept when both views hold it. "
+                 "TelephonyBackupAgent writes these files during a backup and deletes each one once it is "
+                 "handed to the backup "
+                 "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#596), "
+                 "and the restore service deletes each file it has restored "
+                 "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#682), "
+                 "so an extraction rarely holds one in that folder.",
         "paths": ('*/com.android.providers.telephony/d_f/*_backup',
-                  '*/user_de/*/com.android.providers.telephony/files/*_backup'),
+                  '*/user_de/*/com.android.providers.telephony/files/*_backup',
+                  '*/data_mirror/data_de/*/*/com.android.providers.telephony/files/*_backup'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "pixel7a_a14": "Android 14 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
+        },
         "data_views": {
             "conversation": {
                 "conversationDiscriminatorColumn": "Address",
@@ -61,12 +93,11 @@ import datetime
 import json
 import zlib
 
-from scripts.ilapfuncs import artifact_processor, logfunc, is_platform_windows
+from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, logfunc
 
 # Backup agent code defined here:
-# https://cs.android.com/android/platform/superproject/main/+/main:packages/providers/TelephonyProvider/src/com/android/providers/telephony/TelephonyBackupAgent.java
-
-slash = '\\' if is_platform_windows() else '/'
+# https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java
 
 EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
@@ -114,23 +145,15 @@ def read_messages_from_backup(file_found):
         return []
 
 
-def _backup_files(files_found, suffix):
-    out = []
-    for file_found in files_found:
-        file_found = str(file_found)
-        if file_found.find('{0}mirror{0}'.format(slash)) >= 0:
-            continue  # Skip mirror, it should be duplicate data
-        if file_found.endswith(suffix):
-            out.append(file_found)
-    return out
+def _backup_files(context, suffix):
+    return [file_found for file_found in unique_files(context) if file_found.endswith(suffix)]
 
 
 @artifact_processor
 def get_mms_from_backup(context):
-    files_found = context.get_files_found()
     data_list = []
     source_path = ''
-    for file_found in _backup_files(files_found, 'mms_backup'):
+    for file_found in _backup_files(context, 'mms_backup'):
         source_path = file_found
         for mms in read_messages_from_backup(file_found):
             body = mms.get('mms_body', '')
@@ -168,10 +191,9 @@ def get_mms_from_backup(context):
 
 @artifact_processor
 def get_sms_from_backup(context):
-    files_found = context.get_files_found()
     data_list = []
     source_path = ''
-    for file_found in _backup_files(files_found, 'sms_backup'):
+    for file_found in _backup_files(context, 'sms_backup'):
         source_path = file_found
         for sms in read_messages_from_backup(file_found):
             body = sms.get('body', '')

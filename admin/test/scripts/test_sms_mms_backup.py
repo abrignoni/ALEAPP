@@ -1,20 +1,71 @@
-"""The SMS and MMS backup artifacts also match the telephony provider's user_de files folder.
-Only path patterns are checked; the paths are made up."""
+"""The SMS and MMS backup artifacts read the telephony provider's *_backup files from an adb backup archive
+and from the provider's files folder in user_de, keeping one copy when data_mirror/data_de holds the same file.
+The files follow TelephonyBackupAgent's format (zlib-compressed JSON array); the values are made up."""
 import fnmatch
+import json
+import pathlib
+import sys
+import tempfile
 import unittest
+import zlib
+from types import SimpleNamespace
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts.artifacts import smsmmsBackup as module
 
-FOUND = 'extraction/data/user_de/10/com.android.providers.telephony/files/000000_sms_backup'
-DECOY = 'extraction/data/data/com.android.providers.telephony/files/000000_sms_backup'
+SMS = [{'address': '+15550100', 'body': 'test body', 'date': '1700000000000', 'date_sent': '1700000000000',
+        'type': '1', 'read': '1', 'status': '-1', 'recipients': ['+15550100']}]
+MMS = [{'date': '1700000000', 'date_sent': '1700000000', 'msg_box': '2', 'recipients': ['+15550101'],
+        'mms_body': 'test mms', 'sub': '', 'read': '1', 'm_type': '128', 'v': '18', 'tr_id': 'T1'}]
+
+USER_DE = 'data/user_de/10/com.android.providers.telephony/files/'
+MIRROR = 'data_mirror/data_de/null/10/com.android.providers.telephony/files/'
+AB = 'apps/com.android.providers.telephony/d_f/'
 
 
-class UserDeFilesPattern(unittest.TestCase):
-    def test_user_de_files_matches_and_the_data_files_decoy_does_not(self):
+def rows_for(artifact, relatives):
+    with tempfile.TemporaryDirectory() as folder:
+        root = pathlib.Path(folder) / 'data'
+        files = []
+        for relative in relatives:
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            content = MMS if relative.endswith('mms_backup') else SMS
+            path.write_bytes(zlib.compress(json.dumps(content).encode('utf-8')))
+            files.append(str(path))
+        context = SimpleNamespace(get_files_found=lambda: files,
+                                  get_relative_path=lambda p: str(pathlib.Path(p).relative_to(root)))
+        _headers, rows, _source = getattr(module, artifact).__wrapped__(context)
+    return rows
+
+
+class UserDeFiles(unittest.TestCase):
+
+    def test_sms_file_in_user_de_is_read(self):
+        rows = rows_for('get_sms_from_backup', [USER_DE + '000000_sms_backup'])
+        self.assertEqual([(row[2], row[3], row[4]) for row in rows], [('Received', '+15550100', 'test body')])
+
+    def test_mms_file_in_user_de_is_read(self):
+        rows = rows_for('get_mms_from_backup', [USER_DE + '000000_mms_backup'])
+        self.assertEqual([(row[2], row[3], row[4]) for row in rows], [('Sent', '+15550101', 'test mms')])
+
+    def test_data_mirror_copy_of_the_same_file_is_read_once(self):
+        rows = rows_for('get_sms_from_backup', [USER_DE + '000000_sms_backup', MIRROR + '000000_sms_backup'])
+        self.assertEqual(len(rows), 1)
+
+    def test_data_mirror_alone_is_read(self):
+        self.assertEqual(len(rows_for('get_sms_from_backup', [MIRROR + '000000_sms_backup'])), 1)
+
+    def test_adb_backup_file_is_still_read(self):
+        self.assertEqual(len(rows_for('get_sms_from_backup', [AB + '000000_sms_backup'])), 1)
+
+    def test_patterns_match_user_de_and_data_mirror_but_not_data_data(self):
+        decoy = 'extraction/data/data/com.android.providers.telephony/files/000000_sms_backup'
         for key in ('get_sms_from_backup', 'get_mms_from_backup'):
             paths = module.__artifacts_v2__[key]['paths']
-            self.assertTrue(any(fnmatch.fnmatch(FOUND, pattern) for pattern in paths))
-            self.assertFalse(any(fnmatch.fnmatch(DECOY, pattern) for pattern in paths))
+            for found in (USER_DE, MIRROR):
+                self.assertTrue(any(fnmatch.fnmatch('extraction/' + found + '000000_sms_backup', p) for p in paths))
+            self.assertFalse(any(fnmatch.fnmatch(decoy, pattern) for pattern in paths))
 
 
 if __name__ == '__main__':
