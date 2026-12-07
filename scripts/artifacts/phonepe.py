@@ -16,7 +16,7 @@ __artifacts_v2__ = {
                        "and the payment references.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per transaction_core row, read from its tstore_data and instruments JSON. The "
@@ -68,13 +68,13 @@ __artifacts_v2__ = {
                  "later review), aikit.db (empty), and mdb and a second database whose file name is a UUID, which "
                  "begin with the header \"SQLiteCrypt.com!\" and are not read. Chat payment "
                  "cards (PhonePe Chat Messages) can name payments this table does not hold: on the tested "
-                 "device 15 of 22 cards, 13 with State COMPLETED and 2 ERRORED, had no transaction_core row. The test fixture is synthetic.",
+                 "device 15 of 22 cards, 13 with State COMPLETED and 2 ERRORED, had no transaction_core row. The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 25 rows; no sample data is "
+                 "recorded for it.",
         "paths": ('*/com.phonepe.app/databases/phonepe_core*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | com.phonepe.app vc 26022705 | 25 rows",
-        },
     },
     "get_phonepe_bank_accounts": {
         "name": "PhonePe Bank Accounts",
@@ -83,7 +83,7 @@ __artifacts_v2__ = {
                        "created on each account with their creation times, and the stored flags.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per accounts row. UPI IDs are the vpa_v2 rows of the account as vpa@psp (the vpa "
@@ -96,13 +96,13 @@ __artifacts_v2__ = {
                  "complete UPI ID for an account the UPI "
                  "IDs come from the account's vpas JSON, from entries that have both a prefix and a psp, and "
                  "only when that holds none either are the vpa_v2 names reported as stored. Account Number is as stored (masked by the app). Primary, Active, "
-                 "Linked and UPI Lite Activated are reported as stored. The test fixture is synthetic.",
+                 "Linked and UPI Lite Activated are reported as stored. The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 2 rows; no sample data is "
+                 "recorded for it.",
         "paths": ('*/com.phonepe.app/databases/phonepe_core*',),
         "output_types": "standard",
         "artifact_icon": "building-bank",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | com.phonepe.app vc 26022705 | 2 rows",
-        },
     },
     "get_phonepe_chat_messages": {
         "name": "PhonePe Chat Messages",
@@ -111,7 +111,7 @@ __artifacts_v2__ = {
                        "state, transaction id and the UPI ID it names.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Direction is Sent when the message's sourceMemberId is the topic's ownMemberId and Received "
@@ -131,13 +131,13 @@ __artifacts_v2__ = {
                  "messages were 22 PAYMENT_INFO_CARD and 6 TEXT_MESSAGE; other content types are reported "
                  "with their stored type and no text. Deleted is isDeleted as stored and held 0 on all 28 rows. Not "
                  "parsed: chatTopic and topicSyncPointer (sync state), chatTopicLastMessage (a copy of each "
-                 "topic's newest message). The test fixture is synthetic.",
+                 "topic's newest message). The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 28 rows; no sample data is "
+                 "recorded for it.",
         "paths": ('*/com.phonepe.app/databases/phonepe_core*',),
         "output_types": "standard",
         "artifact_icon": "messages",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | com.phonepe.app vc 26022705 | 28 rows",
-        },
         "data_views": {
             "conversation": {
                 "conversationDiscriminatorColumn": "Conversation Key",
@@ -156,7 +156,7 @@ __artifacts_v2__ = {
                        "type and manual flag, the coordinates and the address fields.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "The table stores no time, so a row says the app held this location when the device was "
@@ -167,13 +167,13 @@ __artifacts_v2__ = {
                  "the app's own reverse geocoding as stored. On the tested device Title, City, District, State and "
                  "Country held one value on all 3 rows (all three places were in one city); they are kept "
                  "because they are the address the app stored with the coordinates. The test fixture is "
-                 "synthetic.",
+                 "synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 3 rows; no sample data is "
+                 "recorded for it.",
         "paths": ('*/com.phonepe.app/databases/phonepe_core*',),
-        "output_types": "all",
+        "output_types": ["html", "tsv", "lava", "kml"],
         "artifact_icon": "map-pin",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | com.phonepe.app vc 26022705 | 3 rows",
-        },
     },
     "get_phonepe_sms": {
         "name": "PhonePe SMS Buffer",
@@ -182,7 +182,7 @@ __artifacts_v2__ = {
                        "it.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Each row holds an SMS sender address, body and receive time as the app stored them. Whether "
@@ -191,13 +191,13 @@ __artifacts_v2__ = {
                  "Which messages the app copies is not documented: on the tested device the 313 rows came "
                  "from 119 sender addresses over about 29 days, so the buffer is a recent window, not the "
                  "phone's SMS history. Subscription ID is complete_meta sub_id as stored. The test fixture is "
-                 "synthetic.",
+                 "synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 313 rows; no sample data is "
+                 "recorded for it.",
         "paths": ('*/com.phonepe.app/databases/inference_data_provider*',),
         "output_types": "standard",
         "artifact_icon": "message-2",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | com.phonepe.app vc 26022705 | 313 rows",
-        },
     },
     "get_phonepe_account": {
         "name": "PhonePe Account",
@@ -206,23 +206,23 @@ __artifacts_v2__ = {
                        "flags.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per account or users row; Table names which. On the tested device accounts_db held "
                  "its one row only in the -wal, and the two tables held the same name and phone under "
                  "different user id formats. Email held no value on both rows of the tested device. Email Verified and Phone Verified are "
                  "reported as stored. The "
-                 "token columns of users are not read. The test fixture is synthetic.",
+                 "token columns of users are not read. The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 2 rows; no sample data is "
+                 "recorded for it.",
         "paths": (
             '*/com.phonepe.app/databases/accounts_db*',
             '*/com.phonepe.app/databases/phonepe_core*',
         ),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "user",
-        "sample_data": {
-            "motoedge50pro_a16_ufed": "Android 16 | com.phonepe.app vc 26022705 | 2 rows",
-        },
     },
 }
 
