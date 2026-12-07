@@ -1,0 +1,83 @@
+{
+  "case1": {
+    "description": "Synthetic fixture: hand-built databases with the app's real table schemas and invented values; some rows are left only in the -wal so the WAL read is exercised. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by hand, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-04T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-04T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_phonepe_transactions": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_phonepe_bank_accounts": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_phonepe_chat_messages": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_phonepe_locations": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_phonepe_sms": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/inference_data_provider*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_phonepe_account": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/accounts_db*",
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
