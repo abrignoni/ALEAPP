@@ -11,14 +11,16 @@ __artifacts_v2__ = {
         "name": "Copilot - Account",
         "description": "Accounts signed in to the Microsoft Copilot app, from the OneAuth account store.",
         "author": "@dollyaswin",
-        "version": "0.5",
+        "version": "0.6",
         "creation_date": "2026-05-09",
         "last_update_date": "2026-12-08",
         "requirements": "xml, json",
         "category": "AI Assistants",
         "notes": ("Read from shared_prefs/com.microsoft.oneauth.accounts.xml. Each preference holds one "
-                  "account as JSON; Token Issued and Token Expired are the iat and exp values inside its "
-                  "additional_properties JSON. Tested on Android 10, app 30.0.440505001."),
+                  "account as JSON. Token Issued and Token Expiry are the iat and exp values stored "
+                  "inside its additional_properties JSON. Token Expiry is the stored expiry time of "
+                  "the cached token; it can lie after the extraction time, so it does not show that "
+                  "the token had expired. Tested on Android 10, app 30.0.440505001."),
         "paths": ('*/com.microsoft.copilot/shared_prefs/com.microsoft.oneauth.accounts.xml',),
         "output_types": "standard",
         "artifact_icon": "user"
@@ -27,7 +29,7 @@ __artifacts_v2__ = {
         "name": "Copilot - Sessions",
         "description": "Conversation sessions listed by the Microsoft Copilot app.",
         "author": "@dollyaswin",
-        "version": "0.5",
+        "version": "0.6",
         "creation_date": "2026-05-09",
         "last_update_date": "2026-12-08",
         "requirements": "json",
@@ -45,7 +47,7 @@ __artifacts_v2__ = {
         "name": "Copilot - Conversations",
         "description": "Messages of Microsoft Copilot conversations cached by the app (the Author column indicates human or ai).",
         "author": "@dollyaswin",
-        "version": "0.5",
+        "version": "0.6",
         "creation_date": "2026-05-09",
         "last_update_date": "2026-12-08",
         "requirements": "json",
@@ -55,7 +57,7 @@ __artifacts_v2__ = {
                   "offline_sessions.json in the same folder; it is blank when the conversation is not "
                   "listed there. Text parts are joined into Message and citation parts into Citations. "
                   "Every other part is counted by type in Other Parts, and any prompt or URL value it "
-                  "holds is listed in Other Part Details; the rest of such a part is not read. "
+                  "holds, to 32 levels of nesting, is listed in Other Part Details; the rest of such a part is not read. "
                   "Channel is reported as stored. On the test device (OnePlus 5T, Android 10, app "
                   "30.0.440505001) every message had channel web or ios, none android, so the channel "
                   "does not show that a message was typed on this phone, and whether it was is not "
@@ -125,8 +127,9 @@ def _load_json(path):
         # utf-8-sig also accepts a file that starts with a UTF-8 byte order mark
         with open(path, 'r', encoding='utf-8-sig') as json_file:
             return json.load(json_file)
-    except (OSError, ValueError) as error:
-        logfunc(f'Copilot: file not read: {path}: {error}')
+    except (OSError, ValueError, RecursionError) as error:
+        # RecursionError: nesting deeper than the JSON decoder can follow
+        logfunc(f'Copilot: file not read: {path}: {type(error).__name__}: {error}')
         return None
 
 
@@ -154,26 +157,27 @@ def copilot_account(context):
             account_raw = elem.attrib.get('value') if 'value' in elem.attrib else elem.text
             try:
                 account_data = json.loads(account_raw)
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, RecursionError) as error:
+                logfunc(f'Copilot: account entry not read in {relative}: {type(error).__name__}')
                 continue
             if not isinstance(account_data, dict):
                 continue
 
             # additional_properties is a second JSON level holding the token iat and exp
             token_issued = None
-            token_expired = None
+            token_expiry = None
             try:
                 additional_props = json.loads(account_data.get('additional_properties') or '{}')
                 if additional_props.get('iat'):
                     token_issued = convert_unix_ts_to_utc(int(additional_props['iat']))
                 if additional_props.get('exp'):
-                    token_expired = convert_unix_ts_to_utc(int(additional_props['exp']))
-            except (ValueError, TypeError, AttributeError):
+                    token_expiry = convert_unix_ts_to_utc(int(additional_props['exp']))
+            except (ValueError, TypeError, AttributeError, RecursionError):
                 pass
 
             data_list.append((
                 token_issued,
-                token_expired,
+                token_expiry,
                 account_data.get('id', ''),
                 account_data.get('display_name', ''),
                 account_data.get('first_name', ''),
@@ -190,7 +194,7 @@ def copilot_account(context):
 
     data_headers = (
         ('Token Issued', 'datetime'),
-        ('Token Expired', 'datetime'),
+        ('Token Expiry', 'datetime'),
         'Account ID',
         'Display Name',
         'First Name',
@@ -272,7 +276,7 @@ DETAIL_KEY_WORDS = ('prompt', 'url', 'uri')
 def _part_details(node, path='', depth=0):
     """Prompt and URL string values anywhere in a non-text part, as 'key=value'."""
     found = []
-    if depth > 4:
+    if depth > 32:
         return found
     if isinstance(node, dict):
         for key, value in node.items():
@@ -283,8 +287,13 @@ def _part_details(node, path='', depth=0):
             else:
                 found.extend(_part_details(value, name, depth + 1))
     elif isinstance(node, list):
+        key = path.rsplit('.', 1)[-1].lower()
         for value in node:
-            found.extend(_part_details(value, path, depth + 1))
+            if isinstance(value, str):  # a list of strings under a prompt or URL field
+                if value and any(word in key for word in DETAIL_KEY_WORDS):
+                    found.append(f'{path}={value}')
+            else:
+                found.extend(_part_details(value, path, depth + 1))
     return found
 
 

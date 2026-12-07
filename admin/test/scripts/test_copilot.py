@@ -60,6 +60,8 @@ CFTT_MAP = {
     'TC-ACC-07': 3,
     'TC-ACC-08': 1,
     'TC-ACC-09': 1,
+    'TC-ACC-10': 2,
+    'TC-ACC-11': 1,
     'TC-SES-01': 1,
     'TC-SES-02': 2,
     'TC-SES-03': 2,
@@ -71,6 +73,7 @@ CFTT_MAP = {
     'TC-SES-09': 2,
     'TC-SES-10': 4,
     'TC-SES-11': 1,
+    'TC-SES-12': 2,
     'TC-CONV-01': 1,
     'TC-CONV-02': 2,
     'TC-CONV-03': 2,
@@ -85,6 +88,7 @@ CFTT_MAP = {
     'TC-CONV-12': 1,
     'TC-CONV-13': 7,
     'TC-CONV-14': 7,
+    'TC-CONV-15': 2,
     'TC-DEL-01': 5,
     'TC-DEL-02': 5,
     'TC-DEL-03': 5,
@@ -94,6 +98,10 @@ CFTT_MAP = {
     'TC-GEN-04': 7,
     'TC-GEN-05': 1,
 }
+
+
+# Nesting deeper than the JSON decoder can follow: json.load raises RecursionError.
+TOO_DEEP = '[' * 100000 + ']' * 100000
 
 
 def utc(*args):
@@ -207,7 +215,7 @@ class AccountTests(CopilotCase):
         self.assertEqual(row['Display Name'], 'Test User')
         self.assertEqual(row['Email'], 'test.user@example.com')
         self.assertEqual(row['Token Issued'], utc(2025, 5, 9, 0, 20))
-        self.assertEqual(row['Token Expired'], utc(2025, 5, 10, 0, 20))
+        self.assertEqual(row['Token Expiry'], utc(2025, 5, 10, 0, 20))
         self.assertEqual(row['Source File'], ACCOUNTS.as_posix())
 
     def test_tc_acc_02_empty_file_gives_no_rows_and_a_log_line(self):
@@ -232,7 +240,7 @@ class AccountTests(CopilotCase):
         self.assertEqual(row['Account ID'], 'only-id')
         self.assertEqual(row['Email'], '')
         self.assertIsNone(row['Token Issued'])
-        self.assertIsNone(row['Token Expired'])
+        self.assertIsNone(row['Token Expiry'])
 
     def test_tc_acc_06_bad_additional_properties_keep_the_row(self):
         self.write_accounts([
@@ -259,6 +267,22 @@ class AccountTests(CopilotCase):
     def test_tc_acc_09_value_attribute_form_is_read(self):
         self.write_accounts([('acc-1', account())], use_value_attribute=True)
         self.assertEqual(len(self.accounts()), 1)
+
+    def test_tc_acc_10_too_deep_json_skips_only_that_entry(self):
+        self.write_accounts([('deep', TOO_DEEP), ('acc-1', account()),
+                             ('acc-2', account(id='acc-2', additional_properties=TOO_DEEP))])
+        rows = {r['Account ID']: r for r in self.accounts()}
+        self.assertEqual(sorted(rows), ['00000000-0000-0000-abcd-1234567890ab', 'acc-2'])
+        self.assertIsNone(rows['acc-2']['Token Issued'])     # row kept, token values blank
+        self.assertTrue(any('RecursionError' in line for line in self.logs))
+
+    def test_tc_acc_11_future_expiry_is_reported_as_stored(self):
+        exp = 4102444800                                     # 2100-01-01T00:00:00Z
+        self.write_accounts([('acc-1', account(
+            additional_properties=json.dumps({'iat': '1746750000', 'exp': str(exp)})))])
+        row = self.accounts()[0]
+        self.assertEqual(row['Token Expiry'], utc(2100, 1, 1))
+        self.assertNotIn('Token Expired', row)
 
 
 class SessionTests(CopilotCase):
@@ -327,6 +351,11 @@ class SessionTests(CopilotCase):
         self.assertEqual(flags, {'s-false': (False, False), 's-true': (True, True),
                                  's-absent': (None, None), 's-null': (None, None)})
         self.assertIs(flags['s-false'][0], False)      # a recorded false stays False
+
+    def test_tc_ses_12_too_deep_json_is_skipped_and_logged(self):
+        self.write_bytes(CACHE / 'offline_sessions.json', ('{"sessions": ' + TOO_DEEP + '}').encode())
+        self.assertEqual(self.sessions(), [])
+        self.assertTrue(any('RecursionError' in line for line in self.logs))
 
     def test_tc_ses_10_timestamp_variants_are_converted_to_utc(self):
         cases = {
@@ -479,6 +508,13 @@ class ConversationTests(CopilotCase):
         titles = {r['Message']: r['Conversation Title'] for r in self.conversations(files)}
         self.assertEqual(titles, {'u0': 'User 0 title', 'mirror': 'B', 'u10': ''})
 
+    def test_tc_conv_15_too_deep_json_skips_only_that_file(self):
+        self.write_bytes(CACHE / f'offline_conv_{SID_B}.json',
+                         ('{"messages": ' + TOO_DEEP + '}').encode())
+        self.write_conv(SID_A, [message('m1', 'human', 'kept')])
+        self.assertEqual([r['Message'] for r in self.conversations()], ['kept'])
+        self.assertTrue(any(SID_B in line and 'RecursionError' in line for line in self.logs))
+
     def test_tc_conv_13_a_second_user_keeps_its_own_titles(self):
         self.write_sessions([session(SID_A, title='User 0 title')])
         self.write_conv(SID_A, [message('m1', 'human', 'user 0')])
@@ -574,6 +610,19 @@ class GeneralTests(CopilotCase):
         self.assertEqual(len(self.sessions()), 2)
         self.assertEqual(len(self.conversations()), 3)   # the broken file adds none
 
+
+
+class PartDetailsTests(unittest.TestCase):
+    # pylint: disable=protected-access
+    def test_values_deeper_than_four_levels_are_listed(self):
+        part = {'card': {'a': [{'b': {'c': {'url': 'https://example.com/deep'}}}]}}
+        self.assertEqual(copilot._part_details(part), ['card.a.b.c.url=https://example.com/deep'])
+
+    def test_a_list_of_strings_under_a_url_field_is_listed(self):
+        part = {'card': {'urls': ['https://example.com/1', '', 'https://example.com/2'],
+                         'tags': ['not a link']}}
+        self.assertEqual(copilot._part_details(part),
+                         ['card.urls=https://example.com/1', 'card.urls=https://example.com/2'])
 
 
 class CfttMapTests(unittest.TestCase):
