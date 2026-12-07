@@ -4,7 +4,7 @@ locations, the SMS copies the app buffers and the stored user account records.
 The databases are Room databases in WAL mode; on the tested device accounts_db kept its only
 row in the -wal, so the paths take the sidecars and every database is opened read-only with the
 log applied. databases/mdb and a second database whose file name is a UUID begin with the
-ASCII header "SQLiteCrypt.com!" instead of the SQLite header and are not read.
+ASCII header "SQLitecrypt.com!" instead of the SQLite header and are not read.
 """
 
 __artifacts_v2__ = {
@@ -67,7 +67,7 @@ __artifacts_v2__ = {
                  "of app content), chimeraDB, AthenaDatabase and MaximusDatabase (configuration, experiments "
                  "and recommendations), ads_db, consent, kn_generic.db (app analytics events, a candidate for "
                  "later review), aikit.db (empty), and mdb and a second database whose file name is a UUID, which "
-                 "begin with the header \"SQLiteCrypt.com!\" and are not read. Chat payment "
+                 "begin with the header \"SQLitecrypt.com!\" and are not read. Chat payment "
                  "cards (PhonePe Chat Messages) can name payments this table does not hold: on the tested "
                  "device 15 of 22 cards, 13 with State COMPLETED and 2 ERRORED, had no transaction_core row. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
