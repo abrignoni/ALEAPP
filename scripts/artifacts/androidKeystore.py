@@ -73,7 +73,7 @@ __artifacts_v2__ = {
                  "stored (94 rows on 35 images). Not reported: blob contents, blobmetadata, the version table (one row on every tested image), keymetadata tags other "
                  "than CreationDate, keyparameter tags other than those named, the slotentry, slotmetadata and "
                  "pqc_keyparameter tables on anne_a15 (no rows), and vpnprofilestore.sqlite beside the database, which "
-                 "Keystore VPN Profiles reads. Labels never seen on a tested image (states Existing and "
+                 "Keystore Legacy Store reads. Labels never seen on a tested image (states Existing and "
                  "Unreferenced, domains GRANT, BLOB and KEY_ID, TRIPLE_DES, ATTEST_KEY, origins DERIVED, RESERVED "
                  "and SECURELY_IMPORTED, security level KEYSTORE) are from the source only. Byte-identical copies "
                  "of persistent.sqlite are read once. On each of the 37 tested images the row count equalled the keyentry row count.",
@@ -165,26 +165,35 @@ __artifacts_v2__ = {
             "emu_a15_keystore_known_20261115": "Android 15 | 0 rows (no files under user_<n>)",
         },
     },
-    "androidKeystoreVpnProfiles": {
-        "name": "Keystore VPN Profiles",
-        "description": "The legacy VPN profiles Keystore 2.0 keeps in vpnprofilestore.sqlite (misc/keystore): "
-                       "per profile its owner UID, the owner named as in Keystore Key Entries, the alias and "
-                       "the size of the stored profile. The profile itself is not decoded.",
+    "androidKeystoreLegacyStore": {
+        "name": "Keystore Legacy Store (VPN and Wi-Fi)",
+        "description": "The entries keystore2's legacy keystore keeps in vpnprofilestore.sqlite (misc/keystore): "
+                       "legacy VPN profiles, Wi-Fi certificate blobs and imported legacy keystore entries, per "
+                       "entry its owner UID, the owner named as in Keystore Key Entries, the alias and the size of "
+                       "the stored entry. The entry itself is not decoded.",
         "author": "@G33KF, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Accounts & Credentials",
-        "notes": "One row per row of the profiles table of vpnprofilestore.sqlite, which keystore2 keeps "
-                 "for the legacy VPN profiles (AOSP keystore2 vpnprofilestore). Owner UID is the owner "
-                 "column as stored; Android User is that UID divided by 100000 and Owner is resolved as "
-                 "in Keystore Key Entries (fixed AID name, else packages.list under the same data root). "
-                 "Alias is the alias read as UTF-8, invalid bytes replaced. The profile blob can hold VPN "
-                 "credentials and is not decoded; only its length in bytes is reported. The table holds "
-                 "no time. A row says the profile was stored when the database was copied, not that the "
-                 "VPN was ever connected. Byte-identical copies are read once. The profiles table exists "
-                 "with no row on the images in sample_data and on private samples. Verifying it needs an "
-                 "extraction that holds rows there, and none is available at the moment.",
+        "notes": "One row per row of the profiles table of vpnprofilestore.sqlite. keystore2's legacy keystore "
+                 "creates the table (owner, alias, profile) and keeps the file name from when it held only VPN "
+                 "profiles (https://android.googlesource.com/platform/system/security/+/3d45d0dd72a7bd563bf4afe713d5128d19700e18/keystore2/legacykeystore/lib.rs#92, #280). "
+                 "It is written by LegacyVpnProfileStore for legacy VPN profiles under the caller's UID "
+                 "(https://android.googlesource.com/platform/frameworks/base/+/1cdfff555f4a21f71ccc978290e2e212e2f8b168/keystore/java/android/security/LegacyVpnProfileStore.java#57), by WifiKeystore "
+                 "for Wi-Fi certificate blobs under the Wi-Fi UID 1010 when the supplicant cannot use its own blob "
+                 "store (https://android.googlesource.com/platform/frameworks/base/+/1cdfff555f4a21f71ccc978290e2e212e2f8b168/wifi/java/src/android/net/wifi/WifiKeystore.java#66), and by keystore2 "
+                 "itself when it imports a pre-Keystore 2.0 entry (https://android.googlesource.com/platform/system/security/+/3d45d0dd72a7bd563bf4afe713d5128d19700e18/keystore2/legacykeystore/lib.rs#508). Owner UID is the owner "
+                 "column as stored. Android User is that UID divided by 100000, as keystore2 does when it removes "
+                 "a user's entries (https://android.googlesource.com/platform/system/security/+/3d45d0dd72a7bd563bf4afe713d5128d19700e18/keystore2/legacykeystore/lib.rs#171), and Owner is resolved as in Keystore Key Entries (fixed "
+                 "AID name, else packages.list under the same data root). Alias is the alias read as UTF-8, "
+                 "invalid bytes replaced. The stored entry can hold VPN credentials or a Wi-Fi certificate and is "
+                 "not decoded; only its length in bytes is reported. The table holds no time. A row says the entry "
+                 "was stored when the database was copied, not that a VPN or Wi-Fi network was ever used. "
+                 "Byte-identical copies are read once. A missing packages.list and a database without the profiles "
+                 "table are logged, and that database stays in the sources. The profiles table exists with no row "
+                 "on every image in sample_data. Verifying it needs an extraction that holds rows there, and none "
+                 "is available at the moment.",
         "paths": ('*/misc/keystore/vpnprofilestore.sqlite*', '*/system/packages.list'),
         "output_types": "standard",
         "artifact_icon": "lock",
@@ -565,7 +574,7 @@ def androidKeystoreLegacyEntries(context):
 
 
 @artifact_processor
-def androidKeystoreVpnProfiles(context):
+def androidKeystoreLegacyStore(context):
     files_found = context.get_files_found()
     packages_by_root = _packages_by_root(files_found)
     databases = _dedupe_identical([p for p in files_found if p.endswith('vpnprofilestore.sqlite')])
@@ -573,14 +582,21 @@ def androidKeystoreVpnProfiles(context):
     sources = []
     for db_path in databases:
         packages = packages_by_root.get(_data_root(db_path, '/misc/keystore/'), {})
+        if not packages:
+            logfunc(f'Keystore Legacy Store: no packages.list beside {db_path}; app owners not named')
         db = open_sqlite_db_readonly(db_path)
         if db is None:
-            logfunc(f'Keystore VPN Profiles: could not open {db_path}')
+            logfunc(f'Keystore Legacy Store: could not open {db_path}')
             continue
         try:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if 'profiles' not in tables:
+                logfunc(f'Keystore Legacy Store: no profiles table in {db_path}')
+                sources.append(db_path)
+                continue
             rows = db.execute('SELECT owner, alias, length(profile) FROM profiles ORDER BY owner, alias').fetchall()
         except sqlite3.Error as ex:
-            logfunc(f'Keystore VPN Profiles: could not read {db_path}: {type(ex).__name__}')
+            logfunc(f'Keystore Legacy Store: could not read {db_path}: {type(ex).__name__}')
             continue
         finally:
             db.close()
@@ -596,5 +612,5 @@ def androidKeystoreVpnProfiles(context):
                 size if size is not None else '',
             ))
 
-    data_headers = ('Android User', 'Owner UID', 'Owner', 'Alias', 'Profile Size (bytes)')
+    data_headers = ('Android User', 'Owner UID', 'Owner', 'Alias', 'Entry Size (bytes)')
     return data_headers, data_list, '\n'.join(sources)

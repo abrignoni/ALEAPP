@@ -1,10 +1,12 @@
-"""Keystore VPN Profiles lists the profiles of vpnprofilestore.sqlite by owner, alias and profile size.
+"""Keystore Legacy Store lists the entries of vpnprofilestore.sqlite by owner, alias and entry size.
 
 The table layout is copied from the public images pixel3_a12, pixel7a_a14, samsunga53_a14, userb2_a13 and
 hickman_a13, where vpnprofilestore.sqlite holds the profiles table with no row; every value is an invented example.
 The cases are the path pattern, two profiles of two owners (a fixed AID owner and an app owner of Android user 10
 named from packages.list, one alias with an invalid UTF-8 byte), the same file passed twice and a -wal companion
-(read once, through the database), and a file that is not a database (logged by error type and skipped).
+(read once, through the database), a file that is not a database (logged by error type and skipped), and a
+database without the profiles table and without a packages.list beside it (both logged, the database kept in the
+sources).
 """
 import contextlib
 import fnmatch
@@ -19,7 +21,7 @@ from unittest import mock
 from scripts.artifacts import androidKeystore as module
 
 
-class KeystoreVpnProfilesTests(unittest.TestCase):
+class KeystoreLegacyStoreTests(unittest.TestCase):
 
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp())
@@ -46,17 +48,17 @@ class KeystoreVpnProfilesTests(unittest.TestCase):
     @staticmethod
     def _run(paths):
         context = SimpleNamespace(get_files_found=lambda: paths)
-        return module.androidKeystoreVpnProfiles.__wrapped__(context)
+        return module.androidKeystoreLegacyStore.__wrapped__(context)
 
     def test_path_pattern(self):
-        pattern = module.__artifacts_v2__['androidKeystoreVpnProfiles']['paths'][0]
+        pattern = module.__artifacts_v2__['androidKeystoreLegacyStore']['paths'][0]
         self.assertTrue(fnmatch.fnmatch('/data/misc/keystore/vpnprofilestore.sqlite-wal', pattern))
         self.assertFalse(fnmatch.fnmatch('/data/misc/keystore/persistent.sqlite', pattern))
 
     def test_profiles(self):
         path = str(self.db)
         headers, rows, source = self._run([path, path, str(self.wal), str(self.packages)])
-        self.assertEqual(headers, ('Android User', 'Owner UID', 'Owner', 'Alias', 'Profile Size (bytes)'))
+        self.assertEqual(headers, ('Android User', 'Owner UID', 'Owner', 'Alias', 'Entry Size (bytes)'))
         self.assertEqual(rows, [(0, 1000, 'AID system', 'home�', 3),
                                 (10, 1010123, 'com.example.vpn', 'office', 10)])
         self.assertEqual(source, path)
@@ -68,7 +70,20 @@ class KeystoreVpnProfilesTests(unittest.TestCase):
         with mock.patch.object(module, 'logfunc') as log:
             _headers, rows, source = self._run([str(bad)])
         self.assertEqual((rows, source), ([], ''))
-        self.assertEqual([c.args[0].rsplit(' ', 1)[-1] for c in log.call_args_list], ['DatabaseError'])
+        self.assertEqual([c.args[0].rsplit(' ', 1)[-1] for c in log.call_args_list], ['named', 'DatabaseError'])
+
+    def test_a_database_without_the_table_is_logged_and_kept_in_the_sources(self):
+        other = self.root / 'other/data/misc/keystore/vpnprofilestore.sqlite'
+        other.parent.mkdir(parents=True)
+        with contextlib.closing(sqlite3.connect(other)) as db:
+            db.execute('CREATE TABLE android_metadata (locale TEXT)')
+            db.commit()
+        with mock.patch.object(module, 'logfunc') as log:
+            _headers, rows, source = self._run([str(other)])
+        self.assertEqual((rows, source), ([], str(other)))
+        self.assertEqual([c.args[0] for c in log.call_args_list],
+                         [f'Keystore Legacy Store: no packages.list beside {other}; app owners not named',
+                          f'Keystore Legacy Store: no profiles table in {other}'])
 
 
 if __name__ == '__main__':
