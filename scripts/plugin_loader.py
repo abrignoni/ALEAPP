@@ -159,6 +159,8 @@ class PluginLoader:
         return plugin_files(folder)
 
     def _load_plugins(self, plugin_path: pathlib.Path):
+        """ Register a directory and return only the artifact keys added by this call. """
+        registered = []
         for py_file in self._plugin_files(plugin_path):
             mod = self._load_module(py_file)
             mod_artifacts, version = artifact_definitions(mod)
@@ -176,13 +178,11 @@ class PluginLoader:
                     category = artifact.get('category')
                     search = artifact.get('paths')
                     artifact_name = artifact.get('name')
-                    func = None
-                    # 1. Look for a wrapped function with the name of the dictionary
-                    for item_name in dir(mod):
-                        item = getattr(mod, item_name)
-                        if callable(item) and item_name == name and hasattr(item, '__wrapped__'):
-                            func = item
-                            break
+                    # 1. Only the matching attribute can be the decorated entry point.
+                    # Scanning every module attribute for each artifact adds quadratic work.
+                    func = getattr(mod, name, None) if isinstance(name, str) else None
+                    if not (callable(func) and hasattr(func, '__wrapped__')):
+                        func = None
 
                     # 2. If no wrapped function, look for declared function
                     if func is None:
@@ -218,6 +218,8 @@ class PluginLoader:
 
                 # Add artifact_info to PluginSpec
                 self._plugins[name] = PluginSpec(name, py_file.stem, category, search, func, artifact_info)
+                registered.append(name)
+        return registered
 
     @property
     def plugins(self) -> typing.Iterable[PluginSpec]:

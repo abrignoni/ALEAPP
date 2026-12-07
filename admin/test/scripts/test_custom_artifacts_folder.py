@@ -177,7 +177,9 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         path = Path(self.custom, 'decorated.py')
         path.write_text(path.read_text(encoding='utf8') +
                         '\ncustomDecorated = run_it\ncustomDecorated.__wrapped__ = run_it\n'
-                        "del __artifacts_v2__['customDecorated']['function']\n", encoding='utf8')
+                        "del __artifacts_v2__['customDecorated']['function']\n"
+                        "def __dir__():\n    raise AssertionError('must not enumerate module globals')\n",
+                        encoding='utf8')
         Path(self.custom, 'helper.py').write_text('CONSTANT = 42\n', encoding='utf8')
         self.assertEqual(self.custom_files(), {'customDecorated': 'decorated.py'})
 
@@ -257,6 +259,73 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         loaded = artifact_list.load_artifacts(self.custom, recursive=True)
         self.assertEqual(loaded.custom, {"customCounted": "counted.py"})
         self.assertEqual(Path(counter).read_text(encoding="utf8"), "imported\n")
+
+    def test_shared_registration_returns_only_current_directory_keys(self):
+        loader = plugin_loader.PluginLoader([Path(self.built_in)])
+        empty = Path(self.root, 'empty')
+        empty.mkdir()
+        self.assertEqual(loader._load_plugins(empty), [])  # pylint: disable=protected-access
+        write_module(self.custom, 'multiple.py', 'firstKey')
+        path = Path(self.custom, 'multiple.py')
+        path.write_text(path.read_text(encoding='utf8') +
+                        "\n__artifacts_v2__['secondKey'] = dict(__artifacts_v2__['firstKey'], name='Second title')\n",
+                        encoding='utf8')
+        Path(self.custom, 'helper.py').write_text('CONSTANT = 1\n', encoding='utf8')
+        added = loader._load_plugins(Path(self.custom))  # pylint: disable=protected-access
+        self.assertEqual(set(added), {'firstKey', 'secondKey'})
+        self.assertEqual(len(added), 2)
+        self.assertIn('builtInKey', loader)
+
+    def test_recursive_registration_never_scans_previously_registered_artifacts(self):
+        class NoRegistryScan(dict):
+            """ Fail on whole-registry work while permitting constant-time key operations. """
+
+            def __iter__(self):
+                raise AssertionError('must not iterate a global registry while loading')
+
+            def keys(self):
+                raise AssertionError('must not copy a global registry while loading')
+
+            def items(self):
+                raise AssertionError('must not scan a global registry while loading')
+
+            def values(self):
+                raise AssertionError('must not scan a global registry while loading')
+
+            def copy(self):
+                raise AssertionError('must not copy a global registry while loading')
+
+        expected = {}
+        for index in range(30):
+            folder = Path(self.custom, f'module_{index}')
+            key = f'custom{index}'
+            write_module(folder, 'module.py', key)
+            expected[key] = f'module_{index}/module.py'
+            Path(self.custom, f'empty_{index}').mkdir()
+        helper = Path(self.custom, 'helper')
+        helper.mkdir()
+        (helper / 'helper.py').write_text('CONSTANT = 1\n', encoding='utf8')
+        original_load = plugin_loader.PluginLoader._load_plugins  # pylint: disable=protected-access
+        registered = {}
+
+        def guarded_registration(loader, folder):
+            added = original_load(loader, folder)
+            registered[folder] = added
+            if folder == Path(self.built_in):
+                for field in ('_plugins', '_plugin_sources', '_plugin_file_paths', '_artifact_names',
+                              '_module_sources'):
+                    setattr(loader, field, NoRegistryScan(getattr(loader, field)))
+            return added
+
+        with mock.patch.object(plugin_loader.PluginLoader, '_load_plugins', guarded_registration):
+            loaded = artifact_list.CustomArtifactsLoader(self.custom, recursive=True)
+        self.assertEqual(loaded.custom, expected)
+        self.assertEqual(len(loaded), 31)
+        self.assertEqual(sum(len(keys) for folder, keys in registered.items()
+                             if folder != Path(self.built_in)), 30)
+        self.assertEqual(registered[helper], [])
+        for index in range(30):
+            self.assertEqual(registered[Path(self.custom, f'empty_{index}')], [])
 
     def test_imports_reuse_validated_snapshots_and_rescan_on_next_apply(self):
         write_module(self.custom, 'good.py', 'goodKey')

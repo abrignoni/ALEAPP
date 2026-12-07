@@ -265,21 +265,18 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         super().__init__(plugin_paths=[plugin_loader.PLUGINPATH, *folders])
 
     def _load_plugins(self, plugin_path):
-        """ The shared loader's, then the custom artifacts of plugin_path recorded. """
+        """ Record sources only for the keys registered by this directory. """
         if plugin_path not in self.custom_folders:
-            super()._load_plugins(plugin_path)
-            return
-        before = dict(self._plugin_sources)
+            return super()._load_plugins(plugin_path)
         try:
-            super()._load_plugins(plugin_path)
+            registered = super()._load_plugins(plugin_path)
         except (KeyError, OSError) as error:
             raise CustomArtifactError(f"{plugin_path}: {type(error).__name__}: {error}") from error
-        for name, source in self._plugin_sources.items():
-            if source != plugin_path or before.get(name) == plugin_path:
-                continue
+        for name in registered:
             module_path = self._plugin_file_paths[name]
             self.custom[name] = module_path.relative_to(self.custom_root).as_posix()
             self.custom_sources[name] = self._module_sources[module_path]
+        return registered
 
     def _plugin_files(self, folder):
         """ Import exactly the files used for validation, without rescanning directories. """
