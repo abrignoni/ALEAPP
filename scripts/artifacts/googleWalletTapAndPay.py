@@ -5,24 +5,31 @@ __artifacts_v2__ = {
                        "decoded as stored",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per payment_methods_cache_data value of keys_values in <account hash>_tapandpay.db (the "
+        "notes": "One row per payment_methods_cache_data value of keys_values in <hash>_tapandpay.db (the "
                  "key is the same on every row, so it is not a column): its size and its protobuf decoded without a "
-                 "schema (blackboxprotobuf), as JSON keyed by field number. A length-delimited field that is not a "
+                 "schema (decode_protobuf), as JSON keyed by field number. A length-delimited field that is not a "
                  "valid message is shown as text when its bytes are printable UTF-8 and as hex otherwise; a text "
                  "whose bytes happen to parse as a message is shown as a nested message. A blob that does not "
                  "decode shows 'not decoded:' and the error type. A card network, the digits of a card or a token "
-                 "state may be inside, as stored, but no field is named or interpreted. The hash in the file name stands "
-                 "for the signed-in account and is reported as Account Hash. The other keys_values keys are not "
-                 "read: place_notification_data and place_notification_source were empty blobs on pixel3_a12 "
-                 "and a fourth key was not identified. pixel3_a12 gives 1 row. Verifying the decoded fields needs "
-                 "more extractions that hold the store, and none is available at the moment.",
+                 "state may be inside, as stored, but no field is named or interpreted. On pixel3_a12 the one row "
+                 "holds one payment method: twice a display text of the card network and the last four digits of "
+                 "a card, an image URL beside it, and nested ids; it answers which payment card Google Wallet "
+                 "listed on the device, by network and last digits (whether these are the card's or a token's "
+                 "digits is not established). The file name carries a hash, reported as File Name Hash; how the "
+                 "hash is derived is not established. The other keys_values keys are not read: "
+                 "place_notification_data and place_notification_source were empty blobs on pixel3_a12, and "
+                 "client_configuration_response is app configuration. Wallet is installed without the store on "
+                 "pixel3_a11, pixel7a_a14, userb2_a13 (checked absence: 0 rows). Every differing storage copy of the store is read "
+                 "and the rows the copies share are reported once. Verifying the decoded fields needs more "
+                 "extractions that hold the store, and none is available at the moment.",
         "paths": ('*/com.google.android.apps.walletnfcrel/databases/*_tapandpay.db*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
-        "sample_data": {"pixel3_a12": "Android 12 | 1 row"},
+        "sample_data": {"pixel3_a11": "Android 11 | 0 rows", "pixel3_a12": "Android 12 | 1 row",
+                        "pixel7a_a14": "Android 14 | 0 rows", "userb2_a13": "Android 13 | 0 rows"},
     },
     "google_wallet_synced_cards": {
         "name": "Google Wallet - Synced Payment Cards",
@@ -30,40 +37,44 @@ __artifacts_v2__ = {
                        "and token digits",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per synced_payment_cards record of <account hash>_tapandpay.db; the hash stands for the "
-                 "signed-in account, reported as Account Hash. Last Sync is last_sync_time read as Unix "
+        "notes": "One row per synced_payment_cards record of <hash>_tapandpay.db; the hash in the file name "
+                 "(derivation not established) is reported as File Name Hash. Last Sync is last_sync_time read as Unix "
                  "time, the unit taken from its magnitude. Token Last Digits is last_sync_token_last_digits as "
                  "stored (by its name the digits of the token; their relation to the card number is not "
-                 "established). The table is empty on pixel3_a12; verifying it needs an extraction that holds "
-                 "rows there, and none is available at the moment.",
+                 "established). Empty on pixel3_a12; Wallet is installed without the store on "
+                 "pixel3_a11, pixel7a_a14, userb2_a13 (checked absence). Verifying it needs an extraction that holds rows "
+                 "there, and none is available at the moment.",
         "paths": ('*/com.google.android.apps.walletnfcrel/databases/*_tapandpay.db*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
-        "sample_data": {"pixel3_a12": "Android 12 | 0 rows"},
+        "sample_data": {"pixel3_a11": "Android 11 | 0 rows", "pixel3_a12": "Android 12 | 0 rows",
+                        "pixel7a_a14": "Android 14 | 0 rows", "userb2_a13": "Android 13 | 0 rows"},
     },
     "google_wallet_transactions": {
         "name": "Google Wallet - Transactions and Taps",
         "description": "Transactions, NFC taps and loyalty transactions of Google Wallet with the card or pass id",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per record of google_pay_transactions, transactions, nfc_taps and loyalty_transactions of "
-                 "<account hash>_tapandpay.db, Source Table naming it; a column a table lacks (an older version) is "
+                 "<hash>_tapandpay.db, Source Table naming it; a column a table lacks (an older version) is "
                  "empty. Time is timestamp_ms (Unix milliseconds, by its name) for google_pay_transactions; the "
                  "other three have no time column, only sort_key, kept as stored (its unit is not established). "
                  "Card or Pass ID is se_card_id, payment_card_id, or loyalty_id for loyalty_transactions. Display "
                  "Status is transaction_display_status as stored. The proto blob is decoded without a schema as in "
-                 "Google Wallet - Payment Methods Cache; no field is named. The tables are empty on pixel3_a12; "
-                 "verifying it needs an extraction that holds rows there, and none is available at the moment.",
+                 "Google Wallet - Payment Methods Cache; no field is named. Empty on pixel3_a12; Wallet is installed without the store on "
+                 "pixel3_a11, pixel7a_a14, userb2_a13 (checked absence). Verifying it needs an extraction that holds rows "
+                 "there, and none is available at the moment.",
         "paths": ('*/com.google.android.apps.walletnfcrel/databases/*_tapandpay.db*',),
         "output_types": "standard",
         "artifact_icon": "shopping-cart",
-        "sample_data": {"pixel3_a12": "Android 12 | 0 rows"},
+        "sample_data": {"pixel3_a11": "Android 11 | 0 rows", "pixel3_a12": "Android 12 | 0 rows",
+                        "pixel7a_a14": "Android 14 | 0 rows", "userb2_a13": "Android 13 | 0 rows"},
     },
     "google_wallet_stored_value_transactions": {
         "name": "Google Wallet - Stored Value Transactions",
@@ -71,18 +82,20 @@ __artifacts_v2__ = {
                        "currency and balance",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per se_transactions record of <account hash>_tapandpay.db. Time is transaction_time_ms "
+        "notes": "One row per se_transactions record of <hash>_tapandpay.db. Time is transaction_time_ms "
                  "(Unix milliseconds, by its name). Amount and Remaining Balance are as stored (the minor unit is "
                  "not established). Type is the stored code, not labelled. additional_data is decoded without a "
-                 "schema as in Google Wallet - Payment Methods Cache. The table is empty on pixel3_a12; verifying "
-                 "it needs an extraction that holds rows there, and none is available at the moment.",
+                 "schema as in Google Wallet - Payment Methods Cache. Empty on pixel3_a12; Wallet is installed without the store on "
+                 "pixel3_a11, pixel7a_a14, userb2_a13 (checked absence). Verifying it needs an extraction that holds rows "
+                 "there, and none is available at the moment.",
         "paths": ('*/com.google.android.apps.walletnfcrel/databases/*_tapandpay.db*',),
         "output_types": "standard",
         "artifact_icon": "navigation",
-        "sample_data": {"pixel3_a12": "Android 12 | 0 rows"},
+        "sample_data": {"pixel3_a11": "Android 11 | 0 rows", "pixel3_a12": "Android 12 | 0 rows",
+                        "pixel7a_a14": "Android 14 | 0 rows", "userb2_a13": "Android 13 | 0 rows"},
     },
     "google_wallet_smart_taps": {
         "name": "Google Wallet - Smart Tap History",
@@ -90,17 +103,18 @@ __artifacts_v2__ = {
                        "merchant named",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per smart_tap_history record of <account hash>_tapandpay.db. Time is tap_time_millis "
-                 "(Unix milliseconds, by its name). Tap, terminal and location ids are blobs, shown as hex. The "
-                 "table is empty on pixel3_a12; verifying it needs an extraction that holds rows there, and none "
-                 "is available at the moment.",
+        "notes": "One row per smart_tap_history record of <hash>_tapandpay.db. Time is tap_time_millis "
+                 "(Unix milliseconds, by its name). Tap, terminal and location ids are blobs, shown as hex. Empty on pixel3_a12; Wallet is installed without the store on "
+                 "pixel3_a11, pixel7a_a14, userb2_a13 (checked absence). Verifying it needs an extraction that holds rows "
+                 "there, and none is available at the moment.",
         "paths": ('*/com.google.android.apps.walletnfcrel/databases/*_tapandpay.db*',),
         "output_types": "standard",
         "artifact_icon": "smartphone",
-        "sample_data": {"pixel3_a12": "Android 12 | 0 rows"},
+        "sample_data": {"pixel3_a11": "Android 11 | 0 rows", "pixel3_a12": "Android 12 | 0 rows",
+                        "pixel7a_a14": "Android 14 | 0 rows", "userb2_a13": "Android 13 | 0 rows"},
     },
     "google_wallet_passes": {
         "name": "Google Wallet - Passes (Valuables)",
@@ -108,18 +122,20 @@ __artifacts_v2__ = {
                        "decoded record",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per valuables record of <account hash>_tapandpay.db. Last Transaction Sync is "
+        "notes": "One row per valuables record of <hash>_tapandpay.db. Last Transaction Sync is "
                  "last_transaction_sync_epoch_time_millis (Unix milliseconds, by its name). Category and Vertical "
                  "are category_id and vertical_id as stored, not labelled. The proto blob is decoded without a "
-                 "schema as in Google Wallet - Payment Methods Cache. The table is empty on pixel3_a12; verifying "
-                 "it needs an extraction that holds rows there, and none is available at the moment.",
+                 "schema as in Google Wallet - Payment Methods Cache. Empty on pixel3_a12; Wallet is installed without the store on "
+                 "pixel3_a11, pixel7a_a14, userb2_a13 (checked absence). Verifying it needs an extraction that holds rows "
+                 "there, and none is available at the moment.",
         "paths": ('*/com.google.android.apps.walletnfcrel/databases/*_tapandpay.db*',),
         "output_types": "standard",
         "artifact_icon": "award",
-        "sample_data": {"pixel3_a12": "Android 12 | 0 rows"},
+        "sample_data": {"pixel3_a11": "Android 11 | 0 rows", "pixel3_a12": "Android 12 | 0 rows",
+                        "pixel7a_a14": "Android 14 | 0 rows", "userb2_a13": "Android 13 | 0 rows"},
     },
 }
 
@@ -130,9 +146,13 @@ import struct
 
 from google.protobuf.message import DecodeError
 
-from scripts import blackboxprotobuf
-from scripts.artifacts.storagePathViews import android_user, unique_files
-from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc, open_sqlite_db_readonly
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
+from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, decode_protobuf, logfunc,
+                               open_sqlite_db_readonly)
+
+# What the vendored blackboxprotobuf and the protobuf decoders it calls raise on a blob they cannot read
+# (as smartselect.py).
+_PB_ERRORS = (DecodeError, ValueError, TypeError, IndexError, KeyError, AttributeError, struct.error)
 
 
 def _utc(value, scale=1000):
@@ -169,8 +189,8 @@ def decoded(blob):
     if not blob:
         return ''
     try:
-        message, _ = blackboxprotobuf.decode_message(bytes(blob))
-    except (ValueError, TypeError, KeyError, IndexError, struct.error, DecodeError) as ex:
+        message, _ = decode_protobuf(bytes(blob))
+    except _PB_ERRORS as ex:
         return f'not decoded: {type(ex).__name__}'
     return json.dumps(message, default=_text_or_hex, ensure_ascii=False, sort_keys=True)
 
@@ -205,9 +225,11 @@ def _union(db):
 
 
 def _table(context, headers, lead, query, convert):
-    """Rows of every <hash>_tapandpay.db, Android User and Account Hash after the lead timestamp column."""
-    data_list, sources = [], []
-    for file_found in unique_files(context):
+    """Rows of every <hash>_tapandpay.db, Android User and File Name Hash after the lead timestamp column.
+
+    Every storage copy that reads differently is read, and the rows the copies share are reported once."""
+    file_rows, sources = [], []
+    for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         name = file_found.replace('\\', '/').rsplit('/', 1)[-1]
         if not fnmatch.fnmatch(name, '*_tapandpay.db'):
@@ -225,11 +247,10 @@ def _table(context, headers, lead, query, convert):
         finally:
             db.close()
         owner = (android_user(relative), name[:-len('_tapandpay.db')])
-        for row in rows:
-            row = tuple(convert(row))
-            data_list.append(row[:lead] + owner + row[lead:])
-    return (tuple(headers[:lead]) + ('Android User', 'Account Hash') + tuple(headers[lead:]),
-            data_list, '\n'.join(sources))
+        converted = [tuple(convert(row)) for row in rows]
+        file_rows.append((file_found, [row[:lead] + owner + row[lead:] for row in converted]))
+    return (tuple(headers[:lead]) + ('Android User', 'File Name Hash') + tuple(headers[lead:]),
+            union_view_rows(context, file_rows), '\n'.join(sources))
 
 
 def _cache(row):

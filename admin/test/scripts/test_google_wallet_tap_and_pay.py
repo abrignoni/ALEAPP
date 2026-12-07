@@ -1,11 +1,12 @@
-"""googleWalletTapAndPay reads <account hash>_tapandpay.db of com.google.android.apps.walletnfcrel.
+"""googleWalletTapAndPay reads <hash>_tapandpay.db of com.google.android.apps.walletnfcrel.
 
 The table layouts are copied from the public image pixel3_a12 (its tapandpay.db has the 44 tables, only keys_values
 holds rows there); every value is an invented example. The cases are the path pattern (decoys beside it), the
 owner's store under /data/data and /data/user/0 (read once), a second Android user under /data/user/10 (its own
-rows), two account files of one user (Account Hash from each file name), the exact rows of each artifact, a blob
+rows), two files of one user (File Name Hash from each file name), the exact rows of each artifact, a blob
 that is not a protobuf, a store that is not a database and a store without the tables (logged by error type and
-skipped).
+skipped), a /data/user/0 copy that reads differently (its extra row added once) and an older store with a column
+removed from a table (that column blank).
 """
 import fnmatch
 import json
@@ -127,7 +128,7 @@ class GoogleWalletTapAndPayTests(unittest.TestCase):
             users = headers.index('Android User')
             self.assertEqual(sorted({row[users] for row in rows}), ['0', '10'], name)
             self.assertEqual(source.split('\n'), [paths[0], paths[2]], name)
-            self.assertEqual(headers[users + 1], 'Account Hash', name)
+            self.assertEqual(headers[users + 1], 'File Name Hash', name)
             self.assertTrue(all(len(row) == len(headers) for row in rows), name)
 
     def test_two_account_files_of_one_user_name_their_account(self):
@@ -189,6 +190,30 @@ class GoogleWalletTapAndPayTests(unittest.TestCase):
             self.assertEqual(log.call_count, 2, name)
             self.assertEqual(sorted(c.args[0].rsplit(' ', 1)[-1] for c in log.call_args_list),
                              ['DatabaseError', 'OperationalError'], name)
+
+    def test_a_differing_copy_adds_only_its_own_rows(self):
+        paths = self._app('data/data') + self._app('data/user/0')
+        db = sqlite3.connect(paths[1])
+        _insert(db, 'synced_payment_cards', payment_card_id='card-2', last_sync_time=MS,
+                last_sync_token_last_digits='1881', sync_card_at_next_chance=1)
+        db.commit()
+        db.close()
+        _, rows, source = self._run('google_wallet_synced_cards', paths)
+        self.assertEqual([row[3] for row in rows], ['card-1', 'card-2'])
+        self.assertEqual(source.split('\n'), paths)
+
+    def test_a_column_removed_from_one_table_reads_as_blank(self):
+        paths = self._app('data/data')
+        db = sqlite3.connect(paths[0])
+        db.execute('ALTER TABLE synced_payment_cards DROP COLUMN last_sync_token_last_digits')
+        db.execute('ALTER TABLE google_pay_transactions DROP COLUMN se_card_id')
+        db.commit()
+        db.close()
+        _, rows, _ = self._run('google_wallet_synced_cards', paths)
+        self.assertEqual(rows, [(_at(1_700_000_000), '0', 'acct1', 'card-1', '', 0, 1)])
+        _, rows, _ = self._run('google_wallet_transactions', paths)
+        self.assertEqual(rows[0][3:6], ('google_pay_transactions', 'tx-1', ''))
+        self.assertEqual(len(rows), 3)
 
     def test_sidecars_and_other_files_are_not_opened(self):
         paths = self._app('data/data')
