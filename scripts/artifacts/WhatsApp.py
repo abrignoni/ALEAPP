@@ -1240,13 +1240,18 @@ def get_whatsapp_lid_map(context):
         rows = []
         if _has_table(cursor, 'jid_map'):
             contacts = _wa_contacts(cursor)
-            # LEFT JOINs keep a jid_map row whose jid row is gone: that side shows its stored row id
+            # LEFT JOINs keep a jid_map row whose jid row is gone: that side shows its stored row id.
+            # wa_contacts can hold more than one row for a jid, so the names are joined once per jid
+            # (distinct, sorted) and each jid_map row stays one report row.
             rows = [(user,) + tuple(row) for row in _run(cursor, f'''
             SELECT COALESCE(l.raw_string, 'no jid row ' || m.lid_row_id),
                    COALESCE(p.raw_string, 'no jid row ' || m.jid_row_id),
-                   wa_contacts.wa_name FROM jid_map m
+                   c.wa_name FROM jid_map m
             LEFT JOIN jid l ON l._id = m.lid_row_id LEFT JOIN jid p ON p._id = m.jid_row_id
-            LEFT JOIN {contacts} ON wa_contacts.jid = p.raw_string
+            LEFT JOIN (SELECT jid, group_concat(wa_name, ', ') AS wa_name FROM (
+                SELECT DISTINCT wa_contacts.jid AS jid, wa_contacts.wa_name AS wa_name FROM {contacts}
+                WHERE wa_contacts.wa_name IS NOT NULL ORDER BY jid, wa_name) GROUP BY jid) c
+                ON c.jid = p.raw_string
             ORDER BY m.lid_row_id''')]
         db.close()
         file_rows.append((msg, rows))

@@ -215,6 +215,16 @@ class WhatsAppTests(unittest.TestCase):
         _, rows, _ = self._run(module.get_whatsapp_lid_map)
         self.assertEqual(rows, [('0', LID, PEER, 'Peer'), ('0', 'no jid row 9', PEER, 'Peer')])
 
+    def test_lid_map_gives_one_row_per_mapping_when_wa_contacts_repeats_a_jid(self):
+        self._build()
+        con = sqlite3.connect(self.files[1])
+        con.executemany('INSERT INTO wa_contacts(jid, is_whatsapp_user, wa_name) VALUES (?, 1, ?)',
+                        [(PEER, 'Peer'), (PEER, 'Another'), (PEER, None)])
+        con.commit()
+        con.close()
+        _, rows, _ = self._run(module.get_whatsapp_lid_map)
+        self.assertEqual(rows, [('0', LID, PEER, 'Another, Peer'), ('0', 'no jid row 9', PEER, 'Another, Peer')])
+
     def test_lid_map_reads_every_users_msgstore_with_its_own_wa_db(self):
         self._build()
         shutil.copyfile(self.files[0], self._path('data/user/10/com.whatsapp/databases/msgstore.db'))
