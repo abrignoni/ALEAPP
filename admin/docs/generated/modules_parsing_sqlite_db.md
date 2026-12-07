@@ -355,6 +355,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | healthConnect |
 | hikvision |
 | hinge |
+| huarenjie |
 | imo |
 | instagram |
 | installedappsGass |
