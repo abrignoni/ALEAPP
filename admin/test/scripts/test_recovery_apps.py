@@ -4,7 +4,10 @@ No extraction holding these apps is available, so every file is built here to th
 source writes (table and column names, JSON keys, text-log layout), with invented values. The cases are the path
 patterns (with decoys), the owner's database under /data/data and /data/user/0 (read once), a second Android user
 under /data/user/10 (its own rows), each of the five formats with its exact rows, and files that are not readable
-(a file that is not SQLite is skipped, a broken XML file is logged by error type and skipped).
+(a file that is not SQLite is skipped, a broken XML file is logged by error type and skipped). Further cases:
+a JSON entry that is not an object (skipped, the file's other entries kept), a message line holding ' | ' (kept
+whole), a log name that only ends like a log (not read), a /data/user/0 copy that reads differently (its extra
+row added once) and a parent folder named like a package (the package is the folder above the store's folder).
 """
 import fnmatch
 import json
@@ -87,7 +90,7 @@ class RecoveryAppsTests(unittest.TestCase):
         self.assertEqual(source.split('\n'), [paths[0], paths[2]])
 
     def test_thebotbox_entries_and_bad_json_fallback(self):
-        chats = json.dumps([{'message': 'one', 'time': 1_700_000_000, 'isDeleted': True},
+        chats = json.dumps([{'message': 'one', 'time': 1_700_000_000, 'isDeleted': True}, None, 3,
                             {'message': 'two', 'time': 'yesterday'}])
         path = self._db('data/data', 'bot.box.whatsdelete',
                         'CREATE TABLE chatRooms (name TEXT, last_message TEXT, time, allChats TEXT)',
@@ -111,22 +114,24 @@ class RecoveryAppsTests(unittest.TestCase):
 
     def test_text_logs_with_continuation_lines(self):
         whatsapp = self._path('data/data', 'com.gmail.anubhavdas54.whatsdeleted', 'files', 'msgLog.txt')
-        whatsapp.write_text('2026-11-01 10:00 | gina: first line\nsecond line\n', encoding='utf-8')
+        whatsapp.write_text('2026-11-01 10:00 | gina: first line\nsecond line\nbring tea | or coffee\n'
+                            '11/2/26, 9:05\u202fAM | gus: morning\n', encoding='utf-8')
         signal = self._path('data/data', 'com.gmail.anubhavdas54.whatsdeleted', 'files', 'signalMsgLog.txt')
         signal.write_text('2026-11-02 11:00 | hank: ciao\n', encoding='utf-8')
-        other = self._path('data/data', 'com.gmail.anubhavdas54.whatsdeleted', 'files', 'other.txt')
+        other = self._path('data/data', 'com.gmail.anubhavdas54.whatsdeleted', 'files', 'backupSignalMsgLog.txt')
         other.write_text('2026-11-02 11:00 | ivan: not a log\n', encoding='utf-8')
         _, rows, source = self._run([str(whatsapp), str(signal), str(other)])
         self.assertEqual([(r[2], r[4], r[6], r[7]) for r in rows],
                          [('2026-11-01 10:00 (device local time)', 'com.whatsapp', 'gina',
-                           'first line\nsecond line'),
+                           'first line\nsecond line\nbring tea | or coffee'),
+                          ('11/2/26, 9:05\u202fAM (device local time)', 'com.whatsapp', 'gus', 'morning'),
                           ('2026-11-02 11:00 (device local time)', 'org.thoughtcrime.securesms', 'hank', 'ciao')])
         self.assertEqual(rows[0][9], 'WhatsDeleted (TheCosmoNomad) text log')
         self.assertEqual(source.split('\n'), [str(whatsapp), str(signal)])
 
     def test_wassaver_captured_messages(self):
         items = [{'isGroup': True, 'groupName': 'Family', 'sender': 'jane', 'timestamp': 1_700_000_000_000,
-                  'packageName': 'com.whatsapp', 'text': 'dinner'},
+                  'packageName': 'com.whatsapp', 'text': 'dinner'}, None, 'text',
                  {'isGroup': False, 'sender': 'kim', 'timestamp': 'now', 'packageName': 'com.whatsapp.w4b',
                   'text': 'ok'}]
         path = self._path('data/data', 'com.wassaver.app', 'shared_prefs', 'wassaver_messages.xml')
@@ -151,6 +156,19 @@ class RecoveryAppsTests(unittest.TestCase):
         logged = [str(call) for call in log.call_args_list]
         self.assertEqual(len(logged), 1)
         self.assertTrue(logged[0].endswith("not read: ParseError')"))
+
+    def test_a_differing_copy_adds_only_its_own_rows(self):
+        shared = ('alice', 'hello', 1_700_000_000_000, 'com.whatsapp', 0, 0)
+        paths = [self._jimale('data/data', [shared]),
+                 self._jimale('data/user/0', [shared, ('bob', 'later', 1_700_000_100_000, 'com.whatsapp', 0, 0)])]
+        _, rows, source = self._run(paths)
+        self.assertEqual([r[7] for r in rows], ['hello', 'later'])
+        self.assertEqual(source.split('\n'), paths)
+
+    def test_the_package_is_the_folder_above_the_store_folder(self):
+        path = self._jimale('com.wassaver.app/data/data', [('mo', 'hi', 1_700_000_000, 'com.whatsapp', 0, 0)])
+        _, rows, _ = self._run([path])
+        self.assertEqual(rows[0][3], 'com.tiriig.whatsdeleted')
 
 
 if __name__ == '__main__':
