@@ -576,7 +576,8 @@ class GeneralTests(CopilotCase):
 
 
 
-class PartDetailsTests(unittest.TestCase):  # pylint: disable=protected-access
+class PartDetailsTests(unittest.TestCase):
+    # pylint: disable=protected-access
     def test_values_deeper_than_four_levels_are_listed(self):
         part = {'card': {'a': [{'b': {'c': {'url': 'https://example.com/deep'}}}]}}
         self.assertEqual(copilot._part_details(part), ['card.a.b.c.url=https://example.com/deep'])
