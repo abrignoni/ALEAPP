@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses application records (package, title, first download and last updated times, install reason and account) from the appstate table of the Play Store localappstate.db.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "A row records an application known to the appstate table. Auto Update? shows "
@@ -22,8 +22,16 @@ __artifacts_v2__ = {
                  "when checked less than a minute after each uninstall. After the Play Store's "
                  "own data was cleared (adb shell pm clear), with the app still installed, the "
                  "table held a row for the app with First Download blank (stored as 0) and "
-                 "Account blank (stored as NULL) when checked within two minutes. Not tested: app "
-                 "updates, paid apps, a second account, a second Android user, a device restore, a "
+                 "Account blank (stored as NULL) when checked within two minutes. Known data with "
+                 "two Google accounts (Android 16 emulator, two free apps; com.android.vending vc "
+                 "85430840 at the start, updated itself to vc 85471140 during the run, before the "
+                 "second account signed in): after the "
+                 "first account was removed in Settings, both apps' rows were still in the table "
+                 "with Account unchanged. An app uninstalled under the first account and "
+                 "reinstalled under a second kept First Download from the first install, and its "
+                 "Account changed to the second account. The row of an app left installed kept "
+                 "the first account. Not tested: app updates, paid apps, two accounts signed in "
+                 "at once, a second Android user, a device restore, a "
                  "physical device, other Android versions, other Play Store versions and an "
                  "uninstall from Settings or the launcher.",
         "paths": ('*/com.android.vending/databases/localappstate.db*',),
