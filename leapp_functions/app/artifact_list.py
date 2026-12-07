@@ -140,13 +140,14 @@ class CustomArtifactError(ValueError):
 
 
 def validate_custom_module(module):
-    """ Reject unusable custom declarations instead of quietly omitting them from a run. """
+    """ Reject unusable declarations and return the checked entry points for registration. """
+    functions = {}
     definitions, version = plugin_loader.artifact_definitions(module)
     if definitions is None:
         declared = [name for name in ('__artifacts_v2__', '__artifacts__') if hasattr(module, name)]
         if declared:
             raise ValueError(f"{', '.join(declared)}: artifact definitions must be a dictionary, not None")
-        return  # helper modules need not declare artifacts
+        return functions  # helper modules need not declare artifacts
     if not isinstance(definitions, dict):
         raise ValueError("artifact definitions must be a dictionary")
     for key, definition in definitions.items():
@@ -156,10 +157,7 @@ def validate_custom_module(module):
             if not isinstance(definition, dict):
                 raise ValueError(f"{key}: artifact metadata must be a dictionary")
             title, category, paths = (definition.get(field) for field in ('name', 'category', 'paths'))
-            function = getattr(module, key, None)
-            if not (callable(function) and hasattr(function, '__wrapped__')):
-                function_name = definition.get('function')
-                function = getattr(module, function_name, None) if isinstance(function_name, str) else None
+            function = plugin_loader.artifact_function(module, key, definition)
         else:
             title = key
             if not isinstance(definition, (tuple, list)) or len(definition) != 3:
@@ -172,6 +170,8 @@ def validate_custom_module(module):
             raise ValueError(f"{key}: paths must contain nonempty strings")
         if not callable(function):
             raise ValueError(f"{key}: no callable artifact function found")
+        functions[key] = function
+    return functions
 
 
 def raise_error(error):
@@ -234,6 +234,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         self.custom = {}
         self.custom_sources = {}
         self._module_sources = {}
+        self._module_functions = {}
         self._custom_files = {}
         self.custom_root = None
         built_in = plugin_loader.PLUGINPATH.resolve()
@@ -282,6 +283,12 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         """ Import exactly the files used for validation, without rescanning directories. """
         return iter(self._custom_files[folder] if folder in self.custom_folders else self._builtin_files)
 
+    def _artifact_function(self, module, name, artifact, source_path):
+        """ Register the callable that validation checked, without invoking module hooks again. """
+        if source_path.parent in self.custom_folders:
+            return self._module_functions[source_path][name]
+        return super()._artifact_function(module, name, artifact, source_path)
+
     def _load_module(self, path):
         """ Import once; custom failures identify the source file for both CLI and Settings. """
         if path.parent not in self.custom_folders:
@@ -292,7 +299,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
                 raise OSError(f"Validated custom module is no longer an unlinked file: {path}")
             source = str(path.resolve())
             module = self.load_module_lazy(path, fresh_source=True)
-            validate_custom_module(module)
+            self._module_functions[path] = validate_custom_module(module)
             self._module_sources[path] = source
             return module
         except SystemExit as error:

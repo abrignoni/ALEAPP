@@ -182,6 +182,89 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
                         encoding='utf8')
         Path(self.custom, 'helper.py').write_text('CONSTANT = 42\n', encoding='utf8')
         self.assertEqual(self.custom_files(), {'customDecorated': 'decorated.py'})
+        self.assertIn('customDecorated', plugin_loader.PluginLoader([Path(self.custom)]))
+
+    def test_synthetic_decorated_key_cannot_override_the_declared_function(self):
+        write_module(self.custom, 'hook.py', 'hookedKey')
+        path = Path(self.custom, 'hook.py')
+        path.write_text(path.read_text(encoding='utf8') +
+                        "\nlookups = []\n"
+                        "def synthetic(*_args):\n    return 'wrong callable'\n"
+                        "synthetic.__wrapped__ = synthetic\n"
+                        "def __getattr__(name):\n"
+                        "    if name == 'hookedKey':\n"
+                        "        lookups.append(name)\n        return synthetic\n"
+                        "    raise AttributeError(name)\n", encoding='utf8')
+        for custom_loader in (False, True):
+            with self.subTest(custom_loader=custom_loader):
+                loaded = artifact_list.CustomArtifactsLoader(self.custom) if custom_loader else \
+                    plugin_loader.PluginLoader([Path(self.custom)])
+                function = loaded['hookedKey'].method
+                self.assertEqual(function(), ((), [], ''))
+                self.assertEqual(function.__globals__['lookups'], [])
+
+    def test_synthetic_key_cannot_mask_a_missing_or_empty_declared_function(self):
+        for index, function_name in enumerate(('missing', '')):
+            folder = Path(self.custom, str(index))
+            write_module(folder, 'hook.py', 'hookedKey')
+            path = folder / 'hook.py'
+            path.write_text(path.read_text(encoding='utf8').replace(
+                '"function": "run_it"', f'"function": {function_name!r}') +
+                "\ndef synthetic(*_args):\n    return 'wrong callable'\n"
+                "synthetic.__wrapped__ = synthetic\n"
+                "def __getattr__(name):\n"
+                "    if name in ('hookedKey', ''):\n        return synthetic\n"
+                "    raise AttributeError(name)\n", encoding='utf8')
+            with self.subTest(function=function_name), \
+                    self.assertRaisesRegex(artifact_list.CustomArtifactError, 'no callable artifact function'):
+                artifact_list.CustomArtifactsLoader(str(folder))
+
+    def test_explicitly_declared_dynamic_function_remains_supported(self):
+        write_module(self.custom, 'hook.py', 'hookedKey')
+        path = Path(self.custom, 'hook.py')
+        path.write_text(path.read_text(encoding='utf8').replace(
+            '"function": "run_it"', '"function": "dynamic_run"') +
+            "\ndef synthetic(*_args):\n    return 'wrong callable'\n"
+            "synthetic.__wrapped__ = synthetic\n"
+            "def __getattr__(name):\n"
+            "    if name == 'hookedKey':\n        return synthetic\n"
+            "    if name == 'dynamic_run':\n        return run_it\n"
+            "    raise AttributeError(name)\n", encoding='utf8')
+        loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertEqual(loaded['hookedKey'].method(), ((), [], ''))
+
+    def test_registration_reuses_the_callable_checked_by_validation(self):
+        write_module(self.custom, 'dynamic.py', 'hookedKey')
+        path = Path(self.custom, 'dynamic.py')
+        path.write_text(path.read_text(encoding='utf8').replace(
+            '"function": "run_it"', '"function": "dynamic_run"') +
+            "\nlookups = []\n"
+            "def __getattr__(name):\n"
+            "    if name == 'dynamic_run':\n"
+            "        lookups.append(name)\n"
+            "        return run_it if len(lookups) == 1 else None\n"
+            "    raise AttributeError(name)\n", encoding='utf8')
+        loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        function = loaded['hookedKey'].method
+        self.assertEqual(function(), ((), [], ''))
+        self.assertEqual(function.__globals__['lookups'], ['dynamic_run'])
+
+    def test_actual_decorated_attribute_keeps_precedence_over_declared_function(self):
+        write_module(self.custom, 'real.py', 'realKey')
+        path = Path(self.custom, 'real.py')
+        path.write_text(path.read_text(encoding='utf8') +
+                        "\ndef realKey(*_args):\n    return 'decorated callable'\n"
+                        "realKey.__wrapped__ = run_it\n", encoding='utf8')
+        loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertEqual(loaded['realKey'].method(), 'decorated callable')
+
+    def test_undecorated_key_attribute_does_not_override_declared_function(self):
+        write_module(self.custom, 'real.py', 'realKey')
+        path = Path(self.custom, 'real.py')
+        path.write_text(path.read_text(encoding='utf8') +
+                        "\ndef realKey(*_args):\n    return 'wrong callable'\n", encoding='utf8')
+        loaded = artifact_list.CustomArtifactsLoader(self.custom)
+        self.assertEqual(loaded['realKey'].method(), ((), [], ''))
 
     def test_explicit_null_declarations_reject_a_folder_with_other_valid_modules(self):
         declarations = ('__artifacts_v2__ = None', '__artifacts__ = None',
@@ -313,7 +396,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             registered[folder] = added
             if folder == Path(self.built_in):
                 for field in ('_plugins', '_plugin_sources', '_plugin_file_paths', '_artifact_names',
-                              '_module_sources'):
+                              '_module_sources', '_module_functions'):
                     setattr(loader, field, NoRegistryScan(getattr(loader, field)))
             return added
 

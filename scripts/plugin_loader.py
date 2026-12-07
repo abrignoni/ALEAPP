@@ -57,6 +57,17 @@ def artifact_definitions(module):
     return getattr(module, '__artifacts__', None), 1
 
 
+def artifact_function(module, name, artifact):
+    """ Prefer a real decorated attribute, then the explicitly declared function name. """
+    # Looking up an undeclared artifact key through getattr could synthesize a wrapped
+    # callable via a module hook and override the function requested by its metadata.
+    function = vars(module).get(name) if isinstance(name, str) else None
+    if callable(function) and hasattr(function, '__wrapped__'):
+        return function
+    function_name = artifact.get('function')
+    return getattr(module, function_name, None) if function_name else None
+
+
 class CurrentSourceLoader(importlib.machinery.SourceFileLoader):
     """ Compile current source bytes without reading or writing timestamp-based bytecode. """
 
@@ -158,6 +169,13 @@ class PluginLoader:
         """ Preserve built-in discovery; specialized loaders can restrict custom files. """
         return plugin_files(folder)
 
+    def _artifact_function(self, module, name, artifact, source_path):
+        """ Resolve an entry point; validated custom loaders can reuse their checked callable. """
+        function = artifact_function(module, name, artifact)
+        if function is None:
+            print(f"Warning: No matching function found for artifact '{name}' in module '{source_path.stem}'")
+        return function
+
     def _load_plugins(self, plugin_path: pathlib.Path):
         """ Register a directory and return only the artifact keys added by this call. """
         registered = []
@@ -178,21 +196,10 @@ class PluginLoader:
                     category = artifact.get('category')
                     search = artifact.get('paths')
                     artifact_name = artifact.get('name')
-                    # 1. Only the matching attribute can be the decorated entry point.
-                    # Scanning every module attribute for each artifact adds quadratic work.
-                    func = getattr(mod, name, None) if isinstance(name, str) else None
-                    if not (callable(func) and hasattr(func, '__wrapped__')):
-                        func = None
-
-                    # 2. If no wrapped function, look for declared function
+                    func = self._artifact_function(mod, name, artifact, py_file)
+                    # A built-in without a usable entry point is skipped; custom modules
+                    # are validated before registration using the same resolver.
                     if func is None:
-                        func_name = artifact.get('function')
-                        if func_name:
-                            func = getattr(mod, func_name, None)
-
-                    # 3. If neither above work, log the failure
-                    if func is None:
-                        print(f"Warning: No matching function found for artifact '{name}' in module '{py_file.stem}'")
                         continue
 
                     # Store the entire artifact dictionary as artifact_info
