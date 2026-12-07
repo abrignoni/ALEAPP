@@ -16,7 +16,7 @@ __artifacts_v2__ = {
             "1.5.6; the classes are obfuscated, in defpackage unless named in full. Reads every "
             "app_<package> table of notifs.db (l91.java:41 and 45). A write-ahead log beside the "
             "database is applied; a database with no log beside it is read alone. The private Android 13 "
-            "sample the fields were mapped from, which is not in sample_data, had no write-ahead log, and no write-ahead log was beside notifs.db, textmess.db or settings.db in the images in sample_data. When one database is present under more than one storage path "
+            "sample the fields were mapped from, which is not in sample_data, had no write-ahead log, and no write-ahead log was beside notifs.db, textmess.db, settings.db or media.db in the images in sample_data. When one database is present under more than one storage path "
             "(data/data and data/user/0), a copy is also read when its database file, or the content "
             "of its -wal or -journal, matches no copy already read. A row equal in every "
             "reported column across the copies is reported once; a row that differs in any reported "
@@ -33,7 +33,7 @@ __artifacts_v2__ = {
             "data/misc_ce/<n>/rollback or data/misc_de/<n>/rollback, and a path that names no user "
             "is read as user 0. This copy handling was run only on made-up databases in the "
             "module's tests, not on a real image; the private sample had one copy of each WAMR database "
-            "and no rollback snapshot, and each image in sample_data is a capture of only the app's data/data folder, its external folder and build.prop, holding one copy of notifs.db, textmess.db and settings.db and no media.db; rollback folders were not captured. WAMR - WhatsApp Chats and WAMR - Media Copies join their "
+            "and no rollback snapshot, and each image in sample_data is a capture of only the app's data/data folder, its external folder and build.prop, holding one copy of notifs.db, textmess.db and settings.db, and a media.db only in emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone; rollback folders were not captured. WAMR - WhatsApp Chats and WAMR - Media Copies join their "
             "database copies the same way. Captured is the time column, which WAMR sets to the device clock "
             "when it handles the notification, not a time the notification carries "
             "(com/drilens/wamr/NotificationListener.java:155 and 200), written as "
@@ -63,6 +63,7 @@ __artifacts_v2__ = {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | 3 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | 3 rows",
             "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 7 rows",
+            "emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 0 rows",
         },
     },
     "wamr_whatsapp_chats": {
@@ -85,9 +86,10 @@ __artifacts_v2__ = {
             "sender's name. When the title carries a sender, WAMR writes Content as the sender, a "
             "colon and the text (NotificationListener.java:300-302 and 310-325); otherwise Content "
             "is the notification's line or text as received. WAMR drops a line whose chat name is "
-            "empty or contains backup (NotificationListener.java:342) and stores only lines that "
-            "differ from the rows it already holds (NotificationListener.java:623-650), so not every "
-            "WhatsApp notification line has a row. WAMR names a chat's table chat_ followed by the "
+            "empty or contains backup (NotificationListener.java:342) and compares a line with rows it "
+            "already holds before storing it (NotificationListener.java:623-650); the comparison does not "
+            "stop repeats. On emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone one text is on 3 rows and "
+            "one photo line on 6. Not every notification line has a row, and one message can have several. WAMR names a chat's table chat_ followed by the "
             "chat name, with every character other than an ASCII letter or digit written as four "
             "hex digits (i31.java:49-58). That encoding cannot be reversed, since digits are kept as "
             "they are, so Chat Table is shown as stored and is not decoded. Captured is "
@@ -101,7 +103,11 @@ __artifacts_v2__ = {
             "marked (NotificationListener.java:362-538). It does not record which message WhatsApp "
             "deleted. The WAMR user can also set or clear it, delete a row, or delete a chat's "
             "table from the app (jz1.java:113 and 135-160, hg1.java:154). The Marked Deleted "
-            "behaviour was read in the code; no row in the private sample had it set. The images in sample_data have no chat rows. Row ID is _id."),
+            "behaviour was read in the code; no row in the private sample had it set. Of the images in sample_data, only emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone has chat rows: "
+            "10 rows in one chat table, from 5 received messages (2 texts and 3 image sends). The first "
+            "text is on 3 rows and the same photo line is on 6, so rows are not a count of messages. One "
+            "row holds the text of a message the sender deleted for everyone after WAMR captured it, and "
+            "Marked Deleted is No (stored 0) on every row. Row ID is _id."),
         "paths": ('*/com.drilens.wamr/databases/textmess.db*',),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -109,6 +115,7 @@ __artifacts_v2__ = {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | 0 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | 0 rows",
             "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 0 rows",
+            "emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 10 rows",
         },
     },
     "wamr_media": {
@@ -150,7 +157,11 @@ __artifacts_v2__ = {
             "Media Format is read from the file's first bytes, and File not in "
             "extraction means no file was found. When it marks a voice note deleted, WAMR renames "
             "its .opus file to .mp3 without converting it (c82.java:88-99; ik0.java:69-75 does the "
-            "same rename). The 4 voice note files in the private sample are named .mp3 and read as Ogg. The images in sample_data have no media.db and no media files. "
+            "same rename). The 4 voice note files in the private sample are named .mp3 and read as Ogg. The images in sample_data have no WAMR media folder and no MediaMessages rows; only "
+            "emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone has a media.db. Its action log records that "
+            "WAMR was given access to WhatsApp's media folder before 3 images were received and one was "
+            "deleted for everyone; the grant is not read from the image, and why WAMR made no copy is not "
+            "established. "
             "The author column is not reported because WAMR does not write it (i31.java:211-223). "
             "WAMR's chat and media records carry no link to each other, so the media is not shown on "
             "the WAMR - WhatsApp Chats rows."),
@@ -162,6 +173,7 @@ __artifacts_v2__ = {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | media.db and the WAMR media folder not in the capture | 0 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | media.db and the WAMR media folder not in the capture | 0 rows",
             "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | media.db and the WAMR media folder not in the capture | 0 rows",
+            "emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | media.db with no MediaMessages rows, no WAMR media folder | 0 rows",
         },
     },
     "wamr_monitored_apps": {
@@ -197,6 +209,7 @@ __artifacts_v2__ = {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",
             "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",
+            "emu_a16_wamr_kd_r4_whatsapp_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",
         },
     },
 }
