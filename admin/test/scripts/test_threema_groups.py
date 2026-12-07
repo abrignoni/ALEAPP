@@ -7,8 +7,11 @@ and SQLCipher open are replaced so they open the plaintext file, and everything 
 schema-tolerant selects, body decoding) is the Threema module's own code. The cases are the path patterns (a decoy
 beside them), the owner's database under
 /data/data and /data/user/0 (read once), a second Android user under /data/user/10 with the older layout (columns
-missing, logged), a createdAt written as a number (digit text in the VARCHAR column) and as a date text, exact rows,
-and a database that does not open (skipped, still cited).
+missing, logged), a createdAt written as a number (digit text in the VARCHAR column) and as a date text, a
+membership row with no identity (blank) and isActive as stored where the member table has it, exact rows, a
+distribution list message with media (decrypted by uid as for Threema - Messages, here not on the device), the
+distribution list message files Threema - Media resolves, and a database that does not open (skipped, still
+cited).
 """
 import fnmatch
 import pathlib
@@ -54,14 +57,16 @@ OWNER_SCHEMA = '''
         VALUES ('AAAA1111', 'Ann', 'Lee', NULL), ('BBBB2222', NULL, NULL, 'bobby');
     INSERT INTO m_group (id, apiGroupId, name, creatorIdentity, createdAt, groupDesc, lastUpdate)
         VALUES (1, 'abc123', 'Hikers', 'AAAA1111', 1700000000000, 'weekend walks', 1700000100000);
-    INSERT INTO group_member (identity, groupId) VALUES ('AAAA1111', 1), ('BBBB2222', 1);
+    INSERT INTO group_member (identity, groupId) VALUES ('AAAA1111', 1), ('BBBB2222', 1), (NULL, 1);
     INSERT INTO distribution_list (id, name, createdAt) VALUES (7, 'Neighbours', '2023-11-14 10:00:00'),
         (8, 'Cousins', 1700000000000);
-    INSERT INTO distribution_list_member (identity, distributionListId, isActive) VALUES ('BBBB2222', 7, 1);
-    INSERT INTO distribution_list_message (id, distributionListId, outbox, type, body, caption, state, isRead,
-                                           createdAtUtc, postedAtUtc)
-        VALUES (1, 7, 1, 0, 'see you', NULL, 'STATE_X', 1, 1700000000000, 1700000001000),
-               (2, 7, 1, 1, NULL, 'photo', NULL, 0, 1700000002000, NULL);
+    INSERT INTO distribution_list_member (identity, distributionListId, isActive) VALUES ('BBBB2222', 7, 1),
+        ('AAAA1111', 7, 0);
+    INSERT INTO distribution_list_message (id, uid, distributionListId, outbox, type, body, caption, state,
+                                           isRead, createdAtUtc, postedAtUtc)
+        VALUES (1, 'u-1', 7, 1, 0, 'see you', NULL, 'STATE_X', 1, 1700000000000, 1700000001000),
+               (2, '0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9', 7, 1, 1, NULL, 'photo', NULL, 0, 1700000002000, NULL),
+               (3, 'u-3', 9, 0, 0, 'hi', NULL, NULL, 0, 1700000003000, NULL);
 '''
 OLD_SCHEMA = '''
     CREATE TABLE `contacts` (`identity` VARCHAR ,`publicKey` BLOB ,`firstName` VARCHAR ,`lastName`
@@ -89,6 +94,7 @@ OLD_SCHEMA = '''
     VARCHAR ,`messageContentsType` TINYINT ,`messageFlags` INT );
     INSERT INTO m_group (id, apiGroupId, name, creatorIdentity, createdAt)
         VALUES (3, 'def456', 'Old', 'CCCC3333', 1600000000000);
+    INSERT INTO group_member (identity, groupId, isActive) VALUES (NULL, 3, 1), ('CCCC3333', 3, 0);
 '''
 
 
@@ -140,20 +146,23 @@ class ThreemaGroupsTests(unittest.TestCase):
         (headers, rows, source), log = self._run('threema_groups', paths)
 
         self.assertEqual(headers[0], ('Created', 'datetime'))
-        self.assertEqual(len(headers), 12)
+        self.assertEqual(headers[2:6], ('Android User', 'Kind', 'Local ID', 'Group API ID'))
+        self.assertEqual(len(headers), 13)
         self.assertEqual(len(rows), 4)
         group, distribution, cousins, old = rows
         self.assertEqual(str(group[0])[:19], '2023-11-14 22:13:20')
         self.assertEqual(str(group[1])[:19], '2023-11-14 22:15:00')
-        self.assertEqual(group[2:], ('0', 'abc123', 'Group', 'Hikers', 'Ann Lee', 2, 'Ann Lee, bobby',
+        # every membership row counts; one with no identity is blank; this layout has no isActive
+        self.assertEqual(group[2:], ('0', 'Group', 1, 'abc123', 'Hikers', 'Ann Lee', 3, 'Ann Lee, bobby, ',
                                      'weekend walks', '', ''))
-        self.assertEqual(distribution, (None, None, '0', 7, 'Distribution list', 'Neighbours', '', 1, 'bobby',
-                                        '', '', '2023-11-14 10:00:00'))
+        self.assertEqual(distribution, (None, None, '0', 'Distribution list', 7, '', 'Neighbours', '', 2,
+                                        'bobby (isActive 1), Ann Lee (isActive 0)', '', '', '2023-11-14 10:00:00'))
         self.assertEqual(str(cousins[0])[:19], '2023-11-14 22:13:20')
-        self.assertEqual(cousins[2:], ('0', 8, 'Distribution list', 'Cousins', '', 0, '', '', '', ''))
+        self.assertEqual(cousins[2:], ('0', 'Distribution list', 8, '', 'Cousins', '', 0, '', '', '', ''))
         self.assertEqual(str(old[0])[:19], '2020-09-13 12:26:40')
         self.assertIsNone(old[1])
-        self.assertEqual(old[2:], ('10', 'def456', 'Group', 'Old', 'CCCC3333', 0, '', '', '', ''))
+        self.assertEqual(old[2:], ('10', 'Group', 3, 'def456', 'Old', 'CCCC3333', 2,
+                                   ' (isActive 1), CCCC3333 (isActive 0)', '', '', ''))
         self.assertEqual(source.split('\n'), [owner, paths[2]])
         self.assertIn('no lastUpdate, groupDesc, userState', str(log.call_args_list))
 
@@ -161,16 +170,37 @@ class ThreemaGroupsTests(unittest.TestCase):
         _owner, paths = self._paths()
         (headers, rows, _), _log = self._run('threema_distribution_list_messages', paths)
 
-        self.assertEqual(len(headers), 21)
-        self.assertEqual(len(rows), 2)
-        text, image = rows
+        self.assertEqual(len(headers), 27)
+        self.assertEqual(headers[7:15], ('Direction', 'Sender', 'Message', ('Media', 'media'), 'Android User',
+                                         'Distribution List', 'Distribution List ID', 'Message ID'))
+        self.assertEqual(len(rows), 3)
+        text, image, orphan = rows
         self.assertEqual(str(text[0])[:19], '2023-11-14 22:13:20')
-        self.assertEqual(str(text[1])[:19], '2023-11-14 22:13:21')
-        self.assertEqual(text[2:7], (None,) * 5)
-        self.assertEqual(text[7:], ('0', 1, 'Sent', 'Local User', 'see you', 'Neighbours', 'Text', 'see you', '',
-                                    None, None, None, 'STATE_X', 'Yes'))
-        self.assertEqual(image[7:], ('0', 2, 'Sent', 'Local User', 'photo', 'Neighbours', 'Image', '', '',
-                                     None, None, None, '', ''))
+        self.assertEqual(text[1:5], (None,) * 4)
+        self.assertEqual(str(text[5])[:19], '2023-11-14 22:13:21')
+        self.assertIsNone(text[6])
+        self.assertEqual(text[7:], ('Sent', 'Local account', 'see you', '', '0', 'Neighbours', 7, 1, 'Text',
+                                    'see you', '', None, None, None, None, 'STATE_X', 'Yes',
+                                    'Distribution list: Neighbours (#7)', '', None))
+        self.assertEqual(image[7:15], ('Sent', 'Local account', 'photo', '', '0', 'Neighbours', 7, 2))
+        self.assertEqual((image[15], image[24], image[25]),
+                         ('Image', 'Distribution list: Neighbours (#7)', 'Not on device'))
+        # a list no longer stored keeps its stored id
+        self.assertEqual(orphan[7:15], ('Received', '', 'hi', '', '0', '', 9, 3))
+        self.assertEqual(orphan[24], 'Distribution list #9')
+
+    def test_media_resolves_distribution_list_message_files(self):
+        owner, _paths = self._paths()
+        con = sqlite3.connect(owner)
+        con.row_factory = sqlite3.Row
+        try:
+            with mock.patch.object(Threema, 'logfunc'):
+                messages = Threema._media_owners(con.cursor(), {})[0]  # pylint: disable=protected-access
+        finally:
+            con.close()
+        created, belongs, text = messages['0a1b2c3d4e5f60718293a4b5c6d7e8f9']
+        self.assertEqual((str(created)[:19], belongs, text),
+                         ('2023-11-14 22:13:22', 'Distribution list: Neighbours (#7)', 'photo'))
 
     def test_a_database_that_does_not_open_is_skipped_and_still_cited(self):
         owner, paths = self._paths()
