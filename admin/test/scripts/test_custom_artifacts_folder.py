@@ -7,6 +7,7 @@ that calls sys.exit().
 
 import os
 import io
+import py_compile
 import shutil
 import stat
 import subprocess
@@ -201,6 +202,41 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         loaded = artifact_list.load_artifacts(self.custom, recursive=True)
         self.assertEqual(loaded.custom, {"customCounted": "counted.py"})
         self.assertEqual(Path(counter).read_text(encoding="utf8"), "imported\n")
+
+    def test_reapply_uses_current_source_even_with_matching_cached_bytecode(self):
+        write_module(self.custom, 'cached.py', 'customCached')
+        path = Path(self.custom, 'cached.py')
+        old = path.read_text(encoding='utf8').replace('return (), [], ""', 'return "old"')
+        new = old.replace('return "old"', 'return "new"')
+        path.write_text(old, encoding='utf8')
+        py_compile.compile(str(path), doraise=True)
+        stamp = path.stat()
+        first = artifact_list.load_artifacts(self.custom)
+        self.assertEqual(first.loader['customCached'].method(), 'old')
+        path.write_text(new, encoding='utf8')
+        os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        self.assertEqual(path.stat().st_size, stamp.st_size)
+        second = artifact_list.load_artifacts(self.custom)
+        self.assertEqual(second.loader['customCached'].method(), 'new')
+        self.assertEqual(first.loader['customCached'].method(), 'old')
+
+    def test_loaded_source_identity_is_not_changed_by_later_link(self):
+        write_module(self.custom, 'original.py', 'shared')
+        other = Path(self.root, 'other')
+        write_module(other, 'other.py', 'shared')
+        active = artifact_list.load_artifacts(self.custom)
+        active.selected.discard('shared')
+        original = Path(self.custom, 'original.py')
+        frozen = str(original.resolve())
+        original.unlink()
+        try:
+            original.symlink_to(other / 'other.py')
+        except (OSError, NotImplementedError):
+            self.skipTest('this system does not let the tests make a symbolic link')
+        self.assertEqual(active.custom_sources['shared'], frozen)
+        candidate = artifact_list.load_artifacts(str(other))
+        artifact_list.replace_artifacts(active, candidate)
+        self.assertIn('shared', active.selected)
 
     def test_built_in_folder_is_not_counted_as_custom(self):
         for folder in (self.built_in, os.path.join(self.built_in, "..", "built_in")):
@@ -746,6 +782,7 @@ class ProfileReloadTest(unittest.TestCase):
                            {'builtIn', 'shared'} if selected else {'builtIn'}, profile)
         state.custom_path = str(folder)
         state.custom = {'shared': filename}
+        state.custom_sources = {'shared': str((Path(folder) / filename).resolve())}
         return state
 
     def test_different_custom_sources_do_not_inherit_choices_for_same_key(self):

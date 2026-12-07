@@ -22,6 +22,7 @@ import pathlib
 import dataclasses
 import typing
 import importlib.util
+import importlib.machinery
 import hashlib
 import os
 import stat
@@ -54,6 +55,14 @@ def artifact_definitions(module):
     if definitions is not None:
         return definitions, 2
     return getattr(module, '__artifacts__', None), 1
+
+
+class CurrentSourceLoader(importlib.machinery.SourceFileLoader):
+    """ Compile current source bytes without reading or writing timestamp-based bytecode. """
+
+    def get_code(self, fullname):
+        path = self.get_filename(fullname)
+        return self.source_to_code(self.get_data(path), path)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -106,7 +115,7 @@ class PluginLoader:
             self._load_plugins(path)
 
     @staticmethod
-    def load_module_lazy(path: pathlib.Path):
+    def load_module_lazy(path: pathlib.Path, fresh_source=False):
         """
         Lazily loads a Python module from a file path.
         This function creates a module specification from the given file path and uses
@@ -115,6 +124,7 @@ class PluginLoader:
         Args:
             path (pathlib.Path): The file path to the Python module to be loaded.
                 The module name will be derived from the file stem (filename without extension).
+            fresh_source (bool): Execute current source immediately, bypassing bytecode caches.
         Returns:
             module: The loaded module object. The module's code is executed lazily upon
                 first attribute access.
@@ -123,7 +133,13 @@ class PluginLoader:
         # A directory's basename is not unique. Keep imports from different trees separate.
         namespace = hashlib.sha256(os.fsencode(path.parent.resolve())).hexdigest()
         module_name = f"leapp_plugins_{namespace}.{path.stem}"
-        spec = importlib.util.spec_from_file_location(module_name, path)
+        source_loader = CurrentSourceLoader(module_name, str(path)) if fresh_source else None
+        spec = importlib.util.spec_from_file_location(module_name, path, loader=source_loader)
+        if fresh_source:
+            # Custom Apply must read the source even when size and timestamp match a pyc.
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
         loader = importlib.util.LazyLoader(spec.loader)
         spec.loader = loader
         mod = importlib.util.module_from_spec(spec)

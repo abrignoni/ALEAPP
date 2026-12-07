@@ -220,6 +220,8 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
 
     def __init__(self, custom_path="", recursive=False):
         self.custom = {}
+        self.custom_sources = {}
+        self._module_sources = {}
         self.custom_root = Path(custom_path) if custom_path else None
         folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
         built_in = plugin_loader.PLUGINPATH.resolve()
@@ -249,6 +251,8 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             file_name = (plugin_path.relative_to(self.custom_root)
                          / f"{self._plugins[name].module_name}.py").as_posix()
             self.custom[name] = file_name
+            module_path = plugin_path / f"{self._plugins[name].module_name}.py"
+            self.custom_sources[name] = self._module_sources[module_path]
 
     def _plugin_files(self, folder):
         """ Apply the no-links policy only to custom modules, preserving built-in discovery. """
@@ -259,8 +263,10 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         if path.parent not in self.custom_folders:
             return super()._load_module(path)
         try:
-            module = super()._load_module(path)
+            source = str(path.resolve())
+            module = self.load_module_lazy(path, fresh_source=True)
             validate_custom_module(module)
+            self._module_sources[path] = source
             return module
         except SystemExit as error:
             raise CustomArtifactError(
@@ -291,14 +297,13 @@ def load_artifacts(custom_path="", recursive=False):
                            selected={artifact.name for artifact in listed if artifact.default},
                            search="", view="all", profile=None, selection_memory={},
                            custom_path=custom_path, custom_recursive=recursive,
-                           custom=loader.custom)
+                           custom=loader.custom, custom_sources=loader.custom_sources)
 
 
 def selection_identity(artifacts, name):
     """ Remember custom choices by resolved source and key, not by a reusable key alone. """
-    source = artifacts.custom.get(name)
-    if source is not None:
-        return str((Path(artifacts.custom_path) / source).resolve()), name
+    if name in artifacts.custom:
+        return artifacts.custom_sources[name], name
     return None, name
 
 
@@ -321,6 +326,7 @@ def replace_artifacts(artifacts, loaded):
              if artifact.default and artifact.name not in unchanged}
     artifacts.loader, artifacts.listed = loaded.loader, loaded.listed
     artifacts.custom_path, artifacts.custom = loaded.custom_path, loaded.custom
+    artifacts.custom_sources = getattr(loaded, 'custom_sources', {})
     artifacts.custom_recursive = loaded.custom_recursive
     artifacts.selected.clear()
     artifacts.selected.update(kept | added)
