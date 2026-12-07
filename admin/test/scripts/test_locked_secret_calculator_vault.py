@@ -3,9 +3,10 @@
 No extraction holding the app is available, so the files are built here to the format the published
 research describes (theincidentalchewtoy.wordpress.com/2022/02/05/decrypting-locked-secret-calculator-vault/,
 github.com/4n6chewtoy/LockedSecretCalculatorVault): entry names and string values are hexadecimal AES-128-CBC
-ciphertext under the fixed key; every value is an invented example. The cases are the owner's file under
-/data/data and /data/user/0 (one set of rows), a second Android user under /data/user/10, a value the key does
-not open, and an XML file that does not parse (logged by type name and skipped).
+ciphertext under the fixed key; every value is an invented example. The cases are the path pattern (decoys
+with another file name and under another package), the owner's file under /data/data and /data/user/0 (one set
+of rows), a second Android user under /data/user/10, a value the key does not open, and an XML file that does not
+parse (logged by type name and skipped).
 """
 import fnmatch
 import pathlib
@@ -50,6 +51,8 @@ class LockedSecretCalculatorVaultTests(unittest.TestCase):
         self.assertTrue(fnmatch.fnmatch('/data/data/com.lkd.calculator/shared_prefs/share_locked_vault.xml',
                                         pattern))
         self.assertFalse(fnmatch.fnmatch('/data/data/com.lkd.calculator/shared_prefs/old/share_locked_vault.xml.bak',
+                                         pattern))
+        self.assertFalse(fnmatch.fnmatch('/data/data/com.other.calculator/shared_prefs/share_locked_vault.xml',
                                          pattern))
 
     def test_rows_per_user_with_pattern_grid_and_bad_inputs(self):

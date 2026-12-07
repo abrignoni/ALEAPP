@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "Vault (com.lkd.calculator), with the name and the value of each entry decrypted",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-30",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Following the published research on this app (theincidentalchewtoy.wordpress.com/2022/02/05/"
@@ -15,7 +15,8 @@ __artifacts_v2__ = {
                  "shared_prefs/share_locked_vault.xml every entry name, and every string value, is "
                  "hexadecimal AES-128-CBC ciphertext with PKCS7 padding under the fixed key "
                  "526e7934384e693861506a59436e5549, used as both key and IV. Decryption is "
-                 "hldPrivacySafe's own routine, which logs every field it cannot open; such a field "
+                 "hldPrivacySafe's own routine, which logs every field it cannot open with HLD's "
+                 "wording ('HLD Vault: preference field ...'), also for this app's file; such a field "
                  "keeps its stored form in the (as stored) columns and an empty decrypted value. "
                  "Boolean, integer and long entries store their values unencrypted, so Value repeats "
                  "the stored value for those. When an entry name decrypts to gesture_password and its "
@@ -26,13 +27,23 @@ __artifacts_v2__ = {
                  "Names such as number_password and gesture_password are the app's own, read out of the "
                  "file; no claim is made about what entering any value does. Re-implemented from the "
                  "published research and tested on files built to its format; the app version the "
-                 "research examined is not stated. Verifying it needs an extraction that holds "
-                 "com.lkd.calculator, and none is available at the moment. The app's .locked_vault media folder and its locked_vault.db index are not "
+                 "research examined is not stated. No image in sample_data holds com.lkd.calculator "
+                 "(checked absence). Verifying it needs an extraction that holds the app, and none is "
+                 "available at the moment. The app's .locked_vault media folder and its locked_vault.db index are not "
                  "read here: both sit outside the package folder, and how the media is padded, and "
                  "whether its IV is fixed, are not established.",
         "paths": ('*/com.lkd.calculator/shared_prefs/share_locked_vault.xml',),
         "output_types": "standard",
         "artifact_icon": "key",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
+            "pixel7a_a14": "Android 14 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+        },
     },
 }
 
