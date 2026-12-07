@@ -50,7 +50,11 @@ __artifacts_v2__ = {
             "(NotificationListener.java:187), and the WAMR user can delete rows from the app "
             "(hg1.java:174), so not every notification has a row. WhatsApp and GBWhatsApp "
             "notifications are not stored here; they go to WAMR - WhatsApp Chats "
-            "(NotificationListener.java:93). Only apps in WAMR's monitored list are captured "
+            "(NotificationListener.java:93). On emu_a16_wamr_kd_r3_wab_deleted_for_everyone, known "
+            "data, WhatsApp Business (com.whatsapp.w4b) notifications were stored here and not in WAMR - "
+            "WhatsApp Chats: all 7 rows are from it and textmess.db has no chat table. Two of the 7 rows "
+            "hold the text of a message the sender later deleted for everyone; both were captured before "
+            "the delete. Only apps in WAMR's monitored list are captured "
             "(NotificationListener.java:89-92); WAMR - Monitored Apps lists them."),
         "paths": ('*/com.drilens.wamr/databases/notifs.db*',),
         "output_types": "standard",
@@ -58,6 +62,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | 3 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | 3 rows",
+            "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 7 rows",
         },
     },
     "wamr_whatsapp_chats": {
@@ -103,6 +108,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | 0 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | 0 rows",
+            "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 0 rows",
         },
     },
     "wamr_media": {
@@ -155,6 +161,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | media.db and the WAMR media folder not in the capture | 0 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | media.db and the WAMR media folder not in the capture | 0 rows",
+            "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | media.db and the WAMR media folder not in the capture | 0 rows",
         },
     },
     "wamr_monitored_apps": {
@@ -189,6 +196,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",
             "emu_a16_wamr_kd_r2_sms_thread_deleted": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",
+            "emu_a16_wamr_kd_r3_wab_deleted_for_everyone": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",
         },
     },
 }
