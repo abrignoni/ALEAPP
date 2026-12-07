@@ -136,7 +136,7 @@ SKIPPED_FOLDERS = ("__pycache__",)
 
 
 class CustomArtifactError(ValueError):
-    """ A custom module failed to import or declared an artifact that cannot run. """
+    """ Custom discovery, import, validation or registration failed. """
 
 
 def validate_custom_module(module):
@@ -212,29 +212,34 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
         custom (dict): {artifact key: file name} of the custom artifacts, the file name relative
             to the custom artifacts folder.
     Raises:
-        KeyError: a repeated artifact key or display name, or a custom module filename
-            reserved by a built-in module. Custom artifacts cannot replace built-in artifacts.
-        OSError: see custom_artifact_folders.
-        Exception: whatever a custom module raises on import.
+        CustomArtifactError: custom discovery, import, validation or registration failed.
+        Exception: built-in loading errors propagate unchanged.
     """
 
     def __init__(self, custom_path="", recursive=False):
         self.custom = {}
         self.custom_sources = {}
         self._module_sources = {}
+        self._module_paths = {}
         self.custom_root = Path(custom_path) if custom_path else None
-        folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
         built_in = plugin_loader.PLUGINPATH.resolve()
-        folders = [folder for folder in folders if folder.resolve() != built_in]
+        try:
+            folders = custom_artifact_folders(custom_path, recursive) if custom_path else []
+            folders = [folder for folder in folders if folder.resolve() != built_in]
+        except OSError as error:
+            raise CustomArtifactError(f"{custom_path}: {type(error).__name__}: {error}") from error
         # Reserve filenames even for built-in modules without registered artifacts. Check
         # before importing any custom code, including files in recursive subfolders.
         reserved = {path.stem.casefold(): path for path in plugin_loader.plugin_files(built_in)}
         for folder in folders:
-            for path in plugin_loader.plugin_files(folder, exclude_links=True):
-                previous = reserved.get(path.stem.casefold())
-                if previous is not None:
-                    raise KeyError(f"Custom module {path.as_posix()} conflicts with built-in "
-                                   f"module {previous.as_posix()}")
+            try:
+                for path in plugin_loader.plugin_files(folder, exclude_links=True):
+                    previous = reserved.get(path.stem.casefold())
+                    if previous is not None:
+                        raise CustomArtifactError(f"Custom module {path.as_posix()} conflicts with built-in "
+                                                  f"module {previous.as_posix()}")
+            except OSError as error:
+                raise CustomArtifactError(f"{folder}: {type(error).__name__}: {error}") from error
         self.custom_folders = set(folders)
         super().__init__(plugin_paths=[plugin_loader.PLUGINPATH, *folders])
 
@@ -244,14 +249,15 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             super()._load_plugins(plugin_path)
             return
         before = dict(self._plugin_sources)
-        super()._load_plugins(plugin_path)
+        try:
+            super()._load_plugins(plugin_path)
+        except (KeyError, OSError) as error:
+            raise CustomArtifactError(f"{plugin_path}: {type(error).__name__}: {error}") from error
         for name, source in self._plugin_sources.items():
             if source != plugin_path or before.get(name) == plugin_path:
                 continue
-            file_name = (plugin_path.relative_to(self.custom_root)
-                         / f"{self._plugins[name].module_name}.py").as_posix()
-            self.custom[name] = file_name
-            module_path = plugin_path / f"{self._plugins[name].module_name}.py"
+            module_path = self._module_paths[(plugin_path, self._plugins[name].module_name)]
+            self.custom[name] = module_path.relative_to(self.custom_root).as_posix()
             self.custom_sources[name] = self._module_sources[module_path]
 
     def _plugin_files(self, folder):
@@ -267,6 +273,7 @@ class CustomArtifactsLoader(plugin_loader.PluginLoader):
             module = self.load_module_lazy(path, fresh_source=True)
             validate_custom_module(module)
             self._module_sources[path] = source
+            self._module_paths[(path.parent, path.stem)] = path
             return module
         except SystemExit as error:
             raise CustomArtifactError(

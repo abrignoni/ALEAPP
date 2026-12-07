@@ -292,10 +292,8 @@ def main():
         # and between custom folders.
         loader = CustomArtifactsLoader(args.custom_artifacts_path or "",
                                        args.custom_artifacts_recursive)
-    except (KeyError, OSError, CustomArtifactError) as ex:
-        if not args.custom_artifacts_path:
-            raise
-        parser.error(f'--custom_artifacts_path: {ex.args[0] if isinstance(ex, KeyError) else ex}')
+    except CustomArtifactError as ex:
+        parser.error(f'--custom_artifacts_path: {ex}')
     if args.custom_artifacts_path:
         custom_artifacts = (args.custom_artifacts_path, loader.custom,
                             args.custom_artifacts_recursive)

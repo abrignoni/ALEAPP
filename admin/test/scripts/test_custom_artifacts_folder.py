@@ -101,14 +101,14 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         # refused by the shared PluginLoader itself, for files of the same folder
         write_module(self.custom, "a.py", "customSame")
         write_module(self.custom, "b.py", "customSame")
-        with self.assertRaises(KeyError):
+        with self.assertRaises(artifact_list.CustomArtifactError):
             self.custom_files()
 
     def test_a_key_repeated_across_subfolders_is_refused(self):
         # Refuse the collision before registering the second definition.
         write_module(os.path.join(self.custom, "one"), "a.py", "customSame")
         write_module(os.path.join(self.custom, "two"), "b.py", "customSame")
-        with self.assertRaises(KeyError) as raised:
+        with self.assertRaises(artifact_list.CustomArtifactError) as raised:
             self.custom_files(recursive=True)
         self.assertIn("one/a.py", str(raised.exception))
         self.assertIn("two/b.py", str(raised.exception))
@@ -117,7 +117,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         for recursive in (False, True):
             folder = os.path.join(self.custom, "sub") if recursive else self.custom
             write_module(folder, "override.py", "builtInKey")
-            with self.subTest(recursive=recursive), self.assertRaises(KeyError) as raised:
+            with self.subTest(recursive=recursive), self.assertRaises(artifact_list.CustomArtifactError) as raised:
                 artifact_list.load_artifacts(self.custom, recursive)
             self.assertIn("builtInKey", str(raised.exception))
             self.assertIn("builtin.py", str(raised.exception))
@@ -128,7 +128,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         write_module(folder, "BUILTIN.py", "differentKey")
         with open(os.path.join(folder, "BUILTIN.py"), "a", encoding="utf8") as module:
             module.write("\nraise RuntimeError('must not import')\n")
-        with self.assertRaises(KeyError) as raised:
+        with self.assertRaises(artifact_list.CustomArtifactError) as raised:
             self.custom_files(recursive=True)
         self.assertIn("BUILTIN.py", str(raised.exception))
         self.assertIn("builtin.py", str(raised.exception))
@@ -138,7 +138,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         path = Path(self.custom, "other.py")
         path.write_text(path.read_text(encoding="utf8").replace(
             'differentKey title', 'builtInKey title'), encoding="utf8")
-        with self.assertRaisesRegex(KeyError, "Duplicate artifact name"):
+        with self.assertRaisesRegex(artifact_list.CustomArtifactError, "Duplicate artifact name"):
             self.custom_files()
 
     def test_shared_loader_does_not_replace_registered_artifacts(self):
@@ -155,7 +155,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
             "def run_it(*args):\n    return (), [], ''\n"
             "__artifacts__ = {'builtInKey': ('Test', ('*/nothing',), run_it)}\n",
             encoding="utf8")
-        with self.assertRaisesRegex(KeyError, "Duplicate artifact key 'builtInKey'"):
+        with self.assertRaisesRegex(artifact_list.CustomArtifactError, "Duplicate artifact key 'builtInKey'"):
             self.custom_files()
 
     def test_metadata_format_selection_and_empty_declarations(self):
@@ -202,6 +202,18 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         loaded = artifact_list.load_artifacts(self.custom, recursive=True)
         self.assertEqual(loaded.custom, {"customCounted": "counted.py"})
         self.assertEqual(Path(counter).read_text(encoding="utf8"), "imported\n")
+
+    @unittest.skipUnless(os.name == 'nt', 'uppercase module extensions are discovered on Windows')
+    def test_actual_module_filename_is_preserved_in_metadata_and_log(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        write_module(self.custom, 'Parser.PY', 'customUpper')
+        loaded = artifact_list.load_artifacts(self.custom)
+        self.assertEqual(loaded.custom, {'customUpper': 'Parser.PY'})
+        self.assertEqual(loaded.custom_sources['customUpper'],
+                         str(Path(self.custom, 'Parser.PY').resolve()))
+        with mock.patch.object(aleapp, 'logfunc') as log:
+            aleapp.log_custom_artifacts(artifact_list.custom_for_run(loaded), list(loaded.loader.plugins))
+        self.assertIn('    Parser.PY: customUpper', [call.args[0] for call in log.call_args_list])
 
     def test_reapply_uses_current_source_even_with_matching_cached_bytecode(self):
         write_module(self.custom, 'cached.py', 'customCached')
@@ -267,8 +279,9 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         # Model glob suppressing the access error, as it can on supported Python versions.
         with mock.patch.object(Path, "iterdir", iterdir), \
                 mock.patch.object(Path, "glob", return_value=iter(())):
-            with self.assertRaisesRegex(PermissionError, "cannot be listed"):
+            with self.assertRaisesRegex(artifact_list.CustomArtifactError, "cannot be listed") as raised:
                 self.custom_files()
+            self.assertIsInstance(raised.exception.__cause__, PermissionError)
 
     def test_linked_root_is_rejected_before_loading_modules(self):
         os.makedirs(self.custom)
@@ -280,7 +293,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         with mock.patch.object(plugin_loader, "is_link", side_effect=is_link), \
                 mock.patch.object(plugin_loader.PluginLoader, "load_module_lazy") as load:
             for recursive in (False, True):
-                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked") as raised:
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(artifact_list.CustomArtifactError, "linked") as raised:
                     self.custom_files(recursive)
                 self.assertIn(str(Path(self.custom)), str(raised.exception))
             load.assert_not_called()
@@ -292,7 +305,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         subprocess.run(["cmd", "/c", "mklink", "/J", self.custom, outside],
                        check=True, capture_output=True)
         for recursive in (False, True):
-            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, "linked") as raised:
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(artifact_list.CustomArtifactError, "linked") as raised:
                 self.custom_files(recursive)
             self.assertIn(str(Path(self.custom)), str(raised.exception))
 
@@ -307,7 +320,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         with mock.patch.object(plugin_loader, 'is_link', side_effect=is_link), \
                 mock.patch.object(plugin_loader.PluginLoader, 'load_module_lazy') as load:
             for recursive in (False, True):
-                with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked') as raised:
+                with self.subTest(recursive=recursive), self.assertRaisesRegex(artifact_list.CustomArtifactError, 'linked') as raised:
                     artifact_list.CustomArtifactsLoader(str(nested), recursive)
                 self.assertIn(str(Path(self.custom)), str(raised.exception))
             load.assert_not_called()
@@ -319,7 +332,7 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
         subprocess.run(['cmd', '/c', 'mklink', '/J', self.custom, str(outside.parent)],
                        check=True, capture_output=True)
         for recursive in (False, True):
-            with self.subTest(recursive=recursive), self.assertRaisesRegex(OSError, 'linked') as raised:
+            with self.subTest(recursive=recursive), self.assertRaisesRegex(artifact_list.CustomArtifactError, 'linked') as raised:
                 artifact_list.CustomArtifactsLoader(str(Path(self.custom, 'real_child')), recursive)
             self.assertIn(str(Path(self.custom)), str(raised.exception))
 
@@ -396,6 +409,59 @@ class CustomArtifactsLoaderTest(unittest.TestCase):
 
 class CommandLineTest(unittest.TestCase):
     """ aleapp.py's --custom_artifacts_path. """
+
+    def test_built_in_key_and_resource_errors_are_not_custom_argument_errors(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            custom = root / 'custom'
+            custom.mkdir()
+            for index, exception in enumerate((KeyError, FileNotFoundError)):
+                builtin = root / f'builtin_{index}'
+                builtin.mkdir()
+                (builtin / 'helper.py').write_text(
+                    f"raise {exception.__name__}('built-in fixture error')\n", encoding='utf8')
+                for use_custom in (False, True):
+                    argv = ['aleapp.py', '-t', 'fs', '-i', str(root), '-o', str(root)]
+                    if use_custom:
+                        argv += ['--custom_artifacts_path', str(custom)]
+                    with self.subTest(error=exception.__name__, custom=use_custom), \
+                            mock.patch.object(plugin_loader, 'PLUGINPATH', builtin), \
+                            mock.patch.object(sys, 'argv', argv), \
+                            mock.patch.object(sys, 'stderr', new_callable=io.StringIO) as stderr:
+                        with self.assertRaisesRegex(exception, 'built-in fixture error'):
+                            aleapp.main()
+                        self.assertNotIn('--custom_artifacts_path:', stderr.getvalue())
+
+    def test_custom_registration_error_is_an_argument_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            write_module(root, 'first.py', 'repeatedKey')
+            write_module(root, 'second.py', 'repeatedKey')
+            ran = subprocess.run([sys.executable, str(REPO / 'aleapp.py'), '-t', 'fs',
+                                  '-i', str(root), '-o', str(root), '--custom_artifacts_path', str(root)],
+                                 cwd=REPO, capture_output=True, text=True, check=False)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertIn('--custom_artifacts_path:', ran.stderr)
+        self.assertIn('first.py', ran.stderr)
+        self.assertIn('second.py', ran.stderr)
+        self.assertNotIn('Traceback', ran.stderr)
+
+    def test_custom_discovery_error_is_an_argument_error(self):
+        import aleapp  # pylint: disable=import-outside-toplevel
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            argv = ['aleapp.py', '-t', 'fs', '-i', str(root), '-o', str(root),
+                    '--custom_artifacts_path', str(root)]
+            with mock.patch.object(sys, 'argv', argv), \
+                    mock.patch.object(artifact_list, 'custom_artifact_folders',
+                                      side_effect=PermissionError('cannot discover custom folder')), \
+                    mock.patch.object(sys, 'stderr', new_callable=io.StringIO) as stderr:
+                with self.assertRaises(SystemExit) as exiting:
+                    aleapp.main()
+            self.assertEqual(exiting.exception.code, 2)
+            self.assertIn('--custom_artifacts_path:', stderr.getvalue())
+            self.assertIn('cannot discover custom folder', stderr.getvalue())
 
     def test_built_in_sys_exit_is_unchanged_with_custom_folder(self):
         import aleapp  # pylint: disable=import-outside-toplevel
