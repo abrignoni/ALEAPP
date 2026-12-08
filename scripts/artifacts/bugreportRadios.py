@@ -281,7 +281,7 @@ __artifacts_v2__ = {
                        "the wall time when a line prints one.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per non-empty line of the NFC SYSTEM LOG command section (/proc/nfclog, printed by some Samsung "
@@ -303,10 +303,10 @@ __artifacts_v2__ = {
                  "4,635 rows, each equal to the number of non-empty lines counted in the raw text. The other three reports "
                  "have no such section, so they have no rows, which says nothing about the device. Not examined: other Android "
                  "versions and vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut. Kernel Time comes first because every line carries it and it orders the lines; Time (UTC) is often empty (on the corpus it was empty on every row except 190 NFC driver log rows of sharon_a14).\nOn the corpus the Samsung error dumps print this log too: s20fe_a13 gave 562 rows (307 from the dumpState text and 205 and 50 from its two automatically generated dumps), samsungs20_a13 1,067 and sharon_a14 3,828; the partial texts of userb2_a13 gave none. Not compared with a second count.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut. Kernel Time comes first because nearly every line carries it (2 of the 3,828 rows of sharon_a14 had none). It is text as printed, so sorting the column does not reproduce the printed order; Source Line does. Time (UTC) is often empty (on the corpus it was empty on every row except 190 NFC driver log rows of sharon_a14). The artifact is not written to the timeline, because its first column is not a wall time.\nOn the corpus the Samsung error dumps print this log too: s20fe_a13 gave 562 rows (307 from the dumpState text and 205 and 50 from its two automatically generated dumps), samsungs20_a13 1,067 and sharon_a14 3,828; the partial texts of userb2_a13 gave none. Not compared with a second count.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "nfc",
         "sample_data": {
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 562 rows",
@@ -360,7 +360,7 @@ __artifacts_v2__ = {
                        "when a line prints one and the vendor and product numbers of port events.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per non-empty line of the USB LOG command section (/proc/usblog, printed by some Samsung builds). Block "
@@ -389,10 +389,10 @@ __artifacts_v2__ = {
                  "1,825 rows, each equal to the number of non-empty lines counted in the raw text. The other three reports have "
                  "no such section, so they have no rows, which says nothing about the device. Not examined: other Android "
                  "versions and vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut. Kernel Time comes first because every line carries it and it orders the lines; Time (UTC) is often empty (on the corpus it was empty on every row except 190 NFC driver log rows of sharon_a14).\nOn the corpus the Samsung error dumps print this log too: s20fe_a13 gave 294 rows (78 from the dumpState text and 52 and 164 from its two automatically generated dumps), samsungs20_a13 128 and sharon_a14 127; the partial texts of userb2_a13 gave none. Not compared with a second count.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut. Block comes first and Kernel Time second. Time (UTC) can be empty: on sharon_a14 it was empty on all 127 rows of this log. The artifact is not written to the timeline, because its first column is not a time.\nOn the corpus the Samsung error dumps print this log too: s20fe_a13 gave 294 rows (78 from the dumpState text and 52 and 164 from its two automatically generated dumps), samsungs20_a13 128 and sharon_a14 127; the partial texts of userb2_a13 gave none. Not compared with a second count.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "usb",
         "sample_data": {
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 294 rows",
