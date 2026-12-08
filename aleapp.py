@@ -67,6 +67,9 @@ def validate_args(args):
     if not output_folder_valid:
         raise argparse.ArgumentError(None, output_folder_error)
 
+    if args.t == 'file' and not os.path.isfile(os.path.abspath(args.input_path)):
+        raise argparse.ArgumentError(None, f'INPUT path \'{args.input_path}\' is not a file. Type "file" requires a '
+                                           f'single file input. Run the program again.')
 
     if args.load_case_data and not os.path.exists(args.load_case_data):
         raise argparse.ArgumentError(None, 'LEAPP Case Data file not found! Run the program again.')
@@ -181,7 +184,7 @@ def main():
     check_runtime_dependencies()
     parser = argparse.ArgumentParser(
         description=f'{leapp.name} v{leapp.version}: {leapp.description}.')
-    parser.add_argument('-t', choices=['fs', 'tar', 'zip', 'gz', 'raw'], required=False, action="store",
+    parser.add_argument('-t', choices=['fs', 'tar', 'zip', 'gz', 'file', 'raw'], required=False, action="store",
                         help=("Specify the input type. "
                               "'fs' for a folder containing extracted files with normal paths and names, "
                               "'tar', 'zip', or 'gz' for compressed packages containing files with normal names, "
@@ -194,7 +197,8 @@ def main():
                               ".ad1, is read as the files it holds): its "
                               "NTFS, FAT32, FAT16, FAT12, exFAT, ext2/3/4, F2FS, HFS+, APFS, QNX6, QNX4, "
                               "ETFS, EFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS and QNX IFS volumes "
-                              "are searched directly."
+                              "are searched directly, "
+                              "'file' for a single file input."
                               ))
     parser.add_argument('-o', '--output_path', required=False, action="store",
                         help='Path to base output folder (this must exist)')
@@ -517,6 +521,9 @@ def crunch_artifacts(
     try:
         if extracttype == 'fs':
             seeker = FileSeekerDir(input_path, out_params.data_folder)
+
+        elif extracttype == 'file':
+            seeker = FileSeekerFile(input_path, out_params.data_folder)
 
         elif extracttype in ('tar', 'gz'):
             seeker = FileSeekerTar(input_path, out_params.data_folder)
