@@ -16,7 +16,7 @@ __artifacts_v2__ = {
                  "Time, Response Code and Consumed are reported as stored and are not translated. Cell ID is "
                  "the cellId integer as stored; no location is derived from it. Address Items lists the "
                  "items of the stored IPAddress text, which on the tested devices has the form '[ip : a, ip : b]', without the "
-                 "brackets and 'ip :' labels; text holding no 'ip :' item is shown unchanged. Despite the "
+                 "brackets and 'ip :' labels; text not wholly in that form is shown unchanged. Despite the "
                  "column name, every item on every row of both tested devices is 32 hexadecimal digits, for rows "
                  "with DNS Type A, AAAA and -1 alike (70,878 and 49,676 items), never a dotted or colon "
                  "separated address, so the items are not in a familiar address notation; whether they are digests "
@@ -107,6 +107,7 @@ ORDER BY _id
 '''
 
 ITEM = re.compile(r'ip\s*:\s*([^,\]\s]+)')
+ITEM_LIST = re.compile(r'\s*\[\s*ip\s*:\s*[^,\]\s]+(?:\s*,\s*ip\s*:\s*[^,\]\s]+)*\s*\]\s*')
 
 
 def _stamp(value):
@@ -124,12 +125,17 @@ def _stamp(value):
 
 
 def parse_address_items(text):
-    """The items of a stored '[ip : a, ip : b]' text joined by ', '; other text unchanged."""
+    """The items of a stored '[ip : a, ip : b]' text joined by ', '.
+
+    Only a value wholly in that form is reformatted; any other text, including a list with an
+    item in another form, is returned unchanged so nothing stored is dropped.
+    """
     if text is None:
         return ''
     text = str(text)
-    found = ITEM.findall(text)
-    return ', '.join(found) if found else text
+    if not ITEM_LIST.fullmatch(text):
+        return text
+    return ', '.join(ITEM.findall(text))
 
 
 def _traffic_files(context):

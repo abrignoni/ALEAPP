@@ -76,8 +76,9 @@ __artifacts_v2__ = {
                  "(see the first artifact) and is not converted. READY Lines and LOADED Lines count the lines "
                  "with that state. They count log lines, not times a SIM was inserted.\n"
                  "The SIM details are the siminfo row whose _id equals the subscription id, read from the "
-                 "telephony.db in the device encrypted storage of the same Android user. If a user has a second "
-                 "telephony.db, it is logged and its rows are used only for ids the first did not hold. ICC ID, "
+                 "telephony.db of the same Android user. If a user has more than one telephony.db, an id found in "
+                 "one copy is used, and an id whose rows differ between copies is logged and its details are left "
+                 "blank. ICC ID, "
                  "IMSI and Phone Number are reported as stored; a NULL or empty value is shown blank. The join is "
                  "by value: on all tested devices every "
                  "non-negative subscription id in the log matched a siminfo _id (0 unmatched). On the contributor's "
@@ -94,7 +95,7 @@ __artifacts_v2__ = {
                  "row. Validation boundary: five contributor Samsung devices (Android 16, One UI 8.5), 1, 1, 1, 2 and 3 "
                  "subscriptions on the five devices, and one known-data Samsung SM-A166U with 1; the same boundary as the first artifact applies. Android User held one value (0) on every row of every tested device and stays to attribute rows when an image carries a second user's copy. Carrier Name (as stored) is siminfo's carrier_name; on the tested rows it was empty on some and held a service status text or a name on others, and it is reported as stored. On one device Index and Embedded (as stored) were the same value on both rows; that is a coincidence of which SIM sat in which index there, not a derivation. On samsunga53_a14, sharon_a14, anne_a15 and hc_pixel8pro_a16 the artifact ran without error and reports no rows; samsung_a166u_a16_known_20261116 and samsung_a166u_a16_known_20261117 give one row each.",
         "paths": ('*/com.android.phone/databases/uicc_log.db*',
-                  '*/user_de/*/com.android.providers.telephony/databases/telephony.db*'),
+                  '*/com.android.providers.telephony/databases/telephony.db*'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "smartphone",
         "sample_data": {
@@ -182,17 +183,24 @@ def get_uicc_log(context):
 
 
 def _siminfo_for(context):
-    """({Android user: {siminfo _id: row}}, [telephony.db paths read]) from every telephony.db found."""
+    """({Android user: {siminfo _id: row}}, [telephony.db paths read]) from every telephony.db found.
+
+    A user with more than one telephony.db gets the union of their siminfo rows. An id whose
+    rows differ between the copies is logged and maps to None, so its details are left blank
+    rather than taken from whichever copy was read first.
+    """
     result = {}
     paths = []
     for path, user in user_files(context, 'telephony.db'):
         paths.append(path)
-        rows = {row[0]: row for row in read_rows(path, null_absent_columns(path, SIMINFO_QUERY))}
-        if user in result:
-            logfunc(f'A second telephony.db for Android user {user} was found; its siminfo rows are '
-                    'used only for ids the first did not hold')
-            rows.update(result[user])
-        result[user] = rows
+        known = result.setdefault(user, {})
+        for row in read_rows(path, null_absent_columns(path, SIMINFO_QUERY)):
+            if row[0] not in known:
+                known[row[0]] = row
+            elif known[row[0]] is not None and tuple(known[row[0]]) != tuple(row):
+                logfunc(f'siminfo _id {row[0]} differs between telephony.db copies of Android user '
+                        f'{user}; its SIM details are left blank')
+                known[row[0]] = None
     return result, paths
 
 

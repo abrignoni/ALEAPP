@@ -76,6 +76,8 @@ class StoredTextTest(unittest.TestCase):
                          '0123456789abcdef0123456789abcdef, fedcba9876543210fedcba9876543210')
         self.assertEqual(telephonyTrafficStats.parse_address_items('[]'), '[]')
         self.assertEqual(telephonyTrafficStats.parse_address_items('garbage'), 'garbage')
+        partial = '[ip : 0123456789abcdef0123456789abcdef, 10.0.0.1]'
+        self.assertEqual(telephonyTrafficStats.parse_address_items(partial), partial)
         self.assertEqual(telephonyTrafficStats.parse_address_items(None), '')
 
     def test_stamp_units_and_junk(self):
@@ -178,18 +180,18 @@ class ArtifactTest(unittest.TestCase):
             self.assertLess(len(rows), 400)
             self.assertEqual([row[1] for row in rows], list(range(1, len(rows) + 1)))
 
-    def test_second_telephony_db_for_a_user_fills_only_missing_ids(self):
+    def test_second_telephony_db_fills_missing_ids_and_blanks_conflicts(self):
         uicc = self.uicc('data/user_de/0/com.android.phone/databases/uicc_log.db',
                          [('2026-03-01 01:02:03', 'SIM_STATE_CHANGED[0] LOADED,null(1)'),
                           ('2026-03-01 01:02:04', 'SIM_STATE_CHANGED[1] LOADED,null(2)')])
         first = make_db(self.root / 'data/user_de/0/com.android.providers.telephony/databases/telephony.db', [SIMINFO],
                         [('insert into siminfo values (?,?,?,?,?,?)', (1, '111', 'First', 'c', '', 0))])
-        second = make_db(self.root / 'userdata/user_de/0/com.android.providers.telephony/databases/telephony.db', [SIMINFO],
+        second = make_db(self.root / 'data/user/0/com.android.providers.telephony/databases/telephony.db', [SIMINFO],
                          [('insert into siminfo values (?,?,?,?,?,?)', (1, '999', 'Second', 'c', '', 0)),
                           ('insert into siminfo values (?,?,?,?,?,?)', (2, '222', 'Other', 'c', '', 1))])
         _, rows, _ = self.run_artifact(uiccLog, 'get_uicc_sim_history', [uicc, first, second])
         names = dict((row[3], row[6]) for row in rows)
-        self.assertIn(names[1], ('First', 'Second'))
+        self.assertEqual(names[1], '')
         self.assertEqual(names[2], 'Other')
 
     def test_traffic_large_table(self):
