@@ -111,6 +111,32 @@ class CalculatorPlusVaultTests(unittest.TestCase):
         self.assertNotIn('/user/0/', source.replace('\\', '/'))
         self.assertNotIn('storage/emulated', source.replace('\\', '/'))
 
+    def test_sdcard_alias_requires_one_user_same_relative_path_and_bytes(self):
+        prefix = 'data/media/0/Android/data'
+        other = 'data/media/10/Android/data'
+        sdcard = 'sdcard/Android/data'
+        folder = 'files/photo_encrypt/'
+        paths = [
+            self._db('data/data', [('one.jpg', '/photo_encrypt/g1')]),
+            self._file(prefix, folder + 'g1', b'one'),
+            self._file(sdcard, folder + 'g1', b'one'),
+            self._file(prefix, folder + 'g2', b'two'),
+            self._file(sdcard, folder + 'g2', b'changed'),
+            self._file(prefix, folder + 'g3', b'three'),
+            self._file(other, folder + 'g3', b'three'),
+            self._file(sdcard, folder + 'g3', b'three'),
+            self._file(prefix, folder + 'sub/g4', b'four'),
+            self._file(sdcard, folder + 'g4', b'four'),
+        ]
+        (_, rows, _), _ = self._run(module.calculatorplus_photos, paths)
+        by_guid = {}
+        for row in rows:
+            by_guid.setdefault(row[3], []).append((row[0], row[2]))
+        self.assertEqual(by_guid['g1'], [('0', 'one.jpg')])
+        self.assertCountEqual(by_guid['g2'], [('', 'g2'), ('0', 'g2')])
+        self.assertCountEqual(by_guid['g3'], [('', 'g3'), ('0', 'g3'), ('10', 'g3')])
+        self.assertCountEqual(by_guid['g4'], [('', 'g4'), ('0', 'g4')])
+
     def test_a_file_two_rows_name_gives_a_row_for_each(self):
         dest = f'/sdcard/Android/data/{PKG}/files/photo_encrypt/g7'
         db_path = self.root / 'data/data' / PKG / 'databases' / 'cal.db'

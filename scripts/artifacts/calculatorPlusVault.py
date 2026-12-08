@@ -25,8 +25,9 @@ __artifacts_v2__ = {
                  "the database's, or on the GUID alone when either path names no user (the lowest user's "
                  "file first), as Calculator Lock Vault joins its database to its storage folder; a file "
                  "named by more than one row gives one report row for each. Copies of one GUID in "
-                 "one user's storage that hold the same bytes (data/media/N, storage/emulated/N and sdcard "
-                 "are views of one storage) are reported once. A file with no such row is named by its GUID, "
+                 "one user's storage that hold the same bytes are reported once. An sdcard copy is omitted "
+                 "when its path within photo_encrypt and its bytes match a numbered external storage "
+                 "copy for exactly one Android user. A file with no such row is named by its GUID, "
                  "and a row whose file is absent is kept as Not decrypted: file not found. Other cal.db columns are not reported. Evidence tier: the method follows the published study of how this app "
                  "works, tested on the app by its author on one Android 9/10 device; this code was run on "
                  "synthetic files built to that study. Newer app and OS versions need to be checked. No image "
@@ -81,6 +82,7 @@ __artifacts_v2__ = {
     },
 }
 
+import filecmp
 import hashlib
 import os
 import re
@@ -129,6 +131,35 @@ def _in_photo_folder(context, path):
     return '/files/photo_encrypt/' in context.get_relative_path(path).replace('\\', '/')
 
 
+def _collapse_sdcard_aliases(context, on_disk):
+    """Remove an unnumbered external storage view only when one user's copy matches."""
+    marker = f'/Android/data/{_PACKAGE}/files/photo_encrypt/'
+    scoped = {}
+    sdcard = []
+    for key, paths in on_disk.items():
+        user, _guid = key
+        for path in paths:
+            relative = '/' + context.get_relative_path(path).replace('\\', '/').lstrip('/')
+            prefix, separator, tail = relative.rpartition(marker)
+            if not separator:
+                continue
+            if user and _STORAGE_USER.search(prefix + '/'):
+                scoped.setdefault(tail, []).append((user, path))
+            elif not user and prefix.endswith('/sdcard'):
+                sdcard.append((key, path, tail))
+
+    for key, path, tail in sdcard:
+        try:
+            owners = {user for user, candidate in scoped.get(tail, ())
+                      if filecmp.cmp(path, candidate, shallow=False)}
+        except OSError:
+            continue  # The normal read below logs an unreadable file.
+        if len(owners) == 1:
+            on_disk[key].remove(path)
+            if not on_disk[key]:
+                del on_disk[key]
+
+
 def _guid_of(dest):
     """The stored GUID a cal.db row names: the file name of its dest_photo_path, else ''."""
     return os.path.basename(dest.replace('\\', '/')) if isinstance(dest, str) and dest else ''
@@ -150,6 +181,7 @@ def calculatorplus_photos(context):
             # every file is kept: two folders of one user can hold the same stored name
             on_disk.setdefault((_file_user(relative), os.path.basename(file_found)), []).append(file_found)
 
+    _collapse_sdcard_aliases(context, on_disk)
     data_list, sources, names, missing = [], [], {}, []
     for user, db_path in sorted(databases, key=lambda item: (_user_order(item[0]), item[1])):
         rows = list(get_sqlite_db_records(db_path, 'SELECT name, dest_photo_path FROM photo'))
