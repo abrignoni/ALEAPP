@@ -4,6 +4,7 @@ SmartThings names its database QcDb.db and Opera for Android names its cookie
 database app_opera/cookies. Both artifacts once matched only QcDB.db and Cookies.
 Every database here is synthetic, written below; expected values are written out.
 """
+import datetime
 import fnmatch
 import pathlib
 import sqlite3
@@ -19,6 +20,12 @@ from scripts.artifacts import chromeCookies, samsungSmartThings  # pylint: disab
 
 SMARTTHINGS = 'com.samsung.android.oneconnect/databases'
 OPERA = 'com.opera.browser/app_opera'
+
+
+def webkit(*parts):
+    """Microseconds since 1601-01-01 UTC, the way Chromium stores a time."""
+    when = datetime.datetime(*parts, tzinfo=datetime.timezone.utc)
+    return (when - datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc)) // datetime.timedelta(microseconds=1)
 
 
 def matches(patterns, path):
@@ -98,6 +105,33 @@ class StoreNameCaseTest(unittest.TestCase):
         _, rows, source = chromeCookies.get_chromeCookies.__wrapped__(self._context([db, str(journal)]))
         self.assertEqual([(row[1], row[2], row[-1]) for row in rows], [('.example.org', 'id', 'Opera')])
         self.assertEqual(source, db)
+
+        self.assertEqual(rows[0][4], '')
+
+    def test_cookies_report_the_length_of_an_encrypted_value(self):
+        # 2021-02-03 04:05:06, 2022-03-04 05:06:07 and 2023-04-05 06:07:08 UTC, in microseconds since 1601
+        created, expires, accessed = (webkit(2021, 2, 3, 4, 5, 6), webkit(2022, 3, 4, 5, 6, 7),
+                                      webkit(2023, 4, 5, 6, 7, 8))
+        db = self._write(
+            'data/data/com.android.chrome/app_chrome/Default/Cookies',
+            'CREATE TABLE cookies(creation_utc INTEGER, host_key TEXT, name TEXT, value TEXT, path TEXT, '
+            'expires_utc INTEGER, last_access_utc INTEGER, encrypted_value BLOB);',
+            [('INSERT INTO cookies VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+              (created, '.example.org', 'sid', '', '/a', expires, accessed, b'v10' + bytes(29))),
+             ('INSERT INTO cookies VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+              (created, '.example.org', 'plain', 'v', '/b', expires, accessed, b''))])
+        headers, rows, _ = chromeCookies.get_chromeCookies.__wrapped__(self._context([db]))
+        self.assertEqual(list(headers), [('Last Access Date', 'datetime'), 'Host', 'Name', 'Value',
+                                         ('Encrypted Value Bytes', 'number'), ('Created Date', 'datetime'),
+                                         ('Expiration Date', 'datetime'), 'Path', 'Browser Name'])
+        utc = datetime.timezone.utc
+        self.assertEqual(sorted(rows, key=lambda row: row[2]), [
+            (datetime.datetime(2023, 4, 5, 6, 7, 8, tzinfo=utc), '.example.org', 'plain', 'v', '',
+             datetime.datetime(2021, 2, 3, 4, 5, 6, tzinfo=utc), datetime.datetime(2022, 3, 4, 5, 6, 7, tzinfo=utc),
+             '/b', 'Chrome'),
+            (datetime.datetime(2023, 4, 5, 6, 7, 8, tzinfo=utc), '.example.org', 'sid', '', 32,
+             datetime.datetime(2021, 2, 3, 4, 5, 6, tzinfo=utc), datetime.datetime(2022, 3, 4, 5, 6, 7, tzinfo=utc),
+             '/a', 'Chrome')])
 
 
 if __name__ == '__main__':
