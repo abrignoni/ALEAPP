@@ -68,7 +68,7 @@
   "*/app_chrome/Default/Top Sites*": "cross-app by design: rows attribute the owning app or browser; matched 3 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_chrome/Default/Web Data*": "cross-app by design: rows attribute the owning app or browser; matched 3 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_opera/Bookmarks*": "cross-app by design: rows attribute the owning app or browser; matched 1 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
-  "*/app_opera/Cookies*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
+  "*/app_opera/[Cc]ookies*": "cross-app by design: rows attribute the owning app or browser; matched 1 package(s) (com.opera.browser, lowercase cookies), measured 2026-12-08 on pixel3_a12",
   "*/app_opera/DIPS*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_opera/History*": "cross-app by design: rows attribute the owning app or browser; matched 1 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_opera/Login Data*": "cross-app by design: rows attribute the owning app or browser; matched 1 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",

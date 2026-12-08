@@ -1,14 +1,14 @@
 __artifacts_v2__ = {
     "get_chromeCookies": {
         "name": "Chromium - Cookies",
-        "description": "Parses Cookies from Chromium Based Browsers",
+        "description": "Cookies from Chromium based browsers and from the embedded WebView of other apps",
         "author": "@abrignoni",
         "creation_date": "2020-03-21",
-        "last_update_date": "2020-03-21",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
-        "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/Cookies*', '*/app_webview/Default/Cookies*'),
+        "notes": "On pixel3_a12 and pixel7a_a14, Opera for Android keeps its cookie database at app_opera/cookies, in lowercase. The artifact reads that name as well as Cookies.",
+        "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/[Cc]ookies*', '*/app_webview/Default/Cookies*'),
         "output_types": "standard",
         "artifact_icon": "globe",
         "sample_data": {
@@ -16,12 +16,16 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 800 rows",
             "hc_pixel8pro_a16": "Android 16 | 474 rows",
             "kevin_pocox7_a15": "Android 15 | 4170 rows",
-            "pixel7a_a14": "Android 14 | 1554 rows",
+            "pixel7a_a14": "Android 14 | 1687 rows",
             "samsunga53_a14": "Android 14 | 497 rows",
             "samsungs20_a13": "Android 13 | 670 rows",
             "sharon_a14": "Android 14 | 1842 rows",
             "russell_pixel6a_a13": "Android 13 | 1420 rows",
             "userb2_a13": "Android 13 | 316 rows",
+            "pixel3_a12": "Android 12 | 1052 rows",
+            "cookbook_a11": "Android 11 | 1462 rows",
+            "sharon_a13": "Android 13 | 1541 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 289 rows",
         },
     }
 }
@@ -50,7 +54,8 @@ def get_chromeCookies(context):
 
     for file_found in files_found:
         file_found = str(file_found)
-        if not os.path.basename(file_found) == 'Cookies':  # skip -journal and other files
+        # Opera names its file 'cookies' in lowercase; -journal and other files are skipped
+        if os.path.basename(file_found) not in ('Cookies', 'cookies'):
             continue
         browser_name = get_browser_name(file_found)
         if file_found.find('app_sbrowser') >= 0:
