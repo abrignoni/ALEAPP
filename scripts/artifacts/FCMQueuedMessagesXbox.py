@@ -28,7 +28,11 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
+        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data."
+                 " Message Timestamp is the message's timestamp value read as Unix milliseconds in "
+                 "UTC; FCM Timestamp is the number in the queue record's key, read as microseconds since "
+                 "1970-01-01 and shown in UTC. "
+                 "No source for either reading is recorded here.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
         "output_types": "standard",
         "artifact_icon": "message",

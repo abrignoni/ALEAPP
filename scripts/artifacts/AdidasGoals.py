@@ -12,7 +12,9 @@ __artifacts_v2__ = {
                  "on other versions. The eighth column of the table is not reported. The Start "
                  "Date and End Date values are stored as plain integers and are split into "
                  "YYYY-MM-DD by this parser; that interpretation is not documented by the app "
-                 "and is not established.",
+                 "and is not established."
+                 " Created At, Updated At and Deleted At are read as Unix milliseconds and shown in "
+                 "UTC; no source for that unit is recorded here.",
         "paths": ('*/com.runtastic.android/databases/goals*',),
         "output_types": "standard",
         "artifact_icon": "activity",

@@ -50,9 +50,12 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                        'last_update_date': '2026-12-08',
                        'requirements': 'none',
                        'category': 'Health & Fitness',
-                       'notes': 'No sample_data is recorded for this artifact; its timestamps are read '
-                                'as Unix milliseconds without a tested sample, and only the first '
-                                'matching database is read.',
+                       'notes': 'It returned rows on the two images in sample_data. Its timestamps are '
+                                'read as Unix milliseconds; no source for that unit is recorded here '
+                                'and it was not compared with known data. Only the first matching '
+                                'database is read.',
+                       'sample_data': {'pixel7a_a14': 'Android 14 | com.fitbit.FitbitMobile | 2 rows',
+                                       'russell_pixel6a_a13': 'Android 13 | com.fitbit.FitbitMobile | 7 rows'},
                        'paths': ('*/com.fitbit.FitbitMobile/databases/exercise_db*',),
                        'output_types': 'standard',
                        'artifact_icon': 'map'},
@@ -287,7 +290,9 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                           'the query reads no session column, so the route is not split '
                                           'by exercise session and can join points from separate '
                                           'sessions. Latitude and Longitude are those of the first '
-                                          'selected trackpoint.',
+                                          'selected trackpoint.'
+                                          " Start Time and End Time are the times of the first and last rows the query returns,"
+                                          " including rows whose latitude or longitude is empty or zero, which are not drawn.",
                                  'paths': ('*/com.fitbit.FitbitMobile/databases/passive_stats.db*',),
                                  'output_types': 'standard',
                                  'artifact_icon': 'map'},

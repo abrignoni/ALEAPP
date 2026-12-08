@@ -60,7 +60,13 @@ __artifacts_v2__ = {
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
                  "by 3,600,000, that is read as milliseconds and reported in whole hours with the "
-                 "remainder truncated. A +5:30 offset therefore renders as 5.",
+                 "remainder truncated. A +5:30 offset therefore renders as 5."
+                 " Timestamp, Trashed Timestamp and Purge Timestamp are the utc_timestamp, trash_timestamp "
+                 "and purge_timestamp values read as Unix milliseconds, cut to whole seconds and shown "
+                 "in UTC. Captured Timestamp is the capture_timestamp value converted the same way. On "
+                 "every row of the tested images it equals utc_timestamp plus the stored "
+                 "timezone_offset, so it reads as the local capture time and is not a UTC time. No "
+                 "source for the unit is recorded here.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
         "output_types": "all",
         "artifact_icon": "photo",
@@ -91,7 +97,12 @@ __artifacts_v2__ = {
                  "Upload Status is the remote_media.upload_status value as stored; it is not a "
                  "percentage.\n"
                  "Remote URL is the remote_media.remote_url value with the text '=s0-d' removed "
-                 "where it occurs, so it is not shown exactly as stored.",
+                 "where it occurs, so it is not shown exactly as stored."
+                 " Timestamp is the utc_timestamp value read as Unix milliseconds, cut to whole seconds "
+                 "and shown in UTC. Captured Timestamp is the capture_timestamp value converted the "
+                 "same way. On every row of the tested images it equals utc_timestamp plus the stored "
+                 "timezone_offset, so it reads as the local capture time and is not a UTC time. No "
+                 "source for the unit is recorded here.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
         "output_types": "all",
         "artifact_icon": "photo",
@@ -122,7 +133,12 @@ __artifacts_v2__ = {
                  "Upload Status is the shared_media.upload_status value as stored; it is not a "
                  "percentage.\n"
                  "Remote URL is the shared_media.remote_url value with the text '=s0-d' removed "
-                 "where it occurs, so it is not shown exactly as stored.",
+                 "where it occurs, so it is not shown exactly as stored."
+                 " Timestamp is the utc_timestamp value read as Unix milliseconds, cut to whole seconds "
+                 "and shown in UTC. Captured Timestamp is the capture_timestamp value converted the "
+                 "same way. On the 6 rows of the one tested image that held any it equals utc_timestamp plus the stored "
+                 "timezone_offset, so it reads as the local capture time and is not a UTC time. No "
+                 "source for the unit is recorded here.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
         "output_types": "standard",
         "artifact_icon": "photo",

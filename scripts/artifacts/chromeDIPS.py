@@ -7,7 +7,9 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
+        "notes": "The time columns are the stored values read as microseconds since 1601-01-01 UTC and"
+                 " shown in UTC, with 0 or an empty value left blank; no source for that reading is "
+                 "recorded here.",
         "paths": ('*/app_chrome/Default/DIPS*', '*/app_sbrowser/Default/DIPS*', '*/app_opera/DIPS*', '*/app_webview/Default/DIPS*'),
         "output_types": "standard",
         "artifact_icon": "globe",

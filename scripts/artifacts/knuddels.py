@@ -66,7 +66,9 @@ __artifacts_v2__ = {
     },
     "knuddels_account": {
         "name": "Knuddels - Account & App Usage",
-        "description": "Extracts the local Knuddels account and app-usage info from shared_prefs XML",
+        "description": "Local Knuddels account and app-usage values from shared_prefs XML, with a "
+                       "nickname taken from each knuddels database file name and the highest thread "
+                       "timestamp in that database",
         "author": "@annkirpv",
         "creation_date": "2026-06-30",
         "last_update_date": "2026-12-08",
@@ -88,7 +90,11 @@ __artifacts_v2__ = {
                   "with or without a database for that nickname. It records that the shared_prefs "
                   "file is present for that nickname and nothing more. Where a database has no "
                   "User.xml naming its nickname the cell is "
-                  "left blank, which does not establish that the account is inactive."),
+                  "left blank, which does not establish that the account is inactive."
+                  " Last Message is the highest thread timestamp in each knuddels database, read as "
+                  "Unix milliseconds, which is an assumption. Nickname is that database's file name with "
+                  "the leading 'knuddels' removed and URL-decoded. For a User.xml with no matching "
+                  "database it is the User.xml nickname value and Last Message is empty."),
         "paths": (
             "*/com.knuddels.android/shared_prefs/User.xml",
             "*/com.knuddels.android/shared_prefs/AwOrigin*VisitLoggerPrefs.*",

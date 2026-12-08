@@ -9,7 +9,10 @@ __artifacts_v2__ = {
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts.",
+                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts."
+                 " Last Updated is the lastUpdate value when the activity has a summary JSON and the "
+                 "lastUpdated value otherwise. It is read as Unix milliseconds and shown in UTC; no "
+                 "source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",

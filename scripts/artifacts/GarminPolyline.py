@@ -12,7 +12,9 @@ __artifacts_v2__ = {
                  "as an image and a KML file; no online lookup is made. Only activities with a "
                  "polyline row are reported. Latitude and Longitude are the first decoded point "
                  "and End Latitude and End Longitude the last. Duration (min) is the stored "
-                 "duration divided by 60 and rounded. No tested image held a row.",
+                 "duration divided by 60 and rounded. No tested image held a row."
+                 " Last Updated is the lastUpdated value read as Unix milliseconds and shown in UTC; "
+                 "no source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "all",
         "artifact_icon": "activity",
