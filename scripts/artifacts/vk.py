@@ -94,7 +94,7 @@ __artifacts_v2__ = {
             "which need not be every message the conversation had. Database names the database copy each "
             "row was read from."))),
         "paths": ('*/com.vkontakte.android/databases/vkim-*.sqlite*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "message-square",
     },
     "vk_users": {

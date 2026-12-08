@@ -59,7 +59,7 @@ __artifacts_v2__ = {
                  "committed as the module's test case; a second Blink extraction would be the first test "
                  "of any of this against another account.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "camera"
     },
     "blink_syncmodule_information": {
@@ -120,7 +120,7 @@ __artifacts_v2__ = {
                  "of it is committed as the module's test case; a second Blink extraction would be the "
                  "first test of any of this against another account.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "camera"
     },
     "blink_network_information": {
@@ -178,7 +178,7 @@ __artifacts_v2__ = {
                  "module's test case; a second Blink extraction would be the first test of any of this "
                  "against another account.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings"
     },
     "blink_subscriptions": {

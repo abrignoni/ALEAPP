@@ -51,7 +51,7 @@ __artifacts_v2__ = {
                  "rows here. On the tested device the database's content sat in the KiwixRoom.db "
                  "-wal sidecar, so the sidecar is in the paths.",
         "paths": ('*/org.kiwix.kiwixmobile*/databases/KiwixRoom.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "search",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | org.kiwix.kiwixmobile.standalone vc 6231767 | 0 rows; in-content search table present and empty, confirmed by reading it",

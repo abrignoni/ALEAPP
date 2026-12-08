@@ -114,7 +114,7 @@ __artifacts_v2__ = {
                  "Neither value carries a timestamp, so neither can be placed in time from this "
                  "file. KML output is produced for both.",
         "paths": ('*/com.here.app.maps/shared_prefs/FlutterSharedPreferences.xml',),
-        "output_types": "all",
+        "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
     },
     "here_wego_settings": {
@@ -145,7 +145,7 @@ __artifacts_v2__ = {
                  "unrecognised key is still a stored "
                  "setting.",
         "paths": ('*/com.here.app.maps/shared_prefs/FlutterSharedPreferences.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
     },
 }

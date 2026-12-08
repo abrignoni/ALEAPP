@@ -33,7 +33,7 @@ __artifacts_v2__ = {
                  "with a blank IMSI (one on hickman_a13, one on pixel3_a11), and galaxys10_a10 stored "
                  "an MNC of 01.",
         "paths": ('*/user_de/*/com.android.providers.telephony/databases/telephony.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "info-circle",
         "sample_data": {
             "anne_a15": "Android 15 | com.android.providers.telephony | 1 row",

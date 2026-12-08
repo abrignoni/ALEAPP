@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "Storage aliases are selected by evidence-relative paths; mirror-only and secondary-user files remain eligible.",
         "paths": ('*/*threads_db2-uid',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.orca vc 335215725 | 1 row",
@@ -465,7 +465,7 @@ __artifacts_v2__ = {
                  "equalled the month and day of that midnight on all 78. A value stored as "
                  "midnight in a zone east of UTC would show as the previous day; none was seen.",
         "paths": ('*/msys_database*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 22 rows",
@@ -544,7 +544,7 @@ __artifacts_v2__ = {
                  "label, preserving NULL and unknown values; no membership interpretation is established. Friendship Status and Contact Relationship "
                  "Status are reported as stored. Storage aliases are selected by evidence-relative root and Android user, not staged path.",
         "paths": ('*/*threads_db2',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038 | 0 rows",

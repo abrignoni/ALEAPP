@@ -153,7 +153,7 @@ __artifacts_v2__ = {
                  "So the contents are close to the state at acquisition, but they are still the last write and not "
                  "a live view.",
         "paths": ('*/apexdata/com.android.permission/access.abx', '*/system/packages.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",
@@ -314,7 +314,7 @@ __artifacts_v2__ = {
                  "it got there. The device-scoped section app-id-device-permissions, which would hold permissions "
                  "granted for a virtual device, was present and empty on all 76 user files read.",
         "paths": ('*/apexdata/com.android.permission/access.abx', '*/system/packages.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",

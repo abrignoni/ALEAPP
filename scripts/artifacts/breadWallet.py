@@ -114,7 +114,7 @@ __artifacts_v2__ = {
                  "androidx.security encrypted preferences and a Tink keyset. It is not read by "
                  "this artifact and its contents are not recovered.",
         "paths": ('*/com.breadwallet/shared_prefs/MyPrefsFile.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "galaxys10_a10": "Android 10 | BRD | 11 rows",
@@ -145,7 +145,7 @@ __artifacts_v2__ = {
                  "not recorded here. They are the rates the client had cached, which is not "
                  "evidence of a transaction at that rate.",
         "paths": ('*/com.breadwallet/databases/breadwallet.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "trending-up",
         "sample_data": {
             "galaxys10_a10": "Android 10 | BRD | 443 rows",

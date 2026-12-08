@@ -352,7 +352,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.whatsapp/shared_prefs/com.whatsapp_preferences_light.xml',
                   '*/com.whatsapp/shared_prefs/startup_prefs.xml',
                   '*/com.whatsapp/shared_prefs/register_phone_prefs.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "anne_a15": "Android 15 | com.whatsapp vc 252573000 | 1 row",

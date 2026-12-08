@@ -154,7 +154,7 @@ __artifacts_v2__ = {
                  "not "
                  "establish that any file in the folder was uploaded.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "folder",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.apps.photos vc 50280016 | 0 rows",

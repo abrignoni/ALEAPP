@@ -20,7 +20,7 @@ __artifacts_v2__ = {
                  "field is a string or the header lists slots, and None (plaintext) otherwise. "
                  "Android User is the Android user number taken from the path of the vault file the row came from; data/data is read as user 0. It is blank for a path outside the app data layouts the shared path helper knows, which includes a rollback snapshot. On emu_a15_oss_v1 the pattern matched one vault, held under three path spellings, all user 0. A second user (10) was exercised only in the unit test, on constructed paths, not on an image.",
         "paths": ('*/com.beemdevelopment.aegis/files/aegis.json',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield-lock",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | com.beemdevelopment.aegis vc 81 | 1 rows",
@@ -52,7 +52,7 @@ __artifacts_v2__ = {
                  "encrypted. The UUID is the entry's own identifier in the vault. "
                  "Android User is the Android user number taken from the path of the vault file the row came from; data/data is read as user 0. It is blank for a path outside the app data layouts the shared path helper knows, which includes a rollback snapshot. On emu_a15_oss_v1 the pattern matched one vault, held under three path spellings, all user 0. A second user (10) was exercised only in the unit test, on constructed paths, not on an image.",
         "paths": ('*/com.beemdevelopment.aegis/files/aegis.json',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield-check",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | com.beemdevelopment.aegis vc 81 | 2 rows",

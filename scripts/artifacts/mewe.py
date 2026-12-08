@@ -247,7 +247,7 @@ __artifacts_v2__ = {
                   "thread was not established."),
         "paths": ('*/com.mewe/databases/app_database',
                   '*/com.mewe/databases/app_v3.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | app_v3.db | 1 row",

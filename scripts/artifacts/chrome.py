@@ -352,7 +352,7 @@ __artifacts_v2__ = {
                  "Annotations; Android User held 0 on every row except the 15 Brave rows of "
                  "samsungs20_a13 (user 150).",
         "paths": ('*/app_chrome/Default/History*', '*/app_sbrowser/Default/History*', '*/app_opera/History*', '*/app_webview/Default/History*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "link",
         "sample_data": {
             "adams_ss135dl_a13": "Android 13 | 23 rows",

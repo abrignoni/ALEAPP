@@ -82,7 +82,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "edit",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.gm vc 65346694 | 0 rows",

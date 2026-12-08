@@ -114,7 +114,7 @@ __artifacts_v2__ = {
                  "at android-10.0.0_r1, android-11.0.0_r1, android-13.0.0_r1 or android-15.0.0_r1, neither has "
                  "a documented meaning, and neither is reported.",
         "paths": ('*/system/appops.xml', '*/system/packages.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",

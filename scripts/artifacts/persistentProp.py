@@ -106,7 +106,7 @@ __artifacts_v2__ = {
                  "names the file of each row when more than one file gives rows. "
                  "The same record layout was also seen on a private sample.",
         "paths": ('*/property/persistent_properties',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
     },
 }

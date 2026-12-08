@@ -34,7 +34,7 @@ __artifacts_v2__ = {
                  "https://support.microsoft.com/en-us/topic/phone-link-requirements-and-setup-cd2a1ee7-75a7-66a6-9d4e-bf22e735f9e3",
         "paths": ('*/com.microsoft.appmanager/files/datastore/ACCOUNT_NAME.preferences_pb',
                   '*/com.microsoft.appmanager/files/datastore/ACCOUNT_DATA_NAME.preferences_pb'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user-check",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",

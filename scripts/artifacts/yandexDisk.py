@@ -303,7 +303,7 @@ __artifacts_v2__ = {
                  "not matched; the largest cached size is shown (preview, then tile, then thumbnail). See "
                  "Yandex Disk Image Cache.",
         "paths": ('*/ru.yandex.disk/databases/SETTINGS*', '*/ru.yandex.disk/databases/*_disk*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "film",
     },
     "yandex_disk_local_media": {
@@ -405,7 +405,7 @@ __artifacts_v2__ = {
                  "evidence an image was never shown. The cache journal files are not read.",
         "paths": ('*/ru.yandex.disk/databases/*_disk*', '*/ru.yandex.disk/databases/*_trash.db*',
                   '*/Android/data/ru.yandex.disk/files/bitmapCache/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
     },
     "yandex_disk_trash": {
@@ -473,7 +473,7 @@ __artifacts_v2__ = {
                  "copy. A blank Local File means no file was found at that path, or Local Folder is "
                  "blank or not a shared-storage path.",
         "paths": ('*/ru.yandex.disk/databases/*_download_queue*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "cloud-download",
     },
     "yandex_disk_notes": {

@@ -145,7 +145,7 @@ __artifacts_v2__ = {
         ),
         "paths": ('*/com.wire/files/wire.com/*/*',
                   '*/com.wire/cache/wire.com/*/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
         "sample_data": {
             "pixel3_a11": "Android 11 | com.wire | 0 rows, no wire.com file directories",
@@ -182,7 +182,7 @@ __artifacts_v2__ = {
         ),
         "paths": ('*/com.wire/app_accounts/*/*/proteus/sessions/*',
                   '*/com.wire/files/otr/*/sessions/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
             "pixel3_a11": "Android 11 | com.wire | 7 rows, legacy otr store, no domain in the "
@@ -403,7 +403,7 @@ __artifacts_v2__ = {
                  "three images, including the account's own user row; both are shown as stored. Account Deleted is User.deleted."
         ),
         "paths": ('*/com.wire/**', '*/Secrets/secrets.json'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "samsung_a166u_a16_known_20261116": "Android 16 | com.wire | 2 rows",
@@ -529,7 +529,7 @@ __artifacts_v2__ = {
                  'tested image; what an empty value means is not established here.'
         ),
         "paths": ('*/com.wire/**', '*/Secrets/secrets.json'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
             "samsung_a166u_a16_known_20261116": "Android 16 | com.wire | 1 row",

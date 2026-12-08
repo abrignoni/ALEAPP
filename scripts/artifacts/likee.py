@@ -14,7 +14,7 @@ __artifacts_v2__ = {
                  "line; a file with none gets no row. No registered corpus holds this app's "
                  "files, so the reader was exercised on a constructed file only.",
         "paths": ('*/video.like/files/*/*location.kv',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "map-pin",
     },
     "get_likee_users": {
@@ -27,7 +27,7 @@ __artifacts_v2__ = {
         "category": "Social Media",
         "notes": "",
         "paths": ('*/video.like/databases/like_pub.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
     },
     "get_likee_messages": {

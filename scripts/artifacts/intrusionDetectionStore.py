@@ -205,7 +205,7 @@ __artifacts_v2__ = {
                  "such rows and empty otherwise. Account Name held one value across the "
                  "tested images' single rows.",
         "paths": ('*/com.google.android.gms/databases/intrusion_detection_event_database*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 262031035 | 1 row (Live)",

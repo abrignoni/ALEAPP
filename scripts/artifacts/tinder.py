@@ -170,7 +170,7 @@ __artifacts_v2__ = {
                  "result means the directory held no files in the image, not that the account "
                  "had no photos.",
         "paths": ('*/com.tinder/files/ProfilePhotos/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
         "sample_data": {
             "cookbook_a11": "Android 11 | 2 rows",

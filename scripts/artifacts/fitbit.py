@@ -113,7 +113,7 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                  'recorded for this artifact, and only the first matching database is '
                                  'read.',
                         'paths': ('*/com.fitbit.FitbitMobile/databases/social_db*',),
-                        'output_types': 'standard',
+                        'output_types': ['html', 'tsv', 'lava'],
                         'artifact_icon': 'users'},
  'get_fitbit_user': {'name': 'Fitbit - User Profile',
                      'description': 'User profile (phone)',

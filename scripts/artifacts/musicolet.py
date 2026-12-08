@@ -65,7 +65,7 @@ __artifacts_v2__ = {
                  "playlist of two songs and one favourite were created deliberately.",
         "paths": ('*/in.krosbits.musicolet/files/*.mpl',
                   '*/in.krosbits.musicolet/files/*.favs'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "list",
     },
     "musicolet_queues": {
@@ -93,7 +93,7 @@ __artifacts_v2__ = {
                  "was Yes on every row. The app writes a second file, a.qstk, which is 20 bytes of "
                  "binary rather than JSON on the tested image and is not parsed.",
         "paths": ('*/in.krosbits.musicolet/files/0.qstk',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "list",
     },
 }

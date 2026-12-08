@@ -26,7 +26,7 @@ __artifacts_v2__ = {
                  "artifact. Whether the Feeds table can hold entries other than subscriptions a "
                  "person added was not established.",
         "paths": ('*/de.danoeh.antennapod/databases/Antennapod.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "rss",
     },
     "antennapod_episodes": {

@@ -156,7 +156,7 @@ __artifacts_v2__ = {
                  "rows; whether that row is the device's account was not established. The users table on pixel3_a12 has "
                  "no referral_link column, so Referral Link is blank there.",
         "paths": ('*/com.alltrails.alltrails/databases/alltrails*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel7a_a14": "Android 14 | AllTrails | 1 row",

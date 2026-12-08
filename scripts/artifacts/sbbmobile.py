@@ -61,7 +61,7 @@ __artifacts_v2__ = {
         "category": "Travel & Vehicles",
         "notes": "",
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "galaxys10_a10": "Android 10 | ch.sbb.mobile.android.b2c vc 111004052 | 0 rows",
@@ -81,7 +81,7 @@ __artifacts_v2__ = {
             "has no rows in it."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "star",
         "sample_data": {
             "galaxys10_a10": "Android 10 | ch.sbb.mobile.android.b2c vc 111004052 | 0 rows",

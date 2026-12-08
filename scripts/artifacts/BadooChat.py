@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Dating",
         "notes": "Gender (as stored) is conversation_info.gender without an inferred meaning; NULL and unknown codes are preserved.",
         "paths": ('*com.badoo.mobile/databases/ChatComDatabase*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
     },
     "get_badoo_messages": {

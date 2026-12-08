@@ -123,7 +123,7 @@ __artifacts_v2__ = {
                  "an image back to Samsung Wallet - Enrolled Cards.",
         "paths": ('*/com.samsung.android.spay/databases/spay.db*',
                   '*/com.samsung.android.spay/files/cardArt/*'),
-        "output_types": ["standard"],
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
         "sample_data": {
             "cookbook_a11": "Android 11 | com.samsung.android.spay | 4 rows",

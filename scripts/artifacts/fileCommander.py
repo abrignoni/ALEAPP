@@ -26,7 +26,7 @@ __artifacts_v2__ = {
                  "Choosing Delete permanently in the same dialog was not exercised, so whether "
                  "that writes a row here was not established.",
         "paths": ('*/com.mobisystems.fileman/databases/TrashBin.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "trash-2",
     },
     "file_commander_favorites": {
@@ -56,7 +56,7 @@ __artifacts_v2__ = {
                  "to a person, and the columns here are reported as stored because no populated "
                  "example was available to check them against.",
         "paths": ('*/com.mobisystems.fileman/databases/bookmarks.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "star",
     },
 }

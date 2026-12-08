@@ -111,7 +111,7 @@ __artifacts_v2__ = {
                   '*/mega.privacy.android.app/cache/thumbnailsMEGA/*',
                   '*/mega.privacy.android.app/cache/previewsMEGA/*',
                   '*/mega.privacy.android.app/cache/tempMEGA/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
         "sample_data": {
             'galaxys10_a10': 'Android 10 | mega.privacy.android.app | 0 rows',

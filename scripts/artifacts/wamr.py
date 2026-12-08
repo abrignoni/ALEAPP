@@ -203,7 +203,7 @@ __artifacts_v2__ = {
             "are counted in WAMR - WhatsApp Chats, not here."),
         "paths": ('*/com.drilens.wamr/databases/settings.db*',
                   '*/com.drilens.wamr/databases/notifs.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "list",
         "sample_data": {
             "emu_a16_wamr_kd_r1_sms_received": "Android 16 | com.drilens.wamr 2.4.1 | 2 rows",

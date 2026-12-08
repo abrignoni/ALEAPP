@@ -12,7 +12,7 @@ __artifacts_v2__ = {
         "notes": "CBC output is not authenticated. File signatures are heuristic; key/IV "
                  "applicability and app-version coverage remain uncorroborated.",
         "paths": ('*/.privacy_safe/picture/*', '*/.privacy_safe/video/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
     }
 }

@@ -101,7 +101,7 @@ __artifacts_v2__ = {
                  "one per user, and since User ID does not separate two copies of one user's file,"
                  " the Source File column names the file each row came from.",
         "paths": ('*/system/users/*/app_idle_stats.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "package",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",

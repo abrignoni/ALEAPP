@@ -29,7 +29,7 @@ __artifacts_v2__ = {
             'photo-vault/. The write-up names the .thumbnail and .mid_picture folders. This module also accepts .mid_pictures and decrypts only files in a folder named pictures; that folder name is not in the write-up. No registered test image is recorded for this artifact.'
         ),
         "paths": ('*/com.antivirus/shared_prefs/PinSettingsImpl.xml', '*/Vault/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
     },
     "get_AVG_media": {
@@ -65,7 +65,7 @@ __artifacts_v2__ = {
             'vault/. The write-up names the .thumbnail and .mid_picture folders. This module also accepts .mid_pictures and decrypts only files in a folder named pictures; that folder name is not in the write-up. No registered test image is recorded for this artifact.'
         ),
         "paths": ('*/com.antivirus/shared_prefs/PinSettingsImpl.xml', '*/Vault/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
     },
     "get_AVG_inventory": {
@@ -82,7 +82,7 @@ __artifacts_v2__ = {
             'storage aliases are listed together; unknown prefixes/users remain separate.'
         ),
         "paths": ('*/com.antivirus/shared_prefs/PinSettingsImpl.xml', '*/Vault/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "table",
     },
 }
