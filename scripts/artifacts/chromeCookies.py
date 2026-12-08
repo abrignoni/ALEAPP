@@ -7,7 +7,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "On pixel3_a12 and pixel7a_a14, Opera for Android keeps its cookie database at app_opera/cookies, in lowercase. The artifact reads that name as well as Cookies. Browser Name is the browser for Chrome, Brave, Edge and Opera, Browser for Samsung Internet, the package name for any other Chromium build, and for an app's embedded WebView (app_webview) the package name of that app. Encrypted Value Bytes is the length of the cookie's encrypted_value column, which this artifact does not decrypt; when Value is blank and Encrypted Value Bytes is filled, the value is held only in that column. Every row with a blank Value and a filled Encrypted Value Bytes came from Chrome on anne_a15 and samsunga53_a14, and from Brave and Edge on pixel7a_a14, where Chrome kept its values in Value; on those three images the WebView, Opera and Samsung Internet rows held their values in Value. It is blank for a database with no encrypted_value column.",
+        "notes": "On pixel3_a12 and pixel7a_a14, Opera for Android keeps its cookie database at app_opera/cookies, in lowercase. The artifact reads that name as well as Cookies. Browser Name is the browser for Chrome, Brave, Edge and Opera, Browser for Samsung Internet, the package name for any other Chromium build (Unknown when the path has no package folder), and for an app's embedded WebView (app_webview) the package name of that app. Encrypted Value Bytes is the length of the cookie's encrypted_value column, which this artifact does not decrypt. Chromium's cookie store writes an encrypted cookie with an empty value and the ciphertext in encrypted_value (https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/net/extras/sqlite/sqlite_persistent_cookie_store.cc#L1363-L1379), so a row with a blank Value and a filled Encrypted Value Bytes has its value only in that column; Brave and Edge, which also wrote such rows, were not read at source. Every row with a blank Value and a filled Encrypted Value Bytes came from Chrome on anne_a15 and samsunga53_a14, and from Brave and Edge on pixel7a_a14, where Chrome kept its values in Value. On those three images no WebView row, no Opera row (pixel7a_a14) and no Samsung Internet row (anne_a15) had a filled Encrypted Value Bytes, and a few rows had both columns blank. Encrypted Value Bytes is blank when encrypted_value is empty and when the database has no encrypted_value column; no database on those three images lacked the column.",
         "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/[Cc]ookies*', '*/app_webview/Default/Cookies*'),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -76,7 +76,7 @@ def get_chromeCookies(context):
             cursor = db.cursor()
             columns = {row[1] for row in cursor.execute('PRAGMA table_info(cookies)')}
             # Older schemas have no encrypted_value column
-            encrypted = 'length(encrypted_value)' if 'encrypted_value' in columns else 'NULL'
+            encrypted = 'length(CAST(encrypted_value AS BLOB))' if 'encrypted_value' in columns else 'NULL'
             cursor.execute(f'''
         SELECT
         CASE
