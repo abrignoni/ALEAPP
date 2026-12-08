@@ -99,6 +99,21 @@ class StoreNameCaseTest(unittest.TestCase):
         self.assertEqual([(row[1], row[2], row[-1]) for row in rows], [('.example.org', 'id', 'Opera')])
         self.assertEqual(source, db)
 
+        self.assertEqual(rows[0][4], '')
+
+    def test_cookies_report_the_length_of_an_encrypted_value(self):
+        db = self._write(
+            'data/data/com.android.chrome/app_chrome/Default/Cookies',
+            'CREATE TABLE cookies(creation_utc INTEGER, host_key TEXT, name TEXT, value TEXT, path TEXT, '
+            'expires_utc INTEGER, last_access_utc INTEGER, encrypted_value BLOB);',
+            [('INSERT INTO cookies VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+              (13283206990892652, '.example.org', 'sid', '', '/', 0, 13283206990892652, b'v10' + bytes(29))),
+             ('INSERT INTO cookies VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+              (13283206990892652, '.example.org', 'plain', 'v', '/', 0, 13283206990892652, b''))])
+        _, rows, _ = chromeCookies.get_chromeCookies.__wrapped__(self._context([db]))
+        self.assertEqual(sorted((row[2], row[3], row[4], row[-1]) for row in rows),
+                         [('plain', 'v', '', 'Chrome'), ('sid', '', 32, 'Chrome')])
+
 
 if __name__ == '__main__':
     unittest.main()
