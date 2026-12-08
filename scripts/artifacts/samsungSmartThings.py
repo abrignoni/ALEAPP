@@ -31,13 +31,15 @@ import os
 import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, convert_human_ts_to_utc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 
 
 @artifact_processor
 def get_samsungSmartThings(context):
-    files_found = unique_files(context)
-    data_list = []
+    # A copy under another storage spelling is kept when it reads differently,
+    # and union_view_rows reports the rows the copies share once.
+    files_found = unique_files(context, keep_differing_views=True)
+    file_rows = []
     source_paths = []
 
     for file_found in files_found:
@@ -69,8 +71,11 @@ def get_samsungSmartThings(context):
             continue
         finally:
             db.close()
-        for row in all_rows:
-            data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3],row[4],row[5],row[6]))
+        file_rows.append((file_found, [
+            (convert_human_ts_to_utc(row[0]),row[1],row[2],row[3],row[4],row[5],row[6])
+            for row in all_rows]))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('timeStamp', 'datetime'),
