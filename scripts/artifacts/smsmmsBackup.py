@@ -146,16 +146,20 @@ def read_messages_from_backup(file_found):
 
 
 def _backup_files(context, suffix):
-    return [file_found for file_found in unique_files(context) if file_found.endswith(suffix)]
+    return [file_found for file_found in unique_files(context)
+            if file_found.endswith(suffix) and 'mirror' not in
+            context.get_relative_path(file_found).replace('\\', '/').split('/')]
 
 
 @artifact_processor
 def get_mms_from_backup(context):
     data_list = []
-    source_path = ''
+    sources = []
     for file_found in _backup_files(context, 'mms_backup'):
-        source_path = file_found
-        for mms in read_messages_from_backup(file_found):
+        messages = read_messages_from_backup(file_found)
+        if messages:
+            sources.append(file_found)
+        for mms in messages:
             body = mms.get('mms_body', '')
             data_list.append((
                 ReadUnixTime(mms.get('date', 0)),
@@ -186,16 +190,18 @@ def get_mms_from_backup(context):
         'MMS Version',
         'Message Type',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def get_sms_from_backup(context):
     data_list = []
-    source_path = ''
+    sources = []
     for file_found in _backup_files(context, 'sms_backup'):
-        source_path = file_found
-        for sms in read_messages_from_backup(file_found):
+        messages = read_messages_from_backup(file_found)
+        if messages:
+            sources.append(file_found)
+        for sms in messages:
             body = sms.get('body', '')
             data_list.append((
                 ReadUnixTimeMs(sms.get('date', 0)),
@@ -210,4 +216,4 @@ def get_sms_from_backup(context):
             ))
 
     data_headers = (('Date', 'datetime'), ('Date sent', 'datetime'), 'Direction', ('Address', 'phonenumber'), 'Body', 'Read', 'Type', 'recipients', 'Status')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)

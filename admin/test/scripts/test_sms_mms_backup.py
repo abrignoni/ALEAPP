@@ -59,6 +59,30 @@ class UserDeFiles(unittest.TestCase):
     def test_adb_backup_file_is_still_read(self):
         self.assertEqual(len(rows_for('get_sms_from_backup', [AB + '000000_sms_backup'])), 1)
 
+    def test_sources_include_only_backups_that_supplied_messages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for kind, messages in [('sms', SMS), ('mms', MMS)]:
+                with self.subTest(kind=kind):
+                    files = []
+                    for prefix, data in [(AB, messages), (USER_DE, messages), (USER_DE, [])]:
+                        path = root / prefix / f'{len(files):06}_{kind}_backup'
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(zlib.compress(json.dumps(data).encode()))
+                        files.append(str(path))
+                    context = SimpleNamespace(get_files_found=lambda files=files: files,
+                                              get_relative_path=lambda path: pathlib.Path(path).relative_to(root).as_posix())
+                    _, rows, sources = getattr(module, f'get_{kind}_from_backup').__wrapped__(context)
+                    self.assertEqual(len(rows), 2)
+                    self.assertEqual(sources.splitlines(), files[:2])
+
+    def test_magisk_mirror_does_not_double_a_live_message(self):
+        for kind in ('sms', 'mms'):
+            with self.subTest(kind=kind):
+                live = USER_DE + '000000_' + kind + '_backup'
+                rows = rows_for(f'get_{kind}_from_backup', [live, 'sbin/.magisk/mirror/' + live])
+                self.assertEqual(len(rows), 1)
+
     def test_patterns_match_user_de_and_data_mirror_but_not_data_data(self):
         decoy = 'extraction/data/data/com.android.providers.telephony/files/000000_sms_backup'
         for key in ('get_sms_from_backup', 'get_mms_from_backup'):
