@@ -67,7 +67,7 @@ __artifacts_v2__ = {
         "description": "Extracts link records from Nova AI Chatbot",
         "author": "Guilherme Guilherme",
         "creation_date": "2026-05-29",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
@@ -580,6 +580,7 @@ def nova_chatbot_images(context):
 @artifact_processor
 def nova_chatbot_links(context):
     headers = (
+        ("Msg Timestamp", "datetime"),
         "Link ID",
         "Msg ID",
         "Conv ID",
@@ -590,7 +591,6 @@ def nova_chatbot_links(context):
         "Conv Deleted",
         "Msg Role",
         "Msg Text",
-        ("Msg Timestamp", "datetime"),
         "URL",  # Kept as text to natively display remote paths safely
         "Android User",
     )
@@ -624,6 +624,7 @@ def nova_chatbot_links(context):
         for row in get_sqlite_db_records(db_path, query):
             data_list.append(
                 (
+                    _epoch_to_utc(row[6]),  # createdAt
                     row[0],  # id
                     row[1],  # historyDetailID
                     row[3],  # historyID
@@ -634,7 +635,6 @@ def nova_chatbot_links(context):
                     "Yes" if row[11] else "No",  # softDeleted
                     get_role(row[4]),  # msg role
                     row[5] or "",  # message text
-                    _epoch_to_utc(row[6]),  # createdAt
                     row[2] or "",  # URL string output safely as text
                     android_user(context.get_relative_path(db_path)),
                 )

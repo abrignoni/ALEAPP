@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "GPS coordinates from the Garmin Connect API activity_details JSON",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2023-02-24",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": "Requires data extracted from the Garmin Connect API. The route is rendered "
@@ -76,10 +76,10 @@ def get_poly_api(context):
             route_kml = check_in_embedded_media(file_found, kml, f'{activity_id}_route.kml',
                                                 force_type='application/vnd.google-earth.kml+xml',
                                                 force_extension='kml') or ''
-        data_list.append((activity_id, start_t, end_t, start_lat, start_lon, end_lat, end_lon,
+        data_list.append((start_t, activity_id, end_t, start_lat, start_lon, end_lat, end_lon,
                           route_map, route_kml))
 
-    data_headers = ('Activity ID', ('Start Time', 'datetime'), ('End Time', 'datetime'), 'Latitude',
+    data_headers = (('Start Time', 'datetime'), 'Activity ID', ('End Time', 'datetime'), 'Latitude',
                     'Longitude', 'End Latitude', 'End Longitude', ('Route Map', 'media'),
                     ('Route KML', 'media'))
     return data_headers, data_list, source_path

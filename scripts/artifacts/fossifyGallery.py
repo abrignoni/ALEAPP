@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the media index kept by the Fossify Gallery Android app and its Simple Mobile Tools predecessor.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "One row per entry in the media table of databases/gallery.db. This table is the app's own "
@@ -84,15 +84,15 @@ def fossify_gallery_media(context):
         for r in records:
             favorite = 'Yes' if r[5] else 'No'
             data_list.append((
-                r[0] or '', r[1] or '', _type(r[2]), r[3], r[4], favorite,
-                _ms(r[6]), _ms(r[7]), _ms(r[8]), context.get_relative_path(db_path),
+                _ms(r[7]), r[0] or '', r[1] or '', _type(r[2]), r[3], r[4], favorite,
+                _ms(r[6]), _ms(r[8]), context.get_relative_path(db_path),
             ))
         if db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
-        'Filename', 'Full Path', 'Type', 'Size', 'Video Duration', 'Favorite',
-        ('Deleted', 'datetime'), ('Date Taken', 'datetime'),
+        ('Date Taken', 'datetime'), 'Filename', 'Full Path', 'Type', 'Size', 'Video Duration',
+        'Favorite', ('Deleted', 'datetime'),
         ('Last Modified', 'datetime'), 'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)

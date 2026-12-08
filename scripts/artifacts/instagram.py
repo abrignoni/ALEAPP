@@ -179,7 +179,7 @@ __artifacts_v2__ = {
                        "addresses and block state as stored",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Social Media",
         "notes": "The per-account ig_msys_database_<number> is plain SQLite in the tested "
@@ -654,6 +654,7 @@ def instagramContacts(context):
              is_messenger_user, contact_type, blocked_status, blocked_since,
              company, job_title, picture_url) in rows:
             data_list.append((
+                _ms_to_utc(blocked_since),
                 name or '',
                 username or '',
                 str(contact_id),
@@ -664,13 +665,13 @@ def instagramContacts(context):
                 is_messenger_user,
                 contact_type,
                 blocked_status,
-                _ms_to_utc(blocked_since),
                 company or '',
                 job_title or '',
                 picture_url or '',
             ))
 
     data_headers = (
+        ('Blocked Since', 'datetime'),
         'Name',
         'Username',
         'Contact ID',
@@ -681,7 +682,6 @@ def instagramContacts(context):
         'Is Messenger User (as stored)',
         'Contact Type (as stored)',
         'Blocked By Viewer Status (as stored)',
-        ('Blocked Since', 'datetime'),
         'Work Company Name',
         'Work Job Title',
         'Profile Picture URL',

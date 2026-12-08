@@ -25,7 +25,7 @@ __artifacts_v2__ = {
         "description": "Xbox (com.microsoft.xboxone.smartglass) message notifications from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2022-07-28",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
         "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
@@ -50,7 +50,7 @@ __artifacts_v2__ = {
         "description": "Xbox party invite notifications from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2022-07-28",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
         "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
@@ -75,7 +75,7 @@ __artifacts_v2__ = {
         "description": "Xbox presence notifications from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2022-07-28",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
         "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
@@ -164,8 +164,9 @@ def _load(files_found):
                         if ntype == "MESSAGE":
                             obj = json.loads(rec.key_values["xbl"])
                             content = _process_payload(json.loads(obj["messagePayload"]))
-                            messages.append((rec.key, _to_utc(rec.timestamp), obj["conversationId"],
-                                             _unix_ms(obj["timestamp"]),
+                            messages.append((_unix_ms(obj["timestamp"]), rec.key,
+                                             _to_utc(rec.timestamp),
+                                             obj["conversationId"],
                                              f"{obj['senderGamerTag']} ({obj['senderXuid']})",
                                              obj.get("text", ""), content))
                         elif ntype == "partyInvite":
@@ -173,10 +174,10 @@ def _load(files_found):
                             if obj.get("type") != "invite":
                                 logfunc(f"Xbox FCM: unknown partyInvite type {obj.get('type')}")
                                 continue
-                            parties.append((rec.key, _to_utc(rec.timestamp),
+                            parties.append((_to_utc(rec.timestamp), rec.key,
                                             f"{obj['inviteInfo']['senderUniqueModernGamertag']} ({obj['senderXuid']})"))
                         elif ntype == "presence":
-                            presence.append((rec.key, _to_utc(rec.timestamp),
+                            presence.append((_to_utc(rec.timestamp), rec.key,
                                              f"{rec.key_values['gamertag']} ({rec.key_values['xuid']})"))
                     except (KeyError, ValueError, TypeError) as exc:
                         logfunc(f"Xbox FCM: could not parse {ntype} record: {exc}")
@@ -190,8 +191,8 @@ def _load(files_found):
 def get_fcm_xbox(context):
     files_found = context.get_files_found()
     messages, _parties, _presence, source = _load(files_found)
-    data_headers = ('FCM Key', ('FCM Timestamp', 'datetime'), 'Conversation ID',
-                    ('Message Timestamp', 'datetime'), 'Sender', 'Text', 'Content')
+    data_headers = (('Message Timestamp', 'datetime'), 'FCM Key', ('FCM Timestamp', 'datetime'),
+                    'Conversation ID', 'Sender', 'Text', 'Content')
     return data_headers, messages, source
 
 
@@ -199,7 +200,7 @@ def get_fcm_xbox(context):
 def get_fcm_xbox_party(context):
     files_found = context.get_files_found()
     _messages, parties, _presence, source = _load(files_found)
-    data_headers = ('FCM Key', ('FCM Timestamp', 'datetime'), 'Sender')
+    data_headers = (('FCM Timestamp', 'datetime'), 'FCM Key', 'Sender')
     return data_headers, parties, source
 
 
@@ -207,5 +208,5 @@ def get_fcm_xbox_party(context):
 def get_fcm_xbox_presence(context):
     files_found = context.get_files_found()
     _messages, _parties, presence, source = _load(files_found)
-    data_headers = ('FCM Key', ('FCM Timestamp', 'datetime'), 'User')
+    data_headers = (('FCM Timestamp', 'datetime'), 'FCM Key', 'User')
     return data_headers, presence, source

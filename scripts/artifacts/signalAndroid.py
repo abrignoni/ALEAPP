@@ -114,7 +114,7 @@ __artifacts_v2__ = {
                         "usernames and names."),
         "author": "Alexis Brignoni, @kalink0",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-11-15",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
@@ -1310,6 +1310,7 @@ def get_signalContacts(context):
         ''')
         for row in cursor:
             data_list.append((
+                convert_unix_ts_to_utc(row[15]) if row[15] else '',
                 _display_name(row[6], row[7], row[2], row[3]),
                 row[2] or '',
                 row[3] or '',
@@ -1320,7 +1321,6 @@ def get_signalContacts(context):
                 'Yes' if row[12] else 'No',
                 row[13] or '',
                 row[14] or '',
-                convert_unix_ts_to_utc(row[15]) if row[15] else '',
                 row[0],
                 avatars.get(str(row[0]), ''),
                 avatars.get(f'{row[0]}-sync', ''),
@@ -1328,6 +1328,7 @@ def get_signalContacts(context):
         connection.close()
 
     data_headers = (
+        ('Last Profile Fetch', 'datetime'),
         'Name',
         'Phone Number',
         'Username',
@@ -1338,7 +1339,6 @@ def get_signalContacts(context):
         'Hidden',
         'About',
         'Note',
-        ('Last Profile Fetch', 'datetime'),
         'Recipient ID',
         ('Avatar', 'media'),
         ('Sync Avatar', 'media'),

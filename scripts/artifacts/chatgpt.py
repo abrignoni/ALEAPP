@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Metadata for the ChatGPT conversations stored by the app.",
         "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-07",
         "requirements": "",
         "category": "AI Assistants",
         "notes": ("Read from DBConversation in <account>_conversations.db, under databases/ or under "
@@ -23,7 +23,7 @@ __artifacts_v2__ = {
         "description": "Messages in ChatGPT conversations (the role column indicates the author), older DBMessage.messageNode schema (see ChatGPT - Conversations / chatgpt2 for the newer DBMessageChunk schema)",
         "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-07",
         "requirements": "",
         "category": "AI Assistants",
         "notes": "",
@@ -40,7 +40,7 @@ __artifacts_v2__ = {
         "description": "ChatGPT user preferences (user.preferences_pb or user.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-07",
         "requirements": "",
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
@@ -80,7 +80,7 @@ __artifacts_v2__ = {
         "description": "ChatGPT account user state preferences (accountuser_state.preferences_pb or accountuser_state.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-07",
         "requirements": "",
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
@@ -264,11 +264,11 @@ def get_chatgpt(context):
             FROM DBConversation
         ''')
         for row in cursor.fetchall():
-            data_list.append((account, _iso_to_utc(row[3]), _iso_to_utc(row[4]), row[5], row[6], row[7],
+            data_list.append((_iso_to_utc(row[3]), account, _iso_to_utc(row[4]), row[5], row[6], row[7],
                               row[0], row[1], row[2]))
         db.close()
 
-    data_headers = ('Account', ('Creation Date', 'datetime'), ('Modification Date', 'datetime'), 'Title',
+    data_headers = (('Creation Date', 'datetime'), 'Account', ('Modification Date', 'datetime'), 'Title',
                     'Moderation Results', 'Gizmo ID', 'ID', 'Conversation ID', 'Remote ID')
     return data_headers, data_list, context.get_relative_path(source_path)
 
@@ -308,11 +308,11 @@ def get_chatgpt_conversations(context):
             FROM DBMessage JOIN DBConversation ON DBMessage.conversationId = DBConversation.id
         ''')
         for row in cursor.fetchall():
-            data_list.append((account, _iso_to_utc(row[5]), row[0], row[1], row[2], row[3], row[4], row[6],
+            data_list.append((_iso_to_utc(row[5]), account, row[0], row[1], row[2], row[3], row[4], row[6],
                               row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14]))
         db.close()
 
-    data_headers = ('Account', ('Message Date', 'datetime'), 'Message ID', 'Conversation ID', 'Title', 'Role',
+    data_headers = (('Message Date', 'datetime'), 'Account', 'Message ID', 'Conversation ID', 'Title', 'Role',
                     'Content', 'Role Name', 'Attachments', 'Model', 'Complete', 'Blocked', 'Flagged',
                     'Interrupted', 'User System Message', 'Voice Message')
     return data_headers, data_list, context.get_relative_path(source_path)
@@ -332,10 +332,11 @@ def get_chatgpt_user(context):
         source_path = file_found
         info = _prefs_json(file_found)
         if info:
-            data_list.append((info.get('id'), info.get('email', ''), info.get('name', ''),
-                              _sec_to_utc(info.get('created', 0)), info.get('picture', '')))
+            data_list.append((_sec_to_utc(info.get('created', 0)), info.get('id'),
+                              info.get('email', ''),
+                              info.get('name', ''), info.get('picture', '')))
 
-    data_headers = ('User-ID', 'Email', 'Name', ('Account Creation Time', 'datetime'), 'Picture')
+    data_headers = (('Account Creation Time', 'datetime'), 'User-ID', 'Email', 'Name', 'Picture')
     return data_headers, data_list, context.get_relative_path(source_path)
 
 
@@ -385,16 +386,17 @@ def get_chatgpt_accountuserstate(context):
             user = entry.get('user', {})
             subscription = account.get('subscription', {})
             data_list.append((
+                _sec_to_utc(user.get('created', 0)),
                 'Yes' if active_account_id == account.get('account_id') else 'No',
                 account.get('account_id'), user.get('id'), account.get('account_user_id'),
-                user.get('email', ''), user.get('name', ''), _sec_to_utc(user.get('created', 0)),
+                user.get('email', ''), user.get('name', ''),
                 subscription.get('plan', ''), account.get('plan_type', ''),
                 subscription.get('purchase_origin', ''), subscription.get('will_renew', False),
                 subscription.get('expiration_date', ''), account.get('structure', ''),
                 account.get('is_deactivated', False), user.get('picture', '')))
 
-    data_headers = ('Is Active Account', 'Account-ID', 'User-ID', 'Account-User-ID', 'Email', 'Name',
-                    ('Account Creation Time', 'datetime'), 'Subscription Plan', 'Plan Type',
+    data_headers = (('Account Creation Time', 'datetime'), 'Is Active Account', 'Account-ID', 'User-ID',
+                    'Account-User-ID', 'Email', 'Name', 'Subscription Plan', 'Plan Type',
                     'Subscription Purchase Origin', 'Subscription Will Renew', 'Plan Expiration Date',
                     'Structure', 'Is Deactivated', 'Picture')
     return data_headers, data_list, context.get_relative_path(source_path)

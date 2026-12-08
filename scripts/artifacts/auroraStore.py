@@ -83,7 +83,7 @@ __artifacts_v2__ = {
         "description": "Parses the update and review tables of the Aurora Store Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-01",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Installed Apps",
         "sample_data": {
@@ -226,19 +226,19 @@ def aurora_store_updates(context):
         seen = False
         for r in get_sqlite_db_records(db_path, update_query):
             seen = True
-            data_list.append(('Update', '', r[0] if r[0] is not None else '',
+            data_list.append(('', 'Update', r[0] if r[0] is not None else '',
                               r[1] or '', r[2] or '', r[3] or '',
                               r[4], r[5] or '', r[6], '', '', r[7] or '',
                               context.get_relative_path(db_path)))
         for r in get_sqlite_db_records(db_path, review_query):
             seen = True
-            data_list.append(('Review', _ms(r[0]), '', r[6] or '', r[1] or '', r[7] or '',
+            data_list.append((_ms(r[0]), 'Review', '', r[6] or '', r[1] or '', r[7] or '',
                               '', '', '', r[4], r[5] or '', f'{r[2] or ""} {r[3] or ""}'.strip(),
                               context.get_relative_path(db_path)))
         if seen and db_path not in sources:
             sources.append(db_path)
 
-    data_headers = ('Kind', ('Timestamp', 'datetime'), 'Updated On (as stored)',
+    data_headers = (('Timestamp', 'datetime'), 'Kind', 'Updated On (as stored)',
                     'Display Name', 'Package',
                     'Version', 'Version Code', 'Developer', 'Size (bytes)', 'Rating',
                     'Account Email', 'Text', 'Source File')

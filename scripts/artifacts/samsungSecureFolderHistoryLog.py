@@ -16,7 +16,7 @@ __artifacts_v2__ = {
         ),
         "author": "4n6Wizard, @AlexisBrignoni, Codex",
         "creation_date": "2026-06-30",
-        "last_update_date": "2026-11-18",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": (
@@ -470,10 +470,10 @@ def _event_to_row(event, source_db):
         status_note = "This record did not match the expected request/result structure."
 
     return (
+        request.raw_timestamp if request else "",
         event.event_id,
         status_text,
         status_note,
-        request.raw_timestamp if request else "",
         result.raw_timestamp if result else "",
         _event_duration(event),
         request.source_app if request and request.source_app else PATH_FIELD_NA,
@@ -491,13 +491,13 @@ def _event_to_row(event, source_db):
 @artifact_processor
 def samsungSecureFolderHistoryLog(context):
     data_headers = (
+        # Request Time and Result Time: stored text with no zone recorded, reported
+        # verbatim. Plain text (not 'datetime') so no instant is asserted for a
+        # reading whose zone is not established.
+        "Request Time",
         "Event",
         "Status",
         "Status Note",
-        # Stored text with no zone recorded, reported verbatim. Plain text (not
-        # 'datetime') so no instant is asserted for a reading whose zone is not
-        # established.
-        "Request Time",
         "Result Time",
         "Duration",
         "Source App",

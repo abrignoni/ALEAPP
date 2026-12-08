@@ -40,11 +40,11 @@ ROWS = [
 ]
 
 EXPECTED = [
-    ('Alice', 'Ally', '000000000001@s.whatsapp.net', '+000000000001', 'Busy', STATUS_AT),
-    ('000000000002@s.whatsapp.net', 'Bob', '000000000002@s.whatsapp.net', None, 'Hello', None),
-    ('000000000003@s.whatsapp.net', None, '000000000003@s.whatsapp.net', '', None, None),
-    ('Club', None, '120363000000000001@g.us', None, None, None),
-    ('100000000000001@lid', None, '100000000000001@lid', None, None, None),
+    (STATUS_AT, 'Alice', 'Ally', '000000000001@s.whatsapp.net', '+000000000001', 'Busy'),
+    (None, '000000000002@s.whatsapp.net', 'Bob', '000000000002@s.whatsapp.net', None, 'Hello'),
+    (None, '000000000003@s.whatsapp.net', None, '000000000003@s.whatsapp.net', '', None),
+    (None, 'Club', None, '120363000000000001@g.us', None, None),
+    (None, '100000000000001@lid', None, '100000000000001@lid', None, None),
 ]
 
 
@@ -81,8 +81,8 @@ class WhatsAppContactsExcludedJidsTest(unittest.TestCase):
         self._build()
         Context.set_files_found([self.wa])
         headers, rows, _source = _CONTACTS(Context)
-        self.assertEqual(headers, ('Name', 'WhatsApp Name', 'JID', 'Number', 'Status Text',
-                                   ('Status Timestamp', 'datetime')))
+        self.assertEqual(headers, (('Status Timestamp', 'datetime'), 'Name', 'WhatsApp Name', 'JID',
+                                   'Number', 'Status Text'))
         self.assertEqual(rows, EXPECTED)
 
     def test_wa_name_is_its_own_column_and_number_is_as_stored(self):
@@ -90,22 +90,22 @@ class WhatsAppContactsExcludedJidsTest(unittest.TestCase):
         Context.set_files_found([self.wa])
         _headers, rows, _source = _CONTACTS(Context)
         # wa_name is never merged into Name, and Number never takes the jid.
-        self.assertEqual([r[1] for r in rows], ['Ally', 'Bob', None, None, None])
-        self.assertEqual([r[0] for r in rows][1], '000000000002@s.whatsapp.net')
-        self.assertFalse(any(r[3] == r[2] for r in rows))
+        self.assertEqual([r[2] for r in rows], ['Ally', 'Bob', None, None, None])
+        self.assertEqual([r[1] for r in rows][1], '000000000002@s.whatsapp.net')
+        self.assertFalse(any(r[4] == r[3] for r in rows))
 
     def test_status_timestamp_is_milliseconds_and_zero_is_blank(self):
         self._build()
         Context.set_files_found([self.wa])
         _headers, rows, _source = _CONTACTS(Context)
-        self.assertEqual([(r[4], r[5]) for r in rows],
+        self.assertEqual([(r[5], r[0]) for r in rows],
                          [('Busy', STATUS_AT), ('Hello', None), (None, None), (None, None), (None, None)])
 
     def test_a_wa_db_without_wa_name_or_status_still_reports_its_rows(self):
         self._build(with_wa_name=False)
         Context.set_files_found([self.wa])
         _headers, rows, _source = _CONTACTS(Context)
-        self.assertEqual(rows, [(r[0], None, r[2], r[3], None, None) for r in EXPECTED])
+        self.assertEqual(rows, [(None, r[1], None, r[3], r[4], None) for r in EXPECTED])
 
 
 if __name__ == '__main__':

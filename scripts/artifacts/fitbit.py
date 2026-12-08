@@ -47,7 +47,7 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                        'description': 'Per-session exercise route map (phone)',
                        'author': '@AlexisBrignoni / @segumarc / Ganeshbs17, @AlexisBrignoni, Codex',
                        'creation_date': '2021-04-23',
-                       'last_update_date': '2026-01-12',
+                       'last_update_date': '2026-12-07',
                        'requirements': 'none',
                        'category': 'Health & Fitness',
                        'notes': 'No sample_data is recorded for this artifact; its timestamps are read '
@@ -166,7 +166,7 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                'author': '@AlexisBrignoni / @segumarc / Ganeshbs17, @AlexisBrignoni, '
                                          'Codex',
                                'creation_date': '2021-04-23',
-                               'last_update_date': '2026-01-12',
+                               'last_update_date': '2026-12-07',
                                'requirements': 'none',
                                'category': 'Health & Fitness',
                                'notes': 'No sample_data is recorded for this artifact; its values are '
@@ -277,7 +277,7 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                  'author': '@AlexisBrignoni / @segumarc / Ganeshbs17, @AlexisBrignoni, '
                                            'Codex',
                                  'creation_date': '2021-04-23',
-                                 'last_update_date': '2026-01-12',
+                                 'last_update_date': '2026-12-07',
                                  'requirements': 'none',
                                  'category': 'Health & Fitness',
                                  'notes': 'No sample_data is recorded for this artifact; its timestamps '
@@ -517,9 +517,9 @@ def get_fitbit_routes(context):
         title = f'Fitbit session {session_id}'
         subtitle = start.strftime('%Y-%m-%d %H:%M UTC') if start else ''
         route_map, route_kml = _route_media(src, coords, title, subtitle, f'{session_id}_route')
-        data_list.append((session_id, len(coords), start, end, coords[0][0], coords[0][1],
+        data_list.append((start, session_id, len(coords), end, coords[0][0], coords[0][1],
                           route_map, route_kml))
-    data_headers = ('Session ID', 'Points', ('Start Time', 'datetime'), ('End Time', 'datetime'),
+    data_headers = (('Start Time', 'datetime'), 'Session ID', 'Points', ('End Time', 'datetime'),
                     'Latitude', 'Longitude', ('Route Map', 'media'), ('Route KML', 'media'))
     return data_headers, data_list, src
 
@@ -616,9 +616,10 @@ def get_fitbit_wearos_profile(context):
     src = _find(files_found, 'user.db')
     rows = _run(src, '''SELECT fullName, displayName, email, gender, dateOfBirth, height, weight,
         memberSince, userId FROM FitbitProfileEntity''')
-    data_list = [tuple(r) for r in rows]
-    data_headers = ('Full Name', 'Display Name', 'Email', 'Gender', 'DOB', 'Height', 'Weight',
-                    'Member Since', 'User ID')
+    # memberSince, the eighth selected column, leads the row.
+    data_list = [(r[7], *r[:7], r[8]) for r in rows]
+    data_headers = ('Member Since', 'Full Name', 'Display Name', 'Email', 'Gender', 'DOB', 'Height',
+                    'Weight', 'User ID')
     return data_headers, data_list, src
 
 
@@ -721,8 +722,8 @@ def get_fitbit_wearos_gps_route(context):
         subtitle = start.strftime('%Y-%m-%d %H:%M UTC') if start else ''
         route_map, route_kml = _route_media(src, coords, 'Fitbit Wear OS GPS route', subtitle,
                                              'wearos_gps_route')
-        data_list.append((len(coords), start, end, coords[0][0], coords[0][1], route_map, route_kml))
-    data_headers = ('Points', ('Start Time', 'datetime'), ('End Time', 'datetime'), 'Latitude',
+        data_list.append((start, len(coords), end, coords[0][0], coords[0][1], route_map, route_kml))
+    data_headers = (('Start Time', 'datetime'), 'Points', ('End Time', 'datetime'), 'Latitude',
                     'Longitude', ('Route Map', 'media'), ('Route KML', 'media'))
     return data_headers, data_list, src
 

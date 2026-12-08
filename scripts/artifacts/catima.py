@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses loyalty and membership cards from the Catima Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-08-31",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Finance & Payments",
         "sample_data": {
@@ -93,15 +93,15 @@ def catima_cards(context):
         records = get_sqlite_db_records(db_path, query)
         for r in records:
             data_list.append((
-                r[1] or '', r[2] or '', r[3] or '', r[4] or '', r[5] or '',
-                r[6] or '', r[7] or '', _ms(r[8]), _ms(r[9]), _secs(r[10]),
+                _secs(r[10]), r[1] or '', r[2] or '', r[3] or '', r[4] or '', r[5] or '',
+                r[6] or '', r[7] or '', _ms(r[8]), _ms(r[9]),
                 _yesno(r[11]), _yesno(r[12]), r[13] or '',
                 context.get_relative_path(db_path)))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
-        'Store', 'Note', 'Card ID', 'Barcode ID', 'Barcode Type', 'Balance',
-        'Balance Type', ('Valid From', 'datetime'), ('Expiry', 'datetime'),
-        ('Last Used', 'datetime'), 'Starred', 'Archived', 'Groups', 'Source File')
+        ('Last Used', 'datetime'), 'Store', 'Note', 'Card ID', 'Barcode ID', 'Barcode Type',
+        'Balance', 'Balance Type', ('Valid From', 'datetime'), ('Expiry', 'datetime'),
+        'Starred', 'Archived', 'Groups', 'Source File')
     return data_headers, data_list, '\n'.join(sources)

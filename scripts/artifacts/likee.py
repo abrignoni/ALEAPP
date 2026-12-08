@@ -35,7 +35,7 @@ __artifacts_v2__ = {
         "description": "LIKEE messages (message_u*.db)",
         "author": "@falcon217836, @AlexisBrignoni, Codex",
         "creation_date": "2024-05-20",
-        "last_update_date": "2024-05-20",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Social Media",
         "notes": "",
@@ -130,7 +130,7 @@ def get_likee_messages(context):
             continue
         source_path = file_found
         for row in _run(file_found, 'SELECT uid, content, time FROM messages'):
-            data_list.append((row[0], row[1], _ms_to_utc(row[2])))
+            data_list.append((_ms_to_utc(row[2]), row[0], row[1]))
 
-    data_headers = ('User ID', 'Message Content', ('Timestamp', 'datetime'))
+    data_headers = (('Timestamp', 'datetime'), 'User ID', 'Message Content')
     return data_headers, data_list, context.get_relative_path(source_path)

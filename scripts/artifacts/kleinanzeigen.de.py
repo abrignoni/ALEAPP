@@ -25,7 +25,7 @@ __artifacts_v2__ = {
         "description": "Extracts Recent Searches Cache",
         "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex",
         "creation_date": "2024-04-02",
-        "last_update_date": "2024-04-02",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "",
@@ -38,7 +38,7 @@ __artifacts_v2__ = {
         "description": "Recent search terms from kleinanzeigen.de's NON_RESETTABLE_RECENT_SEARCHES_CACHE file, with category and time",
         "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex",
         "creation_date": "2024-04-08",
-        "last_update_date": "2024-04-08",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "",
@@ -51,7 +51,7 @@ __artifacts_v2__ = {
         "description": "Extracts conversation summaries from the message database",
         "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex",
         "creation_date": "2024-04-13",
-        "last_update_date": "2024-04-13",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "",
@@ -143,9 +143,9 @@ def _recent_searches(files_found, marker):
         with open(file_found, encoding='utf-8') as fd:
             json_data = json.load(fd)
         for entry in json_data:
-            data_list.append((entry.get('searchTerm', ''),
-                              entry.get('category', {}).get('localizedName', ''),
-                              _ms_to_utc(entry.get('termSearchTimestamp'))))
+            data_list.append((_ms_to_utc(entry.get('termSearchTimestamp')),
+                              entry.get('searchTerm', ''),
+                              entry.get('category', {}).get('localizedName', '')))
     return data_list, source_path
 
 
@@ -153,7 +153,7 @@ def _recent_searches(files_found, marker):
 def get_kleinanzeigenrecentsearchescache(context):
     files_found = context.get_files_found()
     data_list, source_path = _recent_searches(files_found, 'RECENT_SEARCHES_CACHE')
-    data_headers = ('Search Term', 'Category', ('Search Timestamp', 'datetime'))
+    data_headers = (('Search Timestamp', 'datetime'), 'Search Term', 'Category')
     return data_headers, data_list, source_path
 
 
@@ -161,7 +161,7 @@ def get_kleinanzeigenrecentsearchescache(context):
 def get_kleinanzeigennonresettablerecentsearchescache(context):
     files_found = context.get_files_found()
     data_list, source_path = _recent_searches(files_found, 'NON_RESETTABLE_RECENT_SEARCHES_CACHE')
-    data_headers = ('Search Term', 'Category', ('Search Timestamp', 'datetime'))
+    data_headers = (('Search Timestamp', 'datetime'), 'Search Term', 'Category')
     return data_headers, data_list, source_path
 
 
@@ -229,9 +229,9 @@ def get_kleinanzeigenmessagebox(context):
             rows = []
         db.close()
         for r in rows:
-            data_list.append((r[0], r[1], r[2], r[3], _ms_to_utc(r[4]), r[5]))
+            data_list.append((_ms_to_utc(r[4]), r[0], r[1], r[2], r[3], r[5]))
 
-    data_headers = ('Counterparty', 'Ad Title', 'Ad Number', 'Number of Messages', ('Last Message Time', 'datetime'), 'Counterparty Identifier')
+    data_headers = (('Last Message Time', 'datetime'), 'Counterparty', 'Ad Title', 'Ad Number', 'Number of Messages', 'Counterparty Identifier')
     return data_headers, data_list, source_path
 
 

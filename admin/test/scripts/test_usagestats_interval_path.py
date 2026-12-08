@@ -71,12 +71,12 @@ class IntervalPathTest(unittest.TestCase):
                     with patch.object(mod, 'logfunc'):
                         rows = mod.process_usagestats(str(root), '10', 2 if kind == 'V2' else 1)
                     self.assertEqual(len(rows), 3 * len(CASES))
-                    self.assertTrue(all(len(row) == 27 and row[0] == '10' for row in rows))
+                    self.assertTrue(all(len(row) == 27 and row[1] == '10' for row in rows))
                     self.assertEqual(collections.Counter(row[25] for row in rows), collections.Counter(label for label in CASES.values() for _ in range(3)))
                     self.assertEqual(collections.Counter(row[2] for row in rows), {'packages': 10, 'configurations': 10, 'event-log': 10})
                     for row in rows:
                         offset = {'packages': 1, 'configurations': 2, 'event-log': 3}[row[2]]
-                        self.assertEqual(row[1], datetime.datetime.fromtimestamp(1700000000 + offset, tz=datetime.timezone.utc))
+                        self.assertEqual(row[0], datetime.datetime.fromtimestamp(1700000000 + offset, tz=datetime.timezone.utc))
                         if row[2] == 'event-log':
                             self.assertEqual((row[11], row[12], row[13], row[14]), ('org.example.app', 'ACTIVITY_RESUMED', 'Main', '7'))
                     if previous is not None:
