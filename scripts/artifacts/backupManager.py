@@ -225,8 +225,12 @@ def _files(context, label):
     out = []
     for file_found in unique_files(context):
         file_found = str(file_found)
-        relative = context.get_relative_path(file_found)
-        match = _FOLDER.search(str(relative).replace('\\', '/'))
+        relative = str(context.get_relative_path(file_found))
+        # The report uses newlines to separate its source paths.
+        if '\n' in relative or '\r' in relative:
+            logfunc(f'{label}: {relative!r} not read: source path contains a line break')
+            continue
+        match = _FOLDER.search(relative.replace('\\', '/'))
         if not match:
             logfunc(f'{label}: {relative} is not under /data/backup or /data/system_ce/<user>/backup; not read')
             continue

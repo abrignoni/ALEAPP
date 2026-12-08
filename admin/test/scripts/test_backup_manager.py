@@ -96,6 +96,22 @@ class BackupManagerTests(unittest.TestCase):
         self.assertEqual(rows, [('', '', '0', 'yes', 1), ('', '', '10', 'no', 0)])
         self.assertEqual(source, f'{owner}\n{second}')
 
+    def test_line_break_in_a_source_path_is_logged_and_other_journals_are_read(self):
+        # Supply the seeker's paths directly so the case runs on Windows too.
+        relatives = ['backup/pending/journal12\n34.tmp', 'backup/pending/journal12\r34.tmp',
+                     'backup/pending/journal1234.tmp']
+        paths = [str(self.root / relative) for relative in relatives]
+        with mock.patch('builtins.open', mock.mock_open(read_data=utf('com.example.one'))) as opened, \
+                mock.patch.object(module, 'logfunc') as log:
+            _, rows, source = self._run(module.backupPending, paths)
+        self.assertEqual(source, paths[2])
+        self.assertEqual([row[3:] for row in rows], [('journal1234.tmp', 'com.example.one', 1)])
+        opened.assert_called_once_with(paths[2], 'rb')
+        self.assertEqual([call.args[0] for call in log.call_args_list], [
+            f'Backup Manager - Pending Journals: {relative!r} not read: source path contains a line break'
+            for relative in relatives[:2]
+        ])
+
     def test_pending_journal_counts_repeats_and_logs_a_truncated_tail(self):
         journal = self._file('data/backup/pending/journal123.tmp',
                              utf('com.example.one') + utf('@pm@') + utf('com.example.one') + b'\x00\x09abc')
