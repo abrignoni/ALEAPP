@@ -21,16 +21,28 @@ __artifacts_v2__ = {
         "description": "Outputs the configured (known) networks from the Dumpsys log of an ALEX PRFS backup.",
         "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-02",
-        "last_update_date": "2026-02-02",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "ALEX Live Data",
         "notes": "Rows are the ID and DSBLE ID entries under Configured networks in the "
                  "wifi section of the dumpsys; DSBLE is true for an entry listed as "
-                 "DSBLE ID. Creation Time is the creation millis value when present, "
-                 "otherwise the creation time string; Last Connected is the "
-                 "lastConnected string. Both strings are parsed as UTC without "
-                 "adjustment, and a string the parser does not recognise is reported as "
-                 "written. Random MAC is mRandomizedMacAddress, Autojoin is 1 or 0 from "
+                 "DSBLE ID. Creation Time is the creation millis value cut to whole seconds when "
+                 "present. Otherwise it is the creation time string read as if it were "
+                 "UTC; a string without a year takes its year from the epoch in the "
+                 "dumpsys file name, and a string the parser does not recognise is "
+                 "reported as written. Neither field is present on the five "
+                 "emu_a15_alex_prfs scenario images, so the column is empty there and the "
+                 "conversion is not exercised; if the string is device wall clock, as the "
+                 "other zone-less dump times were on those images, the value is off by "
+                 "the device's offset. Last Connected is the lastConnected value up to "
+                 "its first space, kept as text with no zone; on those images that is the "
+                 "whole value, in the form YYYY-MM-DDTHH:MM:SS.mmm. On the five "
+                 "emu_a15_alex_prfs scenario images the dump's last ending at time is the "
+                 "epoch in the dumpsys file name less exactly five hours, and the one "
+                 "Last Connected value on each falls between the first logcat line and "
+                 "the dump on that clock, so it reads as wall clock at UTC-5 there, not "
+                 "UTC. "
+                 "Random MAC is mRandomizedMacAddress, Autojoin is 1 or 0 from "
                  "the autojoin or allowAutojoin field, and Hidden is the HIDDEN value as "
                  "dumped.",
         "paths": ('*/extra/dumpsys_*.txt'),
@@ -42,15 +54,18 @@ __artifacts_v2__ = {
         "description": "Outputs the Usagestats Event entries from the Dumpsys log of an ALEX PRFS backup.",
         "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-03",
-        "last_update_date": "2026-02-03",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "ALEX Live Data",
         "notes": "One row per line in the usagestats section of the dumpsys that starts "
                  "with time= and carries type= and package=. Event Type, Package and "
                  "Reason are as dumped; Event holds the line's remaining key=value "
-                 "pairs. The formats the time parser accepts carry no zone, so the time "
-                 "is reported as UTC without adjustment; a string it cannot parse is "
-                 "reported as written.",
+                 "pairs. Time is the time= string as written (Arabic-Indic digits mapped "
+                 "to ASCII), as text with no zone. On the five emu_a15_alex_prfs scenario "
+                 "images the dump's last ending at time is the epoch in the dumpsys file "
+                 "name less exactly five hours, and the latest event time on each ends "
+                 "within six minutes before that ending at time on the same clock, so "
+                 "these strings are read as wall clock at UTC-5 there, not UTC.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "activity"
@@ -60,15 +75,19 @@ __artifacts_v2__ = {
         "description": "Outputs the Usagestats (yearly) entries from the Dumpsys log of an ALEX PRFS backup.",
         "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-02-04",
-        "last_update_date": "2026-02-04",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "ALEX Live Data",
         "notes": "Rows are the package= lines carrying lastTime that follow the first "
                  "In-memory yearly stats marker in the usagestats section of the "
-                 "dumpsys. Columns are the keys of the first such line, in dumped order. "
-                 "A value the time parser recognises is typed as a date and reported as "
-                 "UTC without adjustment; the rest are reported as dumped, with "
-                 "Arabic-Indic digits mapped to ASCII.",
+                 "dumpsys. Columns are the keys of the first such line, in dumped order, "
+                 "and every value is reported as dumped, as text, with Arabic-Indic "
+                 "digits mapped to ASCII. The time values carry no zone. On the five "
+                 "emu_a15_alex_prfs scenario images the dump's last ending at time is the "
+                 "epoch in the dumpsys file name less exactly five hours, and "
+                 "1969-12-31 19:00:00 appears on every row, which is how an epoch value "
+                 "of 0 reads at UTC-5, so the times are read as wall clock at that offset "
+                 "there, not UTC.",
         "paths": ('*/extra/dumpsys_*.txt'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "chart-bar"
@@ -231,13 +250,15 @@ __artifacts_v2__ = {
         "description": "Parses the Logcat logs of an ALEX PRFS backup.",
         "author": "@C_Peter, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-03",
-        "last_update_date": "2026-03-03",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "ALEX Live Data",
         "notes": "One row per logcat.txt line of the form epoch seconds, PID, TID, level "
                  "letter, tag and message; a line of another shape, including a "
                  "continuation line of a multi-line message, is skipped. Timestamp is "
-                 "the epoch value reported as UTC. Level expands the letter to Verbose, "
+                 "the epoch value reported as UTC. A line stamped near zero is converted "
+                 "like any other, so it shows a 1970-01-01 time; each of the five emu_a15_alex_prfs "
+                 "scenario images has two such auditd lines stamped 0.020. Level expands the letter to Verbose, "
                  "Debug, Info, Warn, Error or Fatal.",
         "paths": ('*/extra/logcat.txt'),
         "output_types": ["html", "lava", "tsv"],
@@ -608,17 +629,14 @@ def alex_live_wifi_conf_net(context):
                     else:
                         create_time = creation_time
                 if last_connected:
-                    l_time = parse_timestamp(last_connected, _DEVICE_TIME)
-                    if l_time:
-                        last_connected_time = datetime.datetime.fromtimestamp(l_time, tz=datetime.timezone.utc)
-                    else:
-                        last_connected_time = last_connected
+                    # Dumped as a zone-less wall clock (see notes), so kept as text.
+                    last_connected_time = last_connected
 
         if current_key is not None:
             data_list.append((net_id, create_time, last_connected_time, ssid,
                             bssid, dsble, hidden, randomized_mac, autojoin))
           
-    data_headers = ('ID', ('Creation Time', 'datetime'), ('Last Connected', 'datetime'), 'SSID', 'BSSID', 'DSBLE', 'Hidden', 'Random MAC', 'Autojoin')
+    data_headers = ('ID', ('Creation Time', 'datetime'), 'Last Connected', 'SSID', 'BSSID', 'DSBLE', 'Hidden', 'Random MAC', 'Autojoin')
 
     return data_headers, data_list, source_path
 
@@ -653,18 +671,15 @@ def alex_live_usagestats_events(context):
                 (k, v.strip('"'))
                 for k, v in PAIR_RE.findall(stripped))
             time = pairs.pop("time", None)
-            timestamp = parse_timestamp(time, _DEVICE_TIME)
-            if timestamp:
-                out_time = datetime.datetime.fromtimestamp(timestamp, tz=datetime.timezone.utc)
-            else:
-                out_time = time
+            # Dumped as a zone-less wall clock (see notes), so kept as text.
+            out_time = time.translate(trans) if time else None
             event_type = pairs.pop("type", None)
             package = pairs.pop("package", None)
             reason = pairs.pop("reason", None)
             extra_data = pairs
 
             data_list.append((out_time, event_type, package, extra_data, reason))
-    data_headers = (('Time', 'datetime'), 'Event Type', 'Package', 'Event', 'Reason')
+    data_headers = ('Time', 'Event Type', 'Package', 'Event', 'Reason')
 
     return data_headers, data_list, source_path
 
@@ -704,15 +719,11 @@ def alex_live_usagestats_yearly(context):
             if ordered_keys is None:
                 ordered_keys = list(pairs.keys())
                 for key in ordered_keys:
-                    value = pairs[key]
                     if key == "package":
                         data_headers.append("Package")
                     else:
-                        timestamp = parse_timestamp(value, _DEVICE_TIME)
-                        if timestamp is None:
-                            data_headers.append(key)
-                        else:
-                            data_headers.append((key, "datetime"))
+                        # Times are dumped as a zone-less wall clock (see notes).
+                        data_headers.append(key)
 
             row_values = []
             for key in ordered_keys:
@@ -720,14 +731,7 @@ def alex_live_usagestats_yearly(context):
                 if key == "package":
                     row_values.append(value)
                 else:
-                    timestamp = parse_timestamp(value, _DEVICE_TIME)
-                    if timestamp is None:
-                        value = value.translate(trans)
-                        row_values.append(value)
-                    else:
-                        out_time = datetime.datetime.fromtimestamp(
-                            timestamp, tz=datetime.timezone.utc)
-                        row_values.append(out_time)
+                    row_values.append(value.translate(trans))
 
             data_list.append(tuple(row_values))
 

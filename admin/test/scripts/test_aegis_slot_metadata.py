@@ -66,5 +66,27 @@ class AegisSlotMetadataTest(unittest.TestCase):
         self.assertTrue(all('not-reported' not in row for row in entries))
 
 
+    def test_android_user_separates_two_users_vaults(self):
+        entry = {'uuid': 'entry', 'type': 'totp', 'issuer': 'Issuer', 'name': 'Name',
+                 'info': {'algo': 'SHA1', 'digits': 6, 'period': 30}}
+        vault = {'version': 1, 'db': {'version': 2, 'entries': [entry]}}
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            paths = []
+            for prefix in ('data/data', 'data/user/10'):
+                path = root / prefix / 'com.beemdevelopment.aegis/files/aegis.json'
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps(vault), encoding='utf-8')
+                paths.append(str(path))
+            context = SimpleNamespace(get_files_found=lambda: paths,
+                                      get_relative_path=lambda path: str(pathlib.Path(path).relative_to(root)))
+            with patch('scripts.artifacts.aegis.logfunc'):
+                v_head, vaults, _ = aegis_vault.__wrapped__(context)
+                e_head, entries, _ = aegis_entries.__wrapped__(context)
+        self.assertEqual(v_head[-1], 'Android User')
+        self.assertEqual(e_head[-1], 'Android User')
+        self.assertEqual(sorted(row[-1] for row in vaults), ['0', '10'])
+        self.assertEqual(sorted(row[-1] for row in entries), ['0', '10'])
+
 if __name__ == '__main__':
     unittest.main()
