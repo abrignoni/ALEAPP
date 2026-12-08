@@ -11,6 +11,8 @@ __artifacts_v2__ = {
                  "folder is data/user_de/<n>/com.android.providers.telephony/files/, also reachable as "
                  "data_mirror/data_de/<volume>/<n>/com.android.providers.telephony/files/; the same *_backup "
                  "files are read there, decoded the same way, and one copy is kept when both views hold it. "
+                 "Source File identifies which backup supplied each message when several backups contribute. "
+                 "Conversations group messages by the backup folder and correspondent, including across views of the same folder. "
                  "TelephonyBackupAgent writes these files during a backup and deletes each one once it is "
                  "handed to the backup "
                  "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#596), "
@@ -33,7 +35,8 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Recipients",
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Recipients",
                 "textColumn": "Body",
                 "directionColumn": "Message Box",
                 "directionSentValue": "Sent",
@@ -55,6 +58,8 @@ __artifacts_v2__ = {
                  "folder is data/user_de/<n>/com.android.providers.telephony/files/, also reachable as "
                  "data_mirror/data_de/<volume>/<n>/com.android.providers.telephony/files/; the same *_backup "
                  "files are read there, decoded the same way, and one copy is kept when both views hold it. "
+                 "Source File identifies which backup supplied each message when several backups contribute. "
+                 "Conversations group messages by the backup folder and correspondent, including across views of the same folder. "
                  "TelephonyBackupAgent writes these files during a backup and deletes each one once it is "
                  "handed to the backup "
                  "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#596), "
@@ -77,7 +82,8 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Address",
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Address",
                 "textColumn": "Body",
                 "directionColumn": "Direction",
                 "directionSentValue": "Sent",
@@ -91,9 +97,10 @@ __artifacts_v2__ = {
 
 import datetime
 import json
+import posixpath
 import zlib
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
 # Backup agent code defined here:
@@ -151,21 +158,32 @@ def _backup_files(context, suffix):
             context.get_relative_path(file_found).replace('\\', '/').split('/')]
 
 
+def _backup_source(context, file_found):
+    relative = context.get_relative_path(file_found).replace('\\', '/')
+    folder = posixpath.dirname(relative)
+    # Partition-root exports can start directly at user_de.
+    view = 'data/' + folder if folder.startswith('user_de/') else folder
+    scope, _ = canonical_path(view)
+    return relative, scope.replace('\x00', '')
+
+
 @artifact_processor
 def get_mms_from_backup(context):
     data_list = []
     sources = []
     for file_found in _backup_files(context, 'mms_backup'):
+        source, folder = _backup_source(context, file_found)
         messages = read_messages_from_backup(file_found)
         if messages:
             sources.append(file_found)
         for mms in messages:
+            recipients = ', '.join(mms.get('recipients', []))
             body = mms.get('mms_body', '')
             data_list.append((
                 ReadUnixTime(mms.get('date', 0)),
                 ReadUnixTime(mms.get('date_sent', 0)),
                 MMS_BOX.get(mms.get('msg_box', ''), mms.get('msg_box', '')),
-                ', '.join(mms.get('recipients', [])),
+                recipients,
                 body,
                 mms.get('ct_l', ''),
                 mms.get('sub', ''),
@@ -174,6 +192,8 @@ def get_mms_from_backup(context):
                 mms.get('tr_id', ''),
                 mms.get('v', ''),
                 mms.get('m_type', ''),
+                source,
+                json.dumps([folder, recipients], ensure_ascii=False),
             ))
 
     data_headers = (
@@ -189,6 +209,8 @@ def get_mms_from_backup(context):
         'Transaction ID',
         'MMS Version',
         'Message Type',
+        'Source File',
+        'Conversation Key',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -198,22 +220,26 @@ def get_sms_from_backup(context):
     data_list = []
     sources = []
     for file_found in _backup_files(context, 'sms_backup'):
+        source, folder = _backup_source(context, file_found)
         messages = read_messages_from_backup(file_found)
         if messages:
             sources.append(file_found)
         for sms in messages:
+            address = sms.get('address', '')
             body = sms.get('body', '')
             data_list.append((
                 ReadUnixTimeMs(sms.get('date', 0)),
                 ReadUnixTimeMs(sms.get('date_sent', 0)),
                 SMS_TYPE.get(sms.get('type', ''), sms.get('type', '')),
-                sms.get('address', ''),
+                address,
                 body,
                 sms.get('read', ''),
                 sms.get('type', ''),
                 ', '.join(sms.get('recipients', [])),
                 sms.get('status', ''),
+                source,
+                json.dumps([folder, address], ensure_ascii=False),
             ))
 
-    data_headers = (('Date', 'datetime'), ('Date sent', 'datetime'), 'Direction', ('Address', 'phonenumber'), 'Body', 'Read', 'Type', 'recipients', 'Status')
+    data_headers = (('Date', 'datetime'), ('Date sent', 'datetime'), 'Direction', ('Address', 'phonenumber'), 'Body', 'Read', 'Type', 'recipients', 'Status', 'Source File', 'Conversation Key')
     return data_headers, data_list, '\n'.join(sources)

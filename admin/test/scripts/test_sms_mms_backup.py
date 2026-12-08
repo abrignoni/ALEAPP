@@ -76,6 +76,21 @@ class UserDeFiles(unittest.TestCase):
                     self.assertEqual(len(rows), 2)
                     self.assertEqual(sources.splitlines(), files[:2])
 
+    def test_source_files_and_conversations_across_android_users(self):
+        for kind in ('sms', 'mms'):
+            with self.subTest(kind=kind):
+                artifact = f'get_{kind}_from_backup'
+                name = f'000000_{kind}_backup'
+                paths = [USER_DE + name, MIRROR + name, MIRROR + '000001_' + kind + '_backup',
+                         USER_DE.replace('/10/', '/11/') + name, AB + name]
+                rows = rows_for(artifact, paths)
+                self.assertCountEqual([row[-2] for row in rows], [paths[i] for i in (0, 2, 3, 4)])
+                conversations = {row[-2]: row[-1] for row in rows}
+                self.assertEqual(conversations[paths[0]], conversations[paths[2]])
+                self.assertEqual(len(set(conversations.values())), 3)
+                view = module.__artifacts_v2__[artifact]['data_views']['conversation']
+                self.assertEqual(view['conversationDiscriminatorColumn'], 'Conversation Key')
+
     def test_magisk_mirror_does_not_double_a_live_message(self):
         for kind in ('sms', 'mms'):
             with self.subTest(kind=kind):
