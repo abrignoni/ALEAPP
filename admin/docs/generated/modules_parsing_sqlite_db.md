@@ -51,6 +51,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | breadWallet |
 | breezyWeather |
 | calculatorLockVault |
+| calculatorPlusVault |
 | camScanner |
 | catima |
 | ccleaner |
