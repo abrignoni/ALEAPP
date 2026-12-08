@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Reports the state of the Aegis Android 2FA vault, including whether it is encrypted.",
         "author": "@AlexisBrignoni, Claude; @AlexisBrignoni, Codex",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per aegis.json vault file in the app's files directory. The vault can "
@@ -17,7 +17,8 @@ __artifacts_v2__ = {
                  "column reads Encrypted, with the recorded slots-list length or an unknown slot "
                  "count when slots are absent, null or not a list. An explicit empty list records "
                  "zero slots. Encryption is reported when the db "
-                 "field is a string or the header lists slots, and None (plaintext) otherwise.",
+                 "field is a string or the header lists slots, and None (plaintext) otherwise. "
+                 "Android User is the Android user number taken from the path of the vault file the row came from; data/data is read as user 0. It is blank for a path outside the app data layouts the shared path helper knows, which includes a rollback snapshot. On emu_a15_oss_v1 the pattern matched one vault, held under three path spellings, all user 0. A second user (10) was exercised only in the unit test, on constructed paths, not on an image.",
         "paths": ('*/com.beemdevelopment.aegis/files/aegis.json',),
         "output_types": "standard",
         "artifact_icon": "shield-lock",
@@ -30,7 +31,7 @@ __artifacts_v2__ = {
         "description": "Parses the two factor authentication entries stored by the Aegis Android client.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per two factor entry in a plaintext aegis.json vault, with the issuer "
@@ -48,7 +49,8 @@ __artifacts_v2__ = {
                  "not the secrets that generate the codes. If the vault is encrypted this "
                  "artifact returns nothing, because it does not decrypt the vault; the Vault "
                  "artifact reports that the vault is "
-                 "encrypted. The UUID is the entry's own identifier in the vault.",
+                 "encrypted. The UUID is the entry's own identifier in the vault. "
+                 "Android User is the Android user number taken from the path of the vault file the row came from; data/data is read as user 0. It is blank for a path outside the app data layouts the shared path helper knows, which includes a rollback snapshot. On emu_a15_oss_v1 the pattern matched one vault, held under three path spellings, all user 0. A second user (10) was exercised only in the unit test, on constructed paths, not on an image.",
         "paths": ('*/com.beemdevelopment.aegis/files/aegis.json',),
         "output_types": "standard",
         "artifact_icon": "shield-check",
@@ -62,7 +64,7 @@ import json
 import os
 
 from scripts.ilapfuncs import artifact_processor, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 # OTP type ids defined by the app at beemdevelopment/Aegis 17a87a4e.
 OTP_TYPES = {'totp', 'hotp', 'steam', 'motp', 'yandex'}
@@ -111,11 +113,13 @@ def aegis_vault(context):
             db.get('version', '') if isinstance(db, dict) else '',
             encryption,
             entry_count,
+            android_user(context.get_relative_path(file_found)),
         ))
         if file_found not in sources:
             sources.append(file_found)
 
-    data_headers = ('Vault Version', 'Database Version', 'Encryption', 'Entry Count')
+    data_headers = ('Vault Version', 'Database Version', 'Encryption', 'Entry Count',
+                    'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -151,11 +155,12 @@ def aegis_entries(context):
                 entry.get('note', '') or '',
                 group_label,
                 entry.get('uuid', '') or '',
+                android_user(context.get_relative_path(file_found)),
             ))
             read_any = True
         if read_any and file_found not in sources:
             sources.append(file_found)
 
     data_headers = ('Type', 'Issuer', 'Name', 'Algorithm', 'Digits', 'Period or Counter',
-                    'Favorite', 'Note', 'Groups', 'UUID')
+                    'Favorite', 'Note', 'Groups', 'UUID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
