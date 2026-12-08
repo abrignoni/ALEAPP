@@ -17,7 +17,9 @@ __artifacts_v2__ = {
                  "Longitude columns are the first point of the decoded encodedTrace polyline and End "
                  "Latitude/End Longitude the last point; they are reported as start and end on the "
                  "assumption that the polyline is stored in chronological order, which the data does "
-                 "not itself establish.",
+                 "not itself establish."
+                 " Start Time and End Time are the startTime and endTime values read as Unix "
+                 "milliseconds and shown in UTC; no source for that unit is recorded here.",
         "paths": ('*/com.runtastic.android/databases/db*',),
         "output_types": "all",
         "artifact_icon": "activity",

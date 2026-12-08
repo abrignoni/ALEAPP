@@ -86,7 +86,9 @@ __artifacts_v2__ = {
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
                   " protobuf, or from files/sessions/<session>/preferences/<name>.json, a newer layout "
                   "in which the object is under the key d. The keys this module reads have the same "
-                  "names in both forms. The JSON form is exercised by a synthetic unit test."),
+                  "names in both forms. The JSON form is exercised by a synthetic unit test."
+                  " Account Creation Time is the created value read as Unix seconds and shown in UTC; "
+                  "no source for that unit is recorded here. Plan Expiration Date is shown as stored."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_accountuser_state.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_accountuser_state.json'),
         "output_types": "standard",

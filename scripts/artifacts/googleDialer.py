@@ -78,7 +78,10 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "",
+        "notes": "Last Time Used and Last Update Time are the last_time_used and "
+                 "last_smartdial_update_time values read as Unix milliseconds and shown in UTC; no "
+                 "source for that unit is recorded here. Last Time Used was empty on every row of the "
+                 "tested images, so that reading was not exercised.",
         "paths": ('*/com.google.android.dialer/databases/dialer.db*',),
         "output_types": "standard",
         "artifact_icon": "users",

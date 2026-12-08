@@ -7,7 +7,9 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-08",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
-        "notes": "",
+        "notes": "Last Login and Date Joined are the last_login and date_joined values read as Unix "
+                 "milliseconds and shown in UTC; no source for that unit is recorded here. Birthdate "
+                 "is reported as stored.",
         "paths": ('*com.mapmywalk.android2/databases/mmdk_user*',),
         "output_types": "standard",
         "artifact_icon": "map-pin",
