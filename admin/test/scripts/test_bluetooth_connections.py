@@ -58,10 +58,29 @@ class BluetoothBackupTests(unittest.TestCase):
         self.assertEqual(sorted((row[2], row[4]) for row in rows), [
             ('11:22:33:44:55:66', 'bt_config.bak only'),
             ('22:33:44:55:66:77', ''),
-            ('22:33:44:55:66:77', 'bt_config.bak; LinkKey differs from bt_config.conf'),
+            ('22:33:44:55:66:77', 'bt_config.bak; LinkKey differs from the first section for this device in bt_config.conf'),
             ('AA:BB:CC:DD:EE:FF', ''),
         ])
         self.assertEqual(len(source.split('\n')), 2)
+
+    def test_unreadable_backup_timestamp_keeps_current_and_backup_rows(self):
+        folder = 'data/misc/bluedroid/'
+        conf = self._file(folder + 'bt_config.conf', CONF)
+        bak = self._file(folder + 'bt_config.bak', '[11:22:33:44:55:66]\nName = Backup device\nTimestamp = unknown\n')
+        _, rows, sources = self._run([conf, bak])
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[-1], ('', 'Backup device', '11:22:33:44:55:66', '', 'bt_config.bak only'))
+        self.assertEqual(sources.splitlines(), [conf, bak])
+
+    def test_backup_matching_a_later_section_names_the_first_section_in_the_verdict(self):
+        folder = 'data/misc/bluedroid/'
+        section = '[11:22:33:44:55:66]\n'
+        conf = self._file(folder + 'bt_config.conf', section + 'LinkKey = A\n' + section + 'LinkKey = B\n')
+        bak = self._file(folder + 'bt_config.bak', section + 'LinkKey = B\n')
+        _, rows, _ = self._run([conf, bak])
+        self.assertEqual([(row[3], row[4]) for row in rows], [
+            ('A', ''), ('B', ''), ('B', 'bt_config.bak; LinkKey differs from the first section for this device in bt_config.conf'),
+        ])
 
     def test_a_backup_is_compared_only_with_the_config_in_its_own_folder(self):
         files = [self._file('other/misc/bluedroid/bt_config.conf', BAK),

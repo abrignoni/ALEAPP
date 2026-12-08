@@ -3,8 +3,8 @@ __artifacts_v2__ = {
         "name": "Bluetooth Connections",
         "description": "Sections of bt_config.conf that are named by a MAC address: the Timestamp key "
                        "read as Unix seconds, Name, the MAC address and LinkKey. A section is not by "
-                       "itself proof of a connection. Also the devices of bt_config.bak that the "
-                       "bt_config.conf beside it does not hold, or holds with another LinkKey.",
+                       "itself proof of a connection. A backup row reports a device missing from "
+                       "the sibling bt_config.conf or a LinkKey that differs from the one in that device's first section.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-06-23",
         "last_update_date": "2026-12-04",
@@ -29,23 +29,22 @@ __artifacts_v2__ = {
                  "source read ties the key to a first connection or to a pairing. Vendor Bluetooth stacks were not "
                  "read, so what the key records on a Samsung or Xiaomi build is not established. A "
                  "section with no Timestamp key gives a blank Timestamp: 6 of the 17 sections on "
-                 "those images have none.\n"
+                 "those images have none. An unreadable timestamp is also left blank.\n"
                  "bt_config.bak: on Android 13 and 14 the stack's StorageModule::SaveImmediately "
                  "renames bt_config.conf to bt_config.bak, writes bt_config.conf from the "
                  "in-memory config and then writes bt_config.bak from the same config "
                  "(https://android.googlesource.com/platform/packages/modules/Bluetooth/+/"
                  "refs/tags/android-14.0.0_r1/system/gd/storage/storage_module.cc, the same at "
                  "android-13.0.0_r1), so after a completed save the two hold the same devices. "
-                 "Older stacks were not read. A row from the backup is a device section the backup "
-                 "holds and the bt_config.conf in the same folder does not, or holds with another "
-                 "LinkKey; Backup Comparison says which, and is blank on the rows of bt_config.conf. "
-                 "A device the two files agree on is not repeated. A backup with no bt_config.conf "
+                 "Older stacks were not read. Each backup section is compared with the first section "
+                 "for that device in the sibling bt_config.conf. Backup Comparison identifies a missing "
+                 "device or a different LinkKey. Matching keys give no backup row. The column is blank "
+                 "for current config rows. A backup with no bt_config.conf "
                  "in its folder, or whose bt_config.conf cannot be read, gives each of its devices "
                  "with that status. Which of two differing files was written last is not "
                  "established by the files. Only the MAC-named sections are compared, so a "
                  "difference in the Adapter section gives no row. A section header repeated in a file is a "
-                 "section of its own and gives its own row; a bt_config.bak section is compared with the "
-                 "first section of its device in bt_config.conf. A bt_config.bak is listed among the "
+                 "section of its own. A bt_config.bak is listed among the "
                  "source files only when it gave rows.",
         "paths": ('*/bt_config.conf', '*/bt_config.bak'),
         "output_types": "standard",
@@ -155,7 +154,10 @@ def device_sections(path):
 
 def _row(mac, keys, comparison):
     timestamp = keys.get('Timestamp')
-    when = convert_unix_ts_to_utc(int(timestamp)) if timestamp else ''
+    try:
+        when = convert_unix_ts_to_utc(int(timestamp)) if timestamp else ''
+    except (ValueError, OverflowError):
+        when = ''
     return (when, keys.get('Name', ''), mac, keys.get('LinkKey', ''), comparison)
 
 
@@ -189,7 +191,7 @@ def backup_rows(backup):
         elif keys.get('LinkKey') == by_mac[mac].get('LinkKey'):
             continue  # bt_config.conf holds the same LinkKey (or none, in both)
         else:
-            comparison = 'bt_config.bak; LinkKey differs from bt_config.conf'
+            comparison = 'bt_config.bak; LinkKey differs from the first section for this device in bt_config.conf'
         rows.append(_row(mac, keys, comparison))
     return rows
 
