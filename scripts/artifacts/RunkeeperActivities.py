@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Runkeeper activities with GPS routes (RunKeeper.sqlite)",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-03-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": "One row per row of the trips table. Start Time and Device Sync Time are start_date "
@@ -101,11 +101,11 @@ def get_run_activities(context):
             title = f'{t[5] or "Runkeeper"} {tid}'
             subtitle = start_t.strftime('%Y-%m-%d %H:%M UTC') if start_t else ''
             route_map, route_kml = _route_media(source_path, coords, title, subtitle, f'{tid}_route')
-            data_list.append((start_t, tid, _ms_to_utc(t[2]), t[3], t[4], t[5], t[6], t[7], t[8], t[9],
+            data_list.append((start_t, _ms_to_utc(t[2]), tid, t[3], t[4], t[5], t[6], t[7], t[8], t[9],
                               t[10], start_lat, start_lon, end_lat, end_lon, route_map, route_kml))
         db.close()
 
-    data_headers = (('Start Time', 'datetime'), 'ID', ('Device Sync Time', 'datetime'), 'Distance',
+    data_headers = (('Start Time', 'datetime'), ('Device Sync Time', 'datetime'), 'ID', 'Distance',
                     'Duration', 'Activity Type', 'Calories', 'Heart Rate', 'Total Climb', 'UUID',
                     'Nickname', 'Latitude', 'Longitude', 'End Latitude', 'End Longitude',
                     ('Route Map', 'media'), ('Route KML', 'media'))

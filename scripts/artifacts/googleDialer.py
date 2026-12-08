@@ -75,7 +75,7 @@ __artifacts_v2__ = {
                        "(dialer.db, smartdial_table).",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "",
@@ -300,22 +300,22 @@ def googleDialerSmartdial(context):
             source_path = file_found
             data_list.append((
                 _ms_to_utc(row[5]),
+                _ms_to_utc(row[4]),
                 row[0],
                 row[1],
                 row[2],
                 row[3],
-                _ms_to_utc(row[4]),
                 row[6],
                 row[7],
             ))
 
     data_headers = (
         ('Last Time Used', 'datetime'),
+        ('Last Update Time', 'datetime'),
         'Display Name',
         ('Phone Number', 'phonenumber'),
         ('Normalized Number', 'phonenumber'),
         'Contact ID',
-        ('Last Update Time', 'datetime'),
         'Times Used',
         'Starred',
     )

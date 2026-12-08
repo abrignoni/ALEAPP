@@ -34,7 +34,7 @@ __artifacts_v2__ = {
         "description": "Parses podcast episodes and playback state from the AntennaPod Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Music, Video & News",
         "sample_data": {
@@ -187,9 +187,9 @@ def antennapod_episodes(context):
         for r in records:
             downloaded = _download_value(r[8])
             data_list.append((
-                _ms(r[6]), r[0] or '', r[1] or '', _ms(r[2]), _lookup(READ_STATES, r[3]),
-                _yesno(r[12]), _yesno(r[13]), _hms(r[4]), _ms(r[5]),
-                _ms(downloaded) if downloaded > 1 else '',
+                _ms(r[6]), _ms(r[2]), _ms(r[5]), _ms(downloaded) if downloaded > 1 else '', r[0] or '',
+                r[1] or '', _lookup(READ_STATES, r[3]), _yesno(r[12]), _yesno(r[13]),
+                _hms(r[4]),
                 _hms(r[7]), 'Yes' if downloaded > 0 else 'No', r[9], r[10] or '',
                 r[11] or '',
                 context.get_relative_path(db_path)))
@@ -197,9 +197,9 @@ def antennapod_episodes(context):
             sources.append(db_path)
 
     data_headers = (
-        ('Last Played (History)', 'datetime'), 'Feed', 'Episode Title', ('Published', 'datetime'),
-        'Play State', 'In Queue', 'Favorite', 'Position', ('Last Played (Statistics)', 'datetime'),
-        ('Download Time', 'datetime'),
+        ('Last Played (History)', 'datetime'), ('Published', 'datetime'), ('Last Played (Statistics)', 'datetime'), ('Download Time', 'datetime'),
+        'Feed', 'Episode Title', 'Play State', 'In Queue', 'Favorite',
+        'Position',
         'Duration', 'Downloaded', 'File Size (bytes)',
         'Media URL', 'Episode Link', 'Source File')
     return data_headers, data_list, '\n'.join(sources)

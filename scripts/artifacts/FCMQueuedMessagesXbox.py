@@ -25,7 +25,7 @@ __artifacts_v2__ = {
         "description": "Xbox (com.microsoft.xboxone.smartglass) message notifications from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
         "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
@@ -164,8 +164,8 @@ def _load(files_found):
                         if ntype == "MESSAGE":
                             obj = json.loads(rec.key_values["xbl"])
                             content = _process_payload(json.loads(obj["messagePayload"]))
-                            messages.append((_unix_ms(obj["timestamp"]), rec.key,
-                                             _to_utc(rec.timestamp),
+                            messages.append((_unix_ms(obj["timestamp"]),
+                                             _to_utc(rec.timestamp), rec.key,
                                              obj["conversationId"],
                                              f"{obj['senderGamerTag']} ({obj['senderXuid']})",
                                              obj.get("text", ""), content))
@@ -191,7 +191,7 @@ def _load(files_found):
 def get_fcm_xbox(context):
     files_found = context.get_files_found()
     messages, _parties, _presence, source = _load(files_found)
-    data_headers = (('Message Timestamp', 'datetime'), 'FCM Key', ('FCM Timestamp', 'datetime'),
+    data_headers = (('Message Timestamp', 'datetime'), ('FCM Timestamp', 'datetime'), 'FCM Key',
                     'Conversation ID', 'Sender', 'Text', 'Content')
     return data_headers, messages, source
 

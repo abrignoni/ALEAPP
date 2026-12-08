@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         ),
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
         "creation_date": "2020-02-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Device Activity",
         "notes": (
@@ -614,11 +614,10 @@ def get_usagestats(context):
                 data_list.extend(process_usagestats(file_found, uid, 2))
 
     data_headers = (
-        ('Timestamp / Last Time Active', 'datetime'), 'User (UID)', 'Usage Type',
-        'Time Active (ms)', 'Time Active (sec)',
-        ('Last Time Service Used', 'datetime'), 'Total Time Service Used (ms)',
-        ('Last Time Visible', 'datetime'), 'Total Time Visible (ms)',
-        ('Last Time Component Used', 'datetime'), 'App Launch Count', 'Package',
+        ('Timestamp / Last Time Active', 'datetime'), ('Last Time Service Used', 'datetime'),
+        ('Last Time Visible', 'datetime'), ('Last Time Component Used', 'datetime'),
+        'User (UID)', 'Usage Type', 'Time Active (ms)', 'Time Active (sec)',
+        'Total Time Service Used (ms)', 'Total Time Visible (ms)', 'App Launch Count', 'Package',
         'Event Type', 'Class', 'Event Flags (as stored)', 'Shortcut ID',
         'Standby Bucket (high 16 bits)', 'Standby Reason (low 16 bits)',
         'Notification Channel', 'Instance ID', 'Task Root Package',
@@ -884,8 +883,8 @@ def process_usagestats(folder, uid, version):
     data_list = []
     for row in all_rows:
         data_list.append((
-            _str_to_utc(row[0]), uid, row[1], row[2], row[3], _str_to_utc(row[4]),
-            row[5], _str_to_utc(row[6]), row[7], _str_to_utc(row[8]), row[9], row[10],
+            _str_to_utc(row[0]), _str_to_utc(row[4]), _str_to_utc(row[6]), _str_to_utc(row[8]),
+            uid, row[1], row[2], row[3], row[5], row[7], row[9], row[10],
             row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18],
             row[19], row[20], row[21], row[22], row[23], row[24],
             row[25] if row[1] == 'configurations' or row[11] == 'CONFIGURATION_CHANGE' else ''

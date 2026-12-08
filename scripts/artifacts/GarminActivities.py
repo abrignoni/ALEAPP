@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Reads the activity_details and activity_summaries tables of the Garmin Connect cache-database, one row per activityId. Where a summary JSON exists its values are used, otherwise the activity_details columns. No tested image produced a row.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
@@ -118,12 +118,12 @@ def get_garmin_activities(context):
             steps = row[24]
             vO2MaxValue = None
 
-        data_list.append((startTimeGMT, activityId, lastUpdated, activityName, activityTypeKey, distance, duration,
+        data_list.append((startTimeGMT, lastUpdated, activityId, activityName, activityTypeKey, distance, duration,
                           movingDuration, elevationGain, elevationLoss, averageSpeed, maxSpeed, startLatitude,
                           startLongitude, ownerId, ownerProfileImageURLLarge, calories, averageHR, maxHR,
                           averageRunningCadenceInStepsPerMinute, maxRunningCadenceInStepsPerMinute, steps, vO2MaxValue))
 
-    data_headers = ('Start Time GMT', 'Activity ID', ('Last Updated', 'datetime'), 'Activity Name', 'Activity Type Key',
+    data_headers = ('Start Time GMT', ('Last Updated', 'datetime'), 'Activity ID', 'Activity Name', 'Activity Type Key',
                     'Distance', 'Duration', 'Moving Duration', 'Elevation Gain', 'Elevation Loss', 'Average Speed',
                     'Max Speed', 'Start Latitude', 'Start Longitude', 'Owner ID', 'Owner Profile Image URL Large',
                     'Calories', 'Average HR', 'Max HR', 'Average Running Cadence In Steps Per Minute',

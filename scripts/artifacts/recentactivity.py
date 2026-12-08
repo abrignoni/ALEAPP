@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Recent task records correlated with task snapshots, low-resolution previews and Android's TaskSnapshot protobuf metadata.",
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
         "creation_date": "2020-02-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Device Activity",
         "notes": (
@@ -245,22 +245,25 @@ def get_recentactivity(context):
                         recent_image = check_in_media(matches[0], os.path.basename(matches[0])) or ''
             for child in children:
                 child_attrs = child.attrib if child is not None else {}
+                # snapshot_details[3] is Snapshot ID Time, reported with the other times.
                 data_list.append((
                     _ms_to_utc(root.attrib.get('last_active_time')),
-                    uid, task_id, root.attrib.get('effective_uid'), root.attrib.get('affinity'),
-                    root.attrib.get('real_activity'),
                     _ms_to_utc(root.attrib.get('first_active_time')),
                     _ms_to_utc(root.attrib.get('last_time_moved')),
+                    snapshot_details[3],
+                    uid, task_id, root.attrib.get('effective_uid'), root.attrib.get('affinity'),
+                    root.attrib.get('real_activity'),
                     root.attrib.get('calling_package'), root.attrib.get('user_id'),
                     child_attrs.get('action'), child_attrs.get('component'),
-                    *snapshot_details, recent_image, task_attrs, json.dumps(child_attrs)))
+                    *snapshot_details[:3], *snapshot_details[4:], recent_image, task_attrs,
+                    json.dumps(child_attrs)))
 
-    data_headers = (('Last Active Time', 'datetime'), 'CE Profile', 'Task ID', 'Effective UID',
-                    'Affinity', 'Real Activity', ('First Active Time', 'datetime'),
-                    ('Last Time Moved', 'datetime'), 'Calling Package', 'User ID', 'Action',
-                    'Component', ('Snapshot Image', 'media'),
-                    ('Low Resolution Snapshot', 'media'), 'Snapshot ID',
-                    ('Snapshot ID Time', 'datetime'), 'Snapshot Top Activity',
+    data_headers = (('Last Active Time', 'datetime'), ('First Active Time', 'datetime'),
+                    ('Last Time Moved', 'datetime'), ('Snapshot ID Time', 'datetime'),
+                    'CE Profile', 'Task ID', 'Effective UID', 'Affinity', 'Real Activity',
+                    'Calling Package', 'User ID', 'Action', 'Component',
+                    ('Snapshot Image', 'media'), ('Low Resolution Snapshot', 'media'),
+                    'Snapshot ID', 'Snapshot Top Activity',
                     'Is Real Snapshot', 'Snapshot Orientation', 'Snapshot Rotation',
                     'Original Task Size', 'Windowing Mode', 'Is Translucent',
                     'Content Insets (L, T, R, B)', 'Letterbox Insets (L, T, R, B)',

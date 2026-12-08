@@ -16,7 +16,7 @@ __artifacts_v2__ = {
         ),
         "author": "4n6Wizard, @AlexisBrignoni, Codex",
         "creation_date": "2026-06-30",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": (
@@ -471,10 +471,10 @@ def _event_to_row(event, source_db):
 
     return (
         request.raw_timestamp if request else "",
+        result.raw_timestamp if result else "",
         event.event_id,
         status_text,
         status_note,
-        result.raw_timestamp if result else "",
         _event_duration(event),
         request.source_app if request and request.source_app else PATH_FIELD_NA,
         primary.raw_direction or _direction_summary(primary),
@@ -495,10 +495,10 @@ def samsungSecureFolderHistoryLog(context):
         # verbatim. Plain text (not 'datetime') so no instant is asserted for a
         # reading whose zone is not established.
         "Request Time",
+        "Result Time",
         "Event",
         "Status",
         "Status Note",
-        "Result Time",
         "Duration",
         "Source App",
         "Direction",

@@ -72,10 +72,10 @@ class ChatGPTTests(unittest.TestCase):
         paths = [self._database('data/data'), self._database('data/user/0')]
         headers, rows, source = module.get_chatgpt.__wrapped__(self._context(paths))
 
-        self.assertEqual(headers[:2], (('Creation Date', 'datetime'), 'Account'))
+        self.assertEqual(headers[:3], (('Creation Date', 'datetime'), ('Modification Date', 'datetime'), 'Account'))
         self.assertEqual(len(rows), 1)
         row = rows[0]
-        self.assertEqual(row[1], 'user-abc')
+        self.assertEqual(row[2], 'user-abc')
         self.assertEqual(str(row[0]), '2024-01-02 03:04:05+00:00')
         self.assertEqual(row[3], 'Synthetic title')
         self.assertEqual(row[6:9], ('row-1', 'conv-1', 'remote-1'))

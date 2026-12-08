@@ -55,7 +55,7 @@ __artifacts_v2__ = {
         "description": "Local media indexed by Google Photos (gphotos*.db local_media)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
@@ -82,7 +82,7 @@ __artifacts_v2__ = {
         "description": "Remote (cloud) media indexed by Google Photos (gphotos*.db remote_media)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
@@ -113,7 +113,7 @@ __artifacts_v2__ = {
         "description": "Shared media indexed by Google Photos (gphotos*.db shared_media)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
@@ -441,12 +441,12 @@ def get_googlePhotos(context):
         db.close()
         for r in rows:
             source_paths.append(db_path)
-            data_list.append((_str_to_utc(r[0]), source, r[1], r[2], _str_to_utc(r[3]), r[4], r[5], r[6],
-                              r[7], r[8], r[9], r[10], r[11], r[12], _str_to_utc(r[13]), _str_to_utc(r[14])))
+            data_list.append((_str_to_utc(r[0]), _str_to_utc(r[3]), _str_to_utc(r[13]), _str_to_utc(r[14]), source, r[1], r[2], r[4],
+                              r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12]))
 
-    data_headers = (('Timestamp', 'datetime'), 'Source', 'File Name', 'File Path', ('Captured Timestamp', 'datetime'),
-                    'Timezone Offset (hours, truncated)', 'Width', 'Height', 'Size', 'Duration', 'Latitude', 'Longitude',
-                    'Folder Name', 'Media Store ID', ('Trashed Timestamp', 'datetime'), ('Purge Timestamp', 'datetime'))
+    data_headers = (('Timestamp', 'datetime'), ('Captured Timestamp', 'datetime'), ('Trashed Timestamp', 'datetime'), ('Purge Timestamp', 'datetime'), 'Source',
+                    'File Name', 'File Path', 'Timezone Offset (hours, truncated)', 'Width', 'Height', 'Size', 'Duration',
+                    'Latitude', 'Longitude', 'Folder Name', 'Media Store ID')
     return data_headers, data_list, '\n'.join(source_paths)
 
 
@@ -477,10 +477,10 @@ def get_googlePhotos_remote(context):
         db.close()
         for r in rows:
             source_paths.append(db_path)
-            data_list.append((_str_to_utc(r[0]), source, r[1], r[2], _str_to_utc(r[3]), r[4], r[5], r[6],
+            data_list.append((_str_to_utc(r[0]), _str_to_utc(r[3]), source, r[1], r[2], r[4], r[5], r[6],
                               r[7], r[8], r[9], r[10]))
 
-    data_headers = (('Timestamp', 'datetime'), 'Source', 'File Name', 'Remote URL', ('Captured Timestamp', 'datetime'),
+    data_headers = (('Timestamp', 'datetime'), ('Captured Timestamp', 'datetime'), 'Source', 'File Name', 'Remote URL',
                     'Timezone Offset (hours, truncated)', 'Duration', 'Latitude', 'Longitude',
                     'Inferred Latitude', 'Inferred Longitude', 'Upload Status')
     return data_headers, data_list, '\n'.join(source_paths)
@@ -509,10 +509,10 @@ def get_googlePhotos_shared(context):
         db.close()
         for r in rows:
             source_paths.append(db_path)
-            data_list.append((_str_to_utc(r[0]), source, r[1], r[2], r[3], _str_to_utc(r[4]), r[5], r[6]))
+            data_list.append((_str_to_utc(r[0]), _str_to_utc(r[4]), source, r[1], r[2], r[3], r[5], r[6]))
 
-    data_headers = (('Timestamp', 'datetime'), 'Source', 'File Name', 'Remote URL', 'Size',
-                    ('Captured Timestamp', 'datetime'), 'Timezone Offset (hours, truncated)', 'Upload Status')
+    data_headers = (('Timestamp', 'datetime'), ('Captured Timestamp', 'datetime'), 'Source', 'File Name', 'Remote URL',
+                    'Size', 'Timezone Offset (hours, truncated)', 'Upload Status')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

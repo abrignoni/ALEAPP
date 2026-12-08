@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Get Information related to the user from the Map My Walk app",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-03-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "",
@@ -56,9 +56,9 @@ def get_map_users(context):
             image = esc(row[12])
         else:
             image = 'N/A'
-        data_list.append((_ms_to_utc(row[10]), row[0], row[1], row[2], row[3], row[4],
-                          row[5], height, weight,
-                          row[8], _ms_to_utc(row[9]), row[11], image))
+        data_list.append((_ms_to_utc(row[10]), row[4], _ms_to_utc(row[9]), row[0], row[1], row[2],
+                          row[3], row[5], height,
+                          weight, row[8], row[11], image))
 
-    data_headers = (('Last Login', 'datetime'), 'ID', 'Username', 'Email', 'Name', 'Birthdate', 'Gender', 'Height', 'Weight', 'Timezone', ('Date Joined', 'datetime'), 'Location Country', 'Profile Image URL')
+    data_headers = (('Last Login', 'datetime'), 'Birthdate', ('Date Joined', 'datetime'), 'ID', 'Username', 'Email', 'Name', 'Gender', 'Height', 'Weight', 'Timezone', 'Location Country', 'Profile Image URL')
     return data_headers, data_list, source_path
