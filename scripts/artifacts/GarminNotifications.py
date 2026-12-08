@@ -4,17 +4,19 @@ __artifacts_v2__ = {
         "description": "Get Information relative to the notifications stored in the database of the Garmin Connect Mobile application",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
-        "notes": "Status Timestamp is statusTimestamp read as Unix milliseconds. A value of "
-                 "1970-01-01 00:00:00 comes from a stored value near zero "
-                 "and is not the time of an event.",
+        "notes": "Status Timestamp is statusTimestamp read as Unix milliseconds. It is blank "
+                 "where the stored value is 0 or less, which would read as 1970-01-01 00:00:00 "
+                 "or earlier; what a stored 0 records is not established.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/notification-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 45 rows",
+            "pixel3_a12": "Android 12 | 106 rows, 8 with a blank Status Timestamp",
+            "hickman_a13": "Android 13 | 17 rows, 3 with a blank Status Timestamp",
         },
     }
 }
@@ -39,7 +41,8 @@ def get_garmin_notifications(context):
     cursor.execute('''
         Select
         status,
-        datetime("statusTimestamp"/1000,'unixepoch'),
+        CASE WHEN statusTimestamp > 0
+            THEN datetime("statusTimestamp"/1000,'unixepoch') END,
         title,
         message,
         type,
