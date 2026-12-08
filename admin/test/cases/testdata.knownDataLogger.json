@@ -1,0 +1,174 @@
+{
+  "case1": {
+    "description": "Android 15 emulator (emu_a15_kdl_v1, a public corpus key made for parser testing with invented data) with KDL 0.3.0: kl.db with 68 rows and 6 screenshots, the live copy actions-live.jsonl, and two export folders under Documents. Exercises all five KDL artifacts, the hash chain check, screenshot hash checks and the export manifest checks.",
+    "maker": "@AlexisBrignoni",
+    "make_data": {
+      "input_data_path": "emu_a15_kdl_v1.tar",
+      "os": "macOS-27.2-arm64-arm-64bit-Mach-O",
+      "timestamp": "2026-11-09T02:01:32.750847",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-11-09T02:01:32.740932",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "kdl_known_data": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/com.abrignoni.knowndatalogger/files/screens/*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl",
+          "*/kdl_*/screens/*"
+        ],
+        "file_count": 22,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_captured_events": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/com.abrignoni.knowndatalogger/files/screens/*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl",
+          "*/kdl_*/screens/*"
+        ],
+        "file_count": 22,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_edit_history": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl"
+        ],
+        "file_count": 6,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_setup": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl"
+        ],
+        "file_count": 6,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_exports": {
+        "search_patterns": [
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl",
+          "*/kdl_*/screens/*"
+        ],
+        "file_count": 14,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  },
+  "case2": {
+    "description": "An AppWalk 0.3.0 export folder (kdl_fixture-appwalk_test-phone_...), written on the workstation by a walk of three screenshots over a test phone's Settings > Display screen (Android 16), with device label test-phone. Its manifest has written_by and logger.package from AppWalk. Exercises KDL Exports with Written By filled and Logger Version 0.3.0 from AppWalk, and the other KDL artifacts on an export that is not the KDL app's. The folder sits outside any Android storage layout, so Android User is empty.",
+    "maker": "@Maxitelmo",
+    "make_data": {
+      "input_data_path": "appwalk_settings_walk.zip",
+      "os": "Windows-11-10.0.26200-SP0",
+      "timestamp": "2026-11-30T01:17:46.852008",
+      "last_commit": {
+        "hash": "19ff0f85e43e28b3edf6cc7c14ce64e0cc31ad50",
+        "author_name": "Maximiliano Telmo",
+        "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+        "date": "2026-11-27T15:38:06-03:00",
+        "message": "KDL Exports: add Written By and rename KDL Version to Logger Version"
+      }
+    },
+    "artifacts": {
+      "kdl_known_data": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/com.abrignoni.knowndatalogger/files/screens/*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl",
+          "*/kdl_*/screens/*"
+        ],
+        "file_count": 5,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_captured_events": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/com.abrignoni.knowndatalogger/files/screens/*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl",
+          "*/kdl_*/screens/*"
+        ],
+        "file_count": 5,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_edit_history": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_setup": {
+        "search_patterns": [
+          "*/com.abrignoni.knowndatalogger/databases/kl.db*",
+          "*/Android/data/com.abrignoni.knowndatalogger/files/actions-live.jsonl",
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "kdl_exports": {
+        "search_patterns": [
+          "*/kdl_*/manifest.json",
+          "*/kdl_*/actions.jsonl",
+          "*/kdl_*/screens/*"
+        ],
+        "file_count": 5,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

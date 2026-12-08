@@ -4,20 +4,20 @@ __artifacts_v2__ = {
         "description": "The position AccuWeather stored for the device and the location key and default location values stored beside it",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-01",
         "requirements": "none",
-        "category": "AccuWeather",
+        "category": "Locations & Maps",
         "sample_data": {
             "emu_a15_oss_v16": "AccuWeather 21.1.16-4-rc | 1 row",
         },
-        "notes": "One row per location record in the DataStore preferences file "
-                 "com.accuweather.android/files/datastore/SETTINGS_LOCATION_PREFERENCES."
-                 "preferences_pb. The app's own SQLite database held only home screen widget "
+        "notes": "One row per com.accuweather.android/files/datastore/SETTINGS_LOCATION_"
+                 "PREFERENCES.preferences_pb file that holds coordinates or a location key. The app's own SQLite database held only home screen widget "
                  "tables, all empty, on the tested image, so this file is where the position "
                  "lives. Latitude, Longitude and Fix Time are read from the "
                  "GPS_LOCATION_COORDINATES value, which the app stores as a JSON object with "
-                 "latitude, longitude and lastKnownLocationFix members. Fix Time is Unix "
-                 "milliseconds and is reported as UTC. **The stored coordinates are rounded to "
+                 "latitude, longitude and lastKnownLocationFix members. Fix Time is read as "
+                 "Unix milliseconds and reported as UTC; the unit was taken from the value on "
+                 "the tested image, not from the app's code. **The stored coordinates are rounded to "
                  "three decimal places**, which is roughly 110 metres, so they are not the fix "
                  "the platform handed the app. Measured by moving the device position and "
                  "reading the file back three times: 38.897683 was stored as 38.898, 64.146600 "
@@ -29,8 +29,8 @@ __artifacts_v2__ = {
                  "left. Why it lags was not established here. Default Location is the "
                  "DEFAULT_LOCATION_KEY_SETTING_SHARED_KEY value as stored, 'gps_location' on the "
                  "tested image. What the app does with that value was not established. **The "
-                 "coordinates on the tested image are the Android emulator's default fix**, "
-                 "38.898, -77.037, which is not a place anyone travelled to; they are reported "
+                 "coordinates on the tested image, 38.898, -77.037, are a position set on an "
+                 "emulator**, not a place anyone travelled to; they are reported "
                  "because the field is the artifact, and the field was not tested on a physical "
                  "device. A "
                  "row records the position the app last held, not a track. That the file keeps "
@@ -41,7 +41,12 @@ __artifacts_v2__ = {
                  "files are not parsed. SETTINGS_SHARED_PREFERENCES holds display, unit and "
                  "notification settings, which say nothing about where the device was. "
                  "one_app_native_settings_datastore holds a catalogue of national weather alert "
-                 "providers, which is not device position data and is not reported.",
+                 "providers, which is not device position data and is not reported. Android User "
+                 "is the user whose app data folder holds the file, taken from the path: a file "
+                 "under data/data is user 0, a rollback snapshot under data/misc_ce/<n>/rollback/"
+                 "<id>/ is user n, and it is blank when the path is under neither. Copy is live, "
+                 "or rollback <id> for such a snapshot, which is left out only when the live "
+                 "file is present and byte identical. Only user 0 and the live copy were on the tested image.",
         "paths": ('*/com.accuweather.android/files/datastore/SETTINGS_LOCATION_PREFERENCES.preferences_pb',),
         "output_types": "standard",
         "artifact_icon": "map-pin",
@@ -50,14 +55,28 @@ __artifacts_v2__ = {
 
 import json
 import os
+import re
 
 import scripts.blackboxprotobuf as blackboxprotobuf
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 STORE_SUFFIX = 'SETTINGS_LOCATION_PREFERENCES.preferences_pb'
 # DataStore preferences wire layout: entries(1){ key(1), value(2){ string(5) } }
 _ENTRIES, _KEY, _VALUE, _STRING = '1', '1', '2', '5'
+
+
+_ROLLBACK = re.compile(r'/misc_ce/(\d+)/rollback/(\d+)/')
+
+
+def _user_and_copy(relative):
+    """(Android user, copy) for an evidence-relative path: a rollback snapshot under
+    data/misc_ce/<n>/rollback/<id>/ is user n, copy 'rollback <id>'; any other path is live."""
+    norm = '/' + str(relative).replace('\\', '/').lstrip('/')
+    match = _ROLLBACK.search(norm)
+    if match:
+        return match.group(1), f'rollback {match.group(2)}'
+    return android_user(relative), 'live'
 
 
 def _store_files(context):
@@ -122,16 +141,16 @@ def accuweather_location(context):
                     fix = ''
         if latitude == '' and longitude == '' and not values.get('CURRENT_LOCATION_KEY'):
             continue
+        user, copy = _user_and_copy(context.get_relative_path(path))
         data_list.append((
-            fix, latitude, longitude,
+            fix, user, latitude, longitude,
             values.get('CURRENT_LOCATION_KEY', ''),
             values.get('DEFAULT_LOCATION_KEY_SETTING_SHARED_KEY', ''),
-            values.get('DEFAULT_LOCATION_NAME_SETTING_SHARED_KEY', ''),
-            context.get_relative_path(path)))
+            values.get('DEFAULT_LOCATION_NAME_SETTING_SHARED_KEY', ''), copy))
         if path not in sources:
             sources.append(path)
 
     data_headers = (
-        ('Fix Time', 'datetime'), 'Latitude', 'Longitude', 'Location Key',
-        'Default Location', 'Default Location Name', 'Source File')
+        ('Fix Time', 'datetime'), 'Android User', 'Latitude', 'Longitude', 'Location Key',
+        'Default Location', 'Default Location Name', 'Copy')
     return data_headers, data_list, '\n'.join(sources)

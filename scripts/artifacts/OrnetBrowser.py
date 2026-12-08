@@ -7,7 +7,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-13",
         "last_update_date": "2025-11-13",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": "Tested by the author on version 1.9.26 (Oct, 22nd 2025). "
                  "The test data and row counts are not recorded here.",
         "paths": ('*/com.ornet.torbrowser/databases/appDatabase'),
@@ -21,7 +21,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-13",
         "last_update_date": "2026-08-01",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": (
             "Tested by the author on version 1.9.26 (Oct, 22nd 2025). The test data and row "
             "counts are not recorded here. Rows are read from the suggestions "
@@ -39,7 +39,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-13",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": (
             "Tested by the author on version 1.9.26 (Oct, 22nd 2025). The test data and "
             "row counts are not recorded here. Visit Date joins the stored "
@@ -58,7 +58,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-13",
         "last_update_date": "2026-08-01",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": (
             "Tested by the author on version 1.9.26 (Oct, 22nd 2025). The test data and "
             "row counts are not recorded here. Tab Preview File Name Time is "
@@ -79,7 +79,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-13",
         "last_update_date": "2026-08-01",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": (
             "Tested by the author on version 1.9.26 (Oct, 22nd 2025). The test data and "
             "row counts are not recorded here. Rows are read from the frequents "
@@ -97,7 +97,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-14",
         "last_update_date": "2026-08-01",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": (
             "Tested by the author on version 1.9.26 (Oct, 22nd 2025). The test data "
             "and row counts are not recorded here. Last Modified is the stored "
@@ -115,7 +115,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-13",
         "last_update_date": "2026-08-01",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": (
             "Tested by the author on version 1.9.26 (Oct, 22nd 2025). The test data and "
             "row counts are not recorded here. Timestamp is decoded from the "
@@ -136,7 +136,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-13",
         "last_update_date": "2025-11-13",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": "Tested by the author on version 1.9.26 (Oct, 22nd 2025). "
                  "The test data and row counts are not recorded here.",
         "paths": ('*/com.ornet.torbrowser/databases/appDatabase'),
@@ -150,7 +150,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-14",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": "Tested by the author on version 1.9.26 (Oct, 22nd 2025). "
                  "The test data and row counts are not recorded here. No "
                  "registered corpus holds this app, so the time handling "
@@ -181,7 +181,7 @@ __artifacts_v2__ = {
         "creation_date": "2025-11-14",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Ornet Browser",
+        "category": "Browsers",
         "notes": "Tested by the author on version 1.9.26 (Oct, 22nd 2025). "
                  "The test data and row counts are not recorded here. "
                  "Value is the stored value of each of the four keys. "
@@ -201,7 +201,7 @@ import os
 import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from scripts.ilapfuncs import artifact_processor, check_in_media, get_sqlite_db_records, logfunc
+from scripts.ilapfuncs import artifact_processor, check_in_media, get_sqlite_db_records, logfunc, is_sqlite_sidecar
 
 INVALID_XML_CHARS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
 BARE_AMPERSAND = re.compile(r'&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9A-Fa-f]+);)')
@@ -237,7 +237,7 @@ def ornetbrowser_bookmarks(context):
     source_path = None
     for f in files_found:
         p = Path(f)
-        if p.name.endswith("-wal") or p.name.endswith("-shm"):
+        if is_sqlite_sidecar(p.name):
             continue
         if is_sqlite_db(f):
             source_path = str(f)
@@ -278,7 +278,7 @@ def ornetbrowser_suggestions(context):
     source_path = None
     for f in files_found:
         p = Path(f)
-        if p.name.endswith("-wal") or p.name.endswith("-shm"):
+        if is_sqlite_sidecar(p.name):
             continue
         if is_sqlite_db(f):
             source_path = str(f)
@@ -317,7 +317,7 @@ def ornetbrowser_history(context):
     source_path = None
     for f in files_found:
         p = Path(f)
-        if p.name.endswith("-wal") or p.name.endswith("-shm"):
+        if is_sqlite_sidecar(p.name):
             continue
         if is_sqlite_db(f):
             source_path = str(f)
@@ -358,7 +358,7 @@ def ornetbrowser_opentabs(context):
     source_path = None
     for f in files_found:
         p = Path(f)
-        if p.name.endswith("-wal") or p.name.endswith("-shm"):
+        if is_sqlite_sidecar(p.name):
             continue
         if is_sqlite_db(f):
             source_path = str(f)
@@ -440,7 +440,7 @@ def ornetbrowser_frequents(context):
     source_path = None
     for f in files_found:
         p = Path(f)
-        if p.name.endswith("-wal") or p.name.endswith("-shm"):
+        if is_sqlite_sidecar(p.name):
             continue
         if is_sqlite_db(f):
             source_path = str(f)
@@ -548,7 +548,7 @@ def ornetbrowser_searchhistory(context):
     source_path = None
     for f in files_found:
         p = Path(f)
-        if p.name.endswith("-wal") or p.name.endswith("-shm"):
+        if is_sqlite_sidecar(p.name):
             continue
         if is_sqlite_db(f):
             source_path = str(f)

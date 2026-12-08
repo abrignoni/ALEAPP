@@ -4,9 +4,9 @@ __artifacts_v2__ = {
         "description": "Reports the state of the Aegis Android 2FA vault, including whether it is encrypted.",
         "author": "@AlexisBrignoni, Claude; @AlexisBrignoni, Codex",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
-        "category": "Aegis",
+        "category": "Accounts & Credentials",
         "notes": "One row per aegis.json vault file in the app's files directory. The vault can "
                  "be plaintext or encrypted, and this artifact reports which: when the header "
                  "carries encryption slots the db field is a base64 string, this artifact does "
@@ -30,9 +30,9 @@ __artifacts_v2__ = {
         "description": "Parses the two factor authentication entries stored by the Aegis Android client.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
-        "category": "Aegis",
+        "category": "Accounts & Credentials",
         "notes": "One row per two factor entry in a plaintext aegis.json vault, with the issuer "
                  "and account name recorded for each entry. Issuer is the service the token is "
                  "for and Name is the account name (docs/vault.md at beemdevelopment/Aegis "
@@ -111,13 +111,11 @@ def aegis_vault(context):
             db.get('version', '') if isinstance(db, dict) else '',
             encryption,
             entry_count,
-            context.get_relative_path(file_found),
         ))
         if file_found not in sources:
             sources.append(file_found)
 
-    data_headers = ('Vault Version', 'Database Version', 'Encryption', 'Entry Count',
-                    'Source File')
+    data_headers = ('Vault Version', 'Database Version', 'Encryption', 'Entry Count')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -153,12 +151,11 @@ def aegis_entries(context):
                 entry.get('note', '') or '',
                 group_label,
                 entry.get('uuid', '') or '',
-                context.get_relative_path(file_found),
             ))
             read_any = True
         if read_any and file_found not in sources:
             sources.append(file_found)
 
     data_headers = ('Type', 'Issuer', 'Name', 'Algorithm', 'Digits', 'Period or Counter',
-                    'Favorite', 'Note', 'Groups', 'UUID', 'Source File')
+                    'Favorite', 'Note', 'Groups', 'UUID')
     return data_headers, data_list, '\n'.join(sources)

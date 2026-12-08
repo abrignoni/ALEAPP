@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/gcm_cache.db*',),
         "output_types": "all",
@@ -22,7 +22,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/gcm_cache.db*',),
         "output_types": "standard",
@@ -38,7 +38,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/gcm_cache.db*',),
         "output_types": "all",
@@ -55,7 +55,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "Detailed companion to 'Garmin - Notifications'; keeps the extra columns "
                  "(subtitle, positive/negative action, phone number, post/when timestamps).",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/notification-database*',),
@@ -72,7 +72,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "all",
@@ -89,7 +89,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-01-18",
         "last_update_date": "2023-01-18",
         "requirements": "none",
-        "category": "Garmin",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/data/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
@@ -105,7 +105,7 @@ import datetime
 import sqlite3
 import time
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _str_to_utc(value):
@@ -139,7 +139,7 @@ def _add_seconds_str(ts_str, seconds):
 def _find(files_found, suffix):
     for file_found in files_found:
         file_found = str(file_found)
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found):
             continue
         if file_found.endswith(suffix):
             return file_found

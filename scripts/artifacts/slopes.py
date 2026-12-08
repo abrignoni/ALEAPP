@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-04-27",
         "last_update_date": "2022-04-27",
         "requirements": "none",
-        "category": "Slopes",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/com.consumedbycode.slopes/databases/slopes.db*',),
         "output_types": ['html', 'tsv', 'lava'],
@@ -19,7 +19,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-04-27",
         "last_update_date": "2022-04-27",
         "requirements": "none",
-        "category": "Slopes",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/com.consumedbycode.slopes/databases/slopes.db*',),
         "output_types": "standard",
@@ -32,7 +32,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-04-27",
         "last_update_date": "2022-04-27",
         "requirements": "none",
-        "category": "Slopes",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*/com.consumedbycode.slopes/databases/slopes.db*',),
         "output_types": ['html', 'tsv', 'lava'],
@@ -43,7 +43,7 @@ __artifacts_v2__ = {
 import datetime
 import os
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _sec_to_utc(value):
@@ -55,7 +55,7 @@ def _sec_to_utc(value):
 def _slopes_db(files_found):
     for file_found in files_found:
         file_found = str(file_found)
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found):
             continue
         if os.path.basename(file_found) == 'slopes.db':
             return file_found

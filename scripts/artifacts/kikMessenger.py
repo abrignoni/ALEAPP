@@ -7,7 +7,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-06",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Kik",
+        "category": "Messaging",
         "notes": "The code reads a database file whose name ends in kikDatabase.db, so a name "
                  "that carries a prefix before it is read. Direction is taken from the was_me "
                  "column: 1 is reported as Outgoing and 0 as Incoming, and no source for that "
@@ -49,7 +49,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-06",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Kik",
+        "category": "Messaging",
         "notes": "A column the store version does not have is reported empty.",
         "paths": ('*/kik.android/databases/*kikDatabase.db*',),
         "output_types": "standard",
@@ -57,6 +57,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 5 rows",
             "hc_pixel8pro_a17": "Android 17 | kik.android | 0 rows",
+            "pixel3_a12": "Android 12 | kik.android | 67 rows",
         },
     },
     "kik_attachments": {
@@ -67,7 +68,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-06",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Kik",
+        "category": "Messaging",
         "notes": "KIKContentTable stores one row per property, keyed by content id; this artifact "
                  "pivots those rows and adds the platform URIs from KIKContentURITable. Property "
                  "names are reported as the app wrote them. Files kept on the device under "
@@ -96,7 +97,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-06",
         "last_update_date": "2026-08-06",
         "requirements": "none",
-        "category": "Kik",
+        "category": "Messaging",
         "notes": "",
         "paths": ('*/kik.android/databases/*kikDatabase.db*',),
         "output_types": "standard",
@@ -104,7 +105,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 1 row",
             "hc_pixel8pro_a17": "Android 17 | kik.android | 0 rows",
-            "pixel3_a12": "Android 12 | kik.android | 67 rows",
+            "pixel3_a12": "Android 12 | kik.android | 3 rows",
         },
     },
     "kik_local_account": {
@@ -115,7 +116,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-06",
         "last_update_date": "2026-08-06",
         "requirements": "none",
-        "category": "Kik",
+        "category": "Messaging",
         "notes": "",
         "paths": ('*/kik.android/databases/kikCoreDatabase.db*',),
         "output_types": "standard",
@@ -133,7 +134,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-06",
         "last_update_date": "2026-10-07",
         "requirements": "none",
-        "category": "Kik",
+        "category": "Messaging",
         "notes": "Original contribution credited to Claude. This artifact reads bare_jid from both "
                  "tables and last_update_timestamp from "
                  "ContactProfileEntries; the other columns of the two tables are not read and what "
@@ -160,7 +161,7 @@ from scripts.ilapfuncs import (
     check_in_media,
     convert_unix_ts_to_utc,
     get_sqlite_db_records,
-    null_absent_columns,
+    null_absent_columns, is_sqlite_sidecar,
 )
 from scripts.artifacts.storagePathViews import unique_files
 
@@ -201,7 +202,7 @@ def _main_db(files_found):
 def _db_ending_with(files_found, suffix):
     for file_found in files_found:
         file_found = str(file_found)
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found):
             continue
         if file_found.endswith(suffix):
             return file_found
@@ -228,7 +229,7 @@ def _media_index(files_found):
     unmatched = []
     for file_found in files_found:
         file_found = str(file_found)
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found):
             continue
         if not os.path.isfile(file_found):
             continue

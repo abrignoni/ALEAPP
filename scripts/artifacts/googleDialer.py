@@ -1,4 +1,21 @@
 __artifacts_v2__ = {
+    "googleDialerContactScores": {
+        "name": "Google Dialer Contact Scores",
+        "description": "Normalized phone numbers and their stored suggestion scores in Google Phone.",
+        "author": "@AlexisBrignoni, Codex",
+        "creation_date": "2026-12-01",
+        "last_update_date": "2026-12-01",
+        "category": "Calls & Contacts",
+        "notes": "ContactScore pairs each number with a SQLite REAL value. The score is shown "
+                 "at round-trip precision. The table records neither an event time nor a call count. "
+                 "The Google Phone build on the tested image defines ContactScore in "
+                 "com.android.dialer.suggestcontacts.impl.database and queries it by descending score. "
+                 "Source identified in the Cellebrite CTF 2026 walkthrough, Dragna question 18.",
+        "paths": ('*/com.google.android.dialer/databases/suggest_contact_database*',),
+        "output_types": ["html", "tsv", "lava"],
+        "artifact_icon": "phone",
+        "sample_data": {"dragna_pixel9a_a16": "Android 16 | com.google.android.dialer vc 20129568 | 2 rows"},
+    },
     "googleDialerAnnotatedCallLog": {
         "name": "Google Dialer Annotated Call Log",
         "description": "Call log kept by the Google Phone app (annotated_call_log.db). "
@@ -13,7 +30,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-07-30",
         "last_update_date": "2026-07-30",
         "requirements": "none",
-        "category": "Google Dialer",
+        "category": "Calls & Contacts",
         "notes": "",
         "paths": ('*/com.google.android.dialer/databases/annotated_call_log.db*',
                   '*/com.google.android.apps.messaging/databases/annotated_call_log.db*'),
@@ -39,7 +56,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-07-30",
         "last_update_date": '2026-10-07',
         "requirements": "none",
-        "category": "Google Dialer",
+        "category": "Calls & Contacts",
         "notes": 'Field 13.1 is a numbered-field label; its meaning is not established here. The existing decoder and text helper are unchanged: the helper selects the first item of a repeated value along the selected path, decodes bytes as UTF-8 with replacement, keeps strings, and returns an empty string for missing, numeric or unsupported values. A decode failure retains the row with empty lookup fields. The protobuf blob is not retained in the seven-column output, and the text projection does not preserve all bytes or repeated values. The preceding AOSP reference and other-field descriptions are retained research context, not newly verified by this label correction. Original artifact contribution: @abrignoni.',
         "paths": ('*/com.google.android.dialer/databases/phone_lookup_history.db*',
                   '*/com.google.android.apps.messaging/databases/phone_lookup_history.db*'),
@@ -60,7 +77,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-07-30",
         "last_update_date": "2026-07-30",
         "requirements": "none",
-        "category": "Google Dialer",
+        "category": "Calls & Contacts",
         "notes": "",
         "paths": ('*/com.google.android.dialer/databases/dialer.db*',),
         "output_types": "standard",
@@ -80,7 +97,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-07-30",
         "last_update_date": "2026-07-30",
         "requirements": "none",
-        "category": "Google Dialer",
+        "category": "Calls & Contacts",
         "notes": "",
         "paths": ('*/com.google.android.dialer/databases/dialer.db*',),
         "output_types": "standard",
@@ -94,9 +111,12 @@ __artifacts_v2__ = {
     },
 }
 
+import os
+import sqlite3
+
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, decode_protobuf
-from scripts.artifacts.storagePathViews import unique_files
+    convert_unix_ts_to_utc, decode_protobuf, logfunc
+from scripts.artifacts.storagePathViews import unique_files, union_view_rows
 
 # Android CallLog.Calls type constants
 CALL_TYPES = {
@@ -122,6 +142,25 @@ PRESENTATIONS = {
 def _db_files(context):
     '''The db globs also match -journal/-wal/-shm sidecars; keep only the databases.'''
     return [str(x) for x in unique_files(context) if str(x).endswith('.db')]
+
+
+@artifact_processor
+def googleDialerContactScores(context):
+    sources = [path for path in unique_files(context, keep_differing_views=True)
+               if os.path.basename(path) == 'suggest_contact_database']
+    per_file = []
+    for path in sources:
+        rows = []
+        per_file.append((path, rows))
+        source = context.get_relative_path(path)
+        try:
+            records = get_sqlite_db_records(path, 'SELECT normalizedNumber, score FROM ContactScore')
+            for number, score in records:
+                rows.append((number, score, source))
+        except sqlite3.DatabaseError as error:
+            logfunc(f"Could not read Google Dialer contact scores from {source}: {error}")
+    headers = (('Normalized Number', 'phonenumber'), ('Score', 'number'), 'Source File')
+    return headers, union_view_rows(context, per_file, ignore=(2,)), '\n'.join(sources)
 
 
 def _ms_to_utc(value):

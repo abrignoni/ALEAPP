@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "Reddit chat is stored in databases/matrix_session_<session id>, whose "
                  "table names and event type strings match those of the Matrix protocol; "
                  "the cited article reports the same and notes it is not confirmed by "
@@ -74,7 +74,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "Every row of the event table, not only chat messages. The Type column "
                  "holds the Matrix event type as stored; on the tested image these "
                  "included m.room.message, m.room.member, m.room.create, m.room.join_rules, "
@@ -108,7 +108,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "One row per room in room_summary. Room Type is reported as stored; the "
                  "direct-chat and unread flags are shown as YES or NO, and blank when the "
                  "column holds no value. On the tested image a one-to-one chat carried "
@@ -138,7 +138,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "The table the message artifact uses to resolve a sender to a display "
                  "name. The Matrix user id embeds the account's Reddit id in the form "
                  "@t2_<reddit id>:reddit.com. Membership state is reported as stored.\n"
@@ -165,7 +165,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "RedditUserEntity ties a Reddit id to the Matrix id used in chat, which "
                  "is what allows a chat participant to be named. The NSFW, blocked and "
                  "accepting-chats flags are shown as YES or NO, and blank when the column "
@@ -197,7 +197,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "The database is named reddit_db_<account name>, reported in the Store "
                  "Account column; a reddit_db_anonymous file is reported the same way, "
                  "and when the app uses it is not established. The account table is a "
@@ -232,7 +232,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "session_params in the matrix_auth database. The user id is the anchor "
                  "chat direction is derived from, in the form @t2_<reddit id>:reddit.com, "
                  "and on the one tested image holding a session row the session id "
@@ -264,7 +264,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-08-16",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "The subreddit table holds the communities the app had cached, each "
                  "carrying the t5_ community identifier the article describes as a "
                  "linking value across databases (the Kind With ID column). Presence of a "
@@ -294,7 +294,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-16",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "Reddit",
+        "category": "Social Media",
         "notes": "The link table stores one JSON document per post, from which the "
                  "author, title, community, permalink, target URL, score, comment count "
                  "and NSFW flag are read; the document holds many more fields than are "
@@ -326,7 +326,7 @@ import os
 import sqlite3
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _ms_to_utc(value):
@@ -370,19 +370,19 @@ def _matching(context, predicate):
 
 def _session_dbs(context):
     return _matching(context, lambda n: n.startswith('matrix_session_')
-                     and not n.endswith(('-wal', '-shm', '-journal')))
+                     and not is_sqlite_sidecar(n))
 
 
 def _reddit_dbs(context):
     return _matching(context, lambda n: n.startswith('reddit_db_')
-                     and not n.endswith(('-wal', '-shm', '-journal', '.lck')))
+                     and not is_sqlite_sidecar(n) and not n.endswith('.lck'))
 
 
 def _local_user_ids(context):
     '''{sessionId: userId} for every session_params row with a userId, from matrix_auth.'''
     by_session = {}
     for auth_db in _matching(context, lambda n: n.startswith('matrix_auth')
-                             and not n.endswith(('-wal', '-shm', '-journal'))):
+                             and not is_sqlite_sidecar(n)):
         for user_id, session_id in _rows(
                 auth_db, 'SELECT userId, sessionId FROM session_params'):
             if user_id:
@@ -554,7 +554,7 @@ def get_reddit_users(context):
     data_list = []
     source_path = ''
     for users_db in _matching(context, lambda n: n.startswith('matrix-users-db')
-                              and not n.endswith(('-wal', '-shm', '-journal'))):
+                              and not is_sqlite_sidecar(n)):
         source_path = source_path or users_db
         source_file = context.get_relative_path(users_db)
         for (inserted, name, reddit_id, matrix_id, karma, cakeday, is_nsfw, is_blocked,
@@ -611,7 +611,7 @@ def get_reddit_session(context):
     data_list = []
     source_path = ''
     for auth_db in _matching(context, lambda n: n.startswith('matrix_auth')
-                             and not n.endswith(('-wal', '-shm', '-journal'))):
+                             and not is_sqlite_sidecar(n)):
         source_path = source_path or auth_db
         source_file = context.get_relative_path(auth_db)
         for (date, user_id, session_id, home_server, token_valid) in _rows(auth_db, """

@@ -4,10 +4,10 @@ __artifacts_v2__ = {
         "description": "Nova document/image records and discovered app-folder files. Filename candidates retain MediaStore/filesystem sources and Android user scope; they do not establish attachment identity.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-05-30",
-        "last_update_date": "2026-10-17",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
-        "category": "AI Chatbot - Nova",
-        "notes": "Original parser/research: Guilherme Guilherme. Scope describes the source evidence path, not ownership of a recorded device path. Both message sides are retained; Message Type is the stored value. Matching retains the existing case-insensitive filename comparison. Same-user evidence scope narrows filename candidates but does not prove attachment identity; unknown and other scopes are explicit. Media Candidate renders only a unique same-scope filesystem filename candidate with no unknown-scope collision. Ambiguous/unmatched app-folder files are reported separately, without a submission/deletion claim. MIME is stored, not sniffed. Epoch interpretation is unchanged. The author reference is an own-installation fixture, not a registered corpus sample; positive real-corpus/physical-media coverage is unavailable. Each MediaStore external.db is read together with its -wal write-ahead log when the extraction holds one, so MediaStore filename candidates come from the database as last committed. Read without its log, the MediaStore database under data/user/150 on cookbook_a11 holds no tables at all; its files table exists only in the log.",
+        "category": "AI Assistants",
+        "notes": "Original parser/research: Guilherme Guilherme. Scope describes the source evidence path, not ownership of a recorded device path. Both message sides are retained; Message Type is the stored value. Matching retains the existing case-insensitive filename comparison. Same-user evidence scope narrows filename candidates but does not prove attachment identity; unknown and other scopes are explicit. Media Candidate renders only a unique same-scope filesystem filename candidate with no unknown-scope collision. Ambiguous/unmatched app-folder files are reported separately, without a submission/deletion claim. MIME is stored, not sniffed. Epoch interpretation is unchanged. The author reference is an own-installation fixture, not a registered corpus sample; positive real-corpus/physical-media coverage is unavailable. Each MediaStore external.db is read together with its -wal write-ahead log when the extraction holds one, so MediaStore filename candidates come from the database as last committed. Read without its log, the MediaStore database under data/user/150 on cookbook_a11 holds no tables at all; its files table exists only in the log. Android User is the Android user number taken from the path of the database the row came from; data/data is read as user 0. It is blank when the path is outside the app data layouts the module knows, such as a rollback snapshot. Every row of the committed test case reads 0; a second user was exercised on constructed paths only. On Filesystem Media rows it is the user number in the file's own data/media/<n> path.",
         "paths": (
             "**/com.scaleup.chatai/databases/chat-ai.db",
             "**/com.android.providers.media/databases/external*.db*",
@@ -23,7 +23,7 @@ import datetime
 import os
 import sqlite3
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import (
     artifact_processor,
     check_in_media,
@@ -61,7 +61,7 @@ def nova_user_submissions(context):
         ("Media Candidate", "media"), "MediaStore Candidate Paths",
         "MediaStore Candidate Sources", "MediaStore Match Scope",
         "Filesystem Candidate Paths", "Filesystem Candidate Sources",
-        "Filesystem Match Scope", "Message Type", "Source File"
+        "Filesystem Match Scope", "Message Type", "Android User"
     )
     files = [str(path) for path in unique_files(context)]
     nova_dbs = sorted(path for path in files if os.path.basename(path) == 'chat-ai.db')
@@ -101,7 +101,8 @@ def nova_user_submissions(context):
                     rows.append((_epoch_to_utc(timestamp), filename, kind, context_text,
                                  detail or '' if kind == 'Document' else '', reference,
                                  *describe_candidates(store.get(key, []), scope),
-                                 *describe_candidates(candidates, scope), message_type, source))
+                                 *describe_candidates(candidates, scope), message_type,
+                                 android_user(source)))
         except sqlite3.Error as exc:
             logfunc(f'Nova Media Records query unavailable for {source}: {exc}')
         finally:
@@ -117,6 +118,7 @@ def nova_user_submissions(context):
             rows.append((None, filename, 'Filesystem Media',
                          'Discovered app-folder file; attachment identity is unestablished', '',
                          reference, *describe_candidates(store.get(filename.lower(), []), item['scope']),
-                         *describe_candidates([item], item['scope']), None, item['source']))
+                         *describe_candidates([item], item['scope']), None,
+                         item['scope'][1] if item['scope'] else ''))
             sources.append(item['source'])
     return headers, rows, '\n'.join(sorted(set(sources)))

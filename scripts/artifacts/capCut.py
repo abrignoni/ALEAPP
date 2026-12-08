@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "CapCut",
+        "category": "Photos & Media",
         "notes": "One row per row of the session table. Session Timestamp is the table's "
                  "timestamp column, read as Unix milliseconds; what moment of a session it "
                  "marks was not established. Duration is "
@@ -38,7 +38,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "CapCut",
+        "category": "Photos & Media",
         "notes": "One row per app data directory. Monitor Install Time 3 is the "
                  "monitor_install_time3 "
                  "value of applog_monitor.xml, read as Unix milliseconds; what the app marks "
@@ -74,7 +74,6 @@ from datetime import datetime, timedelta, timezone
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import (
     artifact_processor,
-    get_sqlite_db_path,
     logfunc,
     open_sqlite_db_readonly,
 )
@@ -152,7 +151,7 @@ def _open(paths, name):
     for path in paths:
         if os.path.basename(path) == name:
             try:
-                return path, open_sqlite_db_readonly(get_sqlite_db_path(path))
+                return path, open_sqlite_db_readonly(path)
             except sqlite3.Error as ex:
                 logfunc(f'CapCut: could not open {name}: {ex}')
     return None, None

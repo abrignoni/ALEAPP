@@ -3,8 +3,10 @@ import codecs
 import csv
 import atexit
 import hashlib
+import io
 import inspect
 import json
+import ntpath
 import os
 import re  # pylint: disable=unused-import
 import shutil
@@ -17,7 +19,6 @@ from pathlib import Path
 from urllib.parse import quote
 import scripts.artifact_report as artifact_report
 from scripts.context import Context
-from scripts.version_info import leapp_name  # pylint: disable=unused-import
 
 # new location for modules imported for backward compatibility
 # existing functions that are moved should leave a commented out def line
@@ -43,9 +44,11 @@ _console_write = sys.stdout.write
 import pytz
 import simplekml
 from scripts import blackboxprotobuf
+import heicreader
 from scripts.filetype import get_signature_bytes, guess_mime, guess_extension
 from functools import wraps
 
+from html import escape as _html_escape
 from scripts.html_safe import esc, safe_local_path
 from scripts.lavafuncs import lava_process_artifact, lava_insert_sqlite_data, lava_iter_artifact_rows, lava_update_record_count, \
     lava_get_media_item, \
@@ -86,6 +89,12 @@ class GuiWindow:
     # when it finishes. Tk is not thread-safe: while this is set, nothing below may touch a
     # widget, so progress and log lines are handed to the GUI's poller instead.
     message_queue = None
+    # stop_requested is set by the GUI: crunch_artifacts reads it before each artifact, as a
+    # thread cannot be interrupted safely. stopped says that it did stop, with artifacts left.
+    stop_requested = False
+    stopped = False
+    # The wall clock time crunch_artifacts logs and reports, for the GUI to show the same one
+    run_time = ''
 
     @staticmethod
     def end_worker_run():
@@ -96,6 +105,8 @@ class GuiWindow:
         that does not go through logfunc raises AttributeError on a queue that is gone.
         '''
         GuiWindow.message_queue = None
+        GuiWindow.stop_requested = GuiWindow.stopped = False
+        GuiWindow.run_time = ''
         sys.stdout.write = _console_write
 
     @staticmethod
@@ -163,6 +174,20 @@ def screen_log_session(func):
     return wrapped
 
 
+def _html_text(value):
+    """Escape a value for HTML element text. Quotes stay as they are, so the log files
+    still read and search the same; a value placed in an attribute goes through esc()."""
+    return _html_escape(str(value), quote=False)
+
+
+def _html_log_line(value):
+    """A run log message as HTML: escaped, with the spaces it starts with and every run of
+    two or more spaces kept as non-breaking spaces, which a browser would otherwise
+    collapse, so an indented line stays indented and the columns of a table line stay
+    apart. A single space between words stays a normal space, where a long line can wrap."""
+    return re.sub(r'^ +| {2,}', lambda run: '&nbsp;' * len(run.group()), _html_text(value))
+
+
 def logfunc(message=""):
     def redirect_logs(string):
         _console_write(string)
@@ -184,7 +209,7 @@ def logfunc(message=""):
 
     if OutputParameters.screen_output_file_path:
         _screen_log.write(OutputParameters.screen_output_file_path,
-                          message + '<br>' + OutputParameters.nl)
+                          _html_log_line(message) + '<br>' + OutputParameters.nl)
     else:
         _screen_log.write('', '')
     print(message)
@@ -282,6 +307,41 @@ def _resolve_media_source(source_path):
         return extraction_path, file_info, file_info.source_path
     return extraction_path, None, Context.get_relative_path(source_path)
 
+# LAVA 2026.1.0 and 2026.1.1 show a media item of type image/heic as "This file could not be
+# shown" (media.cannot_display in RenderMedia.jsx): its viewer cannot decode HEIC.
+_HEIC_MIME_TYPES = ('image/heic', 'image/heif')
+_heic_unavailable_logged = False
+
+
+def _heic_to_viewable(source):
+    '''
+    Decode a HEIC or HEIF image with heicreader and encode it as JPEG, or as PNG when it has
+    transparency, which JPEG cannot hold.
+    Args:
+        source: A file path, or the image's bytes.
+    Returns:
+        (bytes, mime type, extension), or None when the image could not be decoded.
+    '''
+    global _heic_unavailable_logged  # pylint: disable=global-statement
+    try:
+        image = heicreader.to_pil(source)
+    except heicreader.Unavailable as ex:
+        # Said once per run, not once per image: every HEIC would fail the same way.
+        if not _heic_unavailable_logged:
+            logfunc(f'HEIC images are attached as they are: heicreader is not available ({ex})')
+            _heic_unavailable_logged = True
+        return None
+    except (heicreader.HeicReaderError, OSError, ValueError) as ex:
+        logfunc(f'HEIC image could not be converted for display, the original is attached instead: {ex}')
+        return None
+    buffer = io.BytesIO()
+    if image.mode == 'RGBA':
+        image.save(buffer, format='PNG')
+        return buffer.getvalue(), 'image/png', '.png'
+    image.save(buffer, format='JPEG', quality=90)
+    return buffer.getvalue(), 'image/jpeg', '.jpg'
+
+
 def _check_in_media(media_id, source_path, is_embedded, name, media_data=None, converted_file_path=None, force_type=None,
                     force_extension=None, force_creation_date=None, force_modification_date=None):
     '''
@@ -353,9 +413,22 @@ def _check_in_media(media_id, source_path, is_embedded, name, media_data=None, c
             else:
                 media_item.updated_at = 0
 
+        # An image sniffed as image/heic, or forced by the caller as image/heic or image/heif,
+        # is attached as a JPEG copy (PNG when it has transparency) so the report can show it.
+        # The original stays in the evidence copy, and the media's source path still names it.
+        # A caller that passed its own converted file, or forced another type, is left as it
+        # asked.
+        converted_data = None
+        if not converted_file_path and media_item.mimetype in _HEIC_MIME_TYPES:
+            converted = _heic_to_viewable(media_data if is_embedded else str(file_to_copy))
+            if converted is not None:
+                converted_data, media_item.mimetype, suffix = converted
+
         # 1. Create the canonical media file
         canonical_media_path = Path(output_params.media_folder).joinpath(media_id).with_suffix(suffix)
-        if is_embedded:
+        if converted_data is not None:
+            canonical_media_path.write_bytes(converted_data)
+        elif is_embedded:
             canonical_media_path.write_bytes(media_data)
         else:
             try:
@@ -644,6 +717,7 @@ def artifact_processor(func):
         description = artifact_info.get('description', '')
         icon = artifact_info.get('artifact_icon', '')
         html_columns = artifact_info.get('html_columns', [])
+        multiline_columns = artifact_info.get('multiline_columns', ())
 
         output_types = artifact_info.get('output_types', ['html', 'tsv', 'timeline', 'lava', 'kml'])
 
@@ -735,7 +809,15 @@ def artifact_processor(func):
                 if media_header_info and needs_text_or_html_data:
                     html_columns.extend([data_headers[idx][0] for idx in media_header_info])
                     if not is_artifact_result:
-                        html_data_list, txt_data_list = get_data_list_with_media(media_header_info, data_list)
+                        if html_data_list is data_list:
+                            html_data_list, txt_data_list = get_data_list_with_media(media_header_info, data_list)
+                        else:
+                            # The module returned its own HTML rows (#1202). Build the HTML
+                            # output from those, so its formatting survives, and the text
+                            # outputs from the plain rows. Media cells resolve the same way
+                            # in both; a value that is not a reference leaves the cell empty.
+                            html_data_list, _ = get_data_list_with_media(media_header_info, html_data_list)
+                            _, txt_data_list = get_data_list_with_media(media_header_info, data_list)
 
                 table_name = None
                 object_columns = None
@@ -796,6 +878,7 @@ def artifact_processor(func):
                         output_rows(html_output=True) if is_artifact_result else html_data_list,
                         source_path,
                         html_no_escape=html_columns,
+                        html_multiline=multiline_columns,
                         row_count=inserted_count if is_artifact_result else None,
                         full_data_locations=full_data_locations)
                     report.end_artifact_report()
@@ -959,7 +1042,15 @@ def get_sqlite_db_path(path):
         elif path_str.startswith('\\\\'):       # UNC path
             remainder = '\\UNC' + path_str[1:]
         else:                                   # normal path
-            remainder = path_str
+            # \\?\ turns off Windows path parsing, so it only works in front of
+            # a full path with a drive. Resolve a relative one (admin\test\x.db,
+            # \x.db or C:x.db) against the current directory first, or SQLite
+            # cannot open it.
+            drive, rest = ntpath.splitdrive(path_str)
+            if drive and rest.startswith('\\'):
+                remainder = path_str
+            else:
+                remainder = ntpath.abspath(path_str)
         # Encode special URI characters (e.g. '#', space) so SQLite doesn't
         # treat them as fragment delimiters or query separators. Keep ':' safe
         # so the drive letter is preserved; separators are now all backslashes.
@@ -990,6 +1081,29 @@ def get_sqlite_db_uri_query(path):
                 'with immutable=1, which reads the database file alone.')
         return 'mode=ro&immutable=1'
     return 'mode=ro'
+
+SQLITE_SIDECAR_SUFFIXES = ('-wal', '-shm', '-journal')
+
+
+def is_sqlite_sidecar(path):
+    """True for the -wal, -shm or -journal file SQLite keeps beside a database.
+
+    A path pattern such as '*/Foo.sqlite*' also matches these files. A sidecar is not a
+    database: queried on its own it raises sqlite3.DatabaseError ('file is not a database').
+    open_sqlite_db_readonly reads the -wal and -shm through the database itself, and
+    sqlite_wal.WalStates finds the log at <database>-wal on disk, so neither needs the sidecar
+    in the list an artifact loops over.
+
+    Use it where an artifact picks the files it will open. Leave the 'paths' patterns
+    alone: the seeker stages a sidecar only because the pattern matches it.
+    """
+    return str(path).lower().endswith(SQLITE_SIDECAR_SUFFIXES)
+
+
+def sqlite_databases(files_found):
+    """The found files that are not SQLite sidecars, as strings, in their original order."""
+    return [str(f) for f in files_found if not is_sqlite_sidecar(f)]
+
 
 def open_sqlite_db_readonly(path):
     '''Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact)'''
@@ -1141,6 +1255,78 @@ def does_table_exist_in_db(path, table_name):
             db.close()
     return False
 
+# The table each provider database rebuilt by ALEX (Android Logical Extractor) always holds.
+ALEX_REBUILT_MAIN_TABLES = ('sms', 'calls', 'raw_contacts', 'Events')
+
+
+def is_alex_rebuilt_provider_db(path):
+    '''True when path is a provider database (mmssms.db, calllog.db, contacts2.db or
+    calendar.db) that ALEX rebuilt from `content query` output instead of copying it
+    from the device.
+
+    ALEX's create_table declares every column TEXT and never sets user_version
+    (alex.py in prosch88/ALEX, release v0.6 to commit 9ef34bf0). Of 570 copies of these
+    databases swept in the Android corpus, 557 declare the main table's _id INTEGER and
+    none TEXT; the other 13, Samsung calllog.db copies, have user_version 0 and no calls
+    table, so user_version 0 alone is not enough (ALEAPP #2076).'''
+    db = open_sqlite_db_readonly(path)
+    if db is None:
+        return False
+    try:
+        if db.execute('PRAGMA user_version').fetchone()[0] != 0:
+            return False
+        for table in ALEX_REBUILT_MAIN_TABLES:
+            for row in db.execute(f'PRAGMA table_info("{table}")'):
+                if row[1] == '_id':
+                    return str(row[2]).upper() == 'TEXT'
+        return False
+    except sqlite3.Error as ex:
+        logfunc(f'Could not check {Context.get_relative_path(path)} for an ALEX rebuild: {ex}')
+        return False
+    finally:
+        db.close()
+
+
+def alex_default_row_filter(path, table, alias=None):
+    '''A SQL condition that leaves out the rows of an ALEX rebuild that are not records.
+
+    ALEX before commit 8f27e7a writes a row of its schema defaults, with _id 0, when a
+    provider returned no rows, and up to 8f27e7a a text value holding "Row: <n>" is cut
+    there with the columns after it written as another _id 0 row. At ed3d41eb a line
+    break followed by "Row: <n> <column>=" inside a value breaks the split of every
+    row, and _id then usually holds row text instead of a number; a break that leaves
+    _id a whole number is not caught (ALEAPP #2076). For an ALEX-
+    rebuilt database this returns the condition that drops rows whose _id is 0 or not a
+    whole number from table (named alias in the query, when given) and logs how many it
+    drops. Rows with a NULL _id are kept. For any other database it returns '1', which
+    keeps every row.'''
+    if not is_alex_rebuilt_provider_db(path):
+        return '1'
+    name = alias or table
+    default_rows = broken_rows = 0
+    db = open_sqlite_db_readonly(path)
+    if db is not None:
+        try:
+            default_rows, broken_rows = db.execute(
+                f'''SELECT count(CASE WHEN _id = '0' THEN 1 END),
+                          count(CASE WHEN _id IS NOT NULL AND _id != '0' AND
+                                     (_id NOT GLOB '[0-9]*' OR _id GLOB '*[^0-9]*') THEN 1 END)
+                   FROM "{table}"''').fetchone()
+        except sqlite3.Error:
+            default_rows = broken_rows = 0
+        finally:
+            db.close()
+    logfunc(f'{Context.get_relative_path(path)} was rebuilt by ALEX from content provider queries; '
+            f'{default_rows} row(s) of {table} with _id 0 left out')
+    if broken_rows:
+        logfunc(f'{Context.get_relative_path(path)}: {broken_rows} row(s) of {table} whose _id is not a '
+                f'whole number left out. ALEX at ed3d41eb leaves row text in _id when it cannot split '
+                f'the query output into columns. '
+                f'The raw content query text, where the backup keeps it, is under extra/content_provider/.')
+    return (f'("{name}"._id IS NULL OR ("{name}"._id != \'0\' AND "{name}"._id GLOB \'[0-9]*\' '
+            f'AND "{name}"._id NOT GLOB \'*[^0-9]*\'))')
+
+
 def null_absent_columns(path, query):
     '''Replace references to columns the database lacks with NULL.
 
@@ -1195,18 +1381,124 @@ def _null_out_column(query, reference):
     '''Replace one column reference with NULL, keeping the output column name.
 
     A bare NULL renames the output column, and artifacts read rows by name, so
-    where the reference is a select item in its own right it becomes
-    "NULL AS <name>". Inside an expression the enclosing alias already names the
-    column and a plain NULL is correct.
+    where the reference is a bare select item at depth zero or directly inside
+    a subquery (such as a derived table or CTE body whose innermost enclosing
+    "(" begins with SELECT, or begins with WITH and has seen a SELECT at that
+    depth) it becomes "NULL AS <name>". Inside a function call or other
+    parenthesized expression the enclosing alias already names the column and
+    a plain NULL is correct. So is any reference past the select list at its
+    depth (in FROM, WHERE, GROUP BY, HAVING, ORDER BY or LIMIT), where SQLite
+    does not allow an alias. WINDOW is left out: SQLite also accepts it as a
+    name, and a window definition is always inside parentheses.
+    Names may hold "$", and the FROM of IS [NOT] DISTINCT FROM is part of a
+    comparison, so neither ends the select list.
     '''
     name = reference.split('.')[-1].strip('"[]`')
     pattern = re.compile(r'(?<![\w.])' + re.escape(reference) + r'\b'
                          r'(?P<tail>\s*(?:,|$)|\s+(?i:FROM)\b)?')
+    select_keyword = re.compile(r'SELECT\b', re.IGNORECASE)
+    with_keyword = re.compile(r'WITH\b', re.IGNORECASE)
+    clause_keywords = {'SELECT', 'FROM', 'WHERE', 'GROUP', 'HAVING', 'ORDER', 'LIMIT'}
+    query_len = len(query)
+    # Each open "(" is [position, has seen SELECT, last clause keyword at its depth].
+    open_parens = []
+    top_clause = [None]
+    prev_word = [None]
+    scan_pos = 0
+
+    def in_select_list(end):
+        nonlocal scan_pos
+        i = scan_pos
+        while i < end:
+            ch = query[i]
+            if ch in ("'", '"', '`', '[', '(', ')'):
+                prev_word[0] = None
+            if ch in ("'", '"', '`'):
+                i += 1
+                while i < query_len:
+                    if query[i] == ch:
+                        i += 1
+                        if i < query_len and query[i] == ch:
+                            i += 1
+                            continue
+                        break
+                    i += 1
+            elif ch == '[':
+                i += 1
+                while i < query_len and query[i] != ']':
+                    i += 1
+                if i < query_len:
+                    i += 1
+            elif ch == '-' and i + 1 < query_len and query[i + 1] == '-':
+                i += 2
+                while i < query_len and query[i] != '\n':
+                    i += 1
+            elif ch == '/' and i + 1 < query_len and query[i + 1] == '*':
+                i += 2
+                while i + 1 < query_len and not (query[i] == '*' and query[i + 1] == '/'):
+                    i += 1
+                i = min(query_len, i + 2)
+            elif ch == '(':
+                open_parens.append([i, False, None])
+                i += 1
+            elif ch == ')':
+                if open_parens:
+                    open_parens.pop()
+                i += 1
+            elif ch.isalnum() or ch == '_':
+                start = i
+                while i < query_len and (query[i].isalnum() or query[i] in '_$'):
+                    i += 1
+                word = query[start:i].upper() if query[start:i].isascii() else ''
+                after_distinct = prev_word[0] == 'DISTINCT'
+                prev_word[0] = word
+                if (i <= end and word in clause_keywords
+                        and not (word == 'FROM' and after_distinct)
+                        and (start == 0 or query[start - 1] != '.')):
+                    frame = open_parens[-1] if open_parens else None
+                    if frame is None:
+                        top_clause[0] = word
+                    else:
+                        frame[2] = word
+                        if word == 'SELECT':
+                            frame[1] = True
+            else:
+                if not ch.isspace():
+                    prev_word[0] = None
+                i += 1
+        scan_pos = i
+        if not open_parens:
+            return top_clause[0] in (None, 'SELECT')
+        open_pos, has_select, clause = open_parens[-1]
+        if clause not in (None, 'SELECT'):
+            return False
+        pos = open_pos + 1
+        while pos < end:
+            if query[pos].isspace():
+                pos += 1
+            elif query[pos] == '-' and pos + 1 < end and query[pos + 1] == '-':
+                pos += 2
+                while pos < end and query[pos] != '\n':
+                    pos += 1
+            elif query[pos] == '/' and pos + 1 < end and query[pos + 1] == '*':
+                pos += 2
+                while pos + 1 < end and not (query[pos] == '*' and query[pos + 1] == '/'):
+                    pos += 1
+                pos = min(end, pos + 2)
+            else:
+                break
+        keyword = select_keyword.match(query, pos)
+        if keyword is not None and keyword.end() <= end:
+            return True
+        keyword = with_keyword.match(query, pos)
+        return keyword is not None and keyword.end() <= end and has_select
 
     def replace(match):
         tail = match.group('tail')
         if tail is None:
             return 'NULL'
+        if not in_select_list(match.start()):
+            return f'NULL{tail}'
         return f'NULL AS {name}{tail}'
 
     return pattern.sub(replace, query)
@@ -1419,25 +1711,36 @@ def utf8_in_extended_ascii(input_string, *, raise_on_unexpected=False):
     
     return mis_encoded_utf8_present, "".join(output)
 
+_DEVINFO_LABELLED = re.compile(r'<b>(.*?)</b>(.*)', re.S)
+
+
 def logdevinfo(message=""):
+    # Callers pass "<b>label: </b>value" with the value read from the evidence. The bold
+    # around the label is the only markup kept.
+    labelled = _DEVINFO_LABELLED.fullmatch(message)
+    if labelled:
+        line = f'<b>{_html_text(labelled.group(1))}</b>{_html_text(labelled.group(2))}'
+    else:
+        line = _html_text(message)
     with open(OutputParameters.screen_output_file_path_devinfo, 'a', encoding='utf8') as b:
-        b.write(message + '<br>' + OutputParameters.nl)
+        b.write(line + '<br>' + OutputParameters.nl)
+
 
 def write_device_info():
     with open(OutputParameters.screen_output_file_path_devinfo, 'a', encoding='utf8') as b:
         for category, values in identifiers.items():
-            b.write('<b>--- <u>' + category + ' </u>---</b><br>' + OutputParameters.nl)
+            b.write('<b>--- <u>' + _html_text(category) + ' </u>---</b><br>' + OutputParameters.nl)
             b.write('<ul>' + OutputParameters.nl)
             for label, data in values.items():
                 if isinstance(data, list):
                     # Handle multiple values
-                    b.write('<li><b>' + label + ':</b><ul>' + OutputParameters.nl)
+                    b.write('<li><b>' + _html_text(label) + ':</b><ul>' + OutputParameters.nl)
                     for item in data:
-                        b.write(f'<li>{item["value"]} <span title="{item["source_file"]}" style="cursor:help"><i>(Source: {item["artifact"]})</i></span></li>' + OutputParameters.nl)
+                        b.write(f'<li>{_html_text(item["value"])} <span title="{esc(str(item["source_file"]))}" style="cursor:help"><i>(Source: {_html_text(item["artifact"])})</i></span></li>' + OutputParameters.nl)
                     b.write('</ul></li>' + OutputParameters.nl)
                 else:
                     # Handle single value
-                    b.write(f'<li><b>{label}:</b> {data["value"]} <span title="{data["source_file"]}" style="cursor:help"><i>(Source: {data["artifact"]})</i></span></li>' + OutputParameters.nl)
+                    b.write(f'<li><b>{_html_text(label)}:</b> {_html_text(data["value"])} <span title="{esc(str(data["source_file"]))}" style="cursor:help"><i>(Source: {_html_text(data["artifact"])})</i></span></li>' + OutputParameters.nl)
             b.write('</ul>' + OutputParameters.nl)
 
 def device_info(category, label, value, source_file=""):
@@ -1548,10 +1851,28 @@ def convert_utc_human_to_timezone(utc_time, time_offset):
     #return the converted value
     return timezone_time
 
+# NSDate.distantPast and NSDate.distantFuture as Cocoa seconds, read from Foundation on macOS.
+# timestampsconv reports the exact values blank like an absent date, as iLEAPP's Cocoa
+# converters do. A real date stored as exactly 4001-01-01 00:00:00 UTC is the same value as
+# distantFuture and is blanked too. distantPast is 0000-12-30 in Python's proleptic Gregorian
+# calendar (Foundation calls it 0001-01-01), two days before datetime.min, so it used to raise
+# ValueError.
+COCOA_DISTANT_PAST = -63114076800
+COCOA_DISTANT_FUTURE = 63113904000
+
 def timestampsconv(webkittime):
-    unix_timestamp = webkittime + 978307200
-    finaltime = datetime.fromtimestamp(unix_timestamp, tz=timezone.utc)
-    return(finaltime)
+    if webkittime in (COCOA_DISTANT_PAST, COCOA_DISTANT_FUTURE):
+        return ''
+    # Accepts Cocoa seconds (since 2001-01-01 UTC) as an int or float; bool counts as an int.
+    # The value is added to the epoch rather than passed to datetime.fromtimestamp, which
+    # depends on the platform's gmtime (on Windows it fails before 1970 and after the year
+    # 3000), so every platform returns the same UTC-aware datetime. A finite number whose
+    # result datetime cannot hold, inf, -inf and nan raise ValueError. Other types, such as
+    # None, str and bytes, raise TypeError.
+    try:
+        return _UNIX_EPOCH_UTC + timedelta(seconds=webkittime + 978307200)
+    except OverflowError as exc:
+        raise ValueError(str(exc)) from exc
 
 def convert_ts_human_to_utc(ts): #This is for timestamp in human form
     if '.' in ts:

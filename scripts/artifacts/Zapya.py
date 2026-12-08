@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2020-03-21",
         "last_update_date": "2026-10-06",
         "requirements": "none",
-        "category": "File Transfer",
+        "category": "Cloud & Files",
         "notes": ("Direction (as stored) preserves the transfer table direction value without "
                   "assigning a transfer direction. Recorded Device is the stored device field; "
                   "its sender or recipient role is not established. No source or measurement "
@@ -19,14 +19,14 @@ __artifacts_v2__ = {
 
 import datetime
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, sqlite_databases
 
 
 @artifact_processor
 def get_Zapya(context):
     files_found = context.get_files_found()
 
-    source_path = str(files_found[0])
+    source_path = sqlite_databases(files_found)[0]
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()
     cursor.execute('''

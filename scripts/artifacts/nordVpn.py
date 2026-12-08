@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "NordVPN",
+        "category": "Network & Connectivity",
         "notes": "One row per event record in the queue_elements table. Timestamp is the event's "
                  "own Unix second value "
                  "rendered in UTC, and Local Time is the value the event separately records "
@@ -39,7 +39,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-10-09",
         "requirements": "none",
-        "category": "NordVPN",
+        "category": "Network & Connectivity",
         "notes": "One row per app data directory. Values come from the app's Settings "
                  "database, from the shared context its reporting library keeps, and from "
                  "its own preference files, all read from the same directory. Server "
@@ -88,7 +88,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-19",
         "last_update_date": "2026-08-19",
         "requirements": "none",
-        "category": "NordVPN",
+        "category": "Network & Connectivity",
         "notes": "One row per stored domain. The rows are reported as stored: the database "
                  "records only an identifier and a domain, the extraction carries no app "
                  "binary, and nothing in the extraction states what the app does with them, "
@@ -116,7 +116,6 @@ from datetime import datetime, timedelta, timezone
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import (
     artifact_processor,
-    get_sqlite_db_path,
     logfunc,
     open_sqlite_db_readonly,
 )
@@ -222,7 +221,7 @@ def _open(paths, name):
     '''The named database in one container, opened read only, or None.'''
     for path in _named(paths, name):
         try:
-            return path, open_sqlite_db_readonly(get_sqlite_db_path(path))
+            return path, open_sqlite_db_readonly(path)
         except sqlite3.Error as ex:
             logfunc(f'NordVPN: could not open {name}: {ex}')
     return None, None

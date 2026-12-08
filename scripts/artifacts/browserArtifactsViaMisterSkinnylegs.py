@@ -4,10 +4,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Binance User Details records from the Chromium cache folder this module locates for the profile; when it cannot locate one, no cache records are read',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -17,10 +17,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Binance Balance records from the Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -30,10 +30,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Bing searches from URLs in history, cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -43,10 +43,10 @@ __artifacts_v2__ = {
         'description': 'Recovers ChatGPT chat information from History and Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -56,10 +56,10 @@ __artifacts_v2__ = {
         'description': 'Recovers ChatGPT user information from Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -69,10 +69,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Coinbase Payment Methods records from the Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -82,10 +82,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Coinbase User Details records from the Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -95,10 +95,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Coinbase Balances records from the Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -108,10 +108,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Coinbase Transactions from the Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -121,10 +121,10 @@ __artifacts_v2__ = {
         'description': 'Recovers DeepSeek user information from Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -134,10 +134,10 @@ __artifacts_v2__ = {
         'description': 'Recovers DeepSeek Chat Session Information from Cache and History',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -147,10 +147,10 @@ __artifacts_v2__ = {
         'description': 'Recovers DeepSeek Chat Messages from Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -160,10 +160,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Discord chat messages from the Cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -173,10 +173,10 @@ __artifacts_v2__ = {
         'description': "Reports the Dropbox 'uxa' records held in Session Storage (last active time, visit id, previous URL and clicked link values as the site stored them)",
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -186,10 +186,10 @@ __artifacts_v2__ = {
         'description': 'Recovers a partial file system from URLs in the history',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -199,10 +199,10 @@ __artifacts_v2__ = {
         'description': 'Recovers thumbnails for files stored in Dropbox',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -212,10 +212,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Duckduckgo searches from URLs in history, cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -225,10 +225,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Google Drive and Docs folder and file names (and urls) from history records',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -238,10 +238,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Google Drive thumbnails from the cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -251,10 +251,10 @@ __artifacts_v2__ = {
         'description': 'Reports the ui:tabFirstStartTimeMsec Session Storage values held for drive.google.com, read as Unix milliseconds',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -264,10 +264,10 @@ __artifacts_v2__ = {
         'description': 'Recovers google searches from URLs in history, session storage, cache',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -277,10 +277,10 @@ __artifacts_v2__ = {
         'description': 'Recovers recent files list and any thumbnails from API responses in the cache for Sharepoint and O365',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -290,10 +290,10 @@ __artifacts_v2__ = {
         'description': 'Reports cache, history and download records whose URLs match Sharepoint and O365 document view, edit session and download patterns',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -303,10 +303,10 @@ __artifacts_v2__ = {
         'description': 'Recovers Reddit chat messages from the Cache and IndexedDB',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -316,10 +316,10 @@ __artifacts_v2__ = {
         'description': 'Reports the History records of each Chromium profile folder named Default that holds a Web Data file',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -329,10 +329,10 @@ __artifacts_v2__ = {
         'description': 'Dumps Download Records',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -342,10 +342,10 @@ __artifacts_v2__ = {
         'description': 'Dumps Localstorage Records',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -355,10 +355,10 @@ __artifacts_v2__ = {
         'description': 'Dumps Sessionstorage Records',
         'author': 'Mister Skinnylegs Contributors',
         'creation_date': '2026-07-16',
-        'last_update_date': '2026-07-16',
+        'last_update_date': '2026-12-04',
         'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18',
         'category': 'MSL Web Artifacts',
-        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. No rows does not establish that the site was not used.',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched folder named Default that holds a Web Data file; a Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used.',
         'paths': '*/Default/Web Data',
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
@@ -366,6 +366,7 @@ __artifacts_v2__ = {
 }
 
 import io
+import logging
 import pathlib
 import re
 import sqlite3
@@ -382,12 +383,36 @@ try:
 except (ImportError, TypeError) as _msl_import_error:
     # Without the guard a missing/broken mister_skinnylegs install would raise during
     # plugin discovery and abort loading of ALL ALEAPP artifacts, not just these.
-    # TypeError: on Python 3.10, ccl_mozilla_reader's StructuredDataType enum uses
-    # 'enum.auto(),' with a stray trailing comma (a tuple value 3.10 cannot resolve).
+    # TypeError: on Python 3.10, ccl_mozilla_reader before eb5053d (2026-10-27) has
+    # 'enum.auto(),' with a stray trailing comma in its StructuredDataType enum (a tuple
+    # value 3.10 cannot resolve). The lock pins a fixed commit; an unpinned install may not.
     _MSL_AVAILABLE = False
     logfunc(f"Mister Skinnylegs package not available, browser artifacts disabled: {_msl_import_error}")
     __artifacts_v2__ = {}
     ArtifactStorage = ArtifactStorageBinaryStream = ArtifactStorageTextStream = object
+
+
+class _ReaderWarningsToLog(logging.Handler):
+    """Writes the warnings of the ccl Chromium reader to the case log, naming the plugin and profile.
+
+    The reader reports what it reads past and leaves out (a simple cache file it cannot open, a
+    damaged LevelDB block) through the logging module, which ALEAPP does not otherwise send to the
+    case log.
+    """
+
+    def __init__(self, plugin_name: str, rel_profile_path: str):
+        super().__init__(logging.WARNING)
+        self._prefix = f"{plugin_name} running against {rel_profile_path}"
+
+    def emit(self, record):
+        try:
+            message = record.getMessage()
+        except (TypeError, ValueError):
+            message = str(record.msg)
+        logfunc(f"Warning from the Chromium reader ({record.name}) for {self._prefix}: {message}")
+
+
+_READER_LOGGER = logging.getLogger("ccl_chromium_reader")
 
 
 class ProfileFolderType:
@@ -712,6 +737,8 @@ def process(plugin_name: str, context: Context):
 
         spec = _SPEC_LOOKUP[plugin_name]
         context.get_output_params()
+        reader_warnings = _ReaderWarningsToLog(spec.name, rel_profile_path)
+        _READER_LOGGER.addHandler(reader_warnings)
         try:
             result = MisterSkinnylegs.run_plugin_on_path(
                 spec=spec,
@@ -723,6 +750,8 @@ def process(plugin_name: str, context: Context):
         except (sqlite3.Error, ValueError) as ex:
             logfunc(f"Error from {spec.name} running against {rel_profile_path}: {ex}, skipping")
             continue
+        finally:
+            _READER_LOGGER.removeHandler(reader_warnings)
 
         if not result.result:
             continue

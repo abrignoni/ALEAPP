@@ -4,9 +4,9 @@ __artifacts_v2__ = {
         "description": "SMS messages from mmssms.db (incl. LG extended types and Samsung spam_sms)",
         "author": "@ydkhatri",
         "creation_date": "2020-03-10",
-        "last_update_date": "2026-09-02",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
-        "category": "SMS & MMS",
+        "category": "Messaging",
         "notes": "SMS date values are in milliseconds and MMS pdu.date values are in seconds; "
                  "the provider's own union query multiplies pdu.date by 1000 to line the two up. "
                  "Reference: AOSP, 'MmsSmsProvider.java, getConversations and "
@@ -15,7 +15,11 @@ __artifacts_v2__ = {
                  "The LG extended sms.type values 7, 8 and 19 are labelled Blocked Number, "
                  "Scheduled Send and Broadcast Alert; that mapping is not vendor-documented and "
                  "no source for it is cited, so the labels are unverified. Any other value is "
-                 "reported as stored.",
+                 "reported as stored."
+                 " Read and Seen are sms.read and sms.seen as stored; AOSP types both as INTEGER (boolean). Seen is blank for a table without a seen column. AOSP defines read as 'Has the message been read?' and seen as 'Has the message been seen by the user? The \"seen\" flag determines whether we need to show a notification.' Reference: AOSP, 'Telephony.TextBasedSmsColumns READ and SEEN', https://android.googlesource.com/platform/frameworks/base/+/ae7c8db0495fc8f83ed91aba9c610a3f7fb03e67/core/java/android/provider/Telephony.java#191. Tested with known data on emu_a15_messages_seen_known_20261206 (Android 15 emulator, Google Messages versionCode 242498063 as the SMS app, three texts sent to it, each step done with power key, swipe and tap input sent over adb): Seen was already 1 on the first text a minute after it arrived, with the screen off and nothing touched, and was 1 on all three at the end, so Seen 1 does not show that a person looked at the message or its notification. Read stayed 0 when the screen was woken to the lock screen, when the notification shade was opened and when the notification was swiped away. It became 1 only on the text whose notification was tapped, which opened its conversation. Other SMS apps, Android versions and real phones were not tested. On russell_a14 Seen held 1 on all 139 rows, 24 of them received with Read 0. Seen is shown so an examiner who finds seen = 1 in mmssms.db can see beside it that it is notification bookkeeping, and a Seen of 0, by the AOSP definition, marks a message still flagged as needing a notification."
+                 " A mmssms.db that ALEX (Android Logical Extractor) rebuilt from content provider queries, recognised by user_version 0 and sms._id declared TEXT, is read with the same queries as a device copy, except that rows with _id 0 are left out of sms and their number is written to the log. ALEX from v0.6 to commit 9ef34bf0 (prosch88/ALEX, 2026-11-21) writes such a row, filled with its default values, when the provider returned no rows: the parser returns one empty row for the 'No result found.' text (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4406) and insert_data fills it with the defaults (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4926); commit 8f27e7a (2026-11-25) stopped that (https://github.com/prosch88/ALEX/blob/8f27e7aca2d8b0a6acd1c7918cfe4582963dead2/alex.py#L4932). ALEX from v0.6 to 8f27e7a also writes one when a text value held 'Row: <number>': that value is cut there and the columns after it go to the _id 0 row (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4392). From v0.6 to 8f27e7a its parsing of the query output can also trim text and store an empty value as NULL (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4401-L4402). From v0.6 to ed3d41eb it stores the text NULL as NULL (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4357). At ed3d41eb, when the query output has two or more rows, it cuts a text value at ', <column name>=' if that column is in every row, and moves the rest into that column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4331-L4357); with a single row it cuts at any ', <word>=', except that for sms and mms it checks the word against its bundled schema after a free-text column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4336-L4355). The NULL and the ', <column name>=' cases were reproduced on emu_a15_alex_prfs_nullcut_20261125. At ed3d41eb a value holding a line break followed by 'Row: <number> <column name>=' breaks the split of every row in that query's output (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4326): on emu_a15_alex_prfs_rowsplit_20261125 all 9 messages lost their body and their _id held row text, and one extra _id 0 row was written. Rows of a rebuilt table whose _id is not a whole number are therefore also left out, with a log line. A broken split that leaves _id a whole number is not detected; the raw query text, where the backup keeps it, is under extra/content_provider/. From v0.6 to ed3d41eb ALEX declares every column TEXT (https://github.com/prosch88/ALEX/blob/07ef1c1790152283d3fb83dcf52e2f87f91ed01b/alex.py#L3975, https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4877); on the known data backups every stored value is text or NULL. The rebuilt database is a new file written by ALEX, so it carries no free pages or write-ahead log from the device database. A time stored as the text 0 is shown blank, as a stored 0 is. On the known data emu_a15_alex_prfs_empty_20261125 and emu_a15_alex_prfs_sms_20261125 (ALEX backups of an Android 15 emulator, ALEAPP #2076) this left out one sms row each time: a default row on the empty emulator, and on the second backup the _id 0 row made from a message body that held 'Row: <number>'. It reported 0 rows and 6 rows for the 6 synthetic messages, where the version before this change reported 1 and 7. ALEX had cut or trimmed 3 of the 6 bodies and stored 1 empty body as NULL."
+                 " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 6 rows, the 6 synthetic messages with their bodies as inserted."
+                 " On emu_a15_alex_prfs_rowsplit_20261125 this artifact left out 9 sms rows whose _id was not a whole number and 1 with _id 0, and reported none; the version before this change reported the 9 with Date, Address and Body empty and row text in MSG ID and Read. On emu_a15_alex_prfs_nullcut_20261125 it reported the 8 messages. One has Body empty because ALEX stored NULL for a body that was the four letters NULL. One has its Body cut at ', read=' with the rest shown in Read. Both are shown as ALEX stored them.",
         "paths": ('*/com.android.providers.telephony/databases/mmssms*',),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -45,6 +49,12 @@ __artifacts_v2__ = {
             "emu_a15_oss_v4": "Android 15 | com.android.providers.telephony | 0 rows",
             "emu_a15_oss_v5": "Android 15 | com.android.providers.telephony | 0 rows",
             "emu_a15_oss_v6": "Android 15 | com.android.providers.telephony | 0 rows",
+            "emu_a15_alex_prfs_empty_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_sms_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 6 rows",
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 6 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 8 rows",
+            "emu_a15_messages_seen_known_20261206": "Android 15 | com.android.providers.telephony, Google Messages vc 242498063 as SMS app (known data) | 3 rows",
         },
         "data_views": {
             "conversation": {
@@ -63,9 +73,9 @@ __artifacts_v2__ = {
         "description": "MMS messages and attachments from mmssms.db",
         "author": "@ydkhatri",
         "creation_date": "2020-03-10",
-        "last_update_date": "2026-09-02",
+        "last_update_date": "2026-11-25",
         "requirements": "none",
-        "category": "SMS & MMS",
+        "category": "Messaging",
         "notes": "SMS date values are in milliseconds and MMS pdu.date values are in seconds; "
                  "the provider's own union query multiplies pdu.date by 1000 to line the two up. "
                  "Reference: AOSP, 'MmsSmsProvider.java, getConversations and "
@@ -76,7 +86,9 @@ __artifacts_v2__ = {
                  "part whose file is not in the extraction shows its stored path in Body. "
                  "Reference: AOSP, 'Telephony.BaseMmsColumns MESSAGE_BOX constants (ALL=0, "
                  "INBOX=1, SENT=2, DRAFTS=3, OUTBOX=4, FAILED=5)', "
-                 "https://developer.android.com/reference/android/provider/Telephony.BaseMmsColumns",
+                 "https://developer.android.com/reference/android/provider/Telephony.BaseMmsColumns"
+                 " A mmssms.db that ALEX (Android Logical Extractor) rebuilt from content provider queries, recognised by user_version 0 and sms._id declared TEXT, is read with the same queries as a device copy, except that rows with _id 0 are left out of pdu and their number is written to the log. ALEX from v0.6 to commit 9ef34bf0 (prosch88/ALEX, 2026-11-21) writes such a row, filled with its default values, when the provider returned no rows: the parser returns one empty row for the 'No result found.' text (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4406) and insert_data fills it with the defaults (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4926); commit 8f27e7a (2026-11-25) stopped that (https://github.com/prosch88/ALEX/blob/8f27e7aca2d8b0a6acd1c7918cfe4582963dead2/alex.py#L4932). ALEX from v0.6 to 8f27e7a also writes one when a text value held 'Row: <number>': that value is cut there and the columns after it go to the _id 0 row (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4392). From v0.6 to 8f27e7a its parsing of the query output can also trim text and store an empty value as NULL (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4401-L4402). From v0.6 to ed3d41eb it stores the text NULL as NULL (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4357). At ed3d41eb, when the query output has two or more rows, it cuts a text value at ', <column name>=' if that column is in every row, and moves the rest into that column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4331-L4357); with a single row it cuts at any ', <word>=', except that for sms and mms it checks the word against its bundled schema after a free-text column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4336-L4355). The NULL and the ', <column name>=' cases were reproduced on emu_a15_alex_prfs_nullcut_20261125. At ed3d41eb a value holding a line break followed by 'Row: <number> <column name>=' breaks the split of every row in that query's output (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4326): on emu_a15_alex_prfs_rowsplit_20261125 all 9 messages lost their body and their _id held row text, and one extra _id 0 row was written. Rows of a rebuilt table whose _id is not a whole number are therefore also left out, with a log line. A broken split that leaves _id a whole number is not detected; the raw query text, where the backup keeps it, is under extra/content_provider/. From v0.6 to ed3d41eb ALEX declares every column TEXT (https://github.com/prosch88/ALEX/blob/07ef1c1790152283d3fb83dcf52e2f87f91ed01b/alex.py#L3975, https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4877); on the known data backups every stored value is text or NULL. The rebuilt database is a new file written by ALEX, so it carries no free pages or write-ahead log from the device database. A time stored as the text 0 is shown blank, as a stored 0 is. No real MMS row from an ALEX rebuild was available to test this. Direction reads msg_box as a number, so a msg_box stored as text decodes the same way; that was tested on a synthetic database only. On the known data emu_a15_alex_prfs_empty_20261125 and emu_a15_alex_prfs_sms_20261125 (ALEX backups of an Android 15 emulator, ALEAPP #2076) this left out one default pdu row each time, so no rows were reported, where the version before this change reported 1 dated 1970-01-01."
+                 " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 0 rows.",
         "paths": ('*/com.android.providers.telephony/databases/mmssms*',
                   '*/com.android.providers.telephony/app_parts/*',
                   '*/com.android.providers.telephony/parts/*'),
@@ -108,6 +120,11 @@ __artifacts_v2__ = {
             "emu_a15_oss_v4": "Android 15 | com.android.providers.telephony | 0 rows",
             "emu_a15_oss_v5": "Android 15 | com.android.providers.telephony | 0 rows",
             "emu_a15_oss_v6": "Android 15 | com.android.providers.telephony | 0 rows",
+            "emu_a15_alex_prfs_empty_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_sms_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
         },
         "data_views": {
             "conversation": {
@@ -127,10 +144,14 @@ __artifacts_v2__ = {
         "description": "SMS and MMS messages from mmssms.db in one table, with a Message Type column stating which each row is. Complements the separate SMS Messages and MMS Messages artifacts rather than replacing them.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-02",
-        "last_update_date": "2026-09-02",
+        "last_update_date": "2026-12-05",
         "requirements": "none",
-        "category": "SMS & MMS",
-        "notes": "The rows of the SMS Messages and MMS Messages artifacts in one table, sorted by Date, so a thread that carries both transports reads in one place. Both tables key on the same thread_id and the provider itself tells the two apart in its unified queries with a transport_type discriminator column. Reference: AOSP, 'Telephony.MmsSms.TYPE_DISCRIMINATOR_COLUMN', https://developer.android.com/reference/android/provider/Telephony.MmsSms#TYPE_DISCRIMINATOR_COLUMN. Message Type is SMS or MMS, and Source Table names the table each row was read from (sms, spam_sms or pdu); both are uniform on an image holding only one transport. Address is sms.address for SMS rows (the other party, per Telephony.TextBasedSmsColumns.ADDRESS) and the From (PduHeaders.FROM, 0x89) addr entry for MMS rows. To Address, Cc and Bcc are filled for MMS rows only; Contact ID, Service Center and Error Code are filled for SMS rows only. MMS rows are one per non-SMIL part, so a multi-part MMS repeats its MSG ID, and MSG ID is sms._id or pdu._id, unique only together with Message Type. Media renders the part file when it is in the extraction, matched on the part's recorded _data path (storage class, Android user, package and file name) rather than on the file name alone, and is blank for SMS rows, for text parts, and for parts whose file is not in the image (the part's stored path is then shown in Body). Direction maps sms.type and pdu.msg_box through the same words from the AOSP constants (Received, Sent, Draft, Outbox, Failed; Queued exists for SMS only), with the LG extended sms.type values handled as in the SMS Messages artifact. A pdu.msg_box of 0 is shown as 'All messages' and any other msg_box value is shown as stored. References: AOSP, 'Telephony.TextBasedSmsColumns MESSAGE_TYPE constants', https://developer.android.com/reference/android/provider/Telephony.TextBasedSmsColumns; AOSP, 'Telephony.BaseMmsColumns MESSAGE_BOX constants', https://developer.android.com/reference/android/provider/Telephony.BaseMmsColumns. SMS date values are in milliseconds and MMS pdu.date values are in seconds; the provider's own union query multiplies pdu.date by 1000 to line the two up. Reference: AOSP, 'MmsSmsProvider.java, getConversations and buildConversationQuery', https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/MmsSmsProvider.java",
+        "category": "Messaging",
+        "notes": "The rows of the SMS Messages and MMS Messages artifacts in one table, sorted by Date, so a thread that carries both transports reads in one place. Both tables key on the same thread_id and the provider itself tells the two apart in its unified queries with a transport_type discriminator column. Reference: AOSP, 'Telephony.MmsSms.TYPE_DISCRIMINATOR_COLUMN', https://developer.android.com/reference/android/provider/Telephony.MmsSms#TYPE_DISCRIMINATOR_COLUMN. Message Type is SMS or MMS, and Source Table names the table each row was read from (sms, spam_sms or pdu); both are uniform on an image holding only one transport. Address is sms.address for SMS rows (the other party, per Telephony.TextBasedSmsColumns.ADDRESS) and the From (PduHeaders.FROM, 0x89) addr entry for MMS rows. To Address, Cc and Bcc are filled for MMS rows only; Contact ID, Service Center and Error Code are filled for SMS rows only. MMS rows are one per non-SMIL part, so a multi-part MMS repeats its MSG ID, and MSG ID is sms._id or pdu._id, unique only together with Message Type. Media renders the part file when it is in the extraction, matched on the part's recorded _data path (storage class, Android user, package and file name) rather than on the file name alone, and is blank for SMS rows, for text parts, and for parts whose file is not in the image (the part's stored path is then shown in Body). Direction maps sms.type and pdu.msg_box through the same words from the AOSP constants (Received, Sent, Draft, Outbox, Failed; Queued exists for SMS only), with the LG extended sms.type values handled as in the SMS Messages artifact. A pdu.msg_box of 0 is shown as 'All messages' and any other msg_box value is shown as stored. References: AOSP, 'Telephony.TextBasedSmsColumns MESSAGE_TYPE constants', https://developer.android.com/reference/android/provider/Telephony.TextBasedSmsColumns; AOSP, 'Telephony.BaseMmsColumns MESSAGE_BOX constants', https://developer.android.com/reference/android/provider/Telephony.BaseMmsColumns. SMS date values are in milliseconds and MMS pdu.date values are in seconds; the provider's own union query multiplies pdu.date by 1000 to line the two up. Reference: AOSP, 'MmsSmsProvider.java, getConversations and buildConversationQuery', https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/MmsSmsProvider.java."
+                 " Read is sms.read or pdu.read as stored. Seen is sms.seen as stored and is filled for SMS rows only: pdu.seen is not read, because no MMS was part of the known-data test. What the SMS Messages notes say about Read and Seen applies to the SMS rows here."
+                 " A mmssms.db that ALEX (Android Logical Extractor) rebuilt from content provider queries, recognised by user_version 0 and sms._id declared TEXT, is read with the same queries as a device copy, except that rows with _id 0 are left out of sms and pdu and their number is written to the log. ALEX from v0.6 to commit 9ef34bf0 (prosch88/ALEX, 2026-11-21) writes such a row, filled with its default values, when the provider returned no rows: the parser returns one empty row for the 'No result found.' text (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4406) and insert_data fills it with the defaults (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4926); commit 8f27e7a (2026-11-25) stopped that (https://github.com/prosch88/ALEX/blob/8f27e7aca2d8b0a6acd1c7918cfe4582963dead2/alex.py#L4932). ALEX from v0.6 to 8f27e7a also writes one when a text value held 'Row: <number>': that value is cut there and the columns after it go to the _id 0 row (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4392). From v0.6 to 8f27e7a its parsing of the query output can also trim text and store an empty value as NULL (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4401-L4402). From v0.6 to ed3d41eb it stores the text NULL as NULL (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4357). At ed3d41eb, when the query output has two or more rows, it cuts a text value at ', <column name>=' if that column is in every row, and moves the rest into that column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4331-L4357); with a single row it cuts at any ', <word>=', except that for sms and mms it checks the word against its bundled schema after a free-text column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4336-L4355). The NULL and the ', <column name>=' cases were reproduced on emu_a15_alex_prfs_nullcut_20261125. At ed3d41eb a value holding a line break followed by 'Row: <number> <column name>=' breaks the split of every row in that query's output (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4326): on emu_a15_alex_prfs_rowsplit_20261125 all 9 messages lost their body and their _id held row text, and one extra _id 0 row was written. Rows of a rebuilt table whose _id is not a whole number are therefore also left out, with a log line. A broken split that leaves _id a whole number is not detected; the raw query text, where the backup keeps it, is under extra/content_provider/. From v0.6 to ed3d41eb ALEX declares every column TEXT (https://github.com/prosch88/ALEX/blob/07ef1c1790152283d3fb83dcf52e2f87f91ed01b/alex.py#L3975, https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4877); on the known data backups every stored value is text or NULL. The rebuilt database is a new file written by ALEX, so it carries no free pages or write-ahead log from the device database. A time stored as the text 0 is shown blank, as a stored 0 is. No real MMS row from an ALEX rebuild was available to test this. Direction reads msg_box as a number, so a msg_box stored as text decodes the same way; that was tested on a synthetic database only. On the known data emu_a15_alex_prfs_empty_20261125 and emu_a15_alex_prfs_sms_20261125 (ALEX backups of an Android 15 emulator, ALEAPP #2076) this gave 0 rows and 6 rows, where the version before this change reported 2 and 8."
+                 " On emu_a15_alex_prfs_fixed_20261125 (ALEX at ed3d41eb, the same emulator and messages) ALEX wrote no _id 0 row and stored the 6 synthetic message bodies as inserted, nothing was left out, and this artifact reported 6 rows, the 6 synthetic messages with their bodies as inserted."
+                 " On emu_a15_alex_prfs_rowsplit_20261125 this artifact reported none, after the sms rows were left out as in SMS Messages; on emu_a15_alex_prfs_nullcut_20261125 it reported the 8 messages.",
         "paths": ('*/com.android.providers.telephony/databases/mmssms*',
                   '*/com.android.providers.telephony/app_parts/*',
                   '*/com.android.providers.telephony/parts/*'),
@@ -162,6 +183,12 @@ __artifacts_v2__ = {
             "emu_a15_oss_v4": "Android 15 | com.android.providers.telephony | 0 rows",
             "emu_a15_oss_v5": "Android 15 | com.android.providers.telephony | 0 rows",
             "emu_a15_oss_v6": "Android 15 | com.android.providers.telephony | 0 rows",
+            "emu_a15_alex_prfs_empty_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_sms_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 6 rows",
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 6 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX PRFS backup of an emulator (known data) | 8 rows",
+            "emu_a15_messages_seen_known_20261206": "Android 15 | com.android.providers.telephony, Google Messages vc 242498063 as SMS app (known data) | 3 rows",
         },
         "data_views": {
             "conversation": {
@@ -184,7 +211,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-09-02",
         "last_update_date": "2026-10-12",
         "requirements": "none",
-        "category": "SMS & MMS",
+        "category": "Messaging",
         "notes": "One row per part row that records a file path (part._data), joined to its pdu "
                  "row for Date, Direction and From Address, plus known-layout files not matched by a "
                  "returned part row and unresolved-layout file candidates. Association keys are indexed when "
@@ -262,17 +289,18 @@ import os
 import sqlite3
 
 from scripts.ilapfuncs import (artifact_processor, open_sqlite_db_readonly, does_table_exist_in_db,
-                               does_column_exist_in_db, check_in_media)
+                               does_column_exist_in_db, check_in_media, alex_default_row_filter)
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.filetype import guess_mime
 
 _SMS_QUERY = '''
-    SELECT _id as msg_id, thread_id, address, person, date, date_sent, read,
+    SELECT _id as msg_id, thread_id, address, person, date, date_sent, read, {seen} as seen,
         CASE WHEN type=1 THEN 'Received' WHEN type=2 THEN 'Sent' WHEN type=3 THEN 'Draft'
              WHEN type=4 THEN 'Outbox' WHEN type=5 THEN 'Failed' WHEN type=6 THEN 'Queued'
              {extendedType} ELSE type END as type,
         body, service_center, error_code
     FROM {smsTableName}
+    WHERE {keep}
     ORDER BY date
 '''
 
@@ -289,6 +317,7 @@ _MMS_QUERY = '''
         (SELECT address FROM addr WHERE pdu._id=addr.msg_id and addr.type=0x81) as "BCC",
         part._id as part_id, seq, ct, cl, _data, text
     FROM pdu LEFT JOIN part ON part.mid=pdu._id
+    WHERE {keep}
     ORDER BY pdu._id, date, part_id
 '''
 
@@ -313,24 +342,31 @@ _STATUS_MISSING_CANDIDATE = ('Referenced, no file at the recorded path, same-nam
 # Telephony.Mms msg_box values; wording mirrors the SMS type CASE
 _MMS_BOX_DIRECTION = {0: 'All messages', 1: 'Received', 2: 'Sent', 3: 'Draft', 4: 'Outbox', 5: 'Failed'}
 
+def _mms_direction(msg_box):
+    """The msg_box word; a database ALEX rebuilt stores msg_box as text."""
+    try:
+        return _MMS_BOX_DIRECTION.get(int(msg_box), msg_box)
+    except (TypeError, ValueError):
+        return msg_box
+
+
 # rows with no Date sort after every dated row in the combined table
 _UNDATED = datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
 
 
 def _ms_to_utc(value):
-    if not value:
-        return ''
+    # int() first: a database ALEX rebuilt stores every value as text, so 0 arrives as '0'
     try:
-        return datetime.datetime.fromtimestamp(int(value) / 1000, datetime.timezone.utc)
+        number = int(value)
+        return datetime.datetime.fromtimestamp(number / 1000, datetime.timezone.utc) if number else ''
     except (ValueError, OverflowError, OSError, TypeError):
         return ''
 
 
 def _sec_to_utc(value):
-    if not value:
-        return ''
     try:
-        return datetime.datetime.fromtimestamp(int(value), datetime.timezone.utc)
+        number = int(value)
+        return datetime.datetime.fromtimestamp(number, datetime.timezone.utc) if number else ''
     except (ValueError, OverflowError, OSError, TypeError):
         return ''
 
@@ -346,6 +382,11 @@ def _rows(source_path, sql):
         rows = []
     db.close()
     return rows
+
+
+def _seen_column(source_path, table):
+    """seen, or NULL for a table that lacks it, so the table still returns its rows."""
+    return 'seen' if does_column_exist_in_db(source_path, table, 'seen') else 'NULL'
 
 
 def _sms_tables(source_path):
@@ -471,7 +512,9 @@ def get_sms_mms(context):
     for source_path in _mmssms_dbs(files_found):
         source_paths.append(source_path)
         for table, ext in _sms_tables(source_path):
-            for r in _rows(source_path, _SMS_QUERY.format(smsTableName=table, extendedType=ext)):
+            for r in _rows(source_path, _SMS_QUERY.format(
+                    smsTableName=table, extendedType=ext, seen=_seen_column(source_path, table),
+                    keep=alex_default_row_filter(source_path, table))):
                 data_list.append((
                     _ms_to_utc(r['date']),
                     _ms_to_utc(r['date_sent']),
@@ -482,6 +525,7 @@ def get_sms_mms(context):
                     r['thread_id'],
                     r['person'],
                     r['read'],
+                    r['seen'],
                     r['service_center'],
                     r['error_code'],
                 ))
@@ -496,6 +540,7 @@ def get_sms_mms(context):
         'Thread ID',
         'Contact ID',
         'Read',
+        'Seen',
         'Service Center',
         'Error Code',
     )
@@ -510,11 +555,11 @@ def get_sms_mms_mms(context):
     source_paths = []
     for source_path in _mmssms_dbs(files_found):
         source_paths.append(source_path)
-        for r in _rows(source_path, _MMS_QUERY):
+        for r in _rows(source_path, _MMS_QUERY.format(keep=alex_default_row_filter(source_path, 'pdu'))):
             if r['ct'] == 'application/smil':  # presentation layer, not content
                 continue
             body, media_ref = _mms_body_and_media(r, part_files)
-            direction = _MMS_BOX_DIRECTION.get(r['msg_box'], r['msg_box'])
+            direction = _mms_direction(r['msg_box'])
             data_list.append((
                 _sec_to_utc(r['date']),
                 _sec_to_utc(r['date_sent']),
@@ -556,7 +601,9 @@ def get_sms_mms_combined(context):
     for source_path in _mmssms_dbs(files_found):
         source_paths.append(source_path)
         for table, ext in _sms_tables(source_path):
-            for r in _rows(source_path, _SMS_QUERY.format(smsTableName=table, extendedType=ext)):
+            for r in _rows(source_path, _SMS_QUERY.format(
+                    smsTableName=table, extendedType=ext, seen=_seen_column(source_path, table),
+                    keep=alex_default_row_filter(source_path, table))):
                 data_list.append((
                     _ms_to_utc(r['date']),
                     _ms_to_utc(r['date_sent']),
@@ -568,6 +615,7 @@ def get_sms_mms_combined(context):
                     r['msg_id'],
                     r['thread_id'],
                     r['read'],
+                    r['seen'],
                     '',
                     '',
                     '',
@@ -576,14 +624,14 @@ def get_sms_mms_combined(context):
                     r['error_code'],
                     table,
                 ))
-        for r in _rows(source_path, _MMS_QUERY):
+        for r in _rows(source_path, _MMS_QUERY.format(keep=alex_default_row_filter(source_path, 'pdu'))):
             if r['ct'] == 'application/smil':  # presentation layer, not content
                 continue
             body, media_ref = _mms_body_and_media(r, part_files)
             data_list.append((
                 _sec_to_utc(r['date']),
                 _sec_to_utc(r['date_sent']),
-                _MMS_BOX_DIRECTION.get(r['msg_box'], r['msg_box']),
+                _mms_direction(r['msg_box']),
                 r['FROM'],
                 body,
                 media_ref,
@@ -591,6 +639,7 @@ def get_sms_mms_combined(context):
                 r['mms_id'],
                 r['thread_id'],
                 r['read'],
+                '',
                 r['TO'],
                 r['CC'],
                 r['BCC'],
@@ -612,6 +661,7 @@ def get_sms_mms_combined(context):
         'MSG ID',
         'Thread ID',
         'Read',
+        'Seen',
         'To Address',
         'Cc',
         'Bcc',
@@ -669,7 +719,7 @@ def get_sms_mms_attachments(context):
                     status = _STATUS_MISSING_CANDIDATE
             data_list.append((
                 _sec_to_utc(r['date']),
-                _MMS_BOX_DIRECTION.get(r['msg_box'], r['msg_box']) if r['mms_id'] is not None else '',
+                _mms_direction(r['msg_box']) if r['mms_id'] is not None else '',
                 r['FROM'],
                 os.path.basename(data_path),
                 media_ref,

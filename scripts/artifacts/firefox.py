@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-01-12",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Firefox",
+        "category": "Browsers",
         "notes": "Reference: Mozilla application-services, 'places Timestamp is milliseconds on "
                  "Android', "
                  "https://github.com/mozilla/application-services/blob/71d8b70bf62e6911d9d439a559aab56d8bef38b9/components/support/types/src/lib.rs. "
@@ -44,7 +44,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-01-12",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Firefox",
+        "category": "Browsers",
         "notes": "Reference: Mozilla application-services, 'places Timestamp is milliseconds on "
                  "Android', "
                  "https://github.com/mozilla/application-services/blob/71d8b70bf62e6911d9d439a559aab56d8bef38b9/components/support/types/src/lib.rs. "
@@ -75,7 +75,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-01-12",
         "last_update_date": "2026-10-04",
         "requirements": "none",
-        "category": "Firefox",
+        "category": "Browsers",
         "notes": "Reference: Mozilla application-services, 'places Timestamp is milliseconds on "
                  "Android', "
                  "https://github.com/mozilla/application-services/blob/71d8b70bf62e6911d9d439a559aab56d8bef38b9/components/support/types/src/lib.rs. "
@@ -106,7 +106,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-01-12",
         "last_update_date": "2026-08-10",
         "requirements": "none",
-        "category": "Firefox",
+        "category": "Browsers",
         "notes": "This artifact is not limited to org.mozilla.firefox: the path pattern is "
                  "anchored on the files/places.sqlite layout rather than on a package, so "
                  "Gecko-based forks that use that layout are read too, and the Browser column "
@@ -129,7 +129,7 @@ import os
 import re
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
 from scripts.artifacts.storagePathViews import unique_files
 
 
@@ -151,7 +151,7 @@ def _dbs(context):
     found = []
     for file_found in unique_files(context):
         file_found = str(file_found).replace('\\', '/')
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found):
             continue
         if os.path.basename(file_found) == 'places.sqlite':
             found.append(file_found)

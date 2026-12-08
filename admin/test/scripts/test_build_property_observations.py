@@ -56,14 +56,36 @@ class BuildPropertyObservationsTest(unittest.TestCase):
                     artGlobals.versionf=initial;output.write_text('prefix\n')
                     with patch.object(parser,'logfunc') as log:
                         _,rows,source=parser.get_build.__wrapped__(context(root,[system,vendor]))
-                    expected=[('Manufacturer','value0'),('Brand','value2'),('Model','value4'),('Device','value6'),('Android Version','value8'),('SDK','value10'),('Version Release','value12')]
-                    self.assertEqual(rows,expected);self.assertEqual(source,str(vendor));self.assertEqual(artGlobals.versionf,'value8' if initial==0 else initial);log.assert_called_once_with('Android version per build.props: value8')
+                    expected=[('Manufacturer','value0'),('Brand','value2'),('Model','value4'),('Device','value6'),('Build Version Release (vendor file first)','value8'),('Build Version SDK (vendor file first)','value10'),('Version Release','value12')]
+                    self.assertEqual(rows,expected);self.assertEqual(source,str(vendor));self.assertEqual(artGlobals.versionf,'system' if initial==0 else initial)
+                    calls=[c.args[0] for c in log.call_args_list];self.assertEqual(calls[0],'Build version release per build.prop (vendor file first): value8')
+                    self.assertEqual(calls[1:],['Android version for version checks, per system/build.prop: system'] if initial==0 else [])
                     before=output.read_bytes();parser.get_build_property_observations.__wrapped__(context(root,[system,vendor]));self.assertEqual(output.read_bytes(),before)
                     self.assertEqual(before.count(b'<br>'),7)
             finally:
                 if oldpath is None:del OutputParameters.screen_output_file_path_devinfo
                 else:OutputParameters.screen_output_file_path_devinfo=oldpath
                 artGlobals.versionf=oldversion
+
+    def test_version_check_value_comes_from_the_system_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory);vendor=root/'vendor/build.prop';system=root/'system/build.prop'
+            vendor.parent.mkdir(parents=True);system.parent.mkdir(parents=True);oldversion=artGlobals.versionf
+            vendor.write_text('ro.vendor.build.version.release=12\nro.system.build.version.release=11\n')
+            try:
+                cases=[('ro.build.version.release=14\nro.system.build.version.release=15\n','15'),
+                       ('ro.build.version.release=14\n','14'),('ro.build.version.release=\nro.system.build.version.release=\n',0),('',0)]
+                for text,expected in cases:
+                    system.write_text(text);artGlobals.versionf=0
+                    with patch.object(parser,'logfunc') as log,patch.object(parser,'logdevinfo'):
+                        parser.get_build.__wrapped__(context(root,[system,vendor]))
+                    self.assertEqual(artGlobals.versionf,expected)
+                    self.assertIn('Android version for version checks',log.call_args_list[-1].args[0])
+                artGlobals.versionf=0
+                with patch.object(parser,'logfunc'),patch.object(parser,'logdevinfo'):
+                    parser.get_build.__wrapped__(context(root,[vendor]))
+                self.assertEqual(artGlobals.versionf,0)
+            finally:artGlobals.versionf=oldversion
 
     def test_unreadable_cap_empty_and_newline_boundaries(self):
         with tempfile.TemporaryDirectory() as directory:

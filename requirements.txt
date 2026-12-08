@@ -2,8 +2,9 @@
 # has no wheel for, so a Windows install needs no compiler. Built by
 # .github/workflows/build_windows_wheels.yml. A local wheel is used only when its
 # line comes before the bare requirement of the same name, so these lines stay
-# at the top. lz4, zstd and Brotli are not named below: the ccl readers that
+# at the top. lz4 and zstd are not named below: the ccl readers that
 # mister_skinnylegs installs from git pin them, and these wheels match those pins.
+# Brotli, which they also pin, has PyPI wheels for every machine here from 1.2.1.
 whl_files/sqlcipher3-0.6.2-cp315-cp315-win_amd64.whl; python_version == "3.15" and platform_system == "Windows" and platform_machine == "AMD64"
 whl_files/sqlcipher3-0.6.2-cp315-cp315-win_arm64.whl; python_version == "3.15" and platform_system == "Windows" and platform_machine == "ARM64"
 whl_files/lz4-4.3.3-cp313-cp313-win_amd64.whl; python_version == "3.13" and platform_system == "Windows" and platform_machine == "AMD64"
@@ -21,29 +22,32 @@ whl_files/zstd-1.5.7.2-cp312-cp312-win_arm64.whl; python_version == "3.12" and p
 whl_files/zstd-1.5.7.2-cp313-cp313-win_arm64.whl; python_version == "3.13" and platform_system == "Windows" and platform_machine == "ARM64"
 whl_files/zstd-1.5.7.2-cp314-cp314-win_arm64.whl; python_version == "3.14" and platform_system == "Windows" and platform_machine == "ARM64"
 whl_files/zstd-1.5.7.2-cp315-cp315-win_arm64.whl; python_version == "3.15" and platform_system == "Windows" and platform_machine == "ARM64"
-whl_files/brotli-1.2.0-cp315-cp315-win_amd64.whl; python_version == "3.15" and platform_system == "Windows" and platform_machine == "AMD64"
-whl_files/brotli-1.2.0-cp311-cp311-win_arm64.whl; python_version == "3.11" and platform_system == "Windows" and platform_machine == "ARM64"
-whl_files/brotli-1.2.0-cp312-cp312-win_arm64.whl; python_version == "3.12" and platform_system == "Windows" and platform_machine == "ARM64"
-whl_files/brotli-1.2.0-cp313-cp313-win_arm64.whl; python_version == "3.13" and platform_system == "Windows" and platform_machine == "ARM64"
-whl_files/brotli-1.2.0-cp314-cp314-win_arm64.whl; python_version == "3.14" and platform_system == "Windows" and platform_machine == "ARM64"
-whl_files/brotli-1.2.0-cp315-cp315-win_arm64.whl; python_version == "3.15" and platform_system == "Windows" and platform_machine == "ARM64"
 
 bcrypt==5.0.0
 beautifulsoup4==4.8.2
 bencoding
 fitdecode==0.10.0
+# dulwich reads the git repositories Jami keeps for each conversation (jami.py).
+dulwich==1.2.21
 folium==0.14.0
 # The zip seeker reads a CLBX zip's file times from its metadata.msgpack.
 msgpack==1.2.3
 packaging>=24.0
 pillow==13.0.0
+# heicreader reads HEIC images; one wheel per platform from its GitHub release.
+heicreader @ https://github.com/abrignoni/heicreader/releases/download/v0.1.0/heicreader-0.1.0-py3-none-macosx_12_0_arm64.whl#sha256=148144accdb2914fd664dab8d38e29a63c50777a2a775e815b1b92087f17389f ; sys_platform == "darwin" and platform_machine == "arm64"
+heicreader @ https://github.com/abrignoni/heicreader/releases/download/v0.1.0/heicreader-0.1.0-py3-none-macosx_12_0_x86_64.whl#sha256=e3333beb7b60724880c66c5bfce28c4b95bf444464e22b4c0b7f60b672bcc93c ; sys_platform == "darwin" and platform_machine == "x86_64"
+heicreader @ https://github.com/abrignoni/heicreader/releases/download/v0.1.0/heicreader-0.1.0-py3-none-win_amd64.whl#sha256=d0925882bd82127303323c1c5295d296b84629e93c7a18ee6ef10d190c4a1c1d ; sys_platform == "win32" and platform_machine == "AMD64"
+heicreader @ https://github.com/abrignoni/heicreader/releases/download/v0.1.0/heicreader-0.1.0-py3-none-win_arm64.whl#sha256=ee3fc5d90f8fa2a16be7c9949059b77dca74fbd72296c7cc25ec694c06cced60 ; sys_platform == "win32" and platform_machine == "ARM64"
+heicreader @ https://github.com/abrignoni/heicreader/releases/download/v0.1.0/heicreader-0.1.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_1_x86_64.whl#sha256=5afc1fe5e148771463f4a402f78e0c9f3fcbe937171342c30ef95ea711554e65 ; sys_platform == "linux" and platform_machine == "x86_64"
+heicreader @ https://github.com/abrignoni/heicreader/releases/download/v0.1.0/heicreader-0.1.0-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64.whl#sha256=34ebdbf3fe8e7cd6b7e41201277776122191073a40e17246ec286c581bb11350 ; sys_platform == "linux" and platform_machine == "aarch64"
 polyline==2.0.0
 # Do NOT pip install the PyPI 'blackboxprotobuf' into this environment: it
 # force-downgrades protobuf to 3.10.0 (reintroducing patched CVEs). ALEAPP
 # uses the vendored copy in scripts/blackboxprotobuf instead.
 protobuf==5.29.6
 sqlcipher3==0.6.2
-PyCryptodome
+PyCryptodome>=3.23.0  # AES.MODE_KW (RFC 3394 key unwrap), for encrypted iTunes backups, came in 3.23.0
 pytz
 mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18
 simplekml

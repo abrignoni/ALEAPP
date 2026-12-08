@@ -7,7 +7,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-30",
         "last_update_date": "2026-08-30",
         "requirements": "none",
-        "category": "Magisk",
+        "category": "Installed Apps",
         "notes": "com.topjohnwu.magisk is a root management app; this database sits in that "
                  "package's data directory. Each row names the package and app label "
                  "that asked for superuser rights, the command string recorded for the request, "
@@ -50,7 +50,7 @@ __artifacts_v2__ = {
         "creation_date": "2026-08-30",
         "last_update_date": "2026-08-30",
         "requirements": "none",
-        "category": "Magisk",
+        "category": "Installed Apps",
         "notes": "Reads com.topjohnwu.magisk_preferences.xml and su_timeout.xml. Every entry in "
                  "both files is reported so settings added by later versions still appear. The "
                  "values are as stored: the numeric settings, including root_access, "
@@ -79,10 +79,9 @@ from scripts.ilapfuncs import (
     artifact_processor,
     convert_unix_ts_to_utc,
     get_sqlite_db_records,
-    logfunc,
+    logfunc, is_sqlite_sidecar,
 )
 
-SIDECARS = ('-wal', '-shm', '-journal')
 
 # Columns the logs table has carried. The three at the end were added to the app's
 # SuLog entity after the schema in the tested extraction, so each is selected only
@@ -96,7 +95,7 @@ def _files(context, wanted):
     found = []
     for file_found in unique_files(context):
         file_found = str(file_found)
-        if os.path.isdir(file_found) or file_found.endswith(SIDECARS):
+        if os.path.isdir(file_found) or is_sqlite_sidecar(file_found):
             continue
         if wanted(os.path.basename(file_found)):
             found.append(file_found)

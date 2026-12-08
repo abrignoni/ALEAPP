@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2020-03-05",
         "last_update_date": "2026-10-25",
         "requirements": "none",
-        "category": "Samsung_CMH",
+        "category": "Photos & Media",
         "notes": "Queries the files table directly (media_type 1 = images). In the samples "
                  "examined, older CMH versions defined an images view over the files table with "
                  "the same filter and newer CMH versions did not carry that view. The files table "
@@ -56,7 +56,7 @@ import datetime
 import hashlib
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, does_table_exist_in_db
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, does_table_exist_in_db, is_sqlite_sidecar
 
 
 def _ms_to_utc(value):
@@ -83,7 +83,7 @@ def get_cmh(context):
     seen_hashes = set()
     for file_found in files_found:
         file_found = str(file_found)
-        if file_found.endswith(('-wal', '-shm', '-journal')):
+        if is_sqlite_sidecar(file_found):
             continue
         if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
             continue  # Skip mirror, it should be duplicate data

@@ -1,118 +1,233 @@
 __artifacts_v2__ = {
     "sdhmsBatteryAppHistory": {
         "name": "SDHMS Battery App History",
-        "description": "Per-app usage recorded in time windows by the Samsung Device Health "
-                       "Manager Service (sec_batterystats_history, APP_HISTORY table): power "
-                       "drain, foreground/background time, CPU, wakelocks, network packets, "
-                       "GPS and audio use per uid.",
-        "author": "@abrignoni",
+        "description": "Per-UID usage in time windows from the sec_batterystats_history database of com.sec.android.sdhms (APP_HISTORY table): power, foreground/background time, CPU, wakelocks, network packets, GPS and audio use.",
+        "author": "@abrignoni, @AlexisBrignoni, Claude",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
-        "category": "Samsung Device Health Management Service",
+        "category": "Device Information",
         "notes": "Window Start and Window End are start_time and end_time read as Unix "
-                 "milliseconds. The duration columns are labelled in milliseconds; that unit "
-                 "is not sourced here. Where the database has no bluetooth_scan column the "
-                 "Bluetooth Scan column is empty.",
-        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',),
+                 "milliseconds. Foreground Time, Background Time, CPU Time, Wakelock Time, GPS Time and Audio Time are fg_time, bg_time, cpu_time, wakelock_time, gps_time and audio_time as stored. Their unit is not established. Where the database has no bluetooth_scan column the "
+                 "Bluetooth Scan column is empty. "
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
+        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
+                  '*/log/sec_batterystats_history*'),
         "output_types": "standard",
         "artifact_icon": "battery-charging",
         "sample_data": {
             "anne_a15": "Android 15 | com.sec.android.sdhms | 1533 rows",
             "galaxys10_a10": "Android 10 | com.sec.android.sdhms | 3341 rows",
             "samsunga53_a14": "Android 14 | com.sec.android.sdhms | 397 rows",
+            "s20fe_a13": "Android 13 | com.sec.android.sdhms | 770 rows, /data/log and media/0/log copies 0 rows",
             "samsungs20_a13": "Android 13 | com.sec.android.sdhms | 246 rows",
             "sharon_a14": "Android 14 | com.sec.android.sdhms | 961 rows",
         },
     },
     "sdhmsBatteryDeviceHistory": {
         "name": "SDHMS Battery Device History",
-        "description": "Device-wide screen and discharge figures recorded in time windows by "
-                       "the Samsung Device Health Manager Service (sec_batterystats_history, "
-                       "DEVICE_HISTORY table).",
-        "author": "@abrignoni",
+        "description": "Device-wide screen and discharge figures in time windows from the sec_batterystats_history database of com.sec.android.sdhms (DEVICE_HISTORY table).",
+        "author": "@abrignoni, @AlexisBrignoni, Claude",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
-        "category": "Samsung Device Health Management Service",
+        "category": "Device Information",
         "notes": "Window Start and Window End are start_time and end_time read as Unix "
-                 "milliseconds. Screen On Time and Screen Off Time are labelled in "
-                 "milliseconds; that unit is not sourced here. Where the database has no "
+                 "milliseconds. Screen On Time, Screen Off Time, High Brightness Time and High Refresh Time are reported as stored. Their unit is not established. Where the database has no "
                  "screen_on_count column the Screen On Count, High Brightness Time and High "
-                 "Refresh Time columns are empty.",
-        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',),
+                 "Refresh Time columns are empty. "
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
+        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
+                  '*/log/sec_batterystats_history*'),
         "output_types": "standard",
         "artifact_icon": "smartphone",
         "sample_data": {
             "anne_a15": "Android 15 | com.sec.android.sdhms | 322 rows",
             "galaxys10_a10": "Android 10 | com.sec.android.sdhms | 567 rows",
             "samsunga53_a14": "Android 14 | com.sec.android.sdhms | 37 rows",
+            "s20fe_a13": "Android 13 | com.sec.android.sdhms | 159 rows, /data/log and media/0/log copies 0 rows",
             "samsungs20_a13": "Android 13 | com.sec.android.sdhms | 42 rows",
             "sharon_a14": "Android 14 | com.sec.android.sdhms | 69 rows",
         },
     },
     "sdhmsBatteryEventHistory": {
         "name": "SDHMS Battery Event History",
-        "description": "Battery events recorded by the Samsung Device Health Manager Service "
-                       "(sec_batterystats_history, BATTERY_EVENT_HISTORY table). Event type "
+        "description": "Battery events from the sec_batterystats_history database of com.sec.android.sdhms (BATTERY_EVENT_HISTORY table). Event type "
                        "and value are stored as integers whose meaning is not established, "
                        "so they are reported as stored.",
-        "author": "@abrignoni",
+        "author": "@abrignoni, @AlexisBrignoni, Claude",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
-        "category": "Samsung Device Health Management Service",
-        "notes": "Where the table has no id column the ID column is empty.",
-        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',),
+        "category": "Device Information",
+        "notes": "Update Time is update_time read as Unix milliseconds. Where the table has no id column the ID column is empty. "
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
+        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
+                  '*/log/sec_batterystats_history*'),
         "output_types": "standard",
         "artifact_icon": "battery",
         "sample_data": {
             "anne_a15": "Android 15 | com.sec.android.sdhms | 232 rows",
             "galaxys10_a10": "Android 10 | com.sec.android.sdhms | 362 rows",
             "samsunga53_a14": "Android 14 | com.sec.android.sdhms | 23 rows",
+            "s20fe_a13": "Android 13 | com.sec.android.sdhms | 417 rows, /data/log and media/0/log copies 0 rows",
             "samsungs20_a13": "Android 13 | com.sec.android.sdhms | 225 rows",
             "sharon_a14": "Android 14 | com.sec.android.sdhms | 67 rows",
         },
     },
     "sdhmsBatterySystemHistory": {
         "name": "SDHMS Battery System History",
-        "description": "System power drain recorded in time windows by the Samsung Device "
-                       "Health Manager Service (sec_batterystats_history, SYSTEM_HISTORY "
-                       "table). The drain type is stored as a raw integer and is reported "
+        "description": "System power drain in time windows from the sec_batterystats_history database of com.sec.android.sdhms (SYSTEM_HISTORY table). The drain type is stored as a raw integer and is reported "
                        "as-is.",
-        "author": "@abrignoni",
+        "author": "@abrignoni, @AlexisBrignoni, Claude",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-11-30",
         "requirements": "none",
-        "category": "Samsung Device Health Management Service",
-        "notes": "",
-        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',),
+        "category": "Device Information",
+        "notes": "Window Start and Window End are start_time and end_time read as Unix "
+                 "milliseconds. Used Time is the used_time column as stored. Its unit is not "
+                 "established. On samsungs20_a13, the 38 rows of one Drain Type hold values close "
+                 "to the window length in seconds, and the 10 rows of the other hold about 158 to "
+                 "1,001 times that length. On galaxys10_a10 no Drain Type follows that pattern, "
+                 "so do not carry it to another image. "
+                 "Files named sec_batterystats_history are read from the app's databases "
+                 "folder and from any folder named log. Storage views of the app database "
+                 "that read the same are read once, and a copy that does not open is logged "
+                 "and skipped. In SamsungDeviceHealthManagerService 1.0.0 (versionCode 33, "
+                 "decompiled from the s20fe_a13 image; other versions were not checked), "
+                 "dumping the service with dumpsys sdhms (no argument, -a or power) copies "
+                 "the database, its -wal and its -shm to /data/log, overwriting files of "
+                 "the same name. The copy is a plain file copy made while the service runs, "
+                 "with no checkpoint first, and if one of the three files cannot be copied "
+                 "the later ones are skipped. Whether a copy reads as the database did at "
+                 "the dump was not tested. On s20fe_a13 a byte-identical copy (main file, "
+                 "-wal and -shm) is also under media/0/log; what writes it was not "
+                 "established. App databases are read first, then the other copies in path "
+                 "order. A row equal in every column to a row an earlier copy gave is listed "
+                 "once. Rows from more than one copy are covered by unit tests on built "
+                 "databases; the log copies on s20fe_a13 hold 0 rows. When rows come from "
+                 "more than one copy, Source File is the evidence-relative path of the copy "
+                 "each row came from; otherwise the column is left out.",
+        "paths": ('*/com.sec.android.sdhms/databases/sec_batterystats_history*',
+                  '*/log/sec_batterystats_history*'),
         "output_types": "standard",
         "artifact_icon": "cpu",
         "sample_data": {
             "anne_a15": "Android 15 | com.sec.android.sdhms | 490 rows",
             "galaxys10_a10": "Android 10 | com.sec.android.sdhms | 577 rows",
             "samsunga53_a14": "Android 14 | com.sec.android.sdhms | 36 rows",
+            "s20fe_a13": "Android 13 | com.sec.android.sdhms | 169 rows, /data/log and media/0/log copies 0 rows",
             "samsungs20_a13": "Android 13 | com.sec.android.sdhms | 48 rows",
             "sharon_a14": "Android 14 | com.sec.android.sdhms | 83 rows",
         },
     },
 }
 
+import sqlite3
+from collections import Counter
+
+from scripts.artifacts.storagePathViews import user_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_column_exist_in_db
+    convert_unix_ts_to_utc, does_column_exist_in_db, logfunc
+
+_APP_FOLDER = '/com.sec.android.sdhms/databases/'
 
 
-def _history_db(context):
-    '''First sec_batterystats_history database, skipping -wal/-shm sidecars and mirrors.'''
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if file_found.endswith(('-wal', '-shm')):
+def _history_dbs(context):
+    '''Every sec_batterystats_history copy, the app's own database first.
+
+    user_files collapses the storage views of the app database (data/data, data/user/0,
+    data_mirror) and skips -wal/-shm sidecars. A copy under a log folder is kept as its
+    own file.
+    '''
+    paths = [path for path, _user in user_files(
+        context, 'sec_batterystats_history', keep_differing_views=True)]
+    return sorted(paths, key=lambda path: (
+        _APP_FOLDER not in path.replace('\\', '/'), context.get_relative_path(path)))
+
+
+def _read_copies(context, table, column_sql, query):
+    '''(rows, source paths, several copies) for one table across every copy.
+
+    column_sql(path) returns the select list for that copy. A row
+    that an earlier copy already gave is listed as many times as the copy holding it most
+    often holds it, so a log copy that repeats the app database adds nothing. Each row
+    ends with the evidence-relative path of the copy it was first read from. The paths
+    returned are the copies that opened, and several is True when rows came from more
+    than one of them.
+    '''
+    seen = Counter()
+    rows = []
+    read_paths = []
+    for path in _history_dbs(context):
+        try:
+            columns = column_sql(path)
+            records = list(get_sqlite_db_records(path, query.format(columns=columns)))
+        except sqlite3.DatabaseError as ex:
+            logfunc(f'{table}: {context.get_relative_path(path)} not read ({ex})')
             continue
-        if 'data_mirror' in file_found:
-            continue
-        return file_found
-    return None
+        read_paths.append(path)
+        own = Counter()
+        relative = context.get_relative_path(path)
+        for record in records:
+            values = tuple(record)
+            own[values] += 1
+            if own[values] > seen[values]:
+                seen[values] += 1
+                rows.append(values + (relative,))
+    rows.sort(key=lambda row: row[0] or 0, reverse=True)
+    return rows, read_paths, len({row[-1] for row in rows}) > 1
 
 
 def _ms_to_utc(value):
@@ -121,133 +236,113 @@ def _ms_to_utc(value):
     return convert_unix_ts_to_utc(int(value) / 1000)
 
 
+def _finish(rows, paths, several, convert, headers):
+    data_list = [convert(row[:-1]) + ((row[-1],) if several else ()) for row in rows]
+    if several:
+        headers += ('Source File',)
+    return headers, data_list, '\n'.join(paths)
+
+
 @artifact_processor
 def sdhmsBatteryAppHistory(context):
-    data_list = []
-    source_path = _history_db(context)
-
-    if source_path:
+    def columns(path):
         # older One UI versions do not have the bluetooth_scan column
-        has_bt_scan = does_column_exist_in_db(source_path, 'APP_HISTORY', 'bluetooth_scan')
-        bt_scan_column = 'bluetooth_scan' if has_bt_scan else "''"
-        db_records = get_sqlite_db_records(source_path, f'''
-            SELECT start_time, end_time, uid, power, screen_power, fg_time, bg_time,
-                   cpu_time, wakelock_time, mobile_packet, wifi_packet, wakeup_alarm,
-                   gps_time, audio_time, mobile_active, {bt_scan_column}
-            FROM APP_HISTORY
-            ORDER BY start_time DESC, APP_HISTORY.rowid
-        ''')
-
-        for row in db_records:
-            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[1])) + tuple(row[2:]))
-
+        has_bt_scan = does_column_exist_in_db(path, 'APP_HISTORY', 'bluetooth_scan')
+        return 'bluetooth_scan' if has_bt_scan else "''"
+    rows, paths, several = _read_copies(context, 'APP_HISTORY', columns, '''
+        SELECT start_time, end_time, uid, power, screen_power, fg_time, bg_time,
+               cpu_time, wakelock_time, mobile_packet, wifi_packet, wakeup_alarm,
+               gps_time, audio_time, mobile_active, {columns}
+        FROM APP_HISTORY
+        ORDER BY start_time DESC, APP_HISTORY.rowid
+    ''')
     data_headers = (
         ('Window Start', 'datetime'),
         ('Window End', 'datetime'),
         'UID',
         'Power',
         'Screen Power',
-        'Foreground Time (ms)',
-        'Background Time (ms)',
-        'CPU Time (ms)',
-        'Wakelock Time (ms)',
+        'Foreground Time',
+        'Background Time',
+        'CPU Time',
+        'Wakelock Time',
         'Mobile Packets',
         'Wi-Fi Packets',
         'Wakeup Alarms',
-        'GPS Time (ms)',
-        'Audio Time (ms)',
+        'GPS Time',
+        'Audio Time',
         'Mobile Active',
         'Bluetooth Scan',
     )
-    return data_headers, data_list, source_path
+    return _finish(rows, paths, several,
+                   lambda row: (_ms_to_utc(row[0]), _ms_to_utc(row[1])) + row[2:], data_headers)
 
 
 @artifact_processor
 def sdhmsBatteryDeviceHistory(context):
-    data_list = []
-    source_path = _history_db(context)
-
-    if source_path:
+    def columns(path):
         # older One UI versions lack the screen_on_count/high_brightness_time/
         # high_refresh_time columns
-        if does_column_exist_in_db(source_path, 'DEVICE_HISTORY', 'screen_on_count'):
-            newer_columns = 'screen_on_count, high_brightness_time, high_refresh_time'
-        else:
-            newer_columns = "'', '', ''"
-        db_records = get_sqlite_db_records(source_path, f'''
-            SELECT start_time, end_time, all_power, screen_power, screen_on_time,
-                   screen_off_time, screen_on_discharge, screen_off_discharge,
-                   {newer_columns}
-            FROM DEVICE_HISTORY
-            ORDER BY start_time DESC
-        ''')
-
-        for row in db_records:
-            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[1])) + tuple(row[2:]))
-
+        if does_column_exist_in_db(path, 'DEVICE_HISTORY', 'screen_on_count'):
+            return 'screen_on_count, high_brightness_time, high_refresh_time'
+        return "'', '', ''"
+    rows, paths, several = _read_copies(context, 'DEVICE_HISTORY', columns, '''
+        SELECT start_time, end_time, all_power, screen_power, screen_on_time,
+               screen_off_time, screen_on_discharge, screen_off_discharge,
+               {columns}
+        FROM DEVICE_HISTORY
+        ORDER BY start_time DESC
+    ''')
     data_headers = (
         ('Window Start', 'datetime'),
         ('Window End', 'datetime'),
         'All Power',
         'Screen Power',
-        'Screen On Time (ms)',
-        'Screen Off Time (ms)',
+        'Screen On Time',
+        'Screen Off Time',
         'Screen On Discharge',
         'Screen Off Discharge',
         'Screen On Count',
-        'High Brightness Time (ms)',
-        'High Refresh Time (ms)',
+        'High Brightness Time',
+        'High Refresh Time',
     )
-    return data_headers, data_list, source_path
+    return _finish(rows, paths, several,
+                   lambda row: (_ms_to_utc(row[0]), _ms_to_utc(row[1])) + row[2:], data_headers)
 
 
 @artifact_processor
 def sdhmsBatteryEventHistory(context):
-    data_list = []
-    source_path = _history_db(context)
-
-    if source_path:
+    def columns(path):
         # older One UI versions lack the id column
-        id_column = 'id' if does_column_exist_in_db(
-            source_path, 'BATTERY_EVENT_HISTORY', 'id') else "''"
-        db_records = get_sqlite_db_records(source_path, f'''
-            SELECT update_time, event_type, event_value, {id_column}
-            FROM BATTERY_EVENT_HISTORY
-            ORDER BY update_time DESC
-        ''')
-
-        for row in db_records:
-            data_list.append((_ms_to_utc(row[0]), row[1], row[2], row[3]))
-
+        return 'id' if does_column_exist_in_db(path, 'BATTERY_EVENT_HISTORY', 'id') else "''"
+    rows, paths, several = _read_copies(context, 'BATTERY_EVENT_HISTORY', columns, '''
+        SELECT update_time, event_type, event_value, {columns}
+        FROM BATTERY_EVENT_HISTORY
+        ORDER BY update_time DESC
+    ''')
     data_headers = (
         ('Update Time', 'datetime'),
         'Event Type',
         'Event Value',
         'ID',
     )
-    return data_headers, data_list, source_path
+    return _finish(rows, paths, several,
+                   lambda row: (_ms_to_utc(row[0]),) + row[1:], data_headers)
 
 
 @artifact_processor
 def sdhmsBatterySystemHistory(context):
-    data_list = []
-    source_path = _history_db(context)
-
-    if source_path:
-        db_records = get_sqlite_db_records(source_path, '''
-            SELECT start_time, end_time, drain_type, power, used_time
-            FROM SYSTEM_HISTORY
-            ORDER BY start_time DESC
-        ''')
-
-        for row in db_records:
-            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[1]), row[2], row[3], row[4]))
-
+    rows, paths, several = _read_copies(context, 'SYSTEM_HISTORY', lambda path: '', '''
+        SELECT start_time, end_time, drain_type, power, used_time{columns}
+        FROM SYSTEM_HISTORY
+        ORDER BY start_time DESC
+    ''')
     data_headers = (
         ('Window Start', 'datetime'),
         ('Window End', 'datetime'),
         'Drain Type',
         'Power',
-        'Used Time (ms)',
+        'Used Time',
     )
-    return data_headers, data_list, source_path
+    return _finish(rows, paths, several,
+                   lambda row: (_ms_to_utc(row[0]), _ms_to_utc(row[1])) + row[2:], data_headers)

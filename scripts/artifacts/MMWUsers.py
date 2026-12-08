@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-03-25",
         "last_update_date": "2023-03-25",
         "requirements": "Python 3.7 or higher",
-        "category": "Map-My-Walk",
+        "category": "Health & Fitness",
         "notes": "",
         "paths": ('*com.mapmywalk.android2/databases/mmdk_user*',),
         "output_types": "standard",
@@ -18,7 +18,7 @@ __artifacts_v2__ = {
 import datetime
 
 from scripts.html_safe import esc
-from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _ms_to_utc(value):
@@ -31,7 +31,7 @@ def _ms_to_utc(value):
 def get_map_users(context):
     files_found = context.get_files_found()
 
-    files_found = [x for x in files_found if not str(x).endswith('-journal')
+    files_found = [x for x in files_found if not is_sqlite_sidecar(x)
                    and not str(x).endswith('_gear') and not str(x).endswith('_gear-journal')]
     source_path = str(files_found[0])
     db = open_sqlite_db_readonly(source_path)

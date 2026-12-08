@@ -9,9 +9,10 @@ __artifacts_v2__ = {
         "creation_date": "2026-07-30",
         "last_update_date": "2026-07-30",
         "requirements": "none",
-        "category": "Permissions",
+        "category": "Installed Apps",
         "notes": "More info: https://blog.digital-forensics.it/2025/11/beyond-known-call-to-forensic-research.html. "
-                 "Where a permission_db has no UID column the UID cell is left empty.",
+                 "Where a permission_db has no UID column the UID cell is left empty."
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.samsung.android.privacydashboard/databases/permission_db*',),
         "output_types": "standard",
         "artifact_icon": "eye",
@@ -24,65 +25,49 @@ __artifacts_v2__ = {
     },
 }
 
-import re
 
+import sqlite3
+
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_column_exist_in_db
-
-
-def _unique_db_files(context, name_suffix):
-    '''Database files matching the suffix, without -journal/-wal/-shm sidecars and
-    without the duplicates extractions carry for the same file (data_mirror, and
-    /data/data next to /data/user/0).
-
-    The dedupe key is the evidence-relative path, not the extracted path: the report's own
-    data folder ends in /data, so a raw-path replace can rewrite the harness boundary
-    instead of the evidence path on archives whose members start with data/.'''
-    seen = set()
-    result = []
-    for file_found in context.get_files_found():
-        file_found = str(file_found)
-        if not file_found.endswith(name_suffix):
-            continue
-        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
-        if 'data_mirror' in relative:
-            continue
-        normalized = re.sub(r'(^|/)data/data/', r'\1data/user/0/', relative)
-        if normalized in seen:
-            continue
-        seen.add(normalized)
-        result.append(file_found)
-    return result
+    convert_unix_ts_to_utc, does_column_exist_in_db, logfunc
 
 
 @artifact_processor
 def samsungPrivacyDashboardAccess(context):
-    data_list = []
-    source_path = ''
+    file_rows = []
+    sources = []
 
-    for file_found in _unique_db_files(context, 'permission_db'):
-        # older One UI versions do not have the UID column
-        uid_column = 'UID' if does_column_exist_in_db(
-            file_found, 'permissionAccessInformations', 'UID') else "''"
-        db_records = get_sqlite_db_records(file_found, f'''
-            SELECT ACCESS_TIME, PACKAGE_NAME, PERMISSION_GROUP_ID, OPERATION_CODE,
-                   BACKGROUND, PROXY_NAME, PROXY_ATTRIBUTION_TAG, {uid_column}
-            FROM permissionAccessInformations
-            ORDER BY ACCESS_TIME DESC, permissionAccessInformations.rowid
-        ''')
+    for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('permission_db')]:
+        copy_rows = []
+        try:
+            # older One UI versions do not have the UID column
+            uid_column = 'UID' if does_column_exist_in_db(
+                file_found, 'permissionAccessInformations', 'UID') else "''"
+            db_records = get_sqlite_db_records(file_found, f'''
+                SELECT ACCESS_TIME, PACKAGE_NAME, PERMISSION_GROUP_ID, OPERATION_CODE,
+                       BACKGROUND, PROXY_NAME, PROXY_ATTRIBUTION_TAG, {uid_column}
+                FROM permissionAccessInformations
+                ORDER BY ACCESS_TIME DESC, permissionAccessInformations.rowid
+            ''')
 
-        for row in db_records:
-            source_path = file_found
-            data_list.append((
-                convert_unix_ts_to_utc(row[0]),
-                row[1],
-                row[2],
-                row[3],
-                row[4],
-                row[5],
-                row[6],
-                row[7],
-            ))
+            for row in db_records:
+                copy_rows.append((
+                    convert_unix_ts_to_utc(row[0]),
+                    row[1],
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7],
+                ))
+        except sqlite3.Error as ex:
+            logfunc(f'samsungPrivacyDashboardAccess: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
+        sources.append(file_found)
+        file_rows.append((file_found, copy_rows))
+
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         ('Access Time', 'datetime'),
@@ -94,4 +79,4 @@ def samsungPrivacyDashboardAccess(context):
         'Proxy Attribution Tag',
         'UID',
     )
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)

@@ -4,7 +4,7 @@ A raw image (``.img``, ``.dd``, ``.bin``, a numbered ``.001`` segment of a split
 set) or an acquisition (EnCase/EWF ``.E01``, SMART ``.s01``, EWF2 ``.Ex01``, AFF
 ``.aff``, an AFM ``.afm`` with its raw files, or an AFD folder of AFF files, each
 with the segments or files beside it, an AFF4 ``.aff4``, an Apple disk image,
-``.dmg``, ``.sparseimage`` or ``.sparsebundle``, or a virtual machine's disk,
+``.dmg``, ``.asif``, ``.sparseimage`` or ``.sparsebundle``, or a virtual machine's disk,
 ``.vhd``, ``.vhdx``, ``.vmdk`` or ``.qcow2``) is read in place, without mounting and
 without administrator rights, through the reader vendored in ``scripts/vendor/``
 (qnxprobe, with ewfprobe beside it for the acquisitions). The reader finds the
@@ -13,8 +13,8 @@ directory tree; this module turns that into the same contract the zip seeker
 offers: a list of member names to match artifact patterns against, and a copy of
 each matched file staged under the report's data folder.
 
-Logical evidence, EnCase's ``.L01`` and FTK Imager's ``.ad1``, holds copies of
-files rather than a disk. Its file tree is read through ewfprobe instead, and each
+Logical evidence, EnCase's ``.L01`` and ``.Lx01`` and FTK Imager's ``.ad1``, holds
+copies of files rather than a disk. Its file tree is read through ewfprobe instead, and each
 entry is a member under its path in the evidence: live files, folders and NTFS
 alternate data streams. An AD1's deleted entries and the file slack and index
 records FTK Imager keeps beside a file are not members, as a disk's deleted records
@@ -46,6 +46,18 @@ the reader's own extraction uses (``p3_lba239616_basic_data_partition``,
 and a label rides along as a suffix. Artifact patterns begin with ``*`` and
 ``*`` crosses ``/`` in fnmatch, so the prefix costs them nothing, and it is what
 the report's source path shows for each file.
+
+A pattern matches a member of an NTFS, ReFS, exFAT or FAT volume read from a disk
+image whatever the case of its letters, because those filesystems look names up that
+way by default. An NTFS directory marked case sensitive can hold two names that differ
+only in case, and a pattern then matches both. The Windows XP image in the corpus
+(cfreds_hacking_case_winxp) stores ``WINDOWS/system32`` where the artifact patterns
+say ``Windows/System32``; on Windows, where ``os.path.normcase`` lowers both sides,
+it already matched. Logical evidence (AD1, L01, Lx01) is matched exactly. Every other
+volume, APFS, HFS+, ext4, XFS, Btrfs, F2FS, QNX and the rest, is matched exactly as
+before, so a pattern must match a name there in its stored case. An APFS or HFS+
+volume can be case insensitive too (qnxprobe reports it); the seeker does not fold
+those.
 
 An NTFS alternate data stream is a member too, named ``<file>:<stream>`` as
 Windows names it (``.../Downloads/setup.exe:Zone.Identifier``,
@@ -105,8 +117,9 @@ import time as timex
 from fnmatch import _compile_pattern
 
 from scripts.ilapfuncs import logfunc, sanitize_file_path
-from scripts.search_files import (FileInfo, FileSeekerBase, TIME_SOURCE_EXFAT, TIME_SOURCE_FAT,
-                                  TIME_SOURCE_FILE_SYSTEM, normcase, staged_times)
+from scripts.search_files import (FileInfo, FileSeekerBase, PEEK_SIZE, PeekedFile, TIME_SOURCE_EXFAT,
+                                  TIME_SOURCE_FAT, TIME_SOURCE_FILE_SYSTEM, _required_literal, normcase,
+                                  staged_times)
 
 # qnxprobe reaches its acquisition reader with a bare ``import ewfprobe``,
 # falling back to a sys.path insert of its own directory when that fails.
@@ -126,20 +139,20 @@ from scripts.vendor import qnxprobe  # noqa: E402
 # and the reader joins the rest, and so is a .001; an .aff inside a folder whose
 # name ends .afd brings every file of that folder, and an .afm the raw files beside
 # it. A .dmg is one file, or the first of the .dmgpart files hdiutil segment splits
-# it into. A .sparseimage is one file, and a .sparsebundle is a folder, which a
+# it into. An .asif or .sparseimage is one file, and a .sparsebundle is a folder, which a
 # Mac's file dialog lists as one item. An .aff4 can be one of several files a
 # striped image is split across; a .vmdk can be the descriptor or an extent, and a
-# difference disk is read through the disks under it. An .L01 or .ad1 is the first
-# file of its logical evidence.
+# difference disk is read through the disks under it. An .L01, .Lx01 or .ad1 is the
+# first file of its logical evidence.
 RAW_IMAGE_SUFFIXES = ('img', 'bin', 'dd', 'raw', '001', 'e01', 's01', 'ex01', 'aff',
-                      'afm', 'aff4', 'dmg', 'sparseimage', 'sparsebundle', 'vhd', 'vhdx',
-                      'vmdk', 'qcow', 'qcow2', 'l01', 'ad1')
+                      'afm', 'aff4', 'dmg', 'asif', 'sparseimage', 'sparsebundle', 'vhd', 'vhdx',
+                      'vmdk', 'qcow', 'qcow2', 'l01', 'lx01', 'ad1')
 
 # The same, as the file dialog's pattern list: the conventional spelling of each
 # extension, since a dialog on Linux matches the case it is given.
 RAW_IMAGE_FILE_PATTERNS = ('*.img *.bin *.dd *.raw *.001 *.E01 *.s01 *.Ex01 *.aff *.afm '
-                           '*.aff4 *.dmg *.sparseimage *.sparsebundle *.vhd *.vhdx *.vmdk '
-                           '*.qcow *.qcow2 *.L01 *.ad1')
+                           '*.aff4 *.dmg *.asif *.sparseimage *.sparsebundle *.vhd *.vhdx *.vmdk '
+                           '*.qcow *.qcow2 *.L01 *.Lx01 *.ad1')
 
 # What the vendored reader walks, for the file dialog and the -t help. A test
 # asserts each entry here has a walker in the vendored copy, so the two cannot
@@ -150,9 +163,9 @@ RAW_IMAGE_FILESYSTEMS = ('QNX6, QNX4, ETFS, EFS, ext2/3/4, F2FS, FAT32, FAT16, F
 RAW_IMAGE_LABEL = f'Raw disk image or acquisition ({RAW_IMAGE_FILESYSTEMS})'
 
 # qnxprobe's names for logical evidence, and for an AD-encrypted set, which can hold
-# logical evidence or a disk. ewfprobe opens all three and says which it holds.
-_MAYBE_LOGICAL = ('L01', 'AD1', 'AD_ENCRYPTED')
-_LOGICAL_FORMATS = (_ewfprobe.FORMAT_L01, _ewfprobe.FORMAT_AD1)
+# logical evidence or a disk. ewfprobe opens them all and says which it holds.
+_MAYBE_LOGICAL = ('L01', 'Lx01', 'AD1', 'AD_ENCRYPTED')
+_LOGICAL_FORMATS = (_ewfprobe.FORMAT_L01, _ewfprobe.FORMAT_LX01, _ewfprobe.FORMAT_AD1)
 # What a BitLocker volume can be opened with here: a password, a recovery
 # password or a startup key file. Its clear key needs nothing, and a TPM cannot be
 # reached from an image.
@@ -295,7 +308,7 @@ def password_opens(path, password):
 
 
 def open_logical(path, keys=None):
-    """The ewfprobe image of logical evidence, an L01 or an AD1 (AD-encrypted or not),
+    """The ewfprobe image of logical evidence, an L01, an Lx01 or an AD1 (AD-encrypted or not),
     opened with ``keys``; None for anything else, which is read as a disk."""
     if qnxprobe.acquisition_format(path) not in _MAYBE_LOGICAL:
         return None
@@ -641,17 +654,15 @@ def cli_image_keys(path, password_file=None, password_env=None, private_key=None
                          look_beside=False).keys
 
 
-def _gui_image_key(parent, path):
-    """(password, private key) that open the image at ``path``, asked for in dialogs
-    over ``parent``, or None when the examiner cancels: see ask_image_keys."""
-    from tkinter import filedialog, messagebox, simpledialog  # pylint: disable=import-outside-toplevel
+def _image_key(asker, path):
+    """(password, private key) that open the image at ``path``, asked for through
+    ``asker``, or None when the examiner cancels: see unlock_raw_input."""
     name = _image_name(path)
     if needs_private_key(path):
         title = f'{name} is sealed to a certificate: its RSA private key'
         while True:
-            key = filedialog.askopenfilename(
-                parent=parent, title=title,
-                filetypes=[('Private key', '*.pem *.key *.der'), ('All files', '*')])
+            key = asker.ask_file(title, [('Private key', '*.pem *.key *.der'),
+                                         ('All files', '*')])
             if not key:
                 return None
             try:
@@ -660,12 +671,11 @@ def _gui_image_key(parent, path):
                 why = f'That key does not open {name}.'
             except _ewfprobe.EwfError as exc:        # not a key it can read
                 why = str(exc)
-            messagebox.showerror('Encrypted disk image', why, parent=parent)
+            asker.show_error('Encrypted disk image', why)
     if needs_password(path):
         prompt = f'{name} is {_encrypted_kind(path)}. Its password:'
         while True:
-            password = simpledialog.askstring('Encrypted disk image', prompt, show='*',
-                                              parent=parent)
+            password = asker.ask_secret('Encrypted disk image', prompt)
             if password is None:
                 return None
             if _opens(path, password=password):
@@ -674,42 +684,77 @@ def _gui_image_key(parent, path):
     return None, None
 
 
-def _gui_volume_keys(parent, name, image, keys):
-    """Ask in dialogs over ``parent`` for what opens each BitLocker, APFS and LUKS
-    volume in ``image`` that ``keys`` leave locked. Cancelling leaves it locked."""
-    from tkinter import filedialog, simpledialog  # pylint: disable=import-outside-toplevel
+def _volume_keys(asker, name, image, keys):
+    """Ask through ``asker`` for what opens each BitLocker, APFS and LUKS volume in
+    ``image`` that ``keys`` leave locked. Cancelling leaves it locked."""
 
     def ask(bitlocker, wrong):
         prompt = (('That does not open it. ' if wrong else '')
                   + f'{bitlocker.label} of {name} is BitLocker-encrypted. Its password or '
                   f'recovery password (leave empty to choose a startup key .BEK file):')
-        answer = simpledialog.askstring('BitLocker volume', prompt, show='*',
-                                        parent=parent)
+        answer = asker.ask_secret('BitLocker volume', prompt)
         if answer is None:
             return None
         if answer:
             return ('secret', answer)
-        key = filedialog.askopenfilename(
-            parent=parent, title='BitLocker startup key',
-            filetypes=[('BitLocker startup key', '*.BEK *.bek'), ('All files', '*')])
+        key = asker.ask_file('BitLocker startup key',
+                             [('BitLocker startup key', '*.BEK *.bek'), ('All files', '*')])
         return ('key', key) if key else None
 
     _unlock_bitlocker_in(image, keys, ask)
 
     def ask_apfs(lock, wrong):
-        return simpledialog.askstring('Encrypted APFS volume',
-                                      _apfs_prompt(lock, name, wrong) + ':',
-                                      show='*', parent=parent)
+        return asker.ask_secret('Encrypted APFS volume', _apfs_prompt(lock, name, wrong) + ':')
 
     _unlock_apfs_in(image, keys, ask_apfs)
 
     def ask_luks(luks, wrong):
-        return simpledialog.askstring(
+        return asker.ask_secret(
             'LUKS container', ('That does not open it. ' if wrong else '')
-            + f'{luks.label} of {name} is a LUKS container. Its passphrase:',
-            show='*', parent=parent)
+            + f'{luks.label} of {name} is a LUKS container. Its passphrase:')
 
     _unlock_luks_in(image, keys, ask_luks)
+
+
+class DialogAsker:
+    """The questions of unlock_raw_input asked in Tk dialogs over ``parent``, as the
+    window has always asked them. Another window can ask them its own way by giving
+    unlock_raw_input any object with the same five methods:
+
+    ``ask_secret(title, prompt)``: a password, passphrase or recovery key, "" when left
+    empty, None when cancelled; ``ask_file(title, filetypes)``: the path of a file, ""
+    or None when cancelled; ``confirm_members(search)``: 'use', 'only' or None (see
+    confirm_found_members); ``show_info(title, message)`` and ``show_error(title,
+    message)``: something to tell the examiner, then the sequence goes on."""
+
+    def __init__(self, parent, confirm=None):
+        self.parent = parent
+        self.confirm = confirm or confirm_found_members
+
+    def ask_secret(self, title, prompt):
+        """A secret typed in a dialog, hidden as it is typed."""
+        from tkinter import simpledialog  # pylint: disable=import-outside-toplevel
+        return simpledialog.askstring(title, prompt, show='*', parent=self.parent)
+
+    def ask_file(self, title, filetypes):
+        """A file picked in a file dialog."""
+        from tkinter import filedialog  # pylint: disable=import-outside-toplevel
+        return filedialog.askopenfilename(parent=self.parent, title=title,
+                                          filetypes=filetypes)
+
+    def confirm_members(self, search):
+        """Whether to read the files the member search found beside the image picked."""
+        return self.confirm(self.parent, search)
+
+    def show_info(self, title, message):
+        """Something the examiner should know; the sequence goes on."""
+        from tkinter import messagebox  # pylint: disable=import-outside-toplevel
+        messagebox.showinfo(title, message, parent=self.parent)
+
+    def show_error(self, title, message):
+        """Why something did not open."""
+        from tkinter import messagebox  # pylint: disable=import-outside-toplevel
+        messagebox.showerror(title, message, parent=self.parent)
 
 
 def ask_image_keys(parent, path):
@@ -836,7 +881,7 @@ def _image_files(path):
         kind = None
     files = []
     try:
-        if kind in ('EWF', 'EWF2'):
+        if kind in ('EWF', 'EWF2', 'L01', 'Lx01'):
             files = _ewfprobe.ewf_segments(path)
         elif kind == 'AD1':
             files = _ewfprobe.ad1_segments(path)
@@ -899,7 +944,7 @@ def repeat_lines(repeats):
 
 
 def logical_among(paths):
-    """The first of several paths that is logical evidence (an L01 or an AD1), which
+    """The first of several paths that is logical evidence (an L01, Lx01 or AD1), which
     holds files rather than a disk and is read on its own, or None."""
     if len(paths) < 2:
         return None
@@ -914,7 +959,7 @@ def logical_among(paths):
 
 def logical_refusal(path):
     """Why several images that include logical evidence are not read together."""
-    return (f'{_image_name(path)} is logical evidence (an L01 or AD1), which holds files '
+    return (f'{_image_name(path)} is logical evidence (an L01, Lx01 or AD1), which holds files '
             f'rather than a disk and is read on its own, not together with other images.')
 
 
@@ -1121,24 +1166,33 @@ def confirm_found_members(parent, search):
 
 def ask_raw_input(parent, input_path, look_beside=True, confirm=None):
     """The images a raw run from the window reads, and what opens them, as RawInput,
-    or None when the examiner cancels or an image will not open (which is shown).
+    or None when the examiner cancels or an image will not open (which is shown):
+    unlock_raw_input with its questions asked in Tk dialogs over ``parent``.
+    ``confirm(parent, search)`` (confirm_found_members unless given) asks whether to
+    read the RAID members found beside the image picked."""
+    return unlock_raw_input(input_path, DialogAsker(parent, confirm), look_beside)
+
+
+def unlock_raw_input(input_path, asker, look_beside=True):
+    """The images a raw run reads, and what opens them, as RawInput, or None when the
+    examiner cancels or an image will not open (which is shown). Every question goes
+    through ``asker`` (see DialogAsker), so a window can ask them its own way, from a
+    worker thread if the answers come back to it there.
 
     Each image picked that needs it is asked for what opens it (see ask_image_keys).
     One image picked that holds a member of an md array or an LVM2 volume group then
     has the other members looked for beside it (``look_beside``). When the search adds
-    files, ``confirm(parent, search)`` (confirm_found_members unless given) asks
-    whether to read them: 'use' reads them, 'only' reads the file picked alone, None
-    cancels the run. Nothing is asked when the image holds no member or the search adds
-    nothing. Several images picked are read as picked. Last, the BitLocker, APFS and
-    LUKS volumes of each image, and of each array read from them, are asked about."""
-    from tkinter import messagebox  # pylint: disable=import-outside-toplevel
+    files, ``asker.confirm_members(search)`` asks whether to read them: 'use' reads
+    them, 'only' reads the file picked alone, None cancels the run. Nothing is asked
+    when the image holds no member or the search adds nothing. Several images picked
+    are read as picked. Last, the BitLocker, APFS and LUKS volumes of each image, and
+    of each array read from them, are asked about."""
     paths, repeats = distinct_images(image_paths(input_path))
     if repeats:
-        messagebox.showinfo('The same disk picked twice', '\n'.join(repeat_lines(repeats)),
-                            parent=parent)
+        asker.show_info('The same disk picked twice', '\n'.join(repeat_lines(repeats)))
     logical = logical_among(paths)
     if logical is not None:
-        messagebox.showerror('Error', logical_refusal(logical), parent=parent)
+        asker.show_error('Error', logical_refusal(logical))
         return None
     keys = ImageKeys()
     search = None
@@ -1147,20 +1201,20 @@ def ask_raw_input(parent, input_path, look_beside=True, confirm=None):
         opened = {}
         for one in paths:
             name = _image_name(one)
-            opened[one] = _gui_image_key(parent, one)
+            opened[one] = _image_key(asker, one)
             if opened[one] is None:
                 return None
         if look_beside and len(paths) == 1:
             name = _image_name(paths[0])
             search = find_members(paths[0], ImageKeys(*opened[paths[0]]))
             if search is not None and search.added:
-                answer = (confirm or confirm_found_members)(parent, search)
+                answer = asker.confirm_members(search)
                 if answer is None:
                     return None
                 search.used = answer == 'use'
                 for one in search.found:
                     name = _image_name(one)
-                    opened[one] = _gui_image_key(parent, one)
+                    opened[one] = _image_key(asker, one)
                     if opened[one] is None:
                         return None
                 paths = search.paths()
@@ -1173,11 +1227,11 @@ def ask_raw_input(parent, input_path, look_beside=True, confirm=None):
         def look(source, image):
             nonlocal name
             name = source
-            _gui_volume_keys(parent, source, image, keys)
+            _volume_keys(asker, source, image, keys)
 
         _for_each_source(paths, keys, look)
     except _open_errors() as exc:
-        messagebox.showerror('Error', f'{name} could not be opened:\n{exc}', parent=parent)
+        asker.show_error('Error', f'{name} could not be opened:\n{exc}')
         return None
     return RawInput(paths, keys, search, repeats)
 
@@ -1363,6 +1417,10 @@ def _spanned_groups(raid, image_name):
         if found and found.group('where').startswith(prefix):
             out[found.group('where')[len(prefix):]] = found.group('shown') or found.group('name')
     return out
+
+
+# The filesystems that look a name up whatever the case of its letters by default, by qnxprobe's kind.
+_CASE_FOLDING_KINDS = frozenset({'ntfs', 'refs', 'exfat', 'fat12', 'fat16', 'fat32'})
 
 
 def _as_read_here(vol, prefix, covers, spans, groups=None):
@@ -1691,6 +1749,10 @@ class FileSeekerRaw(FileSeekerBase):
         # a member staged under another name than its path in the evidence: an
         # earlier entry of logical evidence that shares its path with a later one
         self._member_source = {}
+        # the "<volume>/" prefixes of the volumes whose names are matched whatever their case
+        self._folding_prefixes = ()
+        # member: its match target lowercased, built on first search and reused by the next
+        self._folded_targets = {}
         self._too_deep = 0
         self._renamed = 0
         # staged path: zero bytes read in place of acquisition data that ran out
@@ -1812,7 +1874,7 @@ class FileSeekerRaw(FileSeekerBase):
             logical = open_logical(path, keys)
             if logical is not None:
                 logical.close()
-                raise ValueError(f'{name} is logical evidence (an L01 or AD1), which holds '
+                raise ValueError(f'{name} is logical evidence (an L01, Lx01 or AD1), which holds '
                                  f'files rather than a disk and is read on its own, not '
                                  f'with other images')
             how = FOUND_AUTOMATICALLY if path in self.found else 'given'
@@ -1984,6 +2046,8 @@ class FileSeekerRaw(FileSeekerBase):
                 logfunc(f'    and {streams:,} alternate data streams, matched only by a '
                         f'pattern that names one')
             self._walker_names[id(walker)] = vol['name']
+            if vol.get('kind') in _CASE_FOLDING_KINDS:
+                self._folding_prefixes += (vol['name'] + '/',)
             for line in self._new_damage(walker):
                 logfunc(f'    {line}')
         for vol in volumes:
@@ -2001,17 +2065,21 @@ class FileSeekerRaw(FileSeekerBase):
     def _listing_complete(self):
         self._say_padding('  WARNING: the listing read ')
         if self.free_list:
-            logfunc(f'  {len(self.free_list):,} volumes can give their free space, to a '
-                    f'pattern that asks for it (*{FREE_SPACE_SUFFIX})')
+            one = len(self.free_list) == 1
+            logfunc(f"  {len(self.free_list):,} {'volume' if one else 'volumes'} can give "
+                    f"{'its' if one else 'their'} free space, to a pattern that asks for it "
+                    f"(*{FREE_SPACE_SUFFIX})")
         if self.index_list:
-            logfunc(f'  {len(self.index_list):,} directories can give their index, to a '
-                    f'pattern that asks for it (*:$I30)')
+            one = len(self.index_list) == 1
+            logfunc(f"  {len(self.index_list):,} {'directory' if one else 'directories'} can give "
+                    f"{'its' if one else 'their'} index, to a pattern that asks for it (*:$I30)")
         logfunc(f'File listing complete - {len(self.name_list):,} members'
                 + (f' and {len(self.stream_list):,} streams' if self.stream_list else ''))
 
     def _open_logical(self, name, image):
         """List the entries of logical evidence as members, under their paths in it."""
-        kind = 'an AD1' if image.format == _ewfprobe.FORMAT_AD1 else 'an L01'
+        kind = {_ewfprobe.FORMAT_AD1: 'an AD1',
+                _ewfprobe.FORMAT_LX01: 'an Lx01'}.get(image.format, 'an L01')
         logfunc(f'Reading {name}, {kind} (logical evidence), in place with the vendored '
                 f'ewfprobe {_ewfprobe.__version__}; only the files an artifact asks for '
                 f'leave it.')
@@ -2355,12 +2423,24 @@ class FileSeekerRaw(FileSeekerBase):
 
     # ---- searching and staging ----------------------------------------------
 
-    def search(self, filepattern, return_on_first_hit=False, force=False):
-        if filepattern in self.searched and not force:
-            pathlist = self.searched[filepattern]
-            return self.searched[filepattern][0] if return_on_first_hit and pathlist else pathlist
-        pathlist = []
+    def _matching_members(self, filepattern):
+        """The members ``filepattern`` matches, in listing order. search() and peek()
+        both match through here, so the two can never disagree on what a pattern names.
+
+        Every member is tried against every pattern, and a volume holds hundreds of
+        thousands of names, so a name that cannot match is set aside before the pattern
+        runs: the longest literal piece of the pattern (``_required_literal``, the test
+        the zip seeker makes) has to occur in the name, both lowercased. That is a
+        necessary condition for either match below. The case-folded match runs on the
+        lowercased name itself, and an ASCII piece found case for case in a name is found
+        again once both are lowercased. A piece holding any other character is not used,
+        since Unicode lowercasing can depend on the letters around it."""
         pat = _compile_pattern(normcase(filepattern))
+        folded = _compile_pattern(normcase(filepattern).lower())
+        required = _required_literal(normcase(filepattern).lower())
+        if not required.isascii():
+            required = ''
+        folded_targets = self._folded_targets
         root = normcase("root/")
         members = self.name_list
         if self.stream_list and names_a_stream(filepattern):
@@ -2375,8 +2455,25 @@ class FileSeekerRaw(FileSeekerBase):
             members = members + self.deleted_list
         for member in members:
             # matched by its path in the evidence, which a renamed member keeps
-            if pat(root + normcase(self._member_source.get(member, member))) is None:
+            lowered = folded_targets.get(member)
+            if lowered is None:
+                lowered = folded_targets[member] = (
+                    root + normcase(self._member_source.get(member, member))).lower()
+            if required and required not in lowered:
                 continue
+            if self._folding_prefixes and member.startswith(self._folding_prefixes):
+                if folded(lowered) is None:
+                    continue
+            elif pat(root + normcase(self._member_source.get(member, member))) is None:
+                continue
+            yield member
+
+    def search(self, filepattern, return_on_first_hit=False, force=False):
+        if filepattern in self.searched and not force:
+            pathlist = self.searched[filepattern]
+            return self.searched[filepattern][0] if return_on_first_hit and pathlist else pathlist
+        pathlist = []
+        for member in self._matching_members(filepattern):
             if member not in self.copied or force:
                 zeros_before = self._zeros_read()
                 try:
@@ -2511,6 +2608,14 @@ class FileSeekerRaw(FileSeekerBase):
         stamp = modified or _reading_as_local_instant(entry.reading)
         if stamp:
             os.utime(dest_path, (stamp, stamp))
+        self.file_infos[dest_path] = self._evidence_info(member, entry)
+        return dest_path
+
+    def _evidence_info(self, member, entry):
+        """The FileInfo the evidence gives a file member: its path in the evidence and
+        the times its volume (or logical evidence) records. _stage() and peek() both
+        build it here, so a file read by peek() carries the times staging records."""
+        modified = entry.mtime or 0
         created = accessed = 0
         stamps = getattr(entry.walker, 'stamps', None)
         if stamps is not None:
@@ -2522,12 +2627,68 @@ class FileSeekerRaw(FileSeekerBase):
                 accessed = (recorded[2] or 0) if len(recorded) > 2 else 0
             except Exception:  # pylint: disable=broad-exception-caught
                 created = accessed = 0
-        self.file_infos[dest_path] = FileInfo(
+        return FileInfo(
             self._member_source.get(member, member), created, modified,
             kind=self._kind_of(member),
             times=volume_times(entry.walker, entry.node, modified, accessed, created,
                                entry.recorded))
-        return dest_path
+
+    def peek(self, filepattern, size=PEEK_SIZE):
+        """Each file ``filepattern`` matches, with its first ``size`` bytes read from
+        the image and nothing staged: no copy in the data folder, and the members
+        search() has staged or will stage are left as they are.
+
+        Matches as search() does (_matching_members), and returns a PeekedFile per
+        file member, in listing order: its path in the evidence, its size, the
+        FileInfo staging would record for it (_evidence_info) and its first bytes.
+        Folders, free space and deleted-file records a pattern can name are left
+        out. ``head`` is None, with ``note`` saying why, when the reader refuses the
+        file or the image ends before the bytes asked for. Each file read is named
+        in the run log."""
+        found = []
+        for member in self._matching_members(filepattern):
+            entry = self._entries.get(member)
+            if entry is None or entry.folder or member.endswith('/'):
+                continue
+            info = self._evidence_info(member, entry)
+            head, note = self._peek_bytes(member, entry, min(size, entry.size))
+            read = len(head) if head is not None else 0
+            logfunc(f'Read the first {read:,} of {entry.size:,} bytes of {member} without '
+                    f'staging it' + (f' ({note})' if note else ''))
+            found.append(PeekedFile(info.source_path, entry.size, info, head, note))
+        return found
+
+    def _peek_bytes(self, member, entry, want):
+        """(the first ``want`` bytes of a file member, note), as _stage() reads it."""
+        if want <= 0:
+            return b'', ''
+        shortfall_before = qnxprobe.EOF_SHORTFALL['bytes']
+        zeros_before = self._zeros_read()
+        buffer = bytearray()
+        chunks = entry.walker.read_file(entry.node, want)
+        try:
+            for chunk in chunks:
+                buffer += chunk
+                if len(buffer) >= want:
+                    break
+        except _REFUSALS as exc:
+            return None, f'not read: {exc}'
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            # one file the reader cannot decode must not end the artifact's run
+            return None, f'not read: the reader raised {type(exc).__name__}: {exc}'
+        finally:
+            getattr(chunks, "close", lambda: None)()
+            self._say_met(member)
+        if qnxprobe.EOF_SHORTFALL['bytes'] - shortfall_before:
+            return None, 'not read: the image ends before the bytes asked for'
+        head = bytes(buffer[:want])
+        zeros = self._zeros_read() - zeros_before
+        if zeros:
+            return head, (f'read through acquisition data that ran out: {zeros:,} zero '
+                          f'bytes were read in its place')
+        if len(head) < want:
+            return head, f'the reader returned {len(head):,} of the {want:,} bytes asked for'
+        return head, ''
 
     def _kind_of(self, member):
         """What a listed member is: an alternate data stream, a directory's index

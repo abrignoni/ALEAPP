@@ -4,10 +4,44 @@ __artifacts_v2__ = {
         "description": "Parses rows of the ownership table (purchase_time, account and doc_id) from the Play Store library.db. A row does not establish that the item is an application or that it was installed on the device.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "",
+        "notes": "Known data (Android 16 emulator, com.android.vending vc 85441140, one free app, "
+                 "one Google account): the row was created at the first install, with Purchase "
+                 "Time 1.5 seconds before First Download in the InstalledappsVending artifact. "
+                 "Its row and its Purchase Time did not change across two sequences, uninstalled "
+                 "from the Play Store page and reinstalled from that page, then uninstalled with "
+                 "adb shell pm uninstall and reinstalled from the Play Store's Manage apps list of "
+                 "apps not installed. After the Play Store's own data was cleared (adb shell pm "
+                 "clear), the rebuilt library.db held a row for the app with the same Purchase "
+                 "Time to the millisecond. After a second clear done with no network, the table "
+                 "had no rows. It stayed empty after the network returned and was filled again, "
+                 "with the same value, once the Play Store was force-stopped and started online. "
+                 "Source (decompiled base APK of the same build, read, not stepped through): on "
+                 "the paths traced (library sync and app acquire), the Play Store copies the value "
+                 "unchanged from a field of the library entry in Google's server response and "
+                 "does not compute it. Licensing and Play Pass rows are the exception: the app "
+                 "writes 0 for them, shown here as a blank Purchase Time. Other update paths and "
+                 "the split APKs were not traced. A library update replaces the row of each entry "
+                 "it carries, so the stored value is the one from the most recent update that "
+                 "carried the entry. How the server sets the value (which event, which clock) is "
+                 "not established. Known data with two Google accounts (Android 16 emulator, two "
+                 "free apps; com.android.vending vc 85430840 at the start, updated itself to vc "
+                 "85471140 during the run, before the second account signed in): after the first "
+                 "account was removed in Settings, the table held no rows. The Play Store updated "
+                 "itself within seconds of that check, so the two events are not separated. After "
+                 "a second account signed in, the table held only rows for that account. An app "
+                 "installed and uninstalled under the first account, then reinstalled under the "
+                 "second, got a row for the second account with Purchase Time during the "
+                 "reinstall, about 13 seconds before Android's install time for it. That is later "
+                 "than its First Download, which kept the value from the install under the first "
+                 "account. An app left installed had no row for the second account at any check, "
+                 "the last one within three minutes of a Play Store restart. Not "
+                 "tested: app updates, paid apps, in-app purchases, two accounts signed in at "
+                 "once, a second "
+                 "Android user, a device restore, a physical device, other Android versions, "
+                 "other Play Store versions and an uninstall from Settings or the launcher.",
         "paths": ('*/com.android.vending/databases/library.db*',),
         "output_types": "standard",
         "artifact_icon": "package",

@@ -1,0 +1,52 @@
+{
+  "metadata": {
+    "module_name": "knownDataLogger",
+    "artifact_name": "KDL Exports",
+    "function_name": "kdl_exports",
+    "case_number": "case2",
+    "number_of_columns": 11,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 277,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/knownDataLogger/testdata.knownDataLogger.kdl_exports.case2.zip",
+    "start_time": "2026-11-30T04:18:01.310364+00:00",
+    "end_time": "2026-11-30T04:18:01.349677+00:00",
+    "run_time_seconds": 0.00146484375,
+    "last_commit": {
+      "hash": "19ff0f85e43e28b3edf6cc7c14ce64e0cc31ad50",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-11-27T15:38:06-03:00",
+      "message": "KDL Exports: add Written By and rename KDL Version to Logger Version"
+    }
+  },
+  "headers": [
+    "Export Time",
+    "Folder",
+    "Scenario",
+    "Device Label",
+    "Rows",
+    "actions.jsonl Check",
+    "Hash Chain",
+    "Screenshots",
+    "Written By",
+    "Logger Version",
+    "Android User"
+  ],
+  "data": [
+    [
+      1796012206,
+      "appwalk_out/kdl_fixture-appwalk_test-phone_20261130T041554Z",
+      "fixture-appwalk",
+      "test-phone",
+      15,
+      "matches the manifest",
+      "intact, 15 rows, last hash cd61aa36eb7ecaaa5faad641a36f8e38cd9a03c4e517166e3cde9c861cb9effe",
+      "3 of 3 listed present",
+      "AppWalk, a workstation tool; not the KDL app",
+      "0.3.0",
+      ""
+    ]
+  ]
+}

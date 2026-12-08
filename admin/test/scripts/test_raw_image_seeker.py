@@ -18,6 +18,7 @@ seeker.
 import contextlib
 import gzip
 import hashlib
+import json
 import os
 import pathlib
 import plistlib
@@ -26,6 +27,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import zlib
@@ -486,6 +488,28 @@ class RawImageSeekerTest(unittest.TestCase):
             else:
                 self.assertTrue(os.path.isfile(path))
 
+    def test_a_pattern_matches_an_ntfs_fat_or_exfat_name_whatever_its_case(self):
+        """Those filesystems look names up whatever their case by default, so the pattern does too."""
+        for image, pattern, member in ((self.ntfs, '*/ADS.TXT', 'lba0/ads.txt'),
+                                       (self.fat32, '*/A.Bin', 'lba0/a.bin'),
+                                       (self.exfat, '*/c.BIN', 'lba0/c.bin')):
+            with self.subTest(image=os.path.basename(image)):
+                self.data = tempfile.mkdtemp(prefix='raw_image_data_')
+                self.addCleanup(shutil.rmtree, self.data, True)
+                seeker = self._seeker(image)
+                found = seeker.search(pattern)
+                self.assertEqual([seeker.file_infos[p].source_path for p in found], [member])
+
+    @unittest.skipIf(os.path.normcase('A') == 'a', 'normcase folds every name on this platform')
+    def test_a_pattern_matches_an_apfs_name_only_in_its_own_case(self):
+        """The seeker matches an APFS name exactly whatever the volume's own rule, so a pattern in
+        another case finds nothing."""
+        seeker = self._seeker(self.apfs)
+        self.assertEqual(seeker.search('*/qnxprobe/small.txt'), [])
+        found = seeker.search('*/QNXPROBE/small.txt')
+        self.assertEqual([seeker.file_infos[p].source_path for p in found],
+                         ['lba0/QNXPROBE/small.txt'])
+
     def test_fat32_and_exfat_files_match_the_macos_driver(self):
         self._check_volume(self.fat32, self.fat32_hashes)
         self._check_volume(self.exfat, self.exfat_hashes)
@@ -679,13 +703,15 @@ class RawImageSeekerTest(unittest.TestCase):
         seeker._entries['lba0/odd:$I30'] = seeker._entries[real]      # pylint: disable=protected-access
         found = sorted(seeker.file_infos[path].source_path for path in seeker.search('*:$I30'))
         self.assertEqual(found, ['lba0/:$I30', 'lba0/odd:$I30'])
+        self.assertIn('1 directory can give its index, to a pattern that asks for it (*:$I30)',
+                      self.log.text())
 
     def test_a_reader_without_directory_indexes_lists_none(self):
         with mock.patch.object(raw_image.qnxprobe.NtfsWalker, 'directory_index', None):
             seeker = self._seeker(self.ntfs)
         self.assertEqual(seeker.index_list, [])
         self.assertEqual(seeker.search('*:$I30'), [])
-        self.assertNotIn('can give their index', self.log.text())
+        self.assertNotIn('index, to a pattern that asks for it', self.log.text())
 
     def test_a_pattern_that_names_no_stream_is_never_handed_one(self):
         seeker = self._seeker(self.streams)
@@ -1665,6 +1691,20 @@ class KeysAndLogicalEvidenceTest(unittest.TestCase):
         self.assertEqual(len(seeker.stream_list), 1)
         self.assertIn('  not searched: 1 deleted entries', self.log.text())
 
+    def test_an_lx01_is_read_as_the_files_encase_recorded(self):
+        """Every file EnCase Forensic Imager 7.10 collected stages with its known MD5,
+        and the run log names the format."""
+        known = json.loads((FIXTURES / 'lx01-encase-imager-710.json').read_text(encoding='utf-8'))
+        seeker = self._seeker(str(FIXTURES / 'lx01-encase-imager-710.Lx01'))
+        files = [row for row in known['entries'] if not row['is_dir']]
+        self.assertTrue(files)
+        for row in files:
+            staged = [p for p in seeker.search('*' + row['path'])
+                      if seeker.file_infos[p].source_path.endswith(row['path'])]
+            self.assertEqual(len(staged), 1, row['path'])
+            self.assertEqual(self._md5(staged[0]), row['md5'], row['path'])
+        self.assertIn('an Lx01 (logical evidence)', self.log.text())
+
     def test_an_l01_folder_that_holds_data_stages_the_data_beside_its_children(self):
         entries = [_FakeLogicalEntry('Raw Data', folder=True),
                    _FakeLogicalEntry('Raw Data/prefs.plist', b'the plist itself', folder=True),
@@ -1832,7 +1872,11 @@ class KeysAndLogicalEvidenceTest(unittest.TestCase):
         volume is named locked with its hint and holds no members."""
         _seeker, files = self._apfs_members(None)
         self.assertEqual(files, [])
-        self.assertIn('CONVVOL is encrypted, and its blocks are ciphertext', self.log.text())
+        # qnxprobe 1.88 calls a volume ciphertext only when a mapped node other than
+        # the root can be tested; this one has none, so it says it cannot tell
+        self.assertIn('CONVVOL is flagged encrypted and could not be read', self.log.text())
+        self.assertIn('no other node shows whether the blocks are ciphertext or damaged',
+                      self.log.text())
         self.assertIn(f'its passphrase hint, as stored: "{APFS_HINT}"', self.log.text())
         for keys in (raw_image.ImageKeys(password=APFS_PASSWORD),
                      raw_image.ImageKeys(apfs_secrets=[APFS_PASSWORD])):
@@ -1897,6 +1941,43 @@ class KeysAndLogicalEvidenceTest(unittest.TestCase):
         with mock.patch.object(simpledialog, 'askstring', lambda *a, **kw: None):
             keys = raw_image.ask_image_keys(None, self.apfs)
         self.assertEqual(keys.apfs_secrets, [])
+
+    def test_another_window_asks_its_own_way_from_a_worker_thread(self):
+        """unlock_raw_input asks its questions through any object with DialogAsker's methods."""
+        class Recorder:
+            """An asker that answers from a list and records the prompts it was shown."""
+            def __init__(self):
+                self.answers = iter(['not it', APFS_PASSWORD])
+                self.prompts = []
+
+            def ask_secret(self, title, prompt):
+                """The next answer of the list."""
+                self.prompts.append((title, prompt))
+                return next(self.answers)
+
+            def ask_file(self, _title, _filetypes):
+                """No key file is chosen."""
+                return None
+
+            def confirm_members(self, _search):
+                """The members found are used."""
+                return 'use'
+
+            def show_info(self, _title, _message):
+                """Nothing to show."""
+
+            def show_error(self, _title, _message):
+                """Nothing to show."""
+
+        asker, result = Recorder(), []
+        worker = threading.Thread(
+            target=lambda: result.append(raw_image.unlock_raw_input(self.apfs, asker)))
+        worker.start()
+        worker.join(60)
+        self.assertEqual(result[0].keys.apfs_secrets, [APFS_PASSWORD])
+        self.assertEqual(asker.prompts[0][0], 'Encrypted APFS volume')
+        self.assertIn(APFS_HINT, asker.prompts[0][1])
+        self.assertTrue(asker.prompts[1][1].startswith('That does not open it.'))
 
     def _luks_members(self, keys):
         data = tempfile.mkdtemp(prefix='raw_image_data_')     # one folder per seeker
@@ -2026,6 +2107,8 @@ class KeysAndLogicalEvidenceTest(unittest.TestCase):
         seeker = self._seeker(image)
         self.assertEqual(seeker.free_list,
                          ['lba0/$Unallocated/lvm-wholedisk.img.lba0.unallocated.bin'])
+        self.assertIn('1 volume can give its free space, to a pattern that asks for it '
+                      '(*.unallocated.bin)', self.log.text())
         staged = seeker.search('*.unallocated.bin')
         self.assertEqual(len(staged), 1)
         mib = 1 << 20

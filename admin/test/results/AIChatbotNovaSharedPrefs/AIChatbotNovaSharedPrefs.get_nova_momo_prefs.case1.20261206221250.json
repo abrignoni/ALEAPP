@@ -1,0 +1,860 @@
+{
+  "metadata": {
+    "module_name": "AIChatbotNovaSharedPrefs",
+    "artifact_name": "Nova - Shared Preferences - Account & Usage",
+    "function_name": "get_nova_momo_prefs",
+    "case_number": "case1",
+    "number_of_columns": 4,
+    "number_of_rows": 138,
+    "total_data_size_bytes": 5717,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/AIChatbotNovaSharedPrefs/testdata.AIChatbotNovaSharedPrefs.get_nova_momo_prefs.case1.zip",
+    "start_time": "2026-12-06T22:12:50.516281+00:00",
+    "end_time": "2026-12-06T22:12:50.539459+00:00",
+    "run_time_seconds": 0.00049591064453125,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Category",
+    "Field",
+    "Value",
+    "Android User"
+  ],
+  "data": [
+    [
+      "Data",
+      "User Usage Right Count Media Gpt4o",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Installations Id",
+      "b4e2ea417e4589126e573ec9f701da2e",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Gpt51",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Mistral",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Grok",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Deepseekr1",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Gpt4",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Llama",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Grok",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Ai Filter",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Ai Filter",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media App Default Bot",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Llama2",
+      "3",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Conversation First Open",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "History Box Shown",
+      "10",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Gemini3",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Web Search",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Signature Generator",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "Platform Id",
+      "44f1eef31b0904d8",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Deepseek",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Gpt51",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Essayhelper",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Image Logo",
+      "0",
+      "0"
+    ],
+    [
+      "Settings",
+      "Did User See Ai Assistant Intro Pop Up",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Ai Filter",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Nova",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Document",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Grok",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Gpt4",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Image Logo",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Gpt4",
+      "0",
+      "0"
+    ],
+    [
+      "Settings",
+      "Did User See Main Page",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Tattoo Generator",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Web Search",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Image Generator",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Superbot",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Document",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Voice Token Voice Chat",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Studyplanner",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Did User See Tutorial",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Gemini3",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Document",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Gemini3",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Voice Chat",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Snapandsolve",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Image Tattoo",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Studyplanner",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Image Generator",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Superbot",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Did User Responded Image Generation First Message",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Voice Chat",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Studyplanner",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "Successfull Chat Response",
+      "8",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Deepseekr1",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Gemini",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Main Feature Used Event Sent In Session",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Logo Generator",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Did User See Paywall V27 Animation In Session",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Voice Token Voice Chat",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Quizmaker",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Custom First Open",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Quizmaker",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Web Search",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Essayhelper",
+      "3",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Document Introduction Bottom Sheet Displayed",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Gemini",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Claude",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Deepseekr1",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Snapandsolve",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Vision",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Document",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Login Popup Needed To Show",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Voice Chat",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Bard",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Gemini",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Quizmaker",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Superbot Introduction Bottom Sheet Displayed",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Gpt51",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Snapandsolve",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Logo Generator",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Deepseek",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Gemini3",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Vision",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Superbot",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Tattoo Generator",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Essayhelper",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Grok",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Gpt4",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Image",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Welcome Screen Seen Event Sent",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count App Default",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Mistral",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Llama",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Signature Generator",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Bard",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "Fcm Token",
+      "cn75IpNAQ1unUG-OyHskBJ:APA91bGG9YpjQ2GNHTPKHxjMnD1gEzSWVI8evHhav5Jh2b5kZoPOOVzdewPYvc8LPXB0eAk-DdOmqo7FiDg9Zrae61GwUr5u0AF0Bh2e-lAaklzCavzL8P4",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Signature Generator",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Voice Chat",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Vision",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Quizmaker",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Authentication Id",
+      "vYMIuoMky3hfdXOvmjPJvUsrt2o1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Did Paywall Seen",
+      "Yes",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Bard",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Snapandsolve",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Did User See Nomination Pop Up",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Web Search",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Claude",
+      "0",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Purchaser Main Feature Used Event Sent In Session",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media App Default Bot",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Bard",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Superbot",
+      "1",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Premium Via Native Purchase",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Deepseek",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Image",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Ai Filter",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Mistral",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Deepseek",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Mistral",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Essayhelper",
+      "1",
+      "0"
+    ],
+    [
+      "Account",
+      "Email",
+      "user@example.com",
+      "0"
+    ],
+    [
+      "Account",
+      "Name",
+      "Test User",
+      "0"
+    ],
+    [
+      "Account",
+      "UID",
+      "test_user_id_1234567890",
+      "0"
+    ],
+    [
+      "Account",
+      "Provider",
+      "google.com",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Vision",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Studyplanner",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "Session Count",
+      "21",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Llama2",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Deepseekr1",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Gemini",
+      "3",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Image Tattoo",
+      "0",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Right Count Media Signature Generator",
+      "0",
+      "0"
+    ],
+    [
+      "Settings",
+      "Is Sign In Flow Activated",
+      "No",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Gpt4o",
+      "1",
+      "0"
+    ],
+    [
+      "Data",
+      "User Usage Total Count Media Gpt51",
+      "0",
+      "0"
+    ]
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "module_name": "AIChatbotNovaHistory",
+    "artifact_name": "Nova - HistoryDetailLinks",
+    "function_name": "nova_chatbot_links",
+    "case_number": "case1",
+    "number_of_columns": 13,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/AIChatbotNovaHistory/testdata.AIChatbotNovaHistory.nova_chatbot_links.case1.zip",
+    "start_time": "2026-12-06T22:12:49.969185+00:00",
+    "end_time": "2026-12-06T22:12:49.989336+00:00",
+    "run_time_seconds": 0.0006031990051269531,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Link ID",
+    "Msg ID",
+    "Conv ID",
+    "Conv UUID",
+    "Conv Title",
+    "AI Model",
+    "Assistant Persona",
+    "Conv Deleted",
+    "Msg Role",
+    "Msg Text",
+    "Msg Timestamp",
+    "URL",
+    "Android User"
+  ],
+  "data": []
+}

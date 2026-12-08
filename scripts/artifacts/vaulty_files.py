@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2022-02-23",
         "last_update_date": "2026-08-01",
         "requirements": "none",
-        "category": "Vaulty",
+        "category": "Photos & Media",
         "notes": "Column names in media.db do not describe their contents: date_added holds the "
                  "creation timestamp of the file and date_modified holds the timestamp the file "
                  "was added to the vault, per Kibaffo33, 'Decoding Vaulty', "
@@ -23,7 +23,8 @@ __artifacts_v2__ = {
     }
 }
 
-from scripts.ilapfuncs import artifact_processor, convert_human_ts_to_utc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, convert_human_ts_to_utc, open_sqlite_db_readonly, \
+    sqlite_databases
 
 
 @artifact_processor
@@ -43,7 +44,7 @@ def get_vaulty_files(context):
     data_list = []
 
     # Media database
-    db_filepath = str(files_found[0])
+    db_filepath = sqlite_databases(files_found)[0]
     conn = open_sqlite_db_readonly(db_filepath)
     if not conn:
         return data_headers, data_list, db_filepath

@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "creation_date": "2023-04-21",
         "last_update_date": "2026-08-01",
         "requirements": "Python 3.7 or higher",
-        "category": "Adidas-Running",
+        "category": "Health & Fitness",
         "notes": "Columns of goalV2 are read by position over 'Select * from goalV2'; the mapping was "
                  "written against one app version, which is not recorded here, and may not hold "
                  "on other versions. The eighth column of the table is not reported. The Start "
@@ -21,7 +21,7 @@ __artifacts_v2__ = {
 
 import datetime
 
-from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
 def _ms_to_utc(value):
@@ -41,7 +41,7 @@ def _yyyymmdd(value):
 def get_adidas_goals(context):
     files_found = context.get_files_found()
     logfunc("Processing data for Adidas Goals")
-    files_found = [x for x in files_found if not str(x).endswith('-journal')]
+    files_found = [x for x in files_found if not is_sqlite_sidecar(x)]
     source_path = str(files_found[0])
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()

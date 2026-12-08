@@ -217,6 +217,22 @@ class LoggingIntegrationTests(unittest.TestCase):
         self.assertEqual(queued.count('after recovery'), 1)
         self.assertEqual(self.path.read_text(encoding='utf8'), 'during exhaustion<br>\nafter recovery<br>\n')
 
+    def test_html_keeps_the_indent_a_line_starts_with(self):
+        # A browser collapses leading spaces and runs of spaces, so indented lines read flush
+        # and table columns run together unless they are kept as non-breaking spaces. A single
+        # space stays, so a long line can still wrap.
+        @ilapfuncs.screen_log_session
+        def run():
+            ilapfuncs.logfunc('Run')
+            ilapfuncs.logfunc('  Input: a  b <c>')
+            ilapfuncs.logfunc('    deeper')
+        with patch('sys.stdout', new_callable=io.StringIO) as console:
+            run()
+        self.assertEqual(self.path.read_text(encoding='utf8'),
+                         'Run<br>\n&nbsp;&nbsp;Input: a&nbsp;&nbsp;b &lt;c&gt;<br>\n'
+                         '&nbsp;&nbsp;&nbsp;&nbsp;deeper<br>\n')
+        self.assertEqual(console.getvalue(), 'Run\n  Input: a  b <c>\n    deeper\n')
+
     def test_disabled_html_keeps_console_only_behavior_for_non_string_messages(self):
         ilapfuncs.OutputParameters.screen_output_file_path = ''
         with patch('sys.stdout', new_callable=io.StringIO) as console:
@@ -225,15 +241,15 @@ class LoggingIntegrationTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
     def test_real_processing_entry_point_owns_a_session(self):
-        # The directory name can be arbitrary in CI; version_info carries the core.
-        from scripts.version_info import leapp_name  # pylint: disable=import-outside-toplevel
-        core = leapp_name.lower()
+        # The directory name can be arbitrary in CI; leapp_config.json carries the core.
+        from leapp_functions import leapp  # pylint: disable=import-outside-toplevel
+        core = leapp.name.lower()
         module = importlib.import_module(core)
         self.assertTrue(hasattr(module.crunch_artifacts, '__wrapped__'))
 
     def test_actual_processing_early_returns_close_the_log(self):
-        from scripts.version_info import leapp_name  # pylint: disable=import-outside-toplevel
-        module = importlib.import_module(leapp_name.lower())
+        from leapp_functions import leapp  # pylint: disable=import-outside-toplevel
+        module = importlib.import_module(leapp.name.lower())
         arguments = dict(plugins=[], extracttype='invalid', input_path=self.temp.name,
                          out_params=Mock(), wrap_text=True, loader=Mock(), casedata={},
                          profile_filename=None)

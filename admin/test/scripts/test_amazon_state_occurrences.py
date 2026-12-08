@@ -55,4 +55,4 @@ class AmazonStateOccurrencesTest(unittest.TestCase):
             self.assertEqual([row[2] for row in rows], [1, 1])
             self.assertEqual([row[3] for row in rows], [4, 1])
             self.assertEqual([row[6] for row in rows], [first.name, second.name])
-            self.assertEqual(source, str(first))
+            self.assertEqual(source, '\n'.join(str(path) for path in (first, second, empty)))

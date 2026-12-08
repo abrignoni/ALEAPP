@@ -32,7 +32,7 @@ import json
 import sqlite3
 import sys
 import os
-from platform import platform
+from platform import machine, platform
 from collections import OrderedDict
 import math
 import re
@@ -40,7 +40,7 @@ import datetime
 import queue
 import threading
 
-from scripts.version_info import leapp_name, leapp_version
+from leapp_functions import leapp
 from scripts.context import Context
 
 # Global variables
@@ -98,17 +98,23 @@ def quote_sql_name(name):
 
 def get_sql_type(python_type):
     """
-    Convert Python type names to SQL type names for database schema creation.
+    Convert a header type name to the SQL column type used when creating the table.
     Args:
-        python_type (str): The name of the Python type as a string (e.g., 'datetime', 'date', 'str').
+        python_type (str): The header type as a string (e.g., 'datetime', 'date', 'number').
     Returns:
-        str: The corresponding SQL type name. Returns 'INTEGER' for datetime and date types,
-             and 'TEXT' as the default for all other types.
+        str: 'INTEGER' for datetime, 'NUMERIC' for number, latitude and longitude, and
+             'TEXT' for date and every other type. A NUMERIC column stores values that read
+             as numbers as INTEGER or REAL, so LAVA sorts them as numbers, and keeps anything
+             else as text. It also rewrites the written form of what it converts ('007' is
+             stored as 7, '37.7700' as 37.77).
     """
 
     type_map = {
         'datetime': 'INTEGER',
         'date': 'TEXT',
+        'number': 'NUMERIC',
+        'latitude': 'NUMERIC',
+        'longitude': 'NUMERIC',
     }
     return type_map.get(python_type, 'TEXT')
 
@@ -279,7 +285,7 @@ def _restore_lava_value(value, column_type=None):
     return value
 
 
-def initialize_lava(input_path, output_path, input_type, profile_filename=None):
+def initialize_lava(input_path, output_path, input_type, profile_filename=None, case_data=None):
     '''
     Initialize the LAVA data.
     Args:
@@ -287,15 +293,23 @@ def initialize_lava(input_path, output_path, input_type, profile_filename=None):
         output_path: The path to the output file.
         input_type: The type of input file.
         profile_filename: The profile file used for module selection, if any.
+        case_data: Optional dictionary of user-supplied case information.
     '''
 
     global lava_data, lava_db, lava_db_path
 
+    # The logo's path on the examiner's machine is not case information, so it stays out
+    # of the LAVA output. The logo itself (mimetype and base64) is kept.
+    if isinstance(case_data, dict):
+        case_data = {key: value for key, value in case_data.items() if key != 'Agency Logo Path'}
+    else:
+        case_data = {}
+
     lava_data = {
         "lava_schema_version": LAVA_SCHEMA_VERSION,
         "parser_info": {
-            "leapp_name": leapp_name,
-            "leapp_version": leapp_version,
+            "leapp_name": leapp.name,
+            "leapp_version": leapp.version,
             # From source the script's name says which program runs. A build is one
             # executable that opens the window when started without arguments, so there the
             # GUI module having been loaded is what says it.
@@ -304,6 +318,10 @@ def initialize_lava(input_path, output_path, input_type, profile_filename=None):
                            else "CLI"),
             "package": "Source code" if not getattr(sys, 'frozen', False) else "Binary",
             "OS": platform(),
+            # The machine the Python process reports. platform() leaves it out on
+            # Windows. Under emulation (Rosetta, x64 on Windows ARM64) it can be the
+            # emulated architecture, not the host's.
+            "architecture": machine(),
             "start_timestamp": int(datetime.datetime.now(datetime.timezone.utc).timestamp())
         },
         "param_input": input_path,
@@ -311,6 +329,7 @@ def initialize_lava(input_path, output_path, input_type, profile_filename=None):
         "param_type": input_type,
         "param_profile": profile_filename,
         "profile_used": profile_filename is not None,
+        "case_data": case_data,
         "processing_status": "In Progress",
         "lava_db_name": lava_db_name,
         "modules": [],
@@ -375,6 +394,7 @@ def initialize_lava(input_path, output_path, input_type, profile_filename=None):
                             lmi.is_embedded
                         FROM _lava_media_references as lmr
                         LEFT JOIN _lava_media_items as lmi ON lmr.media_item_id = lmi.id''')
+    lava_db.commit()
 
 
 # Conversation view keys whose value is data rather than a column name. LAVA reads these two
@@ -1129,11 +1149,11 @@ def lava_insert_sqlite_artifact_link_pattern_to_file(artifact_regex_id, file_id)
         print(str(e))
 
 
-def lava_finalize_output(output_path):
+def lava_finalize_output(output_path, processing_status="Complete"):
     """
     Finalizes the LAVA output by completing data processing and saving results.
     This function performs the following operations:
-    1. Sets the processing status to "Complete"
+    1. Sets the processing status, which LAVA shows as it is
     2. Sorts modules alphabetically by module name
     3. Sorts artifact categories alphabetically
     4. Sorts artifacts within each category alphabetically by name
@@ -1141,6 +1161,7 @@ def lava_finalize_output(output_path):
     6. Closes the SQLite database connection
     Args:
         output_path (str): The directory path where the LAVA JSON output file will be saved
+        processing_status (str): "Complete", or "Stopped" when artifacts were left unparsed
     Global Variables:
         lava_data (dict): Global dictionary containing LAVA processing data including modules,
                           artifacts, and processing status
@@ -1148,7 +1169,7 @@ def lava_finalize_output(output_path):
         lava_json_name (str): The filename for the LAVA JSON output file
     """
 
-    lava_data["processing_status"] = "Complete"
+    lava_data["processing_status"] = processing_status
 
     # Sort modules alphabetically
     lava_data["modules"].sort(key=lambda x: x["module_name"])
