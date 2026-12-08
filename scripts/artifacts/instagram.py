@@ -155,7 +155,7 @@ __artifacts_v2__ = {
                  "zero. Account Type is reported as stored; nothing in the extraction maps "
                  "its values.",
         "paths": ('*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 2 rows",

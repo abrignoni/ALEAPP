@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         'category': 'Locations & Maps',
         'notes': '',
         'paths': ('*/com.life360.android.safetymapd/databases/com.amplitude.api*',),
-        'output_types': 'standard',
+        'output_types': ['html', 'tsv', 'lava'],
         'artifact_icon': 'user',
         'sample_data': {
             'hc_pixel8pro_a16': 'Android 16 | com.life360.android.safetymapd vc 2897710 | 2 rows',

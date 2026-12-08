@@ -70,7 +70,7 @@ __artifacts_v2__ = {
                  "files are images.",
         "paths": ('*/ch.protonmail.android/databases/*.db*',
                   '*/ch.protonmail.android/cache/mail-cache/attachments/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "paperclip",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | Proton Mail (Inbox) | 15 rows",

@@ -89,7 +89,7 @@ __artifacts_v2__ = {
                  "by position; the mapping was made against one app version and is not "
                  "established for other versions. Any further columns are not reported.",
         "paths": ('*/ch.swisscows.messenger.teleguardapp/app_flutter/teleguard_database.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "radio",
         "sample_data": {
             "pixel7a_a14": "Android 14 | ch.swisscows.messenger.teleguardapp vc 162 | 0 rows",
@@ -182,7 +182,7 @@ __artifacts_v2__ = {
                  "settings key holding the phone value was spelled '_currentPhone' on Android and "
                  "'currentPhone' on iOS in the tested extractions and both spellings are read.",
         "paths": ('*/ch.swisscows.messenger.teleguardapp/app_flutter/teleguard_database.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user-circle",
         "sample_data": {
             "pixel7a_a14": "Android 14 | ch.swisscows.messenger.teleguardapp vc 162 | 1 row",
@@ -209,7 +209,7 @@ __artifacts_v2__ = {
                  "extraction and is not reported.",
         "paths": ('*/ch.swisscows.messenger.teleguardapp/app_flutter/teleguard_temp.db*',
                   '*/ch.swisscows.messenger.teleguardapp/app_flutter/teleguard_database.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "pencil",
         "sample_data": {
             "pixel7a_a14": "Android 14 | ch.swisscows.messenger.teleguardapp vc 162 | 2 rows",

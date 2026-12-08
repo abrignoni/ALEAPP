@@ -24,7 +24,7 @@ __artifacts_v2__ = {
                  "prompted for the lock, and the store keeps "
                  "no timestamp for when a package was added.",
         "paths": ('*/com.domobile.applockwatcher/databases/domobile_elock.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "lock",
     },
     "applock_vault_media": {

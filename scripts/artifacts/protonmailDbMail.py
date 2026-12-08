@@ -53,7 +53,7 @@ __artifacts_v2__ = {
                  "value per messageId/attachmentId pair; absent lookup entries render an empty string, while "
                  "a stored NULL remains NULL. Original contribution: @AlexisBrignoni.",
         "paths": ('*/ch.protonmail.android/databases/db-mail*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "paperclip",
         "sample_data": {
             "pixel7a_a14": "Android 14 | Proton Mail (MailX) | 86 rows",
@@ -69,7 +69,7 @@ __artifacts_v2__ = {
         "category": "Email",
         "notes": "Contact email rows from the db-mail Room store.",
         "paths": ('*/ch.protonmail.android/databases/db-mail*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "address-book",
         "sample_data": {
             "pixel7a_a14": "Android 14 | Proton Mail (MailX) | 2 rows",

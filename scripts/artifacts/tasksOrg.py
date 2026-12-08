@@ -71,7 +71,7 @@ __artifacts_v2__ = {
                  "observation and cited default above are historical; this header correction does not "
                  "remeasure them or verify the radius unit.",
         "paths": ('*/org.tasks/databases/database*',),
-        "output_types": "all",
+        "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
     },
     "tasks_org_reminders": {
@@ -118,7 +118,7 @@ __artifacts_v2__ = {
                  "that repeats), which match the app's whenDue and whenOverdue defaults in Alarm.kt "
                  "rather than manually configured alarms.",
         "paths": ('*/org.tasks/databases/database*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "bell",
     },
 }

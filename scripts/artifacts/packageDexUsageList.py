@@ -96,7 +96,7 @@ __artifacts_v2__ = {
             '"..isolated" suffixes.'
         ),
         "paths": ('*/system/package-dex-usage.list',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "share-2",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",
@@ -238,7 +238,7 @@ __artifacts_v2__ = {
             'unchanged. Original contribution and research credit: Claude.'
         ),
         "paths": ('*/system/package-dex-usage.list',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "terminal",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",

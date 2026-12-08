@@ -286,7 +286,7 @@ __artifacts_v2__ = {
                   "https://github.com/signalapp/Signal-Android/blob/ad141bb6af88ef67aea05d3d0e55cf9760fe56eb/app/src/main/java/org/thoughtcrime/securesms/keyvalue/AccountValues.kt"),
         "paths": ('*/org.thoughtcrime.securesms/databases/signal-key-value.db*',
                   '*/Secrets/secrets.json',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel7a_a14": "Android 14 | Signal 7.11.4 | 18 rows",

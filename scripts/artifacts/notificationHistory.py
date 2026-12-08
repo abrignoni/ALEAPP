@@ -43,7 +43,7 @@ __artifacts_v2__ = {
                  "notification/NotificationHistoryManager.java#424). A missing value or one that is not an integer reads as the default (core/java/android/provider/Settings.java lines 3703 to 3709 and 6652 to 6655 at the same commit). Other Android releases and vendor builds were not checked. Of the 39 images run, 30 gave a row, 31 rows in all: samsungs20_a13 gave two, one for each of two users. 30 are Unknown from an element with no value attribute, including the rows on the eight sample_data keys that have one. One, russell_a14, is Enabled from a stored 1. No image run gave Disabled, so that label is not "
                  "exercised on real data.",
         "paths": ('**/system/users/*/settings_secure.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "toggle-right",
         "sample_data": {
             "anne_a15": "Android 15 | 1 row",

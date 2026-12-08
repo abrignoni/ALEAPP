@@ -82,7 +82,7 @@ __artifacts_v2__ = {
                  "no subscribe timestamp, so when the user subscribed cannot be established from it. "
                  "The row lives in the newpipe.db WAL sidecar on the tested device.",
         "paths": ('*/org.schabi.newpipe/databases/newpipe.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | org.schabi.newpipe vc 1015 | 1 rows",
@@ -111,7 +111,7 @@ __artifacts_v2__ = {
                  "of its own; the Access Date for the same stream is in the Watch History artifact. "
                  "The row lives in the newpipe.db WAL sidecar on the tested device.",
         "paths": ('*/org.schabi.newpipe/databases/newpipe.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "player-play",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | org.schabi.newpipe vc 1015 | 1 rows",
@@ -135,7 +135,7 @@ __artifacts_v2__ = {
                  "was not observed. The "
                  "data lives in the newpipe.db WAL sidecar on the tested device.",
         "paths": ('*/org.schabi.newpipe/databases/newpipe.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "playlist",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | org.schabi.newpipe vc 1015 | 0 rows; local playlists table present and empty, confirmed by reading it",

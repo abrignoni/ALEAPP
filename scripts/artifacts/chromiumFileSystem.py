@@ -69,7 +69,7 @@ __artifacts_v2__ = {
                  "Entries held 0 on every row of every image but pixel3_a12, where one row had No and "
                  "one held 1. In known data Site held one value, the test site, on every row.",
         "paths": ('*/Default/File System/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "globe",
         "sample_data": {
             "anne_a15": "Android 15 | 0 rows",

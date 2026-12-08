@@ -138,7 +138,7 @@ __artifacts_v2__ = {
         "paths": ('*/de.web.mobile.android.mail/databases/transfer.db*',
                   '*/de.gmx.mobile.android.mail/databases/transfer.db*',
                   '*/de.eue.mobile.android.mail/databases/transfer.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "folder",
         "sample_data": {},
     },

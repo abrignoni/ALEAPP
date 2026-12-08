@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Smart Home & Connected Devices",
         "notes": "",
         "paths": ('*/com.mm.android.DMSS/databases/devicechannel.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "video",
     },
     "get_dmss_info": {
@@ -24,7 +24,7 @@ __artifacts_v2__ = {
                  "encoded or plaintext nature is not established here. A devices row does not by "
                  "itself establish that the app connected to the device.",
         "paths": ('*/com.mm.android.DMSS/databases/devicechannel.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "video",
     },
     "get_dmss_sensors": {
@@ -42,7 +42,7 @@ __artifacts_v2__ = {
                  "stored 1, 2 and 3 as Low, Medium and High. Those labels are this parser's "
                  "rendering, and no source for those meanings is recorded here.",
         "paths": ('*/com.mm.android.DMSS/databases/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield",
     },
     "get_dmss_cloud": {
@@ -59,7 +59,7 @@ __artifacts_v2__ = {
                  "stored 0 as Off and a stored 1 as On, which is this parser's rendering of the "
                  "stored shareEnable value; no source for that meaning is recorded here.",
         "paths": ('*/com.mm.android.DMSS/databases/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "cloud",
     },
     "get_dmss_notifications": {
@@ -101,7 +101,7 @@ __artifacts_v2__ = {
                  "Reported file paths and media identify the retained evidence files; no "
                  "parent-video association is inferred.",
         "paths": ('*/Android/data/com.mm.android.DMSS/files/Download/snapshot/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "video",
     }
 }

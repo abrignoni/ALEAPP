@@ -329,7 +329,7 @@ __artifacts_v2__ = {
                  "Credit to both. Both PRs were closed without merging.",
         "paths": ('*/com.whatsapp.w4b/shared_prefs/com.whatsapp.w4b_preferences_light.xml',
                   '*/com.whatsapp.w4b/shared_prefs/startup_prefs.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "emu_a16_w4b_kd_w1_channel_followed": "Android 16 | com.whatsapp.w4b 2.26.45.80 | 1 row",

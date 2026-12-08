@@ -84,7 +84,7 @@ __artifacts_v2__ = {
                  "app's own key prefix, not a message history. databases/msgDB carried no "
                  "SQLite header on the tested corpora and is not read here.",
         "paths": ('*/com.xingin.xhs/files/mmkv/IMRecentChatsManager*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "message-circle",
         "sample_data": {
             "kevin_pocox7_a15": "Android 15 | Xiaohongshu | 2 rows",

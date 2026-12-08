@@ -29,7 +29,7 @@ __artifacts_v2__ = {
             " On the contributor's four extractions Record Types Used was empty on every row and Android User held one value (0) on every row."
         ),
         "paths": ('*/system_ce/*/healthconnect/healthconnect.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "heart",
         "sample_data": {
             "kevin_pocox7_a15": "Android 15 | Health Connect schema version 20 | 2 rows",
@@ -59,7 +59,7 @@ __artifacts_v2__ = {
             " On the contributor's four extractions Android User held one value (0) on every row."
         ),
         "paths": ('*/system_ce/*/healthconnect/healthconnect.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "kevin_pocox7_a15": "Android 15 | Health Connect schema version 20 | 5 rows",

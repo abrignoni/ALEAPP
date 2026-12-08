@@ -466,7 +466,7 @@ __artifacts_v2__ = {
             '*/org.telegram.messenger*/files/account2/cache4.db*',
             '*/org.telegram.messenger*/files/account3/cache4.db*',
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "address-book",
         "sample_data": {
             "anne_a15": "4 rows",
@@ -713,7 +713,7 @@ __artifacts_v2__ = {
             '*/org.telegram.messenger*/files/account2/cache4.db*',
             '*/org.telegram.messenger*/files/account3/cache4.db*',
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "address-book",
         "sample_data": {
             "anne_a15": "6 rows",
@@ -785,7 +785,7 @@ __artifacts_v2__ = {
             '*/org.telegram.messenger*/files/account2/cache4.db*',
             '*/org.telegram.messenger*/files/account3/cache4.db*',
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users-group",
         "sample_data": {
             "anne_a15": "1 row",
@@ -827,7 +827,7 @@ __artifacts_v2__ = {
                  "representation, flag semantics, source/account association and client defaults remain "
                  "research limits.",
         "paths": ('*/org.telegram.messenger*/shared_prefs/mainconfig.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
         "sample_data": {
             "anne_a15": "3 rows",
@@ -1010,7 +1010,7 @@ __artifacts_v2__ = {
             'first matched mainconfig.xml is read.'
         ),
         "paths": ('*/org.telegram.messenger*/shared_prefs/mainconfig.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "download",
         "sample_data": {
             "anne_a15": "24 rows",

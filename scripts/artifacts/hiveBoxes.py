@@ -75,7 +75,7 @@ __artifacts_v2__ = {
                  "admin/test/scripts/test_hive_boxes.py. No test holds a frame over 1 MiB that fits "
                  "inside the file. The reader is scripts/hive_parser.py, vendored from abrignoni/hive-parser.",
         "paths": ('*.hive',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "database",
         "sample_data": {
             "emu_a15_oss_v14": "14 rows | 7 empty, 2 boxes with overwritten frames, 1 with deleted frames",

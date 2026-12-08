@@ -11,7 +11,7 @@ __artifacts_v2__ = {
         "notes": "TIME is reported as text because its epoch and unit have not been established. "
                  "All matched origin_db files are read; SQLite sidecars are excluded.",
         "paths": ('*/com.xiaomi.hm.health/databases/origin_db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "heart",
     }
 }

@@ -325,7 +325,7 @@ __artifacts_v2__ = {
         )
         ),
         "paths": ('*/com.samsung.android.app.routines/databases/routine.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.app.routines vc 480221000 | 44 rows",

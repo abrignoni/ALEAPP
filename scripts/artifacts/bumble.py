@@ -6,7 +6,7 @@ __artifacts_v2__ = {
         "author": "Kevin Pagano (@stark4n6)", "creation_date": "2022-11-07", "last_update_date": "2022-11-07",
         "requirements": "none", "category": "Dating",
         "paths": ('*/com.bumble.app/files/c2V0dGluZ3M=',),
-        "output_types": "standard", "artifact_icon": "user",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "user",
     },
     "get_bumble_messages": {
         "name": "Bumble - Chat Messages",
@@ -32,7 +32,7 @@ __artifacts_v2__ = {
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex", "creation_date": "2022-11-07", "last_update_date": "2026-10-06",
         "requirements": "none", "category": "Dating",
         "paths": ('*/com.bumble.app/databases/ChatComDatabase*',),
-        "output_types": "standard", "artifact_icon": "users",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "users",
     }
 }
 

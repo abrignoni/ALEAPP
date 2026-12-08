@@ -115,7 +115,7 @@ __artifacts_v2__ = {
                  "a DuplicatesSet table "
                  "whose members are a JSON map, so the two apps are read by separate code.",
         "paths": ('*/com.avast.android.cleaner/databases/PhotoAnalyzerDb.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "copy",
     },
     "avast_cleanup_video_analysis": {

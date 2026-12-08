@@ -69,7 +69,7 @@ __artifacts_v2__ = {
                   "names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_accountstatus.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_accountstatus.json'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user-check",
         "sample_data": {
             "anne_a15": "Android 15 | com.openai.chatgpt vc 2525902 | 2 rows",
@@ -109,7 +109,7 @@ __artifacts_v2__ = {
                   "same names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_custom_instructions.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_custom_instructions.json'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "edit",
         "sample_data": {
             "anne_a15": "Android 15 | com.openai.chatgpt vc 2525902 | 1 row",
@@ -129,7 +129,7 @@ __artifacts_v2__ = {
                   "same names in both forms. The JSON form is exercised by a synthetic unit test."),
         "paths": ('**/com.openai.chatgpt/files/datastore/*_user_settings.preferences_pb',
                   '**/com.openai.chatgpt/files/sessions/*/preferences/*_user_settings.json'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "anne_a15": "Android 15 | com.openai.chatgpt vc 2525902 | 1 row",
@@ -145,7 +145,7 @@ __artifacts_v2__ = {
         "category": "AI Assistants",
         "notes": "",
         "paths": ('**/com.openai.chatgpt/shared_prefs/analytics-android-oai.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "chart-bar",
         "sample_data": {
             "anne_a15": "Android 15 | com.openai.chatgpt vc 2525902 | 1 row",
@@ -161,7 +161,7 @@ __artifacts_v2__ = {
         "category": "AI Assistants",
         "notes": "",
         "paths": ('**/com.openai.chatgpt/cache/files/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
     }
 }

@@ -17,7 +17,7 @@ __artifacts_v2__ = {
                  "copy of foa.db that reads differently is read, and the rows the copies share are reported "
                  "once. The tables and columns were seen on a private sample; no public image holds the app.",
         "paths": ('*/com.huarenjie.gj/databases/foa.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user"
     },
 }

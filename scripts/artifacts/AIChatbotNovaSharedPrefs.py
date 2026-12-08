@@ -20,7 +20,7 @@ __artifacts_v2__ = {
             "the app's private data directory."
         ),
         "paths": ("*/com.scaleup.chatai/shared_prefs/MOMO_PREF_FILE.xml",),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
     },
     "get_nova_adapty_prefs": {
@@ -44,7 +44,7 @@ __artifacts_v2__ = {
             "the app's private data directory."
         ),
         "paths": ("*/com.scaleup.chatai/shared_prefs/AdaptySDKPrefs.xml",),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "credit-card",
     },
 }

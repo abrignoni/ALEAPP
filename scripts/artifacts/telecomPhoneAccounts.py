@@ -27,7 +27,7 @@ __artifacts_v2__ = {
                  "and empty on one tested image. A row records that an account was registered on "
                  "the device. It does not establish that a call was placed or received on it.",
         "paths": ('*/com.android.server.telecom/files/phone-account-registrar-state.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "phone",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",

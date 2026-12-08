@@ -82,7 +82,7 @@ __artifacts_v2__ = {
                   '*/kik.android/*/cache/chatPics*/*',
                   '*/[Dd][Cc][Ii][Mm]/Kik/*',
                   '*/Android/data/kik.android/cache/temp/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "paperclip",
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 3 rows",
@@ -119,7 +119,7 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "",
         "paths": ('*/kik.android/databases/kikCoreDatabase.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 1 row",

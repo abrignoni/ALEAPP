@@ -36,7 +36,7 @@ __artifacts_v2__ = {
             '*/ch.threema.app*/files/user-data/.profile-pictures/.c-*',
             '*/Android/data/ch.threema.app*/files/data/.avatar/.c-*',
         ),
-        "output_types": ["standard"],
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel7a_a14": "Android 14 | Threema 5.4.1 (ch.threema.app) | 1 row",

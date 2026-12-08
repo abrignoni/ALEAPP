@@ -186,7 +186,7 @@ __artifacts_v2__ = {
                  "Android user's terms are reported alongside the first rather than being replaced by "
                  "it.",
         "paths": ('*/com.roblox.client/files/appData/LocalStorage/appStorage.json',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "search"
     },
     "roblox_user_game_settings": {
@@ -212,7 +212,7 @@ __artifacts_v2__ = {
                  "property names as the file spells them rather than sorting them into user changed and "
                  "default.",
         "paths": ('*/com.roblox.client/files/appData/GlobalBasicSettings*.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings"
     },
     "roblox_account_policy": {
@@ -231,7 +231,7 @@ __artifacts_v2__ = {
                  "id the store recorded is carried on each row, because an extraction can hold a second "
                  "Android user with a different account and a different policy.",
         "paths": ('*/com.roblox.client/files/appData/LocalStorage/appStorage.json',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield"
     },
     "roblox_app_state": {

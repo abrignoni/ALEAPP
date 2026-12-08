@@ -26,7 +26,7 @@ __artifacts_v2__ = {
                  "icon) are not reported. KML output is produced from the coordinates. This table holds "
                  "coordinates the app stored, not positions the device was independently measured at.",
         "paths": ('*/com.kylecorry.trail_sense/databases/trail_sense*',),
-        "output_types": "all",
+        "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
     },
     "trailsense_paths": {
