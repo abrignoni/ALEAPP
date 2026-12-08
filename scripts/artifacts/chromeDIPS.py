@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the bounces table of the Chromium DIPS (Detect Incidental Party State) database. Column names differ between Chromium versions; each header names the stored columns it can hold. The User Interaction or Activation headers hold first_user_interaction_time and last_user_interaction_time, or first_user_activation_time and last_user_activation_time when the former are absent. The Stateless Bounce or Bounce headers hold first_stateless_bounce_time and last_stateless_bounce_time, or first_bounce_time and last_bounce_time when the former are absent. Whether the two column names in a pair record the same event is not established here.",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-04-07",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Browsers",
         "notes": "",
@@ -55,7 +55,6 @@ def get_chromeDIPS(context):
 
     data_headers = [
         'Last User Interaction or Activation Timestamp',
-        'Site',
         'First Site Storage Timestamp',
         'Last Site Storage Timestamp',
         'First User Interaction or Activation Timestamp',
@@ -63,6 +62,7 @@ def get_chromeDIPS(context):
         'Last Stateful Bounce Timestamp',
         'First Stateless Bounce or Bounce Timestamp',
         'Last Stateless Bounce or Bounce Timestamp',
+        'Site',
     ]
 
     # Every column except Site is a time.
@@ -128,9 +128,9 @@ def get_chromeDIPS(context):
 
         data_list = []
         for row in all_rows:
-            data_list.append((_webkit_to_utc(row[4]), row[0], _webkit_to_utc(row[1]), _webkit_to_utc(row[2]),
+            data_list.append((_webkit_to_utc(row[4]), _webkit_to_utc(row[1]), _webkit_to_utc(row[2]),
                               _webkit_to_utc(row[3]), _webkit_to_utc(row[5]), _webkit_to_utc(row[6]),
-                              _webkit_to_utc(row[7]), _webkit_to_utc(row[8])))
+                              _webkit_to_utc(row[7]), _webkit_to_utc(row[8]), row[0]))
 
         if len(data_list) > 0:
             data_list = [row + (browser_name,) for row in data_list]

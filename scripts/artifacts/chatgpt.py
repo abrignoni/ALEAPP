@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Metadata for the ChatGPT conversations stored by the app.",
         "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "",
         "category": "AI Assistants",
         "notes": ("Read from DBConversation in <account>_conversations.db, under databases/ or under "
@@ -80,7 +80,7 @@ __artifacts_v2__ = {
         "description": "ChatGPT account user state preferences (accountuser_state.preferences_pb or accountuser_state.json)",
         "author": "Evangelos Dragonas (@theAtropos4n6), @G33KF, Claude",
         "creation_date": "2024-07-09",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "",
         "category": "AI Assistants",
         "notes": ("Read from files/datastore/<name>.preferences_pb, where the JSON object is inside the"
@@ -264,11 +264,11 @@ def get_chatgpt(context):
             FROM DBConversation
         ''')
         for row in cursor.fetchall():
-            data_list.append((_iso_to_utc(row[3]), account, _iso_to_utc(row[4]), row[5], row[6], row[7],
+            data_list.append((_iso_to_utc(row[3]), _iso_to_utc(row[4]), account, row[5], row[6], row[7],
                               row[0], row[1], row[2]))
         db.close()
 
-    data_headers = (('Creation Date', 'datetime'), 'Account', ('Modification Date', 'datetime'), 'Title',
+    data_headers = (('Creation Date', 'datetime'), ('Modification Date', 'datetime'), 'Account', 'Title',
                     'Moderation Results', 'Gizmo ID', 'ID', 'Conversation ID', 'Remote ID')
     return data_headers, data_list, context.get_relative_path(source_path)
 
@@ -387,17 +387,17 @@ def get_chatgpt_accountuserstate(context):
             subscription = account.get('subscription', {})
             data_list.append((
                 _sec_to_utc(user.get('created', 0)),
-                'Yes' if active_account_id == account.get('account_id') else 'No',
-                account.get('account_id'), user.get('id'), account.get('account_user_id'),
-                user.get('email', ''), user.get('name', ''),
-                subscription.get('plan', ''), account.get('plan_type', ''),
-                subscription.get('purchase_origin', ''), subscription.get('will_renew', False),
-                subscription.get('expiration_date', ''), account.get('structure', ''),
+                subscription.get('expiration_date', ''),
+                'Yes' if active_account_id == account.get('account_id') else 'No', account.get('account_id'), user.get('id'),
+                account.get('account_user_id'), user.get('email', ''),
+                user.get('name', ''), subscription.get('plan', ''),
+                account.get('plan_type', ''), subscription.get('purchase_origin', ''),
+                subscription.get('will_renew', False), account.get('structure', ''),
                 account.get('is_deactivated', False), user.get('picture', '')))
 
-    data_headers = (('Account Creation Time', 'datetime'), 'Is Active Account', 'Account-ID', 'User-ID',
-                    'Account-User-ID', 'Email', 'Name', 'Subscription Plan', 'Plan Type',
-                    'Subscription Purchase Origin', 'Subscription Will Renew', 'Plan Expiration Date',
+    data_headers = (('Account Creation Time', 'datetime'), 'Plan Expiration Date', 'Is Active Account', 'Account-ID',
+                    'User-ID', 'Account-User-ID', 'Email', 'Name', 'Subscription Plan',
+                    'Plan Type', 'Subscription Purchase Origin', 'Subscription Will Renew',
                     'Structure', 'Is Deactivated', 'Picture')
     return data_headers, data_list, context.get_relative_path(source_path)
 

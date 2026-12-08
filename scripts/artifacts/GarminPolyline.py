@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "GPS activities decoded from the Garmin Connect cache (activity_polyline)",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "polyline",
         "category": "Health & Fitness",
         "notes": "The route is decoded from activity_polyline.encodedSamples and rendered offline "
@@ -92,10 +92,10 @@ def get_garmin_polyline(context):
                 route_kml = check_in_embedded_media(source_path, kml, f'{r[0]}_route.kml',
                                                     force_type='application/vnd.google-earth.kml+xml',
                                                     force_extension='kml') or ''
-            data_list.append((r[3], r[0], _ms_to_utc(r[1]), r[2], r[4], r[5], r[6], r[7],
+            data_list.append((r[3], _ms_to_utc(r[1]), r[0], r[2], r[4], r[5], r[6], r[7],
                               start_lat, start_lon, end_lat, end_lon, route_map, route_kml))
 
-    data_headers = ('Start Time GMT', 'Activity ID', ('Last Updated', 'datetime'), 'Activity Name',
+    data_headers = ('Start Time GMT', ('Last Updated', 'datetime'), 'Activity ID', 'Activity Name',
                     'Activity Type', 'Distance', 'Duration (min)', 'Steps', 'Latitude', 'Longitude',
                     'End Latitude', 'End Longitude', ('Route Map', 'media'), ('Route KML', 'media'))
     return data_headers, data_list, source_path

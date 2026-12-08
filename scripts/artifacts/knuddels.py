@@ -69,7 +69,7 @@ __artifacts_v2__ = {
         "description": "Extracts the local Knuddels account and app-usage info from shared_prefs XML",
         "author": "@annkirpv",
         "creation_date": "2026-06-30",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": ("passwordU (as stored) is the raw value of the shared_prefs key 'passwordU'. "
@@ -79,8 +79,9 @@ __artifacts_v2__ = {
                   "not been verified against a known password.\n"
                   "session_timestamp, sites_visited_weekly_time and origins_visited_date are "
                   "reported under their shared_prefs key names because what event each one records "
-                  "is not established. The first two, and the app_first_installed value, are "
-                  "converted as Unix milliseconds, which is an assumption. gender (as stored) is "
+                  "is not established. session_timestamp, sites_visited_weekly_time and the "
+                  "app_first_installed value (First Installed) are converted as Unix "
+                  "milliseconds, which is an assumption. gender (as stored) is "
                   "the User.xml gender value with no mapping applied; what its values mean is not "
                   "established.\n"
                   "User.xml Collected is Yes where a User.xml naming the nickname was collected, "
@@ -422,10 +423,9 @@ def knuddels_account(context):
     def active_row(nickname, info, last_msg, extra_sources):
         sources = " | ".join(Context.get_relative_path(s) for s in extra_sources + info.get("sources", []))
         return (
-            last_msg, nickname, "Yes", info["alias"], info["age"], info["gender"], info["uuid"],
-            info["autologin"], info["isloggedin"], info["pw"], info["pw_dec"],
-            info["first_install"], info["last_usage"], info["first_login_week"],
-            info["last_login_date"], sources,
+            last_msg, info["first_install"], info["last_usage"], info["first_login_week"],
+            info["last_login_date"], nickname, "Yes", info["alias"], info["age"], info["gender"],
+            info["uuid"], info["autologin"], info["isloggedin"], info["pw"], info["pw_dec"], sources,
         )
 
     data_list = []
@@ -457,7 +457,7 @@ def knuddels_account(context):
             # No User.xml carrying this nickname was collected; the cell is left blank
             # rather than reading 'No'.
             data_list.append((
-                last_msg, nickname, "", "", "", "", "", "", "", "", "",
+                last_msg, "", "", "", "", nickname, "", "", "", "", "",
                 "", "", "", "", Context.get_relative_path(db),
             ))
 
@@ -468,6 +468,10 @@ def knuddels_account(context):
 
     data_headers = (
         ('Last Message', 'datetime'),
+        ('First Installed', 'datetime'),
+        ('session_timestamp', 'datetime'),
+        ('sites_visited_weekly_time', 'datetime'),
+        'origins_visited_date',
         'Nickname',
         'User.xml Collected',
         'Alias Nicks',
@@ -478,10 +482,6 @@ def knuddels_account(context):
         'Is Logged In',
         'passwordU (as stored)',
         'passwordU (ROT13-decoded, unverified)',
-        ('First Installed', 'datetime'),
-        ('session_timestamp', 'datetime'),
-        ('sites_visited_weekly_time', 'datetime'),
-        'origins_visited_date',
         'Source File',
     )
     return data_headers, data_list, '\n'.join(sorted(source_paths))

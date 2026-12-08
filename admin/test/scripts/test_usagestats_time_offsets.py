@@ -49,7 +49,7 @@ class ReaderTimeTest(unittest.TestCase):
     def _check(self, rows, field_index=0):
         by_kind = {}
         for row in rows:
-            by_kind.setdefault(row[2], []).append(row)
+            by_kind.setdefault(row[5], []).append(row)
         packages = {row[11]: row for row in by_kind['packages']}
         events = {row[11]: row for row in by_kind['event-log']}
         for name, (_, expected) in CASES.items():
@@ -73,7 +73,7 @@ class ReaderTimeTest(unittest.TestCase):
             (daily / str(BEGIN)).write_text(xml)
             rows = self._run(directory, 1)
         self._check(rows)
-        self._check(rows, field_index=7)  # Last Time Visible
+        self._check(rows, field_index=2)  # Last Time Visible
 
     def test_protobuf_v1(self):
         stats = v1.IntervalStatsProto()
@@ -89,7 +89,7 @@ class ReaderTimeTest(unittest.TestCase):
             (daily / str(BEGIN)).write_bytes(stats.SerializeToString())
             rows = self._run(directory, 1)
         self._check(rows)
-        self._check(rows, field_index=7)
+        self._check(rows, field_index=2)
 
     def test_protobuf_v2(self):
         mappings = v2.ObfuscatedPackagesProto()
@@ -107,7 +107,7 @@ class ReaderTimeTest(unittest.TestCase):
             (root / 'daily' / str(BEGIN)).write_bytes(stats.SerializeToString())
             rows = self._run(directory, 2)
         self._check(rows)
-        self._check(rows, field_index=7)
+        self._check(rows, field_index=2)
 
 
 if __name__ == '__main__':

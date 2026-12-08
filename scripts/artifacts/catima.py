@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses loyalty and membership cards from the Catima Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Finance & Payments",
         "sample_data": {
@@ -15,7 +15,7 @@ __artifacts_v2__ = {
                  "can be entered in the app or imported from a file (the source at the tag cited "
                  "below includes Catima, Fidme and Voucher Vault importers), so a row does not show "
                  "how the card was added. Each row is a card, with the Store name, a Note, the Card "
-                 "ID (the loyalty or membership number, on the tested device 9876543210123), an "
+                 "ID (the loyalty or membership number, a 13 digit number on the tested device), an "
                  "optional separate Barcode ID (used when the printed barcode value differs from "
                  "the shown card number, blank when they are the same), the Barcode Type (a ZXing "
                  "format name such as CODE_128), a Balance and its Balance Type (blank Balance Type "
@@ -93,15 +93,15 @@ def catima_cards(context):
         records = get_sqlite_db_records(db_path, query)
         for r in records:
             data_list.append((
-                _secs(r[10]), r[1] or '', r[2] or '', r[3] or '', r[4] or '', r[5] or '',
-                r[6] or '', r[7] or '', _ms(r[8]), _ms(r[9]),
+                _secs(r[10]), _ms(r[8]), _ms(r[9]), r[1] or '', r[2] or '', r[3] or '',
+                r[4] or '', r[5] or '', r[6] or '', r[7] or '',
                 _yesno(r[11]), _yesno(r[12]), r[13] or '',
                 context.get_relative_path(db_path)))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
-        ('Last Used', 'datetime'), 'Store', 'Note', 'Card ID', 'Barcode ID', 'Barcode Type',
-        'Balance', 'Balance Type', ('Valid From', 'datetime'), ('Expiry', 'datetime'),
+        ('Last Used', 'datetime'), ('Valid From', 'datetime'), ('Expiry', 'datetime'), 'Store', 'Note', 'Card ID',
+        'Barcode ID', 'Barcode Type', 'Balance', 'Balance Type',
         'Starred', 'Archived', 'Groups', 'Source File')
     return data_headers, data_list, '\n'.join(sources)

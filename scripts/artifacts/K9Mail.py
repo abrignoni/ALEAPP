@@ -18,7 +18,7 @@ __artifacts_v2__ = {
         "description": "E-Mails from the K-9 Mail App. Content is taken from one stored text part of each message, not the whole message.",
         "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Codex",
         "creation_date": "2024-05-04",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-08",
         "requirements": "BeautifulSoup",
         "category": "Email",
         "notes": "Based on https://bebinary4n6.blogspot.com/2024/05/app-k-9-mail-for-android.html"
@@ -214,10 +214,10 @@ def get_k9mail_messages(context):
             except (ValueError, TypeError, binascii.Error):
                 content = str(row[19])
             data_list.append((
-                _ms_to_utc(row[2]), account, row[15], row[1], row[10], row[3], row[4], row[5], row[6], row[7],
-                row[8], content, links, _ms_to_utc(row[9]),
+                _ms_to_utc(row[2]), _ms_to_utc(row[9]), account, row[15], row[1], row[10], row[3], row[4], row[5], row[6],
+                row[7], row[8], content, links,
                 'Yes' if row[0] == 1 else 'No', 'Yes' if row[11] == 1 else 'No', 'Yes' if row[12] == 1 else 'No',
                 'Yes' if row[13] == 1 else 'No', 'Yes' if row[14] == 1 else 'No', header))
 
-    data_headers = (('Date', 'datetime'), 'Account', 'Folder', 'Subject', 'Message Preview', 'From Address', 'To Address', 'CC', 'BCC', 'Reply To', '# of Attachments', 'Content', 'Content Links', ('Internal Date', 'datetime'), 'Deleted', 'Read', 'Flagged', 'Answered', 'Forwarded', 'Header')
+    data_headers = (('Date', 'datetime'), ('Internal Date', 'datetime'), 'Account', 'Folder', 'Subject', 'Message Preview', 'From Address', 'To Address', 'CC', 'BCC', 'Reply To', '# of Attachments', 'Content', 'Content Links', 'Deleted', 'Read', 'Flagged', 'Answered', 'Forwarded', 'Header')
     return data_headers, data_list, source_path
