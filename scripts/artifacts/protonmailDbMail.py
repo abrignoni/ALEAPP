@@ -80,7 +80,7 @@ __artifacts_v2__ = {
         "description": "Proton account and user rows from the Proton Mail Android db-mail (MailX) Room store",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-08-14",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Email",
         "notes": "Account and user rows from the db-mail Room store. Used and maximum space are bytes "
@@ -261,11 +261,11 @@ def protonmailDbMailContacts(context):
 @artifact_processor
 def protonmailDbMailAccount(context):
     data_headers = (
+        ('Created', 'datetime'),
         'Username',
         'Email',
         'Name',
         'Display Name',
-        ('Created', 'datetime'),
         'Used Space',
         'Max Space',
         'State',
@@ -292,8 +292,8 @@ def protonmailDbMailAccount(context):
                 'SELECT userId, email, name, displayName, createdAtUtc, usedSpace, maxSpace FROM UserEntity'):
             user_id, email, name, display_name, created, used_space, max_space = row
             username, state = states.get(user_id, ('', ''))
-            data_list.append((username, email, name, display_name,
-                              convert_unix_ts_to_utc(created),
+            data_list.append((convert_unix_ts_to_utc(created),
+                              username, email, name, display_name,
                               used_space, max_space, state, rel_path))
             rows_seen = True
         if rows_seen:

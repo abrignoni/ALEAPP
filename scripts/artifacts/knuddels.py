@@ -53,7 +53,7 @@ __artifacts_v2__ = {
         "description": "Extracts known Knuddels users from the users table",
         "author": "@annkirpv",
         "creation_date": "2026-06-30",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": ("Sex is decoded from the users.sex column as 1 = Male and 2 = Female. That mapping "
@@ -69,7 +69,7 @@ __artifacts_v2__ = {
         "description": "Extracts the local Knuddels account and app-usage info from shared_prefs XML",
         "author": "@annkirpv",
         "creation_date": "2026-06-30",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": ("passwordU (as stored) is the raw value of the shared_prefs key 'passwordU'. "
@@ -343,6 +343,7 @@ def knuddels_contacts(context):
             (nickname, uid, internal_id, age, sex, img_version, friendlist_type,
              onlinestatus, lastactivetime, profileimagehidden, distance) = row
             data_list.append((
+                ms_to_utc(lastactivetime),
                 nickname,
                 uid,
                 internal_id,
@@ -351,13 +352,13 @@ def knuddels_contacts(context):
                 img_version,
                 friendlist_type,
                 onlinestatus,
-                ms_to_utc(lastactivetime),
                 profileimagehidden,
                 distance,
                 Context.get_relative_path(file_found),
             ))
 
     data_headers = (
+        ('Last Active Time', 'datetime'),
         'Nickname',
         'User ID (uid)',
         'Internal ID',
@@ -366,7 +367,6 @@ def knuddels_contacts(context):
         'Profile Image Version',
         'Friendlist Type',
         'Online Status',
-        ('Last Active Time', 'datetime'),
         'Profile Image Hidden',
         'Distance',
         'Source File',
@@ -422,10 +422,10 @@ def knuddels_account(context):
     def active_row(nickname, info, last_msg, extra_sources):
         sources = " | ".join(Context.get_relative_path(s) for s in extra_sources + info.get("sources", []))
         return (
-            nickname, "Yes", info["alias"], info["age"], info["gender"], info["uuid"],
+            last_msg, nickname, "Yes", info["alias"], info["age"], info["gender"], info["uuid"],
             info["autologin"], info["isloggedin"], info["pw"], info["pw_dec"],
             info["first_install"], info["last_usage"], info["first_login_week"],
-            info["last_login_date"], last_msg, sources,
+            info["last_login_date"], sources,
         )
 
     data_list = []
@@ -457,8 +457,8 @@ def knuddels_account(context):
             # No User.xml carrying this nickname was collected; the cell is left blank
             # rather than reading 'No'.
             data_list.append((
-                nickname, "", "", "", "", "", "", "", "", "",
-                "", "", "", "", last_msg, Context.get_relative_path(db),
+                last_msg, nickname, "", "", "", "", "", "", "", "", "",
+                "", "", "", "", Context.get_relative_path(db),
             ))
 
     for instance, info in active.items():
@@ -467,6 +467,7 @@ def knuddels_account(context):
             source_paths.update(info["sources"])
 
     data_headers = (
+        ('Last Message', 'datetime'),
         'Nickname',
         'User.xml Collected',
         'Alias Nicks',
@@ -481,7 +482,6 @@ def knuddels_account(context):
         ('session_timestamp', 'datetime'),
         ('sites_visited_weekly_time', 'datetime'),
         'origins_visited_date',
-        ('Last Message', 'datetime'),
         'Source File',
     )
     return data_headers, data_list, '\n'.join(sorted(source_paths))

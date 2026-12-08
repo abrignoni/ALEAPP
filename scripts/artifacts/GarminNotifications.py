@@ -4,10 +4,12 @@ __artifacts_v2__ = {
         "description": "Get Information relative to the notifications stored in the database of the Garmin Connect Mobile application",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2023-02-24",
+        "last_update_date": "2026-12-07",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
-        "notes": "",
+        "notes": "Status Timestamp is statusTimestamp read as Unix milliseconds. A value of "
+                 "1970-01-01 00:00:00 comes from a stored value near zero "
+                 "and is not the time of an event.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/notification-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -49,13 +51,13 @@ def get_garmin_notifications(context):
     all_rows = cursor.fetchall()
     data_list = []
     for row in all_rows:
-        data_list.append((row[0], convert_human_ts_to_utc(row[1]), row[2], row[3], row[4], row[5], row[6]))
+        data_list.append((convert_human_ts_to_utc(row[1]), row[0], row[2], row[3], row[4], row[5], row[6]))
 
     db.close()
 
     data_headers = (
-        'Status',
         ('Status Timestamp', 'datetime'),
+        'Status',
         'Title',
         'Message',
         'Type',

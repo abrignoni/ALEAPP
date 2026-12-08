@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Adidas Running (Runtastic) activities with GPS routes",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-07",
         "requirements": "polyline",
         "category": "Health & Fitness",
         "notes": "The route image and the route KML are built by this parser from the decoded "
@@ -100,11 +100,11 @@ def get_adidas_activities(context):
                 route_kml = check_in_embedded_media(source_path, kml, f'{r[0]}_route.kml',
                                                     force_type='application/vnd.google-earth.kml+xml',
                                                     force_extension='kml') or ''
-            data_list.append((r[0], r[1], r[2], start_t, _ms_to_utc(r[4]), runtime, max_speed, r[7],
+            data_list.append((start_t, r[0], r[1], r[2], _ms_to_utc(r[4]), runtime, max_speed, r[7],
                               temperature, r[9], r[10], r[11], max_elev, min_elev, humidity,
                               start_lat, start_lon, end_lat, end_lon, route_map, route_kml))
 
-    data_headers = ('Sample ID', 'User ID', 'Distance', ('Start Time', 'datetime'),
+    data_headers = (('Start Time', 'datetime'), 'Sample ID', 'User ID', 'Distance',
                     ('End Time', 'datetime'), 'Run Time (min)', 'Max Speed', 'Calories', 'Temperature',
                     'Note', 'Max Pulse', 'Avg Pulse', 'Max Elevation', 'Min Elevation', 'Humidity',
                     'Latitude', 'Longitude', 'End Latitude', 'End Longitude', ('Route Map', 'media'),

@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         ),
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
         "creation_date": "2020-02-25",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Device Activity",
         "notes": (
@@ -614,7 +614,7 @@ def get_usagestats(context):
                 data_list.extend(process_usagestats(file_found, uid, 2))
 
     data_headers = (
-        'User (UID)', ('Timestamp / Last Time Active', 'datetime'), 'Usage Type',
+        ('Timestamp / Last Time Active', 'datetime'), 'User (UID)', 'Usage Type',
         'Time Active (ms)', 'Time Active (sec)',
         ('Last Time Service Used', 'datetime'), 'Total Time Service Used (ms)',
         ('Last Time Visible', 'datetime'), 'Total Time Visible (ms)',
@@ -884,7 +884,7 @@ def process_usagestats(folder, uid, version):
     data_list = []
     for row in all_rows:
         data_list.append((
-            uid, _str_to_utc(row[0]), row[1], row[2], row[3], _str_to_utc(row[4]),
+            _str_to_utc(row[0]), uid, row[1], row[2], row[3], _str_to_utc(row[4]),
             row[5], _str_to_utc(row[6]), row[7], _str_to_utc(row[8]), row[9], row[10],
             row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18],
             row[19], row[20], row[21], row[22], row[23], row[24],

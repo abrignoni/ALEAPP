@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "stored",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-05-03",
-        "last_update_date": "2023-05-03",
+        "last_update_date": "2026-12-07",
         "requirements": "Python 3.7 or higher",
         "category": "Dating",
         "notes": "",
@@ -47,7 +47,7 @@ def get_badoo_conn(context):
         # fetch it and disclose the examination to the service. Report the URL as
         # escaped text instead; the evidence is preserved, nothing is fetched.
         avatar_url = esc(row[5]) if row[5] else ''
-        data_list.append((row[0], row[1], row[2], row[3], sort_timestamp, avatar_url, row[6]))
+        data_list.append((sort_timestamp, row[0], row[1], row[2], row[3], avatar_url, row[6]))
 
-    data_headers = ('ID', 'Name', 'Gender', 'Origin', ('Sort Timestamp', 'datetime'), 'Avatar URL', 'Display Message')
+    data_headers = (('Sort Timestamp', 'datetime'), 'ID', 'Name', 'Gender', 'Origin', 'Avatar URL', 'Display Message')
     return data_headers, data_list, source_path

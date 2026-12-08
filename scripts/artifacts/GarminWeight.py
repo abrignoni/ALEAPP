@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Get Information relative to the weight data in the database cache-database from the table weight in the Garmin Connect app",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-07-10",
+        "last_update_date": "2026-12-07",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
@@ -50,7 +50,7 @@ def get_garmin_weight(context):
     data_list = []
     for row in all_rows:
         date = datetime.datetime.fromtimestamp(int(row[1]) / 1000, datetime.timezone.utc) if row[1] else ''
-        data_list.append((row[0], date, row[2]))
+        data_list.append((date, row[0], row[2]))
 
-    data_headers = ('samplePk', ('Date', 'datetime'), 'Weight')
+    data_headers = (('Date', 'datetime'), 'samplePk', 'Weight')
     return data_headers, data_list, source_path

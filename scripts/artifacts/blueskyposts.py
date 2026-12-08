@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Bluesky feed and posts cached in the http-cache",
         "author": "Alexis Brignoni",
         "creation_date": "2024-11-20",
-        "last_update_date": "2024-11-20",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Social Media",
         "notes": "",
@@ -36,7 +36,7 @@ def _extract_post(post, collection):
     langs = record.get('langs')
     langs = ', '.join(langs) if isinstance(langs, list) else (langs or '')
     return (
-        collection, _iso_to_utc(record.get('createdAt')), _iso_to_utc(author.get('createdAt')),
+        _iso_to_utc(record.get('createdAt')), collection, _iso_to_utc(author.get('createdAt')),
         record.get('$type'), author.get('handle'), author.get('displayName'), record.get('text'),
         post.get('replyCount'), post.get('repostCount'), post.get('likeCount'), post.get('quoteCount'),
         author.get('avatar'), author.get('did'), langs, post.get('cid'), post.get('uri'))
@@ -68,7 +68,7 @@ def get_blueskyposts(context):
                     seen.add(row)
                     data_list.append(row)
 
-    data_headers = ('Collection', ('Timestamp', 'datetime'), ('Author Created At', 'datetime'), 'Type',
+    data_headers = (('Timestamp', 'datetime'), 'Collection', ('Author Created At', 'datetime'), 'Type',
                     'Handle', 'Display Name', 'Text', 'Reply Count', 'Repost Count', 'Like Count',
                     'Quote Count', 'Avatar', 'DID', 'Language', 'CID', 'URI')
     return data_headers, data_list, source_path

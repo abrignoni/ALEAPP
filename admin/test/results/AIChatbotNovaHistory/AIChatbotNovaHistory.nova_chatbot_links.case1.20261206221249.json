@@ -22,6 +22,7 @@
     }
   },
   "headers": [
+    "Msg Timestamp",
     "Link ID",
     "Msg ID",
     "Conv ID",
@@ -32,7 +33,6 @@
     "Conv Deleted",
     "Msg Role",
     "Msg Text",
-    "Msg Timestamp",
     "URL",
     "Android User"
   ],

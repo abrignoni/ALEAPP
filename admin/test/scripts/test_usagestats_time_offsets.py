@@ -46,7 +46,7 @@ class ReaderTimeTest(unittest.TestCase):
         with patch.object(parser, 'logfunc'):
             return parser.process_usagestats(str(folder), 0, version)
 
-    def _check(self, rows, field_index=1):
+    def _check(self, rows, field_index=0):
         by_kind = {}
         for row in rows:
             by_kind.setdefault(row[2], []).append(row)
@@ -54,8 +54,8 @@ class ReaderTimeTest(unittest.TestCase):
         events = {row[11]: row for row in by_kind['event-log']}
         for name, (_, expected) in CASES.items():
             self.assertEqual(packages[name][field_index], _utc(expected), ('packages', name))
-            self.assertEqual(events[name][1], _utc(expected), ('event-log', name))
-        self.assertEqual([row[1] for row in by_kind['configurations']], [_utc(CONFIG_TIME)])
+            self.assertEqual(events[name][0], _utc(expected), ('event-log', name))
+        self.assertEqual([row[0] for row in by_kind['configurations']], [_utc(CONFIG_TIME)])
 
     def test_xml(self):
         packages = ''.join(

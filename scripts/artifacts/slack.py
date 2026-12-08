@@ -112,7 +112,7 @@ __artifacts_v2__ = {
                        "time zone and the administrator, owner and bot flags",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from the users table of databases/org_<team id>. "
@@ -488,6 +488,7 @@ def slack_users(context):
             continue
         for record in get_sqlite_db_records(source_path, query):
             data_list.append((
+                convert_unix_ts_to_utc(record[16]) if record[16] else '',
                 record[0] or '',
                 record[1] or '',
                 record[2] or '',
@@ -504,7 +505,6 @@ def slack_users(context):
                 'Yes' if record[13] else 'No',
                 record[14],
                 record[15],
-                convert_unix_ts_to_utc(record[16]) if record[16] else '',
             ))
             row_stores.append(source_path)
 
@@ -512,6 +512,7 @@ def slack_users(context):
 
 
 _USER_HEADERS = (
+    ('Updated', 'datetime'),
     'Handle',
     'Real Name',
     'Email',
@@ -528,7 +529,6 @@ _USER_HEADERS = (
     'Is Suspended',
     'User ID',
     'Team ID',
-    ('Updated', 'datetime'),
 )
 
 

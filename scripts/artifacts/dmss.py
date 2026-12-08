@@ -67,7 +67,7 @@ __artifacts_v2__ = {
         "description": "Cached IoT smart-home notifications from the Dahua DMSS app (per account)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2023-04-13",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Alarm Notification renders the stored alarmTypeStr token as a readable label "
@@ -254,8 +254,8 @@ def get_dmss_notifications(context):
     for db_path, account in _iot_dbs(files_found):
         for r in _run(db_path, NOTIF_SQL):
             source_path = db_path
-            data_list.append((account, _ms_to_utc(r[0]), r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]))
-    data_headers = ('Account', ('Timestamp', 'datetime'), 'Device Reported Time', 'Area Name', 'Nickname',
+            data_list.append((_ms_to_utc(r[0]), account, r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]))
+    data_headers = (('Timestamp', 'datetime'), 'Account', 'Device Reported Time', 'Area Name', 'Nickname',
                     'Device Name', 'Alarm Device ID', 'Alarm Message ID', 'Alarm Notification', 'Checked')
     return data_headers, data_list, context.get_relative_path(source_path)
 

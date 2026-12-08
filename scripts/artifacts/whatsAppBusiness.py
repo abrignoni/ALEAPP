@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "status@broadcast jids, read the same way as WhatsApp - Contacts",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Runs the same reader as WhatsApp - Contacts on com.whatsapp.w4b files only, so "

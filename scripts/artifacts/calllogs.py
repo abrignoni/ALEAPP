@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Parses call log rows (number, start time, stored duration, call type, direction and name) from the contacts provider calls table and the Samsung LogsProvider logs table. For the calls table an end time is computed by this parser as the start plus the stored duration.",
         "author": "@markmckinnon, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-17",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "start_date is the stored 'date' column read as milliseconds since the Unix epoch and shown in UTC, with the milliseconds kept. duration is the stored 'duration' column, as stored. end_date is not stored: for the AOSP calls table this parser computes it as the start plus the duration read as seconds, and it is blank when either value is missing or is not a number. AOSP documents the calls 'date' column as milliseconds since the epoch and 'duration' as seconds (https://github.com/aosp-mirror/platform_frameworks_base/blob/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/core/java/android/provider/CallLog.java#L955-L965). No source was found for the units of the Samsung logs table: its 'date' column is read as milliseconds by this parser, which is not established, and end_date is left blank for its rows. No listed corpus returned a row, so the time handling was exercised only on a database built for the test. The same 'type' column is read from two different schemas, the AOSP 'calls' table in the contacts provider and the Samsung LogsProvider 'logs' table, and the AOSP CallLog.Calls code set is applied to both. Whether the Samsung logs table uses those codes, and whether every row of it is a call, is not established; no listed corpus returned a row. Call type decodes 1 Incoming, 2 Outgoing, 3 Missed, 4 Voicemail, 5 Rejected, 6 Blocked and 7 Answered Externally; any other code is reported as its raw value. Direction is only filled in for the incoming (1) and outgoing (2) codes and is left blank for the rest, so the from_id and to_id columns stay empty for those rows and the number column carries the other party. Reference: Android Developers, 'CallLog.Calls' API reference, https://developer.android.com/reference/android/provider/CallLog.Calls (read 2026-10-03)",
@@ -102,7 +102,7 @@ def get_calllogs(context):
                     endtime = starttime + datetime.timedelta(seconds=duration)
                 except OverflowError:
                     endtime = None
-            data_list.append((callerId, calleeId, starttime, endtime, duration, direction, call_type, row[0], row[4]))
+            data_list.append((starttime, callerId, calleeId, endtime, duration, direction, call_type, row[0], row[4]))
 
-    data_headers = ('from_id', 'to_id', ('start_date', 'datetime'), ('end_date', 'datetime'), 'duration', 'direction', 'call_type', ('number', 'phonenumber'), 'name')
+    data_headers = (('start_date', 'datetime'), 'from_id', 'to_id', ('end_date', 'datetime'), 'duration', 'direction', 'call_type', ('number', 'phonenumber'), 'name')
     return data_headers, data_list, '\n'.join(source_paths)

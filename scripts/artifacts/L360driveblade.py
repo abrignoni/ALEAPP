@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         'description': 'Parses Life360 Drives from DriveBladeDB. Start Time, End Time and Updated At are read as Unix milliseconds; no source for that unit is recorded here. Distance and Duration are reported as stored.',
         'author': 'Heather Charpentier',
         'creation_date': '2026-06-10',
-        'last_update_date': '2026-08-01',
+        'last_update_date': '2026-12-07',
         'requirements': 'none',
         'category': 'Locations & Maps',
         'notes': 'The stored speed columns are reported as stored. The MPH columns multiply them by '
@@ -117,8 +117,9 @@ def Life360_Drives(context):
             ORDER BY startTime
         '''):
             data_list.append((
+                _ms_to_utc(row[2]),
                 row[0], row[1],
-                _ms_to_utc(row[2]), _ms_to_utc(row[3]),
+                _ms_to_utc(row[3]),
                 row[4], row[5], row[6], row[7],
                 row[8], row[9],
                 row[10], row[11], row[12], row[13], row[14],
@@ -127,8 +128,9 @@ def Life360_Drives(context):
         db.close()
 
     data_headers = (
+        ('Start Time', 'datetime'),
         'Drive ID', 'User ID',
-        ('Start Time', 'datetime'), ('End Time', 'datetime'),
+        ('End Time', 'datetime'),
         'Top Speed (as stored)', 'Top Speed MPH (assumes m/s)',
         'Average Speed (as stored)', 'Average Speed MPH (assumes m/s)',
         'Distance', 'Duration',

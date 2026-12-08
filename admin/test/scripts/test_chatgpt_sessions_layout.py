@@ -132,7 +132,7 @@ class ChatgptSessionsLayoutTest(unittest.TestCase):
         db = self.make_db(SESSION_DB)
         _headers, rows, _source = run(chatgpt, 'get_chatgpt', [db])
         self.assertEqual(sorted(r[3] for r in rows), ['Title c1', 'Title c2'])
-        self.assertEqual({r[0] for r in rows}, {'user-abc__2222'})
+        self.assertEqual({r[1] for r in rows}, {'user-abc__2222'})
 
     def write_prefs(self, name, payload):
         path = self.root / SESSION_PREFS / name
@@ -145,7 +145,7 @@ class ChatgptSessionsLayoutTest(unittest.TestCase):
             'id': 'user-abc', 'email': 'someone@example.com', 'name': 'Some One',
             'created': 1767225600, 'picture': ''}})
         _headers, rows, _source = run(chatgpt, 'get_chatgpt_user', [user])
-        self.assertEqual(rows[0][:3], ('user-abc', 'someone@example.com', 'Some One'))
+        self.assertEqual(rows[0][1:4], ('user-abc', 'someone@example.com', 'Some One'))
         settings = self.write_prefs('user-abc__2222_user_settings.json', {'v': 1, 'd': {
             'history_disabled': True}})
         _headers, rows, _source = run(chatgpt, 'get_chatgpt_usersettings', [settings])
@@ -162,7 +162,7 @@ class ChatgptSessionsLayoutTest(unittest.TestCase):
             'active_account_id': 'acc-1',
             'available_account_users': [{'account': account, 'user': {'id': 'user-abc'}}]}})
         _headers, rows, _source = run(chatgpt, 'get_chatgpt_accountuserstate', [state])
-        self.assertEqual(rows[0][:3], ('Yes', 'acc-1', 'user-abc'))
+        self.assertEqual(rows[0][1:4], ('Yes', 'acc-1', 'user-abc'))
         instructions = self.write_prefs('user-abc__2222_custom_instructions.json', {'v': 1, 'd': {
             'enabled': True, 'about_user_message': 'about', 'about_model_message': 'model'}})
         _headers, rows, _source = run(chatgpt, 'get_chatgpt_custominstructions', [instructions])

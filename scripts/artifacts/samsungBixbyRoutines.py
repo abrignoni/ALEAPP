@@ -12,7 +12,7 @@ __artifacts_v2__ = {
         ),
         "author": "@Gear-I, @AlexisBrignoni, Claude",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-08-27",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Device Activity",
         "notes": (
@@ -419,13 +419,13 @@ def _ts(value):
 @artifact_processor
 def samsungBixbyRoutinesUserRoutines(context):
     data_headers = (
+        ('Toggle Time', 'datetime'),
         'Routine ID',
         'Name',
         'Is Running',
         'Is Manual Routine',
         'Is Favorite Routine',
         'Is Show Notification',
-        ('Toggle Time', 'datetime'),
         'Tag',
         'Icon Resource ID (as stored)',
         'Color (as stored)',
@@ -440,8 +440,8 @@ def samsungBixbyRoutinesUserRoutines(context):
     def build(row):
         (routine_id, name, is_running, is_manual, is_favorite,
          is_show_notification, toggle_time, tag, icon, color) = row
-        return (routine_id, name, is_running, is_manual, is_favorite,
-                is_show_notification, _ts(toggle_time), tag, icon, color)
+        return (_ts(toggle_time), routine_id, name, is_running, is_manual, is_favorite,
+                is_show_notification, tag, icon, color)
 
     return _collect(context, 'routine', query, data_headers, build)
 

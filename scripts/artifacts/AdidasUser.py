@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the userProperty key and value rows of the Adidas Running app's user.db into one row.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}, @AlexisBrignoni, Codex",
         "creation_date": "2023-03-24",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-07",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "The lastV3SessionSyncAtLocalTime column holds that key's value as stored, as text. "
@@ -87,7 +87,7 @@ def get_adidas_user(context):
     # fetch it and disclose the examination to the service. Report the URL as
     # escaped text instead; the evidence is preserved, nothing is fetched.
     image_html = esc(image) if image else ''
-    data_list = [(user_id, name, height, weight, country, gender, email, created_at, image_html, my_fitness_pal, garmin_connect, polar, last_sync)]
+    data_list = [(created_at, user_id, name, height, weight, country, gender, email, image_html, my_fitness_pal, garmin_connect, polar, last_sync)]
 
-    data_headers = ('ID', 'Name', 'Height', 'Weight', 'Country', 'Gender', 'Email', ('Created At', 'datetime'), 'Image', 'My Fitness Pal', 'Garmin Connect', 'Polar', 'lastV3SessionSyncAtLocalTime')
+    data_headers = (('Created At', 'datetime'), 'ID', 'Name', 'Height', 'Weight', 'Country', 'Gender', 'Email', 'Image', 'My Fitness Pal', 'Garmin Connect', 'Polar', 'lastV3SessionSyncAtLocalTime')
     return data_headers, data_list, source_path
