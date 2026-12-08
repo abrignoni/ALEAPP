@@ -1,26 +1,26 @@
 __artifacts_v2__ = {
     "get_telephony_trafficstats": {
         "name": "Telephony Network Lookups (trafficstats)",
-        "description": "Rows of the trafficstats table in the phone app's echolocate_system_network_db: a timestamp (13-digit millisecond values on the tested devices), a cell id, signal reading, technology and band, and for "
-                       "each row a DNS lookup type, the address items text (32 hexadecimal digits per item on the tested devices, not IP addresses), response time and response code",
+        "description": "Rows of the trafficstats table in echolocate_system_network_db under the com.android.phone package: a timestamp (13-digit values on the tested devices, read as milliseconds), a cell id, signal reading, technology and band, and for "
+                       "each row the DNSType value, the address items text (32 hexadecimal digits per item on the tested devices; what they encode is not established), response time and response code",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
-        "category": "Network Usage",
-        "notes": "One row per row of the trafficstats table of each echolocate_system_network_db found (on the tested devices the database sat in the phone app's device encrypted storage; one copy per Android user, the "
-                 "duplicate storage views of one file collapsed). Columns are read by name because the "
+        "category": "Network & Connectivity",
+        "notes": "One row per row of the trafficstats table of each echolocate_system_network_db found (on the tested devices the database sat in the device encrypted storage of com.android.phone; one copy per Android user and storage class, the "
+                 "duplicate storage views of one file collapsed). The word lookup is this module's reading of the column names (DNSType, responseTime, responseCode); no source was found that says what a row records. Columns are read by name because the "
                  "networkDetail column is the fifth column in one tested build and the last in another. Rows "
                  "are listed in _id order.\n"
-                 "Timestamp is the timeStamp text read as a Unix timestamp whose unit is taken from its magnitude (13 digits, read as milliseconds, on every row of the two tested devices) and shown in UTC. A value that is not a positive whole number is left blank and logged; Cell ID, RSRP, Technology, Network Detail, Band, Transaction ID, DNS Type, Response "
+                 "Timestamp is the timeStamp text read as a Unix timestamp whose unit is taken from its magnitude (13 digits, read as milliseconds, on every row of the two tested devices) and shown in UTC. The epoch was not confirmed against a source or a known event. A value that is not a positive whole number is left blank and logged; Cell ID, RSRP, Technology, Network Detail, Band, Transaction ID, DNS Type, Response "
                  "Time, Response Code and Consumed are reported as stored and are not translated. Cell ID is "
                  "the cellId integer as stored; no location is derived from it. Address Items lists the "
                  "items of the stored IPAddress text, which on the tested devices has the form '[ip : a, ip : b]', without the "
-                 "brackets and 'ip :' labels; text that does not match that form is shown unchanged. Despite the "
-                 "column name, every item on every row of both tested devices is 32 hexadecimal digits, for A, "
-                 "AAAA and failed (-1) lookups alike (70,878 and 49,676 items), never a dotted or colon "
-                 "separated address, so the items are not readable as IP addresses; whether they are digests "
-                 "of an address or of a name, and of what, is not known, and they are reported as stored. In both tested schemas the table holds no host name, no byte count and no SIM or "
+                 "brackets and 'ip :' labels; text holding no 'ip :' item is shown unchanged. Despite the "
+                 "column name, every item on every row of both tested devices is 32 hexadecimal digits, for rows "
+                 "with DNS Type A, AAAA and -1 alike (70,878 and 49,676 items), never a dotted or colon "
+                 "separated address, so the items are not in a familiar address notation; whether they are digests "
+                 "of an address or of a name, and of what, is not known, and the items are reported unchanged. In both tested schemas the table holds no host name, no byte count and no SIM or "
                  "subscription column: Consumed was the text 0 on every row of both tested devices, so this "
                  "artifact does not show data volume per network or SIM, and nothing in the table ties a row to a particular SIM.\n"
                  "What the file is: the component that writes it is not documented in any source found. The file "
@@ -30,7 +30,7 @@ __artifacts_v2__ = {
                  "whether other carriers' builds or other vendors write it was not tested.\n"
                  "Observations on the two tested devices, not general rules: DNS Type was A or AAAA on every row "
                  "with Response Code 0 and -1 on every row with another code, so the type appears to be "
-                 "unrecorded for failed lookups; the response codes seen were 0, 2, 4, 7, 11 and 255 and the "
+                 "unrecorded for rows with a non-zero response code; the response codes seen were 0, 2, 4, 7, 11 and 255 and the "
                  "transaction ids 0, 52 and values from 100 to 116, none of which is documented here. Technology -1 with a "
                  "colon-separated six byte hexadecimal value in Network Detail occurred on 495 rows of one "
                  "device and has the shape of a MAC address; what it identifies was not verified. "
@@ -39,13 +39,13 @@ __artifacts_v2__ = {
                  "2,056 and 1,437 rows, 2 of which on the first device were NR rows. Technology and Network "
                  "Detail pairs seen were NR with SA, LTE with LTE or NSA, -2 with -2, and -1 with the colon-separated value above. The table appears to be a rolling window: row ids start at 1 "
                  "on one device (14,442 rows spanning 79 days, on 26 distinct days) and at 2,208,874 on the other, whose sqlite_sequence "
-                 "is 2,220,249 (11,376 rows spanning 56 days, on 27 distinct days), so older rows were removed on that one; absence of "
+                 "is 2,220,249 (11,376 rows spanning 56 days, on 27 distinct days), which is consistent with older rows having been removed on that one; absence of "
                  "a day or a cell is not evidence the device was elsewhere or idle. One row on that device is "
                  "out of timestamp order against its _id.\n"
                  "Timeline output is deliberately off: the table produced hundreds of timestamped rows per active day on the tested devices. Validation boundary: two Samsung devices (Android 16, One UI 8.5, SIMs of T-Mobile brands), "
-                 "14,442 and 11,376 rows; no Pixel or other vendor build holding the file and no Android version other than 16 was available (the corpus Pixel and emulator images do not hold it), so the schema is verified for two variants only (with "
+                 "14,442 and 11,376 rows; no Pixel or other vendor build holding the file and no Android version other than 16 was available (the corpus Pixel and emulator images do not hold it), so the query was run against two schema variants only (with "
                  "networkDetail fifth and NOT NULL, and with networkDetail last and nullable, both "
-                 "user_version 2). A file that is not SQLite or cannot be opened is logged and skipped; a truncated database yields the rows readable before the damage. Android User held one value (0) on every row of both tested devices and stays because an image can carry another Android user's copy. No Android corpus image holds echolocate_system_network_db; on samsunga53_a14, sharon_a14, anne_a15 and hc_pixel8pro_a16 the artifact ran without error and reports no rows, so the rows described here come only from the contributor's Samsung Android 16 extractions.",
+                 "user_version 2). A file that is not SQLite or cannot be opened is logged and skipped. When a read fails part way through (a damaged page), the error is logged with the number of rows read before it, and those rows are reported; the truncated copies tested were refused by SQLite before any row was read and gave no rows. Android User held one value (0) on every row of both tested devices and stays because an image can carry another Android user's copy. No corpus image checked holds echolocate_system_network_db. On samsunga53_a14, sharon_a14, anne_a15, hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and samsung_a166u_a16_known_20261117 the artifact ran without error and reports no rows, so the rows described here come only from the contributor's Samsung Android 16 extractions.",
         "paths": ('*/com.android.phone/databases/echolocate_system_network_db*',),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "radio",
@@ -54,27 +54,29 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.android.phone | 0 rows",
             "anne_a15": "Android 15 | com.android.phone | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.android.phone | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.android.phone | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.android.phone | 0 rows",
         },
     },
     "get_telephony_cell_summary": {
         "name": "Telephony Network Lookups, Cells Seen",
-        "description": "One row per cell id, technology, network detail and band in the trafficstats table of "
+        "description": "One row per Android user, cell id, technology, network detail and band in the trafficstats table of "
                        "echolocate_system_network_db, with the first and last timestamp, the row count and the lowest and highest signal reading other than -999",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
-        "category": "Network Usage",
+        "category": "Network & Connectivity",
         "notes": "A grouping of the rows reported by Telephony Network Lookups (trafficstats), per Android user, "
                  "by the stored cellId, techType, networkDetail and bandNumber. First Seen and Last Seen are "
                  "the earliest and latest stored timestamp in UTC; Rows is the number of table rows (read here as one logged lookup each), not a count of connections or of data. RSRP Min and RSRP Max are "
                  "the lowest and highest stored value among the rows of the group other than -999 (a value "
                  "that stands apart from the dBm-like readings in the tested data; the meaning of -999 is not "
-                 "documented) and are blank when every row is -999. All values are as stored; no location, "
+                 "documented) and are blank when every row is -999; they are compared as numbers and shown in their stored form. Cell ID, Technology, Network Detail and Band are as stored; no location, "
                  "operator or sector is derived from a cell id, and a cell id on its own does not say where the "
                  "device was. Rows with a timestamp that is not a positive whole number count toward Rows and not toward the dates. See "
                  "Telephony Network Lookups (trafficstats) for the file, the retention window and the "
-                 "validation boundary (two Samsung devices, 75 and 25 distinct cell ids). Android User held one value (0) on every row of both tested devices and stays because an image can carry another Android user's copy. No Android corpus image holds echolocate_system_network_db; on samsunga53_a14, sharon_a14, anne_a15 and hc_pixel8pro_a16 the artifact ran without error and reports no rows, so the rows described here come only from the contributor's Samsung Android 16 extractions.",
+                 "validation boundary (two Samsung devices, 75 and 25 distinct cell ids). Android User held one value (0) on every row of both tested devices and stays because an image can carry another Android user's copy. No corpus image checked holds echolocate_system_network_db. On samsunga53_a14, sharon_a14, anne_a15, hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and samsung_a166u_a16_known_20261117 the artifact ran without error and reports no rows, so the rows described here come only from the contributor's Samsung Android 16 extractions.",
         "paths": ('*/com.android.phone/databases/echolocate_system_network_db*',),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "radio",
@@ -83,6 +85,8 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.android.phone | 0 rows",
             "anne_a15": "Android 15 | com.android.phone | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.android.phone | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.android.phone | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.android.phone | 0 rows",
         },
     },
 }
@@ -91,7 +95,7 @@ import os
 import re
 import sqlite3
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import user_files
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records, logfunc, \
     null_absent_columns
 
@@ -129,19 +133,19 @@ def parse_address_items(text):
 
 
 def _traffic_files(context):
-    found = []
-    for path in unique_files(context):
-        if os.path.basename(str(path).replace('\\', '/')) == 'echolocate_system_network_db':
-            found.append((str(path), android_user(context.get_relative_path(path))))
-    return found
+    return user_files(context, 'echolocate_system_network_db')
 
 
 def _traffic_rows(path):
+    """The trafficstats rows, keeping those read before a read error, which is logged."""
+    rows = []
     try:
-        return list(get_sqlite_db_records(path, null_absent_columns(path, TRAFFIC_QUERY)))
+        for row in get_sqlite_db_records(path, null_absent_columns(path, TRAFFIC_QUERY)):
+            rows.append(row)
     except sqlite3.DatabaseError as ex:
-        logfunc(f'Could not read {os.path.basename(str(path))}: {ex}')
-        return []
+        logfunc(f'Could not read all of {os.path.basename(str(path))}: {ex}; '
+                f'{len(rows)} rows read before the error are reported')
+    return rows
 
 
 @artifact_processor
@@ -186,8 +190,11 @@ def get_telephony_cell_summary(context):
             except (TypeError, ValueError):
                 continue
             if rsrp != -999:
-                group['min'] = rsrp if group['min'] is None else min(group['min'], rsrp)
-                group['max'] = rsrp if group['max'] is None else max(group['max'], rsrp)
+                # Compared as numbers, reported in the stored form.
+                if group['min'] is None or rsrp < float(group['min']):
+                    group['min'] = row[2]
+                if group['max'] is None or rsrp > float(group['max']):
+                    group['max'] = row[2]
     data_list = []
     for key, group in sorted(groups.items(), key=lambda item: (item[1]['first'] is None, item[1]['first'], str(item[0]))):
         user, cell, tech, detail, band = key

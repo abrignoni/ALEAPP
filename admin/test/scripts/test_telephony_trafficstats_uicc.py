@@ -156,11 +156,41 @@ class ArtifactTest(unittest.TestCase):
         good = self.traffic('data/user_de/0/x.db', [traffic_row(i) for i in range(1, 200)])
         empty.write_bytes(good.read_bytes()[:3000])
         _, rows, _ = self.run_artifact(telephonyTrafficStats, 'get_telephony_trafficstats', [empty])
-        self.assertLessEqual(len(rows), 199)
+        self.assertEqual(rows, [])
         other = make_db(self.root / 'data/user_de/150/com.android.phone/databases/echolocate_system_network_db',
                         ['create table other (a)'])
         _, rows, _ = self.run_artifact(telephonyTrafficStats, 'get_telephony_trafficstats', [other])
         self.assertEqual(rows, [])
+
+    def test_rows_before_a_damaged_page_are_kept(self):
+        traffic = self.traffic('data/user_de/0/com.android.phone/databases/echolocate_system_network_db',
+                               [traffic_row(i, ips='[ip : ' + 'ab' * 200 + ']') for i in range(1, 401)])
+        uicc = self.uicc('data/user_de/0/com.android.phone/databases/uicc_log.db',
+                         [('2026-03-01 01:02:03', 'SIM_STATE_CHANGED[0] READY,null(1) ' + 'x' * 200)] * 400)
+        for path, module, function in ((traffic, telephonyTrafficStats, 'get_telephony_trafficstats'),
+                                       (uicc, uiccLog, 'get_uicc_log')):
+            data = bytearray(path.read_bytes())
+            middle = len(data) // 4096 // 2
+            data[middle * 4096:(middle + 1) * 4096] = b'\xff' * 4096
+            path.write_bytes(bytes(data))
+            _, rows, _ = self.run_artifact(module, function, [path])
+            self.assertGreater(len(rows), 0)
+            self.assertLess(len(rows), 400)
+            self.assertEqual([row[1] for row in rows], list(range(1, len(rows) + 1)))
+
+    def test_second_telephony_db_for_a_user_fills_only_missing_ids(self):
+        uicc = self.uicc('data/user_de/0/com.android.phone/databases/uicc_log.db',
+                         [('2026-03-01 01:02:03', 'SIM_STATE_CHANGED[0] LOADED,null(1)'),
+                          ('2026-03-01 01:02:04', 'SIM_STATE_CHANGED[1] LOADED,null(2)')])
+        first = make_db(self.root / 'data/user_de/0/com.android.providers.telephony/databases/telephony.db', [SIMINFO],
+                        [('insert into siminfo values (?,?,?,?,?,?)', (1, '111', 'First', 'c', '', 0))])
+        second = make_db(self.root / 'userdata/user_de/0/com.android.providers.telephony/databases/telephony.db', [SIMINFO],
+                         [('insert into siminfo values (?,?,?,?,?,?)', (1, '999', 'Second', 'c', '', 0)),
+                          ('insert into siminfo values (?,?,?,?,?,?)', (2, '222', 'Other', 'c', '', 1))])
+        _, rows, _ = self.run_artifact(uiccLog, 'get_uicc_sim_history', [uicc, first, second])
+        names = dict((row[3], row[6]) for row in rows)
+        self.assertIn(names[1], ('First', 'Second'))
+        self.assertEqual(names[2], 'Other')
 
     def test_traffic_large_table(self):
         statements = [traffic_row(i, stamp=str(1788000000000 + i * 1000), cell=i % 300) for i in range(1, 60001)]

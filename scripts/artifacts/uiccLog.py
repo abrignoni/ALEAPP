@@ -1,43 +1,50 @@
 __artifacts_v2__ = {
     "get_uicc_log": {
         "name": "UICC Log (SIM Slot Events)",
-        "description": "Rows of the uicclog table in the phone app's uicc_log.db: SIM state changes and card slot "
-                       "status lines, with the slot, state, subscription id and card fields read out of the log "
-                       "text. The text is also reported as stored.",
+        "description": "Rows of the uicclog table in uicc_log.db under the com.android.phone package: SIM state "
+                       "changes and card slot status lines, with the index, state, subscription id and card "
+                       "fields read out of the log text. The text is also reported as stored.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Device Information",
         "notes": "One row per row of the uicclog table (_id, time, log) of each uicc_log.db found, read once per "
-                 "Android user with the duplicate storage views of one file collapsed. Rows are listed in _id order; the stored times are not always in that order "
+                 "Android user and storage class (credential encrypted and device encrypted copies are separate files), with the duplicate storage views of one file collapsed. Rows are listed in _id order; the stored times are not always in that order "
                  "(see below). On the tested devices, all Samsung, the file sat under com.android.phone; which component writes it was not established; no AOSP source for a file of this name was found, no documentation of it was found, and the line formats below are read from the "
                  "data, not from a source.\n"
                  "Log Time is the time column as stored. On the tested devices the column is declared as DEFAULT (datetime('now','localtime')), so a row written through that default holds the device local wall clock at write time, with no zone recorded in the file; the value is NOT converted to UTC here. On the two tested devices that also hold the "
                  "telephony traffic statistics database, the last log row falls 2 and 10 minutes before the "
                  "last traffic row if Log Time is read as UTC-4, and about 4 hours before it if read as UTC; "
                  "that is consistent with a local time but does not prove the zone, which can also have "
-                 "changed over the months covered. Within bursts of rows written in the same second or the "
-                 "same minute the stored times can run backwards (0 to 8 such steps per device, up to 72 "
-                 "seconds); _id order is kept and the time is not corrected.\n"
+                 "changed over the months covered. On one known-data device (samsung_a166u_a16_known_20261117, "
+                 "set to the America/New_York zone) the READY line that followed a logged microSD card insert and the ABSENT line that "
+                 "followed the logged card removal carry stored times 5 hours behind the UTC times of those two "
+                 "events, to within 3 seconds; on those lines the stored time was the local wall clock (UTC-5). "
+                 "The known-data log records the card events, not a SIM event. Log Time follows the device "
+                 "clock when the row was written, so a clock that was wrong then gives a wrong stored time. On "
+                 "that device the first 39 rows carry a date nine months before the 40th; whether the device "
+                 "clock was right on the earlier date was not established. "
+                 "The stored times can run backwards between consecutive rows (0 to 8 such steps per tested "
+                 "device, 81 seconds at most); _id order is kept and the time is not corrected.\n"
                  "Line formats seen: 'SIM_STATE_CHANGED[n] STATE,null(s)', 'CardState[n]: CARDSTATE_x,"
                  "num_apps=a,SupportedMepMode=m,SlotPortMapping={physicalSlotIndex=p, portIndex=q}', "
                  "'SlotStatus: count=n{...}{...}' and 'switchSlots: [UiccSlotMapping (...), ...]'. Index is "
                  "the number in brackets. Subscription ID is the number in parentheses of a SIM_STATE_CHANGED "
-                 "line, on the tested devices it was -1 on most ABSENT, NOT_READY and UNKNOWN lines and 0 or more on most READY and LOADED lines (a few "
-                 "NOT_READY and UNKNOWN lines carry a non-negative id and one READY line carries -1); on all five tested "
+                 "line; the name comes from the observed match with siminfo _id described below, and the meaning of the number is not documented. On the tested devices it was -1 on most ABSENT, NOT_READY and UNKNOWN lines and 0 or more on most READY and LOADED lines (a few "
+                 "NOT_READY and UNKNOWN lines carry a non-negative id and one READY line carries -1); on all tested "
                  "devices every non-negative value equals an _id of the siminfo table of the telephony "
                  "provider database (telephony.db) on the same device (see SIM Subscriptions Seen in UICC Log). "
                  "The SIM states seen on the tested devices (READY, LOADED, ABSENT, NOT_READY, UNKNOWN), and any other state token, card states, num_apps and MEP mode values are reported as stored and are not translated; what the null token before "
-                 "the subscription id stands for is not known. Slot Layout shows the text after the 'SlotStatus:' or 'switchSlots:' label, outer whitespace trimmed; Raw Log holds the full line. Lines that match none of the formats are kept with Event set to Other and only Raw Log otherwise filled.\n"
-                 "On the five tested devices the log carried no ICCID, IMSI or phone number: none of the 1,584 rows contains a run of seven or more digits. Which SIM a subscription id refers to "
-                 "comes from telephony.db, see the second artifact. Row ids run from 1 on four devices and from 2001 on one, which is consistent with older rows having been removed there; treat the table as a log that can be trimmed; absence of "
+                 "the subscription id stands for is not known. Slot Layout shows the text after the 'SlotStatus:' or 'switchSlots:' label, outer whitespace trimmed; Raw Log holds the full line. Lines that match none of the formats are kept with Event set to Other; their parsed columns are blank and Raw Log holds the line.\n"
+                 "On the five contributor devices the log carried no ICCID, IMSI or phone number: none of the 1,584 rows contains a run of seven or more digits. Which SIM a subscription id refers to "
+                 "comes from telephony.db, see the second artifact. On the five contributor devices row ids run from 1 on four and from 2001 on one, which is consistent with older rows having been removed there; treat the table as a log that can be trimmed; absence of "
                  "an event is not evidence it did not happen. A row records that the logging component wrote a "
                  "line; a SIM state is not by itself proof of who inserted or used a SIM.\n"
-                 "Validation boundary: five Samsung devices (Android 16, One UI 8.5; S- and A-series "
+                 "Validation boundary: five contributor Samsung devices (Android 16, One UI 8.5; S- and A-series "
                  "models) held uicc_log.db with 123, 223, 387, 423 and 428 rows; the file "
-                 "was not present on the two older tested Samsung devices (Android 10 and Android 14), and no non-Samsung device holding the file was available (the corpus Pixel and emulator images, see below, do not hold it). Android users other than 0 were exercised only on a "
-                 "constructed database. A file that is not SQLite or cannot be opened is logged and skipped; a truncated database yields the rows readable before the damage. Android User held one value (0) on every row of every tested device; it stays because an image can carry another Android user's copy of the file. No Android corpus image holds uicc_log.db (telephony.db is present on most); on samsunga53_a14, sharon_a14, anne_a15 and hc_pixel8pro_a16 the artifact ran without error and reports no rows, so the rows described here come only from the contributor's five Samsung Android 16 extractions.",
+                 "was not present on the two older tested Samsung devices (Android 10 and Android 14), and no non-Samsung device holding the file was available (the corpus Pixel and emulator images do not hold it). Android users other than 0 were exercised only on a "
+                 "constructed database. A file that is not SQLite or cannot be opened is logged and skipped. When a read fails part way through (a damaged page), the error is logged with the number of rows read before it, and those rows are reported; the truncated copies tested were refused by SQLite before any row was read and gave no rows. Android User held one value (0) on every row of every tested device; it stays because an image can carry another Android user's copy of the file. On samsunga53_a14, sharon_a14, anne_a15 and hc_pixel8pro_a16 the artifact ran without error and reports no rows. Two corpus captures of one Samsung SM-A166U (Android 16), samsung_a166u_a16_known_20261116 and samsung_a166u_a16_known_20261117, hold the file; the first capture's rows are the first rows of the second.",
         "paths": ('*/com.android.phone/databases/uicc_log.db*',),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "smartphone",
@@ -46,40 +53,48 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.android.phone | 0 rows",
             "anne_a15": "Android 15 | com.android.phone | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.android.phone | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.android.phone | 72 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.android.phone | 203 rows",
         },
     },
     "get_uicc_sim_history": {
         "name": "SIM Subscriptions Seen in UICC Log",
-        "description": "One row per phone index and subscription id that appears in a SIM_STATE_CHANGED line of "
-                       "uicc_log.db, with the first and last log time, the READY and LOADED line counts and the "
-                       "matching siminfo row of telephony.db (display name, carrier name and id, ICCID, IMSI, number, embedded flag, slot index)",
+        "description": "One row per Android user, index (the number in brackets) and subscription id of 0 or more that "
+                       "appears in a SIM_STATE_CHANGED line of uicc_log.db, with the first and last log time, the READY and "
+                       "LOADED line counts and the matching siminfo row of telephony.db (display name, carrier "
+                       "name and id, ICCID, IMSI, number, embedded flag, slot index)",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "Built from the SIM_STATE_CHANGED lines of uicc_log.db with a subscription id of 0 or more "
-                 "(lines with -1 name no subscription and are left out; see UICC Log (SIM Slot Events) for every "
+        "notes": "Subscription ID is the number in parentheses of the log line; its meaning is not documented and the name comes from the observed match with siminfo _id (below). "
+                 "Built from the SIM_STATE_CHANGED lines of uicc_log.db with a subscription id of 0 or more "
+                 "(lines with -1 are left out; see UICC Log (SIM Slot Events) for every "
                  "line). First Seen and Last Seen are the smallest and largest stored Log Time among those lines "
-                 "for the phone index and subscription id; the stored time is a device local time with no zone "
+                 "for the index and subscription id; the stored time is a device local time with no zone "
                  "(see the first artifact) and is not converted. READY Lines and LOADED Lines count the lines "
                  "with that state. They count log lines, not times a SIM was inserted.\n"
                  "The SIM details are the siminfo row whose _id equals the subscription id, read from the "
-                 "telephony.db of the same Android user. ICC ID, IMSI and Phone Number are reported as stored; a NULL or empty value is shown blank. The join is by value: on all five tested devices every "
-                 "non-negative subscription id in the log matched a siminfo _id (0 unmatched), and for the SIM "
-                 "that was current at extraction the siminfo sim_id equalled the log's index, but the meaning of "
+                 "telephony.db in the device encrypted storage of the same Android user. If a user has a second "
+                 "telephony.db, it is logged and its rows are used only for ids the first did not hold. ICC ID, "
+                 "IMSI and Phone Number are reported as stored; a NULL or empty value is shown blank. The join is "
+                 "by value: on all tested devices every "
+                 "non-negative subscription id in the log matched a siminfo _id (0 unmatched). On the contributor's "
+                 "devices, for a SIM in the device at extraction, siminfo sim_id equalled the log's index; on "
+                 "both known-data captures the last index 0 line in the log is ABSENT and sim_id is -1. The meaning of "
                  "the number in the log line is not documented anywhere that was found, so treat the join as an "
-                 "observed match. a siminfo row may outlive the SIM it describes, and its display name and "
-                 "carrier can have been edited after the log line was written, so the details describe the "
+                 "observed match. A siminfo row may outlive the SIM it describes, and its display name and "
+                 "carrier can have changed after the log line was written, so the details describe the "
                  "database at extraction and not necessarily the SIM at First Seen. Where telephony.db is "
                  "missing or has no matching row the details are blank. Embedded (as stored) is siminfo's "
                  "is_embedded; this artifact does not say what that means for a given SIM.\n"
                  "A subscription seen only on LOADED/READY lines has a time span in the log, not proof of "
                  "continuous presence between First Seen and Last Seen, and nothing before the oldest retained "
-                 "row. Validation boundary: five Samsung devices (Android 16, One UI 8.5), 1, 1, 1, 2 and 3 "
-                 "subscriptions on the five devices; the same boundary as the first artifact applies. Android User held one value (0) on every row of every tested device and stays to attribute rows when an image carries a second user's copy. Carrier Name (as stored) had no value on the single row of three tested devices; on other rows it held the text No service or (Searching), so it appears to be a status text and is reported as stored. On one device Index and Embedded (as stored) were the same value on both rows; that is a coincidence of which SIM sat in which index there, not a derivation. No Android corpus image holds uicc_log.db (telephony.db is present on most); on samsunga53_a14, sharon_a14, anne_a15 and hc_pixel8pro_a16 the artifact ran without error and reports no rows, so the rows described here come only from the contributor's five Samsung Android 16 extractions.",
+                 "row. Validation boundary: five contributor Samsung devices (Android 16, One UI 8.5), 1, 1, 1, 2 and 3 "
+                 "subscriptions on the five devices, and one known-data Samsung SM-A166U with 1; the same boundary as the first artifact applies. Android User held one value (0) on every row of every tested device and stays to attribute rows when an image carries a second user's copy. Carrier Name (as stored) is siminfo's carrier_name; on the tested rows it was empty on some and held a service status text or a name on others, and it is reported as stored. On one device Index and Embedded (as stored) were the same value on both rows; that is a coincidence of which SIM sat in which index there, not a derivation. On samsunga53_a14, sharon_a14, anne_a15 and hc_pixel8pro_a16 the artifact ran without error and reports no rows; samsung_a166u_a16_known_20261116 and samsung_a166u_a16_known_20261117 give one row each.",
         "paths": ('*/com.android.phone/databases/uicc_log.db*',
-                  '*/com.android.providers.telephony/databases/telephony.db*'),
+                  '*/user_de/*/com.android.providers.telephony/databases/telephony.db*'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "smartphone",
         "sample_data": {
@@ -87,6 +102,8 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.android.phone | 0 rows",
             "anne_a15": "Android 15 | com.android.phone | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.android.phone | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.android.phone | 1 row",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.android.phone | 1 row",
         },
     },
 }
@@ -95,7 +112,7 @@ import os
 import re
 import sqlite3
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import user_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc, null_absent_columns
 
 SIM_STATE = re.compile(r'SIM_STATE_CHANGED\[(-?\d+)\] (\S+?),(\S*?)\((-?\d+)\)\s*$')
@@ -110,21 +127,20 @@ FROM siminfo
 '''
 
 
-def _is_sidecar(path):
-    return str(path).endswith(('-wal', '-shm', '-journal'))
+def read_rows(path, query):
+    """The rows of query on path, keeping those read before a read error.
 
-
-def _base(path):
-    return os.path.basename(str(path).replace('\\', '/'))
-
-
-def _uicc_files(context):
-    """[(path, Android user)] of the uicc_log.db files, one per user and storage class."""
-    found = []
-    for path in unique_files(context):
-        if _base(path) == 'uicc_log.db':
-            found.append((str(path), android_user(context.get_relative_path(path))))
-    return found
+    A file that cannot be opened gives []. A read error part way through (a truncated or
+    damaged page) is logged with the number of rows read before it, and those rows are kept.
+    """
+    rows = []
+    try:
+        for row in get_sqlite_db_records(path, query):
+            rows.append(row)
+    except sqlite3.DatabaseError as ex:
+        logfunc(f'Could not read all of {os.path.basename(str(path))}: {ex}; '
+                f'{len(rows)} rows read before the error are reported')
+    return rows
 
 
 def parse_uicc_line(text):
@@ -149,15 +165,6 @@ def parse_uicc_line(text):
     return ('Other', '', '', '', '', '', '', '', '')
 
 
-def _read_uicc_rows(path):
-    """All (_id, time, log) rows of a uicc_log.db, or [] when it cannot be read."""
-    try:
-        return list(get_sqlite_db_records(path, UICC_QUERY))
-    except sqlite3.DatabaseError as ex:
-        logfunc(f'Could not read {os.path.basename(str(path))}: {ex}')
-        return []
-
-
 @artifact_processor
 def get_uicc_log(context):
     data_headers = ('Log Time (device local time, as stored)', 'Log ID', 'Event', 'Index', 'State',
@@ -165,9 +172,9 @@ def get_uicc_log(context):
                     'Physical Slot Index', 'Port Index', 'Slot Layout', 'Raw Log', 'Android User')
     data_list = []
     sources = []
-    for path, user in _uicc_files(context):
+    for path, user in user_files(context, 'uicc_log.db'):
         sources.append(path)
-        for row in _read_uicc_rows(path):
+        for row in read_rows(path, UICC_QUERY):
             event, index, state, sub_id, apps, mep, physical, port, layout = parse_uicc_line(row[2])
             data_list.append((row[1], row[0], event, index, state, sub_id, apps, mep, physical, port,
                               layout, row[2], user))
@@ -178,17 +185,13 @@ def _siminfo_for(context):
     """({Android user: {siminfo _id: row}}, [telephony.db paths read]) from every telephony.db found."""
     result = {}
     paths = []
-    for path in unique_files(context):
-        if _base(path) != 'telephony.db':
-            continue
-        user = android_user(context.get_relative_path(path))
-        paths.append(str(path))
-        rows = {}
-        try:
-            for row in get_sqlite_db_records(path, null_absent_columns(path, SIMINFO_QUERY)):
-                rows[row[0]] = row
-        except sqlite3.DatabaseError as ex:
-            logfunc(f'Could not read {os.path.basename(str(path))}: {ex}')
+    for path, user in user_files(context, 'telephony.db'):
+        paths.append(path)
+        rows = {row[0]: row for row in read_rows(path, null_absent_columns(path, SIMINFO_QUERY))}
+        if user in result:
+            logfunc(f'A second telephony.db for Android user {user} was found; its siminfo rows are '
+                    'used only for ids the first did not hold')
+            rows.update(result[user])
         result[user] = rows
     return result, paths
 
@@ -202,9 +205,9 @@ def get_uicc_sim_history(context):
     siminfo, sim_sources = _siminfo_for(context)
     groups = {}
     sources = []
-    for path, user in _uicc_files(context):
+    for path, user in user_files(context, 'uicc_log.db'):
         sources.append(path)
-        for row in _read_uicc_rows(path):
+        for row in read_rows(path, UICC_QUERY):
             event, index, state, sub_id = parse_uicc_line(row[2])[:4]
             if event != 'SIM_STATE_CHANGED' or sub_id < 0:
                 continue
