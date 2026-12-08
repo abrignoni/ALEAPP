@@ -4,12 +4,29 @@ __artifacts_v2__ = {
         "description": "Per-UID usage in time windows from the sec_batterystats_history database of com.sec.android.sdhms (APP_HISTORY table): power, foreground/background time, CPU, wakelocks, network packets, GPS and audio use.",
         "author": "@abrignoni, @AlexisBrignoni, Claude",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Window Start and Window End are start_time and end_time read as Unix "
                  "milliseconds. Foreground Time, Background Time, CPU Time, Wakelock Time, GPS Time and Audio Time are fg_time, bg_time, cpu_time, wakelock_time, gps_time and audio_time as stored. Their unit is not established. Where the database has no bluetooth_scan column the "
                  "Bluetooth Scan column is empty. "
+                 "The table has two layouts. Up to One UI 8.5 it holds fg_time and "
+                 "bg_time; in One UI 9 (seen on a Galaxy S-series phone, December 2026) "
+                 "those are gone and it holds screen_time and p0_top_time to "
+                 "p6_cached_time instead. Every column of both layouts is listed, and "
+                 "the ones a database lacks are empty. Screen Time is screen_time, and "
+                 "the p0_top_time to p6_cached_time columns are reported under their "
+                 "own names, as stored; what each one measures is not established. On the One UI 9 "
+                 "and One UI 8.5 phones examined, screen_time (One UI 9) and fg_time "
+                 "(One UI 8.5) matched the on-screen minutes Device care showed for "
+                 "apps, read as milliseconds. Sync Time is sync_time as stored. "
+                 "In a One UI 9 database Foreground Time and Background Time are empty "
+                 "on every row. In a One UI 8.5 database Screen Time, p0_top_time, "
+                 "p1_fgs_time, p2_fg_time, p3_bg_time, p4_ts_time, p5_hw_time and "
+                 "p6_cached_time are empty on every row. On the One UI 9 phone examined "
+                 "(129,155 rows) p5_hw_time held 0 on every row. On the lightly used One "
+                 "UI 8.5 test phone examined (210 rows) Mobile Packets, GPS Time, Mobile "
+                 "Active and Sync Time held 0 on every row. "
                  "Files named sec_batterystats_history are read from the app's databases "
                  "folder and from any folder named log. Storage views of the app database "
                  "that read the same are read once, and a copy that does not open is logged "
@@ -243,16 +260,24 @@ def _finish(rows, paths, several, convert, headers):
     return headers, data_list, '\n'.join(paths)
 
 
+# APP_HISTORY columns, in report order. One UI 8.5 and earlier store fg_time and bg_time;
+# One UI 9 stores screen_time and p0_top_time..p6_cached_time instead. A column a copy
+# lacks is reported empty, so one query reads every layout.
+_APP_COLUMNS = ('start_time', 'end_time', 'uid', 'power', 'screen_power', 'fg_time',
+                'bg_time', 'cpu_time', 'wakelock_time', 'mobile_packet', 'wifi_packet',
+                'wakeup_alarm', 'gps_time', 'audio_time', 'mobile_active', 'bluetooth_scan',
+                'screen_time', 'p0_top_time', 'p1_fgs_time', 'p2_fg_time', 'p3_bg_time',
+                'p4_ts_time', 'p5_hw_time', 'p6_cached_time', 'sync_time')
+
+
 @artifact_processor
 def sdhmsBatteryAppHistory(context):
     def columns(path):
-        # older One UI versions do not have the bluetooth_scan column
-        has_bt_scan = does_column_exist_in_db(path, 'APP_HISTORY', 'bluetooth_scan')
-        return 'bluetooth_scan' if has_bt_scan else "''"
+        present = {str(row[1]).lower() for row in
+                   get_sqlite_db_records(path, "PRAGMA table_info('APP_HISTORY')")}
+        return ', '.join(name if name in present else "''" for name in _APP_COLUMNS)
     rows, paths, several = _read_copies(context, 'APP_HISTORY', columns, '''
-        SELECT start_time, end_time, uid, power, screen_power, fg_time, bg_time,
-               cpu_time, wakelock_time, mobile_packet, wifi_packet, wakeup_alarm,
-               gps_time, audio_time, mobile_active, {columns}
+        SELECT {columns}
         FROM APP_HISTORY
         ORDER BY start_time DESC, APP_HISTORY.rowid
     ''')
@@ -273,6 +298,15 @@ def sdhmsBatteryAppHistory(context):
         'Audio Time',
         'Mobile Active',
         'Bluetooth Scan',
+        'Screen Time',
+        'p0_top_time',
+        'p1_fgs_time',
+        'p2_fg_time',
+        'p3_bg_time',
+        'p4_ts_time',
+        'p5_hw_time',
+        'p6_cached_time',
+        'Sync Time',
     )
     return _finish(rows, paths, several,
                    lambda row: (_ms_to_utc(row[0]), _ms_to_utc(row[1])) + row[2:], data_headers)
