@@ -155,6 +155,15 @@ class CalculatorPlusVaultTests(unittest.TestCase):
         self.assertEqual(media.call_count, 1)
         self.assertNotIn('/user/10/', source.replace('\\', '/'))  # a cal.db with no rows is not a source
 
+    def test_empty_preference_is_reported_and_absent_preference_is_skipped(self):
+        pref = 'shared_prefs/cal_settings.xml'
+        paths = [self._file('data/user/10', pref, '<map><string name="vault_password"/></map>'),
+                 self._file('data/user/11', pref, '<map><string name="vault_password">  </string></map>'),
+                 self._file('data/user/12', pref, '<map/>')]
+        (_, rows, sources), _ = self._run(module.calculatorplus_pin, paths)
+        self.assertCountEqual(rows, [('10', '', 'Empty stored hash', ''), ('11', '', 'Empty stored hash', '  ')])
+        self.assertCountEqual(sources.splitlines(), paths[:2])
+
     def test_pin_recovered_per_user_and_unmatched_or_bad_files_reported(self):
         prefs = '<?xml version="1.0"?><map><string name="vault_password">{}</string></map>'
         paths = [self._file('data/data', 'shared_prefs/cal_settings.xml', prefs.format(app_hex('4821'))),

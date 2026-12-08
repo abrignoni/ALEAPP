@@ -56,6 +56,7 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Stored Hash (as stored) is the vault_password string of shared_prefs/cal_settings.xml. "
+                 "An empty or whitespace-only value is reported as Empty stored hash. Its meaning in the app is unknown. "
                  "Following the published technique it is the MD5 digest of the 4-digit PIN's ASCII "
                  "digits written with the app's own hex function, which formats each byte with %x and no "
                  "zero padding, so a byte below 0x10 becomes one character and the value is usually "
@@ -253,10 +254,14 @@ def calculatorplus_pin(context):
             logfunc(f'Calculator+: {relative} not read: {type(ex).__name__}')
             continue
         found = root.find('./string[@name="vault_password"]')
-        stored = (found.text or '') if found is not None else ''  # reported as stored
-        if not stored.strip():
+        if found is None:
             continue
-        pin = _recover_pin(stored.strip().lower())
-        data_list.append((android_user(relative), pin, 'Recovered' if pin else 'Not matched', stored))
+        stored = found.text or ''
+        pin = ''
+        outcome = 'Empty stored hash'
+        if stored.strip():
+            pin = _recover_pin(stored.strip().lower())
+            outcome = 'Recovered' if pin else 'Not matched'
+        data_list.append((android_user(relative), pin, outcome, stored))
         sources.append(file_found)
     return data_headers, data_list, '\n'.join(sources)
