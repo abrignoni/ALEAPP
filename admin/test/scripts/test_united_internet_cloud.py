@@ -107,6 +107,7 @@ class UnitedInternetCloudTest(unittest.TestCase):
         self.assertEqual(by_name['a.jpg']['Status'], 'Cancelled (4)')
         self.assertEqual(by_name['a.jpg']['Source'], 'Automatic backup, photo (1)')
         self.assertEqual(by_name['a.jpg']['Date Taken'], datetime(2026, 1, 1, tzinfo=timezone.utc))
+        self.assertEqual(by_name['a.jpg']['Device Folder'], 'Camera')
         self.assertEqual(by_name['b.pdf']['Source'], 'Manual upload (2)')
         self.assertEqual(by_name['b.pdf']['Date Taken'], '')
         self.assertEqual(by_name['c.mp4']['Source'], 'Automatic backup, video (0)')
