@@ -180,7 +180,9 @@ __artifacts_v2__ = {
                  "established. Target Packages is the comma-separated appPkgName values from FocusTargetApps "
                  "whose modeId matches the focus-mode identifier; a blank value means no matching row was "
                  "present in the database. Start Time Stamp and End Time Stamp are read as Unix milliseconds; "
-                 "that unit is unverified, because both were 0 (shown blank) on every row of samsunga53_a14. "
+                 "that unit is unverified, because Start Time Stamp and End Time Stamp were blank on every row "
+                 "of samsunga53_a14, where both stored 0. Target Packages was blank on every row there because "
+                 "FocusTargetApps held no rows. "
                  "A row does not by itself establish that a mode was enabled or used. Not parsed by this module: "
                  "the focusModeHistory, DailyBedTimeSchedule, promovenceScreenTime, promovenceUnlock, "
                  "widgetsSetting and drivingCustomizedApp tables of dwbCommon.db. Each held 0 rows on "
@@ -202,7 +204,9 @@ __artifacts_v2__ = {
         "category": "Device Activity",
         "notes": "One row per foundPackages record. The table is a package index used by the database; "
                  "presence does not establish that an application was installed, launched or used. Category ID "
-                 "and Category Fixed are reported as stored because their meanings are not established.",
+                 "and Category Fixed are reported as stored because their meanings are not established. "
+                 "Android User is the user number in the database path, read as for samsung_wellbeing. Android User held one "
+                 "value, 0, on all rows of samsunga53_a14, the only image run, which has a single user.",
         "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
         "output_types": "standard",
         "artifact_icon": "apps",
@@ -220,7 +224,8 @@ __artifacts_v2__ = {
         "category": "Device Activity",
         "notes": "One row per Logging record. Timestamp is Logging.timeStamp read as Unix milliseconds. "
                  "Log Key and Log Value are reported as stored; their meanings are not established and are not "
-                 "interpreted here. Rows carrying the previous and new time-zone fields are also reported by "
+                 "interpreted here. Android User is the user number in the database path, read as for samsung_wellbeing. Android User held one "
+                 "value, 0, on all rows of samsunga53_a14, the only image run, which has a single user. Rows carrying the previous and new time-zone fields are also reported by "
                  "samsung_wellbeing_timezone, and app-timer usage rows by samsung_wellbeing_app_timer_log; "
                  "this artifact repeats them so that every Logging row is in one table. On samsunga53_a14, 1 of "
                  "the 130 rows is also in samsung_wellbeing_timezone and none in samsung_wellbeing_app_timer_log. "
@@ -262,7 +267,8 @@ __artifacts_v2__ = {
         "notes": "One row per name/value record in every table whose name starts with persistence in "
                  "persistentMapDb.db. Table, Key and Value are reported as stored. The database is a collection "
                  "of application state and settings; values are not interpreted, and their presence does not establish "
-                 "that the associated feature was used or enabled. Value as Unix ms is filled only when Value is "
+                 "that the associated feature was used or enabled. Android User is the user number in the database path, read as for samsung_wellbeing. Android User held one "
+                 "value, 0, on all rows of samsunga53_a14, the only image run, which has a single user. Value as Unix ms is filled only when Value is "
                  "exactly 13 decimal digits, read as Unix milliseconds in UTC (2001 to 2286), and is blank otherwise; "
                  "that unit is not sourced from the app's code. On samsunga53_a14 four values qualified "
                  "(system_boot_time, usage_data_q_os_boot_time, usage_data_timezone_changed_time and "
