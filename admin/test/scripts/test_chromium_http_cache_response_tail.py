@@ -136,6 +136,10 @@ class BodyTest(unittest.TestCase):
                b'<!DOCTYPE svg [<!ENTITY a "b">]>\n<svg xmlns="http://www.w3.org/2000/svg"/>')
         self.assertEqual(cache._media_type('image/svg+xml', svg), 'image/svg+xml')
 
+    def test_a_comment_with_an_apostrophe_inside_the_doctype_subset(self):
+        svg = b"<!DOCTYPE svg [<!-- it's a note --><!ENTITY a 'b'>]><svg xmlns='http://www.w3.org/2000/svg'/>"
+        self.assertEqual(cache._media_type('image/svg+xml', svg), 'image/svg+xml')
+
     def test_a_bracket_inside_a_quoted_doctype_id(self):
         svg = b'<!DOCTYPE svg SYSTEM "http://example.test/a[1].dtd"><svg xmlns="http://www.w3.org/2000/svg"/>'
         self.assertEqual(cache._media_type('image/svg+xml', svg), 'image/svg+xml')

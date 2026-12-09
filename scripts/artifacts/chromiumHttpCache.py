@@ -553,6 +553,18 @@ def _doctype_end(data, i):
     subset = False
     while i < len(data):
         c = data[i:i + 1]
+        if not quote:
+            skipped = False
+            for start, end in _PROLOG_ENDS:  # comments and instructions inside an internal subset
+                if data.startswith(start, i):
+                    close = data.find(end, i + len(start))
+                    if close < 0:
+                        return -1
+                    i = close + len(end)
+                    skipped = True
+                    break
+            if skipped:
+                continue
         if quote:
             if c == quote:
                 quote = None
