@@ -131,6 +131,27 @@ class BodyTest(unittest.TestCase):
         page = b'<!DOCTYPE html><html><body><svg viewBox="0 0 1 1"></svg></body></html>'
         self.assertEqual(cache._media_type('image/svg+xml', page), '')
 
+    def test_svg_after_several_instructions_and_comments(self):
+        svg = (b'<?xml version="1.0"?>\n<?xml-stylesheet href="a.css"?>\n<!-- c -->'
+               b'<!DOCTYPE svg [<!ENTITY a "b">]>\n<svg xmlns="http://www.w3.org/2000/svg"/>')
+        self.assertEqual(cache._media_type('image/svg+xml', svg), 'image/svg+xml')
+
+    def test_repeated_comments_do_not_stall_the_svg_check(self):
+        import time  # pylint: disable=import-outside-toplevel
+        start = time.monotonic()
+        self.assertEqual(cache._media_type('image/svg+xml', b'<!---->' * 9000 + b'x'), '')
+        self.assertLess(time.monotonic() - start, 2)
+
+    def test_every_gzip_member_is_decoded(self):
+        body = gzip.compress(self.PNG[:20]) + gzip.compress(self.PNG[20:])
+        self.assertEqual(cache._decoded_body(body, 0, ['HTTP/1.1 200', 'content-encoding: gzip']), (self.PNG, ''))
+
+    def test_an_unfinished_gzip_stream_is_kept_as_stored(self):
+        cut = gzip.compress(self.PNG * 50)[:-12]
+        body, note = cache._decoded_body(cut, 0, ['HTTP/1.1 200', 'content-encoding: gzip'])
+        self.assertIs(body, cut)
+        self.assertIn('did not decode', note)
+
     def test_a_body_that_expands_past_the_limit_is_kept_as_stored(self):
         import zlib  # pylint: disable=import-outside-toplevel
         compressor = zlib.compressobj(9, zlib.DEFLATED, 16 + zlib.MAX_WBITS)
