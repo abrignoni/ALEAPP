@@ -27,7 +27,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 109 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 75 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
 | 56 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
-| 42 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
+| 43 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
 | 35 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
 | 35 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
 | 34 | `checkabx` | `checkabx(in_path)` | (no docstring) |
@@ -215,15 +215,6 @@ Imported as a module by 12 artifact module(s), whose uses of its names are not c
 | | `Context.get_relative_path` | `get_relative_path(full_path)` | Converts a full on-disk path into one that carries none of the |
 | | `Context.clear` | `clear()` | Resets all context-related class variables to None, effectively |
 
-## `scripts.geo_utils`
-
-`scripts/geo_utils.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 9 | `build_track_kml` | `build_track_kml(coords, name='Route')` | Build a route KML (a single LineString of the track) as bytes, offline. |
-| 9 | `render_gps_track_png` | `render_gps_track_png(coords, title='', subtitle='', size=600, pad=46)` | Render a GPS track to PNG bytes, fully offline (no map tiles, no network). |
-
 ## `scripts.filetype`
 
 `scripts/filetype.py`
@@ -232,8 +223,8 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 8 | `guess_mime` | `guess_mime(obj)` | Infers the file type of the given input |
-| 2 | `guess_extension` | `guess_extension(obj)` | Infers the file type of the given input |
+| 9 | `guess_mime` | `guess_mime(obj)` | Infers the file type of the given input |
+| 3 | `guess_extension` | `guess_extension(obj)` | Infers the file type of the given input |
 | 0 | `application_match` | `application_match(obj)` | Matches the given input against the available |
 | 0 | `archive_match` | `archive_match(obj)` | Matches the given input against the available |
 | 0 | `audio_match` | `audio_match(obj)` | Matches the given input against the available |
@@ -247,6 +238,15 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | 0 | `match` | `match(obj, matchers)` | Matches the given input against the available |
 | 0 | `signature` | `signature(array)` | Returns the first 8192 bytes of the given bytearray |
 | 0 | `video_match` | `video_match(obj)` | Matches the given input against the available |
+
+## `scripts.geo_utils`
+
+`scripts/geo_utils.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 9 | `build_track_kml` | `build_track_kml(coords, name='Route')` | Build a route KML (a single LineString of the track) as bytes, offline. |
+| 9 | `render_gps_track_png` | `render_gps_track_png(coords, title='', subtitle='', size=600, pad=46)` | Render a GPS track to PNG bytes, fully offline (no map tiles, no network). |
 
 ## `scripts.sqlite_wal`
 
