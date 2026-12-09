@@ -107,6 +107,7 @@ class UnitedInternetCloudTest(unittest.TestCase):
         self.assertEqual(by_name['a.jpg']['Status'], 'Cancelled (4)')
         self.assertEqual(by_name['a.jpg']['Source'], 'Automatic backup, photo (1)')
         self.assertEqual(by_name['a.jpg']['Date Taken'], datetime(2026, 1, 1, tzinfo=timezone.utc))
+        self.assertEqual(by_name['a.jpg']['Device Folder'], 'Camera')
         self.assertEqual(by_name['b.pdf']['Source'], 'Manual upload (2)')
         self.assertEqual(by_name['b.pdf']['Date Taken'], '')
         self.assertEqual(by_name['c.mp4']['Source'], 'Automatic backup, video (0)')
@@ -117,6 +118,18 @@ class UnitedInternetCloudTest(unittest.TestCase):
         self.assertEqual(rows, [{'Folder Name': 'Camera', 'Path': 'DCIM/Camera/', 'Enabled': 1,
                                  'Include Subfolders': 0, 'Size (bytes)': 0, 'Bucket ID': -123,
                                  'App': 'de.web.mobile.android.mail', 'Android User': '0'}])
+
+    def test_older_transfer_db_without_the_newer_columns(self):
+        con = sqlite3.connect(self.transfer)
+        con.execute('ALTER TABLE upload_queue DROP COLUMN device_folder_name')
+        con.execute('ALTER TABLE Folders DROP COLUMN size_bytes')
+        con.commit()
+        con.close()
+        uploads, _source = self.run_artifact('unitedInternetCloudUploads', [self.transfer])
+        self.assertEqual(sorted(r['Name'] for r in uploads), ['a.jpg', 'b.pdf', 'c.mp4'])
+        self.assertEqual({r['Device Folder'] for r in uploads}, {''})
+        folders, _source = self.run_artifact('unitedInternetCloudBackupFolders', [self.transfer])
+        self.assertEqual([(r['Folder Name'], r['Size (bytes)']) for r in folders], [('Camera', '')])
 
     def test_declared_paths_match_every_package_and_sidecar(self):
         for package in ('de.web.mobile.android.mail', 'de.gmx.mobile.android.mail',
