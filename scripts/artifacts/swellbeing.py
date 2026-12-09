@@ -64,7 +64,7 @@ __artifacts_v2__ = {
                        "packages it covers, the daily limit and the stored days and state, from dwbCommon.db.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-09",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "One row per app timer and schedule row: apptimer_table of com.samsung.android.forest/"
@@ -96,12 +96,14 @@ __artifacts_v2__ = {
                  "on those builds is not established, and such a timer would be reported with a blank Daily "
                  "Limit and Schedule Days. Android User is the user number in the path of the database: n under data/user/<n>, data/user_de/<n>, userdata/user/<n>, userdata/user_de/<n>, data_mirror/data_ce/<volume>/<n> or data_mirror/data_de/<volume>/<n>, and 0 under data/data or userdata/data. It is blank for any other path. That includes a rollback copy under data/misc_ce/<n>/rollback. A rollback copy is read unless the live database was also found and the two files and their -wal and -journal match. No sample_data image had a rollback copy of dwbCommon.db, so the blank case is unexercised. The 2 rows on samsung_a166u_a16_known_20261116, the only sample_data image with rows, have Android User 0. A non-zero value is unexercised for this artifact. Observer ID "
                  "and Schedule ID held the same values on both rows of the known-data image; they are "
-                 "separate keys (apptimer_table.observer_id and apptimer_schedule_table.scheduleId). Not "
-                 "reported: appTimerWidget, focusModeHistory, DailyBedTimeSchedule, drivingCustomizedApp, "
-                 "FocusTargetApps, installedPkgs, notiSummary, promovenceScreenTime, promovenceUnlock, "
-                 "settingsExcludedApp and widgetsSetting (0 rows on the known-data image), focusMode (2 rows "
-                 "with usageCount 0 and start and end 0), device (1 row of device and sync identifiers), "
-                 "persistentMapDb.db (key and value settings), dwb_category_data.xml, the WorkManager and "
+                 "separate keys (apptimer_table.observer_id and apptimer_schedule_table.scheduleId). "
+                 "focusMode and FocusTargetApps are reported by samsung_wellbeing_focus_modes, notiSummary by "
+                 "samsung_wellbeing_notification_summary, foundPackages by samsung_wellbeing_packages, every "
+                 "Logging row by samsung_wellbeing_log and persistentMapDb.db by samsung_wellbeing_persistent_map. "
+                 "Not reported by any artifact: appTimerWidget, focusModeHistory, DailyBedTimeSchedule, "
+                 "drivingCustomizedApp, installedPkgs, promovenceScreenTime, promovenceUnlock, "
+                 "settingsExcludedApp and widgetsSetting (0 rows on the known-data image), device (1 row of "
+                 "device and sync identifiers), dwb_category_data.xml, the WorkManager and "
                  "datatransport databases and the shared_prefs files. apptimer_table held 0 rows on the ten "
                  "other images checked.",
         "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
@@ -163,6 +165,116 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | 0 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "sharon_a14": "Android 14 | 0 rows",
+        },
+    },
+    "samsung_wellbeing_focus_modes": {
+        "name": "Samsung Digital Wellbeing - Focus Modes",
+        "description": "Focus-mode records and their target application package names from Samsung Digital Wellbeing.",
+        "author": "@Kirytsu, @miraicantsleep, Claude",
+        "creation_date": "2026-12-09",
+        "last_update_date": "2026-12-09",
+        "requirements": "none",
+        "category": "Device Activity",
+        "notes": "One row per focusMode record. Name, Start Time Stamp, End Time Stamp, Usage Count, "
+                 "Type and Edited are the values stored by Samsung and their detailed semantics are not "
+                 "established. Target Packages is the comma-separated appPkgName values from FocusTargetApps "
+                 "whose modeId matches the focus-mode identifier; a blank value means no matching row was "
+                 "present in the database. Start Time Stamp and End Time Stamp are read as Unix milliseconds; "
+                 "that unit is unverified, because both were 0 (shown blank) on every row of samsunga53_a14. "
+                 "A row does not by itself establish that a mode was enabled or used. Not parsed by this module: "
+                 "the focusModeHistory, DailyBedTimeSchedule, promovenceScreenTime, promovenceUnlock, "
+                 "widgetsSetting and drivingCustomizedApp tables of dwbCommon.db. Each held 0 rows on "
+                 "samsunga53_a14, so no reader for them could be validated.",
+        "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
+        "output_types": "standard",
+        "artifact_icon": "clock",
+        "sample_data": {
+            "samsunga53_a14": "Android 14 | com.samsung.android.forest | 2 rows",
+        },
+    },
+    "samsung_wellbeing_packages": {
+        "name": "Samsung Digital Wellbeing - Package Index",
+        "description": "Package records stored in the Samsung Digital Wellbeing foundPackages table.",
+        "author": "@Kirytsu, @miraicantsleep, Claude",
+        "creation_date": "2026-12-09",
+        "last_update_date": "2026-12-09",
+        "requirements": "none",
+        "category": "Device Activity",
+        "notes": "One row per foundPackages record. The table is a package index used by the database; "
+                 "presence does not establish that an application was installed, launched or used. Category ID "
+                 "and Category Fixed are reported as stored because their meanings are not established.",
+        "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
+        "output_types": "standard",
+        "artifact_icon": "apps",
+        "sample_data": {
+            "samsunga53_a14": "Android 14 | com.samsung.android.forest | 127 rows",
+        },
+    },
+    "samsung_wellbeing_log": {
+        "name": "Samsung Digital Wellbeing - Log Records",
+        "description": "Records from the Samsung Digital Wellbeing Logging table.",
+        "author": "@Kirytsu, @miraicantsleep, Claude",
+        "creation_date": "2026-12-09",
+        "last_update_date": "2026-12-09",
+        "requirements": "none",
+        "category": "Device Activity",
+        "notes": "One row per Logging record. Timestamp is Logging.timeStamp read as Unix milliseconds. "
+                 "Log Key and Log Value are reported as stored; their meanings are not established and are not "
+                 "interpreted here. Rows carrying the previous and new time-zone fields are also reported by "
+                 "samsung_wellbeing_timezone, and app-timer usage rows by samsung_wellbeing_app_timer_log; "
+                 "this artifact repeats them so that every Logging row is in one table. On samsunga53_a14, 1 of "
+                 "the 130 rows is also in samsung_wellbeing_timezone and none in samsung_wellbeing_app_timer_log. "
+                 "A log record does not by itself establish a user action.",
+        "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
+        "output_types": "standard",
+        "artifact_icon": "list",
+        "sample_data": {
+            "samsunga53_a14": "Android 14 | com.samsung.android.forest | 130 rows",
+        },
+    },
+    "samsung_wellbeing_notification_summary": {
+        "name": "Samsung Digital Wellbeing - Notification Summary",
+        "description": "Notification-summary records from Samsung Digital Wellbeing.",
+        "author": "@Kirytsu, @miraicantsleep, Claude",
+        "creation_date": "2026-12-09",
+        "last_update_date": "2026-12-09",
+        "requirements": "none",
+        "category": "Device Activity",
+        "notes": "One row per notiSummary record, joined to foundPackages where its package identifier has "
+                 "a matching record. Timestamp is notiSummary.timeStamp read as Unix milliseconds. The table "
+                 "and its fields are reported as stored; a row does not establish that a notification was delivered, "
+                 "seen or acted upon.",
+        "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
+        "output_types": "standard",
+        "artifact_icon": "bell",
+        "sample_data": {
+            "samsunga53_a14": "Android 14 | com.samsung.android.forest | 0 rows",
+        },
+    },
+    "samsung_wellbeing_persistent_map": {
+        "name": "Samsung Digital Wellbeing - Persistent Map",
+        "description": "Key/value records from the Samsung Digital Wellbeing persistentMapDb database.",
+        "author": "@Kirytsu, @miraicantsleep, Claude",
+        "creation_date": "2026-12-09",
+        "last_update_date": "2026-12-09",
+        "requirements": "none",
+        "category": "Device Activity",
+        "notes": "One row per name/value record in every table whose name starts with persistence in "
+                 "persistentMapDb.db. Table, Key and Value are reported as stored. The database is a collection "
+                 "of application state and settings; values are not interpreted, and their presence does not establish "
+                 "that the associated feature was used or enabled. Value as Unix ms is filled only when Value is "
+                 "exactly 13 decimal digits, read as Unix milliseconds in UTC (2001 to 2286), and is blank otherwise; "
+                 "that unit is not sourced from the app's code. On samsunga53_a14 four values qualified "
+                 "(system_boot_time, usage_data_q_os_boot_time, usage_data_timezone_changed_time and "
+                 "PROMOVENCE_WHEN_WEEKLY_REPORT_NOTI_SENT). Read that way, the first three each precede a Logging "
+                 "record in dwbCommon.db: a BOOT_COMPLETED by 299 and 66 seconds, and a TIMEZONE_CHANGED by 6 "
+                 "seconds. The fourth has no Logging record within 2 hours. Shorter "
+                 "numbers, such as the start and end values under persistenceWinddown, are not converted.",
+        "paths": ('*/com.samsung.android.forest/databases/persistentMapDb.db*',),
+        "output_types": "standard",
+        "artifact_icon": "database",
+        "sample_data": {
+            "samsunga53_a14": "Android 14 | com.samsung.android.forest | 69 rows",
         },
     },
 }
@@ -311,8 +423,8 @@ def _select(db, table, wanted):
     return [dict(zip(wanted, row)) for row in cursor.fetchall()]
 
 
-def _dwb_databases(context):
-    for file_found in unique_files(context):
+def _dwb_databases(context, keep_differing_views=False):
+    for file_found in unique_files(context, keep_differing_views=keep_differing_views):
         file_found = str(file_found)
         if file_found.endswith('dwbCommon.db'):
             yield file_found
@@ -405,3 +517,162 @@ def samsung_wellbeing_app_timer_log(context):
     data_headers = (('Timestamp', 'datetime'), 'Packages', 'Remaining Usage (ms, parsed)',
                     'usedInMin (parsed)', 'Log Value (as stored)', 'Log ID', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
+
+
+def _dwb_table_rows(context, table, columns):
+    """(path, rows) for every differing copy of dwbCommon.db; a column the schema lacks reads as None."""
+    per_file = []
+    for file_found in _dwb_databases(context, keep_differing_views=True):
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        try:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            rows = _dwb_table_rows_for_db(db, table, columns) if table in tables else []
+        except sqlite3.Error as error:
+            logfunc(f'samsung_wellbeing: could not read {table} in {file_found}: {error}')
+            rows = []
+        finally:
+            db.close()
+        per_file.append((file_found, rows))
+    return per_file
+
+
+@artifact_processor
+def samsung_wellbeing_focus_modes(context):
+    headers = ('Mode ID', 'Name', ('Start Time Stamp', 'datetime'), ('End Time Stamp', 'datetime'),
+               'Usage Count (as stored)', 'Type (as stored)', 'Edited (as stored)', 'Target Packages',
+               'Android User', 'Source File')
+    per_file = []
+    for file_found in _dwb_databases(context, keep_differing_views=True):
+        source = context.get_relative_path(file_found)
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        try:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if 'focusMode' not in tables:
+                rows = []
+            else:
+                targets = {}
+                if 'FocusTargetApps' in tables:
+                    for mode_id, package in _dwb_table_rows_for_db(db, 'FocusTargetApps', ('modeId', 'appPkgName')):
+                        targets.setdefault(mode_id, []).append(package)
+                rows = []
+                for mode in _select(db, 'focusMode', ('modeId', 'name', 'startTimeStamp', 'endTimeStamp',
+                                                       'usageCount', 'type', 'isEdited')):
+                    rows.append((mode['modeId'], mode['name'] or '', _ms_to_utc(mode['startTimeStamp']),
+                                 _ms_to_utc(mode['endTimeStamp']), mode['usageCount'], mode['type'],
+                                 mode['isEdited'], ', '.join(filter(None, targets.get(mode['modeId'], []))),
+                                 android_user(source), source))
+        except sqlite3.Error as error:
+            logfunc(f'samsung_wellbeing_focus_modes: could not read {source}: {error}')
+            rows = []
+        finally:
+            db.close()
+        per_file.append((file_found, rows))
+    return headers, union_view_rows(context, per_file, ignore=(9,)), '\n'.join(str(path) for path, _ in per_file)
+
+
+@artifact_processor
+def samsung_wellbeing_packages(context):
+    headers = ('Package ID', 'Package Name', 'Category ID (as stored)', 'Category Fixed (as stored)',
+               'Android User', 'Source File')
+    per_file = []
+    for file_found, records in _dwb_table_rows(context, 'foundPackages',
+                                                ('pkgId', 'name', 'categoryId', 'isCategoryFixed')):
+        source = context.get_relative_path(file_found)
+        rows = [(package_id, name or '', category_id, category_fixed, android_user(source), source)
+                for package_id, name, category_id, category_fixed in records]
+        per_file.append((file_found, rows))
+    return headers, union_view_rows(context, per_file, ignore=(5,)), '\n'.join(str(path) for path, _ in per_file)
+
+
+@artifact_processor
+def samsung_wellbeing_log(context):
+    headers = ('Log ID', ('Timestamp', 'datetime'), 'Log Key (as stored)', 'Log Value (as stored)',
+               'Android User', 'Source File')
+    per_file = []
+    for file_found, records in _dwb_table_rows(context, 'Logging', ('id', 'timeStamp', 'key', 'value')):
+        source = context.get_relative_path(file_found)
+        rows = [(record_id, _ms_to_utc(timestamp), key or '', value or '', android_user(source), source)
+                for record_id, timestamp, key, value in records]
+        per_file.append((file_found, rows))
+    return headers, union_view_rows(context, per_file, ignore=(5,)), '\n'.join(str(path) for path, _ in per_file)
+
+
+@artifact_processor
+def samsung_wellbeing_notification_summary(context):
+    headers = ('Notification ID', ('Timestamp', 'datetime'), 'Package ID', 'Package Name', 'Android User',
+               'Source File')
+    per_file = []
+    for file_found in _dwb_databases(context, keep_differing_views=True):
+        source = context.get_relative_path(file_found)
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        try:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if 'notiSummary' not in tables:
+                rows = []
+            else:
+                packages = dict(db.execute('SELECT pkgId, name FROM foundPackages')) if 'foundPackages' in tables else {}
+                rows = [(notification_id, _ms_to_utc(timestamp), package_id, packages.get(package_id, ''),
+                         android_user(source), source)
+                        for notification_id, package_id, timestamp in
+                        _dwb_table_rows_for_db(db, 'notiSummary', ('notiId', 'pkgId', 'timeStamp'))]
+        except sqlite3.Error as error:
+            logfunc(f'samsung_wellbeing_notification_summary: could not read {source}: {error}')
+            rows = []
+        finally:
+            db.close()
+        per_file.append((file_found, rows))
+    return headers, union_view_rows(context, per_file, ignore=(5,)), '\n'.join(str(path) for path, _ in per_file)
+
+
+def _dwb_table_rows_for_db(db, table, columns):
+    """Read selected columns from a table already opened read-only."""
+    available = {row[1] for row in db.execute(f'PRAGMA table_info("{table}")')}
+    selected = ', '.join(f'"{column}"' if column in available else f'NULL AS "{column}"' for column in columns)
+    return db.execute(f'SELECT {selected} FROM "{table}"').fetchall()
+
+
+def _epoch_ms_text(value):
+    """A 13-digit text value read as Unix milliseconds; blank for anything else."""
+    if isinstance(value, str) and len(value) == 13 and value.isdigit():
+        return _ms_to_utc(int(value))
+    return ''
+
+
+@artifact_processor
+def samsung_wellbeing_persistent_map(context):
+    headers = ('Table (as stored)', 'Row ID', 'Key (as stored)', 'Value (as stored)',
+               ('Value as Unix ms', 'datetime'), 'Android User', 'Source File')
+    per_file = []
+    for file_found in unique_files(context, keep_differing_views=True):
+        file_found = str(file_found)
+        if not file_found.endswith('persistentMapDb.db'):
+            continue
+        source = context.get_relative_path(file_found)
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        try:
+            tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' "
+                                                   "AND name LIKE 'persistence%' ORDER BY name")]
+            rows = []
+            for table in tables:
+                columns = {row[1] for row in db.execute(f'PRAGMA table_info("{table}")')}
+                if not {'name', 'value'}.issubset(columns):
+                    continue
+                row_id = 'id' if 'id' in columns else 'rowid'
+                for record_id, key, value in db.execute(f'SELECT "{row_id}", name, value FROM "{table}"'):
+                    rows.append((table, record_id, key or '', value or '', _epoch_ms_text(value),
+                                 android_user(source), source))
+        except sqlite3.Error as error:
+            logfunc(f'samsung_wellbeing_persistent_map: could not read {source}: {error}')
+            rows = []
+        finally:
+            db.close()
+        per_file.append((file_found, rows))
+    return headers, union_view_rows(context, per_file, ignore=(6,)), '\n'.join(str(path) for path, _ in per_file)
