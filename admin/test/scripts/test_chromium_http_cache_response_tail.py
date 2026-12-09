@@ -79,8 +79,9 @@ class ResponseTailTest(unittest.TestCase):
         self.assertEqual((info['ip'], info['port']), ('192.0.2.10', 443))
 
     def test_scts_blank_the_address_and_keep_the_times(self):
-        info = cache._response_info(pickle(VERSION | cache._HAS_SCTS, scts=True))
+        info = cache._response_info(pickle(VERSION | cache._HAS_CERT | cache._HAS_SCTS, scts=True))
         self.assertEqual((info['ip'], info['port']), ('', ''))
+        self.assertEqual(info['cert_sha256'], hashlib.sha256(b'leaf-der').hexdigest())
         self.assertIn('signed certificate timestamps', info['tail_skip'])
         self.assertNotEqual(info['response_time'], '')
 
@@ -113,6 +114,16 @@ class BodyTest(unittest.TestCase):
     def test_media_type_prefers_the_bytes(self):
         self.assertEqual(cache._media_type('text/html', self.PNG), 'image/png')
         self.assertEqual(cache._media_type('text/html', b'<html>'), '')
+
+    def test_a_content_type_alone_is_not_media(self):
+        self.assertEqual(cache._media_type('image/gif', b'{"error": "not found"}'), '')
+
+    def test_svg_and_transport_stream_are_checked_by_their_bytes(self):
+        self.assertEqual(cache._media_type('image/svg+xml', b'<?xml version="1.0"?><svg/>'), 'image/svg+xml')
+        self.assertEqual(cache._media_type('image/svg+xml', b'<html>'), '')
+        stream = (b'\x47' + b'\x00' * 187) * 2
+        self.assertEqual(cache._media_type('video/mp2t', stream), 'video/mp2t')
+        self.assertEqual(cache._media_type('video/mp2t', b'\x00' * 400), '')
 
 
 if __name__ == '__main__':
