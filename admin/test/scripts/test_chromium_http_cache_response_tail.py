@@ -136,6 +136,19 @@ class BodyTest(unittest.TestCase):
                b'<!DOCTYPE svg [<!ENTITY a "b">]>\n<svg xmlns="http://www.w3.org/2000/svg"/>')
         self.assertEqual(cache._media_type('image/svg+xml', svg), 'image/svg+xml')
 
+    def test_a_bracket_inside_a_quoted_doctype_id(self):
+        svg = b'<!DOCTYPE svg SYSTEM "http://example.test/a[1].dtd"><svg xmlns="http://www.w3.org/2000/svg"/>'
+        self.assertEqual(cache._media_type('image/svg+xml', svg), 'image/svg+xml')
+
+    def test_many_empty_gzip_members_are_kept_as_stored(self):
+        import time  # pylint: disable=import-outside-toplevel
+        body = gzip.compress(b'') * 20000
+        start = time.monotonic()
+        kept, note = cache._decoded_body(body, 0, ['HTTP/1.1 200', 'content-encoding: gzip'])
+        self.assertLess(time.monotonic() - start, 2)
+        self.assertIs(kept, body)
+        self.assertIn('did not decode', note)
+
     def test_repeated_comments_do_not_stall_the_svg_check(self):
         import time  # pylint: disable=import-outside-toplevel
         start = time.monotonic()
