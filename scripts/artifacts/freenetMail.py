@@ -56,7 +56,8 @@ __artifacts_v2__ = {
             "from O5/c.java:30, toEpochMilli). To, Cc and Bcc are JSON lists of recipients with "
             "email, name and imageUrl (p045d6/a.java:70-74, RecipientEntity.java:56-60), shown as "
             "above. Folder is the folder_name the row holds, or the display_name of the folders row "
-            "whose id is folder_id when there is one, and Folder Type is that folders row's "
+            "whose account_email and id are the message's account_email and folder_id when there is "
+            "one, and Folder Type is that folders row's "
             "meta_type. The folders lookup did not run on the test captures, because the folders "
             "table had no rows. Account Email is the row's account_email. Seen, Answered and "
             "Forwarded are flag_seen, flag_answered and flag_forwarded. Status (as stored) is "
@@ -403,8 +404,8 @@ def freenet_mail_messages(context):
 
 def _legacy_messages(context, paths, user):
     """Rows of the messages table that app 4.1.2 wrote to emaildb.db (Room schema version 7)."""
-    folders = {fid: (name, ftype) for fid, name, ftype in _union(
-        context, paths, 'SELECT id, display_name, meta_type FROM folders')}
+    folders = {(fac, fid): (name, ftype) for fac, fid, name, ftype in _union(
+        context, paths, 'SELECT account_email, id, display_name, meta_type FROM folders')}
     rows = []
     for row in _union(context, paths, '''
             SELECT date, folder_id, folder_name, account_email, from_name, from_email, "to", cc,
@@ -413,7 +414,7 @@ def _legacy_messages(context, paths, user):
             FROM messages ORDER BY date'''):
         (date, folder_id, folder_name, account, from_name, from_email, to, cc, bcc, subject,
          preview, body, is_html, seen, has_att, answered, forwarded, status, type_id, uid) = row
-        folder, ftype = folders.get(folder_id, (folder_name, ''))
+        folder, ftype = folders.get((account, folder_id), (folder_name, ''))
         text = _html_text(body) if is_html else _blank(body)
         rows.append((
             _to_utc(date, True), _blank(folder), _blank(ftype), _blank(account),

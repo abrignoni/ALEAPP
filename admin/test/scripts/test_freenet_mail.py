@@ -153,6 +153,9 @@ class FreenetMailTest(unittest.TestCase):
         db.execute('''CREATE TABLE folders (account_email TEXT NOT NULL, display_name TEXT NOT NULL,
             id TEXT NOT NULL, meta_type TEXT NOT NULL)''')
         db.execute('CREATE TABLE accounts (email TEXT NOT NULL, account_id INTEGER NOT NULL)')
+        db.executemany('INSERT INTO folders VALUES (?, ?, ?, ?)', [
+            ('me@example.com', 'Posteingang', 'INBOX', 'inbox'),
+            ('other@example.com', 'Eingang', 'INBOX', 'inbox')])
         to = json.dumps([{'email': 'to@example.com', 'imageUrl': None, 'name': 'To Name'}])
         db.execute('''INSERT INTO messages VALUES ('me@example.com', '[]', 'Plain body', '[]', ?,
             'INBOX', 0, 0, 'Plain', 'INBOX', 'DOWNLOADED', 'Old subject', ?, 'unknown', 7, 0, 1, 1,
@@ -164,7 +167,7 @@ class FreenetMailTest(unittest.TestCase):
         row = rows[0]
         self.assertEqual(row['Date'], datetime(2026, 1, 1, tzinfo=timezone.utc))
         self.assertEqual((row['Folder'], row['Folder Type'], row['Account Email']),
-                         ('INBOX', '', 'me@example.com'))
+                         ('Posteingang', 'inbox', 'me@example.com'))
         self.assertEqual(row['To'], 'To Name <to@example.com>')
         self.assertEqual((row['Seen'], row['Answered'], row['Forwarded']), ('Yes', 'No', 'Yes'))
         self.assertEqual((row['Body Text'], row['Body Format']), ('Plain body', 'Plain'))
