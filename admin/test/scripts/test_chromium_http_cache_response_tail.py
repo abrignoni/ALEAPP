@@ -33,7 +33,7 @@ def pickle(flags, *, extra=None, certs=(b'leaf-der', b'intermediate-der'), vary=
     """A stream 0 payload holding the fields InitFromPickle reads, in its order."""
     if extra is not None:
         flags |= 1 << 31
-    body = _int(flags)
+    body = _int(flags & 0xffffffff, 'I')
     if extra is not None:
         body += _int(extra)
     body += _int(13_000_000_000_000_000, 'q') + _int(13_000_000_001_000_000, 'q')
@@ -85,6 +85,15 @@ class ResponseTailTest(unittest.TestCase):
         self.assertIn('signed certificate timestamps', info['tail_skip'])
         self.assertNotEqual(info['response_time'], '')
 
+    def test_extra_flags_word_with_original_response_time(self):
+        data = pickle(VERSION, extra=cache._ORIGINAL_RESPONSE_TIME)
+        # the original response time follows the response time
+        data = data[:4 + 4 + 4 + 16] + _int(13_000_000_002_000_000, 'q') + data[4 + 4 + 4 + 16:]
+        data = _int(len(data) - 4, 'I') + data[4:]
+        info = cache._response_info(data)
+        self.assertEqual((info['ip'], info['port']), ('192.0.2.10', 443))
+        self.assertEqual(info['extra'], cache._ORIGINAL_RESPONSE_TIME)
+
     def test_flags_are_kept(self):
         flags = VERSION | cache._UNUSED_SINCE_PREFETCH | cache._TRUNCATED
         info = cache._response_info(pickle(flags))
@@ -117,6 +126,18 @@ class BodyTest(unittest.TestCase):
 
     def test_a_content_type_alone_is_not_media(self):
         self.assertEqual(cache._media_type('image/gif', b'{"error": "not found"}'), '')
+
+    def test_html_with_an_inline_svg_is_not_an_svg(self):
+        page = b'<!DOCTYPE html><html><body><svg viewBox="0 0 1 1"></svg></body></html>'
+        self.assertEqual(cache._media_type('image/svg+xml', page), '')
+
+    def test_a_body_that_expands_past_the_limit_is_kept_as_stored(self):
+        import zlib  # pylint: disable=import-outside-toplevel
+        compressor = zlib.compressobj(9, zlib.DEFLATED, 16 + zlib.MAX_WBITS)
+        bomb = compressor.compress(b'\x00' * (cache._MAX_DECODED + 1024)) + compressor.flush()
+        body, note = cache._decoded_body(bomb, 0, ['HTTP/1.1 200', 'content-encoding: gzip'])
+        self.assertIs(body, bomb)
+        self.assertIn('size limit', note)
 
     def test_svg_and_transport_stream_are_checked_by_their_bytes(self):
         self.assertEqual(cache._media_type('image/svg+xml', b'<?xml version="1.0"?><svg/>'), 'image/svg+xml')
