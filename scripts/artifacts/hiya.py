@@ -38,7 +38,13 @@ __artifacts_v2__ = {
             "row, Country Hint held one value on every row of a sample, Direction held one "
             "value on every row of one sample, Missed held No on every row of one sample, Hiya "
             "Category was empty on every row of two samples and Hiya Display Name on every row "
-            "of one. Other stores in the app folder (Elixir.db, the Google transport events "
+            "of one. Blocked, Block Reason and In Contacts are kept because they say whether "
+            "the call was blocked and whether the caller was a saved contact, which a uniform "
+            "sample does not settle. Android User is the user whose storage holds the "
+            "database (0 for data/data); every copy of the database is read, and a row that "
+            "two storage views of one user's database share is shown once. On the samples "
+            "Android User held 0 on every row. Other stores in "
+            "the app folder (Elixir.db, the Google transport events "
             "database, the WorkManager database, shared_prefs settings and Crashlytics files) "
             "held no call or caller data on the samples and are not read; the auth tokens in "
             "marlin_spref.xml are left out on purpose. The block_numbers table has no writer "
@@ -82,14 +88,16 @@ __artifacts_v2__ = {
             "every row, Entity Type held UNKNOWN on every row and Language held one value on "
             "every row. Category was empty on every row of two samples, and Display Name and "
             "Attribution on every row of one. On one sample Reputation, Location and Line Type "
-            "held one value on every row. Field mapped from private samples."),
+            "held one value on every row. Android User and the reading of every copy are as in "
+            "the call event artifact, and Android User held 0 on every row of the samples. "
+            "Field mapped from private samples."),
         "paths": ('*/com.hiya.star/databases/Hiya.db*',),
         "output_types": "standard",
         "artifact_icon": "search",
     },
 }
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, does_table_exist_in_db,
                                get_sqlite_db_records, is_sqlite_sidecar, logfunc)
 
@@ -117,7 +125,7 @@ ORDER BY last_access_time_millis
 
 
 def _stores(context):
-    for path in sorted(unique_files(context), key=str):
+    for path in unique_files(context, keep_differing_views=True):
         name = str(path).replace('\\', '/').rsplit('/', 1)[-1]
         if name == 'Hiya.db' and not is_sqlite_sidecar(path):
             yield path
@@ -133,37 +141,40 @@ def _flag(value):
 
 @artifact_processor
 def hiyaCallEvents(context):
-    data_list, sources = [], []
+    per_copy, sources = [], []
     for db in _stores(context):
         if not does_table_exist_in_db(db, 'postevent_data'):
             logfunc(f'Hiya: no postevent_data table in {context.get_relative_path(db)}')
             continue
-        rows = get_sqlite_db_records(db, _EVENTS)
+        user = android_user(context.get_relative_path(db))
         sources.append(str(db))
-        for row in rows:
-            data_list.append((_time(row[0]), row[1], row[2], row[3], row[4], _flag(row[5]),
-                              _flag(row[6]), row[7], _flag(row[8]), row[9],
-                              row[10] or '', row[11] or '', row[12] or '', row[13] or ''))
+        per_copy.append((db, [(_time(row[0]), row[1], row[2], row[3], row[4], _flag(row[5]),
+                               _flag(row[6]), row[7], _flag(row[8]), row[9],
+                               row[10] or '', row[11] or '', row[12] or '', row[13] or '', user)
+                              for row in get_sqlite_db_records(db, _EVENTS)]))
+    data_list = union_view_rows(context, per_copy)
     headers = (('Timestamp', 'datetime'), 'Direction', 'Event Type',
                ('Phone Number', 'phonenumber'), ('Duration (seconds)', 'number'), 'Missed',
                'Blocked', 'Block Reason', 'In Contacts', 'Country Hint', 'Hiya Display Name',
-               'Hiya Reputation', 'Hiya Category', 'Hiya Location')
+               'Hiya Reputation', 'Hiya Category', 'Hiya Location', 'Android User')
     return headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def hiyaCallerIdLookups(context):
-    data_list, sources = [], []
+    per_copy, sources = [], []
     for db in _stores(context):
         if not does_table_exist_in_db(db, 'caller_ids'):
             logfunc(f'Hiya: no caller_ids table in {context.get_relative_path(db)}')
             continue
-        rows = get_sqlite_db_records(db, _LOOKUPS)
+        user = android_user(context.get_relative_path(db))
         sources.append(str(db))
-        for row in rows:
-            data_list.append((_time(row[0]), _time(row[1])) + tuple(
-                '' if v is None else v for v in row[2:]))
+        per_copy.append((db, [(_time(row[0]), _time(row[1])) + tuple(
+            '' if v is None else v for v in row[2:]) + (user,)
+                              for row in get_sqlite_db_records(db, _LOOKUPS)]))
+    data_list = union_view_rows(context, per_copy)
     headers = (('Last Access Time', 'datetime'), ('Expires', 'datetime'), 'Display Name',
                'Reputation', 'Category', 'Entity Type', 'Location', 'Line Type',
-               'Attribution', 'Language', 'Source Type', 'Lookup Number (as stored)')
+               'Attribution', 'Language', 'Source Type', 'Lookup Number (as stored)',
+               'Android User')
     return headers, data_list, '\n'.join(sources)

@@ -97,7 +97,7 @@ class HiyaTest(unittest.TestCase):
                   ('901', 't2', 'Downloaded', 'PROFILE_CACHE', T0)])
         _, rows, _ = self.run_artifact('hiyaCallerIdLookups')
         self.assertEqual([r[2] for r in rows], ['Looked up'])
-        self.assertEqual(rows[0][-2:], ('EVENT_PROFILE', '900'))
+        self.assertEqual(rows[0][-3:], ('EVENT_PROFILE', '900', '0'))
 
     def test_second_user_adds_rows_and_a_second_storage_view_does_not(self):
         one = [('+100', 'a', T0)]
@@ -107,7 +107,17 @@ class HiyaTest(unittest.TestCase):
                  [('9', 'a', 'N', 'EVENT_PROFILE', T0)])
         _, rows, source = self.run_artifact('hiyaCallEvents')
         self.assertEqual(len(rows), 3)
+        self.assertEqual(sorted(r[-1] for r in rows), ['0', '10', '10'])
         self.assertEqual(len(source.split('\n')), 2)
+
+    def test_a_differing_storage_copy_adds_only_its_extra_rows(self):
+        lookup = [('9', 'a', 'N', 'EVENT_PROFILE', T0)]
+        self.add('data/data/com.hiya.star', [('+100', 'a', T0)], lookup)
+        self.add('data/user/0/com.hiya.star', [('+100', 'a', T0), ('+300', '', T0 + 5)], lookup)
+        _, rows, _ = self.run_artifact('hiyaCallEvents')
+        self.assertEqual(sorted(r[3] for r in rows), ['+100', '+300'])
+        _, rows, _ = self.run_artifact('hiyaCallerIdLookups')
+        self.assertEqual(len(rows), 1)
 
     def test_sidecars_are_not_opened_as_stores(self):
         path = self.add('data/data/com.hiya.star', [('+1', '', T0)], [])
