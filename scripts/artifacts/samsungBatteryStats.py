@@ -2,7 +2,7 @@ __artifacts_v2__ = {
     "sdhmsBatteryAppHistory": {
         "name": "SDHMS Battery App History",
         "description": "Per-UID usage in time windows from the sec_batterystats_history database of com.sec.android.sdhms (APP_HISTORY table): power, foreground/background time, CPU, wakelocks, network packets, GPS and audio use.",
-        "author": "@abrignoni, @AlexisBrignoni, Claude",
+        "author": "@abrignoni, @AlexisBrignoni, @deagler4n6, Claude",
         "creation_date": "2026-07-30",
         "last_update_date": "2026-12-08",
         "requirements": "none",
