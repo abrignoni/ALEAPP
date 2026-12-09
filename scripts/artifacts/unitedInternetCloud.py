@@ -63,7 +63,7 @@ __artifacts_v2__ = {
                        "their upload status. One file can have more than one row.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-12-01",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-09",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": ("Read for de.web.mobile.android.mail, de.gmx.mobile.android.mail and "
@@ -97,8 +97,12 @@ __artifacts_v2__ = {
                  "removePendingUploadItems), so the queue is not a complete upload history; when that "
                  "code runs was not traced. Account Store is the account column as stored. Not read: "
                  "the checksum, resourceKey, uploadUrl, cacheDataUri, conflictResolution and share "
-                 "columns of upload_queue, and the download_queue table. No test image is listed in "
-                 "sample_data: the module is exercised by a synthetic unit test."),
+                 "columns of upload_queue, and the download_queue table. An older transfer.db, seen "
+                 "for both GMX and WEB.DE on a private sample, has no device_folder_name column, so "
+                 "Device Folder is empty for it; its other columns read here have the same names, "
+                 "and the older app build was not decompiled. No test image is listed in "
+                 "sample_data: the module is exercised by a synthetic unit test and was run on a "
+                 "private sample."),
         "paths": ('*/de.web.mobile.android.mail/databases/transfer.db*',
                   '*/de.gmx.mobile.android.mail/databases/transfer.db*',
                   '*/de.eue.mobile.android.mail/databases/transfer.db*'),
@@ -113,7 +117,7 @@ __artifacts_v2__ = {
                        "enabled.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-12-01",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-09",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": ("Read for de.web.mobile.android.mail, de.gmx.mobile.android.mail and "
@@ -133,8 +137,10 @@ __artifacts_v2__ = {
                  "(size_bytes) are the stored values. last_photo_id and last_video_id are not shown: "
                  "the app sets them to the highest MediaStore id its backup query returned for the "
                  "folder, whether or not the item was queued, and can reset them to -1 (MediaUploader,"
-                 " SyncDatabaseHelper). No test image is listed in sample_data: the module is "
-                 "exercised by a synthetic unit test."),
+                 " SyncDatabaseHelper). An older transfer.db, seen for both GMX and WEB.DE on a "
+                 "private sample, has no size_bytes column, so Size (bytes) is empty for it; the older app "
+                 "build was not decompiled. No test image is listed in sample_data: the module is "
+                 "exercised by a synthetic unit test and was run on a private sample."),
         "paths": ('*/de.web.mobile.android.mail/databases/transfer.db*',
                   '*/de.gmx.mobile.android.mail/databases/transfer.db*',
                   '*/de.eue.mobile.android.mail/databases/transfer.db*'),
@@ -196,6 +202,12 @@ def _rows(context, path, query, label):
     except sqlite3.DatabaseError as ex:
         logfunc(f'{label}: {context.get_relative_path(path)} not read: {type(ex).__name__}: {ex}')
         return []
+
+
+def _column_or_null(context, path, table, column, label):
+    """The column name when the table has it, else NULL: older stores lack some columns."""
+    columns = {row[1] for row in _rows(context, path, f'PRAGMA table_info("{table}")', label)}
+    return column if column in columns else 'NULL'
 
 
 def _tables(context, path, label):
@@ -263,10 +275,11 @@ def unitedInternetCloudUploads(context):
             file_rows.append((path, []))
             continue
         rows = []
+        device_folder = _column_or_null(context, path, 'upload_queue', 'device_folder_name', label)
         for (taken, name, size, status, file_type, folder, failure, failures, data_uri, media_id,
              new_file, parent, account) in _rows(
                 context, path, 'SELECT date_taken, name, size, status, file_type, '
-                               'device_folder_name, failureType, failureCounter, dataUri, media_id, '
+                               f'{device_folder}, failureType, failureCounter, dataUri, media_id, '
                                'is_new_file, parentKey, account FROM upload_queue ORDER BY _id',
                 label):
             rows.append((_ms(taken), _stored(name), _stored(size), _named(status, _STATUS),
@@ -292,11 +305,12 @@ def unitedInternetCloudBackupFolders(context):
             logfunc(f'{label}: {context.get_relative_path(path)} has no Folders table')
             file_rows.append((path, []))
             continue
+        size_bytes = _column_or_null(context, path, 'Folders', 'size_bytes', label)
         rows = [(_stored(name), _stored(folder_path), _stored(enabled), _stored(subfolders),
                  _stored(size), _stored(folder_id), package, user)
                 for folder_id, name, folder_path, enabled, subfolders, size in _rows(
                     context, path, 'SELECT id, name, path, is_enabled, include_subfolders, '
-                                   'size_bytes FROM Folders', label)]
+                                   f'{size_bytes} FROM Folders', label)]
         file_rows.append((path, rows))
     data_list = union_view_rows(context, file_rows)
     data_headers = ('Folder Name', 'Path', 'Enabled', 'Include Subfolders',
