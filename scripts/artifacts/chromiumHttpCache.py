@@ -2,11 +2,12 @@ __artifacts_v2__ = {
     "chromiumCacheEntries": {
         "name": "Chromium Browsers - HTTP Cache Entries",
         "description": "The URLs held in a Chromium browser's HTTP disk cache, with the time each response was "
-                       "received, the time the entry was last used, the HTTP status, content type and length the "
+                       "received, the time the entry was last used, the cached picture, video or audio, the remote "
+                       "IP address and port stored with the response, the HTTP status, content type and length the "
                        "server returned, and the size of the cached body.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-09",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Read from the Simple Cache entry files (<16 hex digits>_0 and _1) under a browser's "
@@ -45,7 +46,8 @@ __artifacts_v2__ = {
                  "stored, 5 on every tested entry. Response Time is the response_time value "
                  "Chromium pickled with the entry's response headers; an entry does not by itself "
                  "show that a page was displayed, and the cache is "
-                 "not a browsing history: an absent URL is not evidence it was never fetched.",
+                 "not a browsing history: an absent URL is not evidence it was never fetched."
+                 " After the headers the pickle holds, each only when its flag bit is set, the certificate chain, the certificate status, the security bits, the SSL connection status, signed certificate timestamps and vary data, then the address of the socket that fetched the response and its port (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.cc#L217-L278, written at #L540-L541). Chromium describes that address as the remote address of the socket which fetched the resource (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.h#L143-L150); whether it was the origin server or a proxy is not established from the entry. Remote IP is that address as stored and Remote Port its port. Vary data is stepped over as HttpVaryData reads it, a hash type and a digest, or a 16-byte digest alone in older entries (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_vary_data.cc#L125-L188); a first value that is not a hash type, or a typed read that leaves no address after it, is read as the 16-byte form. An entry with signed certificate timestamps stored is not read past them, and its Remote IP, Remote Port and Leaf Certificate SHA-256 are blank; the run log counts every entry left blank and why. Leaf Certificate SHA-256 is the SHA-256 of the first certificate of the stored chain, which Chromium takes as the server certificate and the rest as intermediates (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/cert/x509_certificate.cc#L194-L211); the certificate itself is not decoded here. Unused Since Prefetch is Yes when flag bit 21 is set: Chromium describes it as an entry originally fetched for a prefetch and not used since, and flips it when a prefetch request uses an entry that has it unset or a request that is not a prefetch uses one that has it set (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.h#L124-L126, https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_cache_transaction.cc#L1813-L1821). Truncated is Yes when flag bit 12 is set, which Chromium describes as the request having been cancelled before completion (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.cc#L74-L75); such a body can be incomplete. Cached Media is the stream 1 body when its leading bytes are a picture, video or audio signature, or when its Content Type is image, video or audio and it is not empty. A body stored zstd-compressed on disk (extra flag bit 4, https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.cc#L158-L160) is decompressed first, a branch no tested entry exercised, and a gzip, deflate, br or zstd Content-Encoding is then undone; a body that does not decode is shown as stored and counted in the run log. Sparse _s files are not read here, so a body Chromium stored as ranges is not shown. On pixel7a_a14 (Chrome, Brave, DuckDuckGo, Edge and Opera, 6,737 entries) Remote IP was filled on every entry, 6,454 IPv4 and 283 IPv6, Remote Port was 443 on 6,731 and 80 on 6, and Leaf Certificate SHA-256 was filled on 6,731. Cached Media was shown on 2,219 entries: 2,085 of the 2,359 with an image Content Type (the other 274 have an empty body), 129 of the 136 video, 3 application and 2 with no Content Type; on those 2,219 the HTTP status was 200 or 404, and where Content-Length is stored it equals Body Bytes. 3 bodies did not decode (2 br, 1 gzip) and are shown as stored. One entry carried Unused Since Prefetch and none Truncated. On cookbook_a11 (Samsung Internet, 1,254 entries) Remote IP and Leaf Certificate SHA-256 were filled on every entry, Cached Media was shown on 416, and one image/webp entry carried Truncated with 4,233 stored bytes against a Content-Length of 11,538; none carried Unused Since Prefetch. On russell_a14 (Chrome, 19,653 entries) Remote IP was filled on 19,646 and Leaf Certificate SHA-256 on 19,640; the 7 entries with no Remote IP have an empty stream 0 and so no response info. Cached Media was shown on 6,874, 93 entries carried Unused Since Prefetch, and one image/jpeg entry carried Truncated with 25,797 stored bytes against a Content-Length of 34,686. The pickle holds the response's headers and none of the request's, so the page that requested a resource (its Referer) is not recorded here.",
         "paths": ('*/cache/[Cc]ache/Cache_Data/*',
                   '*/com.duckduckgo.mobile.android/cache/WebView/*/HTTP Cache/Cache_Data/*'),
         "output_types": "standard",
@@ -149,13 +151,35 @@ __artifacts_v2__ = {
     },
 }
 
+import gzip
+import hashlib
 import os
 import re
 import struct
+import zlib
 from datetime import datetime, timedelta, timezone
 
-from scripts.ilapfuncs import artifact_processor, logfunc
+from scripts.filetype import guess_mime, guess_extension
+from scripts.ilapfuncs import artifact_processor, logfunc, check_in_embedded_media
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
+
+try:
+    import brotli
+except ImportError:
+    brotli = None
+try:
+    from compression import zstd as _zstd  # Python 3.14
+except ImportError:
+    try:
+        import zstd as _zstd  # the zstd package the browser readers pin
+    except ImportError:
+        _zstd = None
+
+_DECODE_ERRORS = tuple(
+    [OSError, EOFError, ValueError, zlib.error]
+    + [error for error in (getattr(brotli, 'error', None), getattr(_zstd, 'ZstdError', None),
+                           getattr(_zstd, 'Error', None))
+       if isinstance(error, type) and issubclass(error, BaseException)])
 
 _INITIAL_MAGIC = 0xfcfb6d1ba7725c30
 _FINAL_MAGIC = 0xf4fa6f45970d41d8
@@ -163,6 +187,17 @@ _INDEX_MAGIC = 0x656e74657220796f
 _FLAG_HAS_KEY_SHA256 = 1 << 1
 _EXTRA_FLAGS = 1 << 31
 _ORIGINAL_RESPONSE_TIME = 1 << 2   # RESPONSE_EXTRA_INFO_HAS_ORIGINAL_RESPONSE_TIME in http_response_info.cc
+_ZSTD_ON_DISK = 1 << 4             # RESPONSE_EXTRA_INFO_HAS_ZSTD_UNCOMPRESSED_BODY_SIZE
+# RESPONSE_INFO_* flag bits, read in the order HttpResponseInfo::InitFromPickle reads their fields
+_HAS_CERT = 1 << 8
+_HAS_SECURITY_BITS = 1 << 9
+_HAS_CERT_STATUS = 1 << 10
+_HAS_VARY_DATA = 1 << 11
+_TRUNCATED = 1 << 12
+_HAS_SSL_CONNECTION_STATUS = 1 << 16
+_HAS_SCTS = 1 << 20
+_UNUSED_SINCE_PREFETCH = 1 << 21
+_MEDIA_TYPES = ('image/', 'video/', 'audio/')
 _HEADER = struct.Struct('<QIIII')   # SimpleFileHeader: magic, version, key_length, key_hash, padding
 _EOF = struct.Struct('<QIIII')      # SimpleFileEOF: magic, flags, data_crc32, stream_size, padding
 _CHROME_EPOCH = datetime(1601, 1, 1, tzinfo=timezone.utc)
@@ -188,6 +223,13 @@ class _Pickle:
         if self.offset + size > len(self.data):
             raise ValueError('pickle ended early')
         value = struct.unpack_from('<' + fmt, self.data, self.offset)[0]
+        self.offset = (self.offset + size + 3) & ~3
+        return value
+
+    def raw(self, size):
+        if size < 0 or self.offset + size > len(self.data):
+            raise ValueError('pickle ended early')
+        value = self.data[self.offset:self.offset + size]
         self.offset = (self.offset + size + 3) & ~3
         return value
 
@@ -244,12 +286,41 @@ def _read_entry(path):
     if magic1 != _FINAL_MAGIC:
         logfunc(f'Chromium HTTP cache: {os.path.basename(path)} has no stream 1 EOF record')
         return None, 'no stream 1 EOF record'
+    body_at = _HEADER.size + key_length
     return {'version': version, 'key': key, 'stream0': data[stream0_at:stream0_at + size0],
-            'stream1_size': size1}, ''
+            'stream1_size': size1, 'body': data[body_at:min(body_at + size1, eof1_at)]}, ''
+
+
+def _vary_data(pickle):
+    """Step over stored vary data as HttpVaryData::InitFromPickle does.
+
+    Newer writers store a hash type (0 MD5, 1 SHA-256) and the digest; older ones stored a
+    16-byte MD5 digest alone. A first int that is not a hash type, or a typed read that leaves
+    no socket address after it, is read as the older layout.
+    """
+    start = pickle.offset
+    try:
+        hash_type = pickle.read('i')
+        if hash_type in (0, 1):
+            pickle.raw(16 if hash_type == 0 else 32)
+            probe = _Pickle(pickle.data, pickle.offset)
+            probe.string()
+            probe.read('H')
+            return
+    except ValueError:
+        pass
+    pickle.offset = start
+    pickle.raw(16)
 
 
 def _response_info(stream0):
-    """(request time, response time, header lines) from a pickled HttpResponseInfo; blanks when unreadable."""
+    """The fields of a pickled HttpResponseInfo this artifact reports.
+
+    Times and headers are blank when the pickle does not read. The remote address and the
+    certificate hash are blank, with a reason, when a field before them cannot be stepped over.
+    """
+    info = {'request_time': '', 'response_time': '', 'headers': [], 'flags': 0, 'extra': 0,
+            'ip': '', 'port': '', 'cert_sha256': '', 'tail_skip': ''}
     try:
         pickle = _Pickle(stream0, 0)
         pickle.read('I')  # payload size
@@ -261,8 +332,66 @@ def _response_info(stream0):
             pickle.read('q')
         headers = pickle.string().decode('utf-8', errors='replace').split('\x00')
     except (ValueError, struct.error):
-        return '', '', []
-    return _chrome_time(request_time), _chrome_time(response_time), [h for h in headers if h]
+        info['tail_skip'] = 'response info did not read'
+        return info
+    info.update(request_time=_chrome_time(request_time), response_time=_chrome_time(response_time),
+                headers=[h for h in headers if h], flags=flags & 0xffffffff, extra=extra)
+    try:
+        if flags & _HAS_CERT:
+            count = pickle.read('i')
+            if count < 0:
+                raise ValueError('negative certificate count')
+            chain = [pickle.string() for _ in range(count)]
+            if chain:
+                info['cert_sha256'] = hashlib.sha256(chain[0]).hexdigest()
+        if flags & _HAS_CERT_STATUS:
+            pickle.read('I')
+        if flags & _HAS_SECURITY_BITS:
+            pickle.read('i')
+        if flags & _HAS_SSL_CONNECTION_STATUS:
+            pickle.read('i')
+        if flags & _HAS_SCTS:
+            info['tail_skip'] = 'signed certificate timestamps stored, not read'
+            return info
+        if flags & _HAS_VARY_DATA:
+            _vary_data(pickle)
+        info['ip'] = pickle.string().decode('ascii', errors='replace')
+        info['port'] = pickle.read('H')
+    except (ValueError, struct.error):
+        info['ip'], info['port'] = '', ''
+        info['tail_skip'] = 'fields after the headers did not read'
+    return info
+
+
+def _decoded_body(body, extra, headers):
+    """The body with on-disk zstd and its Content-Encoding undone; as stored where that fails."""
+    if extra & _ZSTD_ON_DISK:
+        if _zstd is None:
+            return body, 'stored zstd-compressed; no zstd module'
+        try:
+            body = _zstd.decompress(body)
+        except _DECODE_ERRORS as error:  # pylint: disable=catching-non-exception
+            return body, f'on-disk zstd did not decode: {type(error).__name__}'
+    encoding = _header_value(headers, 'content-encoding').lower()
+    try:
+        if encoding == 'gzip':
+            return gzip.decompress(body), ''
+        if encoding == 'deflate':
+            try:
+                return zlib.decompress(body), ''
+            except zlib.error:
+                return zlib.decompress(body, -zlib.MAX_WBITS), ''
+        if encoding == 'br':
+            if brotli is None:
+                return body, 'br encoded; no brotli module'
+            return brotli.decompress(body), ''
+        if encoding == 'zstd':
+            if _zstd is None:
+                return body, 'zstd encoded; no zstd module'
+            return _zstd.decompress(body), ''
+    except _DECODE_ERRORS as error:  # pylint: disable=catching-non-exception
+        return body, f'{encoding} did not decode: {type(error).__name__}'
+    return body, ''
 
 
 def _header_value(headers, name):
@@ -361,6 +490,16 @@ def _cache_dirs(context, files):
     return dirs
 
 
+def _media_type(content_type, body):
+    """The MIME type to check the body in as media, or '' when it is not a picture, video or audio."""
+    sniffed = guess_mime(body) if body else None
+    if sniffed and sniffed.startswith(_MEDIA_TYPES):
+        return sniffed
+    if content_type.lower().startswith(_MEDIA_TYPES) and body:
+        return content_type.split(';', 1)[0].strip().lower()
+    return ''
+
+
 @artifact_processor
 def chromiumCacheEntries(context):
     data_headers = (
@@ -369,13 +508,19 @@ def chromiumCacheEntries(context):
         ('Last Used', 'datetime'),
         'Package',
         'URL',
+        ('Cached Media', 'media'),
+        'Remote IP (as stored)',
+        'Remote Port',
         'HTTP Status',
         'Content Type',
         'Content Length',
         'Date (as stored)',
         'Last-Modified (as stored)',
+        'Unused Since Prefetch',
+        'Truncated',
         'Body Bytes',
         'Isolation Key (as stored)',
+        'Leaf Certificate SHA-256',
         'Entry Version',
         'Entry Hash',
         'Cache Key (as stored)',
@@ -384,6 +529,8 @@ def chromiumCacheEntries(context):
     data_list = []
     sources = []
     skipped = {}
+    tail_skips = {}
+    body_notes = {}
     for folder, contents in sorted(_cache_dirs(context, unique_files(context)).items()):
         index = _read_index(contents['index']) if contents['index'] else None
         index_entries = index['entries'] if index else {}
@@ -395,22 +542,46 @@ def chromiumCacheEntries(context):
             if entry is None:
                 skipped[reason] = skipped.get(reason, 0) + 1
                 continue
-            request_time, response_time, headers = _response_info(entry['stream0'])
+            info = _response_info(entry['stream0'])
+            if info['tail_skip']:
+                tail_skips[info['tail_skip']] = tail_skips.get(info['tail_skip'], 0) + 1
+            headers = info['headers']
+            content_type = _header_value(headers, 'content-type')
             url, isolation = _split_key(entry['key'])
             last_used = index_entries.get(entry_hash, ('', 0))[0]
-            body = entry['stream1_size'] + (_stream2_size(files['1']) if '1' in files else 0)
+            body_size = entry['stream1_size'] + (_stream2_size(files['1']) if '1' in files else 0)
+            media = ''
+            if entry['body']:
+                body, note = _decoded_body(entry['body'], info['extra'], headers)
+                if note:
+                    body_notes[note] = body_notes.get(note, 0) + 1
+                mime = _media_type(content_type, body)
+                if mime:
+                    ext = guess_extension(body) or mime.split('/', 1)[1]
+                    media = check_in_embedded_media(files['0'], body, f'{entry_hash}.{ext}',
+                                                    force_type=mime, force_extension=ext) or ''
+            flags = info['flags']
             data_list.append((
-                response_time, request_time, last_used, package, url,
+                info['response_time'], info['request_time'], last_used, package, url, media,
+                info['ip'], info['port'],
                 headers[0] if headers else '',
-                _header_value(headers, 'content-type'), _header_value(headers, 'content-length'),
+                content_type, _header_value(headers, 'content-length'),
                 _header_value(headers, 'date'), _header_value(headers, 'last-modified'),
-                body, isolation, entry['version'], entry_hash, entry['key'],
+                'Yes' if flags & _UNUSED_SINCE_PREFETCH else '',
+                'Yes' if flags & _TRUNCATED else '',
+                body_size, isolation, info['cert_sha256'], entry['version'], entry_hash, entry['key'],
                 context.get_relative_path(files['0']),
             ))
             sources.append(files['0'])
     if skipped:
         reasons = '; '.join(f'{count} {reason}' for reason, count in sorted(skipped.items()))
         logfunc(f'Chromium HTTP cache: {sum(skipped.values())} entry files were skipped ({reasons})')
+    if tail_skips:
+        reasons = '; '.join(f'{count} {reason}' for reason, count in sorted(tail_skips.items()))
+        logfunc(f'Chromium HTTP cache: remote address left blank on {sum(tail_skips.values())} entries ({reasons})')
+    if body_notes:
+        reasons = '; '.join(f'{count} {reason}' for reason, count in sorted(body_notes.items()))
+        logfunc(f'Chromium HTTP cache: bodies kept as stored ({reasons})')
     return data_headers, data_list, '\n'.join(context.get_relative_path(p) for p in sources)
 
 
