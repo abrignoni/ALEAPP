@@ -157,9 +157,6 @@ class BatteryHistoryCopies(unittest.TestCase):
         self.assertEqual([row[-1] for row in rows], [LOG, APP])
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 ONE_UI_9_APP = ('start_time, end_time, uid, power, screen_power, screen_time, p0_top_time, '
                 'p1_fgs_time, p2_fg_time, p3_bg_time, p4_ts_time, p5_hw_time, '
@@ -209,10 +206,20 @@ class AppHistoryLayouts(unittest.TestCase):
 
     def test_one_ui_8_5_layout_leaves_new_columns_empty(self):
         path = make_database(self.root, APP, [1_700_000_000_000])
+        con = sqlite3.connect(path)
+        con.execute('ALTER TABLE APP_HISTORY ADD COLUMN sync_time')
+        con.execute('UPDATE APP_HISTORY SET sync_time = 0')
+        con.commit()
+        con.close()
         row = self.rows([path])[0]
         self.assertEqual((row['Foreground Time'], row['Background Time']), (1, 1))
-        self.assertEqual((row['Screen Time'], row['p0_top_time'], row['Sync Time']),
-                         ('', '', ''))
+        self.assertEqual((row['Screen Time'], row['p0_top_time']), ('', ''))
+        # a stored zero stays 0; only a column the database lacks is blank
+        self.assertEqual(row['Sync Time'], 0)
+
+    def test_layout_without_sync_time_leaves_it_empty(self):
+        path = make_database(self.root, APP, [1_700_000_000_000])
+        self.assertEqual(self.rows([path])[0]['Sync Time'], '')
 
     def test_both_layouts_in_one_run(self):
         old = make_database(self.root, APP, [1_700_000_000_000])
@@ -222,3 +229,7 @@ class AppHistoryLayouts(unittest.TestCase):
         # newest first: the One UI 9 copy
         self.assertEqual(rows[0]['p0_top_time'], values['p0_top_time'])
         self.assertEqual(rows[1]['p0_top_time'], '')
+
+
+if __name__ == '__main__':
+    unittest.main()
