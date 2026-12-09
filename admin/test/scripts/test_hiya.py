@@ -84,6 +84,13 @@ class HiyaTest(unittest.TestCase):
         self.assertEqual(rows[0][0].year, 2023)
         self.assertEqual(rows[0][4], 12)
 
+    def test_event_ignores_a_non_lookup_row_with_its_tag(self):
+        self.add('data/data/com.hiya.star', [('+100', 'tagA', T0)],
+                 [('900', 'tagA', 'Looked up', 'EVENT_PROFILE', T0 - 50),
+                  ('901', 'tagA', 'Override', 'LOCAL_OVERRIDE', T0)])
+        _, rows, _ = self.run_artifact('hiyaCallEvents')
+        self.assertEqual(rows[0][10], 'Looked up')
+
     def test_profile_cache_rows_are_not_lookups(self):
         self.add('data/data/com.hiya.star', [],
                  [('900', 't1', 'Looked up', 'EVENT_PROFILE', T0),
