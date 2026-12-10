@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "printed it",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Logs & Diagnostics",
         "notes": "One row per entry. PackageManagerServiceUtils.logCriticalInfo (AOSP android-12.0.0_r1) appends "
@@ -23,7 +23,7 @@ __artifacts_v2__ = {
                  "public images (sample_data): galaxys10_a10 (Android 10) printed year-month-day with seconds "
                  "and milliseconds, the others month/day/year with hours and minutes; other locales and vendor "
                  "builds are unverified.",
-        "paths": ('*/system/uiderrors.txt',),
+        "paths": ('*/data/system/uiderrors.txt',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "file-text",
         "sample_data": {
@@ -42,7 +42,7 @@ __artifacts_v2__ = {
                        "health check state and mitigation calls",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "One row per package element under an observer element of package-watchdog.xml (ABX or plain "
@@ -58,7 +58,7 @@ __artifacts_v2__ = {
                  "under watch, which by itself says nothing about a crash or a "
                  "rollback. Run on the seven public images (sample_data); vendor builds other than Samsung are "
                  "unverified.",
-        "paths": ('*/system/package-watchdog.xml',),
+        "paths": ('*/data/system/package-watchdog.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "activity",
         "sample_data": {
