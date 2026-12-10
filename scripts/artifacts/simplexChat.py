@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "database, with the direction, the contact and the message text.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per chat item. The app keeps its database encrypted with SQLCipher, and "
@@ -63,7 +63,7 @@ __artifacts_v2__ = {
                        "database, with the display name and the last chat time.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per contact. Read from the same encrypted database as the "
@@ -90,7 +90,7 @@ __artifacts_v2__ = {
                        "encrypted database, and whether the stored file is present.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per file record. File Present states whether a file of that name is in "
@@ -124,7 +124,7 @@ __artifacts_v2__ = {
                        "record what a message said before it was changed.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per stored version of a message. The app keeps the previous "
@@ -150,7 +150,7 @@ __artifacts_v2__ = {
                        "direction.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per reaction. Sent is the flag the record carries and separates a "
@@ -281,11 +281,14 @@ def _open_decrypted(database_path, passphrase):
     if verified < pages:
         logfunc(f'SimpleX Chat: {pages - verified} of {pages} pages did not verify their '
                 f'HMAC in {os.path.basename(database_path)}')
+    connection = None
     try:
         connection = sqlite3.connect(f'file:{get_sqlite_db_path(output)}?mode=ro', uri=True)
         connection.execute('SELECT count(*) FROM sqlite_master').fetchone()
         return connection
     except sqlite3.Error as error:
+        if connection is not None:
+            connection.close()  # an open handle would block rewriting the same output file on Windows
         logfunc(f'SimpleX Chat: could not open the decrypted database: {error}')
         return None
 
