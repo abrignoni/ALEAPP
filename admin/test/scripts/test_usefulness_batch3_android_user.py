@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts.artifacts.androidauto import extract_android_auto  # pylint: disable=wrong-import-position
 from scripts.artifacts.appicons import appIcons  # pylint: disable=wrong-import-position
-from test_appicons_source_profiles import copy_to, make_database  # pylint: disable=wrong-import-position
+from admin.test.scripts.test_appicons_source_profiles import copy_to, make_database  # pylint: disable=wrong-import-position
 
 CAR_COLUMNS = ('connectiontime INTEGER, manufacturer TEXT, model TEXT, modelyear TEXT, '
                'bluetoothaddress TEXT, wifissid TEXT, wifibssid TEXT, wifipassword TEXT, '
