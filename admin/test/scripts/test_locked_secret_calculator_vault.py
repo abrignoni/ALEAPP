@@ -58,7 +58,8 @@ class LockedSecretCalculatorVaultTests(unittest.TestCase):
     def test_rows_per_user_with_pattern_grid_and_bad_inputs(self):
         owner = prefs([f'<string name="{enc("number_password")}">{enc("2580")}</string>',
                        f'<string name="{enc("gesture_password")}">{enc("01258")}</string>',
-                       f'<int name="{enc("error_count")}" value="3" />'])
+                       f'<int name="{enc("error_count")}" value="3" />',
+                       f'<set name="{enc("hints")}"><string>{enc("a")}</string><string>{enc("b")}</string></set>'])
         other = prefs([f'<string name="{enc("number_password")}">zz</string>'])
         paths = [self._prefs('data/data', owner), self._prefs('data/user/0', owner),
                  self._prefs('data/user/10', other), self._prefs('data/user/11', '<map><string')]
@@ -73,10 +74,13 @@ class LockedSecretCalculatorVaultTests(unittest.TestCase):
         self.assertEqual([row[:4] for row in rows], [
             ('0', 'error_count', '3', ''),
             ('0', 'gesture_password', '01258', 'XXX ..X ..X'),
+            ('0', 'hints', 'a; b', ''),
             ('0', 'number_password', '2580', ''),
             ('10', 'number_password', '', ''),
         ])
-        self.assertEqual(rows[3][5], 'zz')
+        self.assertEqual(rows[2][5], f'{enc("a")}; {enc("b")}')
+        self.assertEqual(rows[2][6], 'set')
+        self.assertEqual(rows[4][5], 'zz')
         self.assertEqual(rows[0][6], 'int')
         self.assertEqual([str(c) for c in log.call_args_list if 'not read' in str(c)],
                          [str(mock.call('Locked Vault: data/user/11/com.lkd.calculator/shared_prefs/'

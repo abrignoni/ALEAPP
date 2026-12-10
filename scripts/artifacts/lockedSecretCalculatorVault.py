@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "Vault (com.lkd.calculator), with the name and the value of each entry decrypted",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-30",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Following the published research on this app (theincidentalchewtoy.wordpress.com/2022/02/05/"
@@ -19,7 +19,8 @@ __artifacts_v2__ = {
                  "wording ('HLD Vault: preference field ...'), also for this app's file; such a field "
                  "keeps its stored form in the (as stored) columns and an empty decrypted value. "
                  "Boolean, integer and long entries store their values unencrypted, so Value repeats "
-                 "the stored value for those. When an entry name decrypts to gesture_password and its "
+                 "the stored value for those. A string set entry (<set>) lists its <string> members "
+                 "joined with '; ', each opened as a string value; the research does not describe one. When an entry name decrypts to gesture_password and its "
                  "value is a string of digits 0 to 8, Pattern Cells draws those digits as the cells of "
                  "a 3x3 grid numbered row by row from the top left (X marks a cell present in the "
                  "string). The grid shows which cells the value names, not the order in which they are "
@@ -83,6 +84,10 @@ def lkd_locked_vault_preferences(context):
             if entry.tag == 'string':
                 stored_value = entry.text or ''
                 value = _decrypt(stored_value) if stored_value else ''
+            elif entry.tag == 'set':  # a string set: its <string> members, each opened as a string value
+                members = [member.text or '' for member in entry]
+                stored_value = '; '.join(members)
+                value = '; '.join(_decrypt(member) if member else '' for member in members)
             else:
                 stored_value = entry.get('value', '')
                 value = stored_value
