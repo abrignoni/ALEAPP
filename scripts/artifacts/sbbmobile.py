@@ -1,7 +1,7 @@
 __artifacts_v2__ = {
     "cff_searched_places": {
         "name": "SBB Mobile - Searched places",
-        "description": "Rows of the SearchedPlaces table: title, favorite flag, type, coordinates and the stored timestamp as UTC. What event the timestamp marks is not established.",
+        "description": "Rows of the SearchedPlaces table: title, favorite value, type, an OpenStreetMap URL built from the stored coordinates, and the timestamp column read as Unix milliseconds and shown in UTC. What event the timestamp marks is not established.",
         "author": "jerome.arn@vd.ch, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-26",
         "last_update_date": "2026-12-10",
@@ -10,7 +10,7 @@ __artifacts_v2__ = {
         "notes": (
             "Timestamp (UTC) is the table's timestamp column read as Unix milliseconds and "
             "rendered in UTC. What event it marks is not established. The millisecond reading is "
-            "the one measured on the SearchHistory timestamp column of the same database on "
+            "the one measured on the SearchHistory timestamp column of the SbbMobile.db on "
             "galaxys10_a10 (4 of 4 values are 13-digit integers that give April 2021 dates); "
             "that image has no SearchedPlaces table, so the reading is not measured for this "
             "table. The Type names for the stored 'a', 'p', 'c' "
@@ -18,8 +18,9 @@ __artifacts_v2__ = {
             "established, and any other value is shown as "
             "stored. Is favorite (as stored) is the favorite column as stored. Stored "
             "Coordinates is an OpenStreetMap URL this parser builds from the latitude and "
-            "longitude stored on the row; the cell is empty when either value is missing or "
-            "zero. The column names and stored forms are not measured on any registered image."
+            "longitude stored on the row; the cell is empty when either value is NULL, numeric "
+            "zero or an empty string. This is not exercised on any image. The column names and "
+            "stored forms are not measured: galaxys10_a10 has no SearchedPlaces table."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
         "output_types": "standard",
@@ -31,7 +32,7 @@ __artifacts_v2__ = {
     },
     "cff_search_history": {
         "name": "SBB Mobile - Search History",
-        "description": "Rows of the SearchHistory table: departure, destination, their types, stored coordinates and the stored timestamp as UTC",
+        "description": "Rows of the SearchHistory table: departure, target, their types, an OpenStreetMap URL built from the stored coordinates, and the timestamp column read as Unix milliseconds and shown in UTC",
         "author": "jerome.arn@vd.ch, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-26",
         "last_update_date": "2026-12-10",
@@ -40,15 +41,21 @@ __artifacts_v2__ = {
         "notes": (
             "Timestamp (UTC) is the SearchHistory timestamp column read as Unix milliseconds "
             "and rendered in UTC. On galaxys10_a10, 4 of 4 values are 13-digit integers that give "
-            "April 2021 dates. What event the timestamp marks is not established. The Departure (type) and Destination (type) "
-            "names for the stored 'a', 'p', 'c' and 's' values are the labels this parser "
-            "assigns; the source for them is not established, and any other value is shown as "
-            "stored. Stored Coordinates is an OpenStreetMap URL this parser builds from the "
-            "latitude and longitude stored on the search row; the cell is empty when either value "
-            "is missing or zero. What place they describe is not established. Nothing in the row "
-            "shows they are the location of the device when the search was made. The table also "
-            "stores departureExternalId and targetExternalId. This artifact does not report them, "
-            "and what they identify is not established."
+            "April 2021 dates. What event the timestamp marks is not established. Departure and "
+            "Target are the departure and target columns as stored. The Departure (type) and "
+            "Target (type) names for the stored 'a', 'p', 'c' and 's' values are the labels this "
+            "parser assigns; the source for them is not established, and any other value is shown "
+            "as stored. On galaxys10_a10 only 'a' (1 row, departure) and 's' occur; 'p' and 'c' "
+            "are not observed on any image. Stored Coordinates is an OpenStreetMap URL this parser "
+            "builds from the latitude and longitude stored on the search row; the cell is empty "
+            "when either value is NULL, zero or an empty string. On galaxys10_a10 all 4 rows hold "
+            "both values, so the empty case is not exercised. What place they describe is not "
+            "established. Nothing in the row shows they are the location of the device when the "
+            "search was made. On galaxys10_a10 the table also has departureExternalId and "
+            "targetExternalId columns. This artifact does not report them, and what they identify "
+            "is not established. Only the first SbbMobile.db the search finds is read. The same "
+            "database on galaxys10_a10 also holds StandortVerlauf and ReisendeProfile tables, "
+            "which no artifact in this module reads."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
         "output_types": "standard",
@@ -69,7 +76,7 @@ __artifacts_v2__ = {
         "notes": (
             "Valid From, Valid To, Type and Contract state are shown as stored. Their format and "
             "meaning are not established. galaxys10_a10 has no SwissPassTravelCards table, so the "
-            "column names are not measured on any registered image. A column missing from an app "
+            "column names are not measured there. A column missing from an app "
             "version is reported empty."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
@@ -81,7 +88,7 @@ __artifacts_v2__ = {
     },
     "cff_purchased_tickets": {
         "name": "SBB Mobile - Purchased Tickets",
-        "description": "List of purchased tickets recorded in the PurchasedTickets table",
+        "description": "Rows of the PurchasedTickets table: valid from, valid until, traveler, refund state, payment method type and three displayInfo fields, as stored",
         "author": "jerome.arn@vd.ch, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-26",
         "last_update_date": "2026-12-10",
@@ -89,13 +96,12 @@ __artifacts_v2__ = {
         "category": "Travel & Vehicles",
         "notes": (
             "Refund State shows the refundState value as stored. What each stored state means "
-            "is not established. The one registered image holding this table, galaxys10_a10, "
-            "has no rows in it. Its PurchasedTickets table has none of the validFrom, validUntil "
+            "is not established. On galaxys10_a10 this table has no rows. Its PurchasedTickets table has none of the validFrom, validUntil "
             "and displayInfo columns this artifact reads, so Valid from, Valid until, Ticket type "
             "(displayInfo), Title line first segment and Title line last segment would be empty "
-            "for rows from that schema. That schema keeps validity in gueltigVon and gueltigBis, "
-            "which this artifact does not read. The five column names are not measured on any "
-            "registered image. Valid from and Valid until are shown as stored, and their format "
+            "for rows from that schema. That schema has gueltigVon and gueltigBis columns (German "
+            "for valid from and valid until), which this artifact does not read; what they hold is "
+            "not measured. The five column names are not measured on galaxys10_a10. Valid from and Valid until are shown as stored, and their format "
             "is not established."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
@@ -133,7 +139,7 @@ def cff_purchased_tickets(context):
         '''
 
         data_headers = ("Valid from", "Valid until", "Traveler", "Refund State",
-                        "Payment method", "Ticket type (displayInfo)", "Title line first segment",
+                        "Payment method type", "Ticket type (displayInfo)", "Title line first segment",
                         "Title line last segment")
         db_records = list(get_sqlite_db_records(source_path, null_absent_columns(source_path, query)))
 
@@ -219,8 +225,8 @@ def cff_search_history(context):
                 SearchHistory
         '''
 
-        data_headers = (("Timestamp (UTC)", "datetime"), "Departure", "Departure (type)", "Destination",
-                        "Destination (type)", "Stored Coordinates (OpenStreetMap URL)")
+        data_headers = (("Timestamp (UTC)", "datetime"), "Departure", "Departure (type)", "Target",
+                        "Target (type)", "Stored Coordinates (OpenStreetMap URL)")
         db_records = get_sqlite_db_records(source_path, null_absent_columns(source_path, query))
 
         data_list = [
