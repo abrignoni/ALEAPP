@@ -78,7 +78,7 @@ class AppIconsSourceProfilesTest(unittest.TestCase):
                 return name
             with patch('scripts.artifacts.appicons.check_in_embedded_media', side_effect=export):
                 headers, rows, source = appIcons.__wrapped__(context(root, [path]))
-            self.assertEqual(headers[-1], 'Profile ID (as stored)')
+            self.assertEqual(headers[-2:], ('Profile ID (as stored)', 'Android User'))
             self.assertEqual([(type(r[4]).__name__, r[4]) for r in rows],
                              [('int',0),('str','0'),('float',0.0),('NoneType',None),('int',10)])
             self.assertEqual([r[0] for r in rows], ['P0','P1','P2','P3','Replacement'])
@@ -130,12 +130,12 @@ class AppIconsSourceProfilesTest(unittest.TestCase):
             self.assertEqual(_app_icon_sources(context(root, given)), [str(data_data), str(user_0)])
             with patch('scripts.artifacts.appicons.check_in_embedded_media', side_effect=lambda p,d,n:n):
                 headers, rows, source = appIcons.__wrapped__(context(root, given))
-            self.assertEqual(headers[-1], 'Source File')
+            self.assertEqual(headers[-1], 'Android User')
             # 5 rows from data/data, then the one row only data/user/0 holds.
             self.assertEqual(len(rows), 6)
             self.assertEqual([rows[0][0], rows[5][0]], ['WAL-one', 'WAL-two'])
-            self.assertEqual([r[-1] for r in rows[:5]], [str(data_data.relative_to(root))]*5)
-            self.assertEqual(rows[5][-1], str(user_0.relative_to(root)))
+            # Both copies are user 0's, so every row reads user 0.
+            self.assertEqual([r[-1] for r in rows], ['0']*6)
             self.assertEqual(source.splitlines(), [str(data_data), str(user_0)])
 
     def test_exact_main_filter_errors_and_only_successful_row_origins(self):

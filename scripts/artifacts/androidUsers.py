@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "lastEnteredForeground times the platform stored, as stored.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Read from the user records the platform keeps under the system users folder: "
@@ -50,7 +50,8 @@ __artifacts_v2__ = {
                  "the user, and a user file present "
                  "without an index entry is reported with In Userlist False. An id that "
                  "userlist.xml names without a returned matching user record has an index-only row, "
-                 "with blank attributes and its index source. Duplicate index entries are retained. "
+                 "with blank attributes. When rows come from more than one system users folder, Users Folder names "
+                 "the folder each row came from; otherwise the folder is in the artifact's source list. Duplicate index entries are retained. "
                  "Record Status distinguishes these observations without claiming deletion or a person.\nA returned "
                  "user record with an id other than 0 describes an additional Android user or profile; an extraction can carry "
                  "that user's app storage under data/user/<id>, and the presence of the record "
@@ -139,7 +140,6 @@ def android_users(context):
         'In Userlist',
         'Last Logged In Fingerprint',
         'Record Status',
-        'Source File',
     )
     data_list = []
     sources = []
@@ -203,7 +203,7 @@ def android_users(context):
             user_id in listed.get(scope, set()),
             root.get('lastLoggedInFingerprint', ''),
             'User record',
-            context.get_relative_path(file_found),
+            scope[1],
         ))
         sources.append(file_found)
         returned.setdefault(scope, set()).add(user_id)
@@ -216,7 +216,13 @@ def android_users(context):
         reason = issues.get((scope, user_id), 'no matched user file')
         status = f'Index entry without returned user record ({reason})'
         data_list.append(('', '', '', user_id, '', '', '', '', '', True, '',
-                          status, context.get_relative_path(index_path)))
+                          status, scope[1]))
         logfunc(f'Android Users: index ID {user_id!r} in {context.get_relative_path(index_path)}: {reason}')
 
+    # Name the users folder only when rows come from more than one; otherwise User ID
+    # already separates the rows and the report's source list names the folder.
+    if len({row[-1] for row in data_list}) > 1:
+        data_headers += ('Users Folder',)
+    else:
+        data_list = [row[:-1] for row in data_list]
     return data_headers, data_list, '\n'.join(sources)

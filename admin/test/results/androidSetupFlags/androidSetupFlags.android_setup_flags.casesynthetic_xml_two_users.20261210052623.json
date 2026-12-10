@@ -4,21 +4,21 @@
     "artifact_name": "Setup Flags",
     "function_name": "android_setup_flags",
     "case_number": "casesynthetic_xml_two_users",
-    "number_of_columns": 12,
+    "number_of_columns": 11,
     "number_of_rows": 13,
-    "total_data_size_bytes": 1906,
+    "total_data_size_bytes": 1291,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/androidSetupFlags/testdata.androidSetupFlags.android_setup_flags.casesynthetic_xml_two_users.zip",
-    "start_time": "2026-10-27T22:25:57.315507+00:00",
-    "end_time": "2026-10-27T22:25:57.499816+00:00",
-    "run_time_seconds": 0.019684791564941406,
+    "start_time": "2026-12-10T05:26:23.015547+00:00",
+    "end_time": "2026-12-10T05:26:23.052005+00:00",
+    "run_time_seconds": 0.0004680156707763672,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-10-27T22:25:57.439795",
-      "message": "File not yet committed to git"
+      "hash": "27226dc92a448685891b3b4369374fcaab9d1e57",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-04T01:14:47-05:00",
+      "message": "settingsSecure: read a settings file that does not parse one setting at a time"
     }
   },
   "headers": [
@@ -32,8 +32,7 @@
     "Default Value",
     "Namespace",
     "User",
-    "Location",
-    "Source File"
+    "Location"
   ],
   "data": [
     [
@@ -47,8 +46,7 @@
       "",
       "property",
       "",
-      "record 4",
-      "Dump/data/property/persistent_properties"
+      "record 4"
     ],
     [
       null,
@@ -61,8 +59,7 @@
       "",
       "property",
       "",
-      "record 5",
-      "Dump/data/property/persistent_properties"
+      "record 5"
     ],
     [
       null,
@@ -75,8 +72,7 @@
       "",
       "property",
       "",
-      "record 6",
-      "Dump/data/property/persistent_properties"
+      "record 6"
     ],
     [
       null,
@@ -89,8 +85,7 @@
       "",
       "global",
       "0",
-      "entry 1",
-      "Dump/data/system/users/0/settings_history_global.json"
+      "entry 1"
     ],
     [
       1780000000,
@@ -103,8 +98,7 @@
       "",
       "global",
       "0",
-      "entry 2",
-      "Dump/data/system/users/0/settings_history_global.json"
+      "entry 2"
     ],
     [
       null,
@@ -117,8 +111,7 @@
       "",
       "global",
       "0",
-      "entry 1",
-      "Dump/data/system/users/0/settings_history_global.json"
+      "entry 1"
     ],
     [
       null,
@@ -131,8 +124,7 @@
       "",
       "secure",
       "0",
-      "entry 1",
-      "Dump/data/system/users/0/settings_history_secure.json"
+      "entry 1"
     ],
     [
       1780000000,
@@ -145,8 +137,7 @@
       "",
       "secure",
       "0",
-      "entry 2",
-      "Dump/data/system/users/0/settings_history_secure.json"
+      "entry 2"
     ],
     [
       1780000000,
@@ -159,8 +150,7 @@
       "",
       "secure",
       "0",
-      "entry 1",
-      "Dump/data/system/users/0/settings_history_secure.json"
+      "entry 1"
     ],
     [
       null,
@@ -173,8 +163,7 @@
       "1",
       "secure",
       "0",
-      "setting 2",
-      "Dump/data/system/users/0/settings_secure.xml"
+      "setting 2"
     ],
     [
       null,
@@ -187,8 +176,7 @@
       "10",
       "secure",
       "0",
-      "setting 3",
-      "Dump/data/system/users/0/settings_secure.xml"
+      "setting 3"
     ],
     [
       null,
@@ -201,8 +189,7 @@
       "eclair_1",
       "secure",
       "0",
-      "setting 4",
-      "Dump/data/system/users/0/settings_secure.xml"
+      "setting 4"
     ],
     [
       null,
@@ -215,8 +202,7 @@
       "0",
       "secure",
       "10",
-      "setting 1",
-      "Dump/data/system/users/10/settings_secure.xml"
+      "setting 1"
     ]
   ]
 }
