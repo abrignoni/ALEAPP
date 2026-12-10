@@ -1,0 +1,191 @@
+__artifacts_v2__ = {
+    "googleChimeNotifications": {
+        "name": "Google Apps Notifications (Chime)",
+        "description": (
+            "Notifications that Google apps received through Google's notification library (Chime), read from "
+            "the threads table of <account id>_threads.notifications.db in each app's databases folder: the "
+            "title and text, the notification's own time, when the app last saved it, the destination URL, "
+            'the account, and the read and deletion state the library kept for it.'),
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-10",
+        "last_update_date": "2026-12-10",
+        "requirements": "none",
+        "category": "Device Activity",
+        "notes": (
+            "Each app that bundles the library keeps one threads file per account, named by the account's id, "
+            'and uses -1 for the file kept with no account; on the public images every row came from an '
+            'account file. The id is resolved per app and Android user to gnp_accounts.account_specific_id in '
+            'gnp_fcm_database (newer builds) or to accounts.account_name in accounts.notifications.db (older '
+            'builds); an id found in neither shows as Not resolved. Both mappings were read from decompiled '
+            'library code: the Google Keep APK on kevin_pocox7_a15 (the threads file is named from '
+            'gnp_accounts.id) and the Google Podcasts APK on pixel3_a11 (ChimeThreadStorageImpl names it from '
+            'the ChimeAccount id that ChimeAccountStorageImpl reads from accounts._id). rendered_message is '
+            'the AndroidSdkMessage the library saves (ChimeThreadStorageImpl), whose field table in the '
+            'Podcasts build gives 1 title, 2 text, 5 timestampUsec and 6 destinationUrl; Title, Text, '
+            'Notification Time and Destination URL are those fields. Newer builds were read with the same '
+            'field numbers; on russell_a14 and anne_a15, 7 rows matched a row of the Android Notification '
+            'History artifact by app, title and text, and the rest of the rows from apps that history lists '
+            'were not in it. Stored Time is thread_stored_timestamp, which the library sets from the device '
+            'clock in milliseconds each time it saves the thread, so it is the last save, not the first '
+            'arrival. It came within a minute of Notification Time on 547 of 757 rows across the public '
+            'images. The library deletes threads whose Stored Time is older than a storage duration its '
+            'caller passes (removeThreadsOlderThanStorageDuration); the duration was not established, so the '
+            'store holds the threads that outlived it. Expiration Time is expiration_timestamp, in '
+            'microseconds (getExpirationTimestampUsec). Expiration Time held no value on every row of some '
+            "images, where the threads carried 0. Read State and Deletion Status are the library's ReadState "
+            '(0 Unknown, 1 New, 4 Read) and DeletionStatus (0 Unknown, 1 Active, 2 Deleted) values with the '
+            'stored number. Whether New means the person never saw the notification is not established. Read '
+            'State held New (1) on every row of several images. Deletion Status held Active (1) on every row '
+            'of some images, and held no value on every row of pixel3_a11, whose threads table has no '
+            'deletion_status column. App held one value on every row of images where only one app had '
+            'threads, and Account held one value on every row of images with one account. Table names the '
+            'table the row came from: threads, or inbox_threads, which only the Photos and Drive files '
+            'carried on these images; what separates the two is not established. Table held one value on '
+            'every row of images with no inbox_threads rows. Android User held one value on every row of '
+            'images with one user. Destination URL held no value on every row of some images, where field 6 '
+            'was absent or empty. Thread ID and Group ID are reported as stored. The notification_metadata, '
+            'actions and payload blobs are not decoded. Not read: optimized_threads tables (no '
+            'rendered_message column; every one on the public images was empty), the threads table of '
+            '<id>_per_account_gnp_room.db (a newer per-account store; every one on the public images was '
+            'empty), chime_thread_states in the *_room_notifications.db files (thread state without any '
+            'text), and the tasks and thread_surveys files. Fitbit (com.fitbit.FitbitMobile) carries the same '
+            'files; its threads tables were empty on the public images.'),
+        "paths": ('*/com.google.android.*/databases/*threads.notifications.db*',
+                  '*/com.google.android.*/databases/accounts.notifications.db*',
+                  '*/com.google.android.*/databases/gnp_fcm_database*',
+                  '*/com.fitbit.FitbitMobile/databases/*threads.notifications.db*',
+                  '*/com.fitbit.FitbitMobile/databases/accounts.notifications.db*',
+                  '*/com.fitbit.FitbitMobile/databases/gnp_fcm_database*'),
+        "output_types": "standard",
+        "artifact_icon": "bell",
+    }
+}
+
+import re
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
+from scripts.blackboxprotobuf import decode_message
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, is_sqlite_sidecar, logfunc
+
+_STORE = re.compile(r'(?:^|/)databases/(-?\d+)_(inbox_)?threads\.notifications\.db$')
+_APP = re.compile(r'(?:^|/)([^/]+)/databases/[^/]+$')
+_COLUMNS = ('thread_stored_timestamp', 'expiration_timestamp', 'thread_id', 'group_id', 'read_state',
+            'deletion_status', 'rendered_message')
+# AndroidSdkMessage: 1 title, 2 text, 5 timestampUsec, 6 destinationUrl.
+_MESSAGE_TYPE = {'1': {'type': 'bytes'}, '2': {'type': 'bytes'}, '5': {'type': 'int'},
+                 '6': {'type': 'bytes'}}
+_READ_STATE = {0: 'Unknown', 1: 'New', 4: 'Read'}
+_DELETION_STATUS = {0: 'Unknown', 1: 'Active', 2: 'Deleted'}
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _norm(path):
+    return str(path).replace('\\', '/')
+
+
+def _time(value, unit):
+    """A UTC datetime from a Unix time in the given unit ('ms' or 'us'), or '' when unset."""
+    if not isinstance(value, int) or value <= 0:
+        return ''
+    return _EPOCH + (timedelta(milliseconds=value) if unit == 'ms' else timedelta(microseconds=value))
+
+
+def _label(value, names):
+    if value is None:
+        return ''
+    return f'{names[value]} ({value})' if value in names else str(value)
+
+
+def _text(value):
+    return value.decode('utf-8', 'replace') if isinstance(value, (bytes, bytearray)) else ''
+
+
+def rendered_fields(blob):
+    """(title, text, timestampUsec, destinationUrl) from rendered_message; blanks where absent."""
+    if not blob:
+        return '', '', None, ''
+    try:
+        values, _ = decode_message(bytes(blob), _MESSAGE_TYPE)
+    except (ValueError, KeyError, TypeError, IndexError):
+        return '', '', None, ''
+    stamp = values.get('5')
+    return (_text(values.get('1')), _text(values.get('2')), stamp if isinstance(stamp, int) else None,
+            _text(values.get('6')))
+
+
+def _owner(context, norm):
+    """(app package, Android user) for a path under an app's databases folder."""
+    return _APP.search(norm).group(1), android_user(context.get_relative_path(norm))
+
+
+def _read_accounts(context, path, query, names, owner):
+    try:
+        for account_id, name in get_sqlite_db_records(path, query):
+            names.setdefault(owner + (str(account_id),), name)
+    except sqlite3.DatabaseError as error:
+        logfunc(f'Google Chime notifications: could not read {context.get_relative_path(path)}: {error}')
+
+
+def _accounts(context, files):
+    """{(app package, Android user, account id): account name}.
+
+    Older library builds keep the account in accounts.notifications.db (_id, account_name); newer
+    ones in gnp_fcm_database (gnp_accounts.id, account_specific_id). Both ids name the threads file.
+    """
+    names = {}
+    # The newer store first, so it wins where an app folder still holds the older one too.
+    for suffix, query in (('/databases/gnp_fcm_database', 'SELECT id, account_specific_id FROM gnp_accounts'),
+                          ('/databases/accounts.notifications.db', 'SELECT _id, account_name FROM accounts')):
+        for path in files:
+            norm = _norm(path)
+            if norm.endswith(suffix):
+                _read_accounts(context, path, query, names, _owner(context, norm))
+    return names
+
+
+@artifact_processor
+def googleChimeNotifications(context):
+    files = [path for path in unique_files(context, keep_differing_views=True) if not is_sqlite_sidecar(path)]
+    accounts = _accounts(context, files)
+    per_copy, sources = [], []
+    for path in files:
+        norm = _norm(path)
+        match = _STORE.search(norm)
+        if not match:
+            continue
+        prefix, inbox = match.group(1), match.group(2)
+        package, user = _owner(context, norm)
+        table = 'inbox_threads' if inbox else 'threads'
+        if prefix == '-1':
+            account = 'No account (-1)'
+        else:
+            account = accounts.get((package, user, prefix), f'Not resolved ({prefix})')
+        try:
+            present = [row[1] for row in get_sqlite_db_records(path, f'PRAGMA table_info("{table}")')]
+            if 'rendered_message' not in present:
+                logfunc(f'Google Chime notifications: no {table} table with rendered_message in '
+                        f'{context.get_relative_path(path)}')
+                continue
+            query = ('SELECT ' + ', '.join(c if c in present else 'NULL' for c in _COLUMNS) +
+                     f' FROM "{table}" ORDER BY thread_stored_timestamp, _id')
+            records = list(get_sqlite_db_records(path, query))
+        except sqlite3.DatabaseError as error:
+            logfunc(f'Google Chime notifications: could not read {context.get_relative_path(path)}: {error}')
+            continue
+        sources.append(str(path))
+        rows = []
+        for stored, expires, thread_id, group_id, read_state, deletion, rendered in records:
+            title, text, stamp, url = rendered_fields(rendered)
+            rows.append((_time(stamp, 'us'), _time(stored, 'ms'), _time(expires, 'us'), package, account,
+                         table, title, text, url, _label(read_state, _READ_STATE),
+                         _label(deletion, _DELETION_STATUS), thread_id or '', group_id or '', user))
+        per_copy.append((path, rows))
+    data_list = sorted(union_view_rows(context, per_copy),
+                       key=lambda r: (r[1] == '', r[1].timestamp() if r[1] != '' else 0))
+    headers = (('Notification Time', 'datetime'), ('Stored Time', 'datetime'),
+               ('Expiration Time', 'datetime'), 'App', 'Account', 'Table', 'Title', 'Text',
+               'Destination URL', 'Read State', 'Deletion Status', 'Thread ID', 'Group ID',
+               'Android User')
+    return headers, data_list, '\n'.join(sources)
