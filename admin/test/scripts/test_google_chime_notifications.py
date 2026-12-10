@@ -166,6 +166,15 @@ class ChimeNotificationsTest(unittest.TestCase):
         self.assertEqual((rows[1][6], rows[2][6]), ('', ''), 'undecodable messages leave text blank')
         self.assertEqual((rows[3][2], rows[3][6]), ('', 'T'), 'an out-of-range time is left blank')
 
+    def test_newer_store_wins_across_storage_views(self):
+        live = 'data/data/com.google.android.youtube/databases/'
+        view = 'data/user/0/com.google.android.youtube/databases/'
+        files = [self.accounts(live, 'acct-new'),
+                 self.threads(view + '1_threads.notifications.db', [self.row()]),
+                 self.accounts(view, 'acct-old', old=True)]
+        _, rows, _ = self.run_artifact(files)
+        self.assertEqual([r[4] for r in rows], ['acct-new'])
+
     def test_rollback_snapshots_keep_their_own_accounts(self):
         snaps = ['data/misc_ce/0/rollback/101/com.google.android.youtube/databases/',
                  'data/misc_ce/10/rollback/102/com.google.android.youtube/databases/']

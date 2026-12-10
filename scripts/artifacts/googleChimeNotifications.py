@@ -152,7 +152,9 @@ def _read_accounts(context, path, query, names, keys):
 
 
 def _accounts(context, files):
-    """{(databases folder, account id) and (app package, Android user, account id): account name}.
+    """One {key + (account id,): account name} map per store, newer store first.
+
+    Keys are (databases folder,) and, where the folder names a user, (app package, Android user).
 
     Older library builds keep the account in accounts.notifications.db (_id, account_name); newer
     ones in gnp_fcm_database (gnp_accounts.id, account_specific_id). Both ids name the threads file.
@@ -160,15 +162,25 @@ def _accounts(context, files):
     resolves a storage view of the same user's folder whose account store was not kept. A folder
     with no user (a rollback snapshot) gets only the folder key.
     """
-    names = {}
-    # The newer store first, so it wins where an app folder still holds the older one too.
+    stores = []
     for suffix, query in (('/databases/gnp_fcm_database', 'SELECT id, account_specific_id FROM gnp_accounts'),
                           ('/databases/accounts.notifications.db', 'SELECT _id, account_name FROM accounts')):
+        names = {}
         for path in files:
             norm = _norm(path)
             if norm.endswith(suffix):
                 _read_accounts(context, path, query, names, _keys(context, norm))
-    return names
+        stores.append(names)
+    return stores
+
+
+def resolve_account(stores, keys, prefix):
+    """The account for a threads file: the newer store before the older, each by folder then user."""
+    for names in stores:
+        for key in keys:
+            if key + (prefix,) in names:
+                return names[key + (prefix,)]
+    return f'Not resolved ({prefix})'
 
 
 @artifact_processor
@@ -187,11 +199,7 @@ def googleChimeNotifications(context):
         if prefix == '-1':
             account = 'No account (-1)'
         else:
-            account = accounts.get((norm.rsplit('/', 1)[0], prefix))
-            if account is None and user:
-                account = accounts.get((package, user, prefix))
-            if account is None:
-                account = f'Not resolved ({prefix})'
+            account = resolve_account(accounts, _keys(context, norm), prefix)
         try:
             present = [row[1] for row in get_sqlite_db_records(path, f'PRAGMA table_info("{table}")')]
             if 'rendered_message' not in present:
