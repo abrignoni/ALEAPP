@@ -107,25 +107,27 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Social Media",
-        "notes": ("This artifact reads no index file for this cache: each span file is named "
-                  "<key>.<position>.<last touch ms>.v2.exo (androidx media3 1.11.0 SimpleCacheSpan "
-                  "CACHE_FILE_PATTERN_V2), so the key is read from the file name. Keys start with two "
-                  "numbers joined by an underscore, sometimes followed by a third underscore-joined token "
-                  "(15 of the 330 groups on the tested images); Media ID and Second ID are those two "
-                  "numbers as stored. On pixel7a_a14 one Media ID equalled a medias.id in the app's "
-                  "flash_media database and one Second ID a user_feed_items.id, which is the extent of "
-                  "the cross-check. Rows are grouped on that pair (330 groups on the 7 tested images "
-                  "holding the cache). First and Last Touched are the earliest and latest last-touch "
-                  "timestamps of the group's span files, which ExoPlayer rewrites when it reads a span "
-                  "again only if the app's cache evictor asks for that (SimpleCache.touchSpan); Bytes "
-                  "Cached is the size of the span files. Media is the video file ExoPlayer - Rejoined "
-                  "Cached Media joined for this key prefix, shown only when exactly one video file in the "
-                  "same cache folder matches; a WebM header that holds no frames is not counted. The "
-                  "row's sound, when the app cached it separately, is its own file in that artifact. On "
-                  "the tested images ffmpeg 9.0.1 reported that 18 of the joined files shown (WebM, all "
-                  "on galaxys10_a10) end prematurely. Android User names the user whose folder the cache "
-                  "is in when the table holds rows from more than one user, and is blank when every row "
-                  "comes from one user, as on every tested image."),
+        "notes": ((("This artifact reads no index file for this cache: each span file is named "
+                    "<key>.<position>.<last touch ms>.v2.exo (androidx media3 1.11.1 SimpleCacheSpan "
+                    "CACHE_FILE_PATTERN_V2), so the key is read from the file name. Keys start with two "
+                    "numbers joined by an underscore, sometimes followed by a third underscore-joined token "
+                    "(15 of the 330 groups on the tested images); Media ID and Second ID are those two "
+                    "numbers as stored. On pixel7a_a14 one Media ID equalled a medias.id in the app's "
+                    "flash_media database and one Second ID a user_feed_items.id, which is the extent of "
+                    "the cross-check. Rows are grouped on that pair (330 groups on the 7 tested images "
+                    "holding the cache). First and Last Touched are the earliest and latest last-touch "
+                    "timestamps of the group's span files. In androidx media3 1.11.1 the name is rewritten "
+                    "on a later read only when the evictor asks for it and the cache keeps no file index "
+                    "(SimpleCache.touchSpan); whether the code that wrote this v2 cache does the same is "
+                    "not established. Bytes Cached is the size of the span files. Media is the video file "
+                    "ExoPlayer - Rejoined Cached Media joined for this key prefix, shown only when exactly "
+                    "one video file in the same cache folder matches; a WebM header that holds no frames is "
+                    "not counted. The row's sound, when the app cached it separately, is its own file in "
+                    "that artifact. On the tested images ffmpeg 9.0.1 reported errors on 153 of the 266 "
+                    "joined files shown: 18 WebM files on galaxys10_a10 that end prematurely, and 135 MP4 "
+                    "files on kevin_pocox7_a15. Android User names the user whose folder the cache is in "
+                    "when the table holds rows from more than one user, and is blank when every row comes "
+                    "from one user, as on every tested image."))),
         "paths": ('*/com.instagram.android/cache/ExoPlayerCacheDir/videocache/*',),
         "output_types": "standard",
         "artifact_icon": "film",
