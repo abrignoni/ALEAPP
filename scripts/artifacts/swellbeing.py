@@ -181,14 +181,16 @@ __artifacts_v2__ = {
                  "Type and Edited are the values stored by Samsung and their detailed semantics are not "
                  "established. Target Packages is the comma-separated appPkgName values from FocusTargetApps "
                  "whose modeId matches the focus-mode identifier. It is blank when no FocusTargetApps row with "
-                 "both a modeId and an appPkgName matches, or when FocusTargetApps could not be read. Start Time Stamp and End Time Stamp are read as Unix milliseconds; "
-                 "that unit is unverified, because Start Time Stamp and End Time Stamp were blank on every row "
-                 "of samsunga53_a14 and galaxys10_a10, where both stored 0. Target Packages was blank on every "
-                 "row of both because FocusTargetApps held no rows. "
-                 "A row does not by itself establish that a mode was enabled or used. Android User is the user number in the database path, read as for samsung_wellbeing. Not parsed by this module: "
-                 "the focusModeHistory, DailyBedTimeSchedule, promovenceScreenTime, promovenceUnlock, "
-                 "widgetsSetting and drivingCustomizedApp tables of dwbCommon.db. Each held 0 rows on "
-                 "samsunga53_a14, so no reader for them could be validated.",
+                 "both a modeId and an appPkgName matches, or when FocusTargetApps could not be read. Start Time Stamp and End Time Stamp are reported as stored "
+                 "and not converted to times: their unit is not established, because both stored 0 on every row "
+                 "of samsunga53_a14 and galaxys10_a10, and on the 2 rows of samsung_a166u_a16_known_20261116. Target Packages was blank on every "
+                 "row of all three because FocusTargetApps held no rows. "
+                 "A row does not by itself establish that a mode was enabled or used. Android User is the user number in the database path, read as for samsung_wellbeing. "
+                 "It held one value, 0, on all rows of samsunga53_a14 and galaxys10_a10, each of which has a "
+                 "single user, and is kept so that rows from different users of a multi-user device can be told "
+                 "apart. The tables "
+                 "of dwbCommon.db that no artifact reports, such as focusModeHistory and DailyBedTimeSchedule, "
+                 "are listed with the reason in the samsung_wellbeing_app_timers notes.",
         "paths": ('*/com.samsung.android.forest/databases/dwbCommon.db*',),
         "output_types": "standard",
         "artifact_icon": "clock",
@@ -207,12 +209,17 @@ __artifacts_v2__ = {
         "category": "Device Activity",
         "notes": "One row per Logging record (key, value and timestamp). On samsunga53_a14 its values "
                  "include Android broadcast action names and boot-time lines, rows that neither "
-                 "samsung_wellbeing_timezone nor samsung_wellbeing_app_timer_log reports. Timestamp is Logging.timeStamp read as Unix milliseconds; that unit "
-                 "is not sourced from the app's code. The column is declared with a default of -1, and a "
-                 "timeStamp of 0 or less is shown blank; no row on samsunga53_a14 or galaxys10_a10 had one. "
+                 "samsung_wellbeing_timezone nor samsung_wellbeing_app_timer_log reports. Timestamp is Logging.timeStamp read as Unix milliseconds and shown in UTC, as "
+                 "samsung_wellbeing_timezone and samsung_wellbeing_app_timer_log read the same column. The unit is "
+                 "not sourced from the app's code. On samsunga53_a14 and galaxys10_a10 the one row whose value also "
+                 "holds now(<Unix milliseconds>) has a timeStamp 8 ms and 13 ms later. Timestamp is blank when "
+                 "timeStamp is 0 or less (the column default is -1), not an integer, or too large for a date; "
+                 "Timestamp (as stored) shows timeStamp unchanged. Every timeStamp on both images was a positive "
+                 "integer. "
                  "Log Key and Log Value are reported as stored; their meanings are not established and are not "
                  "interpreted here. Android User is the user number in the database path, read as for samsung_wellbeing. Android User held one "
-                 "value, 0, on all rows of samsunga53_a14 and galaxys10_a10, each of which has a single user. Rows carrying the previous and new time-zone fields are also reported by "
+                 "value, 0, on all rows of samsunga53_a14 and galaxys10_a10, each of which has a single user. "
+                 "It is kept so that rows from different users of a multi-user device can be told apart. Rows carrying the previous and new time-zone fields are also reported by "
                  "samsung_wellbeing_timezone, and app-timer usage rows by samsung_wellbeing_app_timer_log; "
                  "this artifact repeats them so that every Logging row is in one table. 1 of the 130 rows on "
                  "samsunga53_a14 and 1 of the 54 on galaxys10_a10 are also in samsung_wellbeing_timezone, and "
@@ -236,7 +243,8 @@ __artifacts_v2__ = {
         "category": "Device Activity",
         "notes": "One row per notiSummary record. Package Name is foundPackages.name for the row's pkgId, and "
                  "is blank when foundPackages has no matching row, lacks a pkgId or name column, or could not be read. Timestamp is "
-                 "notiSummary.timeStamp read as Unix milliseconds; that unit is not sourced from the app's code. "
+                 "notiSummary.timeStamp as stored, not converted to a time: its unit is not sourced from the app's "
+                 "code and no image had a row to check it against. "
                  "The table and its fields are reported as stored; a row does not establish that a notification "
                  "was delivered, seen or acted upon. Android User is the user number in the database path, read as for samsung_wellbeing. notiSummary held 0 rows on samsunga53_a14 and "
                  "galaxys10_a10, so this artifact has not been run against real rows; a synthetic test covers it. "
@@ -259,14 +267,17 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Device Activity",
         "notes": "One row per name/value record in every table whose name starts with persistence in "
-                 "persistentMapDb.db, with the table name, row id, name and value as stored. It shows which keys "
-                 "and values the database held when it was extracted, for example in persistenceFocusmode, persistenceWinddown "
-                 "and persistenceParentalcontrol. The key names are the app's own; no source for their meanings "
+                 "persistentMapDb.db, with the table name, row id, name and value as stored. It answers which "
+                 "keys and values these tables held when the database was extracted, for example in "
+                 "persistenceFocusmode, persistenceWinddown and persistenceParentalcontrol, so that they can be "
+                 "compared with other evidence. A persistence table without both a name and a value column, or "
+                 "one that cannot be read, is skipped and logged; all "
+                 "16 persistence tables on samsunga53_a14 had id, name and value columns. The key names are the app's own; no source for their meanings "
                  "was used, so values are not interpreted, numbers are not converted to times, and a row does "
                  "not establish that a feature was used or enabled. A key absent from a table is not evidence "
                  "that a feature was off. Android User is the user number in the database path, read as for "
                  "samsung_wellbeing. Android User held one value, 0, on all rows of samsunga53_a14 and "
-                 "galaxys10_a10, each of which has a single user. Row ID is the table's id column, or its rowid where it has "
+                 "galaxys10_a10, each of which has a single user. It is kept so that rows from different users of a multi-user device can be told apart. Row ID is the table's id column, or its rowid where it has "
                  "no id, and is blank for a table that has neither.",
         "paths": ('*/com.samsung.android.forest/databases/persistentMapDb.db*',),
         "output_types": "standard",
@@ -414,6 +425,21 @@ def _ms_to_utc(value):
         return ''
 
 
+def _table_names(db):
+    """Table names folded to lower case: SQLite resolves table and column names case-insensitively."""
+    return {row[0].lower() for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+
+def _read_columns(db, table, columns):
+    """Rows of table as tuples of columns; a column this schema lacks reads as None.
+
+    Names are compared case-insensitively, as SQLite resolves them."""
+    available = {row[1].lower() for row in db.execute(f'PRAGMA table_info("{table}")')}
+    selected = ', '.join(f'"{column}"' if column.lower() in available else f'NULL AS "{column}"'
+                         for column in columns)
+    return db.execute(f'SELECT {selected} FROM "{table}"').fetchall()
+
+
 def _select(db, table, wanted):
     """Rows of table as dicts, with None for any wanted column this schema lacks."""
     present = {row[1] for row in db.execute(f'PRAGMA table_info("{table}")')}
@@ -518,63 +544,34 @@ def samsung_wellbeing_app_timer_log(context):
     return data_headers, data_list, '\n'.join(source_paths)
 
 
-def _blank(value):
-    """Only a missing value is shown blank; a stored 0 or empty string is kept as stored."""
-    return '' if value is None else value
-
-
-def _dwb_table_rows(context, table, columns):
-    """(path, rows) for every differing copy of dwbCommon.db; a column the schema lacks reads as None."""
-    per_file = []
-    for file_found in _dwb_databases(context, keep_differing_views=True):
-        db = open_sqlite_db_readonly(file_found)
-        if db is None:
-            continue
-        try:
-            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            rows = _dwb_table_rows_for_db(db, table, columns) if table in tables else []
-        except sqlite3.Error as error:
-            logfunc(f'samsung_wellbeing: could not read {table} in {context.get_relative_path(file_found)}: {error}')
-            rows = []
-        finally:
-            db.close()
-        per_file.append((file_found, rows))
-    return per_file
-
-
 @artifact_processor
 def samsung_wellbeing_focus_modes(context):
-    headers = ('Mode ID', 'Name', ('Start Time Stamp', 'datetime'), ('End Time Stamp', 'datetime'),
+    headers = ('Mode ID', 'Name', 'Start Time Stamp (as stored)', 'End Time Stamp (as stored)',
                'Usage Count (as stored)', 'Type (as stored)', 'Edited (as stored)', 'Target Packages',
                'Android User', 'Source File')
     per_file = []
     for file_found in _dwb_databases(context, keep_differing_views=True):
         source = context.get_relative_path(file_found)
+        rows = []
         db = open_sqlite_db_readonly(file_found)
         if db is None:
+            per_file.append((file_found, rows))
             continue
         try:
-            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            if 'focusMode' not in tables:
-                rows = []
-            else:
+            tables = _table_names(db)
+            if 'focusmode' in tables:
                 targets = {}
-                if 'FocusTargetApps' in tables:
+                if 'focustargetapps' in tables:
                     # the lookup is best-effort: if it cannot be read, focus modes are still reported
                     try:
-                        for mode_id, package in _dwb_table_rows_for_db(db, 'FocusTargetApps',
-                                                                       ('modeId', 'appPkgName')):
+                        for mode_id, package in _read_columns(db, 'FocusTargetApps', ('modeId', 'appPkgName')):
                             if mode_id is not None and package is not None:
                                 targets.setdefault(mode_id, []).append(str(package))
                     except sqlite3.Error as error:
                         logfunc(f'samsung_wellbeing_focus_modes: could not read FocusTargetApps in {source}: {error}')
-                rows = []
-                for mode in _select(db, 'focusMode', ('modeId', 'name', 'startTimeStamp', 'endTimeStamp',
-                                                       'usageCount', 'type', 'isEdited')):
-                    rows.append((mode['modeId'], _blank(mode['name']), _ms_to_utc(mode['startTimeStamp']),
-                                 _ms_to_utc(mode['endTimeStamp']), mode['usageCount'], mode['type'],
-                                 mode['isEdited'], ', '.join(targets.get(mode['modeId'], [])),
-                                 android_user(source), source))
+                for mode in _read_columns(db, 'focusMode', ('modeId', 'name', 'startTimeStamp', 'endTimeStamp',
+                                                            'usageCount', 'type', 'isEdited')):
+                    rows.append(mode + (', '.join(targets.get(mode[0], [])), android_user(source), source))
         except sqlite3.Error as error:
             logfunc(f'samsung_wellbeing_focus_modes: could not read {source}: {error}')
             rows = []
@@ -586,47 +583,60 @@ def samsung_wellbeing_focus_modes(context):
 
 @artifact_processor
 def samsung_wellbeing_log(context):
-    headers = ('Log ID', ('Timestamp', 'datetime'), 'Log Key (as stored)', 'Log Value (as stored)',
-               'Android User', 'Source File')
+    headers = ('Log ID', ('Timestamp', 'datetime'), 'Timestamp (as stored)', 'Log Key (as stored)',
+               'Log Value (as stored)', 'Android User', 'Source File')
     per_file = []
-    for file_found, records in _dwb_table_rows(context, 'Logging', ('id', 'timeStamp', 'key', 'value')):
+    for file_found in _dwb_databases(context, keep_differing_views=True):
         source = context.get_relative_path(file_found)
-        rows = [(record_id, _ms_to_utc(timestamp), _blank(key), _blank(value), android_user(source), source)
-                for record_id, timestamp, key, value in records]
+        rows = []
+        db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            per_file.append((file_found, rows))
+            continue
+        try:
+            if 'logging' in _table_names(db):
+                rows = [(record_id, _ms_to_utc(timestamp), timestamp, key, value, android_user(source), source)
+                        for record_id, timestamp, key, value in
+                        _read_columns(db, 'Logging', ('id', 'timeStamp', 'key', 'value'))]
+        except sqlite3.Error as error:
+            logfunc(f'samsung_wellbeing_log: could not read {source}: {error}')
+            rows = []
+        finally:
+            db.close()
         per_file.append((file_found, rows))
-    return headers, union_view_rows(context, per_file, ignore=(5,)), '\n'.join(str(path) for path, _ in per_file)
+    return headers, union_view_rows(context, per_file, ignore=(6,)), '\n'.join(str(path) for path, _ in per_file)
 
 
 @artifact_processor
 def samsung_wellbeing_notification_summary(context):
-    headers = ('Notification ID', ('Timestamp', 'datetime'), 'Package ID', 'Package Name', 'Android User',
+    headers = ('Notification ID', 'Timestamp (as stored)', 'Package ID', 'Package Name', 'Android User',
                'Source File')
     per_file = []
     for file_found in _dwb_databases(context, keep_differing_views=True):
         source = context.get_relative_path(file_found)
+        rows = []
         db = open_sqlite_db_readonly(file_found)
         if db is None:
+            per_file.append((file_found, rows))
             continue
         try:
-            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            if 'notiSummary' not in tables:
-                rows = []
-            else:
+            tables = _table_names(db)
+            if 'notisummary' in tables:
                 packages = {}
-                if 'foundPackages' in tables:
+                if 'foundpackages' in tables:
                     # best-effort: a missing pkgId or name column reads as None, and a lookup that cannot be
                     # read is logged; either way the notifications are reported with a blank Package Name
                     try:
                         packages = {package_id: name for package_id, name in
-                                    _dwb_table_rows_for_db(db, 'foundPackages', ('pkgId', 'name'))
+                                    _read_columns(db, 'foundPackages', ('pkgId', 'name'))
                                     if package_id is not None}
                     except sqlite3.Error as error:
                         logfunc(f'samsung_wellbeing_notification_summary: could not read foundPackages in '
                                 f'{source}: {error}')
-                rows = [(notification_id, _ms_to_utc(timestamp), package_id, _blank(packages.get(package_id)),
-                         android_user(source), source)
+                rows = [(notification_id, timestamp, package_id, packages.get(package_id), android_user(source),
+                         source)
                         for notification_id, package_id, timestamp in
-                        _dwb_table_rows_for_db(db, 'notiSummary', ('notiId', 'pkgId', 'timeStamp'))]
+                        _read_columns(db, 'notiSummary', ('notiId', 'pkgId', 'timeStamp'))]
         except sqlite3.Error as error:
             logfunc(f'samsung_wellbeing_notification_summary: could not read {source}: {error}')
             rows = []
@@ -634,13 +644,6 @@ def samsung_wellbeing_notification_summary(context):
             db.close()
         per_file.append((file_found, rows))
     return headers, union_view_rows(context, per_file, ignore=(5,)), '\n'.join(str(path) for path, _ in per_file)
-
-
-def _dwb_table_rows_for_db(db, table, columns):
-    """Read selected columns from a table already opened read-only."""
-    available = {row[1] for row in db.execute(f'PRAGMA table_info("{table}")')}
-    selected = ', '.join(f'"{column}"' if column in available else f'NULL AS "{column}"' for column in columns)
-    return db.execute(f'SELECT {selected} FROM "{table}"').fetchall()
 
 
 @artifact_processor
@@ -652,19 +655,23 @@ def samsung_wellbeing_persistent_map(context):
         if not file_found.endswith('persistentMapDb.db'):
             continue
         source = context.get_relative_path(file_found)
+        rows = []
         db = open_sqlite_db_readonly(file_found)
         if db is None:
+            per_file.append((file_found, rows))
             continue
-        rows = []
         try:
+            # LIKE is case-insensitive for ASCII, as SQLite's table names are
             tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' "
                                                    "AND name LIKE 'persistence%' ORDER BY name")]
             for table in tables:
                 quoted = table.replace('"', '""')
                 # one unreadable table is logged and skipped; the other tables are still reported
                 try:
-                    columns = {row[1] for row in db.execute(f'PRAGMA table_info("{quoted}")')}
+                    columns = {row[1].lower() for row in db.execute(f'PRAGMA table_info("{quoted}")')}
                     if not {'name', 'value'}.issubset(columns):
+                        logfunc(f'samsung_wellbeing_persistent_map: skipped {table} in {source}: '
+                                f'no name and value columns')
                         continue
                     if 'id' in columns:
                         records = db.execute(f'SELECT "id", name, value FROM "{quoted}"').fetchall()
@@ -678,7 +685,7 @@ def samsung_wellbeing_persistent_map(context):
                 except sqlite3.Error as error:
                     logfunc(f'samsung_wellbeing_persistent_map: could not read {table} in {source}: {error}')
                     continue
-                rows.extend((table, _blank(record_id), _blank(key), _blank(value), android_user(source), source)
+                rows.extend((table, record_id, key, value, android_user(source), source)
                             for record_id, key, value in records)
         except sqlite3.Error as error:
             logfunc(f'samsung_wellbeing_persistent_map: could not list the tables of {source}: {error}')
