@@ -73,7 +73,10 @@ __artifacts_v2__ = {
 
 import re
 import sqlite3
+import struct
 from datetime import datetime, timedelta, timezone
+
+from google.protobuf.message import DecodeError
 
 from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.blackboxprotobuf import decode_message
@@ -99,7 +102,10 @@ def _time(value, unit):
     """A UTC datetime from a Unix time in the given unit ('ms' or 'us'), or '' when unset."""
     if not isinstance(value, int) or value <= 0:
         return ''
-    return _EPOCH + (timedelta(milliseconds=value) if unit == 'ms' else timedelta(microseconds=value))
+    try:
+        return _EPOCH + (timedelta(milliseconds=value) if unit == 'ms' else timedelta(microseconds=value))
+    except OverflowError:
+        return ''
 
 
 def _label(value, names):
@@ -118,7 +124,7 @@ def rendered_fields(blob):
         return '', '', None, ''
     try:
         values, _ = decode_message(bytes(blob), _MESSAGE_TYPE)
-    except (ValueError, KeyError, TypeError, IndexError):
+    except (ValueError, KeyError, TypeError, IndexError, struct.error, DecodeError):
         return '', '', None, ''
     stamp = values.get('5')
     return (_text(values.get('1')), _text(values.get('2')), stamp if isinstance(stamp, int) else None,
@@ -130,19 +136,29 @@ def _owner(context, norm):
     return _APP.search(norm).group(1), android_user(context.get_relative_path(norm))
 
 
-def _read_accounts(context, path, query, names, owner):
+def _keys(context, norm):
+    owner = _owner(context, norm)
+    folder = (norm.rsplit('/', 1)[0],)
+    return (folder, owner) if owner[1] else (folder,)
+
+
+def _read_accounts(context, path, query, names, keys):
     try:
         for account_id, name in get_sqlite_db_records(path, query):
-            names.setdefault(owner + (str(account_id),), name)
+            for key in keys:
+                names.setdefault(key + (str(account_id),), name)
     except sqlite3.DatabaseError as error:
         logfunc(f'Google Chime notifications: could not read {context.get_relative_path(path)}: {error}')
 
 
 def _accounts(context, files):
-    """{(app package, Android user, account id): account name}.
+    """{(databases folder, account id) and (app package, Android user, account id): account name}.
 
     Older library builds keep the account in accounts.notifications.db (_id, account_name); newer
     ones in gnp_fcm_database (gnp_accounts.id, account_specific_id). Both ids name the threads file.
+    The folder key resolves a threads file beside its own account store; the package and user key
+    resolves a storage view of the same user's folder whose account store was not kept. A folder
+    with no user (a rollback snapshot) gets only the folder key.
     """
     names = {}
     # The newer store first, so it wins where an app folder still holds the older one too.
@@ -151,7 +167,7 @@ def _accounts(context, files):
         for path in files:
             norm = _norm(path)
             if norm.endswith(suffix):
-                _read_accounts(context, path, query, names, _owner(context, norm))
+                _read_accounts(context, path, query, names, _keys(context, norm))
     return names
 
 
@@ -171,7 +187,11 @@ def googleChimeNotifications(context):
         if prefix == '-1':
             account = 'No account (-1)'
         else:
-            account = accounts.get((package, user, prefix), f'Not resolved ({prefix})')
+            account = accounts.get((norm.rsplit('/', 1)[0], prefix))
+            if account is None and user:
+                account = accounts.get((package, user, prefix))
+            if account is None:
+                account = f'Not resolved ({prefix})'
         try:
             present = [row[1] for row in get_sqlite_db_records(path, f'PRAGMA table_info("{table}")')]
             if 'rendered_message' not in present:

@@ -154,6 +154,28 @@ class ChimeNotificationsTest(unittest.TestCase):
         self.assertEqual([(r[5], r[11]) for r in rows], [('inbox_threads', 'i1')])
         self.assertEqual(source, inbox)
 
+    def test_bad_message_or_time_leaves_other_rows(self):
+        files = [self.threads(APP + '1_threads.notifications.db',
+                              [self.row(),
+                               ('t2', 1, b'\x1d\x00', 'g', 0, 1700000006000, 1),
+                               ('t3', 1, b'\x0a\xff\xff\xff\x7f', 'g', 0, 1700000007000, 1),
+                               ('t4', 1, message(), 'g', 9223372036854775807, 1700000008000, 1)])]
+        _, rows, _ = self.run_artifact(files)
+        self.assertEqual([r[11] for r in rows], ['t1', 't2', 't3', 't4'])
+        self.assertEqual(rows[0][6], 'T')
+        self.assertEqual((rows[1][6], rows[2][6]), ('', ''), 'undecodable messages leave text blank')
+        self.assertEqual((rows[3][2], rows[3][6]), ('', 'T'), 'an out-of-range time is left blank')
+
+    def test_rollback_snapshots_keep_their_own_accounts(self):
+        snaps = ['data/misc_ce/0/rollback/101/com.google.android.youtube/databases/',
+                 'data/misc_ce/10/rollback/102/com.google.android.youtube/databases/']
+        files = []
+        for snap, name in zip(snaps, ('acct-a', 'acct-b')):
+            files.append(self.threads(snap + '1_threads.notifications.db', [self.row()]))
+            files.append(self.accounts(snap, name))
+        _, rows, _ = self.run_artifact(files)
+        self.assertEqual(sorted(r[4] for r in rows), ['acct-a', 'acct-b'])
+
     def test_rendered_fields_tolerates_bad_input(self):
         self.assertEqual(mod.rendered_fields(None), ('', '', None, ''))
         self.assertEqual(mod.rendered_fields(b'\xff\xff\xff'), ('', '', None, ''))
