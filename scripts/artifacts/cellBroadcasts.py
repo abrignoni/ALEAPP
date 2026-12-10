@@ -48,18 +48,28 @@ __artifacts_v2__ = {
             'on 44, and Location Check Time and Alert Area (as stored) were empty on the single '
             'row of russell_pixel6a_a13, as was Location Check Time on the single row of '
             'cookbook_a11. Geographic Scope held PLMN wide and Priority held Emergency on every '
-            'row of every image. PLMN (MCC/MNC) held one value on every row of anne_a15, '
-            'pixel7a_a14 and sharon_a14, Sent to Apps held Yes on every row of anne_a15, '
-            'kevin_pocox7_a15 and pixel7a_a14, and SIM Slot and Subscription ID held one value on'
-            ' every row of anne_a15, pixel7a_a14 and sharon_a14. Every copy that reads '
-            'differently is read. A rollback snapshot (misc_de/.../rollback) identical to the '
-            'live database is left out. A row shared by two storage-path copies of one database '
-            'is shown once; a rollback snapshot that differs from the live database is read in '
-            'full, so its rows can repeat live rows. Not reported: format (3GPP on every row), '
-            'dcs (1 or 4 on every row), etws_warning_type (empty), etws_is_primary (0), '
-            'cmas_category and cmas_response_type (-1 on every row) and maximum_wait_time. No '
-            'cellbroadcasts.db was matched on galaxys10_a10, pixel3_a11, pixel3_a12, '
-            'samsunga53_a14, samsungs20_a13 or userb2_a13.'),
+            'row of every image. They are kept because they are what each alert declared about '
+            'itself, and the standard allows other values (a cell or location-area scope, a '
+            'normal or urgent priority) that these images did not hold. PLMN (MCC/MNC) held one '
+            'value on every row of anne_a15, pixel7a_a14 and sharon_a14, Sent to Apps held Yes on'
+            ' every row of anne_a15, kevin_pocox7_a15 and pixel7a_a14, and SIM Slot and '
+            'Subscription ID held one value on every row of anne_a15, pixel7a_a14 and sharon_a14.'
+            ' Every copy that reads differently is read. A rollback snapshot '
+            '(misc_de/.../rollback) identical to the live database is left out. A row shared by '
+            'two storage-path copies of one database is shown once; a rollback snapshot that '
+            'differs from the live database is read in full, so its rows can repeat live rows. '
+            'Not reported: format (3GPP on every row), dcs (1 or 4 on every row), '
+            'etws_warning_type (empty), etws_is_primary (0), cmas_category and cmas_response_type'
+            ' (-1 on every row) and maximum_wait_time. No cellbroadcasts.db was matched on '
+            'galaxys10_a10, pixel3_a11, pixel3_a12, samsunga53_a14, samsungs20_a13 or userb2_a13.'
+            ' Sources: PLMN, LAC and cell ID https://android.googlesource.com/platform/packages/m'
+            'odules/CellBroadcastService/+/16ff738f4b4d8bfdffef4df4682230571caa67df/src/com/andro'
+            'id/cellbroadcastservice/GsmCellBroadcastHandler.java#582 and https://android.googles'
+            'ource.com/platform/packages/modules/CellBroadcastService/+/16ff738f4b4d8bfdffef4df46'
+            '82230571caa67df/src/com/android/cellbroadcastservice/GsmCellBroadcastHandler.java#65'
+            '2; Sent to Apps, Displayed and Location Check Time https://android.googlesource.com/'
+            'platform/frameworks/base/+/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/androi'
+            'd/provider/Telephony.java#3884 to #3902.'),
         "paths": ('*/com.google.android.cellbroadcastservice/databases/cellbroadcasts.db*',
                   '*/com.android.cellbroadcastservice/databases/cellbroadcasts.db*'),
         "output_types": "standard",
@@ -111,7 +121,10 @@ __artifacts_v2__ = {
             'images without a second user, and PLMN (MCC/MNC) held one value on every row of '
             'anne_a15, pixel7a_a14 and sharon_a14. Every copy that reads differently is read. A '
             'rollback snapshot identical to the live database is left out. A row shared by two '
-            'storage-path copies is shown once. A snapshot that differs is read in full.'),
+            'storage-path copies is shown once. A snapshot that differs is read in full. Source '
+            'for Read: https://android.googlesource.com/platform/packages/apps/CellBroadcastRecei'
+            'ver/+/17f1a4acf0db7133581f006498a511266e58ee57/src/com/android/cellbroadcastreceiver'
+            '/CellBroadcastAlertDialog.java#1111.'),
         "paths": ('*/com.google.android.cellbroadcastreceiver/databases/cell_broadcasts_v13.db*',
                   '*/com.android.cellbroadcastreceiver/databases/cell_broadcasts_v13.db*'),
         "output_types": "standard",
