@@ -173,7 +173,7 @@ __artifacts_v2__ = {
                        "the stored entry. The entry itself is not decoded.",
         "author": "@G33KF, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per row of the profiles table of vpnprofilestore.sqlite. keystore2's legacy keystore "
@@ -594,7 +594,9 @@ def androidKeystoreLegacyStore(context):
                 logfunc(f'Keystore Legacy Store: no profiles table in {db_path}')
                 sources.append(db_path)
                 continue
-            rows = db.execute('SELECT owner, alias, length(profile) FROM profiles ORDER BY owner, alias').fetchall()
+            # bytes also when a profile was stored as TEXT (length() of TEXT counts characters)
+            rows = db.execute('SELECT owner, alias, length(CAST(profile AS BLOB)) FROM profiles '
+                              'ORDER BY owner, alias').fetchall()
         except sqlite3.Error as ex:
             logfunc(f'Keystore Legacy Store: could not read {db_path}: {type(ex).__name__}')
             continue
