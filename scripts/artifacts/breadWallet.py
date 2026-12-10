@@ -2,48 +2,62 @@ __artifacts_v2__ = {
     "breadwallet_transaction_metadata": {
         "name": "BRD (BreadWallet) - Transaction Metadata Records",
         "description": "Transaction metadata records held in the BRD key-value store, giving the "
-                       "transaction hash each record is keyed on and the thetime value, read as "
-                       "Unix milliseconds, of the lowest and highest version of each record",
+                       "part of each key after the txn2- prefix (in the app's published source a "
+                       "SHA-256 digest of the transaction hash, not the hash itself) and the "
+                       "thetime value, read as Unix milliseconds, of the lowest and highest version "
+                       "of each record",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "Read from the kvStoreTable of databases/platform.db, taking the rows whose key "
-                 "begins with 'txn2-'.\n"
-                 "What these rows are is taken from the application's own code, not inferred. The "
-                 "APK carried in the extraction (data/app/com.breadwallet-*/base.apk) names the "
-                 "constant TX_META_DATA_KEY_PREFIX, builds these keys in a method named "
+        "notes": "Read from the kvStoreTable of databases/platform.db, taking the rows whose key begins "
+                 "with 'txn2-'.\nWhat these rows are is taken from the application's own code, not "
+                 "inferred. The APK carried in the extraction (data/app/com.breadwallet-*/base.apk) names "
+                 "the constant TX_META_DATA_KEY_PREFIX, builds these keys in a method named "
                  "getTxMetaDataKey, reads the rows into a class "
-                 "com.breadwallet.platform.entities.TxMetaData, contains the query "
-                 "\"...where key like 'txn2-%'\", and declares an event whose text begins "
-                 "OnTransactionMetaDataUpdated(transactionHash=. The part of the key after the "
-                 "prefix is reported under Transaction Hash on that basis; it is 64 hexadecimal "
-                 "characters in the tested corpus.\n"
-                 "The stored value is NOT decoded. On the tested corpus every value in this table "
-                 "began with the same leading bytes followed by high-entropy bytes, and no key for "
-                 "it was found in the extraction, so it is treated as encrypted. So the "
-                 "transaction amount, the counterparty, any user memo and the comment fields a "
-                 "TxMetaData record can hold are not recovered. What this artifact establishes is "
-                 "that a metadata record exists for that transaction hash, with the thetime values "
-                 "of its versions.\nThe store holds more than one version of a key, so Lowest "
-                 "Version Time (thetime) and Highest Version Time (thetime) are the thetime "
-                 "values, read as Unix milliseconds, of the lowest and highest version of that "
-                 "key and Version Count is how many are present. Value Size (bytes) is the "
-                 "length of the stored value of the highest version; the artifact does not test "
-                 "whether the value is encrypted.\n"
-                 "In the app's published source the store sets thetime from "
-                 "System.currentTimeMillis() when it writes a row locally, and passes the "
-                 "remote record's time when it stores a value fetched during sync, so thetime "
-                 "is not in every case the time the row was written on the device. Reference: "
-                 "https://github.com/breadwallet/breadwallet-android/blob/dfbbfbfc92dae054e47f245e1ce2ac8a39e65e57/"
-                 "app/src/main/java/com/platform/kvstore/ReplicatedKVStore.java#L265-L279 and "
-                 "#L679 in the same file. Which app version wrote the tested store was not "
-                 "compared with that commit. On galaxys10_a10 all 38 thetime values read as "
-                 "milliseconds fall on 2021-04-18.\n"
-                 "The whole of platform.db lived in its write-ahead log on the tested corpus: "
-                 "read without the WAL the table has no rows at all. The sidecars are in the "
-                 "paths above and must travel with the database.",
+                 "com.breadwallet.platform.entities.TxMetaData, and contains the query \"...where key like "
+                 "'txn2-%'\".\nThe part of the key after the prefix is reported as stored under Key Suffix "
+                 "(after txn2-). It is 64 hexadecimal characters on the tested corpus. In the app's "
+                 "published source the key is the prefix plus the hex SHA-256 of the transaction hash (of "
+                 "the hash bytes reversed in the current form, of the hash string in the legacy form), so "
+                 "this value is not the transaction hash and cannot be searched as one. A known "
+                 "transaction hash can be tested against it by computing the same digest. Reference: "
+                 "https://github.com/breadwallet/breadwallet-android/blob/dfbbfbfc92dae054e47f245e1ce2ac8a39e65e57/app/src/main/java/com/platform/interfaces/MetaDataManager.kt#L433-L454 "
+                 ". Which app version wrote the tested store was not compared with that commit.\nIn the "
+                 "same source, metadata for ERC-20 token transfers is keyed under a separate prefix, tkxf- "
+                 "(TK_META_DATA_KEY_PREFIX). This artifact does not select those rows; they appear in the "
+                 "BRD - Key-Value Store artifact. None were present on the tested corpus.\nThe stored value "
+                 "is NOT decoded. On the tested corpus all 38 values in this table began with the same "
+                 "four leading bytes followed by high-entropy bytes. In the app's published source the "
+                 "store encrypts each value with ChaCha20-Poly1305 under a key made from the wallet "
+                 "authentication key and stores a 12-byte nonce followed by the ciphertext "
+                 "(https://github.com/breadwallet/breadwallet-android/blob/dfbbfbfc92dae054e47f245e1ce2ac8a39e65e57/app/src/main/java/com/platform/kvstore/ReplicatedKVStore.java#L67 "
+                 "and #L103-L143 in the same file). This artifact does not look for that key and does not "
+                 "decrypt. So the fields a TxMetaData record holds in the app's published source (device "
+                 "id, comment, exchange currency and rate, block height, fee rate, transaction size, "
+                 "creation time and an optional gift record with a recipient name) are not recovered "
+                 "(https://github.com/breadwallet/breadwallet-android/blob/dfbbfbfc92dae054e47f245e1ce2ac8a39e65e57/app-core/src/main/java/com/breadwallet/platform/entities/TxMetaData.kt). "
+                 "What this artifact establishes is that a transaction metadata record exists under that "
+                 "key, with the thetime values of its versions. The transaction itself is not identified "
+                 "by the key alone.\nIn the app's published source the store inserts a new version row each "
+                 "time a value is set, each time it records the remote version after a sync (the value is "
+                 "copied forward) and when a key is deleted (the new row has deleted set to 1). Version "
+                 "Count therefore counts rows, not edits. Lowest Version Time (thetime) and Highest "
+                 "Version Time (thetime) are the thetime values, read as Unix milliseconds, of the lowest "
+                 "and highest version of the key. Latest Version is the highest version number present, "
+                 "and Deleted is the deleted flag of that version. No row on the tested corpus had the "
+                 "deleted flag set, so the Yes value is unexercised. Value Size (bytes) is the length of "
+                 "the stored value of the highest version.\nIn the app's published source every writer of "
+                 "thetime (the set, remote version and delete paths) takes System.currentTimeMillis() at "
+                 "the moment the row is inserted. A remote record's time is passed in during sync but the "
+                 "insert does not use it. On that source thetime is the device clock time when the row was "
+                 "written, and it follows the device clock setting. Reference: "
+                 "https://github.com/breadwallet/breadwallet-android/blob/dfbbfbfc92dae054e47f245e1ce2ac8a39e65e57/app/src/main/java/com/platform/kvstore/ReplicatedKVStore.java#L265-L279 "
+                 ", #L832-L857 and #L915-L938 in the same file. On galaxys10_a10 all 38 thetime values "
+                 "read as milliseconds fall on 2021-04-18 UTC.\nThe whole of platform.db lived in its "
+                 "write-ahead log on the tested corpus: read without the WAL the database has no tables at "
+                 "all. The sidecars are in the paths above and must travel with the database.",
         "paths": ('*/com.breadwallet/databases/platform.db*',),
         "output_types": "standard",
         "artifact_icon": "hash",
@@ -57,28 +71,25 @@ __artifacts_v2__ = {
                        "thetime value and the size of the stored value",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from the kvStoreTable of databases/platform.db, without filtering, so the "
-                 "transaction metadata rows the BRD - Transaction Metadata Records artifact "
-                 "reports separately also appear here.\n"
-                 "The values are treated as encrypted, on the basis given in the BRD - Transaction "
-                 "Metadata Records notes, and are not decoded; only the size is reported. The keys "
-                 "are stored in the clear and are what this artifact is for: they are reported as "
-                 "stored, with the thetime value of each row read as Unix milliseconds in the "
-                 "Time (thetime) column. What thetime can hold is described, with its source, "
-                 "in the BRD - Transaction Metadata Records notes. Value Size (bytes) is the "
-                 "length of the stored value; the artifact does not test whether it is "
-                 "encrypted.\n"
-                 "Keys observed on the tested corpus were wallet-info, asset-index, the "
-                 "plat-vuex-* application state keys, and the txn2- transaction metadata keys. "
-                 "The meaning of the wallet-info and asset-index keys beyond their names is not "
-                 "established here; asset-index appears in APK log strings about migrating from "
-                 "an earlier token-list-metadata key.\n"
-                 "The same key appears more "
-                 "than once with different versions and times.\n"
-                 "The whole of platform.db lived in its write-ahead log on the tested corpus, so "
+                 "transaction metadata rows the BRD - Transaction Metadata Records artifact reports "
+                 "separately also appear here, as do any tkxf- token transfer metadata rows, which that "
+                 "artifact does not select.\nThe values are not decoded; only the size is reported. The BRD "
+                 "- Transaction Metadata Records notes give the published source's encryption of these "
+                 "values. The keys are stored in the clear and are what this artifact is for: they are "
+                 "reported as stored, with the thetime value of each row read as Unix milliseconds in the "
+                 "Time (thetime) column. What thetime holds, and when a new version row is written, are "
+                 "described with their sources in the BRD - Transaction Metadata Records notes. Remote "
+                 "Version is the stored remote_version value. Value Size (bytes) is the length of the "
+                 "stored value.\nKeys observed on the tested corpus were wallet-info, asset-index, three "
+                 "keys beginning plat-vuex-, and the txn2- transaction metadata keys. What the "
+                 "wallet-info, asset-index and plat-vuex- keys hold beyond their names is not established "
+                 "here; asset-index appears in APK log strings about migrating from an earlier "
+                 "token-list-metadata key.\nThe same key appears more than once with different versions and "
+                 "times.\nThe whole of platform.db lived in its write-ahead log on the tested corpus, so "
                  "the sidecars must travel with the database.",
         "paths": ('*/com.breadwallet/databases/platform.db*',),
         "output_types": "standard",
@@ -94,25 +105,32 @@ __artifacts_v2__ = {
                        "reward identifier",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-08-07",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "Read from shared_prefs/MyPrefsFile.xml.\n"
-                 "Every value is reported under the preference name the app stored it against, "
-                 "with no interpretation added. userId is a UUID as stored; walletRewardId is a "
-                 "four-word value; phraseWritten and rewardsAnimationShown are booleans; "
-                 "appForegroundedCount is an integer. secureTime is read as Unix epoch "
-                 "milliseconds in the Value As Timestamp column; what it records is not "
-                 "established here.\nphraseWritten is reported as the stored boolean. Its name "
-                 "refers to the recovery phrase, but what user action sets it is not established "
-                 "by anything in the extraction, so no behaviour is asserted from it.\nThe "
-                 "fcmToken preference is included and is reported as stored; it is a push "
-                 "messaging registration token and is not a wallet key. No recovery phrase, "
-                 "private key or wallet seed was present in this file on the tested corpus. The "
-                 "artifact reports every preference in the file without filtering.\n"
-                 "The separate crypto_shared_prefs.xml file in the same directory holds "
-                 "androidx.security encrypted preferences and a Tink keyset. It is not read by "
-                 "this artifact and its contents are not recovered.",
+        "notes": "Read from shared_prefs/MyPrefsFile.xml.\nEvery value is reported under the preference "
+                 "name the app stored it against, with no interpretation added. userId is a UUID as "
+                 "stored. In the app's published source this preference is returned by a method named "
+                 "getDeviceId, which creates it with a random UUID on the device when it is not already "
+                 "set "
+                 "(https://github.com/breadwallet/breadwallet-android/blob/dfbbfbfc92dae054e47f245e1ce2ac8a39e65e57/app-core/src/main/java/com/breadwallet/tools/manager/BRSharedPrefs.kt#L264-L273). "
+                 "Which app version wrote the tested file was not compared with that commit. "
+                 "walletRewardId is four groups of four lowercase letters and digits separated by spaces; "
+                 "phraseWritten and rewardsAnimationShown are booleans; appForegroundedCount is an "
+                 "integer. secureTime is read as Unix epoch milliseconds in the Value As Timestamp column; "
+                 "what it records is not established here.\nphraseWritten is reported as the stored "
+                 "boolean. Its name refers to the recovery phrase, but what user action sets it is not "
+                 "established by anything in the extraction, so no behaviour is asserted from it.\nThe "
+                 "fcmToken preference is included and is reported as stored; it is a push messaging "
+                 "registration token and is not a wallet key. On the tested corpus no preference in this "
+                 "file is named for a recovery phrase, private key or wallet seed, and no value has the "
+                 "shape of a word phrase. Two values named bundleHash_* are 64 hexadecimal characters; "
+                 "they are reported as stored and were not examined further. The artifact lists every "
+                 "top-level preference in the file without filtering. The members of a string-set "
+                 "preference are not read; the tested file held no string-set preference.\nThe separate "
+                 "crypto_shared_prefs.xml file in the same directory holds androidx.security encrypted "
+                 "preferences and a Tink keyset. It is not read by this artifact and its contents are not "
+                 "recovered.",
         "paths": ('*/com.breadwallet/shared_prefs/MyPrefsFile.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
@@ -126,15 +144,16 @@ __artifacts_v2__ = {
                        "stored on each row",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from currencyTable_v2 in databases/breadwallet.db.\n"
                  "The table stores a code, a name, a rate and an iso. Reading iso as the crypto "
                  "asset and code as the fiat currency, so that the rate is the value of one unit "
-                 "of the asset expressed in that currency, is consistent with the stored values: "
-                 "the BTC/USD row holds 55506 and the BCH/USD row 913.48, which are of the right "
-                 "order for the dates on the records in the app's key-value store. The app's "
+                 "of the asset expressed in that currency, follows the source comment cited below "
+                 "and was not compared with a market price source. As stored, the BTC/USD row "
+                 "holds 55506 and the BCH/USD row a value that rounds to 913.48, and on the "
+                 "tested corpus the code column holds only three fiat codes across 443 rows. The app's "
                  "published source comments the iso column as 'iso for the currency of exchange "
                  "(BTC, BCH, ETH)'. Reference: "
                  "https://github.com/breadwallet/breadwallet-android/blob/dfbbfbfc92dae054e47f245e1ce2ac8a39e65e57/"
@@ -201,7 +220,7 @@ def breadwallet_transaction_metadata(context):
 
     data_headers = (
         ('Lowest Version Time (thetime)', 'datetime'),
-        'Transaction Hash',
+        'Key Suffix (after txn2-)',
         ('Highest Version Time (thetime)', 'datetime'),
         'Version Count',
         'Latest Version',
