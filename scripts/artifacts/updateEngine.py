@@ -70,7 +70,7 @@ __artifacts_v2__ = {
                        "times as stored, the exit code it records, its error lines and the file time",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Logs & Diagnostics",
         "notes": "In AOSP update_engine (aosp/logging_android.cc SetupLogFile and DeleteOldLogs) the daemon creates "
@@ -175,7 +175,7 @@ def _rel_key(path, anchor=None):
 
 
 def _files(context, label, anchor=None):
-    """(path, bytes) of each file, sorted; a copy under a second root with the same key, bytes and recorded file
+    """(path, bytes) of each file, sorted by file name then path; a copy under a second root with the same key, bytes and recorded file
     times is read once."""
     seen, out = set(), []
     for file_found in unique_files(context):
@@ -192,7 +192,7 @@ def _files(context, label, anchor=None):
         if key not in seen:
             seen.add(key)
             out.append((file_found, raw))
-    return sorted(out, key=lambda item: item[0])
+    return sorted(out, key=lambda item: (os.path.basename(item[0]), item[0]))
 
 
 def _lines(raw):

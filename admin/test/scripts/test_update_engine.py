@@ -111,6 +111,12 @@ class UpdateEngineTests(unittest.TestCase):
         self.assertEqual(rows, [(when, '', '20231114-171320', '1114/171320.123456', '1114/181501.000000', '+5:00:00',
                                  5, '0', 1, NAME)])
 
+    def test_log_files_are_in_file_name_order_across_roots(self):
+        newer = self._file('a/data/misc/update_engine_log/update_engine.20231115-080000', LOG)
+        older = self._file('b/data/misc/update_engine_log/update_engine.20231114-171320', LOG.replace(b'0\n', b'1\n'))
+        _headers, rows, _source = self._run(module.updateEngineLogFiles, [newer, older])
+        self.assertEqual([row[-1] for row in rows], ['update_engine.20231114-171320', 'update_engine.20231115-080000'])
+
     def test_exit_code_names_and_year_rule(self):
         text = (b'[1114/171320.000000] [INFO:main.cc(55)] A/B Update Engine terminating with exit code -3\n'
                 b'[1114/171321.000000] [INFO:x.cc(1)] child process terminating with exit code 1 (retrying)\n')
