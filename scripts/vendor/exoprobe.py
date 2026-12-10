@@ -69,7 +69,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, NamedTuple
 from urllib.parse import quote, urljoin
 
-__version__ = "0.2.1"
+__version__ = "0.2.3"
 
 # ---- names ------------------------------------------------------------------
 
@@ -79,6 +79,9 @@ UID_FILE = re.compile(r"^[0-9a-f]{1,16}\.uid$")
 INDEX_NAME = "cached_content_index.exi"
 DB_NAME = "exoplayer_internal.db"
 TABLE_PREFIX = "ExoPlayerCacheIndex"
+# SimpleCache's file index: one row per piece file, with the last time it was touched
+# (CacheFileMetadataIndex, androidx/media 1.11.1).
+FILE_TABLE_PREFIX = "ExoPlayerCacheFileMetadata"
 
 # The largest item joined; anything claiming more is treated as a gap.
 MAX_ITEM_BYTES = 2 * 1024 ** 3
@@ -272,10 +275,40 @@ def read_index_tables(db_path) -> dict[str, dict]:
     return out
 
 
+def read_touch_tables(db_path) -> dict[str, dict]:
+    """``{uid: {piece file name: last touch time in ms}}`` for every
+    ``ExoPlayerCacheFileMetadata<uid>`` table in a database. SimpleCache writes a row
+    when it commits a piece (``commitFile``) and again each time it touches one
+    (``touchSpan``), and in that case leaves the piece's file name alone. Opens
+    ``db_path`` read-only, so pass a copy, never the evidence."""
+    out: dict[str, dict] = {}
+    con = sqlite3.connect(_read_only_uri(db_path), uri=True)
+    try:
+        names = [r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?",
+            (FILE_TABLE_PREFIX + "%",))]
+        for t in names:
+            out[t[len(FILE_TABLE_PREFIX):].lower()] = {
+                str(name): int(ts) for name, ts in
+                con.execute(f'SELECT name, last_touch_timestamp FROM "{t}"')
+                if name is not None and isinstance(ts, int)}
+    finally:
+        con.close()
+    return out
+
+
 def read_index_database(path, sidecars: Iterable = ()) -> dict[str, dict]:
     """:func:`read_index_tables` on a temporary copy of ``path`` and of any
     ``-wal`` or ``-journal`` beside it (or given in ``sidecars``), so the evidence is
     never opened. Unreadable databases give ``{}``."""
+    return read_database(path, sidecars)[0]
+
+
+def read_database(path, sidecars: Iterable = ()) -> tuple[dict, dict]:
+    """``(index tables, touch tables)`` (:func:`read_index_tables`,
+    :func:`read_touch_tables`) from one temporary copy of ``path`` and its
+    ``-wal`` or ``-journal``. Unreadable databases give ``({}, {})``, and a database
+    whose touch tables cannot be read still gives its index tables."""
     path = Path(path)
     with tempfile.TemporaryDirectory(prefix="exoprobe-") as td:
         try:
@@ -286,21 +319,29 @@ def read_index_database(path, sidecars: Iterable = ()) -> dict[str, dict]:
                 for suffix in ("-wal", "-journal"):
                     if side.name.endswith(suffix) and side.is_file():
                         shutil.copyfile(side, Path(td) / (DB_NAME + suffix))
-            return read_index_tables(Path(td) / DB_NAME)
+            index = read_index_tables(Path(td) / DB_NAME)
         except (OSError, sqlite3.DatabaseError):
-            return {}
+            return {}, {}
+        try:
+            touches = read_touch_tables(Path(td) / DB_NAME)
+        except sqlite3.DatabaseError:
+            touches = {}
+        return index, touches
 
 
 # ---- joining pieces ---------------------------------------------------------
 
 class Piece(NamedTuple):
     """One piece of a cached item. ``opener()`` returns a context manager giving a
-    readable binary file; ``tag`` is the caller's own handle for the piece."""
+    readable binary file; ``tag`` is the caller's own handle for the piece.
+    ``touched`` is the last touch time the cache's file index records for the
+    piece, when it has one (:func:`read_touch_tables`)."""
     position: int
     timestamp: int
     size: int
     opener: Callable
     tag: object = None
+    touched: int | None = None
 
 
 def _copy_from(fh, out, skip: int) -> int:
@@ -584,6 +625,69 @@ def mp4_layout(path) -> dict | None:
     except (OSError, struct.error):
         return None
     return out
+
+
+_EBML = 0x1A45DFA3
+_SEGMENT = 0x18538067
+_CLUSTER = 0x1F43B675
+
+
+def _ebml_vint(fh, keep_marker: bool):
+    """One EBML variable-length integer (RFC 8794 section 4): ``(value, length)``,
+    value None for the reserved all-ones size (unknown); ``(None, 0)`` at the end of
+    the file or on a first byte of zero."""
+    first = fh.read(1)
+    if not first or first[0] == 0:
+        return None, 0
+    n = 8 - first[0].bit_length() + 1
+    rest = fh.read(n - 1)
+    if len(rest) < n - 1:
+        return None, 0
+    v = first[0] if keep_marker else first[0] & (0xFF >> n)
+    for b in rest:
+        v = (v << 8) | b
+    if not keep_marker and v == (1 << (7 * n)) - 1:
+        return None, n
+    return v, n
+
+
+def webm_layout(path) -> dict | None:
+    """Whether a WebM (Matroska) file holds a ``Cluster``, the element that carries
+    its frames, read from element headers only: ``{"cluster": bool}``. None when the
+    file does not open with an EBML header followed by a Segment.
+
+    A DASH WebM initialization segment is the EBML header and a Segment holding the
+    stream's description and no Cluster, so nothing in it can play. The walk stops at
+    a child of unknown size, which it cannot step over, and reports what it saw."""
+    try:
+        with open(path, "rb") as fh:
+            size = fh.seek(0, 2)
+            fh.seek(0)
+            eid, _ = _ebml_vint(fh, True)
+            if eid != _EBML:
+                return None
+            n, _ = _ebml_vint(fh, False)
+            if n is None:
+                return None
+            fh.seek(n, 1)
+            eid, _ = _ebml_vint(fh, True)
+            if eid != _SEGMENT:
+                return None
+            seg, _ = _ebml_vint(fh, False)
+            end = size if seg is None else min(size, fh.tell() + seg)
+            while fh.tell() < end:
+                eid, k = _ebml_vint(fh, True)
+                if not k:
+                    break
+                if eid == _CLUSTER:
+                    return {"cluster": True}
+                n, k = _ebml_vint(fh, False)
+                if n is None:
+                    break
+                fh.seek(n, 1)
+    except OSError:
+        return None
+    return {"cluster": False}
 
 
 def is_audio_stream(stream: dict) -> bool:
@@ -1211,6 +1315,7 @@ class Cache:
         self.uids: list[str] = []
         self.index_from = "no index found"
         self.entries: dict = {}
+        self.touch_from: str | None = None
 
     def key(self, item):
         """The cache key of ``item``, normally the address it was fetched from."""
@@ -1247,6 +1352,29 @@ def _resolve_index(c: Cache, tables: dict) -> tuple[str, dict]:
     return ("index encrypted" if encrypted else "no index found"), {}
 
 
+def _resolve_touches(c: Cache, touches: dict, same_app: dict) -> tuple[str | None, dict]:
+    """The file index table that records ``c``'s pieces: the one the cache's
+    ``<uid>.uid`` file names, or, when no such file was found, the tables of the same
+    app's databases whose rows name one of the cache's piece files exactly (a piece
+    file's name holds its id, position and creation time). ``(None, {})`` when none."""
+    for uid in c.uids:
+        if uid in touches:
+            return f"{DB_NAME} table {FILE_TABLE_PREFIX}{uid}", touches[uid]
+    if c.uids:
+        return None, {}
+    names = {basename(str(p.tag)) for pieces in c.items.values() for p in pieces}
+    hit = sorted(uid for uid, rows in same_app.items() if names & rows.keys())
+    if not hit:
+        return None, {}
+    merged: dict = {}
+    for uid in hit:
+        for name, ts in same_app[uid].items():
+            if name in names:
+                merged[name] = max(ts, merged.get(name, ts))
+    tables = ", ".join(FILE_TABLE_PREFIX + uid for uid in hit)
+    return f"{DB_NAME} table {tables}, matched by piece file name (no .uid file found)", merged
+
+
 def group_caches(files: Iterable) -> list[Cache]:
     """The caches among ``files``, an iterable of ``(logical path, real path)``
     pairs: the path the evidence gives a file, and where to read it. Index files and
@@ -1257,7 +1385,7 @@ def group_caches(files: Iterable) -> list[Cache]:
         logical = str(logical).replace("\\", "/")
         b = basename(logical)
         if b == DB_NAME:
-            dbs.append(real)
+            dbs.append((logical, real))
             continue
         if b.startswith(DB_NAME) or not is_cache_name(b):
             continue
@@ -1277,11 +1405,24 @@ def group_caches(files: Iterable) -> list[Cache]:
         elif UID_FILE.match(b):
             c.uids.append(b[:-4].lower())
     tables: dict = {}
-    for real in dbs:
-        tables.update(read_index_database(real))
+    touches: dict = {}
+    by_app: dict = {}
+    for logical, real in dbs:
+        index, touch = read_database(real)
+        tables.update(index)
+        touches.update(touch)
+        app = app_folder(str(logical).replace("\\", "/"))
+        if app:
+            for uid, rows in touch.items():
+                by_app.setdefault(app, {})[uid] = rows
     out = [c for c in caches.values() if c.items]
     for c in out:
         c.index_from, c.entries = _resolve_index(c, tables)
+        c.touch_from, recorded = _resolve_touches(c, touches, by_app.get(app_folder(c.root)) or {})
+        if recorded:
+            c.items = {item: [p._replace(touched=recorded.get(basename(str(p.tag))))
+                              for p in pieces]
+                       for item, pieces in c.items.items()}
     return sorted(out, key=lambda c: c.root)
 
 
@@ -1329,7 +1470,9 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
 
     Each record carries ``status`` (``written`` or ``no start``), ``file`` (the name
     in ``out_dir``), ``kind``, ``item``, ``key``, ``key_from``, the join's numbers
-    and ``last_touched_ms``, plus ``stream`` (with its ``format``) or ``combined``
+    and ``last_touched_ms`` (the latest time in the names of the pieces), plus
+    ``last_touch_recorded_ms`` (the latest time the cache's file index records for
+    them, or None) and ``stream`` (with its ``format``) or ``combined``
     where they apply.
     """
     out_dir = Path(out_dir)
@@ -1342,7 +1485,8 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
         base = {"item": item, "key": cache.key(item),
                 "key_from": cache.index_from if cache.key(item) is not None or cache.version != "v3"
                 else f"{cache.index_from}; no entry for this id",
-                "pieces_total": len(pieces), "cache_folder": cache.root,
+                "pieces_total": len(pieces), "touch_from": cache.touch_from,
+                "cache_folder": cache.root,
                 "app_folder": app_folder(cache.root)}
         if not any(p.position == 0 for p in pieces):
             records.append({**base, "status": "no start"})
@@ -1383,6 +1527,7 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
             "bytes": total,
             "state": "complete" if len(st["segs"]) == st["listed"] else "partial",
             "last_touched_ms": max(p.timestamp for i in parts for p in joined[i]["pieces"]),
+            "last_touch_recorded_ms": _recorded_touch(p for i in parts for p in joined[i]["pieces"]),
         })
     if combine:
         for st in streams:
@@ -1406,6 +1551,8 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
                                               for a in sound]},
                 "last_touched_ms": max(p.timestamp for x in [st, *sound]
                                        for i in _parts(x) for p in joined[i]["pieces"]),
+                "last_touch_recorded_ms": _recorded_touch(p for x in [st, *sound]
+                                                          for i in _parts(x) for p in joined[i]["pieces"]),
             })
     for item, rec in joined.items():
         if item in consumed:
@@ -1421,7 +1568,8 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
              "pieces_joined": len(j["used"]), "pieces_left_out": j["left_out"],
              "bytes": j["bytes"], "length_recorded": length, "gap_at": j["gap"],
              "state": item_state(j["bytes"], length, j["gap"]),
-             "last_touched_ms": max(p.timestamp for p in j["used"])}
+             "last_touched_ms": max(p.timestamp for p in j["used"]),
+             "last_touch_recorded_ms": _recorded_touch(j["used"])}
         if rec["entry"].get("redirected_to"):
             r["redirected_to"] = rec["entry"]["redirected_to"]
         if item in pairs:
@@ -1450,8 +1598,16 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
                                            "audio_left_out": len(sound) - len(whole)},
                               "last_touched_ms": max(p.timestamp for i in (item, *whole)
                                                      for p in joined[i]["pieces"]),
+                              "last_touch_recorded_ms": _recorded_touch(
+                                  p for i in (item, *whole) for p in joined[i]["pieces"]),
                           })
     return records
+
+
+def _recorded_touch(pieces) -> int | None:
+    """The latest touch time the cache's file index records for any of ``pieces``,
+    or None when it records none of them."""
+    return max((p.touched for p in pieces if p.touched is not None), default=None)
 
 
 def _parts(stream: dict) -> list:

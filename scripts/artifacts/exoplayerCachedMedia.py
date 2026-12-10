@@ -7,78 +7,119 @@ __artifacts_v2__ = {
                        "file with its cached audio.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-26",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "App Data Stores",
-        "notes": "Read with the vendored exoprobe (scripts/vendor/exoprobe.py, "
-                 "https://github.com/abrignoni/exoprobe) from the ExoPlayer SimpleCache folders the extraction "
-                 "holds, whatever the app, found by their file names: pieces named <id>.<position>.<time>.v3.exo, or"
-                 " the older <key>.<position>.<time>.v2.exo and .v1.exo, which carry the key in the name. A v3 id is"
-                 " named by cached_content_index.exi (its .bak copy first, as ExoPlayer's AtomicFile restores it) or"
-                 " by an ExoPlayerCacheIndex<uid> table in exoplayer_internal.db matched through the cache's "
-                 "<uid>.uid file (androidx/media 1.11.1, "
-                 "libraries/datasource/src/main/java/androidx/media3/datasource/cache/SimpleCacheSpan.java "
-                 "and CachedContentIndex.java); Key From says which. Key (as stored) is the cache "
-                 "key: the key the app set for the request, or the address fetched when it set "
-                 "none (CacheKeyFactory.DEFAULT, CacheKeyFactory.java in the same release and "
-                 "folder). Pieces are joined from position 0 up to the first gap. State is "
-                 "complete when the joined bytes reach the length the index recorded (exo_len), "
-                 "partial when they fall short with no gap, stops at a gap when a piece is "
-                 "missing, and length not recorded when the index gives no length, so whether such "
-                 "a file is whole is not established. An item with no piece at position 0 is not "
-                 "reported. A DASH or HLS stream is joined only from a cached manifest or "
-                 "playlist: its initialization segment, then its segments in the listed order up "
-                 "to the first one missing or incomplete, every HLS URI resolved against the "
-                 "playlist's own address as ExoPlayer requests it (HlsMediaChunk.java under "
-                 "libraries/exoplayer_hls/src/main/java/androidx/media3/exoplayer/hls in the same "
-                 "release); its segments are not reported again one by one. An HLS playlist with "
-                 "encrypted segments or byte ranges is not joined, and one with no initialization "
-                 "segment only when its segments are MPEG transport streams, so a subtitles "
-                 "playlist (WebVTT) is not. A DASH video is also written as one file with every "
-                 "cached audio stream its manifest lists, and an HLS video with the audio "
-                 "renditions of the AUDIO group its master playlist gives it, unless the video "
-                 "carries its own sound: one track each in the listed order, only the first "
-                 "enabled when there are several. No sample is re-encoded, and that combined file "
-                 "takes the place of its silent video and its audio in this table. Audio Tracks "
-                 "gives each track's language as the manifest writes it; Audio Tracks is filled "
-                 "only for a combined file, so it is empty on the six tested images with none. A "
-                 "complete whole-file video a manifest lists is combined the same way with each "
-                 "complete whole-file audio that manifest lists; an audio file that is not "
-                 "complete is left out. Only items whose bytes open as video, audio or an image "
-                 "are reported (an MP4 whose only track is sound is audio; no image was found on "
-                 "the tested images): manifests, playlists and content that none of exoprobe's "
-                 "signatures matches are not. Only 3 rows come from Snapchat, whose own artifact "
-                 "reports 800 cache entries on the same images; on russell_a14 all 105 of its "
-                 "joined items matched none of those signatures. An MP4 whose movie header "
-                 "declares fragments and has no fragment after it is an initialization segment "
-                 "cached on its own; What says so and no media is offered, since it holds no "
-                 "samples (50 rows). What also says when a file stops inside its last box (51 "
-                 "rows). Last Touched is the latest time in the names of the pieces joined, on the "
-                 "device clock: when ExoPlayer wrote a piece, or read it again where the app's "
-                 "evictor asks for that and the cache keeps no file index. A cache with an "
-                 "ExoPlayerCacheFileMetadata table records later reads there and leaves the name "
-                 "alone (SimpleCache.touchSpan, line 637 of SimpleCache.java in the same release "
-                 "and folder), so Last Touched does not establish when the item was last viewed. "
-                 "/mnt/pass_through/<n>/emulated/<user>/ is read as the same folder as "
-                 "/data/media/<user>/: on the two tested images carrying both, every ExoPlayer "
-                 "file had the same name, size and CRC in each; where the two differ the larger "
-                 "copy is read. Different keys can hold identical bytes (a video cached under two "
-                 "addresses, for example), and each is its own row showing the same media: 32 rows "
-                 "repeat a media file an earlier row shows. The joined files shown here are also "
-                 "kept in the report's _ExoPlayer Rejoined folder. A joined file larger than 1 GiB "
-                 "(1,073,741,824 bytes) is listed with no media in its row and is found in that "
-                 "folder; What says so on that row. Whether any tested image held one was not "
-                 "measured, and that branch was exercised on a constructed file only. Kind and What "
-                 "can hold one value on an image whose caches "
-                 "hold one kind of item: What was cached item on every galaxys10_a10 row, and Kind was video on "
-                 "every pixel3_a11 row. On the 10 tested images, 625 rows from 19 apps. ffmpeg 9.0.1 decoded all 44 "
-                 "combined files (41 DASH, 3 HLS), all 24 other joined streams, and every other MP4 video that is "
-                 "neither cut nor an initialization segment without error. It reported errors on 38 of the 47 cut "
-                 "MP4 videos, 32 of 40 WebM videos, 1 of 16 MPEG transport streams, and 26 of 98 audio files, 22 of "
-                 "them xHE-AAC and the other 4 cut. Every combined file on the tested images carried one audio "
-                 "track, so several audio tracks are exercised by exoprobe's own tests only. The Grok and Pinterest "
-                 "artifacts show their caches' pieces themselves. The Twitter, Instagram and Reddit artifacts report"
-                 " the cache entries and show a file from this table on a row exactly one playable file matches.",
+        "notes": ("Read with the vendored exoprobe (scripts/vendor/exoprobe.py, "
+                  "https://github.com/abrignoni/exoprobe) from the ExoPlayer SimpleCache folders the "
+                  "extraction holds, whatever the app, found by their file names: pieces named "
+                  "<id>.<position>.<time>.v3.exo, or the older <key>.<position>.<time>.v2.exo and "
+                  ".v1.exo, which carry the key in the name. A v3 id is named by cached_content_index.exi "
+                  "(its .bak copy first, as ExoPlayer's AtomicFile restores it) or by an "
+                  "ExoPlayerCacheIndex<uid> table in exoplayer_internal.db matched through the cache's "
+                  "<uid>.uid file (androidx/media 1.11.1, "
+                  "libraries/datasource/src/main/java/androidx/media3/datasource/cache/SimpleCacheSpan.java "
+                  "and CachedContentIndex.java); Key From says which. Key From can also read file names "
+                  "(a v1 or v2 cache), index encrypted or no index found, or add that the index has no "
+                  "entry for the id; the item is still joined and Key is then empty. Key (as stored) is "
+                  "the cache key: the key the app set for the request, or the address fetched when it set "
+                  "none (CacheKeyFactory.DEFAULT, CacheKeyFactory.java in the same release and folder). A "
+                  "v2 cache escapes the key in the file name with %xx, and Key shows it unescaped. On a "
+                  "joined stream or a combined file, Key is the cache key of the DASH manifest or HLS "
+                  "playlist that listed it (the master playlist when one is cached), and Key From names "
+                  "that cache item. Pieces are joined from position 0 up to the first gap. For a single "
+                  "cached item, State is complete when the joined bytes reach the length the index "
+                  "recorded (exo_len), partial when they fall short with no gap, stops at a gap when a "
+                  "piece is missing or would pass 2 GiB, and length not recorded when no length is "
+                  "recorded and there is no gap, so whether such a file is whole is not established. A "
+                  "cache whose keys come from file names has no index and records no length. For a joined "
+                  "DASH or HLS stream, State is complete when every listed segment was joined and partial "
+                  "otherwise. State is blank on a combined file. An item with no piece at position 0 is "
+                  "not reported. A DASH or HLS stream is joined only from a cached manifest or playlist: "
+                  "its initialization segment, then its segments in the listed order up to the first one "
+                  "missing or incomplete; its segments are not reported again one by one. Every HLS URI "
+                  "is resolved against the playlist's cache key, which is the address ExoPlayer resolves "
+                  "against (HlsMediaChunk.java under "
+                  "libraries/exoplayer_hls/src/main/java/androidx/media3/exoplayer/hls in the same "
+                  "release) when the playlist was not redirected and the app set no custom cache key; "
+                  "otherwise the segments are not matched and the stream is not joined. An HLS playlist "
+                  "with encrypted segments or byte ranges is not joined, and one with no initialization "
+                  "segment only when its segments are MPEG transport streams, so a subtitles playlist "
+                  "(WebVTT) is not. A DASH representation its manifest describes with a SegmentTemplate "
+                  "is not joined; none of the ten tested images had one. Cached media segments that are "
+                  "joined into no stream are not reported, since they match no signature on their own. On "
+                  "russell_a14 there were 29 (20 from Photos, 6 from Spotify, 3 from Maps): Photos keyed "
+                  "its segments with its own cache keys, which the addresses in its cached manifests do "
+                  "not match; Spotify had no cached manifest; and the 3 Maps segments were incomplete and "
+                  "follow segments that are not cached. A DASH video is also written as one file with "
+                  "every cached audio stream its manifest lists. An HLS video whose initialization "
+                  "segment declares a video track only is written with the cached audio renditions of the "
+                  "AUDIO group its master playlist gives it, or with every cached audio rendition of that "
+                  "master playlist when it names no group; an HLS video with no initialization segment is "
+                  "not combined. Each audio stream becomes one track, in the listed order, only the first "
+                  "enabled when there are several. No sample is re-encoded, and that combined file takes "
+                  "the place of its silent video and its audio in this table. Audio Tracks is filled only "
+                  "for a combined file and gives, for each track, its language as the manifest or master "
+                  "playlist writes it (or says it gives none), its declared bit rate when there is one, "
+                  "and its joined and listed segment counts for a stream. A whole-file video a manifest "
+                  "lists is combined the same way with each whole-file audio that manifest lists, when "
+                  "each was joined with no gap and does not fall short of a recorded length. A file with "
+                  "no recorded length counts as usable, so such a combined file is not established to be "
+                  "whole. An audio file with a gap or a shortfall is left out. Only items whose first "
+                  "bytes match one of exoprobe's signatures are reported: MP4, WebM, FLV and MPEG "
+                  "transport stream as video, JPEG, PNG, GIF and WebP as image (no image was found on the "
+                  "tested images). An MP4 whose only track is sound is audio; any other MP4, and every "
+                  "WebM, is video. There is no signature for MP3, Ogg, AAC, FLAC or WAV, so audio in "
+                  "those formats is not reported. Manifests, playlists and all other content are not "
+                  "reported. A signature match does not show the file plays. Only 3 rows come from "
+                  "Snapchat, whose own artifact reports 800 cache entries on the same images; on "
+                  "russell_a14 all 105 of its joined items matched none of those signatures. When the "
+                  "joined bytes of an MP4 hold a movie header that declares fragments and no fragment "
+                  "after it, What says the file is an initialization segment and no media is offered, "
+                  "since the joined file holds no samples (50 rows). This is usually an initialization "
+                  "segment cached as its own item; it can also be the start of a larger item whose join "
+                  "stopped at a gap before the first fragment, which State and Pieces Joined show. A WebM "
+                  "file whose Segment holds no Cluster element, the element that carries the frames, is a "
+                  "WebM header on its own: What says so and no media is offered (12 rows). exoprobe walks "
+                  "the element headers for this; the Cluster ID also appears as data in a header's "
+                  "SeekHead, so a byte search would find one. For an MP4, What also says when the file "
+                  "stops inside its last box (51 rows). Other formats are not checked for this, and an "
+                  "MP4 that ends on a box boundary with later fragments missing is not flagged. Last "
+                  "Touched is the latest time in the names of the pieces joined, on the device clock: "
+                  "when ExoPlayer wrote a piece, or read it again where the app's evictor asks for that "
+                  "and the cache keeps no file index. A cache with a file index, an "
+                  "ExoPlayerCacheFileMetadata<uid> table in exoplayer_internal.db, records those later "
+                  "reads there and leaves the name alone (SimpleCache.touchSpan, line 637 of "
+                  "SimpleCache.java in the same release and folder; the table is written by "
+                  "CacheFileMetadataIndex.java in the same folder, on each new piece and each touch). "
+                  "Last Touch Recorded is the latest time that table holds for the pieces joined, also on "
+                  "the device clock, and is empty when it holds none of them. The table is the one the "
+                  "cache's <uid>.uid file names; when no .uid file was found, it is a table in the same "
+                  "app's exoplayer_internal.db whose rows name the cache's piece files exactly, and What "
+                  "says so. On the 10 tested images, 206 rows have a Last Touch Recorded and on 100 of "
+                  "them it is later than Last Touched, by up to 17.9 days (com.apple.android.music on "
+                  "pixel3_a12, matched by piece file name). Neither time establishes when the item was "
+                  "last viewed. /mnt/pass_through/<n>/emulated/<user>/ is read as the same folder as "
+                  "/data/media/<user>/: on the two tested images carrying both, every ExoPlayer file had "
+                  "the same name, size and CRC in each; where the two differ the larger copy is read. "
+                  "Different keys can hold identical bytes (a video cached under two addresses, for "
+                  "example), and each is its own row showing the same media: 32 rows repeat a media file "
+                  "an earlier row shows. The joined files shown here are also kept in the report's "
+                  "_ExoPlayer Rejoined folder. A joined .mp4 is offered as video/mp4 whatever its brand. "
+                  "A joined file larger than 1 GiB (1,073,741,824 bytes) is listed with no media in its "
+                  "row and is found in that folder; What says so on that row. Whether any tested image "
+                  "held one was not measured, and that branch was exercised on a constructed file only. "
+                  "Kind can hold one value on an image whose caches hold one kind of item: it was video "
+                  "on every row of cookbook_a11 and pixel3_a11. On the 10 tested images, 625 rows from 19 "
+                  "apps. ffmpeg 9.0.1 decoded all 44 combined files (41 DASH, 3 HLS), all 24 other joined "
+                  "streams, and every other MP4 video that is neither cut nor an initialization segment "
+                  "without error. It reported errors on 38 of the 47 cut MP4 videos, 20 of the 28 WebM "
+                  "videos offered as media, 1 of 16 MPEG transport streams, and 26 of 98 audio files, 22 "
+                  "of them xHE-AAC and the other 4 cut. Every combined file on the tested images carried "
+                  "one audio track, so several audio tracks are exercised by exoprobe's own tests only. "
+                  "The Grok and Pinterest artifacts show their caches' pieces themselves. The Twitter, "
+                  "Instagram and Reddit artifacts report the cache entries and show a file from this "
+                  "table on a row exactly one playable file matches."),
         "paths": ('*.exo', '*/cached_content_index.exi*', '*.uid', '*/exoplayer_internal.db*'),
         "output_types": "standard",
         "artifact_icon": "film",
@@ -112,7 +153,9 @@ MEDIA_KINDS = ('video', 'audio', 'image')
 # A joined file is handed to the report as bytes, so one larger than this is reported
 # without inline media rather than read into memory.
 MAX_MEDIA_BYTES = 1024 ** 3
-_FORCE_TYPE = {'.m4a': 'audio/mp4', '.ts': 'video/mp2t'}
+# exoprobe names a joined file .mp4 only when it opens with an ftyp box and is not
+# sound only; the report's own matcher leaves out brands such as iso5 (DASH).
+_FORCE_TYPE = {'.m4a': 'audio/mp4', '.ts': 'video/mp2t', '.mp4': 'video/mp4'}
 
 # (report output folder, cache folder) -> records, so a cache is rejoined once per run
 # however many artifacts read it
@@ -212,9 +255,18 @@ def _layout(rec):
     return rec['layout']
 
 
+def _webm_header_only(rec):
+    """A WebM file whose Segment holds no Cluster, so no frames: a header cached alone."""
+    if 'webm' not in rec:
+        path = rec.get('path')
+        rec['webm'] = exoprobe.webm_layout(path) if path and Path(path).suffix == '.webm' else None
+    return bool(rec['webm'] and not rec['webm']['cluster'])
+
+
 def _init_only(rec):
     layout = _layout(rec)
-    return bool(layout and layout['moov'] and layout['mvex'] and not layout['moof'])
+    return bool(layout and layout['moov'] and layout['mvex'] and not layout['moof']) \
+        or _webm_header_only(rec)
 
 
 def shows_media(rec):
@@ -257,7 +309,13 @@ def _utc(ms):
 
 
 def _what(rec):
-    return _shape(rec) + _cut(rec) + _not_shown(rec)
+    return _shape(rec) + _cut(rec) + _not_shown(rec) + _touch_by_name(rec)
+
+
+def _touch_by_name(rec):
+    if rec.get('last_touch_recorded_ms') is not None and 'matched by piece file name' in (rec.get('touch_from') or ''):
+        return ', touch time matched to the file index by piece file name (no .uid file)'
+    return ''
 
 
 def _not_shown(rec):
@@ -273,6 +331,8 @@ def _cut(rec):
 
 
 def _shape(rec):
+    if _webm_header_only(rec):
+        return 'a WebM header on its own: it describes the stream and holds no Cluster, so no frames'
     if _init_only(rec):
         return 'an initialization segment on its own: it describes the track and holds no samples'
     if rec.get('combined'):
@@ -302,6 +362,7 @@ def _tracks(rec):
 def exoplayerCachedMedia(context):
     data_headers = (
         ('Last Touched', 'datetime'),
+        ('Last Touch Recorded', 'datetime'),
         ('Media', 'media'),
         'App',
         'Kind',
@@ -322,6 +383,7 @@ def exoplayerCachedMedia(context):
         pieces = f"{rec['pieces_joined']} of {rec['pieces_total']}" if 'pieces_joined' in rec else ''
         data_list.append((
             _utc(rec.get('last_touched_ms')),
+            _utc(rec.get('last_touch_recorded_ms')),
             media_ref(rec),
             rec.get('app_folder') or '',
             rec['kind'],
