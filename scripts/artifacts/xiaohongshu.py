@@ -6,28 +6,41 @@ __artifacts_v2__ = {
                        "and the recorded timestamp",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-10-07",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Read from the historyRecord table of the PlayHistoryRecordDB Room store in "
-                 "com.xingin.xhs (Xiaohongshu, also published as RED and as Little Red Book).\nThe "
-                 "user_name and user_id values are reported under their stored field names without "
-                 "assigning either value to a note author or account owner. Which party each column names "
-                 "is not established; values are reported as stored. Original artifact contribution: "
-                 "@AlexisBrignoni, Claude. author_id is populated on some rows and an empty string on "
-                 "others: 19 of the 45 rows on kevin_pocox7_a15 held an empty string. It is reported as "
-                 "stored, so an empty cell there means the app recorded no author id for that row rather "
-                 "than that the parser dropped it.\nThe timestamp is Unix epoch milliseconds. Each row "
-                 "names a note by its note_id. Whether the table holds one row per note is not established"
-                 " here. The table is named a play history by the app, and this artifact reports its rows "
-                 "without asserting how much of a note was played or that the account holder saw any "
-                 "particular part of it.\nNote Title and Note Description are stored by the app as the "
-                 "note's own text and are reported as stored, in their original language, hashtags "
-                 "included. The title was empty on some rows in the tested corpus while the description "
-                 "was populated.\nScope: this is the readable SQLite store. The account profile, recent "
-                 "chats and app launch times are read from the app's MMKV stores by the other artifacts in"
-                 " this module. databases/msgDB and databases/localRelationDB carried no SQLite header on "
-                 "the tested corpora and are not read.",
+                 "com.xingin.xhs (Xiaohongshu).\n"
+                 "The user_name and user_id values are reported under their stored field names without "
+                 "assigning either value to a note author or account owner. Which party each column "
+                 "names is not established; values are reported as stored. On kevin_pocox7_a15 user_id "
+                 "held one value on all 45 rows, equal to the User ID in the Account artifact, and "
+                 "user_name held 35 distinct non-empty values on 44 rows and an empty string on 1 row, "
+                 "none equal to the Account nickname. No source was read for what either field means. "
+                 "Original artifact contribution: @AlexisBrignoni, Claude. author_id is populated on "
+                 "some rows and an empty string on others: 19 of the 45 rows on kevin_pocox7_a15 held an "
+                 "empty string. It is reported as stored, so an empty cell is what the database holds "
+                 "and not a value the parser dropped. The column is declared NOT NULL DEFAULT '', so an "
+                 "empty string can be the column default. On kevin_pocox7_a15 the 19 empty rows were the "
+                 "19 earliest by timestamp.\n"
+                 "The timestamp column held 13-digit integers on kevin_pocox7_a15 and is read as Unix "
+                 "epoch milliseconds, UTC. No source was read for the unit. It is reported to the whole "
+                 "second. Each row names a note by its note_id. The table's primary key is user_id plus "
+                 "note_id, so it holds at most one row per note for each user_id. Whether the timestamp "
+                 "is the first or the latest play of that note is not established. The app names the "
+                 "database PlayHistoryRecordDB and the table historyRecord. This artifact reports the "
+                 "rows without asserting how much of a note was played or that the account holder saw "
+                 "any particular part of it.\n"
+                 "Note Title and Note Description are the note_title and note_desc columns; their "
+                 "meaning is taken from the column names. They are reported as stored, in their original "
+                 "language, hashtags included. On kevin_pocox7_a15 note_title was an empty string on 6 "
+                 "of 45 rows; 5 of those had a description and 1 had neither.\n"
+                 "Scope: this artifact reads only the PlayHistoryRecordDB SQLite store. The account "
+                 "profile, the default share user list and the last_launch_success_time values are read "
+                 "from the app's MMKV stores by the other artifacts in this module. databases/msgDB "
+                 "carried no SQLite header on kevin_pocox7_a15 and sharon_a14, and "
+                 "databases/localRelationDB, present only on kevin_pocox7_a15, carried none either; "
+                 "neither is read.",
         "paths": ('*/com.xingin.xhs/databases/PlayHistoryRecordDB*',),
         "output_types": "standard",
         "artifact_icon": "play-circle",
@@ -38,27 +51,36 @@ __artifacts_v2__ = {
     },
     "xiaohongshu_account": {
         "name": "Xiaohongshu (RED) - Account",
-        "description": "The Xiaohongshu account profile and login record the app stored on "
-                       "the device, with the user id, RED "
-                       "id, display name, registration time and the profile fields the app "
-                       "cached, including follower and following counts",
+        "description": "The profile JSON and login record the Xiaohongshu app stored on the device, with the "
+                       "user id, RED id, nickname, the register_time value and other stored profile fields, "
+                       "including the fans and follows values",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-09-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "Read from the app's own MMKV stores with the vendored mmkv_parser: the profile "
-                 "JSON in the com.xingin.xhs store (key_desc_userinfo) and the login record in "
-                 "login_user_info_kv (login_account_info_key). One row. Both globs are scoped to "
-                 "the package. Register Time is the register_time field, a Unix seconds value; on "
-                 "kevin_pocox7_a15 it fell 14 seconds after the firstInstallTime packages.xml "
-                 "records for the package, and this artifact does not assert whether it dates "
-                 "the creation of the account or the app's first registration on the device. "
-                 "Gender and Account Role are reported as stored. The count and location fields "
-                 "are what the app cached and are blank where the app stored nothing. The "
-                 "account's session id and token are in the same stores and are not reported. "
-                 "Birthday, IP Location and Last Login Type were blank on the tested account and "
-                 "are reported as stored.",
+        "notes": "Read from the app's own MMKV stores with the vendored mmkv_parser: the profile JSON in "
+                 "the com.xingin.xhs store (key_desc_userinfo) and the login record in "
+                 "login_user_info_kv (login_account_info_key). One row, built from the latest write of "
+                 "each key. Earlier writes of the same keys can remain in the store and are not "
+                 "reported; on kevin_pocox7_a15 the profile key had 8 writes and the login key 2, and "
+                 "the reported fields were the same in all of them. Account Role and Real Login come "
+                 "from the login record. User ID, Geographic Zone and Holder Country are taken from the "
+                 "profile JSON and, when empty there, from the login record; on kevin_pocox7_a15 "
+                 "Geographic Zone and Holder Country came from the login record. Source File names each "
+                 "of the two store files that was found. Both globs are scoped to the package.\n"
+                 "Register Time is the register_time field, a 10-digit value on kevin_pocox7_a15, read "
+                 "as Unix seconds, UTC. No source was read for the unit. On kevin_pocox7_a15 it fell 14 "
+                 "seconds after the first-install-time that users/0/package-restrictions.xml records for "
+                 "the package, and this artifact does not assert whether it dates the creation of the "
+                 "account or the app's first registration on the device.\n"
+                 "Bind Phone is the bind_phone field, a true or false value on kevin_pocox7_a15, not a "
+                 "phone number; its meaning is taken from the field name. Real Login is the isRealLogin "
+                 "field; its meaning is taken from the field name. Boolean fields are shown as True or "
+                 "False. Gender and Account Role are reported as stored. The count and location fields "
+                 "are reported as stored; a cell is blank where the field is absent or an empty string. "
+                 "Birthday, IP Location and Last Login Type were blank on kevin_pocox7_a15. The "
+                 "account's session id and token are in the same stores and are not reported.",
         "paths": ('*/com.xingin.xhs/files/mmkv/com.xingin.xhs',
                   '*/com.xingin.xhs/files/mmkv/login_user_info_kv'),
         "output_types": "standard",
@@ -68,21 +90,30 @@ __artifacts_v2__ = {
         },
     },
     "xiaohongshu_recent_chats": {
-        "name": "Xiaohongshu (RED) - Recent Chats",
-        "description": "Users the Xiaohongshu app cached under its recent share-user keys",
+        "name": "Xiaohongshu (RED) - Default Share Users",
+        "description": "Entries the Xiaohongshu app stored under its IMRecentChatsManager_Default_Share_User_ "
+                       "keys, with the key suffix as stored",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-09-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Read from the IMRecentChatsManager MMKV store, from the keys the app prefixes "
-                 "IMRecentChatsManager_Default_Share_User_. One row per entry of the JSON list "
-                 "stored under each such key. Peer User ID, Nickname and Group Chat are the "
-                 "entry's user_id, nickname and is_group_chat fields, reported as stored; "
-                 "their meaning is taken from the field names. Source and Type are reported as "
-                 "stored. This is a cached list of recent share targets, named that way by the "
-                 "app's own key prefix, not a message history. databases/msgDB carried no "
-                 "SQLite header on the tested corpora and is not read here.",
+                 "IMRecentChatsManager_Default_Share_User_. One row per entry of the JSON list in the "
+                 "latest write of each such key. Earlier writes can remain in the store and are not "
+                 "reported (the key had 5 writes on kevin_pocox7_a15, all identical). Key Suffix is the "
+                 "part of the key after the prefix, as stored; on kevin_pocox7_a15 it equalled the User "
+                 "ID in the Account artifact. User ID, Nickname and Group Chat are the entry's user_id, "
+                 "nickname and is_group_chat fields, reported as stored (Group Chat as True or False); "
+                 "their meaning is taken from the field names. Each entry's image field, a URL on "
+                 "kevin_pocox7_a15, is not reported. Source and Type are reported as stored. The store "
+                 "is named IMRecentChatsManager and the key prefix names the entries default share "
+                 "users. What places a user in the list is not established: on kevin_pocox7_a15 the two "
+                 "rows had different Source values, one reading as a mutual-follow label and one as a "
+                 "recent-chat label. The entries carry no message text and no time field. "
+                 "databases/msgDB carried no SQLite header on kevin_pocox7_a15 and sharon_a14, and "
+                 "databases/localRelationDB, present only on kevin_pocox7_a15, carried none either; "
+                 "neither is read.",
         "paths": ('*/com.xingin.xhs/files/mmkv/IMRecentChatsManager*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "message-circle",
@@ -91,24 +122,29 @@ __artifacts_v2__ = {
         },
     },
     "xiaohongshu_app_launches": {
-        "name": "Xiaohongshu (RED) - App Launches",
-        "description": "Times the Xiaohongshu app recorded a successful launch",
+        "name": "Xiaohongshu (RED) - Last Launch Success Time",
+        "description": "Values of the last_launch_success_time key in the Xiaohongshu app_cold_start_record "
+                       "store, one row per write still in the file",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "Read from every write of the last_launch_success_time key in the "
-                 "app_cold_start_record MMKV store. Each write of the key is a separate entry in "
-                 "the file until MMKV rewrites it; one row per entry, in Unix milliseconds. That "
-                 "each write marks a launch is taken from the key name. MMKV appends each write "
-                 "and rewrites the file with duplicate keys removed when it fills, so older "
-                 "entries can be dropped. On the tested image the earliest entry fell two "
-                 "minutes after the first install time the platform recorded for the package, "
-                 "which is consistent with no rewrite having removed entries since then; whether "
-                 "the app writes the key on every launch is not established. Reference: Tencent, "
-                 "MMKV design wiki, https://github.com/Tencent/MMKV/wiki/design, read 2026-10-03 "
-                 "(the wiki link is not pinned to a revision)",
+        "notes": "Read from every write of the last_launch_success_time key still in the "
+                 "app_cold_start_record MMKV store. Each write of the key is a separate entry in the "
+                 "file until MMKV rewrites it; one row per entry. The values were 13-digit integers on "
+                 "kevin_pocox7_a15 and are read as Unix milliseconds, UTC, reported to the whole second. "
+                 "No source was read for the unit. That each write marks a launch is taken from the key "
+                 "name, and the store is named app_cold_start_record, so the value may cover cold starts "
+                 "only. Entry Position in File counts every entry in the store, including other keys, "
+                 "starting at 0; it gives the order of the writes and is not a launch count. MMKV "
+                 "appends each write and rewrites the file with duplicate keys removed when it fills, so "
+                 "older entries can be dropped. On kevin_pocox7_a15 the earliest entry fell 1 minute 52 "
+                 "seconds after the first-install-time that users/0/package-restrictions.xml records for "
+                 "the package, which is consistent with no rewrite having removed entries since then; "
+                 "whether the app writes the key on every launch is not established. Reference: Tencent, "
+                 "MMKV design wiki, "
+                 "https://github.com/Tencent/MMKV/wiki/design/1eb1a651f7a23663cd025f2555056ba427c1e0a7",
         "paths": ('*/com.xingin.xhs/files/mmkv/app_cold_start_record',),
         "output_types": "standard",
         "artifact_icon": "rotate-clockwise",
@@ -120,7 +156,7 @@ __artifacts_v2__ = {
 
 # What this module does not cover, and why.
 #
-# The account profile, recent chats and app launch times are read from the app's MMKV
+# The account profile, default share users and last_launch_success_time are read from the app's MMKV
 # stores under files/mmkv. The message bodies and contact relations are not:
 #
 # Xiaohongshu keeps its messages in databases/msgDB and its contact relations in
@@ -209,7 +245,7 @@ def xiaohongshu_play_history(context):
         'Note Description',
         "user_name (as stored)",
         'Note ID',
-        'Note Author ID (as stored)',
+        'author_id (as stored)',
         "user_id (as stored)",
     )
     return data_headers, data_list, source_path
@@ -226,7 +262,7 @@ def xiaohongshu_account(context):
         'Birthday',
         'IP Location',
         'Location',
-        'Bind Phone',
+        'Bind Phone (as stored)',
         'Geographic Zone',
         'Holder Country',
         'Account Role (as stored)',
@@ -239,7 +275,7 @@ def xiaohongshu_account(context):
         'Source File',
     )
     data_list = []
-    source = ''
+    sources = []
     profile = {}
     login = {}
     for file_found in unique_files(context):
@@ -249,10 +285,10 @@ def xiaohongshu_account(context):
         base = os.path.basename(file_found)
         if base == 'com.xingin.xhs':
             profile = _json(_store_dict(file_found).get('key_desc_userinfo')) or {}
-            source = source or file_found
+            sources.append(file_found)
         elif base == 'login_user_info_kv':
             login = _json(_store_dict(file_found).get('login_account_info_key')) or {}
-            source = source or file_found
+            sources.append(file_found)
     if profile or login:
         register = profile.get('register_time')
         data_list.append((
@@ -274,15 +310,16 @@ def xiaohongshu_account(context):
             _text(profile.get('liked')),
             _text(profile.get('collected')),
             _text(login.get('isRealLogin')),
-            context.get_relative_path(source),
+            ', '.join(context.get_relative_path(path) for path in sources),
         ))
-    return data_headers, data_list, source
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def xiaohongshu_recent_chats(context):
     data_headers = (
-        'Peer User ID',
+        'Key Suffix (as stored)',
+        'User ID (as stored)',
         'Nickname',
         'Group Chat',
         'Source (as stored)',
@@ -304,6 +341,7 @@ def xiaohongshu_recent_chats(context):
                 if not isinstance(entry, dict):
                     continue
                 data_list.append((
+                    key[len('IMRecentChatsManager_Default_Share_User_'):],
                     _text(entry.get('user_id')),
                     _text(entry.get('nickname')),
                     _text(entry.get('is_group_chat')),
@@ -320,8 +358,8 @@ def xiaohongshu_recent_chats(context):
 @artifact_processor
 def xiaohongshu_app_launches(context):
     data_headers = (
-        ('Launched At', 'datetime'),
-        'Write Index',
+        ('last_launch_success_time', 'datetime'),
+        ('Entry Position in File', 'number'),
         'Source File',
     )
     data_list = []
