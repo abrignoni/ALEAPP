@@ -172,6 +172,17 @@ class DeviceUsageLogcatTests(unittest.TestCase):
                                        '1784714400.250', 'epoch as printed', ''))
         self.assertEqual((rows[0][6], rows[0][9]), ('pms_waking_up', 'system'))
 
+    def test_a_switch_to_line_changes_the_buffer(self):
+        self.put('data/misc/logd/logcat.1', log('--------- beginning of events',
+                                                '--------- switch to system',
+                                                '  1784714400.250  1000  1234  1250 I PowerManagerService: Waking up from '
+                                                'Asleep (uid=1000, reason=WAKE_REASON_POWER_BUTTON, '
+                                                'details=android.policy:POWER)...',
+                                                '  1784714401.000  1234  1250 I other: x',
+                                                '  1784714402.000  1234  1250 I other: y'))
+        rows, _ = self.run_both()
+        self.assertEqual((rows[0][6], rows[0][9]), ('pms_waking_up', 'system'))
+
     def test_logcat_inside_a_zip_is_read_with_the_member_time(self):
         inner = archive(('events.log', (2026, 7, 23, 0, 0, 0),
                          log('07-22 10:00:00.000' + U + 'screen_toggled: 1', '07-22 10:00:01.000' + U + 'x: y',

@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "dream), from the persistent logd files and the vendor log folders of the extraction",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from text files under misc/logd, data/log, persist_log, oppo/log and miuilog, which no "
@@ -45,7 +45,7 @@ __artifacts_v2__ = {
                        "sleep line of the same log, with the packages whose activities were resumed in between",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Built from the rows of Device Usage - Logcat Events, one log (Source File) at a time, in time "
@@ -194,6 +194,7 @@ EAST_MOST = timedelta(hours=14)
 _EPOCH_UID = re.compile(r'^\s*(\d{9,10}\.\d{3,9}) +(\S+) +(\d+) +(\d+) ([VDIWEFS]) (.*)$')
 _EPOCH_PLAIN = re.compile(r'^\s*(\d{9,10}\.\d{3,9}) +(\d+) +(\d+) ([VDIWEFS]) (.*)$')
 _BEGIN = '--------- beginning of '
+_SWITCH = '--------- switch to '  # logcat -b a,b prints it when the next line is of another buffer
 
 # one classified line; sort is the local time with its year (or as printed) used to order a log
 Event = collections.namedtuple('Event', 'utc printed year_source zone rule package tag message buffer line label sort')
@@ -329,8 +330,9 @@ def _file_events(label, lines, reference, reference_source, clock):
     buffer = ''
     events = []
     for number, text in enumerate(lines, 1):
-        if text.startswith(_BEGIN):
-            buffer = text[len(_BEGIN):].strip()
+        marker = next((m for m in (_BEGIN, _SWITCH) if text.startswith(m)), None)
+        if marker:
+            buffer = text[len(marker):].strip()
             continue
         parsed = _parse(text)
         if parsed is None:
