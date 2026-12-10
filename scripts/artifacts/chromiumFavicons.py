@@ -30,7 +30,7 @@ __artifacts_v2__ = {
                        "the package, which is also reported as stored, with the Android user.",
         "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-11-13",
-        "last_update_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Browsers",
         "notes": "One row per icon_mapping row, which Chromium's source describes as a page URL "
@@ -101,10 +101,10 @@ __artifacts_v2__ = {
                  "package folder that holds the app_* folder of the Favicons file, as stored (so "
                  "two forks that Browser names alike stay apart), and Android User is the user "
                  "whose storage holds that file: 0 under /data/data, <n> under /data/user/<n> and "
-                 "the /data_mirror views; both are blank for a path outside an app data folder. On every image "
-                 "measured each Browser Package matches one Browser and Android User is 0. Verifying the two "
-                 "columns needs an extraction that holds a second Android user's Favicons file, or two builds "
-                 "that Browser names alike, and none is available at the moment.",
+                 "the /data_mirror views; both are blank for a path outside an app data folder. On the images "
+                 "where the two columns were measured each Browser Package matched one Browser and Android User "
+                 "was 0. They were not checked on russell_a14, whose second user's Brave "
+                 "Favicons file (14 rows) is recorded above, nor on two builds that Browser names alike.",
         "paths": (
             '*/app_chrome/*/Favicons*',
             '*/app_sbrowser/*/Favicons*',
