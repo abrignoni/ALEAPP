@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Rows of the SearchedPlaces table: title, favorite flag, type, coordinates and the stored timestamp as UTC. What event the timestamp marks is not established.",
         "author": "jerome.arn@vd.ch, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-26",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Travel & Vehicles",
         "notes": (
@@ -16,11 +16,14 @@ __artifacts_v2__ = {
             "table. The Type names for the stored 'a', 'p', 'c' "
             "and 's' values are the labels this parser assigns; the source for them is not "
             "established, and any other value is shown as "
-            "stored."
+            "stored. Is favorite (as stored) is the favorite column as stored. Stored "
+            "Coordinates is an OpenStreetMap URL this parser builds from the latitude and "
+            "longitude stored on the row; the cell is empty when either value is missing or "
+            "zero. The column names and stored forms are not measured on any registered image."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
         "output_types": "standard",
-        "html_columns": ['location of places (link)'],
+        "html_columns": ['Stored Coordinates (OpenStreetMap URL)'],
         "artifact_icon": "search",
         "sample_data": {
             "galaxys10_a10": "Android 10 | ch.sbb.mobile.android.b2c vc 111004052 | 0 rows",
@@ -28,24 +31,28 @@ __artifacts_v2__ = {
     },
     "cff_search_history": {
         "name": "SBB Mobile - Search History",
-        "description": "Search history records stored by the application",
+        "description": "Rows of the SearchHistory table: departure, destination, their types, stored coordinates and the stored timestamp as UTC",
         "author": "jerome.arn@vd.ch, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-26",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Travel & Vehicles",
         "notes": (
-            "Timestamps are rendered in UTC. The Departure (type) and Destination (type) "
+            "Timestamp (UTC) is the SearchHistory timestamp column read as Unix milliseconds "
+            "and rendered in UTC. On galaxys10_a10, 4 of 4 values are 13-digit integers that give "
+            "April 2021 dates. What event the timestamp marks is not established. The Departure (type) and Destination (type) "
             "names for the stored 'a', 'p', 'c' and 's' values are the labels this parser "
             "assigns; the source for them is not established, and any other value is shown as "
-            "stored. Result Coordinates are the "
-            "latitude and longitude stored on the search row. What place they describe is not "
-            "established. Nothing in the row shows they are the location of the device when the "
-            "search was made."
+            "stored. Stored Coordinates is an OpenStreetMap URL this parser builds from the "
+            "latitude and longitude stored on the search row; the cell is empty when either value "
+            "is missing or zero. What place they describe is not established. Nothing in the row "
+            "shows they are the location of the device when the search was made. The table also "
+            "stores departureExternalId and targetExternalId. This artifact does not report them, "
+            "and what they identify is not established."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
         "output_types": "standard",
-        "html_columns": ['Result Coordinates (link)'],
+        "html_columns": ['Stored Coordinates (OpenStreetMap URL)'],
         "artifact_icon": "search",
         "sample_data": {
             "galaxys10_a10": "Android 10 | ch.sbb.mobile.android.b2c vc 111004052 | 4 rows",
@@ -53,13 +60,18 @@ __artifacts_v2__ = {
     },
     "cff_travel_cards": {
         "name": "SBB Mobile - Travel Cards",
-        "description": "Information about public transportation pass linked to application",
+        "description": "Rows of the SwissPassTravelCards table: name, type, contract ID, valid from, valid to and contract state, as stored",
         "author": "jerome.arn@vd.ch, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-26",
-        "last_update_date": "2026-08-09",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Travel & Vehicles",
-        "notes": "",
+        "notes": (
+            "Valid From, Valid To, Type and Contract state are shown as stored. Their format and "
+            "meaning are not established. galaxys10_a10 has no SwissPassTravelCards table, so the "
+            "column names are not measured on any registered image. A column missing from an app "
+            "version is reported empty."
+        ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
@@ -68,17 +80,23 @@ __artifacts_v2__ = {
         }
     },
     "cff_purchased_tickets": {
-        "name": "SBB Mobile - Ticket Purchased recently",
+        "name": "SBB Mobile - Purchased Tickets",
         "description": "List of purchased tickets recorded in the PurchasedTickets table",
         "author": "jerome.arn@vd.ch, @AlexisBrignoni, Codex",
         "creation_date": "2026-03-26",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Travel & Vehicles",
         "notes": (
             "Refund State shows the refundState value as stored. What each stored state means "
             "is not established. The one registered image holding this table, galaxys10_a10, "
-            "has no rows in it."
+            "has no rows in it. Its PurchasedTickets table has none of the validFrom, validUntil "
+            "and displayInfo columns this artifact reads, so Valid from, Valid until, Ticket type "
+            "(displayInfo), Title line first segment and Title line last segment would be empty "
+            "for rows from that schema. That schema keeps validity in gueltigVon and gueltigBis, "
+            "which this artifact does not read. The five column names are not measured on any "
+            "registered image. Valid from and Valid until are shown as stored, and their format "
+            "is not established."
         ),
         "paths": ('*/data/ch.sbb.mobile.*/databases/SbbMobile.db*'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -115,7 +133,8 @@ def cff_purchased_tickets(context):
         '''
 
         data_headers = ("Valid from", "Valid until", "Traveler", "Refund State",
-                        "Payment method", "Ticket description", "Ticket departure", "Ticket destination")
+                        "Payment method", "Ticket type (displayInfo)", "Title line first segment",
+                        "Title line last segment")
         db_records = list(get_sqlite_db_records(source_path, null_absent_columns(source_path, query)))
 
         return data_headers, db_records, source_path
@@ -133,18 +152,15 @@ def cff_searched_places(context):
         # Older app generations have no SearchedPlaces table (their searches
         # live in SearchHistory, covered by the CFF search history artifact).
         logfunc(f'CFF searched places: {source_path} has no SearchedPlaces table; no rows reported')
-        return (("Timestamp (UTC)", "datetime"), "Title", "Is favorite", "Type",
-                "location of places (link)"), data_list, source_path
+        return (("Timestamp (UTC)", "datetime"), "Title", "Is favorite (as stored)", "Type",
+                "Stored Coordinates (OpenStreetMap URL)"), data_list, source_path
 
     if source_path:
         query = '''
             SELECT
                 datetime(timestamp/1000, 'unixepoch'),
                 title,
-                CASE
-                    WHEN favorite THEN "True"
-                    ELSE "False"
-                END AS favorite,
+                favorite,
                 CASE
                     WHEN type == "a" THEN "Address"
                     WHEN type == "p" THEN "POI"
@@ -158,12 +174,12 @@ def cff_searched_places(context):
                 SearchedPlaces
         '''
 
-        data_headers = (("Timestamp (UTC)", "datetime"), "Title", "Is favorite", "Type",
-                        "location of places (link)")
+        data_headers = (("Timestamp (UTC)", "datetime"), "Title", "Is favorite (as stored)", "Type",
+                        "Stored Coordinates (OpenStreetMap URL)")
         db_records = get_sqlite_db_records(source_path, null_absent_columns(source_path, query))
 
         data_list = [
-            record[:4] + (coordinate_to_osm(record[4], record[5]),)
+            record[:4] + ((coordinate_to_osm(record[4], record[5]),) if record[4] and record[5] else ("",))
             for record in db_records]
 
         return data_headers, data_list, source_path
@@ -203,8 +219,8 @@ def cff_search_history(context):
                 SearchHistory
         '''
 
-        data_headers = (("Search timestamp (UTC)", "datetime"), "Departure", "Departure (type)", "Destination",
-                        "Destination (type)", "Result Coordinates (link)")
+        data_headers = (("Timestamp (UTC)", "datetime"), "Departure", "Departure (type)", "Destination",
+                        "Destination (type)", "Stored Coordinates (OpenStreetMap URL)")
         db_records = get_sqlite_db_records(source_path, null_absent_columns(source_path, query))
 
         data_list = [
