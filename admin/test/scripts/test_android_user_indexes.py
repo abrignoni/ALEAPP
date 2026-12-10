@@ -58,8 +58,8 @@ class AndroidUserIndexesTest(unittest.TestCase):
             paths = make_fixture(folder)
             with patch('scripts.artifacts.androidUsers.logfunc') as log:
                 headers, rows, sources = android_users.__wrapped__(context(folder, paths))
-            self.assertEqual(headers[-2:], ('Record Status','Source File'))
-            records = [r for r in rows if r[-2]=='User record']
+            self.assertEqual(headers[-2:], ('Last Logged In Fingerprint','Record Status'))
+            records = [r for r in rows if r[-1]=='User record']
             self.assertEqual([r[3] for r in records], ['0','1','02','0','0'])
             self.assertEqual([r[9] for r in records], [True,False,True,False,False])
             index = rows[len(records):]
@@ -69,10 +69,9 @@ class AndroidUserIndexesTest(unittest.TestCase):
                 self.assertEqual(row[4:9], ('','','','',''))
                 self.assertTrue(row[9])
                 self.assertEqual(row[10], '')
-                self.assertIn('Index entry without returned user record', row[-2])
-                self.assertTrue(row[-1].endswith('userlist.xml'))
-            self.assertTrue(any('unreadable' in row[-2] for row in index))
-            self.assertTrue(any('not user' in row[-2] for row in index))
+                self.assertIn('Index entry without returned user record', row[-1])
+            self.assertTrue(any('unreadable' in row[-1] for row in index))
+            self.assertTrue(any('not user' in row[-1] for row in index))
             self.assertEqual(len(sources.splitlines()), 7)
             self.assertTrue(log.called)
 

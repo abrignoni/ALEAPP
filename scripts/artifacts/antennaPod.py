@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the Feeds table (podcast feeds) of the AntennaPod Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-08-31",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Music, Video & News",
         "sample_data": {
@@ -24,7 +24,9 @@ __artifacts_v2__ = {
                  "address (the Changelog podcast). The feed content itself (episode list) is in "
                  "the Episodes "
                  "artifact. Whether the Feeds table can hold entries other than subscriptions a "
-                 "person added was not established.",
+                 "person added was not established. Android User is the Android user number "
+                 "taken from the path of the database a row came from; data/data is read as "
+                 "user 0.",
         "paths": ('*/de.danoeh.antennapod/databases/Antennapod.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "rss",
@@ -34,7 +36,7 @@ __artifacts_v2__ = {
         "description": "Parses podcast episodes and playback state from the AntennaPod Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Music, Video & News",
         "sample_data": {
@@ -83,7 +85,8 @@ __artifacts_v2__ = {
                  "filesize "
                  "value as stored. Media URL is the episode's audio download URL and Episode "
                  "Link is its web page. The SimpleChapters table (chapter markers for episodes) "
-                 "is not parsed.",
+                 "is not parsed. Android User is the Android user number taken from the path of "
+                 "the database a row came from; data/data is read as user 0.",
         "paths": ('*/de.danoeh.antennapod/databases/Antennapod.db*',),
         "output_types": "standard",
         "artifact_icon": "headphones",
@@ -91,7 +94,7 @@ __artifacts_v2__ = {
 }
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 DB_SUFFIX = 'databases/Antennapod.db'
 
@@ -159,13 +162,13 @@ def antennapod_subscriptions(context):
             data_list.append((
                 r[0] or '', r[1] or '', r[2] or '', r[3] or '', r[4] or '',
                 r[5] or '', r[6] or '', r[7] or '', r[8] or '',
-                context.get_relative_path(db_path)))
+                android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
         'Title', 'Custom Title', 'Author', 'Feed URL', 'Website', 'Language',
-        'Last Update', 'Type', 'Description', 'Source File')
+        'Last Update', 'Type', 'Description', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -192,7 +195,7 @@ def antennapod_episodes(context):
                 _hms(r[4]),
                 _hms(r[7]), 'Yes' if downloaded > 0 else 'No', r[9], r[10] or '',
                 r[11] or '',
-                context.get_relative_path(db_path)))
+                android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
@@ -201,5 +204,5 @@ def antennapod_episodes(context):
         'Feed', 'Episode Title', 'Play State', 'In Queue', 'Favorite',
         'Position',
         'Duration', 'Downloaded', 'File Size (bytes)',
-        'Media URL', 'Episode Link', 'Source File')
+        'Media URL', 'Episode Link', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

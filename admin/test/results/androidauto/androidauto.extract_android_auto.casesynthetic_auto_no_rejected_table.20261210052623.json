@@ -6,19 +6,19 @@
     "case_number": "casesynthetic_auto_no_rejected_table",
     "number_of_columns": 13,
     "number_of_rows": 1,
-    "total_data_size_bytes": 237,
+    "total_data_size_bytes": 157,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/androidauto/testdata.androidauto.extract_android_auto.casesynthetic_auto_no_rejected_table.zip",
-    "start_time": "2026-10-25T14:05:26.238410+00:00",
-    "end_time": "2026-10-25T14:05:26.265401+00:00",
-    "run_time_seconds": 0.0007219314575195312,
+    "start_time": "2026-12-10T05:26:23.392912+00:00",
+    "end_time": "2026-12-10T05:26:23.421721+00:00",
+    "run_time_seconds": 0.0007979869842529297,
     "last_commit": {
-      "hash": "73d963ee122072af4cbf775a307ebd9f36c58558",
-      "author_name": "danjethh",
-      "author_email": "danjethh@gmail.com",
-      "date": "2026-10-25T05:07:01-04:00",
-      "message": "Blocked Numbers, Android Auto: add sample_data from four Android 16 extractions, update the notes with what they showed"
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -34,7 +34,7 @@
     "Head Unit Model",
     "Head Unit Software Version",
     "Vehicle Client ID",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -50,7 +50,7 @@
       "Model A HU",
       "1.0",
       "synthetic-client-allowedcars-1",
-      "Dump/data/data/com.google.android.projection.gearhead/databases/carservicedata.db"
+      "0"
     ]
   ]
 }

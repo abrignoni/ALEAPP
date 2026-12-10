@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "lastEnteredForeground times the platform stored, as stored.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Read from the user records the platform keeps under the system users folder: "
@@ -139,7 +139,6 @@ def android_users(context):
         'In Userlist',
         'Last Logged In Fingerprint',
         'Record Status',
-        'Source File',
     )
     data_list = []
     sources = []
@@ -203,7 +202,6 @@ def android_users(context):
             user_id in listed.get(scope, set()),
             root.get('lastLoggedInFingerprint', ''),
             'User record',
-            context.get_relative_path(file_found),
         ))
         sources.append(file_found)
         returned.setdefault(scope, set()).add(user_id)
@@ -216,7 +214,7 @@ def android_users(context):
         reason = issues.get((scope, user_id), 'no matched user file')
         status = f'Index entry without returned user record ({reason})'
         data_list.append(('', '', '', user_id, '', '', '', '', '', True, '',
-                          status, context.get_relative_path(index_path)))
+                          status))
         logfunc(f'Android Users: index ID {user_id!r} in {context.get_relative_path(index_path)}: {reason}')
 
     return data_headers, data_list, '\n'.join(sources)

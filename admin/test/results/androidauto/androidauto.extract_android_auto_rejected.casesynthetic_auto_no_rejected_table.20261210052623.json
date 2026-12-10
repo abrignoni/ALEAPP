@@ -9,16 +9,16 @@
     "total_data_size_bytes": 0,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\androidauto\\testdata.androidauto.extract_android_auto_rejected.casesynthetic_auto_no_rejected_table.zip",
-    "start_time": "2026-10-25T05:46:17.993159+00:00",
-    "end_time": "2026-10-25T05:46:18.110087+00:00",
-    "run_time_seconds": 0.0018062591552734375,
+    "input_zip_path": "admin/test/cases/data/androidauto/testdata.androidauto.extract_android_auto_rejected.casesynthetic_auto_no_rejected_table.zip",
+    "start_time": "2026-12-10T05:26:23.363626+00:00",
+    "end_time": "2026-12-10T05:26:23.392348+00:00",
+    "run_time_seconds": 0.00045609474182128906,
     "last_commit": {
-      "hash": "53d9460364cf9d3687e43f93a6864e5564d4607f",
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-10-04T08:49:26-04:00",
-      "message": "Fix timestamp handling and unsupported field labels in audited artifacts"
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -34,7 +34,7 @@
     "Head Unit Model",
     "Head Unit Software Version",
     "Vehicle Client ID",
-    "Source File"
+    "Android User"
   ],
   "data": []
 }
