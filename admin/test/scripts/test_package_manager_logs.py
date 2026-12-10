@@ -56,6 +56,8 @@ class PackageManagerLogsTests(unittest.TestCase):
             patterns = module.__artifacts_v2__[name]['paths']
             self.assertTrue(any(fnmatch.fnmatch(f'x/data/system/{file_name}', p) for p in patterns), name)
             self.assertFalse(any(fnmatch.fnmatch(f'x/data/system/{file_name}.bak', p) for p in patterns), name)
+            app = f'x/data/user/0/com.example/files/system/{file_name}'  # same name in an app's own folder
+            self.assertFalse(any(fnmatch.fnmatch(app, p) for p in patterns), name)
             self.assertEqual(module.__artifacts_v2__[name]['output_types'], ['html', 'tsv', 'lava'])
 
     def test_log_entries_in_both_time_forms_with_a_file_listed_twice_read_once(self):
