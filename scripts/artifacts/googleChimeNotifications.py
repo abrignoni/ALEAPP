@@ -3,9 +3,10 @@ __artifacts_v2__ = {
         "name": "Google Apps Notifications (Chime)",
         "description": (
             "Notifications that Google apps received through Google's notification library (Chime), read from "
-            "the threads table of <account id>_threads.notifications.db in each app's databases folder: the "
-            "title and text, the notification's own time, when the app last saved it, the destination URL, "
-            'the account, and the read and deletion state the library kept for it.'),
+            'the threads table of <account id>_threads.notifications.db and the inbox_threads table of '
+            '<account id>_inbox_threads.notifications.db, in the databases folder of com.google.android.* '
+            'apps and Fitbit: the title and text, the time carried in the message, when the app last saved '
+            'it, the destination URL, the account, and the read and deletion state the library kept for it.'),
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-10",
         "last_update_date": "2026-12-10",
@@ -22,34 +23,43 @@ __artifacts_v2__ = {
             'the ChimeAccount id that ChimeAccountStorageImpl reads from accounts._id). rendered_message is '
             'the AndroidSdkMessage the library saves (ChimeThreadStorageImpl), whose field table in the '
             'Podcasts build gives 1 title, 2 text, 5 timestampUsec and 6 destinationUrl; Title, Text, '
-            'Notification Time and Destination URL are those fields. Newer builds were read with the same '
-            'field numbers; on russell_a14 and anne_a15, 7 rows matched a row of the Android Notification '
-            'History artifact by app, title and text, and the rest of the rows from apps that history lists '
-            'were not in it. Stored Time is thread_stored_timestamp, which the library sets from the device '
-            'clock in milliseconds each time it saves the thread, so it is the last save, not the first '
-            'arrival. It came within a minute of Notification Time on 547 of 757 rows across the public '
-            'images. The library deletes threads whose Stored Time is older than a storage duration its '
-            'caller passes (removeThreadsOlderThanStorageDuration); the duration was not established, so the '
-            'store holds the threads that outlived it. Expiration Time is expiration_timestamp, in '
-            'microseconds (getExpirationTimestampUsec). Expiration Time held no value on every row of some '
-            "images, where the threads carried 0. Read State and Deletion Status are the library's ReadState "
-            '(0 Unknown, 1 New, 4 Read) and DeletionStatus (0 Unknown, 1 Active, 2 Deleted) values with the '
-            'stored number. Whether New means the person never saw the notification is not established. Read '
-            'State held New (1) on every row of several images. Deletion Status held Active (1) on every row '
-            'of some images, and held no value on every row of pixel3_a11, whose threads table has no '
-            'deletion_status column. App held one value on every row of images where only one app had '
-            'threads, and Account held one value on every row of images with one account. Table names the '
-            'table the row came from: threads, or inbox_threads, which only the Photos and Drive files '
-            'carried on these images; what separates the two is not established. Table held one value on '
+            'Notification Time and Destination URL are those fields. What event timestampUsec marks is not '
+            "established. Newer builds were read with the same field numbers. The Keep build's code is shrunk "
+            'and does not name them, so this rests on the comparison that follows. On russell_a14 and '
+            'anne_a15, 7 rows matched a row of the Android Notification History artifact by app, title and '
+            'text, and on 6 of them Stored Time was within 4 seconds of the time that artifact gives. This '
+            'supports the title and text fields only. The rest of the rows from apps that history lists were '
+            'not in it. Stored Time is thread_stored_timestamp, which the Podcasts build sets from the device '
+            'clock in milliseconds each time it inserts or replaces the thread, so it is the last save, not '
+            "the first arrival. The write was not found in the newer Keep build's code. Stored Time was "
+            'within 60 seconds of Notification Time on 550 of 757 rows across the public images; 7 rows had '
+            'no Notification Time. The Podcasts build deletes threads whose Stored Time is older than a '
+            'storage duration its caller passes (removeThreadsOlderThanStorageDuration). The duration was not '
+            'established. A thread missing from the store may have been removed this way. Expiration Time is '
+            'expiration_timestamp, in microseconds (getExpirationTimestampUsec). Expiration Time held no '
+            'value on every row of some images, where the threads carried 0. Read State and Deletion Status '
+            "are the library's ReadState (0 Unknown, 1 New, 4 Read) and DeletionStatus (0 Unknown, 1 Active, "
+            '2 Deleted) values with the stored number. Whether New means the person never saw the '
+            'notification is not established. Read State held New (1) on every row of several images. '
+            'Deletion Status held Active (1) on every row of some images, and held no value on every row of '
+            'pixel3_a11, whose threads table has no deletion_status column. The inbox_threads tables have no '
+            'deletion_status or group_id column, so Deletion Status and Group ID are empty on every '
+            'inbox_threads row. App held one value on every row of images where only one app had threads, and '
+            'Account held one value on every row of images with one account. Table names the table the row '
+            'came from: threads or inbox_threads. inbox_threads rows came only from the Photos and Drive '
+            'files on these images; what separates the two tables is not established. Table held one value on '
             'every row of images with no inbox_threads rows. Android User held one value on every row of '
             'images with one user. Destination URL held no value on every row of some images, where field 6 '
-            'was absent or empty. Thread ID and Group ID are reported as stored. The notification_metadata, '
-            'actions and payload blobs are not decoded. Not read: optimized_threads tables (no '
-            'rendered_message column; every one on the public images was empty), the threads table of '
-            '<id>_per_account_gnp_room.db (a newer per-account store; every one on the public images was '
-            'empty), chime_thread_states in the *_room_notifications.db files (thread state without any '
-            'text), and the tasks and thread_surveys files. Fitbit (com.fitbit.FitbitMobile) carries the same '
-            'files; its threads tables were empty on the public images.'),
+            'was absent or empty. Thread ID and Group ID are reported as stored, and are empty when NULL or '
+            'when the table has no such column. Where the copies of one store differ between storage views, a '
+            'thread can appear twice, once per saved version: on pixel3_a12 one thread has two rows with '
+            'different times and text. The notification_metadata, actions and payload blobs are not decoded. '
+            'Not read: optimized_threads tables (no rendered_message column; every one on the public images '
+            'was empty), the threads table of <id>_per_account_gnp_room.db (a per-account store; every one on '
+            'the public images was empty), chime_thread_states in the *_room_notifications.db files (thread '
+            'state without any text), gnp_database (not examined), and the tasks and thread_surveys files. '
+            'Fitbit (com.fitbit.FitbitMobile) carries the same files; its threads tables were empty on the '
+            'public images.'),
         "paths": ('*/com.google.android.*/databases/*threads.notifications.db*',
                   '*/com.google.android.*/databases/accounts.notifications.db*',
                   '*/com.google.android.*/databases/gnp_fcm_database*',
