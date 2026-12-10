@@ -18,14 +18,16 @@ __artifacts_v2__ = {
                  'Android users are never merged. Within one copy, groups are separate by package and stored '
                  'profile ID; profile ID does not establish Android user identity or ownership. Android User is'
                  ' the Android user number taken from the path of the copy a row came from (data/data is read'
-                 ' as user 0); the source list names every copy read, including one whose rows were all shared. On 31 registered Android images that '
+                 ' as user 0, and it is blank when the path is not under an app data folder, as for a rollback'
+                 ' snapshot); the source list names every copy that returned rows, including one whose rows'
+                 ' were all shared. On 31 registered Android images that '
                  'hold this store (2026-11-26), reporting shared rows once changed pixel3_a12 from 369 rows to'
                  ' 124, hickman_a13 from 252 to 126 and emu_a15_oss_v6 from 184 to 110, and left the other 28 '
                  'unchanged; apart from the Source File column the artifact then had, the set of distinct rows was the same before and after on'
                  ' all 31. Icon choice is heuristic and does not establish the main app icon or user '
                  'interaction. Other launchers are not covered. Raw component rows, repeated component keys '
                  'within one profile, and version/date fields remain unreported. Shared media items retain the'
-                 ' first source pointer; row origins and BLOB bytes establish later sources.'),
+                 ' first source pointer; BLOB bytes establish later sources.'),
         "paths": ('*/com.google.android.apps.nexuslauncher/databases/app_icons.db*'),
         "output_types": ["html", "lava"],
         "artifact_icon": "package",

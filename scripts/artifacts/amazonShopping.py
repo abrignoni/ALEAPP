@@ -26,7 +26,7 @@ __artifacts_v2__ = {
                  "Karabiyik, 'Mobile Commerce - Analysis and Investigation of the Online "
                  "Safety, Privacy, and Data Forensics of Amazon and Etsy Apps', HICSS 2023, "
                  "https://aisel.aisnet.org/hicss-56/in/social_shopping/3/"
-                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. Android User is the Android user number taken from the path of the file a row came from; data/data is read as user 0. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. Android User is the Android user number taken from the path of the file a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.amazon.mShop.android.shopping/databases/map_data_storage.db*',),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -74,7 +74,7 @@ __artifacts_v2__ = {
                        "timestamps read as Unix milliseconds (unit assumed).",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "Reads the FileCacheRegistry table as stored. No tested image carried "
@@ -88,8 +88,8 @@ __artifacts_v2__ = {
         "sample_data": {
             "anne_a15": "Android 15 | no ssnapImageCacheRegistry.db found",
             "samsungs20_a13": "Android 13 | no ssnapImageCacheRegistry.db found",
-            "kevin_pocox7_a15": "Android 15 | app present, no ssnapImageCacheRegistry.db found",
-            "samsunga53_a14": "Android 14 | app present, no ssnapImageCacheRegistry.db found",
+            "kevin_pocox7_a15": "Android 15 | preload folder and package cache entry only, no app data folder, no ssnapImageCacheRegistry.db found",
+            "samsunga53_a14": "Android 14 | app installed, data folder empty, no ssnapImageCacheRegistry.db found",
         },
     },
     "get_amazon_webview_state": {
@@ -112,7 +112,7 @@ __artifacts_v2__ = {
                  "Display URL is derived by removing trailing double quotes; the raw Matched "
                  "Text retains them. On anne_a15 and samsungs20_a13 the matches were storefront URL-looking "
                  "text only."
-                 " When the extraction holds one of these files under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes, every differing copy is read. Rows are compared on the reported columns. Android User is the Android user number taken from the path of the file a row came from; data/data is read as user 0. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+                 " When the extraction holds one of these files under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes, every differing copy is read. Rows are compared on the reported columns. Android User is the Android user number taken from the path of the file a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.amazon.mShop.android.shopping/app_mashWebViewState/*',),
         "output_types": "standard",
         "artifact_icon": "globe",

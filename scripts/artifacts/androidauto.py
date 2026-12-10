@@ -12,7 +12,7 @@ __artifacts_v2__ = {
                  "a car in allowedcars, or what event the connectiontime column marks, is not established; a row is "
                  "not by itself shown to be a completed connection. The connectiontime column is declared INTEGER and "
                  "held a 13-digit value on all 15 rows found in 8 of the 11 corpus images that hold the database, and on all 8 rows of one further Android 16 image, read here as Unix milliseconds and shown "
-                 "in UTC to the second. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one. Android User is the Android user number taken from the path of the copy a row came from; data/data is read as user 0.",
+                 "in UTC to the second. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one. Android User is the Android user number taken from the path of the copy a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot.",
         "paths": ('*/com.google.android.projection.gearhead/databases/carservicedata.db*'),
         "output_types": "standard",
         "artifact_icon": "truck",
@@ -43,7 +43,7 @@ __artifacts_v2__ = {
                  "table was present with the same columns as allowedcars and held no rows, so the stored values of a rejectedcars "
                  "row (including whether connectiontime and the Wi-Fi columns are filled the way allowedcars rows "
                  "are) have not been decoded from real data, and the row handling was exercised on a constructed "
-                 "database only. An empty table is not evidence that no car was ever rejected. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one. Android User is the Android user number taken from the path of the copy a row came from; data/data is read as user 0.",
+                 "database only. An empty table is not evidence that no car was ever rejected. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one. Android User is the Android user number taken from the path of the copy a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot.",
         "paths": ('*/com.google.android.projection.gearhead/databases/carservicedata.db*',),
         "output_types": "standard",
         "artifact_icon": "truck",

@@ -50,7 +50,7 @@ __artifacts_v2__ = {
                  "the user, and a user file present "
                  "without an index entry is reported with In Userlist False. An id that "
                  "userlist.xml names without a returned matching user record has an index-only row, "
-                 "with blank attributes and its index source. Duplicate index entries are retained. "
+                 "with blank attributes; the userlist.xml it came from is in the artifact's source list. Duplicate index entries are retained. "
                  "Record Status distinguishes these observations without claiming deletion or a person.\nA returned "
                  "user record with an id other than 0 describes an additional Android user or profile; an extraction can carry "
                  "that user's app storage under data/user/<id>, and the presence of the record "

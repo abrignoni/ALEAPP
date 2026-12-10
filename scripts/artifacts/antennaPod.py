@@ -25,8 +25,9 @@ __artifacts_v2__ = {
                  "the Episodes "
                  "artifact. Whether the Feeds table can hold entries other than subscriptions a "
                  "person added was not established. Android User is the Android user number "
-                 "taken from the path of the database a row came from; data/data is read as "
-                 "user 0.",
+                 "taken from the path of the database a row came from. data/data is read as "
+                 "user 0. It is blank when the path is not under an app data folder, as for a "
+                 "rollback snapshot.",
         "paths": ('*/de.danoeh.antennapod/databases/Antennapod.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "rss",
@@ -86,7 +87,8 @@ __artifacts_v2__ = {
                  "value as stored. Media URL is the episode's audio download URL and Episode "
                  "Link is its web page. The SimpleChapters table (chapter markers for episodes) "
                  "is not parsed. Android User is the Android user number taken from the path of "
-                 "the database a row came from; data/data is read as user 0.",
+                 "the database a row came from. data/data is read as user 0. It is blank when the "
+                 "path is not under an app data folder, as for a rollback snapshot.",
         "paths": ('*/de.danoeh.antennapod/databases/Antennapod.db*',),
         "output_types": "standard",
         "artifact_icon": "headphones",
