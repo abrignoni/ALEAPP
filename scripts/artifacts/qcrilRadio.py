@@ -2,7 +2,8 @@
 (vendor code, not published in AOSP): no meaning beyond the table and column names is claimed and every code is
 reported as stored. One row per row of qcril.db, plus each row of qcril_backup.db that qcril.db does not hold
 (Database File names it; the backup is never repeated in full). In qcril_prebuilt.db says whether the same row (all
-columns) is in the copy the build shipped: yes, no (the row is not in the shipped copy), or that the copy lacks the
+columns) is in the recovered qcril_prebuilt.db: yes, no (no exact match in that copy, which may not be the one the
+build shipped), or that the copy lacks the
 table, was not read, or is absent, or that the row was not compared when the file the row comes from or the copy lacks one of the columns. The
 two other files are taken from the folder of qcril.db only. A qcril_backup.db whose folder has no readable qcril.db
 table is reported in full, its rows marked so. Run on the public images (sample_data): pixel3_a11, pixel3_a12 and hickman_a13 hold the three databases and
@@ -46,12 +47,13 @@ __artifacts_v2__ = {
         "description": "MCC and MNC pairs with the stored TYPE, marked when the row is not in the shipped copy",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Qualcomm RIL stores (vendor code, codes as stored; qcril.db compared with qcril_backup.db and "
                  "qcril_prebuilt.db, see the module docstring). qcril_operator_type_table (MCC, MNC primary key, "
-                 "TYPE). A row whose In qcril_prebuilt.db is no was not shipped with the build; no published source "
+                 "TYPE). A row whose In qcril_prebuilt.db is no has no exact match in the qcril_prebuilt.db "
+                 "recovered with it, which is not proof that the build never shipped it; no published source "
                  "says what made the RIL write it. Run on the public images (sample_data): qcril_prebuilt.db held 3 "
                  "rows on each of the three images that have it, and qcril.db held those 3 plus 1 (pixel3_a12, "
                  "hickman_a13) or 2 (pixel3_a11); on pixel3_a12 the 3 shipped rows are the insert statements of "
