@@ -59,7 +59,7 @@ class SkoutTests(unittest.TestCase):
                                        'Picture URL', 'Gift URL', 'Thread ID', 'Conversation Key'))
         self.assertEqual(headers[-1], 'Android User')
         self.assertEqual(rows, [
-            (datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), 11, 'hi', 'alpha', 'text', None, None, 7, '0:7',
+            (datetime.datetime(2023, 11, 14, 22, 13, 20, 999000, tzinfo=UTC), 11, 'hi', 'alpha', 'text', None, None, 7, '0:7',
              12,
              'beta', 'local', 640, 480, 2048, 1, 0, 0, 1, '0'),
             (datetime.datetime(2023, 11, 14, 22, 14, 20, tzinfo=UTC), 99, 'who', None, 'text', None,
@@ -71,7 +71,7 @@ class SkoutTests(unittest.TestCase):
         headers, rows, source = module.get_skout_users.__wrapped__(self.context)
         self.assertEqual(headers, (('Last Message Timestamp', 'datetime'), 'User', 'Picture URL', 'User ID',
                                    'Last Message ID', 'Android User'))
-        alpha = (datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), 'alpha', 'http://example.invalid/a.jpg',
+        alpha = (datetime.datetime(2023, 11, 14, 22, 13, 20, 123000, tzinfo=UTC), 'alpha', 'http://example.invalid/a.jpg',
                  11, 2)
         self.assertEqual(rows, [('', 'beta', None, 12, None, '0'), alpha + ('0',),
                                 ('', 'beta', None, 12, None, '10'), alpha + ('10',)])
@@ -115,8 +115,8 @@ class SkoutTests(unittest.TestCase):
         _headers, rows, _source = module.get_skout_messages.__wrapped__(self.context)
         self.assertEqual(len(rows), 2)
 
-    def test_time_under_one_second_is_the_epoch_and_zero_is_blank(self):
-        self.assertEqual(module._ms_to_utc(999), datetime.datetime(1970, 1, 1, tzinfo=UTC))  # pylint: disable=protected-access
+    def test_milliseconds_are_kept_and_zero_is_blank(self):
+        self.assertEqual(module._ms_to_utc(999), datetime.datetime(1970, 1, 1, 0, 0, 0, 999000, tzinfo=UTC))  # pylint: disable=protected-access
         self.assertEqual(module._ms_to_utc(0), '')  # pylint: disable=protected-access
         self.assertEqual(module._ms_to_utc(None), '')  # pylint: disable=protected-access
 

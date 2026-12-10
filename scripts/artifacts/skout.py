@@ -4,10 +4,10 @@ __artifacts_v2__ = {
         "description": "Parses Skout messages (timestamp, sender and recipient, message, type, picture, gift and media fields and thread) from the Skout database.",
         "author": "@abrignoni, @G33KF, Claude",
         "creation_date": "2021-05-10",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Dating",
-        "notes": "Timestamp is the timestamp column read as Unix milliseconds, shown to the whole second; 0 or "
+        "notes": "Timestamp is the timestamp column read as Unix milliseconds, kept to the millisecond; 0 or "
                  "no value is left blank. Conversation Key joins Android User and Thread ID, so the conversation "
                  "view keeps one chatId of two Android users apart, and the view names each sender by From "
                  "User ID, which is set even when the sender has no users row. User and To User are the userName of the skoutUsersTable row whose "
@@ -43,7 +43,7 @@ __artifacts_v2__ = {
         "description": "Parses Skout users (last message timestamp, user name, picture URL and user ID) from the Skout database.",
         "author": "@abrignoni, @G33KF, Claude",
         "creation_date": "2021-05-10",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Dating",
         "notes": "Last Message Timestamp is lastMessageTimestamp read as Unix milliseconds, shown to the whole "
@@ -73,7 +73,7 @@ _UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 def _ms_to_utc(value):
-    """Unix milliseconds as a UTC time to the whole second; '' for 0, a negative value or no value."""
+    """Unix milliseconds as a UTC time to the millisecond; '' for 0, a negative value or no value."""
     try:
         value = int(value)
     except (TypeError, ValueError):
@@ -81,7 +81,7 @@ def _ms_to_utc(value):
     if value <= 0:
         return ''
     try:
-        return _UNIX_EPOCH + timedelta(seconds=value // 1000)
+        return _UNIX_EPOCH + timedelta(milliseconds=value)
     except OverflowError:
         return ''
 
