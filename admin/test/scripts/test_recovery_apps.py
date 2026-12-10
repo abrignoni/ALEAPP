@@ -94,12 +94,16 @@ class RecoveryAppsTests(unittest.TestCase):
                             {'message': 'two', 'time': 'yesterday'}])
         path = self._db('data/data', 'bot.box.whatsdelete',
                         'CREATE TABLE chatRooms (name TEXT, last_message TEXT, time, allChats TEXT)',
-                        [('dave', 'two', 1, chats), ('erin', 'last', 1_700_000_100, '{broken')])
+                        [('dave', 'two', 1, chats), ('erin', 'last', 1_700_000_100, '{broken'),
+                         ('fay', 'only', 1_700_000_200, '[]'), ('gus', 'none', 1_700_000_300, None),
+                         ('hal', None, 1_700_000_400, '[]')])
         _, rows, _ = self._run([path])
         self.assertEqual([(r[4], r[5], r[6], r[7], r[8]) for r in rows],
                          [('com.whatsapp', 'dave', 'dave', 'one', 'Yes'),
                           ('com.whatsapp', 'dave', 'dave', 'two', ''),
-                          ('com.whatsapp', 'erin', 'erin', 'last', '')])
+                          ('com.whatsapp', 'erin', 'erin', 'last', ''),
+                          ('com.whatsapp', 'fay', 'fay', 'only', ''),
+                          ('com.whatsapp', 'gus', 'gus', 'none', '')])
         self.assertEqual((rows[1][0], rows[1][2]), ('', 'yesterday (device local time)'))
         self.assertEqual(rows[0][9], 'WhatsDelete (TheBotBox) chatRooms.allChats')
 

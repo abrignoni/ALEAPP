@@ -4,14 +4,15 @@ __artifacts_v2__ = {
         "description": "Messaging notifications kept by five open-source \"recover deleted messages\" apps",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Messaging",
         "notes": "These apps copy each messaging notification as it arrives, so a message later deleted "
                  "in the source app can remain in their storage. Five formats are read, taken (format "
                  "only, no code) from the public sources of github.com/jimale/WhatsDeleted at 2574953a "
                  "(com.tiriig.whatsdeleted, table Chat), github.com/TheBotBox/WhatsDelete at e0920964 "
-                 "(bot.box.whatsdelete, chatRooms.allChats), "
+                 "(bot.box.whatsdelete, chatRooms.allChats; a room with no readable allChats entry gives "
+                 "one row from its last_message and time), "
                  "github.com/smkhurramkhan/Recover-Deleted-Messages-for-WhatsApp-Facebook at c79234b9 "
                  "(com.test.recovermessages, table messeges), github.com/TheCosmoNomad/WhatsDeleted at "
                  "6f444e8d (com.gmail.anubhavdas54.whatsdeleted, files/msgLog.txt and files/signalMsgLog.txt, "
@@ -108,6 +109,8 @@ def _thebotbox(db):
         try:
             entries = _entries(json.loads(chats or '[]'))
         except ValueError:
+            entries = []
+        if not entries and last is not None:  # no readable history: the room's own last message
             entries = [{'message': last, 'time': when}]
         for entry in entries:
             yield (*_times(entry.get('time')), 'com.whatsapp', name, name, entry.get('message'),
