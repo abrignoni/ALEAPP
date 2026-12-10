@@ -136,6 +136,10 @@ class ThreemaGroupsTests(unittest.TestCase):
             self.assertTrue(matches('/data/user/10/ch.threema.app.work/databases/threema4.db-wal'), key)
             self.assertTrue(matches('/data/data/ch.threema.app/files/key.dat'), key)
             self.assertFalse(matches('/data/data/com.example.chat/databases/threema4.db'), key)
+        messages = Threema.__artifacts_v2__['threema_distribution_list_messages']['paths']
+        for media in ('/data/data/ch.threema.app/files/user-data/.message-files/.0123456789abcdef0123456789abcdef',
+                      '/sdcard/Android/data/ch.threema.app/files/data/.0123456789abcdef0123456789abcdef_T'):
+            self.assertTrue(any(fnmatch.fnmatch(media, p) for p in messages), media)
 
     def _paths(self):
         owner = self._db('data/data', OWNER_SCHEMA)

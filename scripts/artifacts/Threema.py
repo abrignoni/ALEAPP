@@ -484,7 +484,7 @@ __artifacts_v2__ = {
                        "SQLCipher-encrypted database.",
         "author": "@G33KF, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-10",
         "requirements": "sqlcipher3",
         "category": "Messaging",
         "notes": "The database is opened as for Threema - Contacts. Rows come from "
@@ -508,6 +508,9 @@ __artifacts_v2__ = {
             '*/ch.threema.app*/files/master_key.dat',
             '*/ch.threema.app*/files/enc_master_key_v2.dat',
             '*/ch.threema.app*/databases/threema4.db*',
+            # Message files, as in Threema - Messages, so Media can find each message's file.
+            '*/ch.threema.app*/files/user-data/.message-files/.*',
+            '*/Android/data/ch.threema.app*/files/data/.*',
         ),
         "output_types": ["standard"],
         "artifact_icon": "message-circle",
