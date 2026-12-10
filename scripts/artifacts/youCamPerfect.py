@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Photos YouCam Perfect recorded, with the copy it cached where one is present",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -16,31 +16,36 @@ __artifacts_v2__ = {
                  "own identifier.\n"
                  "Media Store Id is Android's own media identifier, and Stored Path, Media Store "
                  "Size and Media Store Modified are read from the platform media database in the "
-                 "same container, joined on that id. Both package names Android has used for that "
-                 "database are read, com.google.android.providers.media.module and "
-                 "com.android.providers.media, and only the first exists on this image. The join "
-                 "was measured: all five ids held on emu_a15_oss2_v3 matched a row in it, and for "
-                 "every row carrying dimensions those dimensions matched the ones the media "
-                 "database records for the same file. An extraction without that database leaves "
-                 "those three columns blank.\nA row whose Source Modified, File Type, Width and "
+                 "same container, joined on that id. Three package folders are read for that "
+                 "database, com.google.android.providers.media.module, "
+                 "com.android.providers.media.module and com.android.providers.media. Only the "
+                 "first exists on emu_a15_oss2_v3. The join was measured: all five ids held on "
+                 "emu_a15_oss2_v3 matched a row in it, and the three rows carrying dimensions all "
+                 "name one file, whose dimensions matched the ones the media database records for "
+                 "it. An extraction without that database leaves "
+                 "those three columns blank.\nA row whose CaptureTime, File Type, Width and "
                  "Height are empty is not evidence the photo was opened. The app writes such a "
                  "row for each photo its own picker lists. Measured on the device this image came "
                  "from, after the image was captured, by opening one album of eight photos and "
                  "selecting none of them: the table went from the 7 rows this image holds to 15, "
-                 "and the eight new rows were exactly the eight photos in that album.\nSource "
-                 "Modified is the photo file's own modification time, not a time the app did "
-                 "anything. It is the CaptureTime column, Unix seconds reported as UTC. Every row "
-                 "of this image that carries a value reads 1788744945, which is exactly what the "
-                 "media database records as that file's modification time. The second value was "
-                 "produced on the device after this image was captured, by opening a screenshot "
-                 "the media database records as modified at 1789173261: the rows written for it "
-                 "read 1789173261. The columns are filled in when a photo is selected, including "
+                 "and the eight new rows were exactly the eight photos in that album. The store "
+                 "writes 0 in CaptureTime and -1 in FileWidth, FileHeight and HistorySettingsID "
+                 "where it holds no value; those are reported as blank.\nCaptureTime is the "
+                 "CaptureTime column, Unix seconds reported as UTC. On the two files tested it "
+                 "equalled the modification time the media database records for the file: every "
+                 "row of this image that carries a value names one file and reads what the media "
+                 "database records as its modification time, and a screenshot opened on the "
+                 "device after this image was captured gave rows reading its recorded "
+                 "modification time. Neither file was shown to carry a capture time of its own, "
+                 "so what the column holds for a photo that does was not established. The columns are filled in when a photo is selected, including "
                  "on the row the picker had already written.\nCached Copy renders the file the "
                  "ImageCache table records for this row at the highest Level, which on the tested "
                  "device is the full size copy rather than the small one; where that file is not "
                  "in the extraction, or its name carries no image extension, the next Level down "
-                 "is tried. Cached Copies counts every file the table records for the row, "
-                 "rendered or not. The app writes two per image on the tested device, a full size "
+                 "is tried. Cached Copy Modified is the modification time the tool reads from the "
+                 "input for the rendered file, as UTC to the whole second, and is blank when the "
+                 "input records no UTC time for it. Cached Copies counts every file the table "
+                 "records for the row, rendered or not. The app writes two per image on the tested device, a full size "
                  "and a small one, at the moment the editor loads the photo. Leaving the editor "
                  "without saving deletes them. Measured on the device after this image was "
                  "captured, by opening one photo, which took ImageCache from the 4 rows this "
@@ -49,17 +54,19 @@ __artifacts_v2__ = {
                  "was saved, and a cached copy absent is not evidence a photo was never "
                  "opened.\nEdit Steps counts this row's entries in ImageDevelopHistoryStep. Those "
                  "entries survived leaving the editor unsaved in the same test. On this image "
-                 "every one of them carried an empty step name and a default settings blob, so no "
-                 "edit operation is named and the count is not a count of edits made. One of the "
+                 "all three entries carried an empty step name and the same settings text with "
+                 "empty parameters, so no edit operation is named and the count is not a count of edits made. One of the "
                  "three entries this image holds carries an image id of -1, which matches no row, "
-                 "so it is counted against nothing and is not reported.\nRating, Orientation, "
+                 "so it is counted against nothing and is not reported.\nHistory Settings Id is "
+                 "the HistorySettingsID column, reported as stored. What it refers to was not "
+                 "established.\nRating, Orientation, "
                  "PresetCommand, Temperature, RawSDKMode, ShareTo, ThumbOrientation, "
                  "OriginalColorSpace and SourceOrientation are not reported: each read a single "
                  "value across the three rows of this image that carry any metadata, so nothing "
                  "distinguishes them. RefreshModifiedTime is not reported either, because it "
-                 "equalled CaptureTime on every row of this image.\nThe store's Media, Message, "
-                 "Friend, CLGroup, GroupAlbum, Sticker and StickerPack tables held no rows and "
-                 "are a checked absence. The app's other databases are not parsed: on the tested "
+                 "equalled CaptureTime on every row of this image.\nOn emu_a15_oss2_v3 the store's "
+                 "Media, Message, Friend, CLGroup, GroupAlbum, Sticker and StickerPack tables held "
+                 "no rows. They are not parsed, and other images were not checked. The app's other databases are not parsed: on the tested "
                  "image pfcommon.sqlite CACHE and interstitial_db.db src held promotion and "
                  "pricing catalogue entries, countly.sqlite held queued analytics records, "
                  "more.sqlite held interface strings, and exoplayer_internal.db held an index of "
@@ -67,6 +74,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.cyberlink.youperfect/databases/pht.sqlite*',
                   '*/com.cyberlink.youperfect/cache/imagecache/*',
                   '*/com.google.android.providers.media.module/databases/external.db*',
+                  '*/com.android.providers.media.module/databases/external.db*',
                   '*/com.android.providers.media/databases/external.db*'),
         "output_types": "standard",
         "artifact_icon": "image",
@@ -125,31 +133,33 @@ __artifacts_v2__ = {
         "description": "Install-level values YouCam Perfect keeps in its own settings file",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
             "emu_a15_oss2_v3": "YouCam Perfect 6.21.1 | 1 rows",
         },
-        "notes": "One row per copy of "
-                 "com.cyberlink.youperfect/shared_prefs/YOUPERFECT_ANDROID_SETTING.xml that "
-                 "holds at least one of the four keys below. A copy holding none of them, and a "
+        "notes": "One row per settings file, "
+                 "com.cyberlink.youperfect/shared_prefs/YOUPERFECT_ANDROID_SETTING.xml, that "
+                 "holds at least one of the four keys below. Copies of the same file under "
+                 "duplicate storage paths are read once. A copy holding none of them, and a "
                  "copy that does not parse as XML, are skipped and produce no row.\n"
                  "First Launch is APP_FIRST_LAUNCH_TIME, Unix milliseconds reported as UTC, and "
                  "it was corroborated against the platform's own install record: the value read "
                  "19 seconds after the firstInstallTime that the package manager reports for the "
                  "app on the tested device.\nInstallation Id is the InstallationId key, an "
                  "identifier stored under that key; how it is generated was not established. It "
-                 "is reported as stored; it is not an account, and what the app sends "
-                 "it to was not established.\n"
-                 "Country is the KEY_PREVIOUS_COUNTRY_CODE key, reported as stored. How the app "
+                 "is reported as stored. Whether it is tied to an account and what the app "
+                 "sends it to were not established.\n"
+                 "Previous Country Code is the KEY_PREVIOUS_COUNTRY_CODE key, reported as stored. How the app "
                  "arrives at that value was not established, so it is not evidence of where the "
                  "device was.\n"
                  "Last Photo Picker Check is the LAST_PHOTO_PICKER_CHECK_TIME key, Unix "
-                 "milliseconds. What it counts was not established beyond its name, so a reader "
+                 "milliseconds reported as UTC. What it counts was not established beyond its name, so a reader "
                  "should not treat it as the last time a photo was chosen.\n"
-                 "The file's other keys are advertising, subscription and tutorial state and are "
-                 "not reported.",
+                 "The file's other keys are not reported. On emu_a15_oss2_v3 they included app, OS "
+                 "and firmware version upgrade histories, a Firebase registration id, several "
+                 "other millisecond times, and feature, subscription and tutorial state.",
         "paths": ('*/com.cyberlink.youperfect/shared_prefs/YOUPERFECT_ANDROID_SETTING.xml',),
         "output_types": "standard",
         "artifact_icon": "settings",
@@ -364,18 +374,21 @@ def youcam_perfect_images(context):
             store_row = media_store.get(media_key)
             entries = cached.get(row_id, [])
             rendered = ''
+            cached_modified = ''
             for _, data_path in entries:
                 staged = cache_files.get(
                     (tenant, os.path.basename(str(data_path).replace('\\', '/'))))
                 rendered = _render(staged) if staged else ''
                 if rendered:
+                    cached_modified = _utc(_file_times(context.get_seeker(), staged)[0])
                     break
             data_list.append((
-                _seconds(capture), rendered,
+                _seconds(capture),
+                _seconds(store_row[3]) if store_row else '',
+                cached_modified, rendered,
                 media_id if media_id is not None else '',
                 store_row[1] if store_row else '',
                 store_row[2] if store_row else '',
-                _seconds(store_row[3]) if store_row else '',
                 file_type or '', _positive(width), _positive(height),
                 len(entries), steps.get(row_id, 0), row_id,
                 _positive(history_id), context.get_relative_path(db_path)))
@@ -384,9 +397,9 @@ def youcam_perfect_images(context):
             sources.append(db_path)
 
     data_headers = (
-        ('Source Modified', 'datetime'), ('Cached Copy', 'media'), 'Media Store Id',
-        'Stored Path', 'Media Store Size', ('Media Store Modified', 'datetime'),
-        'File Type', 'Width', 'Height', 'Cached Copies', 'Edit Steps', 'Record Id',
+        ('CaptureTime', 'datetime'), ('Media Store Modified', 'datetime'),
+        ('Cached Copy Modified', 'datetime'), ('Cached Copy', 'media'), 'Media Store Id',
+        'Stored Path', 'Media Store Size', 'File Type', 'Width', 'Height', 'Cached Copies', 'Edit Steps', 'Record Id',
         'History Settings Id', 'Source File')
     return data_headers, data_list, '\n'.join(str(path) for path in sources)
 
@@ -441,13 +454,13 @@ def youcam_perfect_app_state(context):
             continue
         data_list.append((
             _ms(values.get('APP_FIRST_LAUNCH_TIME')),
+            _ms(values.get('LAST_PHOTO_PICKER_CHECK_TIME')),
             values.get('InstallationId', ''),
             values.get('KEY_PREVIOUS_COUNTRY_CODE', ''),
-            _ms(values.get('LAST_PHOTO_PICKER_CHECK_TIME')),
             context.get_relative_path(found)))
         sources.append(found)
 
     data_headers = (
-        ('First Launch', 'datetime'), 'Installation Id', 'Country (as stored)',
-        ('Last Photo Picker Check', 'datetime'), 'Source File')
+        ('First Launch', 'datetime'), ('Last Photo Picker Check', 'datetime'),
+        'Installation Id', 'Previous Country Code (as stored)', 'Source File')
     return data_headers, data_list, '\n'.join(str(path) for path in sources)
