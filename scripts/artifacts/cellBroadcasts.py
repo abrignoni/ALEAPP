@@ -2,10 +2,9 @@ __artifacts_v2__ = {
     "cellBroadcastAlerts": {
         "name": "Cell Broadcast Alerts",
         "description": (
-            "Emergency and public alerts (Wireless Emergency Alerts, AMBER alerts, tests) the "
-            "phone received over cell broadcast, with the time received, the message text, the "
-            "alert type and the mobile network and cell the phone was on when the alert was "
-            "handled."),
+            'Emergency and public alerts (Wireless Emergency Alerts, AMBER alerts, tests) the '
+            'phone received over cell broadcast, with the time received, the message text, the '
+            'alert type and the mobile network and cell the service recorded with the alert.'),
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-09",
         "last_update_date": "2026-12-09",
@@ -15,23 +14,29 @@ __artifacts_v2__ = {
             'Read from the cell_broadcasts table of cellbroadcasts.db, kept by the cell broadcast'
             ' service module (com.google.android.cellbroadcastservice or '
             'com.android.cellbroadcastservice). Column meanings are from AOSP '
-            'Telephony.CellBroadcasts. Received Time is received_time, when the device received '
-            "the message (milliseconds since 1970), shown to the second. In AOSP's "
-            'GsmCellBroadcastHandler (android11-release to main) the service records with each '
-            'alert the network operator the phone was on (PLMN, MCC and MNC) and the LAC (GSM, '
-            'UMTS) or TAC (LTE, NR) and cell ID of the cell it was camped on, or of a nearby cell'
-            ' when no SIM is in; for NR the cell ID column holds the physical cell ID. So PLMN '
-            '(MCC/MNC), LAC/TAC and Cell ID place the phone on that network and cell when the '
-            'alert was handled. They are blank where the service stored -1 (not available), which'
-            ' was the case on 2 of the 79 rows. Alert Type is service_category, the 3GPP message '
-            'identifier, named from AOSP SmsCbConstants; an identifier not in that list is shown '
-            'as Unknown with its number, and Service Category (as stored) keeps the number. The '
-            "'additional language' types carry the same alert in a second language: on the images"
-            ' checked Language held en or es. Geographic Scope, Priority, CMAS Class, CMAS '
-            'Severity, CMAS Urgency and CMAS Certainty are named from AOSP SmsCbMessage and '
-            'SmsCbCmasInfo; Unknown is their stored -1. Sent to Apps is message_broadcasted '
-            '(whether the message was broadcast to the application) and Displayed is '
-            'message_displayed (whether it was displayed to the user). On the images checked '
+            'Telephony.CellBroadcasts, except PLMN, LAC and cell ID, which follow the handler '
+            'code described below. Received Time is received_time, when the device received the '
+            "message (milliseconds since 1970), shown to the second. In AOSP's "
+            'GsmCellBroadcastHandler (android11-release to main) the service reads the registered'
+            " operator (PLMN) and a LAC (GSM, UMTS) or TAC (LTE, NR) and cell ID from the phone's"
+            ' own telephony state when it handles the alert. It takes the first cell identity '
+            'available from the circuit-switched registration, the packet-switched registration, '
+            'then the list of all visible cells, and for NR the cell ID is the physical cell ID. '
+            'The code does not tie the read to the SIM slot that received the alert. These values'
+            ' come from the phone, not from the alert. This was read from AOSP source and not '
+            'tested against a known location, and the cell can be a neighbouring one. LAC/TAC and'
+            ' Cell ID are blank where the column is empty or holds -1. They were empty on 2 of '
+            'the 79 rows, and PLMN was empty on 5, all on kevin_pocox7_a15. Alert Type is '
+            'service_category, the 3GPP message identifier, named from AOSP SmsCbConstants; an '
+            'identifier not in that list is shown as Unknown with its number, and Service '
+            "Category (as stored) keeps the number. AOSP names the 'additional language' types as"
+            ' the same alert classes for additional languages; on the images checked Language '
+            'held en or es. Geographic Scope, Priority, CMAS Class, CMAS Severity, CMAS Urgency '
+            'and CMAS Certainty are named from AOSP SmsCbMessage and SmsCbCmasInfo; for the four '
+            'CMAS columns Unknown is the stored -1. Sent to Apps is message_broadcasted (whether '
+            'the message was broadcast to the application) and Displayed is message_displayed '
+            '(whether it was displayed to the user). In AOSP the alert app sets Displayed when it'
+            ' accepts the alert for display, not when a person sees it. On the images checked '
             'every row with Displayed Yes, and no other, was also in the Cell Broadcast Alert '
             'History of Android user 0 with the same time, serial number and text. Of the 37 rows'
             ' with Displayed No, 9 were required monthly tests and 24 additional-language copies;'
@@ -46,13 +51,15 @@ __artifacts_v2__ = {
             'row of every image. PLMN (MCC/MNC) held one value on every row of anne_a15, '
             'pixel7a_a14 and sharon_a14, Sent to Apps held Yes on every row of anne_a15, '
             'kevin_pocox7_a15 and pixel7a_a14, and SIM Slot and Subscription ID held one value on'
-            ' every row of anne_a15, pixel7a_a14 and sharon_a14. Every copy of the database is '
-            'read; a rollback snapshot (misc_de/.../rollback) identical to the live database is '
-            'left out, and a row that two copies share is shown once. Not reported: format (3GPP '
-            'on every row), dcs, etws_warning_type and etws_is_primary (empty or 0), '
-            'cmas_category and cmas_response_type (-1 on every row) and maximum_wait_time. On '
-            'Samsung images checked (samsunga53_a14, samsungs20_a13, galaxys10_a10) there was no '
-            'cellbroadcasts.db.'),
+            ' every row of anne_a15, pixel7a_a14 and sharon_a14. Every copy that reads '
+            'differently is read. A rollback snapshot (misc_de/.../rollback) identical to the '
+            'live database is left out. A row shared by two storage-path copies of one database '
+            'is shown once; a rollback snapshot that differs from the live database is read in '
+            'full, so its rows can repeat live rows. Not reported: format (3GPP on every row), '
+            'dcs (1 or 4 on every row), etws_warning_type (empty), etws_is_primary (0), '
+            'cmas_category and cmas_response_type (-1 on every row) and maximum_wait_time. No '
+            'cellbroadcasts.db was matched on galaxys10_a10, pixel3_a11, pixel3_a12, '
+            'samsunga53_a14, samsungs20_a13 or userb2_a13.'),
         "paths": ('*/com.google.android.cellbroadcastservice/databases/cellbroadcasts.db*',
                   '*/com.android.cellbroadcastservice/databases/cellbroadcasts.db*'),
         "output_types": "standard",
@@ -78,7 +85,8 @@ __artifacts_v2__ = {
         "name": "Cell Broadcast Alert History",
         "description": (
             "The emergency alert history the phone's alert app (Cell Broadcast Receiver) keeps "
-            "for each Android user: the alerts it showed and whether each was marked read."),
+            'for each Android user: the alerts it accepted for display and whether each was '
+            'marked read.'),
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-09",
         "last_update_date": "2026-12-09",
@@ -87,21 +95,23 @@ __artifacts_v2__ = {
         "notes": (
             'Read from the broadcasts table of cell_broadcasts_v13.db, kept by the Cell Broadcast'
             ' Receiver app (com.google.android.cellbroadcastreceiver or '
-            "com.android.cellbroadcastreceiver) in each Android user's device encrypted storage. "
-            'Delivery Time is date (milliseconds since 1970), shown to the second. Read is read: '
-            'in AOSP the receiver sets it to 1 when the alert dialog is dismissed '
-            '(CellBroadcastAlertDialog.dismiss), shown as Yes; it held 1 or was empty on the '
-            'images checked and is blank when empty, which means the alert was not recorded as '
-            'read. Alert Type is service_category named from AOSP SmsCbConstants, as in Cell '
-            'Broadcast Alerts. Android User is the user whose storage holds the database. On the '
-            'images checked every row of user 0 was also in Cell Broadcast Alerts, with Displayed'
-            ' Yes, the same time, serial number and text, and russell_a14 and russell_pixel6a_a13'
-            " held a second history for user 10 whose rows were also in user 0's. That artifact "
-            'also has the network and cell; this one adds whether each user read the alert. Read '
-            'held Yes on every row of sharon_a14, Android User held 0 on every row of the images '
-            'without a second user, and PLMN (MCC/MNC) held one value on every row of anne_a15, '
-            'pixel7a_a14 and sharon_a14. Every copy is read; a rollback snapshot identical to the'
-            ' live database is left out and a row two copies share is shown once.'),
+            'com.android.cellbroadcastreceiver); on the images checked it was in each Android '
+            "user's device encrypted storage. Delivery Time is date (milliseconds since 1970), "
+            'shown to the second. Read is read: in AOSP the receiver sets it to 1 when the alert '
+            'dialog is dismissed (CellBroadcastAlertDialog.dismiss), shown as Yes; it held 1 or '
+            'was empty on the images checked and is blank when empty, which means the alert was '
+            'not recorded as read. Alert Type is service_category named from AOSP SmsCbConstants,'
+            ' as in Cell Broadcast Alerts. Android User is the user whose storage holds the '
+            'database; it is blank for rows read from a rollback snapshot. On the images checked '
+            'every row of user 0 was also in Cell Broadcast Alerts, with Displayed Yes, the same '
+            'time, serial number and text, and russell_a14 and russell_pixel6a_a13 held a second '
+            "history for user 10 whose rows were also in user 0's. That artifact also has the "
+            "recorded network and cell. This one adds whether each user's copy was marked read. "
+            'Read held Yes on every row of sharon_a14, Android User held 0 on every row of the '
+            'images without a second user, and PLMN (MCC/MNC) held one value on every row of '
+            'anne_a15, pixel7a_a14 and sharon_a14. Every copy that reads differently is read. A '
+            'rollback snapshot identical to the live database is left out. A row shared by two '
+            'storage-path copies is shown once. A snapshot that differs is read in full.'),
         "paths": ('*/com.google.android.cellbroadcastreceiver/databases/cell_broadcasts_v13.db*',
                   '*/com.android.cellbroadcastreceiver/databases/cell_broadcasts_v13.db*'),
         "output_types": "standard",
