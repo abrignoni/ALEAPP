@@ -36,12 +36,13 @@ __artifacts_v2__ = {
         "description": "The settings and strings tables of magisk.db, key and value as stored",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "data/adb/magisk.db settings (integer values) and strings (text values), one row per key, Table "
                  "naming which. Values are as stored: no setting was traced to a source. A key that is absent "
-                 "means the default of that Magisk version applied, not that a feature was off.",
+                 "is only absent from the database read: it does not show that a feature was off, nor which "
+                 "value the daemon used.",
         "paths": ('*/adb/magisk.db*',),
         "output_types": "standard",
         "artifact_icon": "settings",
