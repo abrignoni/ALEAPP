@@ -4,57 +4,65 @@ __artifacts_v2__ = {
         "description": "Entries in File Commander's recycle bin store (TrashBin.db), with the original name and location recorded for each",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
             "emu_a15_oss_v17": "File Commander 10.7.54240 | 1 row",
         },
-        "notes": "One row per row of trash_entries in "
-                 "com.mobisystems.fileman/databases/TrashBin.db, joined to trash_folders on "
-                 "trash_folder_id to build the location the deleted bytes were moved to. On the "
-                 "tested device the file sent to the Recycle Bin was stored under a new name: "
-                 "Original Name and Original Location come "
-                 "from the database while Name In Trash is what the file is called on disk, and "
-                 "Recovered From is root_path, relative_path and Name In Trash concatenated. That "
-                 "mapping is one the store recorded, not a match on size or time. Measured on the "
-                 "tested device by creating a file, deleting it through the app and choosing the "
-                 "Recycle Bin rather than Delete permanently: the row named the original path "
-                 "under Download, the file was present in the app's trash folder under a new name, "
-                 "and its bytes and modification time were unchanged. There is no deletion "
-                 "timestamp in either table, so a row does not say when the deletion happened. "
-                 "Choosing Delete permanently in the same dialog was not exercised, so whether "
-                 "that writes a row here was not established.",
+        "notes": ("One row per row of trash_entries in com.mobisystems.fileman/databases/TrashBin.db, "
+                  "joined to trash_folders on trash_folder_id, which supplies the folder parts of Trash "
+                  "Path (built). On the tested device the file sent to the Recycle Bin was stored under a "
+                  "new name: Original Name, Original Location and Name In Trash are the columns "
+                  "original_name, original_location and name_in_trash. On the tested device a file with "
+                  "the Name In Trash value was present in the app's trash folder. That mapping is one the "
+                  "store recorded, not a match on size or time. Trash Path (built) is built by the parser "
+                  "from root_path, relative_path and Name In Trash, joined with slashes; trailing slashes "
+                  "on the two folder parts are removed. The parser does not check that a file exists at "
+                  "that path. If an entry has no matching trash_folders row, the value holds only a slash "
+                  "and the name; that case was not exercised. Entry ID is trash_entries._id as stored, "
+                  "and within each TrashBin.db rows are listed by it, smallest first. Whether a larger id "
+                  "means a later deletion was not established: only one entry was present on the tested "
+                  "device. Measured on the tested device by creating a file, deleting it through the app "
+                  "to the Recycle Bin: the row named the original path under Download, the file was "
+                  "present in the app's trash folder under a new name, and the image's build record "
+                  "states that its bytes and modification time were unchanged. The original file is no "
+                  "longer on the image, so this cannot be measured again from it. In the schema read from "
+                  "the tested install, neither table has a time column, so a row does not say when the "
+                  "deletion happened. Whether a delete that bypasses the Recycle Bin writes a row here "
+                  "was not established."),
         "paths": ('*/com.mobisystems.fileman/databases/TrashBin.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "trash-2",
     },
     "file_commander_favorites": {
-        "name": "File Commander Favorites",
-        "description": "Locations recorded in the app's bookmarks store",
+        "name": "File Commander Bookmarks",
+        "description": "Rows of the bookmarks table in File Commander's bookmarks.db",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
             "emu_a15_oss_v17": "File Commander 10.7.54240 | 0 rows",
         },
-        "notes": "One row per row of the bookmarks table in "
-                 "com.mobisystems.fileman/databases/bookmarks.db. The table declares a column "
-                 "named time as INTEGER. Time (as stored) is that integer as the store holds it, "
-                 "not converted: neither its unit nor what it marks is established, because no "
-                 "row was available on the tested device and no source for the column was found. "
-                 "Rows are listed from the largest stored time value to the smallest. This "
-                 "produced no rows on the tested device, and "
-                 "the reason was measured rather than assumed: the Add to favorites action exists "
-                 "in the app's selection menu, and using it opens an upgrade screen reading "
-                 "Favorites, part of File Commander Premium, and the table was empty on the "
-                 "tested install, which had no paid tier. The database and the table are created "
-                 "regardless. "
-                 "An empty result is therefore not evidence that no location was ever of interest "
-                 "to a person, and the columns here are reported as stored because no populated "
-                 "example was available to check them against.",
+        "notes": (("One row per row of the bookmarks table in "
+                   "com.mobisystems.fileman/databases/bookmarks.db. The table declares a column named time "
+                   "as INTEGER. Time (as stored) is that integer as the store holds it, not converted: "
+                   "neither its unit nor what it marks is established, because no row was available on the "
+                   "tested device and the app's code was not read for this. Within each bookmarks.db, rows "
+                   "are listed from the largest stored time value to the smallest. Rows with no time value "
+                   "come last. This produced no rows on the tested device: the bookmarks table was empty. "
+                   "The image's build record states that on the tested install the Favorites feature "
+                   "required the paid tier, and no favorite was added. That the Favorites action is what "
+                   "writes this table was not established: no populated row was available and the app's "
+                   "code was not read for this. On the tested install the database and the empty bookmarks "
+                   "table were present; what causes the app to create them was not established. An empty "
+                   "result therefore does not show that no favorite or bookmark was ever set in the app. "
+                   "The columns are reported as the store holds them, with one change: a NULL in Time, "
+                   "Name, URI or Extension is shown as an empty cell. No populated example was available "
+                   "to check the columns against. Header names follow the column names; what each flag "
+                   "means and the unit of Size were not established.")),
         "paths": ('*/com.mobisystems.fileman/databases/bookmarks.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "star",
@@ -94,7 +102,7 @@ def _join(root, relative, name):
 
 @artifact_processor
 def file_commander_recycle_bin(context):
-    query = '''SELECT e.original_name, e.original_location, e.name_in_trash,
+    query = '''SELECT e._id, e.original_name, e.original_location, e.name_in_trash,
                       f.root_path, f.relative_path
                FROM trash_entries e
                LEFT JOIN trash_folders f ON f._id = e.trash_folder_id
@@ -104,15 +112,15 @@ def file_commander_recycle_bin(context):
     for db_path in _files(context, TRASH_DB):
         records = get_sqlite_db_records(db_path, query)
         for r in records:
-            data_list.append((r[0] or '', r[1] or '', r[2] or '',
-                              _join(r[3], r[4], r[2]),
+            data_list.append((r[0], r[1] or '', r[2] or '', r[3] or '',
+                              _join(r[4], r[5], r[3]),
                               context.get_relative_path(db_path)))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
-        'Original Name', 'Original Location', 'Name In Trash', 'Recovered From',
-        'Source File')
+        ('Entry ID', 'number'), 'Original Name', 'Original Location', 'Name In Trash',
+        'Trash Path (built)', 'Source File')
     return data_headers, data_list, '\n'.join(sources)
 
 
