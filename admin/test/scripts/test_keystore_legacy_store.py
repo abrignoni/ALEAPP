@@ -34,7 +34,8 @@ class KeystoreLegacyStoreTests(unittest.TestCase):
                      profile BLOB,
                      UNIQUE(owner, alias))''')
             db.executemany('INSERT INTO profiles (owner, alias, profile) VALUES (?, ?, ?)',
-                           [(1010123, b'office', b'0123456789'), (1000, b'home\xff', b'abc')])
+                           [(1010123, b'office', b'0123456789'), (1000, b'home\xff', b'abc'),
+                            (1000, b'text', 'é')])  # a TEXT profile: 2 bytes, 1 character
             db.commit()
         self.wal = self.root / 'data/misc/keystore/vpnprofilestore.sqlite-wal'
         self.wal.write_bytes(b'')
@@ -59,7 +60,7 @@ class KeystoreLegacyStoreTests(unittest.TestCase):
         path = str(self.db)
         headers, rows, source = self._run([path, path, str(self.wal), str(self.packages)])
         self.assertEqual(headers, ('Android User', 'Owner UID', 'Owner', 'Alias', 'Entry Size (bytes)'))
-        self.assertEqual(rows, [(0, 1000, 'AID system', 'home�', 3),
+        self.assertEqual(rows, [(0, 1000, 'AID system', 'home�', 3), (0, 1000, 'AID system', 'text', 2),
                                 (10, 1010123, 'com.example.vpn', 'office', 10)])
         self.assertEqual(source, path)
 
