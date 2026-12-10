@@ -1,48 +1,49 @@
 __artifacts_v2__ = {
     "avast_cleanup_app_storage": {
         "name": "Avast Cleanup App Storage and Data Usage",
-        "description": "Per-app storage size and data usage recorded by an Avast Cleanup scan",
+        "description": "Per-app size and data usage values stored by Avast Cleanup",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
             "emu_a15_oss2_v3": "Avast Cleanup 26.16.1 | 23 rows",
         },
-        "notes": "One row per package, built from com.avast.android.cleaner/databases/AppDb.db by "
-                 "joining AppDataUsageItem to AppGrowingSizeItem on packageName. On the tested "
-                 "image each table held 23 rows over 23 distinct packages with no package repeated "
-                 "in either, and the two package sets were identical, so the join returned 23 rows "
-                 "and dropped nothing.\nThe two tables are not joined on their date columns. Each "
-                 "row carries its own write time, and on the tested image the two times differed "
-                 "on every one of the 23 "
-                 "packages, by between 3,413,949 and 3,414,360 milliseconds, so the two tables were "
-                 "written in separate passes about 57 minutes apart and a join on date would have "
-                 "matched nothing.\nData Usage (as stored) and App Size (as stored) are reported as "
-                 "stored; their units were not sourced or measured here. "
-                 "App Name is looked up from the CachedApp table in the separate "
-                 "databases/cleaner store of the same container, so a second Android "
-                 "user's copy of that cache cannot name this user's packages. It held 6 "
-                 "packages covering 5 of the 23, so "
-                 "the column is blank on the other 18.\n"
-                 "Recorded and Size Recorded are Unix milliseconds reported as UTC. A row is "
-                 "evidence the scan measured that package at that moment, not evidence of activity "
-                 "by a person.\nAvast Cleanup and CCleaner ship databases with identical file "
-                 "names, so every path pattern here is anchored on the com.avast.android.cleaner "
-                 "directory and the "
-                 "code checks for that segment again before reading. The two apps' schemas "
-                 "differ, which is why this is a separate module rather than a widening of the "
-                 "CCleaner one: the photo table alone differs in four column names (dateTaken, "
-                 "cvScore, classifiedAsBad and similarityAnalysisDone here against date, score, "
-                 "isBad and wasAnalyzedForDuplicates there), and the duplicate-photo tables have "
-                 "different names and different designs.\nMost of this app's content exists only "
-                 "in the write-ahead log, so every path pattern here ends in * to take the -wal "
-                 "sidecar along with the database. Measured "
-                 "on this image by reading each store with and without its log: without it the "
-                 "cleaner, PhotoAnalyzerDb.db and VideoOptimizerDb.db files report no tables at "
-                 "all, and AppDb.db reports its tables but one AppDataUsageItem row short, 22 "
-                 "against 23.",
+        "notes": ("One row per matching pair of AppDataUsageItem and AppGrowingSizeItem rows in "
+                  "com.avast.android.cleaner/databases/AppDb.db, joined on packageName. Neither table "
+                  "declares packageName unique. A package held more than once in either table would give "
+                  "more than one row, and a package held in only one table would give none. On the tested "
+                  "image each table held 23 rows over 23 distinct packages with no package repeated in "
+                  "either, and the two package sets were identical, so the join returned 23 rows and "
+                  "dropped nothing.\n"
+                  "The two tables are not joined on their date columns. Each row carries its own date "
+                  "value. What the app marks with it was not sourced. On the tested image the two values "
+                  "differed on every one of the 23 packages, by between 3,413,949 and 3,414,360 "
+                  "milliseconds (about 57 minutes), and a join on date would have matched nothing.\n"
+                  "Data Usage (as stored) and App Size (as stored) are reported as stored; their units "
+                  "were not sourced or measured here. App Name is looked up from the CachedApp table in "
+                  "the separate databases/cleaner store. Names are matched within the same storage class "
+                  "and Android user, as read from the path. The tested image held one user, so this "
+                  "separation was not exercised. A path outside the recognised storage layouts carries no "
+                  "user and is not separated. It held 6 packages covering 5 of the 23, so the column is "
+                  "blank on the other 18.\n"
+                  "Recorded and Size Recorded are the two date values, read as Unix milliseconds and "
+                  "reported as UTC; a value of 0 or below is reported as blank. A row shows that Avast "
+                  "Cleanup stored these values for the package with these date values. What event the "
+                  "dates mark was not sourced. A row is not evidence of activity by a person.\n"
+                  "Avast Cleanup and CCleaner ship databases with identical file names, so every path "
+                  "pattern here is anchored on the com.avast.android.cleaner directory and the code "
+                  "checks for that segment again before reading. The two apps' schemas differ, which is "
+                  "why this is a separate module rather than a widening of the CCleaner one: the photo "
+                  "table alone differs in four column names (dateTaken, cvScore, classifiedAsBad and "
+                  "similarityAnalysisDone here against date, score, isBad and wasAnalyzedForDuplicates "
+                  "there), and the duplicate-photo tables have different names and different designs.\n"
+                  "On the tested image most of this app's content was only in the write-ahead log, so "
+                  "every path pattern here ends in * to take the -wal sidecar along with the database. "
+                  "Measured on this image by reading each store with and without its log: without it the "
+                  "cleaner, PhotoAnalyzerDb.db and VideoOptimizerDb.db files report no tables at all, and "
+                  "AppDb.db reports its tables but one AppDataUsageItem row short, 22 against 23."),
         "paths": ('*/com.avast.android.cleaner/databases/AppDb.db*',
                   '*/com.avast.android.cleaner/databases/cleaner*'),
         "output_types": "standard",
@@ -53,34 +54,39 @@ __artifacts_v2__ = {
         "description": "Images on the device that Avast Cleanup's photo analyzer indexed and scored",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
             "emu_a15_oss2_v3": "Avast Cleanup 26.16.1 | 15 rows",
         },
-        "notes": "One row per row of MediaDbItem in "
-                 "com.avast.android.cleaner/databases/PhotoAnalyzerDb.db, which is the analyzer's "
-                 "own index of images it found on shared storage. Path is the app's recorded "
-                 "absolute path on the device and Media Store Id is the mediaStoreId column as "
-                 "stored; it was not compared with the device's media store here. On the tested "
-                 "image all 15 rows carried a distinct path and a distinct media id.\n"
-                 "Photo Taken is the dateTaken column, Unix milliseconds reported as UTC. The "
-                 "column stores -1 where the app recorded no date and that is reported as blank, "
-                 "which was the case on 9 of the 15 rows.\nDark Score, Blurry Score, Colour Score "
-                 "and CV Score are the dark, blurry, color and cvScore columns, reported as "
-                 "stored with no scale sourced. What cvScore measures was not sourced, so the "
-                 "header repeats the column's name; on the tested image it held 15 distinct "
-                 "values from 0.0 to 0.458 on the 15 rows. Marked Bad is the app's classifiedAsBad flag and "
-                 "was set on 1 of the 15 rows. Faces Detected is the "
-                 "app's own facesCount and read 0 on every row, so the column is populated and its "
-                 "non-zero behaviour was not exercised here. Orientation, Is HDR and Invalid read 0 "
-                 "on every row too, for the same reason.\n"
-                 "The image file itself is not rendered here: the path is what the store records, "
-                 "and the file is reported by the artifacts that read shared storage.\n"
-                 "A row is evidence the analyzer indexed the file, not evidence a person viewed "
-                 "it, and a path the analyzer never recorded is not evidence the image was never "
-                 "on the device.",
+        "notes": ("One row per row of MediaDbItem in "
+                  "com.avast.android.cleaner/databases/PhotoAnalyzerDb.db, which is the analyzer's own "
+                  "index of images it found on shared storage. Path is the app's recorded absolute path "
+                  "on the device and Media Store Id is the mediaStoreId column as stored; it was not "
+                  "compared with the device's media store here. On the tested image all 15 rows carried a "
+                  "distinct path and a distinct media id.\n"
+                  "Photo Taken is the dateTaken column, Unix milliseconds reported as UTC. The column "
+                  "held -1 on 9 of the 15 rows and those are reported as blank. What -1 means to the app "
+                  "was not sourced. Any stored value of 0 or below is also reported as blank, in this and "
+                  "every other time column of the module.\n"
+                  "Dark Score, Blurry Score, Colour Score and CV Score are the dark, blurry, color and "
+                  "cvScore columns, reported as stored with no scale sourced. What cvScore measures was "
+                  "not sourced, so the header repeats the column's name; on the tested image it held 15 "
+                  "distinct values from 0.0 to 0.458 on the 15 rows. Marked Bad is the app's "
+                  "classifiedAsBad flag and was set on 1 of the 15 rows. Faces Detected is the app's own "
+                  "facesCount and read 0 on every row, so the column is populated and its non-zero "
+                  "behaviour was not exercised here. Orientation, Is HDR and Invalid read 0 on every row "
+                  "too, for the same reason. The database also holds a ClassifierThresholdItem table "
+                  "(badDark, badBlurry, badScore) with 1 row on the tested image. It is not reported here "
+                  "and its relation to the scores and to Marked Bad was not sourced. MediaDbItem's "
+                  "classificationAnalysisTime column and its five analysis-done flags are not reported "
+                  "either.\n"
+                  "The image file itself is not rendered here: the path is what the store records, and "
+                  "the file itself is not read by this artifact. Whether another artifact reports it was "
+                  "not checked here.\n"
+                  "A row is evidence the analyzer indexed the file, not evidence a person viewed it, and "
+                  "a path the analyzer never recorded is not evidence the image was never on the device."),
         "paths": ('*/com.avast.android.cleaner/databases/PhotoAnalyzerDb.db*',),
         "output_types": "standard",
         "artifact_icon": "image",
@@ -123,36 +129,36 @@ __artifacts_v2__ = {
         "description": "Videos on the device that Avast Cleanup's optimizer inspected, with codec detail",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
             "emu_a15_oss2_v3": "Avast Cleanup 26.16.1 | 4 rows",
         },
-        "notes": "One row per row of VideoOptimizerMediaItem in "
-                 "com.avast.android.cleaner/databases/VideoOptimizerDb.db. Path is the app's "
-                 "recorded absolute path; the table's own primary key is that path, and the tested "
-                 "image held 4 rows over 4 distinct paths.\n"
-                 "Last Modified and Analyzed are Unix milliseconds reported as UTC. Last Modified "
-                 "is the lastModifiedTime column and Analyzed is the analyzedAt column; neither "
-                 "was compared with the files' own times or with the time of the scan here.\n"
-                 "Duration, dimensions, rotation, frame rate, codecs and bitrates are reported as "
-                 "stored. The three clips placed on this device deliberately were compared against "
-                 "the files themselves with ffprobe: the recorded duration (6,000, 15,000 and "
-                 "30,000 ms), dimensions (640 by 360 on all three), frame rate (15, 25 and 25) and "
-                 "size matched exactly, and the one clip carrying no audio track is the one whose "
-                 "Audio Codec is blank.\nOn the tested image Video Bitrate (kbps) matched the "
-                 "whole file's rate, not the video stream's. On all four rows of this image it "
-                 "equals the file size in bits divided by the "
-                 "duration, to the kilobit: 43, 82, 839 and 332.\n"
-                 "Is HDR, Has DRM and Invalid read 0 on every row, and Video Codec read video/avc on "
-                 "every row, so none of those four is exercised on more than one value here.\nThe "
-                 "scan reaches files another app wrote. The fourth row of the tested image is a "
-                 "video saved out of a different app into the device camera folder, which is "
-                 "worth knowing because it means this table can record a file whose own app keeps "
-                 "no record of it.\n"
-                 "A row is evidence the optimizer inspected the file, not evidence a person played "
-                 "it.",
+        "notes": ("One row per row of VideoOptimizerMediaItem in "
+                  "com.avast.android.cleaner/databases/VideoOptimizerDb.db. Path is the app's recorded "
+                  "absolute path; the table's own primary key is that path, and the tested image held 4 "
+                  "rows over 4 distinct paths.\n"
+                  "Last Modified and Analyzed are Unix milliseconds reported as UTC. Last Modified is the "
+                  "lastModifiedTime column and Analyzed is the analyzedAt column; neither was compared "
+                  "with the files' own times or with the time of the scan here.\n"
+                  "Duration, dimensions, rotation, frame rate, codecs and bitrates are reported as "
+                  "stored. The three clips placed on this device deliberately were compared against the "
+                  "files themselves with ffprobe: the recorded duration (6,000, 15,000 and 30,000 ms), "
+                  "dimensions (640 by 360 on all three), frame rate (15, 25 and 25) and size matched "
+                  "exactly, and the one clip carrying no audio track is the one whose Audio Codec is "
+                  "blank.\n"
+                  "On the tested image Video Bitrate (kbps) matched the whole file's rate, not the video "
+                  "stream's. On all four rows of this image it equals the file size in bits divided by "
+                  "the duration in milliseconds, rounded down to a whole number: 43, 82, 839 and 332.\n"
+                  "Is HDR, Has DRM and Invalid read 0 on every row, and Video Codec read video/avc on "
+                  "every row, so none of those four is exercised on more than one value here. Rotation "
+                  "read 0 on every row as well, so it is not exercised on more than one value here "
+                  "either.\n"
+                  "One of the four rows on the tested image has a path in the device camera folder and "
+                  "the other three are under Movies. The table records the path only. It does not record "
+                  "which app wrote the file.\n"
+                  "A row is evidence the optimizer inspected the file, not evidence a person played it."),
         "paths": ('*/com.avast.android.cleaner/databases/VideoOptimizerDb.db*',),
         "output_types": "standard",
         "artifact_icon": "film",
