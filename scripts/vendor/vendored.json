@@ -29,12 +29,12 @@
     {
       "path": "scripts/vendor/exoprobe.py",
       "name": "exoprobe",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "upstream": "https://github.com/abrignoni/exoprobe",
       "upstream_file": "exoprobe.py",
-      "commit": "a4e8d3e970ff79b8154d65e5ec31529a3cdccd0e",
-      "commit_date": "2026-12-10T09:22:57-05:00",
-      "sha256": "e9e9198517de2ad583a915fbc08082d281fc23ca64a97c2d64bbbd560a711695",
+      "commit": "278c3fbcd8cf578dd6c021b2b43d32167ac31526",
+      "commit_date": "2026-12-10T10:19:29-05:00",
+      "sha256": "c1ff06fecaed847ed310386ade4bab891b2a557a2aadf6786a96b7ea979e7a00",
       "licence": "MIT",
       "licence_file": "scripts/vendor/LICENSE-exoprobe",
       "note": "Copied verbatim. Fix upstream and re-vendor; edits here are reverted by the next sync."

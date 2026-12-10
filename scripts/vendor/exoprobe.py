@@ -69,7 +69,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, NamedTuple
 from urllib.parse import quote, urljoin
 
-__version__ = "0.2.3"
+__version__ = "0.2.4"
 
 # ---- names ------------------------------------------------------------------
 
@@ -1316,6 +1316,7 @@ class Cache:
         self.index_from = "no index found"
         self.entries: dict = {}
         self.touch_from: str | None = None
+        self.touch_dbs: list = []
 
     def key(self, item):
         """The cache key of ``item``, normally the address it was fetched from."""
@@ -1352,27 +1353,73 @@ def _resolve_index(c: Cache, tables: dict) -> tuple[str, dict]:
     return ("index encrypted" if encrypted else "no index found"), {}
 
 
-def _resolve_touches(c: Cache, touches: dict, same_app: dict) -> tuple[str | None, dict]:
-    """The file index table that records ``c``'s pieces: the one the cache's
-    ``<uid>.uid`` file names, or, when no such file was found, the tables of the same
-    app's databases whose rows name one of the cache's piece files exactly (a piece
-    file's name holds its id, position and creation time). ``(None, {})`` when none."""
+def _package_dir(path: str) -> str | None:
+    """The path up to and including the app's package folder (as :func:`app_folder`
+    finds it), so two copies of one app's storage can be told apart."""
+    m = re.search(r"(?:^|/)(?:data/data|data/user(?:_de)?/\d+|Android/data|userdata/data)/[^/]+/",
+                  str(path).replace("\\", "/") + "/")
+    return str(path).replace("\\", "/")[:m.end() - 1] if m else None
+
+
+def _pick_table(c: Cache, uid: str, dbs: list):
+    """``(database path, rows)`` of the ``uid`` touch table to use for ``c`` among
+    ``dbs`` (``(logical path, {uid: rows})``), or None. A database in the same
+    package folder as the cache wins. Otherwise every copy holding the table has to
+    agree (copies from another app are not compared), so that a snapshot or another
+    user's copy cannot supply a time."""
+    app = app_folder(c.root)
+    cands = [(logical, touch[uid]) for logical, touch in dbs if uid in touch]
+    if app:
+        # the cache's own app first; a database whose path names no app is used
+        # only when no copy from that app holds the table
+        mine = [x for x in cands if app_folder(x[0]) == app]
+        cands = mine or [x for x in cands if not app_folder(x[0])]
+    own = _package_dir(c.root)
+    same = [x for x in cands if own and _package_dir(x[0]) == own]
+    pool = same or cands
+    if not pool or any(rows != pool[0][1] for _l, rows in pool):
+        return None
+    return pool[0]
+
+
+def _resolve_touches(c: Cache, touch_dbs: list) -> tuple[str | None, dict, list]:
+    """``(touch_from, {piece file name: touch ms}, [database paths used])`` for
+    ``c``. The table is the one the cache's ``<uid>.uid`` file names, or, when no
+    such file was found, the tables of the same app's databases whose rows name one
+    of the cache's piece files exactly (a piece file's name holds its id, position
+    and creation time). Where several copies of a database hold the table, one in
+    the cache's own package folder is used, and otherwise only copies that agree
+    (:func:`_pick_table`). ``(None, {}, [])`` when no table is found or the copies
+    disagree."""
     for uid in c.uids:
-        if uid in touches:
-            return f"{DB_NAME} table {FILE_TABLE_PREFIX}{uid}", touches[uid]
+        picked = _pick_table(c, uid, touch_dbs)
+        if picked:
+            return f"{DB_NAME} table {FILE_TABLE_PREFIX}{uid}", picked[1], [picked[0]]
     if c.uids:
-        return None, {}
+        return None, {}, []
+    app = app_folder(c.root)
+    same_app = [(logical, touch) for logical, touch in touch_dbs if app and app_folder(logical) == app]
     names = {basename(str(p.tag)) for pieces in c.items.values() for p in pieces}
-    hit = sorted(uid for uid, rows in same_app.items() if names & rows.keys())
-    if not hit:
-        return None, {}
+    hit = sorted({uid for _l, touch in same_app for uid, rows in touch.items() if names & rows.keys()})
     merged: dict = {}
+    used_uids, used_dbs = [], []
     for uid in hit:
-        for name, ts in same_app[uid].items():
-            if name in names:
-                merged[name] = max(ts, merged.get(name, ts))
-    tables = ", ".join(FILE_TABLE_PREFIX + uid for uid in hit)
-    return f"{DB_NAME} table {tables}, matched by piece file name (no .uid file found)", merged
+        picked = _pick_table(c, uid, same_app)
+        if not picked:
+            continue
+        rows = {name: ts for name, ts in picked[1].items() if name in names}
+        if not rows:
+            continue                        # this copy names none of the pieces
+        used_uids.append(uid)
+        if picked[0] not in used_dbs:
+            used_dbs.append(picked[0])
+        for name, ts in rows.items():
+            merged[name] = max(ts, merged.get(name, ts))
+    if not merged:
+        return None, {}, []
+    tables = ", ".join(FILE_TABLE_PREFIX + uid for uid in used_uids)
+    return (f"{DB_NAME} table {tables}, matched by piece file name (no .uid file found)",
+            merged, used_dbs)
 
 
 def group_caches(files: Iterable) -> list[Cache]:
@@ -1405,20 +1452,16 @@ def group_caches(files: Iterable) -> list[Cache]:
         elif UID_FILE.match(b):
             c.uids.append(b[:-4].lower())
     tables: dict = {}
-    touches: dict = {}
-    by_app: dict = {}
+    touch_dbs: list = []
     for logical, real in dbs:
         index, touch = read_database(real)
         tables.update(index)
-        touches.update(touch)
-        app = app_folder(str(logical).replace("\\", "/"))
-        if app:
-            for uid, rows in touch.items():
-                by_app.setdefault(app, {})[uid] = rows
+        if touch:
+            touch_dbs.append((logical, touch))
     out = [c for c in caches.values() if c.items]
     for c in out:
         c.index_from, c.entries = _resolve_index(c, tables)
-        c.touch_from, recorded = _resolve_touches(c, touches, by_app.get(app_folder(c.root)) or {})
+        c.touch_from, recorded, c.touch_dbs = _resolve_touches(c, touch_dbs)
         if recorded:
             c.items = {item: [p._replace(touched=recorded.get(basename(str(p.tag))))
                               for p in pieces]
@@ -1506,7 +1549,9 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
         parts = _parts(st)
         first = joined[parts[0]]
         if st["init"] is not None:
-            ext = ".m4a" if audio else ".mp4"
+            with open(first["path"], "rb") as fh:
+                webm = sniff_ext(fh.read(3 * 188)) == ".webm"
+            ext = ".webm" if webm else ".m4a" if audio else ".mp4"
         else:
             with open(first["path"], "rb") as fh:
                 ext = sniff_ext(fh.read(3 * 188)) or ".bin"
@@ -1527,7 +1572,7 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
             "bytes": total,
             "state": "complete" if len(st["segs"]) == st["listed"] else "partial",
             "last_touched_ms": max(p.timestamp for i in parts for p in joined[i]["pieces"]),
-            "last_touch_recorded_ms": _recorded_touch(p for i in parts for p in joined[i]["pieces"]),
+            "last_touch_recorded_ms": _recorded_touch(p for i in parts for p in joined[i]["j"]["used"]),
         })
     if combine:
         for st in streams:
@@ -1552,7 +1597,7 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
                 "last_touched_ms": max(p.timestamp for x in [st, *sound]
                                        for i in _parts(x) for p in joined[i]["pieces"]),
                 "last_touch_recorded_ms": _recorded_touch(p for x in [st, *sound]
-                                                          for i in _parts(x) for p in joined[i]["pieces"]),
+                                                          for i in _parts(x) for p in joined[i]["j"]["used"]),
             })
     for item, rec in joined.items():
         if item in consumed:
@@ -1599,7 +1644,7 @@ def rejoin(cache: Cache, out_dir, *, combine: bool = True,
                               "last_touched_ms": max(p.timestamp for i in (item, *whole)
                                                      for p in joined[i]["pieces"]),
                               "last_touch_recorded_ms": _recorded_touch(
-                                  p for i in (item, *whole) for p in joined[i]["pieces"]),
+                                  p for i in (item, *whole) for p in joined[i]["j"]["used"]),
                           })
     return records
 
