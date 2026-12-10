@@ -116,7 +116,7 @@ class VenmoTests(unittest.TestCase):
                                  'story-1')])
 
         _, rows, _ = self._run('venmo_comments', paths)
-        self.assertEqual(rows, [(_at(2023, 11, 14, 22, 20, 0, 123456), '0', 'story-1', '', 'Sam Example',
+        self.assertEqual(rows, [(_at(2023, 11, 14, 22, 20, 0, 123456), '0', 'story-1', 'lunch', 'Sam Example',
                                  'sam-example', '222', 'thanks', '[]', 'c-1')])
 
         _, rows, _ = self._run('venmo_people', paths)

@@ -47,14 +47,14 @@ __artifacts_v2__ = {
                        "payment commented",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per comments record of venmo.sqlite. Created is created_time, a zoneless ISO text with "
                  "microseconds (the column is declared INTEGER): a zoneless value is read as UTC because the latest comment of each "
                  "story equalled its story_date_updated (Z) to the second on 2 of 2 stories of pixel3_a12. "
                  "Story ID is comment_story_owner, which matched a marvin_stories story_id on 3 of 3 comments; "
-                 "Payment Note is that story's note (empty when marvin_stories lacks story_note or story_id, or when more than one story holds that story_id). A comments column the table lacks reads as empty. The author comes from comment_user_blob (JSON). Mentions (as "
+                 "Payment Note is that story's note, story_note or else the note of its story_blob as in Venmo - Payments (empty when marvin_stories lacks story_note or story_id, or when more than one story holds that story_id). A comments column the table lacks reads as empty. The author comes from comment_user_blob (JSON). Mentions (as "
                  "stored) is comment_mentions, an empty list on 3 of 3, kept because it is where a mention would "
                  "be. Run on the public images (sample_data).",
         "paths": ('*/com.venmo/databases/venmo.sqlite*',),
@@ -267,18 +267,21 @@ def venmo_payments(context):
 def _comments_query(db):
     stories = ('marvin_stories' in _tables(db) and _has(db, 'marvin_stories', 'story_note')
                and _has(db, 'marvin_stories', 'story_id') and _has(db, 'comments', 'comment_story_owner'))
-    note = 's.story_note' if stories else 'NULL'
+    note = 's.story_note, s.story_blob' if stories else 'NULL, NULL'
+    blob = 'story_blob' if stories and _has(db, 'marvin_stories', 'story_blob') else 'NULL'
     # only a story_id held by one row names a note: a comment is not repeated or given a note of a twin
-    join = (' LEFT JOIN (SELECT story_id, story_note FROM marvin_stories GROUP BY story_id HAVING count(*) = 1) s '
-            'ON s.story_id = c.comment_story_owner' if stories else '')
+    join = (f' LEFT JOIN (SELECT story_id, story_note, {blob} AS story_blob FROM marvin_stories GROUP BY story_id '
+            'HAVING count(*) = 1) s ON s.story_id = c.comment_story_owner' if stories else '')
     head = _columns(db, 'comments', ('created_time', 'comment_story_owner'), 'c.')
     tail = _columns(db, 'comments', ('comment_user_blob', 'comment_message', 'comment_mentions', 'comment_id'), 'c.')
     return f'SELECT {head}, {note}, {tail} FROM comments c{join}'
 
 
 def _comment(row):
-    created, story_id, note, author, message, mentions, comment_id = row
-    return (_iso(created), _blank(story_id), _blank(note), *_person(_json(author)), _blank(message),
+    created, story_id, note, blob, author, message, mentions, comment_id = row
+    # the note as Venmo - Payments gives it: story_note, else the note of story_blob
+    note = _blank(note) or _blank(_json(blob).get('note'))
+    return (_iso(created), _blank(story_id), note, *_person(_json(author)), _blank(message),
             _blank(mentions), _blank(comment_id))
 
 
