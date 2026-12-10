@@ -87,6 +87,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | googleDialer |
 | googleFitGMS |
 | googleIcingContacts |
+| googleMapsVisitedTiles |
 | googleOdlh |
 | googlePlaySearches |
 | googleTranslate |
