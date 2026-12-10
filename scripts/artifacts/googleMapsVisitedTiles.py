@@ -1,6 +1,6 @@
 __artifacts_v2__ = {
     "googleMapsVisitedTiles": {
-        "name": "Google Maps Visited Tiles",
+        "name": "Google Maps Location and Place Tiles",
         "description": (
             'Map tiles (zoom 12 on the images checked: about 9.8 km wide at the equator, narrower'
             ' at higher latitudes) that Google Maps recorded per account ID in its offline maps '
@@ -90,6 +90,7 @@ __artifacts_v2__ = {
 }
 
 import math
+import sqlite3
 
 from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, does_table_exist_in_db,
@@ -156,13 +157,18 @@ def _stores(context):
 def googleMapsVisitedTiles(context):
     per_copy, sources = [], []
     for db in _stores(context):
-        if not does_table_exist_in_db(db, 'visited_tiles'):
-            logfunc(f'Google Maps visited tiles: no visited_tiles table in {context.get_relative_path(db)}')
+        try:
+            if not does_table_exist_in_db(db, 'visited_tiles'):
+                logfunc(f'Google Maps visited tiles: no visited_tiles table in {context.get_relative_path(db)}')
+                continue
+            records = list(get_sqlite_db_records(db, _QUERY))
+        except sqlite3.DatabaseError as error:
+            logfunc(f'Google Maps visited tiles: could not read {context.get_relative_path(db)}: {error}')
             continue
         sources.append(str(db))
         user = android_user(context.get_relative_path(str(db)))
         rows = []
-        for location, interaction, coordinate, account in get_sqlite_db_records(db, _QUERY):
+        for location, interaction, coordinate, account in records:
             tile = decode_tile(coordinate)
             if tile:
                 lat, lon, bounds = tile_geometry(*tile)

@@ -84,6 +84,23 @@ class VisitedTilesTest(unittest.TestCase):
         _, out, _ = self.run_artifact([a, b])
         self.assertEqual(len(out), 1)
 
+    def test_damaged_copy_does_not_lose_the_others(self):
+        good = self.db([('123', '', encode(1151, 1611), 1700000000000, None)])
+        bad = self.db([('9', '', encode(1, 1), 1700000000000, None)] * 1,
+                      'data/user/10/com.google.android.apps.maps/files/offlinedatabase/offline.db')
+        con = sqlite3.connect(bad)
+        con.executemany('INSERT INTO visited_tiles VALUES (?, ?, ?, ?, ?)',
+                        [('9', 'x' * 200, encode(i % 4096, i // 4096), i, None) for i in range(400)])
+        con.commit()
+        con.close()
+        data = bytearray(Path(bad).read_bytes())
+        for page in range(2, len(data) // 4096):
+            data[4096 * page:4096 * page + 12] = b'\xff' * 12
+        Path(bad).write_bytes(bytes(data))
+        _, rows, source = self.run_artifact([good, bad])
+        self.assertEqual([r[8] for r in rows], ['123'])
+        self.assertEqual(source, good)
+
     def test_missing_table_gives_no_rows(self):
         path = self.root / REL
         path.parent.mkdir(parents=True)
