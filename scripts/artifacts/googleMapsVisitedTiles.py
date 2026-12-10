@@ -2,10 +2,11 @@ __artifacts_v2__ = {
     "googleMapsVisitedTiles": {
         "name": "Google Maps Visited Tiles",
         "description": (
-            'Map tiles (about 10 km across at the zoom level stored) that Google Maps recorded '
-            "for each signed-in account, with the last time the phone's location was in the tile "
-            "and the last time a place in the tile was shown or chosen in search, from the app's "
-            'offline maps database.'),
+            'Map tiles (zoom 12 on the images checked: about 9.8 km wide at the equator, narrower'
+            ' at higher latitudes) that Google Maps recorded per account ID in its offline maps '
+            "database, with the time it last marked each tile from a location (the phone's "
+            'location or a point on a guided navigation route) and the time it last marked it '
+            'from a place (for example a search result that was tapped).'),
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-10",
         "last_update_date": "2026-12-10",
@@ -16,40 +17,56 @@ __artifacts_v2__ = {
             'files/offlinedatabase folder. Nothing public documenting this table was found; what '
             'follows was read from the Google Maps app (version code 1068243484, the APK on '
             'kevin_pocox7_a15), decompiled, and from the SQL in its native library libgmm-jni.so,'
-            ' and was not tested with known data. The app keeps one row per account and tile: its'
-            ' two writes are inserts that, for a tile already present, replace the time, so '
-            'Location Time and Interaction Time are the latest such write, not the first. One '
-            'write sets location_timestamp and the other interaction_timestamp. The app passes '
-            'coordinates to the offline maps code with one of two type values: type 1 from the '
-            'Maps location controller (GmmLocationControllerImpl) with device location fixes, and'
-            ' when an offline maps update starts with the current fix; type 2 with a place '
-            "(Placemark) from the app's place events, whose senders include search results being "
-            'shown and a tap on a result in the search result list. That type 1 fills Location '
-            'Time and type 2 fills Interaction Time follows from the column names and these call '
-            'paths and was not traced in the native code. The app also has statements that set '
-            'either time to a supplied value on rows where it is lower, and that delete tiles '
-            'outside a region and tiles with neither time; when it runs them was not established,'
-            ' so a stored time can differ from the moment of the visit. Both times are '
-            'milliseconds since 1970, shown to the second. Tile Coordinate (as stored) is the '
-            'stored 64-bit value: its low byte held 12 on every row of the images checked, read '
-            "here as the zoom level, and the top 24 bits hold the tile's X and Y interleaved (X "
-            'in the even bits), the standard Web Mercator tile numbering. That reading was '
-            'checked against Google location history on the same images: points from it fell '
-            'inside 11 of 12 tiles on russell_a14, 6 of 6 on russell_pixel6a_a13 and 8 of 8 on '
-            'kevin_pocox7_a15. A value with another zoom is left undecoded, with Tile X, Tile Y, '
-            'the centre and the edges blank. Tile Centre Latitude and Tile Centre Longitude are '
-            'the middle of the tile and Tile Edges its north, south, west and east edges in '
-            'degrees; the phone or the place can be anywhere in the tile. Account ID (as stored) '
-            'is account_id as the app wrote it (a 21-digit number on the images checked); which '
-            'account it names was not established from the app. Account ID (as stored) held one '
-            'value on every row of each image. Interaction Time was set on 8 of the 33 rows of '
-            'the images checked, and on none of the 5 rows of sharon_a14, where Interaction Time '
-            'was empty, Location Time held one value on every row, and Tile Centre Latitude and '
-            'Tile Y held one value on every row (five tiles side by side, written at one time). '
-            'Android User is the user whose storage holds the database. Android User held 0 on '
-            'every row of the images checked (pixel3_a12 also had an empty copy for user 10). The'
-            ' storage_id column was an empty string on every row and is not reported. Copies of '
-            'one database under different storage paths are read once.'),
+            ' and was not tested with known data. The other images may carry other versions of '
+            "the app; the CREATE TABLE text was the same on every copy checked. The table's "
+            'primary key is account, storage ID and tile, so there is one row per account, '
+            'storage ID and tile. Its two inserts replace the time when the tile is already '
+            'present, so Location Time and Interaction Time are the latest such write, not the '
+            'first. One insert sets location_timestamp and the other interaction_timestamp. The '
+            'app passes coordinates to the offline maps code with one of two type values. Type 1 '
+            "is sent from three places: with every point of the guided route's line when the "
+            "navigation route listener fires, with the location controller's current location "
+            '(one point, under a condition not traced), and when an offline maps update starts, '
+            'with the location carried in the update request. Type 2 is sent with a place '
+            "(Placemark) from the app's place events, whose senders include a tap on a result in "
+            'the search result list, and the search code for a first result under conditions not '
+            'traced. That type 1 fills Location Time and type 2 fills Interaction Time is an '
+            'inference from the column names. It was not traced in the native code. So a tile can'
+            ' be marked from a route the phone was guided along without the phone entering it, '
+            'and Location Time is not the last time the phone was in the tile: on 14 of the 26 '
+            'tiles of russell_a14, russell_pixel6a_a13 and kevin_pocox7_a15, Google location '
+            'history had a point in the tile more than an hour after Location Time. The app also '
+            'has statements that set either time to a supplied value on rows where it is below a '
+            'supplied value, and that delete tiles a supplied quadtree does not contain, tiles '
+            'with neither time, and all tiles of an account and storage ID. When it runs them was'
+            ' not established, so a stored time may not be the time of the event that marked the '
+            'tile. Both times are read as milliseconds since 1970 UTC, from their size and from '
+            'agreement with location history times on three images; the unit was not found in the'
+            " app's code. They are shown to the second. Tile Coordinate (as stored) is the stored"
+            ' 64-bit value. Its low byte held 12 on every row of the images checked, read here as'
+            " the zoom level, and the top 24 bits are read as the tile's X and Y interleaved (X "
+            'in the even bits) in Web Mercator tile numbering. That reading was checked against '
+            'Google location history: points within 15 minutes of Location Time fell inside 10 of'
+            ' 12 tiles on russell_a14, 1 of 6 on russell_pixel6a_a13 and 5 of 8 on '
+            'kevin_pocox7_a15, and inside none when the tiles were shifted three columns. It was '
+            'not checked on sharon_a14 or pixel3_a12, which have no location history. A value '
+            'with another zoom, or with bits set outside those fields, is left undecoded, with '
+            'Tile X, Tile Y, the centre and the edges blank; this did not occur on the images '
+            'checked. Tile Centre Latitude and Tile Centre Longitude are the middle of the tile '
+            'and Tile Edges its north, south, west and east edges in degrees; the point that '
+            'marked the tile can be anywhere in it. Account ID (as stored) is account_id as the '
+            'app wrote it (a 21-digit number on the images checked); which account it names was '
+            'not established from the app. Account ID (as stored) held one value on every row of '
+            'each image. Interaction Time was set on 8 of the 33 rows of the images checked. On '
+            'sharon_a14 none of the 5 rows had an Interaction Time, so Interaction Time was empty'
+            ' there, and the 5 tiles sit side by side in one row of tiles with one shared '
+            'Location Time: Location Time, Tile Centre Latitude and Tile Y each held one value on'
+            ' every row. Android User is the user whose storage holds the database. Android User '
+            'held 0 on every row of the images checked; russell_a14 and russell_pixel6a_a13 also '
+            'had a copy for user 10 with an empty table. The storage_id column was an empty '
+            'string on every row of the images checked and is not reported. Identical copies of '
+            'one database under different storage paths are read once. Copies that differ are '
+            'each read, and a row they share is reported once.'),
         "paths": ('*/com.google.android.apps.maps/files/offlinedatabase/offline.db*',),
         "output_types": "standard",
         "artifact_icon": "map",
