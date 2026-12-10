@@ -1,6 +1,6 @@
 """googleWalletTapAndPay reads <hash>_tapandpay.db of com.google.android.apps.walletnfcrel.
 
-The table layouts are copied from the public image pixel3_a12 (its tapandpay.db has the 44 tables, only keys_values
+The table layouts are copied from the public image pixel3_a12 (its <hash>_tapandpay.db has the 44 tables, only keys_values
 holds rows there); every value is an invented example. The cases are the path pattern (decoys beside it), the
 owner's store under /data/data and /data/user/0 (read once), a second Android user under /data/user/10 (its own
 rows), two files of one user (File Name Hash from each file name), the exact rows of each artifact, a blob
