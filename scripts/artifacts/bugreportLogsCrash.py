@@ -2,10 +2,11 @@ __artifacts_v2__ = {
     "bugreport_system_log": {
         "name": "Bug Report - System Log",
         "description": "The logcat lines of the SYSTEM LOG and SYSTEM LOG AFTER DONE sections of an Android bug report text, "
-                       "with time, uid, process id, thread id, level, tag and message as printed.",
+                       "and of the pre-reboot system log data/misc/prereboot/system, with time, uid, process id, thread id, "
+                       "level, tag and message as printed.",
         "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line in logcat form of the SYSTEM LOG section (logcat -v threadtime -v uid) and, where the report "
