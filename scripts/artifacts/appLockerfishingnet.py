@@ -37,19 +37,22 @@ STANDARD_KEY = '526e7934384e693861506a59436e5549'
 STANDARD_IV = '526e7934384e693861506a59436e5549'
 
 
-_STORAGE_USER = re.compile(r'(?:^|/)(?:data/media|emulated)/(\d+)/')
+_STORAGE_USER = re.compile(r'(?:^|/)(?:(?:user)?data/media|emulated)/(\d+)/')
 
 
-def _view_key(relative, file_found):
-    """The storage user, the path below .privacy_safe and the bytes' digest of one file."""
+def _view(relative):
+    """The storage user and the path below .privacy_safe of one file."""
     relative = str(relative).replace('\\', '/')
     user = _STORAGE_USER.search(relative)
-    tail = relative[relative.find('.privacy_safe/'):]
+    return (user.group(1) if user else '', relative[relative.find('.privacy_safe/'):])
+
+
+def _digest(file_found):
     digest = hashlib.sha256()
     with open(file_found, 'rb') as handle:
         for block in iter(lambda: handle.read(1 << 20), b''):
             digest.update(block)
-    return (user.group(1) if user else '', tail, digest.hexdigest())
+    return digest.hexdigest()
 
 
 @artifact_processor
@@ -57,15 +60,27 @@ def get_appLockerfishingnet(context):
     files_found = [str(f) for f in context.get_files_found()]
     # One file seen through two storage views is reported once, under its shortest path,
     # in the order the files were selected.
-    keep = {}
+    # Only files that share a user and a path are hashed, to tell copies from changed files.
+    views = {}
     for file_found in files_found:
         if not os.path.isfile(file_found) or os.path.getsize(file_found) == 0:
             continue
+        filename = os.path.basename(file_found)
+        if filename.startswith('~') or filename.startswith('._'):
+            continue
         relative = str(context.get_relative_path(file_found))
-        key = _view_key(relative, file_found)
-        if key not in keep or (len(relative), relative) < keep[key][0]:
-            keep[key] = ((len(relative), relative), file_found)
-    chosen = {file_found for _, file_found in keep.values()}
+        views.setdefault(_view(relative), {}).setdefault(file_found, (len(relative), relative))
+    chosen = set()
+    for candidates in views.values():
+        if len(candidates) == 1:
+            chosen.update(candidates)
+            continue
+        keep = {}
+        for file_found, rank in candidates.items():
+            digest = _digest(file_found)
+            if digest not in keep or rank < keep[digest][0]:
+                keep[digest] = (rank, file_found)
+        chosen.update(file_found for _, file_found in keep.values())
     data_list = []
     source_path = ''
     for file_found in files_found:

@@ -85,7 +85,7 @@ class AppLockerCipherStatusTest(unittest.TestCase):
             short = root / 'Dump/data/media/0/.privacy_safe/picture/item'
             long_ = root / 'Dump/mnt/pass_through/150/emulated/0/.privacy_safe/picture/item'
             other_user = root / 'Dump/data/media/10/.privacy_safe/picture/item'
-            changed = root / 'Dump/mnt/pass_through/150/emulated/0/.privacy_safe/picture/other'
+            changed = root / 'Dump/storage/emulated/0/.privacy_safe/picture/item'
             for path, data in ((long_, PNG), (short, PNG), (other_user, PNG), (changed, PNG + b'x')):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
@@ -95,3 +95,17 @@ class AppLockerCipherStatusTest(unittest.TestCase):
                 _, rows, _ = get_appLockerfishingnet.__wrapped__(context)
             self.assertEqual([r[4] for r in rows],
                              [str(p.relative_to(folder)) for p in (short, other_user, changed)])
+
+    def test_userdata_media_users_are_kept_apart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            user0 = root / 'userdata/media/0/.privacy_safe/picture/item'
+            user10 = root / 'userdata/media/10/.privacy_safe/picture/item'
+            for path in (user0, user10):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(PNG)
+            context = SimpleNamespace(get_files_found=lambda: [user0, user10],
+                                      get_relative_path=lambda p: str(pathlib.Path(p).relative_to(folder)))
+            with patch('scripts.artifacts.appLockerfishingnet.check_in_media', return_value='media'):
+                _, rows, _ = get_appLockerfishingnet.__wrapped__(context)
+            self.assertEqual(len(rows), 2)
