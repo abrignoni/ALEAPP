@@ -10,7 +10,10 @@
 # tested chain with dependency resolution disabled.
 #
 # Usage (after the regular requirements install):
-#     pip install --no-deps -r requirements-msl-lock.txt
+#     pip install --no-deps --force-reinstall -r requirements-msl-lock.txt
+# --force-reinstall moves an existing install to a new pin: a new commit can
+# carry the same version number, and pip then keeps the installed commit.
+# admin/scripts/install_requirements.py does this for the git lines.
 #
 # Versions below are the exact commits/releases run against the Android test
 # corpus. Last bumped 2026-12-11, when ccl_chromium_reader moved to upstream

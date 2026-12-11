@@ -43,6 +43,32 @@ class InstallRequirementsTests(unittest.TestCase):
         self.assertIn('zstd', fresh)                          # nothing installed: the whole lock
         self.assertIn('lz4', fresh)
 
+    def test_the_git_readers_are_split_out_for_a_reinstall(self):
+        with open(install.MSL_LOCK, encoding='utf-8') as handle:
+            lock = handle.read()
+        readers, others = install.split_git_lines(install.lock_lines(lock, lambda name: None))
+        self.assertEqual(sorted(line.split()[0] for line in readers),
+                         ['ccl_chromium_reader', 'ccl_mozilla_reader', 'ccl_simplesnappy', 'mister_skinnylegs'])
+        self.assertTrue(others)
+        self.assertFalse(any('@ git+' in line for line in others))
+
+    def test_main_reinstalls_only_the_git_lines(self):
+        calls = []
+        real_run, real_download, real_version = install.subprocess.run, install.download_checked, \
+            install.importlib.metadata.version
+        install.subprocess.run = lambda command, **kwargs: calls.append(command)
+        install.download_checked = lambda *args, **kwargs: None
+        install.importlib.metadata.version = lambda name: '1.2.1'
+        try:
+            install.main([])
+        finally:
+            install.subprocess.run, install.download_checked = real_run, real_download
+            install.importlib.metadata.version = real_version
+        forced = [command for command in calls if '--force-reinstall' in command]
+        self.assertEqual(len(forced), 1)
+        self.assertTrue(all('@ git+' in arg for arg in forced[0][forced[0].index('--force-reinstall') + 1:]))
+        self.assertFalse(any('@ git+' in arg for command in calls if command not in forced for arg in command))
+
     def test_brotli_older_than_1_2_1_is_refused(self):
         for version in ('1.2.0', '1.1.0', '1.0.9'):
             with self.assertRaises(SystemExit):

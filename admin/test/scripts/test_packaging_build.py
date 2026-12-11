@@ -278,7 +278,8 @@ class TestDriver(unittest.TestCase):
         script = (REPO_ROOT / 'admin' / 'scripts' / 'install_requirements.py').read_text(encoding='utf-8')
         self.assertIn("'--no-deps'", script)
         self.assertIn('MSL_LOCK', script)
-        self.assertIn('pip install --no-deps -r requirements-msl-lock.txt',
+        self.assertIn("'--force-reinstall'", script)
+        self.assertIn('pip install --no-deps --force-reinstall -r requirements-msl-lock.txt',
                       (REPO_ROOT / 'requirements-msl-lock.txt').read_text(encoding='utf-8'))
 
     def test_the_lock_and_requirements_name_the_same_mister_skinnylegs(self):
