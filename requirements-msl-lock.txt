@@ -13,19 +13,20 @@
 #     pip install --no-deps -r requirements-msl-lock.txt
 #
 # Versions below are the exact commits/releases run against the Android test
-# corpus. Last bumped 2026-12-04, when ccl_chromium_reader moved to upstream
-# master 1e09f07, which skips a simple cache file it cannot open instead of
-# failing the whole cache, and resumes after a damaged block in a LevelDB log.
-# On the 47 registered Android corpora with a file at Default/Web Data, the 8
-# browser artifacts that produced rows gave the same rows as the previous pin
-# on 44; the other 20 produced none under either pin. On the remaining 3, among
-# them hc_pixel8pro_a16 and hc_pixel8pro_a17, they gave only added rows, from
-# profiles the previous pin skipped with an error.
+# corpus. Last bumped 2026-12-11, when ccl_chromium_reader moved to upstream
+# master 6c51291, whose V8 reader decodes a one-byte string as Latin-1 (it
+# returned bytes when the string was not plain ASCII) and reads a negative
+# int32 correctly (each came out one too high). On the 22 registered Android
+# corpora that hold a Chromium IndexedDB, the 28 mister_skinnylegs artifacts
+# and the Tutanota artifacts gave the same rows, cell for cell, as the previous
+# pin 1e09f07. Before that, 1e09f07 (2026-12-04) made the reader skip a simple
+# cache file it cannot open instead of failing the whole cache, and resume
+# after a damaged block in a LevelDB log.
 # The reader now reports these skips through the logging module;
 # browserArtifactsViaMisterSkinnylegs.py writes those warnings to the case log.
 
 mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@35f3890685c45d89af81566d5db1860a279a6520
-ccl_chromium_reader @ git+https://github.com/cclgroupltd/ccl_chrome_indexeddb.git@1e09f07be6b9c86b9a5d7061820e80f8da7d3a7b
+ccl_chromium_reader @ git+https://github.com/cclgroupltd/ccl_chrome_indexeddb.git@6c512914a002ba0ac83f46985125222c22a6b40f
 ccl_mozilla_reader @ git+https://github.com/cclgroupltd/ccl_mozilla_reader.git@eb5053dfdbacf72bdce966654f53d24c6a01db85
 ccl_simplesnappy @ git+https://github.com/cclgroupltd/ccl_simplesnappy.git@3d085230baa8c46cf2090ebba29bf6e8eab31087
 lz4==4.3.3
