@@ -73,7 +73,7 @@ __artifacts_v2__ = {
                        "and the package from packages.xml",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Network & Connectivity",
         "notes": "One row per uid-policy (uid, policy) or app-policy (appId, policy; older versions) element. "
@@ -85,7 +85,9 @@ __artifacts_v2__ = {
                  "shared-user or netstats special uid. A number with no match keeps Package and Name Source "
                  "blank; a uid of another Android user finds none. app-policy and "
                  "POLICY_REJECT_METERED_BACKGROUND are exercised by the unit test only. An app without a row "
-                 "holds the default policy, which says nothing about its use. The netpolicy service dump of a bug "
+                 "here has no uid-policy or app-policy entry, which says nothing about its use; a whitelist "
+                 "entry (restrict-background or revoked-restrict-background) for its uid is listed in Network "
+                 "Policy - Settings and also bears on its background data. The netpolicy service dump of a bug "
                  "report lists the same service's per-UID policies (bugreport_netpolicy_uid_entries in "
                  "bugreportNetwork); this artifact reads the file the service keeps them in. Run on the seven public "
                  "images "
