@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "module_name": "settingsSearch",
+    "artifact_name": "Android Settings Search",
+    "function_name": "get_settingsSearch",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 5,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 83,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/settingsSearch/testdata.settingsSearch.get_settingsSearch.casesynthetic_a16.zip",
+    "start_time": "2026-12-11T19:01:25.458442+00:00",
+    "end_time": "2026-12-11T19:01:25.476304+00:00",
+    "run_time_seconds": 0.0013651847839355469,
+    "last_commit": {
+      "hash": "8e12138cda21a5b6925f2c415cac3f4e64b56187",
+      "author_name": "Claude",
+      "author_email": "noreply@anthropic.com",
+      "date": "2026-12-11T18:55:57+00:00",
+      "message": "Settings Search: report data_key and its package from the search index"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Query",
+    "Data Key",
+    "Package (prefs_index)",
+    "Android User"
+  ],
+  "data": [
+    [
+      "2023-11-14 22:13:20",
+      "example wifi",
+      null,
+      null,
+      "0"
+    ],
+    [
+      "2023-11-14 22:13:20",
+      "example battery",
+      null,
+      null,
+      "0"
+    ]
+  ]
+}
