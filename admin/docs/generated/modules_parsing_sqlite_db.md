@@ -258,6 +258,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | RunkeeperActivities |
 | SamsungGalleryHiddenAlbum |
 | SamsungGalleryLogEncodedStrings |
+| Spotify |
 | Todoist |
 | Twitter |
 | VerizonRDDAnalytics |
