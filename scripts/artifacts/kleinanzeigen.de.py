@@ -47,9 +47,9 @@ __artifacts_v2__ = {
     },
     "get_kleinanzeigenmessagebox": {
         "name": "kleinanzeigen.de - Messagebox",
-        "description": ("One row per conversation in kleinanzeigen.de's message list: the other party, "
-                        "the ad it is about, the time and text of its last message, and how many "
-                        "of its messages the database holds"),
+        "description": ("One row per conversation in each kleinanzeigen.de message store: the other "
+                        "party, the ad it is about, the time and shortened text the store holds "
+                        "for the conversation, and how many of its messages the database holds"),
         "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2024-04-13",
         "last_update_date": "2026-12-11",
@@ -67,29 +67,38 @@ __artifacts_v2__ = {
                   "is Buyer and the buyer's when it is Seller, the side the app's chat screen "
                   "shows; with any other role they are left blank, and Buyer Name and Seller "
                   "Name carry both sides as stored on every row. Counterparty is the same as Seller "
-                  "Name on every row whose Account Role is Buyer, and when the account is the "
-                  "buyer in every conversation Account Role and Buyer Name hold one value on "
-                  "every row. Last Message Time and Last Message "
-                  "Text are the conversation's receivedDate and textShortTrimmed. receivedDate "
+                  "Name on every row whose Account Role is Buyer. When the account is the buyer "
+                  "in every conversation, Account Role holds one value on every row and Buyer "
+                  "Name can too. Last Message Time and Last Message Text are the conversation's "
+                  "receivedDate and textShortTrimmed; textShortTrimmed can be shorter than the "
+                  "message's own text. They are labelled as the last message from the column "
+                  "names; the code that updates them was not read. receivedDate "
                   "is written in milliseconds since 1970 UTC, and the app writes 0 when it has "
                   "no date, which is reported blank. Number of Messages counts the "
                   "conversation_message rows the database holds for the conversation, which can "
                   "be fewer than the conversation has, so a conversation can show 0 there while "
                   "Last Message Text holds text. Ad Status and Unread Messages are adStatus and "
                   "unreadMessagesCount as stored, and Unread Messages can hold one value on "
-                  "every row. The buyer and seller user ID hash columns, "
-                  "the ad image URL, category IDs and display flags are not reported. "
-                  "conversation_detail (payment and shipping options for a conversation) and "
-                  "the unread_conversations list are not reported. draft_message (text typed "
-                  "and not sent) is not reported because no sample held a row to check it "
-                  "against.\n"
-                  "For messageBoxDatabase.db the first six columns are read as before, Unread "
-                  "Messages is unreadCount and Conversation ID is identifier; Account Role, "
+                  "every row. Not reported from conversation_overview: the user ID hash and "
+                  "initials columns, boundness, isUnread, userReputation, userReputationContext, "
+                  "tags, adImage, adType, adPriceType, the two category ID columns, "
+                  "flaggingEnabled, isRatingPossible, userActionRequired and actionPrefix. "
+                  "conversation_detail (per-conversation attachment, link, payment and shipping "
+                  "flags and the ad price in euro cents, by column name) and "
+                  "unread_conversations are not reported. draft_message (conversationId and "
+                  "message columns; a draft by its name) is not reported. The sample held no "
+                  "row to check it against.\n"
+                  "For messageBoxDatabase.db: Last Message Time is sortByDate read as "
+                  "milliseconds since 1970 UTC, which is not sourced or measured. Counterparty "
+                  "and Counterparty Identifier are counterParty.name and counterParty.identifier. "
+                  "Ad Title and Ad Number are ad.displayTitle and ad.identifier. Number of "
+                  "Messages is the length of the messages JSON array. Unread Messages is "
+                  "unreadCount and Conversation ID is identifier. Account Role, "
                   "Buyer Name, Seller Name, Last Message Text and Ad Status are not read from "
                   "that store and are blank for it.\n"
                   "The meaning of the message-box.db columns was taken from the app's own "
-                  "database and chat screen code. Field mapped from private samples; no sample "
-                  "data is recorded for them."),
+                  "database and chat screen code. Field mapped from a private sample; no sample "
+                  "data is recorded for it."),
         "paths": ('*com.ebay.kleinanzeigen/databases/messageBoxDatabase.db*',
                   '*/com.ebay.kleinanzeigen/databases/message-box.db*'),
         "output_types": "standard",
@@ -119,14 +128,18 @@ __artifacts_v2__ = {
                   "milliseconds since 1970 UTC; Timestamp (as stored) is that number. Whether it "
                   "is the time the message was sent or the time the server received it is not "
                   "established. The app writes 0 when it has no date, which is reported blank. "
-                  "Message Text is textShort, the field the chat screen shows for a message. "
+                  "Message Text is textShort, the field the chat screen shows in a chat bubble. "
+                  "Rows of other message types can have it empty. "
                   "Text (as stored) is the separate text column and can be empty on every row; "
                   "what the app writes there is not established. Message State is localStatus "
                   "lowercased and can hold one value on every row, and Message Type is type as "
                   "stored. Rows are written with INSERT OR REPLACE keyed on messageId, and the "
                   "app deletes messages one at a time and by conversation, so a message removed "
-                  "from the store is not shown. The payment, shipping, rating and AI reply "
-                  "columns of conversation_message are not reported.\n"
+                  "from the store is not shown. Not reported from conversation_message: title, "
+                  "subType, attachments, warning, active, the payment, offer, shipping, pickup "
+                  "and delivery columns, submissionEnabled, alreadyGiven, the AI reply columns, "
+                  "the seeker profile columns and the opt-out flags. What title holds is not "
+                  "established.\n"
                   "For messageBoxDatabase.db: Direction is decoded from each message's 'sender' "
                   "value: 'ME' is read as a message sent from this account. No source or "
                   "measurement for that mapping is recorded here; any other sender value is "
@@ -144,8 +157,8 @@ __artifacts_v2__ = {
                   "device owner; a row whose direction value is blank or unrecognized is not "
                   "attributed to the owner.\n"
                   "The meaning of the message-box.db columns was taken from the app's own "
-                  "database and chat screen code. Field mapped from private samples; no sample "
-                  "data is recorded for them."),
+                  "database and chat screen code. Field mapped from a private sample; no sample "
+                  "data is recorded for it."),
         "paths": ('*com.ebay.kleinanzeigen/databases/messageBoxDatabase.db*',
                   '*/com.ebay.kleinanzeigen/databases/message-box.db*'),
         "output_types": "standard",
