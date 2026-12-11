@@ -53,8 +53,9 @@ __artifacts_v2__ = {
                  "line when one follows before the end; it ends at the next screen-off, sleep-requested or "
                  "going-to-sleep line. A session with no end line is listed with End Rule 'open at end of log'. "
                  "Packages Resumed lists, in order and without immediate repeats, the packages of the activity "
-                 "resume lines inside the session. Duration (s) is computed from the UTC times, or from the local "
-                 "times when both have a year. A session shows that the screen was on, not that a person used "
+                 "resume lines inside the session (after the keyguard-hidden line when the start moved there). "
+                 "Duration (s) is computed from the UTC times, or from the local times when both are threadtime "
+                 "lines with a year; a session with one epoch boundary and one boundary without a UTC time has none. A session shows that the screen was on, not that a person used "
                  "the device; a log that starts inside a session has no start line for it. A session was seen on "
                  "a private sample; data/log of galaxys10_a10 gives none.",
         "sample_data": {"galaxys10_a10": "Android 10 | 0 rows"},
@@ -193,6 +194,7 @@ FILE_TIME_SOURCE = 'file modification time recorded in the extraction'
 EAST_MOST = timedelta(hours=14)
 _EPOCH_UID = re.compile(r'^\s*(\d{9,10}\.\d{3,9}) +(\S+) +(\d+) +(\d+) ([VDIWEFS]) (.*)$')
 _EPOCH_PLAIN = re.compile(r'^\s*(\d{9,10}\.\d{3,9}) +(\d+) +(\d+) ([VDIWEFS]) (.*)$')
+EPOCH = 'epoch as printed'  # Year Source of a line printed as seconds since 1970
 _BEGIN = '--------- beginning of '
 _SWITCH = '--------- switch to '  # logcat -b a,b prints it when the next line is of another buffer
 
@@ -343,7 +345,7 @@ def _file_events(label, lines, reference, reference_source, clock):
             continue
         if is_epoch:
             utc = datetime.fromtimestamp(float(stamp), timezone.utc)
-            events.append(Event(utc, stamp, 'epoch as printed', '', found[0], found[1], tag, message, buffer, number,
+            events.append(Event(utc, stamp, EPOCH, '', found[0], found[1], tag, message, buffer, number,
                                 label, utc.strftime('%Y-%m-%d %H:%M:%S.%f')))
             continue
         if stamp[4] == '-':
@@ -411,6 +413,8 @@ def _events(context):
 def _seconds(start, end):
     if start.utc and end.utc:
         return round((end.utc - start.utc).total_seconds(), 3)
+    if EPOCH in (start.year_source, end.year_source):  # a UTC reading minus a local one is not a duration
+        return ''
     first, last = dumpstate_reader.parse_wall_time(start.sort), dumpstate_reader.parse_wall_time(end.sort)
     if start.year_source and end.year_source and first and last:
         return round((last - first).total_seconds(), 3)
@@ -425,7 +429,7 @@ def _sessions(log):
         role = event.rule.role
         if role in ('start_screen', 'start_unlock'):
             if start is None or (role == 'start_unlock' and not unlocked):
-                packages = packages if start is not None else []
+                packages = []  # the session now starts here: earlier resumes are outside it
                 start, unlocked = event, role == 'start_unlock'
         elif role == 'end' and start is not None:
             found.append((start, event, packages))
