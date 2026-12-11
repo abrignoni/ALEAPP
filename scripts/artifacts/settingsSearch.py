@@ -15,7 +15,8 @@ __artifacts_v2__ = {
                  " On the four tested Android 16 extractions the owner's copy held five saved queries and a Secure Folder user's copy, present on three, held none; Android User held one value (0) on every row of each. On the corpus images in sample_data that hold a second Android user's database, the row count equals the sum of the rows in each user's table, counted without ALEAPP."
                  " Data Key is the saved_queries data_key column as stored. It is present in the code of com.google.android.settings.intelligence versionCode 1000318641 (database version 135, targetSdk 37) and absent from Samsung's com.android.settings.intelligence versionCode 37, both read in decompiled APKs; on a table without it Data Key and Package are empty."
                  " Package is not stored in saved_queries. It is looked up in prefs_index_content, the text table of the FTS4 prefs_index, by matching data_key to data_key_reference, so it shows the index as it was at extraction, is empty when no index row matches, and lists each distinct package when several rows match."
-                 " In that decompiled Google build the only insert into saved_queries runs from the search result tap handler: it stores the tapped result's data_key_reference as data_key and the clock time as timestamp, after deleting any row with the same data_key, so a row would hold the latest query and time for that key. This is read from code and has not been checked on a device or a corpus image.",
+                 " In that decompiled Google build the only insert into saved_queries runs from the search result tap handler: it stores the tapped result's data_key_reference as data_key and the clock time as timestamp, after deleting any row with the same data_key, so a row would hold the latest query and time for that key. This is read from code."
+                 " On known data from a Pixel on Android 17 (com.google.android.settings.intelligence vc 1000318641), four search result taps were made after the history was cleared, the first and last opening the same setting: the table then held three rows, the row for that setting carried the last tap's query and a timestamp in the same minute as the last tap's screenshot, and the rows' order matched the Recent search results list. The query held the text as typed at the tap, a partial word in one case. One of the three keys matched no prefs_index_content row, so its Package was empty, although the app showed a title for it.",
         "paths": (
             "*/com.android.settings.intelligence/databases/search_index.db*",
             "*/com.google.android.settings.intelligence/databases/search_index.db*",
@@ -27,6 +28,7 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.android.settings.intelligence | 2 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.settings.intelligence | 4 rows",
             "russell_a14": "Android 14 | com.google.android.settings.intelligence | 0 rows",
+            "pix_a17_known_20261211": "Android 17 | com.google.android.settings.intelligence vc 1000318641 | 3 rows (known data)",
         },
     }
 }
