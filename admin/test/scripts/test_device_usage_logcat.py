@@ -120,9 +120,19 @@ class DeviceUsageLogcatTests(unittest.TestCase):
         first, second = sessions
         self.assertEqual(first[0], datetime(2026, 7, 22, 8, 0, 2, tzinfo=timezone.utc))
         self.assertEqual((first[2], first[5], first[7]), (58.0, 'keyguard_hidden', 'screen_toggled_off'))
-        self.assertEqual(first[9], 'com.example.launcher, com.example.chat, com.example.maps')
+        self.assertEqual(first[9], 'com.example.chat, com.example.maps')  # the launcher resumed before the start
         self.assertEqual((second[1], second[5], second[7], second[9]),
                          ('', 'power_screen_state_on', module.OPEN_AT_END, ''))
+
+    def test_an_epoch_start_and_a_local_end_without_zone_give_no_duration(self):
+        self.put('data/misc/logd/logcat', log(
+            '--------- beginning of events',
+            '  1784714400.250  1000  1234  1250 I screen_toggled: 1',
+            '2026-07-22 10:01:00.000' + U + 'screen_toggled: 0',
+            '2026-07-22 10:01:01.000' + U + 'x: y'))
+        _rows, sessions = self.run_both()
+        self.assertEqual(sessions[0][1], '')  # no UTC end time without a zone
+        self.assertEqual(sessions[0][2], '')
 
     def test_charger_rows_only_where_the_state_changes(self):
         self.put('data/log/android_logs/events', log(
