@@ -27,8 +27,9 @@ __artifacts_v2__ = {
                  "tags and attributes, not original XML bytes or ABX wire types. Invalid stored times "
                  "remain in raw attributes with an empty derived date and a diagnostic. Missing package "
                  "names are diagnosed and omitted. Source File appears only for combined returned sources. "
-                 "UID is the n attribute of the uid element the record sits under, and Android User is that uid d"
-                 "ivided by 100000 (UserHandle.PER_USER_RANGE); both are blank for a record that is not under a uid element. On "
+                 "UID is the n attribute of the uid element the record sits under, and Android User is "
+                 "the whole number part of that uid divided by 100000 (UserHandle.PER_USER_RANGE, "
+                 "https://android.googlesource.com/platform/frameworks/base/+/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/core/java/android/os/UserHandle.java#46); both are blank for a record that is not under a uid element. On "
                  "russell_pixel6a_a13 this gave users 0 and 10.",
         "paths": ('*/system/appops.xml',),
         "output_types": "standard",
@@ -83,7 +84,8 @@ __artifacts_v2__ = {
                  "diagnostic. Missing package names are diagnosed and omitted. Reject-only operations "
                  "without access attributes are not selected. Source File appears only for combined "
                  "returned sources. UID is the n attribute of the uid element the record sits under, and "
-                 "Android User is that uid divided by 100000 (UserHandle.PER_USER_RANGE); both are blank "
+                 "Android User is the whole number part of that uid divided by 100000 "
+                 "(UserHandle.PER_USER_RANGE, https://android.googlesource.com/platform/frameworks/base/+/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/core/java/android/os/UserHandle.java#46); both are blank "
                  "for a record that is not under a uid element. No tested image exercised them here.",
         "paths": ('*/system/appops.xml',),
         "output_types": "standard",

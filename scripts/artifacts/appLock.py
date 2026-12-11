@@ -23,7 +23,11 @@ __artifacts_v2__ = {
                  "with the app's own screen here. It is not evidence that anyone was ever "
                  "prompted for the lock, and the store keeps "
                  "no timestamp for when a package was added. "
-                 "Android User is the Android user number taken from the path of the database a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot.",
+                 "Android User is the Android user number taken from the path of the database a row "
+                 "came from. data/data is read as user 0. It is blank when the path is not under an app "
+                 "data folder, as for a rollback snapshot. The tested image has one user 0 store, so the "
+                 "blank case and a second user were not exercised on real data. Rows from two such "
+                 "copies are not told apart by this column.",
         "paths": ('*/com.domobile.applockwatcher/databases/domobile_elock.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "lock",
@@ -69,7 +73,9 @@ __artifacts_v2__ = {
                  "An empty result is not evidence that nothing was ever hidden. Android User is the Android "
                  "user number taken from the path of the database a row came from. data/data is read "
                  "as user 0. It is blank when the path is not under an app data folder, as for a "
-                 "rollback snapshot.",
+                 "rollback snapshot. The tested image has one user 0 store, so the blank case and a "
+                 "second user were not exercised on real data. Rows from two such copies are not told "
+                 "apart by this column.",
         "paths": ('*/com.domobile.applockwatcher/databases/domobile_elock.db*',
                   '*/com.domobile.applockwatcher/files/Medias/*'),
         "output_types": "standard",

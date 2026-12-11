@@ -14,27 +14,37 @@ __artifacts_v2__ = {
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
         "sample_data": {
-            "anne_a15": "Android 15 | package not present, 0 rows",
-            "cookbook_a11": "Android 11 | package not present, 0 rows",
-            "dragna_pixel9a_a16": "Android 16 | package not present, 0 rows",
-            "emu_a15_oss_v17": "Android 15 | package not present, 0 rows",
-            "galaxys10_a10": "Android 10 | package not present, 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | package not present, 0 rows",
-            "hc_pixel8pro_a17": "Android 17 | package not present, 0 rows",
-            "hickman_a13": "Android 13 | package not present, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | package not present, 0 rows",
-            "pixel3_a11": "Android 11 | package not present, 0 rows",
-            "pixel3_a12": "Android 12 | package not present, 0 rows",
-            "pixel7a_a14": "Android 14 | package not present, 0 rows",
-            "russell_a14": "Android 14 | package not present, 0 rows",
-            "russell_pixel6a_a13": "Android 13 | package not present, 0 rows",
-            "s20fe_a13": "Android 13 | package not present, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 16 | package not present, 0 rows",
-            "samsunga53_a14": "Android 14 | package not present, 0 rows",
-            "samsungs20_a13": "Android 13 | package not present, 0 rows",
-            "sharon_a13": "Android 13 | package not present, 0 rows",
-            "sharon_a14": "Android 14 | package not present, 0 rows",
-            "userb2_a13": "Android 13 | package not present, 0 rows",
+            "anne_a15": "Android 15 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "cookbook_a11": ("Android 11 | com.hld.anzenbokusufake not in the file listing; "
+                "com.hld.anzenbokusucal is installed and has a share_privacy_safe.xml "
+                "this pattern does not match, 0 rows"),
+            "dragna_pixel9a_a16": "Android 16 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "emu_a15_oss_v17": ("Android 15 | com.hld.anzenbokusufake not in the file listing; "
+                "com.hld.anzenbokusucal is installed and has a share_privacy_safe.xml "
+                "this pattern does not match, 0 rows"),
+            "galaxys10_a10": "Android 10 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "hickman_a13": ("Android 13 | com.hld.anzenbokusufake not in the file listing; "
+                "com.hld.anzenbokusucal is installed and has a share_privacy_safe.xml "
+                "this pattern does not match, 0 rows"),
+            "kevin_pocox7_a15": "Android 15 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "pixel3_a11": ("Android 11 | com.hld.anzenbokusufake not in the file listing; "
+                "com.hld.anzenbokusucal is installed and has a share_privacy_safe.xml "
+                "this pattern does not match, 0 rows"),
+            "pixel3_a12": ("Android 12 | com.hld.anzenbokusufake not in the file listing; "
+                "com.hld.anzenbokusucal is installed and has a share_privacy_safe.xml "
+                "this pattern does not match, 0 rows"),
+            "pixel7a_a14": "Android 14 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "russell_a14": "Android 14 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | com.hld.anzenbokusufake not in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | com.hld.anzenbokusufake not in the file listing, 0 rows",
         },
     }
 }

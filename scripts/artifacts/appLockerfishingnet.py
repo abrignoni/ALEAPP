@@ -14,7 +14,8 @@ __artifacts_v2__ = {
                  "extracted through more than one view (data/media/<user> and "
                  "mnt/pass_through/<n>/emulated/<user>); a file whose path below .privacy_safe, "
                  "storage user and bytes all match one already read is reported once, under the "
-                 "shortest path. On cookbook_a11 this removed one repeated row.",
+                 "shortest path. A path that names no storage user is treated as one user. On "
+                 "cookbook_a11 this removed one repeated row.",
         "paths": ('*/.privacy_safe/picture/*', '*/.privacy_safe/video/*'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
