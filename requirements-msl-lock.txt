@@ -9,8 +9,16 @@
 # (ResolutionImpossible). This lock sidesteps that by installing the exact
 # tested chain with dependency resolution disabled.
 #
-# Usage (after the regular requirements install):
+# Usage:
+#     python admin/scripts/install_requirements.py
+# It installs requirements.txt, then this file with --no-deps, and installs the
+# git lines again with --force-reinstall, so an existing install moves to a new
+# pin even when the new commit carries the same version number (pip otherwise
+# keeps the installed commit). By hand, after the regular requirements install:
 #     pip install --no-deps -r requirements-msl-lock.txt
+# then each git line below again with --no-deps --force-reinstall. Forcing the
+# whole file would also rebuild lz4 and zstd, which some Windows installs get
+# only from whl_files/.
 #
 # Versions below are the exact commits/releases run against the Android test
 # corpus. Last bumped 2026-12-11, when ccl_chromium_reader moved to upstream
