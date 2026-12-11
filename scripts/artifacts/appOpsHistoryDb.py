@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "state, the flags and the access and reject counts.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-11-20",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "One row per row of the app_op_accesses table in the App Ops history databases under "
@@ -16,9 +16,9 @@ __artifacts_v2__ = {
                  "app_op_history_long_interval.db (aggregated, same layout, shown in Interval as Short and Long) "
                  "and app_op_history.db (the Android 16.0 layout, no counts, shown as Not aggregated). By the "
                  "AOSP source that store can leave out a repeat of the same key inside the same window, so a row "
-                 "there is not every access. Interval is taken from the file name. Source File is kept because "
-                 "the path pattern can match a second copy of these files, and only Source File tells the copies "
-                 "apart. The databases are in system, not in a per-user folder, and are not split by Android "
+                 "there is not every access. Interval is taken from the file name. The path pattern can match a "
+                 "second copy of these files, which Interval does not tell apart, so a Source File column is added "
+                 "only when one Interval's rows come from more than one file. The databases are in system, not in a per-user folder, and are not split by Android "
                  "user: Android User is the uid divided by 100000 (UserHandle.PER_USER_RANGE), so uid 15010101 is "
                  "user 150, app id 10101. Android User held 0 on every row of two of the five tested images and "
                  "150 on 777 rows of the other three; no other user id occurred. It held 0 on every row of the "
@@ -111,7 +111,7 @@ __artifacts_v2__ = {
                  "confirmed on a device, and they were applied to the Android 17 image unchanged. Code 96 is a "
                  "retired placeholder and any code above 169 is left unnamed, with the number in Op Code.\n"
                  "The path pattern is tolerant, so a second copy of these files in an extraction adds its rows "
-                 "again, and Source File names the file each row came from. A database without the "
+                 "again, and Source File then names the file each row came from. A database without the "
                  "app_op_accesses table logs the error and gives no rows; an empty table gives none either. Above "
                  "50,000 rows the HTML page leaves the table out and the rows stay in the TSV, timeline and LAVA "
                  "outputs. That happened at 50,877 rows on dragna_pixel9a_a16. The file-only companion artifact "
@@ -145,7 +145,7 @@ __artifacts_v2__ = {
                        "its write-ahead log is applied, read from system/appops/app_op_history*.db.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-11-20",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Rows that are in the main App Ops history database file but are not in the database as SQLite "
@@ -157,8 +157,8 @@ __artifacts_v2__ = {
                  "row need not be an edited record. The Different status has only been produced by the synthetic "
                  "test cases. Nothing is reported for a database with no -wal beside it, or with an empty one, "
                  "because then the two reads are the same. Nothing is reported either when the database cannot be "
-                 "read with its -wal. Interval is taken from the file name. Source File tells apart copies of the "
-                 "same file.\n"
+                 "read with its -wal. Interval is taken from the file name. A Source File column telling apart "
+                 "copies of the same file is added only when one Interval's rows come from more than one file.\n"
                  "Evidence tier: proven on real data for the rows reported, not for their cause. Of the five "
                  "tested Android 16 Samsung images all five carried a -wal for both databases; two had rows in "
                  "this artifact, 703 (691 short, 12 long) and 238 (17 short, 221 long). All 941 Samsung rows were "
@@ -414,6 +414,17 @@ def _log_applied_records(path, query):
         return None
 
 
+def _source_file_when_needed(data_headers, data_list):
+    """Drop the trailing Source File column unless one Interval's rows come from two files."""
+    interval_index = data_headers.index('Interval')
+    files_per_interval = {}
+    for row in data_list:
+        files_per_interval.setdefault(row[interval_index], set()).add(row[-1])
+    if any(len(files) > 1 for files in files_per_interval.values()):
+        return data_headers, data_list
+    return data_headers[:-1], [row[:-1] for row in data_list]
+
+
 @artifact_processor
 def appops_history_db(context):
     data_headers = COMMON_HEADERS + ('Source File',)
@@ -443,6 +454,7 @@ def appops_history_db(context):
                     f'{os.path.basename(file_found)} could not be read as milliseconds since the epoch; '
                     'the stored value is in the Access Time (ms As Stored) column')
 
+    data_headers, data_list = _source_file_when_needed(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -473,4 +485,5 @@ def appops_history_db_file_only(context):
                 continue
             data_list.append(_output_row(record, interval, relative_path, (status,)))
 
+    data_headers, data_list = _source_file_when_needed(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)

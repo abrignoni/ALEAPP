@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "LevelDB: time, latitude, longitude, accuracy, altitude, source and speed.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2024/06/21",
-        "last_update_date": "2026-11-18",
+        "last_update_date": "2026-12-11",
         "requirements": "",
         "category": "Locations & Maps",
         "notes": "Read from Google Play services' semantic location raw signal LevelDB "
@@ -37,7 +37,9 @@ __artifacts_v2__ = {
                  "and a file that cannot be opened is skipped and logged: on pixel7a_a14 one table "
                  "file ended without its footer and was skipped, and the rest of the store was read. A"
                  " store seen through several storage views of one Android user is read once. When "
-                 "rows come from more than one store, a Source File column names the store folder. The"
+                 "rows come from more than one store, an Android User column gives the Android user "
+                 "number from each store's path (data/data is read as user 0); when that does not tell "
+                 "the stores apart, a Source File column names the store folder instead. The"
                  " export reads only records newer than a number of days taken from a Play services "
                  "configuration value, which was not established. On the tested images the first "
                  "user's store spans 26.8 to 37.7 days. On russell_a14 a second user's store holds 4 "
@@ -86,7 +88,7 @@ __artifacts_v2__ = {
                        "LevelDB: time and the probable activities with their confidence.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-18",
-        "last_update_date": "2026-11-18",
+        "last_update_date": "2026-12-11",
         "requirements": "",
         "category": "Locations & Maps",
         "notes": "Read from Google Play services' semantic location raw signal LevelDB "
@@ -118,7 +120,9 @@ __artifacts_v2__ = {
                  "and a file that cannot be opened is skipped and logged: on pixel7a_a14 one table "
                  "file ended without its footer and was skipped, and the rest of the store was read. A"
                  " store seen through several storage views of one Android user is read once. When "
-                 "rows come from more than one store, a Source File column names the store folder. The"
+                 "rows come from more than one store, an Android User column gives the Android user "
+                 "number from each store's path (data/data is read as user 0); when that does not tell "
+                 "the stores apart, a Source File column names the store folder instead. The"
                  " export reads only records newer than a number of days taken from a Play services "
                  "configuration value, which was not established. On the tested images the first "
                  "user's store spans 26.8 to 37.7 days. On russell_a14 a second user's store holds 4 "
@@ -170,7 +174,7 @@ __artifacts_v2__ = {
                        "strength.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-18",
-        "last_update_date": "2026-11-18",
+        "last_update_date": "2026-12-11",
         "requirements": "",
         "category": "Locations & Maps",
         "notes": "Read from Google Play services' semantic location raw signal LevelDB "
@@ -202,7 +206,9 @@ __artifacts_v2__ = {
                  "and a file that cannot be opened is skipped and logged: on pixel7a_a14 one table "
                  "file ended without its footer and was skipped, and the rest of the store was read. A"
                  " store seen through several storage views of one Android user is read once. When "
-                 "rows come from more than one store, a Source File column names the store folder. The"
+                 "rows come from more than one store, an Android User column gives the Android user "
+                 "number from each store's path (data/data is read as user 0); when that does not tell "
+                 "the stores apart, a Source File column names the store folder instead. The"
                  " export reads only records newer than a number of days taken from a Play services "
                  "configuration value, which was not established. On the tested images the first "
                  "user's store spans 26.8 to 37.7 days. On russell_a14 a second user's store holds 4 "
@@ -261,7 +267,7 @@ import datetime
 import pathlib
 import re
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.blackboxprotobuf import decode_message
 from scripts.ilapfuncs import artifact_processor, logfunc
 from scripts.vendor.ccl import ccl_leveldb
@@ -392,12 +398,16 @@ def _provenance(record, origin):
 
 
 def _finish(headers, data_list, sources):
-    """Add Source File only when this artifact's rows come from more than one store."""
-    if len({row[-1] for row in data_list}) > 1:
-        headers = headers + ('Source File',)
-    else:
-        data_list = [row[:-1] for row in data_list]
-    return headers, data_list, '\n'.join(sources)
+    """Name the store only when rows come from more than one: by Android user when the user
+    tells the stores apart, otherwise by Source File."""
+    stores = {row[-1] for row in data_list}
+    if len(stores) < 2:
+        return headers, [row[:-1] for row in data_list], '\n'.join(sources)
+    users = {store: android_user(store) for store in stores}
+    if all(users.values()) and len(set(users.values())) == len(stores):
+        return (headers + ('Android User',),
+                [row[:-1] + (users[row[-1]],) for row in data_list], '\n'.join(sources))
+    return headers + ('Source File',), data_list, '\n'.join(sources)
 
 
 def _store_of(relative):

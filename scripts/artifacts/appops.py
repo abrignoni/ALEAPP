@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "Android 14 these records are in appops_accesses.xml)",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-08-15",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Access Timestamp and Reject Timestamp are the t and r attributes of each st "
@@ -26,7 +26,10 @@ __artifacts_v2__ = {
                  "Raw Record Attributes preserves parsed root, package, container, operation and entry "
                  "tags and attributes, not original XML bytes or ABX wire types. Invalid stored times "
                  "remain in raw attributes with an empty derived date and a diagnostic. Missing package "
-                 "names are diagnosed and omitted. Source File appears only for combined returned sources.",
+                 "names are diagnosed and omitted. Source File appears only for combined returned sources. "
+                 "UID is the n attribute of the uid element the record sits under, and Android User is that uid d"
+                 "ivided by 100000 (UserHandle.PER_USER_RANGE); both are blank for a record that is not under a uid element. On "
+                 "russell_pixel6a_a13 this gave users 0 and 10.",
         "paths": ('*/system/appops.xml',),
         "output_types": "standard",
         "artifact_icon": "package",
@@ -48,7 +51,7 @@ __artifacts_v2__ = {
                        "exercised it)",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-08-15",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Last Access Persistent (tp), Last Access Cached (tc), Last Access Background "
@@ -79,7 +82,9 @@ __artifacts_v2__ = {
                  "Invalid stored times remain in raw attributes with an empty derived date and a "
                  "diagnostic. Missing package names are diagnosed and omitted. Reject-only operations "
                  "without access attributes are not selected. Source File appears only for combined "
-                 "returned sources.",
+                 "returned sources. UID is the n attribute of the uid element the record sits under, and "
+                 "Android User is that uid divided by 100000 (UserHandle.PER_USER_RANGE); both are blank "
+                 "for a record that is not under a uid element. No tested image exercised them here.",
         "paths": ('*/system/appops.xml',),
         "output_types": "standard",
         "artifact_icon": "package",
@@ -228,6 +233,21 @@ def _appops_attributes(**elements):
                        for key, element in elements.items()}, ensure_ascii=False, sort_keys=True)
 
 
+# android.os.UserHandle.PER_USER_RANGE: uid = user id * 100000 + app id.
+PER_USER_RANGE = 100000
+
+
+def _uid_and_user(container):
+    """The stored uid of a uid element under pkg, and the Android user it encodes."""
+    if container.tag != 'uid':
+        return '', ''
+    uid = container.attrib.get('n', '')
+    try:
+        return uid, str(int(uid) // PER_USER_RANGE)
+    except ValueError:
+        return uid, ''
+
+
 def _appops_rows(context, legacy=False):
     data_list = []
     sources = []
@@ -246,6 +266,7 @@ def _appops_rows(context, legacy=False):
                 continue
             pkg = elem.attrib['n']
             for subelem in elem:
+                uid, user = _uid_and_user(subelem)
                 for op in subelem:
                     a = op.attrib
                     code = a.get('n')
@@ -256,7 +277,7 @@ def _appops_rows(context, legacy=False):
                             continue
                         dates = tuple(_appops_time(a.get(key), diagnostic, key) for key in times)
                         raw = _appops_attributes(root=root, package=elem, container=subelem, operation=op)
-                        data_list.append((*dates, pkg, a.get('d', ''), a.get('pp', ''), a.get('pu', ''),
+                        data_list.append((*dates, pkg, uid, user, a.get('d', ''), a.get('pp', ''), a.get('pu', ''),
                                           code, permission, raw, relative))
                         contributed = True
                     else:
@@ -265,7 +286,7 @@ def _appops_rows(context, legacy=False):
                             reject = _appops_time(entry.attrib.get('r'), diagnostic, 'r')
                             raw = _appops_attributes(root=root, package=elem, container=subelem,
                                                      operation=op, entry=entry)
-                            data_list.append((access, reject, pkg, entry.attrib.get('id', ''),
+                            data_list.append((access, reject, pkg, uid, user, entry.attrib.get('id', ''),
                                               entry.attrib.get('pp', ''), entry.attrib.get('pu', ''),
                                               code, permission, entry.attrib.get('n'), raw, relative))
                             contributed = True
@@ -281,7 +302,7 @@ def _appops_rows(context, legacy=False):
 def get_appops(context):
     data_list, sources = _appops_rows(context)
     data_headers = (('Access Timestamp', 'datetime'), ('Reject Timestamp', 'datetime'),
-                    'Package Name', 'ID', 'Proxy Package Name', 'Proxy Package UID',
+                    'Package Name', 'UID', 'Android User', 'ID', 'Proxy Package Name', 'Proxy Package UID',
                     'Raw Op Code', 'Permission', 'Raw State Code', 'Raw Record Attributes')
     if len(sources) > 1:
         data_headers += ('Source File',)
@@ -294,7 +315,7 @@ def get_appops_legacy(context):
     data_headers = (('Last Access Persistent (tp)', 'datetime'), ('Last Access Cached (tc)', 'datetime'),
                     ('Last Access Background (tb)', 'datetime'), ('Last Access Foreground (tf)', 'datetime'),
                     ('Last Access Foreground Service (tfs)', 'datetime'), ('Last Access Top (tt)', 'datetime'),
-                    'Package Name', 'Duration', 'Proxy Package Name', 'Proxy Package UID',
+                    'Package Name', 'UID', 'Android User', 'Duration', 'Proxy Package Name', 'Proxy Package UID',
                     'Raw Op Code', 'Permission', 'Raw Record Attributes')
     if len(sources) > 1:
         data_headers += ('Source File',)

@@ -182,8 +182,14 @@ class AppSemlocRawSignalsTest(unittest.TestCase):
             headers, rows, source = module.get_appSemloc.__wrapped__(
                 Context(root, [first, view, other]))
             self.assertEqual(len(rows), 4)
-            self.assertEqual(headers[-1], 'Source File')
+            # Two users' stores: Android User tells them apart.
+            self.assertEqual(headers[-1], 'Android User')
+            self.assertEqual(sorted(row[-1] for row in rows), ['0', '0', '10', '10'])
             self.assertEqual(len(source.splitlines()), 2)
+            # Two stores the user does not tell apart keep the Source File column.
+            odd = write_log(root / f'backup/{STORE}/000001.log')
+            headers, rows, _ = module.get_appSemloc.__wrapped__(Context(root, [first, odd]))
+            self.assertEqual(headers[-1], 'Source File')
             self.assertTrue(all(not Path(row[-1]).is_absolute() for row in rows))
 
     def test_non_data_files_and_empty_store_give_no_rows(self):
