@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "user in the package service dump of an Android bug report text, with the granted value and flags as printed.",
         "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per permission line under an install permissions: heading (Permission Type install) or under a runtime "
@@ -33,7 +33,7 @@ __artifacts_v2__ = {
                  "a Transsion-brand phone on Android 10, Motorola on Android 15): 14,995, 19,976, 7,697, 3,579 and 13,133 rows, "
                  "each equal to the rows of an independent parser (an indentation tree over the raw text) on every field "
                  "including the source line. Flags is empty on the install rows of the Huawei and Transsion-brand reports and on "
-                 "all but 63, 62 and 105 install rows of the other three. Not examined: Android 11, 12 and 14, other vendors, a "
+                 "all but 63, 62 and 105 install rows of the other three. Not examined among full bug reports: Android 11, 12 and 14, other vendors, a "
                  "granted= value other than true or false, a report with more than two Android users. Run together, the five "
                  "tested reports gave 59,380 rows, above the 50,000-row limit the report builder sets for an HTML page, so "
                  "the page left the table out; the TSV and LAVA outputs hold the rows."
@@ -56,7 +56,7 @@ __artifacts_v2__ = {
                        "uid, group ids, type, protection text and flags of each permission as printed.",
         "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per Permission [name] entry of the Permissions: heading of the package service dump. Source Package is "
@@ -75,7 +75,7 @@ __artifacts_v2__ = {
                  "a Transsion-brand phone on Android 10, Motorola on Android 15): 3,141, 3,631, 2,212, 890 and 2,302 rows, each "
                  "equal to the rows of an independent parser on every field including the source line. Type held the single "
                  "value 0 on all rows of the three Android 15 and 16 reports and the values 0, 1 and 2 on the Android 10 "
-                 "reports. Not examined: Android 11, 12 and 14 and other vendors."
+                 "reports. Not examined among full bug reports: Android 11, 12 and 14 and other vendors."
                  "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a package service dump. s20fe_a13 gave 2,142 rows, equal to the Permission [ entries under its Permissions: heading.\nThe file data/misc/prereboot/package is also read. Android 12 and later (PreRebootLogger) write the text of the package service dump there at a shutdown or reboot when ADB is enabled and a staged install session is active; a later shutdown deletes it, so it is a snapshot of that moment and not of the time of the examination. It is read by the same parser as the package service section of a bug report, and the rows have the same meaning. The file has no system properties, so there is no time zone for it. A byte-identical copy of the file at another path is read once. On pixel3_a12 (Android 12) the file gave 1,108 rows.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip', '*/data/misc/prereboot/package'),
@@ -301,6 +301,7 @@ def _prereboot_reports(paths, relative_path):
             report = dumpstate_reader.Report(dumpstate_reader.Source(path, None))
             dumpstate_reader.scan_lines(itertools.chain([PACKAGE_DUMP_HEADER], dumpstate_reader.iter_lines(io.BytesIO(data))), report)
             report.finish()
+            report.synthetic_lines = 1  # the header line fed before the file's first line
             seen.add(digest)
         except (OSError, ValueError) as ex:
             logfunc(f'Prereboot package dump {label}: not read ({type(ex).__name__})')
@@ -353,6 +354,11 @@ def _access_time(report, text):
     return moment, '' if moment is not None else dumpstate_reader.NOTE_NONEXISTENT
 
 
+def _line(report, item):
+    """The source line of ``item`` in the file itself (a prereboot dump is scanned after a header line it lacks)."""
+    return item.line - getattr(report, 'synthetic_lines', 0)
+
+
 @artifact_processor
 def bugreport_package_permissions(context):
     headers = ('Package Or Shared User', 'Holder Type', 'App ID', 'Permission Type', 'User', 'Permission', 'Granted',
@@ -364,7 +370,7 @@ def bugreport_package_permissions(context):
         _log_service(label, report, 'package', items)
         for item in items:
             rows.append((item.holder, item.holder_type, item.app_id, item.kind, item.user, item.permission, item.granted,
-                         item.flags, item.line, label))
+                         item.flags, _line(report, item), label))
     return headers, rows, _source_path(context, reports)
 
 
@@ -379,7 +385,7 @@ def bugreport_permission_definitions(context):
         _log_service(label, report, 'package', items)
         for item in items:
             rows.append((item.permission, item.source_package, item.uid, item.gids, item.perm_type, item.protection,
-                         item.flags, item.line, label))
+                         item.flags, _line(report, item), label))
     return headers, rows, _source_path(context, reports)
 
 

@@ -123,6 +123,12 @@ class PrerebootTests(unittest.TestCase):
                          [('android.permission.EXAMPLE_ONE', 'android', '1000', 'signature|privileged'),
                           ('com.example.app.permission.SYNC', 'com.example.app', '10100', 'signature')])
 
+    def test_source_line_is_the_line_of_the_file(self):
+        path = self.write('Dump/data/misc/prereboot/package', PREREBOOT)
+        _headers, rows = self.rows(artifacts.bugreport_permission_definitions, [path])
+        lines = PREREBOOT.split('\n')
+        self.assertEqual(lines[rows[0][-2] - 1].strip(), 'Permission [android.permission.EXAMPLE_ONE] (1a2b3c):')
+
     def test_identical_copy_is_read_once(self):
         first = self.write('A/data/misc/prereboot/package', PREREBOOT)
         second = self.write('B/data/misc/prereboot/package', PREREBOOT)
