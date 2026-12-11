@@ -279,8 +279,11 @@ class TestDriver(unittest.TestCase):
         self.assertIn("'--no-deps'", script)
         self.assertIn('MSL_LOCK', script)
         self.assertIn("'--force-reinstall'", script)
-        self.assertIn('pip install --no-deps --force-reinstall -r requirements-msl-lock.txt',
-                      (REPO_ROOT / 'requirements-msl-lock.txt').read_text(encoding='utf-8'))
+        lock_text = (REPO_ROOT / 'requirements-msl-lock.txt').read_text(encoding='utf-8')
+        # Forcing the whole lock would rebuild lz4 and zstd, which some Windows installs get only from whl_files/.
+        self.assertNotIn('--force-reinstall -r requirements-msl-lock.txt', lock_text)
+        self.assertIn('python admin/scripts/install_requirements.py', lock_text)
+        self.assertIn('pip install --no-deps -r requirements-msl-lock.txt', lock_text)
 
     def test_the_lock_and_requirements_name_the_same_mister_skinnylegs(self):
         """The lock replaces what requirements.txt installed, so both have to point at the
