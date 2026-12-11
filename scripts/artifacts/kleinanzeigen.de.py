@@ -1,4 +1,3 @@
-# pylint: disable=W0718
 __artifacts_v2__ = {
     "get_kleinanzeigenaccount": {
         "name": "kleinanzeigen.de App - Account Details",
@@ -48,46 +47,112 @@ __artifacts_v2__ = {
     },
     "get_kleinanzeigenmessagebox": {
         "name": "kleinanzeigen.de - Messagebox",
-        "description": "Extracts conversation summaries from the message database",
-        "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex",
+        "description": ("One row per conversation in kleinanzeigen.de's message list: the other party, "
+                        "the ad it is about, the time and text of its last message, and how many "
+                        "of its messages the database holds"),
+        "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2024-04-13",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
-        "notes": "",
-        "paths": ('*com.ebay.kleinanzeigen/databases/messageBoxDatabase.db*',),
+        "notes": ("Reads both message stores the app has used: the conversations table of "
+                  "messageBoxDatabase.db and the conversation_overview table of message-box.db. "
+                  "message-box.db keeps its rows in its write-ahead log until a checkpoint, so "
+                  "the -wal file is read with it. Every Android user's copy is read and Android "
+                  "User names the user whose storage held it; Android User is blank when the "
+                  "file's path names no Android user's storage.\n"
+                  "For message-box.db: Account Role is the role column, the account's own side "
+                  "of the conversation (Buyer or Seller), reported as stored. Counterparty and "
+                  "Counterparty Identifier are the seller's name and user ID when Account Role "
+                  "is Buyer and the buyer's when it is Seller, the side the app's chat screen "
+                  "shows; with any other role they are left blank, and Buyer Name and Seller "
+                  "Name carry both sides as stored on every row. Counterparty is the same as Seller "
+                  "Name on every row whose Account Role is Buyer, and when the account is the "
+                  "buyer in every conversation Account Role and Buyer Name hold one value on "
+                  "every row. Last Message Time and Last Message "
+                  "Text are the conversation's receivedDate and textShortTrimmed. receivedDate "
+                  "is written in milliseconds since 1970 UTC, and the app writes 0 when it has "
+                  "no date, which is reported blank. Number of Messages counts the "
+                  "conversation_message rows the database holds for the conversation, which can "
+                  "be fewer than the conversation has, so a conversation can show 0 there while "
+                  "Last Message Text holds text. Ad Status and Unread Messages are adStatus and "
+                  "unreadMessagesCount as stored, and Unread Messages can hold one value on "
+                  "every row. The buyer and seller user ID hash columns, "
+                  "the ad image URL, category IDs and display flags are not reported. "
+                  "conversation_detail (payment and shipping options for a conversation) and "
+                  "the unread_conversations list are not reported. draft_message (text typed "
+                  "and not sent) is not reported because no sample held a row to check it "
+                  "against.\n"
+                  "For messageBoxDatabase.db the first six columns are read as before, Unread "
+                  "Messages is unreadCount and Conversation ID is identifier; Account Role, "
+                  "Buyer Name, Seller Name, Last Message Text and Ad Status are not read from "
+                  "that store and are blank for it.\n"
+                  "The meaning of the message-box.db columns was taken from the app's own "
+                  "database and chat screen code. Field mapped from private samples; no sample "
+                  "data is recorded for them."),
+        "paths": ('*com.ebay.kleinanzeigen/databases/messageBoxDatabase.db*',
+                  '*/com.ebay.kleinanzeigen/databases/message-box.db*'),
         "output_types": "standard",
         "artifact_icon": "shopping-bag",
     },
     "get_kleinanzeigenmessages": {
         "name": "kleinanzeigen.de - Messages",
-        "description": "Extracts individual messages from the message database",
-        "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex",
+        "description": "Messages exchanged in kleinanzeigen.de conversations, with direction, the other party and the ad",
+        "author": "@BrunoFischerGermany, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2024-04-13",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
-        "notes": ("Direction is decoded from each message's 'sender' value: 'ME' is read as a "
-                  "message sent from this account. No source or measurement for that mapping is "
-                  "recorded here; any other sender value is reported as stored, and a message "
-                  "with no sender value is left blank.\n"
-                  "In the conversation view only rows labelled Outgoing are attributed to the "
-                  "device owner; a row whose direction value is blank or unrecognized is not "
-                  "attributed to the owner.\n"
+        "notes": ("Reads both message stores the app has used: the messages kept as JSON in the "
+                  "conversations table of messageBoxDatabase.db, and the conversation_message "
+                  "table of message-box.db joined to conversation_overview. message-box.db keeps "
+                  "its rows in its write-ahead log until a checkpoint, so the -wal file is read "
+                  "with it. Every Android user's copy is read and Android User names the user "
+                  "whose storage held it; Android User is blank when the file's path names no "
+                  "Android user's storage. Conversation ID groups the conversation view.\n"
+                  "For message-box.db: Direction is Outgoing for a boundness of OUTBOUND, which "
+                  "the app's chat screen draws as the account's own message, and Incoming for "
+                  "INBOUND; any other value is reported as stored. Counterparty is the seller's "
+                  "name when the conversation's role is Buyer and the buyer's when it is "
+                  "Seller, and is blank with any other role or when the conversation has no "
+                  "overview row. Timestamp is the message's receivedDate, written in "
+                  "milliseconds since 1970 UTC; Timestamp (as stored) is that number. Whether it "
+                  "is the time the message was sent or the time the server received it is not "
+                  "established. The app writes 0 when it has no date, which is reported blank. "
+                  "Message Text is textShort, the field the chat screen shows for a message. "
+                  "Text (as stored) is the separate text column and can be empty on every row; "
+                  "what the app writes there is not established. Message State is localStatus "
+                  "lowercased and can hold one value on every row, and Message Type is type as "
+                  "stored. Rows are written with INSERT OR REPLACE keyed on messageId, and the "
+                  "app deletes messages one at a time and by conversation, so a message removed "
+                  "from the store is not shown. The payment, shipping, rating and AI reply "
+                  "columns of conversation_message are not reported.\n"
+                  "For messageBoxDatabase.db: Direction is decoded from each message's 'sender' "
+                  "value: 'ME' is read as a message sent from this account. No source or "
+                  "measurement for that mapping is recorded here; any other sender value is "
+                  "reported as stored, and a message with no sender value is left blank. "
                   "Timestamp (as stored) is the message's sortByDate string exactly as the "
                   "database holds it. Timestamp is that string converted to UTC, and is filled "
                   "only when the string parses as ISO 8601 and carries its own zone offset or a "
                   "Z. A string with no offset records no zone, so it is not converted and "
                   "Timestamp is left blank; a string that does not parse is also left blank "
-                  "there. No registered corpus holds this app, so which form the app writes was "
+                  "there. No public corpus holds this store, so which form the app writes was "
                   "not measured; the handling was checked on constructed values only. The "
-                  "message's state value is lowercased before it is reported."),
-        "paths": ('*com.ebay.kleinanzeigen/databases/messageBoxDatabase.db*',),
+                  "message's state value is lowercased before it is reported. Message Type, "
+                  "Text (as stored) and Message ID are blank for this store.\n"
+                  "In the conversation view only rows labelled Outgoing are attributed to the "
+                  "device owner; a row whose direction value is blank or unrecognized is not "
+                  "attributed to the owner.\n"
+                  "The meaning of the message-box.db columns was taken from the app's own "
+                  "database and chat screen code. Field mapped from private samples; no sample "
+                  "data is recorded for them."),
+        "paths": ('*com.ebay.kleinanzeigen/databases/messageBoxDatabase.db*',
+                  '*/com.ebay.kleinanzeigen/databases/message-box.db*'),
         "output_types": "standard",
         "artifact_icon": "message",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Counterparty",
+                "conversationDiscriminatorColumn": "Conversation ID",
                 "conversationLabelColumn": "Counterparty",
                 "textColumn": "Message Text",
                 "directionColumn": "Direction",
@@ -102,9 +167,11 @@ __artifacts_v2__ = {
 
 import datetime
 import json
+import sqlite3
 
 import xmltodict
 
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
@@ -197,86 +264,168 @@ def get_kleinanzeigenaccount(context):
     return data_headers, data_list, source_path
 
 
-def _messagebox_db(files_found):
-    for file_found in files_found:
-        file_found = str(file_found)
-        if file_found.endswith('messageBoxDatabase.db'):
-            return file_found
+_OLD_STORE = 'messageBoxDatabase.db'
+_NEW_STORE = 'message-box.db'
+
+
+def _store_files(context):
+    """[(path, Android user, store name)] for every copy of both message stores."""
+    pairs = []
+    for name in (_OLD_STORE, _NEW_STORE):
+        for path, user in user_files(context, name, keep_differing_views=True):
+            pairs.append((path, user, name))
+    return pairs
+
+
+def _counterparty(role, buyer, seller):
+    """The other side of the conversation, from the account's own role in it.
+
+    The app's chat screen shows the buyer's details when the account is the seller and
+    the seller's otherwise. A role other than Buyer or Seller names no side, so nothing
+    is derived and the buyer and seller columns carry the values.
+    """
+    if role == 'Buyer':
+        return seller
+    if role == 'Seller':
+        return buyer
     return ''
+
+
+def _direction(boundness):
+    if boundness == 'OUTBOUND':
+        return 'Outgoing'
+    if boundness == 'INBOUND':
+        return 'Incoming'
+    return boundness if boundness else ''
+
+
+def _read(context, path, query):
+    db = open_sqlite_db_readonly(path)
+    if db is None:
+        logfunc(f"kleinanzeigen.de: could not open {context.get_relative_path(path)}")
+        return None
+    try:
+        return db.execute(query).fetchall()
+    except sqlite3.Error as ex:
+        logfunc(f"kleinanzeigen.de: could not read {context.get_relative_path(path)}: {ex}")
+        return None
+    finally:
+        db.close()
+
+
+def _sorted_newest_first(rows):
+    oldest = datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+    rows.sort(key=lambda row: (bool(row[0]), row[0] or oldest), reverse=True)
+    return rows
+
+
+_OLD_OVERVIEW_QUERY = '''
+    SELECT json_extract(counterParty, '$.name'), json_extract(ad, '$.displayTitle'),
+    json_extract(ad, '$.identifier'), json_array_length(messages), sortByDate,
+    json_extract(counterParty, '$.identifier'), unreadCount, identifier
+    FROM conversations ORDER BY sortByDate DESC
+'''
+
+_NEW_OVERVIEW_QUERY = '''
+    SELECT o.receivedDate, o.role, o.buyerName, o.sellerName, o.buyerUserId, o.sellerUserId,
+    o.adTitle, o.adId, (SELECT count(*) FROM conversation_message m
+                        WHERE m.conversationId = o.conversationId),
+    o.textShortTrimmed, o.adStatus, o.unreadMessagesCount, o.conversationId
+    FROM conversation_overview o ORDER BY o.receivedDate DESC
+'''
 
 
 @artifact_processor
 def get_kleinanzeigenmessagebox(context):
-    files_found = context.get_files_found()
-    source_path = _messagebox_db(files_found)
-    data_list = []
-    if source_path:
-        db = open_sqlite_db_readonly(source_path)
-        cursor = db.cursor()
-        try:
-            cursor.execute('''
-                SELECT json_extract(conversations.counterParty, '$.name'),
-                json_extract(conversations.ad, '$.displayTitle'),
-                json_extract(conversations.ad, '$.identifier'),
-                json_array_length(conversations.messages),
-                conversations.sortByDate,
-                json_extract(conversations.counterParty, '$.identifier')
-                FROM conversations ORDER BY sortByDate DESC
-            ''')
-            rows = cursor.fetchall()
-        except Exception as e:
-            logfunc(str(e))
-            rows = []
-        db.close()
+    data_headers = (('Last Message Time', 'datetime'), 'Counterparty', 'Ad Title', 'Ad Number',
+                    'Number of Messages', 'Counterparty Identifier', 'Account Role', 'Buyer Name',
+                    'Seller Name', 'Last Message Text', 'Ad Status', 'Unread Messages',
+                    'Conversation ID', 'Android User')
+    file_rows = []
+    source_paths = set()
+    for path, user, name in _store_files(context):
+        data_list = []
+        file_rows.append((path, data_list))
+        query = _OLD_OVERVIEW_QUERY if name == _OLD_STORE else _NEW_OVERVIEW_QUERY
+        rows = _read(context, path, query)
+        source_paths.add(path)
+        if rows is None:
+            continue
         for r in rows:
-            data_list.append((_ms_to_utc(r[4]), r[0], r[1], r[2], r[3], r[5]))
+            if name == _OLD_STORE:
+                data_list.append((_ms_to_utc(r[4]), r[0], r[1], r[2], r[3], r[5], '', '', '', '',
+                                  '', r[6], r[7], user))
+                continue
+            (received, role, buyer, seller, buyer_id, seller_id, ad_title, ad_id, count,
+             last_text, ad_status, unread, conversation_id) = r
+            data_list.append((_ms_to_utc(received), _counterparty(role, buyer, seller), ad_title,
+                              ad_id, count, _counterparty(role, buyer_id, seller_id),
+                              role if role is not None else '', buyer, seller, last_text,
+                              ad_status, unread, conversation_id, user))
+    data_list = _sorted_newest_first(union_view_rows(context, file_rows))
+    return data_headers, data_list, '\n'.join(sorted(source_paths))
 
-    data_headers = (('Last Message Time', 'datetime'), 'Counterparty', 'Ad Title', 'Ad Number', 'Number of Messages', 'Counterparty Identifier')
-    return data_headers, data_list, source_path
+
+_OLD_MESSAGES_QUERY = '''
+    SELECT json_extract(counterParty, '$.name'), json_extract(ad, '$.displayTitle'),
+    json_extract(ad, '$.identifier'), messages, identifier
+    FROM conversations ORDER BY sortByDate DESC
+'''
+
+_NEW_MESSAGES_QUERY = '''
+    SELECT m.receivedDate, m.boundness, o.role, o.buyerName, o.sellerName, m.textShort,
+    o.adTitle, o.adId, m.localStatus, m.type, m.text, m.conversationId, m.messageId
+    FROM conversation_message m
+    LEFT JOIN conversation_overview o ON o.conversationId = m.conversationId
+    ORDER BY m.receivedDate DESC
+'''
+
+
+def _old_message_rows(rows, user):
+    data_list = []
+    for r in rows:
+        try:
+            messages = json.loads(r[3]) if r[3] else []
+        except (ValueError, TypeError):
+            messages = []
+        for message in messages:
+            # Only the 'ME' sender is identified; any other value is reported as
+            # stored and a missing sender key leaves the column blank.
+            sender = message.get('sender')
+            direction = 'Outgoing' if sender == 'ME' else (sender if sender else '')
+            stored_date = message.get('sortByDate')
+            data_list.append((
+                _iso_to_utc(stored_date),
+                stored_date if stored_date is not None else '',
+                direction, r[0], message.get('text', ''), r[1], r[2],
+                str(message.get('state', '')).lower(), '', '', r[4], '', user,
+            ))
+    return data_list
 
 
 @artifact_processor
 def get_kleinanzeigenmessages(context):
-    files_found = context.get_files_found()
-    source_path = _messagebox_db(files_found)
-    data_list = []
-    if source_path:
-        db = open_sqlite_db_readonly(source_path)
-        cursor = db.cursor()
-        try:
-            cursor.execute('''
-                SELECT json_extract(conversations.counterParty, '$.name'),
-                json_extract(conversations.ad, '$.displayTitle'),
-                json_extract(conversations.ad, '$.identifier'),
-                messages
-                FROM conversations ORDER BY sortByDate DESC
-            ''')
-            rows = cursor.fetchall()
-        except Exception as e:
-            logfunc(str(e))
-            rows = []
-        db.close()
-        for r in rows:
-            try:
-                messages = json.loads(r[3]) if r[3] else []
-            except (ValueError, TypeError):
-                messages = []
-            for message in messages:
-                # Only the 'ME' sender is identified; any other value is reported as
-                # stored and a missing sender key leaves the column blank.
-                sender = message.get('sender')
-                direction = 'Outgoing' if sender == 'ME' else (sender if sender else '')
-                stored_date = message.get('sortByDate')
-                data_list.append((
-                    _iso_to_utc(stored_date),
-                    stored_date if stored_date is not None else '',
-                    direction,
-                    r[0],
-                    message.get('text', ''),
-                    r[1],
-                    r[2],
-                    str(message.get('state', '')).lower(),
-                ))
-
-    data_headers = (('Timestamp', 'datetime'), 'Timestamp (as stored)', 'Direction', 'Counterparty', 'Message Text', 'Ad Title', 'Ad Number', 'Message State')
-    return data_headers, data_list, source_path
+    data_headers = (('Timestamp', 'datetime'), 'Timestamp (as stored)', 'Direction', 'Counterparty',
+                    'Message Text', 'Ad Title', 'Ad Number', 'Message State', 'Message Type',
+                    'Text (as stored)', 'Conversation ID', 'Message ID', 'Android User')
+    file_rows = []
+    source_paths = set()
+    for path, user, name in _store_files(context):
+        data_list = []
+        file_rows.append((path, data_list))
+        query = _OLD_MESSAGES_QUERY if name == _OLD_STORE else _NEW_MESSAGES_QUERY
+        rows = _read(context, path, query)
+        source_paths.add(path)
+        if rows is None:
+            continue
+        if name == _OLD_STORE:
+            data_list.extend(_old_message_rows(rows, user))
+            continue
+        for (received, boundness, role, buyer, seller, text_short, ad_title, ad_id, status,
+             kind, text, conversation_id, message_id) in rows:
+            data_list.append((_ms_to_utc(received), received if received is not None else '',
+                              _direction(boundness), _counterparty(role, buyer, seller) or '',
+                              text_short, ad_title or '', ad_id or '', str(status or '').lower(),
+                              kind, text, conversation_id, message_id, user))
+    data_list = _sorted_newest_first(union_view_rows(context, file_rows))
+    return data_headers, data_list, '\n'.join(sorted(source_paths))
