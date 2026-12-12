@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                         "story rows and edit revisions."),
         "author": "Alexis Brignoni, @kalink0, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
@@ -49,14 +49,16 @@ __artifacts_v2__ = {
                   "the message's deleted_by column, which MessageTable.kt marks as the "
                   "replacement of the deprecated remote_deleted, shown by display name, or by "
                   "its recipient _id where it has none, as Reactions shows the reacting "
-                  "recipient; Mentions names its recipients the same way. "
+                  "recipient. Remote Deleted is Yes when deleted_by identifies a recipient or "
+                  "the older remote_deleted flag is set. Signal writes the recipient in "
+                  "MessageTable.kt, markAsRemoteDeleteInternal (ad141bb6). "
+                  "Mentions names its recipients the same way. "
                   "Mentions lists the recipients the mention table records for the message, in "
                   "range_start order, and Mentions Me is Yes when mentions_self is above 0. The "
-                  "databases of pixel7a_a14 and of a private sample have mentions_self and the "
-                  "mention table, with no value on any row, and no deleted_by column (they keep "
-                  "remote_deleted), so Deleted By is blank there: Deleted By, Mentions and "
-                  "Mentions Me are empty on every row of every image run. Verifying them needs an "
-                  "extraction with a value in those columns. Trying another Android user's key "
+                  "sharon_a13 report has five messages with Mentions and one with Mentions Me "
+                  "set to Yes. On pixel7a_a14 both columns are blank. The five public databases "
+                  "checked for these fields have remote_deleted and no deleted_by column. "
+                  "Deleted By is unverified on device data. Trying another Android user's key "
                   "when a database's own user's key does not open it is unexercised: it needs an "
                   "extraction with Signal under two Android users and both keys captured, and none "
                   "is available at the moment. Attachments are decrypted only with the key of "
@@ -74,7 +76,7 @@ __artifacts_v2__ = {
             "russell_pixel6a_a13": "Android 13 | Signal 6.23.5 | 61 rows",
             "sharon_a14": "Android 14 | Signal 7.13.4 | 45 rows",
             "russell_a14": "Android 14 | Signal 7.14.1 | 119 rows",
-            "sharon_a13": "Android 13 | Signal 6.23.5 | 127 rows",
+            "sharon_a13": "Android 13 | Signal 6.23.5 | 127 rows | 5 with Mentions, 1 with Mentions Me",
         },
         "data_views": {
             "conversation": {
@@ -590,7 +592,9 @@ def _decrypted_database(context, database_path):
         if user_id and user_id != own_user:
             logfunc(f'Signal: {database_path} was opened with the secrets.json key of Android '
                     f'user {user_id}, not of user {own_user}')
-        if os.path.basename(database_path) == 'signal.db':
+        # A different entry established the database's provenance. A missing
+        # attachment key there must block fallback to the user in the path.
+        if os.path.basename(database_path) == 'signal.db' and (attachment_key or user_id != own_user):
             _container_keys[(_secrets_files(context), _container(context, database_path))] = attachment_key
         _decrypted_cache[database_path] = output_path
         return output_path
@@ -810,15 +814,17 @@ def _modern_key(context, path=None):
     """Return the raw attachment key, or None when it is unavailable.
 
     With a path, the key that belongs with that file's data directory: the one
-    stored with the key that decrypted the directory's signal.db, else its own
-    Android user's. Another user's key is never used here, because attachment
+    stored with the key that decrypted the directory's signal.db. A separate
+    entry for the path's user is allowed only without conflicting database
+    provenance. Another user's key is never used here, because attachment
     decryption has no check and a wrong key gives garbage. Without a path, the
     first key available, only to tell whether any key exists.
     """
     if path is not None:
-        stored = _container_keys.get((_secrets_files(context), _container(context, path)))
-        if stored:
-            return _decode_modern_key(stored)
+        container = (_secrets_files(context), _container(context, path))
+        if container in _container_keys:
+            stored = _container_keys[container]
+            return _decode_modern_key(stored) if stored else None
         user = android_user(context.get_relative_path(path))
         keys = [k for k in _signal_secrets(context) if k[0] == user]
     else:
@@ -1209,6 +1215,7 @@ def get_signalMessages(context):
                 or INCOMING_CALL_TYPES.get(message_type, 'Unknown')
             # A message can carry several attachments, so the media cell takes a list
             attachments = attachments_by_message.get(row[5], [])
+            deleted_by, mentions, mentions_me = deletions_and_mentions.get(row[5], NO_DELETION_OR_MENTION)
             quote_id, quote_author = row[19], row[22]
             date_server = row[23]
             story_type, parent_story_id = row[24], row[25]
@@ -1231,7 +1238,7 @@ def get_signalMessages(context):
                 row[10] or '',
                 len(attachments),
                 'Yes' if row[14] else 'No',
-                'Yes' if row[15] else 'No',
+                'Yes' if row[15] or deleted_by else 'No',
                 'Yes' if row[16] else 'No',
                 row[17] or '',
                 row[21] or '',
@@ -1246,7 +1253,7 @@ def get_signalMessages(context):
                 revision_number if in_revision_chain else '',
                 latest_revision_id if latest_revision_id is not None else '',
                 original_message_id if original_message_id is not None else '',
-                *deletions_and_mentions.get(row[5], NO_DELETION_OR_MENTION),
+                deleted_by, mentions, mentions_me,
             ))
         connection.close()
 

@@ -61,6 +61,16 @@ class SignalKeyOrder(unittest.TestCase):
         # the attachment key is the one stored with the database key that worked
         self.assertEqual(sig._modern_key(context, database), b'b')  # pylint: disable=protected-access
 
+    def test_no_media_when_the_database_belongs_to_a_different_entry_without_an_attachment_key(self):
+        context, database, out = self._open([(0, 'k0', 'YQ=='), (10, 'k10', None)], 'k10', 'data/data')
+        self.assertTrue(out)
+        self.assertIsNone(sig._modern_key(context, database))  # pylint: disable=protected-access
+
+    def test_separate_entries_for_the_same_user_keep_the_attachment_mapping(self):
+        context, database, out = self._open([(0, 'k0', None), (0, None, 'YQ==')], 'k0', 'data/data')
+        self.assertTrue(out)
+        self.assertEqual(sig._modern_key(context, database), b'a')  # pylint: disable=protected-access
+
     def test_second_user_database(self):
         _, _, out = self._open([(0, 'k0', 'YQ=='), (10, 'k10', 'Yg==')], 'k10', 'data/user/10')
         self.assertTrue(out)

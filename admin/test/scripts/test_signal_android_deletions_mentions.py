@@ -140,6 +140,14 @@ class SignalDeletionsAndMentionsTest(unittest.TestCase):
                          ['Incoming', 'Alice', 'Alice', 'hi @Local @someone'])
         self.assertEqual(by_id[3][col['Direction']], 'Outgoing')
 
+    def test_remote_deleted_accepts_the_current_recipient_and_the_legacy_flag(self):
+        connection = database()
+        connection.execute('UPDATE message SET remote_deleted = 1 WHERE _id = 3')
+        headers, rows, _ = run(connection)
+        col = {name: i for i, name in enumerate(names(headers))}
+        self.assertEqual({row[col['Message ID']]: row[col['Remote Deleted']] for row in rows},
+                         {1: 'No', 2: 'Yes', 3: 'Yes', 4: 'Yes'})
+
     def test_the_stored_schema_has_no_deleted_by_and_leaves_it_blank(self):
         headers, rows, _ = run(database(with_columns=False))
         col = {name: i for i, name in enumerate(names(headers))}
