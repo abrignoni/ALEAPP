@@ -1,0 +1,41 @@
+{
+  "case1": {
+    "description": "MSAB CTF 2026 Samsung S20. Report one BTU row per distinct EFS source path.",
+    "maker": "@Sh3nm",
+    "make_data": {
+      "input_data_path": "SamsungS20FFS.zip",
+      "os": "macOS-27.0-arm64-arm-64bit-Mach-O",
+      "timestamp": "2026-12-12T04:51:44.747377",
+      "last_commit": null
+    },
+    "artifacts": {
+      "get_samsung_mps_code": {
+        "search_patterns": [
+          "*/efs/mps_code.dat",
+          "*/efs/imei/mps_code.dat",
+          "*/sec_efs/imei/mps_code.dat"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [
+            "MPS Code",
+            "Source Path"
+          ],
+          "data": [
+            [
+              "BTU",
+              "SamsungS20/Volumes/efs/mps_code.dat"
+            ],
+            [
+              "BTU",
+              "SamsungS20/Volumes/sec_efs/imei/mps_code.dat"
+            ]
+          ]
+        }
+      }
+    },
+    "image_info": {
+      "os_version": "13"
+    }
+  }
+}
