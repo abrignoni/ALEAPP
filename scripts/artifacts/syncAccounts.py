@@ -251,7 +251,7 @@ def _status(context):
     files = dict.fromkeys(unique_files(context))
     for path in files:
         relative = context.get_relative_path(path).replace('\\', '/')
-        if not relative.endswith('/system/sync/status'):
+        if relative != 'system/sync/status' and not relative.endswith('/system/sync/status'):
             continue
         try:
             with open(path, 'rb') as handle:

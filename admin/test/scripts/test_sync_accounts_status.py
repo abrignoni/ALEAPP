@@ -120,6 +120,15 @@ class SyncStatusTests(unittest.TestCase):
         self.assertEqual(source, status)
         self.assertIn('no accounts.xml beside a/data/system/sync/status', str(log.call_args_list))
 
+    def test_sync_folder_at_the_partition_root(self):
+        status = self._file('system/sync/status', STATUS)
+        accounts = self._file('system/sync/accounts.xml', ACCOUNTS)
+        decoy = self._file('filesystem/sync/status', STATUS)
+        for artifact in (module.syncStatusAuthorities, module.syncEvents):
+            _, rows, sources = self._run(artifact, [status, accounts, decoy])
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(sources.splitlines(), [status, accounts])
+
     def test_first_source_before_request_extras(self):
         text = 'success Source=USER Elapsed=3s Reason=Periodic Extras=[note=some Source=LOCAL ]'
         event = num(1, 1_700_000_000_000) + msg(2, text)
