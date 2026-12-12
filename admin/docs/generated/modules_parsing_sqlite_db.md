@@ -384,6 +384,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | likee |
 | line |
 | lockSettings |
+| magiskDaemon |
 | mastodon |
 | meetme |
 | mega |
