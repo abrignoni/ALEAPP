@@ -184,10 +184,12 @@ _IMOFRIENDS = re.compile(r'imofriends(?:_\d+)?\.db')
 _DELETE_TYPES = {-2: 'Removed', -1: 'None', 0: 'Revoke', 1: 'Auto delete', 2: 'Sync delete', 3: 'Burnt'}
 
 
-def _columns(cursor, table):
+def _columns(cursor, table, label):
+    """The table's column names; empty when the table is absent. A read error is logged."""
     try:
         return {row[1] for row in cursor.execute(f'PRAGMA table_info("{table}")')}
-    except sqlite3.Error:
+    except sqlite3.Error as ex:
+        logfunc(f'IMO: could not read the {table} columns of {label}: {type(ex).__name__}')
         return set()
 
 
@@ -204,7 +206,8 @@ def _records(cursor, context, file_name):
     Returns ({key: deletion type}, {key: (edit record timestamp, status)}). A table that is absent
     or unreadable gives nothing; a read error is written to the run log."""
     deletes, edits = {}, {}
-    if {'buid', 'sender_delete_ts', 'delete_type'} <= _columns(cursor, 'message_delete_record'):
+    label = context.get_relative_path(file_name)
+    if {'buid', 'sender_delete_ts', 'delete_type'} <= _columns(cursor, 'message_delete_record', label):
         try:
             found = {}
             for buid, sender_time, delete_type in cursor.execute(
@@ -217,7 +220,7 @@ def _records(cursor, context, file_name):
             logfunc(f'IMO: could not query delete records in {context.get_relative_path(file_name)}: '
                     f'{type(ex).__name__}')
     if {'buid', 'timestamp', 'replace_sender_im_ts', 'replace_message_status'} <= _columns(
-            cursor, 'message_replace_record'):
+            cursor, 'message_replace_record', label):
         try:
             for buid, stamp, sender_time, status in cursor.execute(
                     'SELECT buid, timestamp, replace_sender_im_ts, replace_message_status '
@@ -268,10 +271,14 @@ def get_imo_messages(context):
         if _IMOFRIENDS.fullmatch(os.path.basename(file_name)):
             sources.append(file_name)
             db = open_sqlite_db_readonly(file_name)
+            if db is None:
+                logfunc(f'IMO - Messages: could not open {context.get_relative_path(file_name)}')
+                continue
             cursor = db.cursor()
             # sender_timestamp_nano locates a message for its delete and edit records; older
             # stores lack it, and then no record is matched to a message row.
-            has_sender_time = 'sender_timestamp_nano' in _columns(cursor, 'messages')
+            has_sender_time = 'sender_timestamp_nano' in _columns(
+                cursor, 'messages', context.get_relative_path(file_name))
             sender_time = 'sender_timestamp_nano' if has_sender_time else 'NULL'
             try:
                 cursor.execute(f'''
@@ -367,8 +374,11 @@ def get_imo_calls(context):
             continue
         sources.append(file_name)
         db = open_sqlite_db_readonly(file_name)
+        if db is None:
+            logfunc(f'IMO - Calls: could not open {context.get_relative_path(file_name)}')
+            continue
         cursor = db.cursor()
-        have = _columns(cursor, 'calls_only')
+        have = _columns(cursor, 'calls_only', context.get_relative_path(file_name))
         if not have:
             db.close()
             continue

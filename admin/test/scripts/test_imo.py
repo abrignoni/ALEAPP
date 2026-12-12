@@ -7,6 +7,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -211,3 +212,35 @@ class ImoRecordAndCallTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ImoUnreadableStoreTests(unittest.TestCase):
+    def test_a_store_that_will_not_open_does_not_cost_the_others(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name) / 'evidence'
+        good = root / 'data/data/com.imo.android.imoim/databases/imofriends_1.db'
+        db = new_friends_db(good)
+        db.execute("INSERT INTO calls_only (chat_type, buid, timestamp) VALUES ('incoming_audio_call', 'b', ?)", (NS,))
+        db.commit()
+        db.close()
+        bad = root / 'data/data/com.imo.android.imoim/databases/imofriends_2.db'
+        bad.write_bytes(b'not a database at all, just bytes' * 40)
+        real_open = imo.open_sqlite_db_readonly
+        logged = []
+        with mock.patch.object(imo, 'open_sqlite_db_readonly',
+                               side_effect=lambda p: None if p.endswith('_2.db') else real_open(p)), \
+                mock.patch.object(imo, 'logfunc', side_effect=logged.append):
+            _h, rows, _s = imo.get_imo_calls.__wrapped__(EvidenceContext(root))
+            _h, msgs, _s = imo.get_imo_messages.__wrapped__(EvidenceContext(root))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(msgs, [])
+        self.assertEqual(sum('could not open' in line for line in logged), 2)
+
+    def test_a_column_read_error_is_logged(self):
+        logged = []
+        cursor = mock.Mock()
+        cursor.execute.side_effect = sqlite3.DatabaseError('x')
+        with mock.patch.object(imo, 'logfunc', side_effect=logged.append):
+            self.assertEqual(imo._columns(cursor, 'calls_only', 'some/file.db'), set())  # pylint: disable=protected-access
+        self.assertEqual(logged, ['IMO: could not read the calls_only columns of some/file.db: DatabaseError'])
