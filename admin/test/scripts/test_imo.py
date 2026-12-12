@@ -7,6 +7,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -55,10 +56,10 @@ class ImoTests(unittest.TestCase):
             self.assertTrue(any(fnmatch.fnmatch('root/' + context.get_relative_path(path), pattern)
                                 for pattern in patterns))
         _headers, rows, source = imo.get_imo_messages.__wrapped__(context)
-        self.assertEqual(sorted(row[3] for row in rows), ['new name', 'old name'])
+        self.assertEqual(sorted(row[4] for row in rows), ['new name', 'old name'])
         self.assertEqual(len(source.split('\n')), 2)
         # The same buid in two databases stays in two conversations.
-        self.assertEqual(sorted(row[8] for row in rows), [
+        self.assertEqual(sorted(row[9] for row in rows), [
             'data/data/com.imo.android.imoim/databases/imofriends_123.db/peer',
             'data/data/com.imo.android.imous/databases/imofriends.db/peer'])
 
@@ -83,5 +84,163 @@ class ImoTests(unittest.TestCase):
         self.assertEqual(len(source.split('\n')), 2)
 
 
+NS = 1767225600000000000  # 2026-01-01 00:00:00 UTC in nanoseconds
+
+
+def new_friends_db(path):
+    """A store with the newer messages, calls and record schemas; values are made up."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path)
+    db.execute('CREATE TABLE messages (buid TEXT, imdata TEXT, last_message TEXT, timestamp INTEGER, '
+               'message_type INTEGER, message_read INTEGER, sender_timestamp_nano INTEGER)')
+    db.execute('CREATE TABLE message_delete_record (_id INTEGER PRIMARY KEY, buid TEXT, '
+               'sender_delete_ts INTEGER, delete_type INTEGER)')
+    db.execute('CREATE TABLE message_replace_record (_id INTEGER PRIMARY KEY, buid TEXT, timestamp INTEGER, '
+               'replace_sender_im_ts INTEGER, last_message TEXT, imdata TEXT, replace_message_status INTEGER)')
+    db.execute('CREATE TABLE calls_only (_id INTEGER PRIMARY KEY, chat_type TEXT, call_type TEXT, buid TEXT, '
+               'name TEXT, imdata TEXT, icon TEXT, last_message TEXT, timestamp INTEGER, duration INTEGER, '
+               'state TEXT, initiator_uid TEXT, initiator_nickname TEXT, is_group INTEGER, conv_id TEXT, '
+               'data_from INTEGER, call_history_data TEXT)')
+    return db
+
+
+class ImoRecordAndCallTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / 'evidence'
+        self.path = self.root / 'data/data/com.imo.android.imoim/databases/imofriends_9.db'
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def messages(self):
+        headers, rows, _source = imo.get_imo_messages.__wrapped__(EvidenceContext(self.root))
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        return [dict(zip(names, row)) for row in rows]
+
+    def test_delete_and_edit_records_land_on_their_message(self):
+        db = new_friends_db(self.path)
+        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 1, 1, ?)', ('p', 'gone', NS, NS + 5))
+        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 2, 1, ?)', ('p', 'edited', NS + 10, NS + 11))
+        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 2, 1, ?)', ('p', 'plain', NS + 20, NS + 21))
+        db.execute('INSERT INTO message_delete_record VALUES (1, ?, ?, 0)', ('p', NS + 5))
+        db.execute('INSERT INTO message_delete_record VALUES (2, ?, ?, 2)', ('p', NS + 5))
+        # status 1 then status 0 for the same message: status 0 is shown
+        db.execute('INSERT INTO message_replace_record VALUES (1, ?, 0, ?, NULL, NULL, 1)', ('p', NS + 11))
+        db.execute('INSERT INTO message_replace_record VALUES (2, ?, ?, ?, NULL, NULL, 0)',
+                   ('p', NS + 60000000000, NS + 11))
+        db.commit()
+        db.close()
+        rows = {r['Last Message']: r for r in self.messages()}
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows['gone']['Deletion Type'], 'Revoke, Sync delete')
+        self.assertEqual(rows['gone']['Edit Record Timestamp'], '')
+        self.assertEqual(rows['edited']['Deletion Type'], '')
+        self.assertEqual(rows['edited']['Edit Record Status'], 0)
+        self.assertEqual(str(rows['edited']['Edit Record Timestamp']), '2026-01-01 00:01:00+00:00')
+        self.assertEqual((rows['plain']['Deletion Type'], rows['plain']['Edit Record Status']), ('', ''))
+        self.assertEqual({r['Row Source'] for r in rows.values()}, {'messages'})
+
+    def test_a_record_without_its_message_gets_its_own_row(self):
+        db = new_friends_db(self.path)
+        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 1, 1, ?)', ('p', 'kept', NS, NS + 1))
+        db.execute('INSERT INTO message_delete_record VALUES (1, ?, ?, 7)', ('q', NS + 3000000000))
+        db.commit()
+        db.close()
+        rows = self.messages()
+        orphan = [r for r in rows if r['Row Source'] == 'record only']
+        self.assertEqual(len(orphan), 1)
+        self.assertEqual(orphan[0]['Chat Partner'], 'q')
+        self.assertEqual(orphan[0]['Deletion Type'], 7)  # unknown code reported as stored
+        self.assertEqual(str(orphan[0]['Timestamp']), '2026-01-01 00:00:03+00:00')
+        self.assertEqual(orphan[0]['Last Message'], '')
+
+    def test_old_messages_schema_reports_records_as_record_only(self):
+        friends_db(self.path, 'old')
+        db = sqlite3.connect(self.path)
+        db.execute('CREATE TABLE message_delete_record (_id INTEGER PRIMARY KEY, buid TEXT, '
+                   'sender_delete_ts INTEGER, delete_type INTEGER)')
+        db.execute('INSERT INTO message_delete_record VALUES (1, ?, ?, 3)', ('peer', NS))
+        db.commit()
+        db.close()
+        rows = self.messages()
+        self.assertEqual(sorted(r['Row Source'] for r in rows), ['messages', 'record only'])
+        self.assertEqual([r['Deletion Type'] for r in rows if r['Row Source'] == 'record only'], ['Burnt'])
+
+    def test_calls_new_and_old_schema(self):
+        db = new_friends_db(self.path)
+        db.execute("INSERT INTO calls_only (chat_type, call_type, buid, name, timestamp, duration, state, "
+                   "initiator_uid, initiator_nickname, is_group, conv_id) VALUES "
+                   "('outgoing_audio_call', 'audio', 'b1', 'N1', ?, 4242, 'out_answered', NULL, NULL, 0, 'c1')",
+                   (NS,))
+        db.commit()
+        db.close()
+        old = self.root / 'data/data/com.imo.android.imous/databases/imofriends.db'
+        old.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(old)
+        db.execute('CREATE TABLE calls_only (_id INTEGER PRIMARY KEY, chat_type TEXT, call_type TEXT, buid TEXT, '
+                   'name TEXT, imdata TEXT, icon TEXT, last_message TEXT, timestamp INTEGER)')
+        db.execute("INSERT INTO calls_only (chat_type, call_type, buid, name, timestamp) VALUES "
+                   "('incoming_video_call', 'video', 'b2', 'N2', ?)", (NS + 2000000000,))
+        db.commit()
+        db.close()
+        context = EvidenceContext(self.root)
+        patterns = imo.__artifacts_v2__['get_imo_calls']['paths']
+        for path in context.get_files_found():
+            self.assertTrue(any(fnmatch.fnmatch('root/' + context.get_relative_path(path), pattern)
+                                for pattern in patterns))
+        headers, rows, source = imo.get_imo_calls.__wrapped__(context)
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        rows = {r[names.index('Buddy ID')]: dict(zip(names, r)) for r in rows}
+        self.assertEqual(len(source.split('\n')), 2)
+        new, old_row = rows['b1'], rows['b2']
+        self.assertEqual(str(new['Call Time']), '2026-01-01 00:00:00+00:00')
+        self.assertEqual(new['Call Time (as stored)'], NS)
+        self.assertEqual((new['Call Kind'], new['Media'], new['State'], new['Duration (as stored)']),
+                         ('outgoing_audio_call', 'audio', 'out_answered', 4242))
+        self.assertEqual((new['Group Call'], new['Conversation ID'], new['Name']), (0, 'c1', 'N1'))
+        self.assertEqual((old_row['State'], old_row['Duration (as stored)'], old_row['Group Call']),
+                         ('', '', ''))
+        self.assertEqual(str(old_row['Call Time']), '2026-01-01 00:00:02+00:00')
+
+    def test_store_without_calls_table_still_named_as_source(self):
+        friends_db(self.path, 'x')
+        _headers, rows, source = imo.get_imo_calls.__wrapped__(EvidenceContext(self.root))
+        self.assertEqual(rows, [])
+        self.assertTrue(source.endswith('imofriends_9.db'))
+
+
 if __name__ == '__main__':
     unittest.main()
+
+
+class ImoUnreadableStoreTests(unittest.TestCase):
+    def test_a_store_that_will_not_open_does_not_cost_the_others(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name) / 'evidence'
+        good = root / 'data/data/com.imo.android.imoim/databases/imofriends_1.db'
+        db = new_friends_db(good)
+        db.execute("INSERT INTO calls_only (chat_type, buid, timestamp) VALUES ('incoming_audio_call', 'b', ?)", (NS,))
+        db.commit()
+        db.close()
+        bad = root / 'data/data/com.imo.android.imoim/databases/imofriends_2.db'
+        bad.write_bytes(b'not a database at all, just bytes' * 40)
+        real_open = imo.open_sqlite_db_readonly
+        logged = []
+        with mock.patch.object(imo, 'open_sqlite_db_readonly',
+                               side_effect=lambda p: None if p.endswith('_2.db') else real_open(p)), \
+                mock.patch.object(imo, 'logfunc', side_effect=logged.append):
+            _h, rows, _s = imo.get_imo_calls.__wrapped__(EvidenceContext(root))
+            _h, msgs, _s = imo.get_imo_messages.__wrapped__(EvidenceContext(root))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(msgs, [])
+        self.assertEqual(sum('could not open' in line for line in logged), 2)
+
+    def test_a_column_read_error_is_logged(self):
+        logged = []
+        cursor = mock.Mock()
+        cursor.execute.side_effect = sqlite3.DatabaseError('x')
+        with mock.patch.object(imo, 'logfunc', side_effect=logged.append):
+            self.assertEqual(imo._columns(cursor, 'calls_only', 'some/file.db'), set())  # pylint: disable=protected-access
+        self.assertEqual(logged, ['IMO: could not read the calls_only columns of some/file.db: DatabaseError'])
