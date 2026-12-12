@@ -101,7 +101,9 @@ __artifacts_v2__ = {
                  "sec_media_id, to the image_ocr_tag values of cmh.db's ocr_tag table "
                  "(read by the Samsung CMH Image OCR Text artifact); 42 of the 52 held "
                  "0x1F. On anne_a15 Scene Type (as stored) was 3 on every row, and Source DB "
-                 "Path held one value on every row, as the image has one media.db. Sec Media ID is scene.sec_media_id, joined to files._id in "
+                 "Path held one value on every row, as the image has one media.db. "
+                 "On the Android 14 images sharon_a14 and samsunga53_a14 the artifact "
+                 "returned no rows. Sec Media ID is scene.sec_media_id, joined to files._id in "
                  "the same database; every ocr_tags row on anne_a15 found its files row. A scene "
                  "row with no matching files row is still reported, with the file columns "
                  "empty. Date Taken and Date Added are the linked file's datetaken and "
@@ -118,6 +120,8 @@ __artifacts_v2__ = {
         "artifact_icon": "file-text",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 52 rows",
+            "sharon_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
+            "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
         },
     },
     "samsungMediaSceneLabels": {
@@ -158,6 +162,8 @@ __artifacts_v2__ = {
         "artifact_icon": "tag",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 2861 rows",
+            "sharon_a14": "Android 14 | com.samsung.android.providers.media | 497 rows",
+            "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 1 row",
         },
     },
     "samsungMediaSceneQrBarcode": {
@@ -198,6 +204,8 @@ __artifacts_v2__ = {
         "artifact_icon": "maximize",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 4 rows",
+            "sharon_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
+            "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
         },
     },
     "samsungMediaUserTags": {
@@ -235,6 +243,8 @@ __artifacts_v2__ = {
         "artifact_icon": "user-check",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 1 row",
+            "sharon_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
+            "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
         },
     },
 }
