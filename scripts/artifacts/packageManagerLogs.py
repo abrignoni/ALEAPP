@@ -11,7 +11,7 @@ __artifacts_v2__ = {
         "notes": "PackageManagerServiceUtils.logCriticalInfo writes uiderrors.txt in the device locale. "
                  "The file gives no time zone. Time keeps the printed text. Line is the first line of the entry. "
                  "A continuation stays with its message. An unfamiliar date with a recognizable clock starts "
-                 "a separate row with Time blank. Kind is the text before the first ': '.",
+                 "a separate row with Time blank. Kind comes from the first line of the message after the date and time.",
         "paths": ('*/data/system/uiderrors.txt', '*/userdata/system/uiderrors.txt', 'root/system/uiderrors.txt'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "file-text",
@@ -89,25 +89,27 @@ def _files(context, label):
 def parse_log(text):
     """Return the original time, message and first line number of each entry."""
     rows, previous = [], 0
-    in_entry = False
+    parts = None
     for number, line in enumerate(re.split(r'\r\n|\r|\n', text), 1):
         if not line.strip():
             continue
         match = _ENTRY.match(line)
         if match or _OTHER_TIME.match(line):
-            in_entry = True
-            rows.append((match['time'], match['msg'], number) if match else ('', line, number))
-        elif in_entry:
-            when, message, start = rows[-1]
-            rows[-1] = (when, message + '\n' * (number - previous) + line, start)
+            parts = [match['msg'] if match else line]
+            rows.append((match['time'] if match else '', parts, number))
+        elif parts is not None:
+            parts.extend(('\n' * (number - previous), line))
         else:
-            rows.append(('', line, number))
+            rows.append(('', [line], number))
         previous = number
-    return rows
+    return [(when, ''.join(lines), number) for when, lines, number in rows]
 
 
-def kind(message):
-    return message.split(': ', 1)[0].split('\n', 1)[0]
+def kind(when, message):
+    first = message.partition('\n')[0]
+    if not when:
+        first = _OTHER_TIME.sub('', first, count=1)
+    return first.partition(': ')[0]
 
 
 @artifact_processor
@@ -119,7 +121,7 @@ def packageManagerCriticalLog(context):
         rows = parse_log(data.decode('utf-8', 'replace'))
         if rows:
             sources.append(path)
-        data_list.extend((when, kind(msg), msg, number) for when, msg, number in rows)
+        data_list.extend((when, kind(when, msg), msg, number) for when, msg, number in rows)
     return data_headers, data_list, '\n'.join(sources)
 
 

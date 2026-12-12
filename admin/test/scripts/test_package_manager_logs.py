@@ -155,5 +155,15 @@ class PackageManagerLogsTests(unittest.TestCase):
                          [('11/14/23 22:14', 'first\nVersion 1.23: incompatible', 1)])
 
 
+    def test_kind_uses_the_message_in_both_date_formats(self):
+        raw = '14. 11. 2023. 22:15: Adding duplicate app id: 8'
+        path = self._file('data/system/uiderrors.txt', '11/14/23 22:14: Adding duplicate app id: 7\n'
+                          + raw + '\n\n  details\n11/14/23 22:16: 14 Nov 2023 22:15: literal')
+        (_, rows, _), _ = self._run(module.packageManagerCriticalLog, [path])
+        self.assertEqual(rows[0][1], 'Adding duplicate app id')
+        self.assertEqual(rows[1], ('', 'Adding duplicate app id', raw + '\n\n  details', 2))
+        self.assertEqual(rows[2][1], '14 Nov 2023 22:15')
+
+
 if __name__ == '__main__':
     unittest.main()
