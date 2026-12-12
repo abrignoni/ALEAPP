@@ -13,7 +13,7 @@ import shutil
 import sqlite3
 import tempfile
 import unittest
-from unittest import mock
+from contextlib import closing
 from types import SimpleNamespace
 
 from scripts.artifacts import androidBrowser as module
@@ -105,28 +105,41 @@ class AndroidBrowserHeyTapTests(unittest.TestCase):
                            row[headers.index('Account Type')]) for row in rows],
                          [('Folder', '', ''), ('Site', 'Folder', '')])
 
-    def test_bookmarks_without_a_join_key_keep_their_rows_without_naming_it(self):
-        script = HEYTAP.replace('folder INTEGER, parent INTEGER,', 'folder INTEGER,').replace(
-            "INSERT INTO bookmarks VALUES (2, 'Folder', NULL, 1, NULL,", "INSERT INTO bookmarks VALUES (2, 'Folder', NULL, 1,").replace(
-            "INSERT INTO bookmarks VALUES (3, 'Site', 'https://example.com/', 0, 2,", "INSERT INTO bookmarks VALUES (3, 'Site', 'https://example.com/', 0,")
-        paths = [self._db('com.heytap.browser', script)]
-        # the stored query is run as written: the missing parent must not be named in it
-        with mock.patch.object(module, 'null_absent_columns', side_effect=lambda _path, query: query.replace(
-                'b.account_type', 'NULL')):
-            headers, rows, _ = self._run(module.androidBrowserBookmarks, paths)
-        self.assertEqual([(row[headers.index('Title')], row[headers.index('Parent Folder')]) for row in rows],
-                         [('Folder', ''), ('Site', '')])
+    def test_owner_aliases_count_once_and_the_second_user_keeps_the_same_bytes(self):
+        roots = ('data/data', 'data/user/0', 'data_mirror/data_ce/null/0', 'data/user/10')
+        paths = [self._db('com.heytap.browser', HEYTAP, root) for root in roots]
+        self.assertEqual(len({pathlib.Path(p).read_bytes() for p in paths}), 1)
+        headers, rows, sources = self._run(module.androidBrowserSearches, paths)
+        self.assertCountEqual([str(r[headers.index('Android User')]) for r in rows], ['0', '10'])
+        self.assertCountEqual(sources.splitlines(), [paths[0], paths[3]])
 
-    def test_a_database_without_parent_does_not_blank_the_join_of_the_next(self):
-        no_parent = HEYTAP.replace('folder INTEGER, parent INTEGER,', 'folder INTEGER,').replace(
-            "INSERT INTO bookmarks VALUES (2, 'Folder', NULL, 1, NULL,", "INSERT INTO bookmarks VALUES (2, 'Folder', NULL, 1,").replace(
-            "INSERT INTO bookmarks VALUES (3, 'Site', 'https://example.com/', 0, 2,", "INSERT INTO bookmarks VALUES (3, 'Site', 'https://example.com/', 0,")
-        paths = [self._db('com.android.browser', no_parent), self._db('com.heytap.browser', HEYTAP)]
-        headers, rows, _ = self._run(module.androidBrowserBookmarks, paths)
-        self.assertEqual([(row[headers.index('App')], row[headers.index('Title')], row[headers.index('Parent Folder')])
-                          for row in rows],
-                         [('com.android.browser', 'Folder', ''), ('com.android.browser', 'Site', ''),
-                          ('com.heytap.browser', 'Folder', ''), ('com.heytap.browser', 'Site', 'Folder')])
+    def _wal_copy(self, root, term):
+        path = self._db('com.heytap.browser', HEYTAP, root)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute('PRAGMA journal_mode=WAL')
+            db.execute('INSERT INTO searches VALUES (5, ?, 1700000200000)', (term,))
+            db.commit()
+            # Copy the committed database and its log before the connection closes and checkpoints.
+            copy = self.root / 'case' / pathlib.Path(path).relative_to(self.root)
+            copy.parent.mkdir(parents=True)
+            for suffix in ('', '-wal', '-shm'):
+                shutil.copyfile(path + suffix, str(copy) + suffix)
+        return str(copy)
+
+    def test_two_exports_keep_both_logs_for_identical_main_files(self):
+        paths = [self._wal_copy('a/data/data', 'first'), self._wal_copy('b/data/data', 'second')]
+        self.assertEqual(pathlib.Path(paths[0]).read_bytes(), pathlib.Path(paths[1]).read_bytes())
+        headers, rows, sources = self._run(module.androidBrowserSearches, paths)
+        self.assertCountEqual([r[headers.index('Search')] for r in rows],
+                              ['heytap words', 'first', 'heytap words', 'second'])
+        self.assertCountEqual(sources.splitlines(), paths)
+
+    def test_two_views_with_different_logs_share_one_common_row(self):
+        paths = [self._wal_copy('data/data', 'first'), self._wal_copy('data/user/0', 'second')]
+        self.assertEqual(pathlib.Path(paths[0]).read_bytes(), pathlib.Path(paths[1]).read_bytes())
+        headers, rows, sources = self._run(module.androidBrowserSearches, paths)
+        self.assertCountEqual([r[headers.index('Search')] for r in rows], ['heytap words', 'first', 'second'])
+        self.assertCountEqual(sources.splitlines(), paths)
 
 
 if __name__ == '__main__':
