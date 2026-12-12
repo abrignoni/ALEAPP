@@ -10,29 +10,31 @@ __artifacts_v2__ = {
         "category": "Social Media",
         "notes": ("Read from xccu_contacts.json under com.facebook.katana/files/addressbook_xccu/<number>/, "
                   "com.facebook.orca/files/addressbook/<number>/ and "
-                  "com.instagram.android/files/addressbook_xccu/<number>/. Account Folder is that "
-                  "number as stored; for Instagram the same number begins the key names of "
-                  "files/datastore/<number>_xccu.preferences_pb. The file holds a JSON object of "
-                  "contacts keyed by contact ID, either at the top level or under a contacts key. Each "
-                  "contact's contactId, displayName, firstName and lastName are reported as stored, and "
-                  "each entry of its contactPoints as one row, with its value and type as stored "
-                  "(phone and email, or PHONE and EMAIL, were seen). A contact with no contact point is "
-                  "reported on one row with the contact point columns blank. The hash, "
+                  "com.instagram.android/files/addressbook_xccu/<number>/. Folder Number is that "
+                  "number as stored; it is not established as an account ID. On "
+                  "samsung_a166u_a16_known_20261117 the same number began the file name and both key "
+                  "names of Instagram's files/datastore/<number>_xccu.preferences_pb. The file holds a "
+                  "JSON object of contacts keyed by contact ID, either at the top level or under a "
+                  "contacts key. Each contact's contactId, displayName, firstName and lastName are "
+                  "reported as stored, and a JSON null is shown blank. Each entry of its contactPoints "
+                  "is one row, with its value and type as stored (phone and email, or PHONE and EMAIL, "
+                  "were seen). A contact with no contact point is reported on one row with the contact "
+                  "point columns blank; no tested image held such a contact. The hash, "
                   "hashWithoutContactPoints and per-point hash values are not reported: how they are "
                   "computed is not established.\n"
-                  "The file holds no time, and what writes it, and when, is not sourced from the apps' "
-                  "code. On anne_a15 one contact in the file, with its phone number, was absent from the "
-                  "phone's contacts2.db (not in its contacts, its data or its deleted_contacts table), "
-                  "so the file can hold a contact the phone's own store does not. Contact ID is not "
-                  "established as the contacts2.db contact or raw contact ID.\n"
+                  "No time field was present in any file read, and what writes the file, and when, is "
+                  "not sourced from the apps' code. On anne_a15 one contact in both files had no row in "
+                  "the contacts, raw_contacts or data tables of the phone's contacts2.db, and its "
+                  "contactId was not in deleted_contacts, which holds only contact IDs and deletion "
+                  "times. Its phone number still occurs in that database's search_index_segdir blobs. So "
+                  "the file can hold a contact that the phone's contact tables do not list; why is not "
+                  "established. Contact ID is not established as the contacts2.db contact or raw "
+                  "contact ID.\n"
                   "On anne_a15 Last Name had no value on any of 12 rows (lastName was empty or absent on "
-                  "every contact), so Display Name and First Name were identical on all 12 rows. On "
-                  "anne_a15 and sharon_a14 Account Folder held one value on every row, each image having "
-                  "one account; on sharon_a14 App held one value, Messenger, on every row, as only "
-                  "Messenger's file is present there. On samsung_a166u_a16_known_20261117 Contact Point "
-                  "Type held phone on every row.\n"
-                  "Facebook's app_light_prefs/com.facebook.katana/XCCU_STORE<number> file is not "
-                  "parsed: its format is not read by this module."),
+                  "every contact), and Display Name and First Name were identical on all 12 rows. On "
+                  "anne_a15 and sharon_a14 Folder Number held one value on every row. On sharon_a14 App "
+                  "held one value, Messenger, on every row, as only Messenger's file is present there. On "
+                  "samsung_a166u_a16_known_20261117 Contact Point Type held phone on every row."),
         "paths": ('*/com.facebook.katana/files/addressbook_xccu/*/xccu_contacts.json',
                   '*/com.facebook.orca/files/addressbook/*/xccu_contacts.json',
                   '*/com.instagram.android/files/addressbook_xccu/*/xccu_contacts.json'),
@@ -55,13 +57,15 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Social Media",
         "notes": ("The file is an AndroidX DataStore preferences file: a protobuf map of key names to "
-                  "values. One row per file that has a key ending in _last_sync_date. Last Sync Date "
-                  "reads its long value as milliseconds since 1970, cut to whole seconds; Last Sync "
-                  "Date (as stored) keeps the value. The key name is the app's; what event sets the "
-                  "value is not sourced from the app's code. Account Prefix is the part of the key "
-                  "before _last_sync_date, as stored; it is the same number as the Account Folder of "
-                  "Meta - Address Book Contacts for that Instagram account. The <number>_xccu_root_hash "
-                  "key is not reported: how it is computed is not established."),
+                  "values. One row per key ending in _last_sync_date. Last Sync Date reads its long value "
+                  "as milliseconds since 1970 UTC, cut to whole seconds; the unit is not sourced from the "
+                  "app's code. On samsung_a166u_a16_known_20261117 the value read this way equals the "
+                  "file's modified time to the second. Last Sync Date (as stored) keeps the value. The "
+                  "key name is the app's; what event sets the value is not sourced from the app's code. "
+                  "Key Prefix is the part of the key before _last_sync_date, as stored. On "
+                  "samsung_a166u_a16_known_20261117 it equalled the Folder Number of the Instagram rows "
+                  "of Meta - Address Book Contacts. The <number>_xccu_root_hash key is not reported: how "
+                  "it is computed is not established."),
         "paths": ('*/com.instagram.android/files/datastore/*_xccu.preferences_pb',),
         "output_types": "standard",
         "artifact_icon": "clock",
@@ -117,7 +121,7 @@ def _points(contact):
 
 @artifact_processor
 def meta_address_book_contacts(context):
-    data_headers = ('App', 'Account Folder', 'Contact ID', 'Display Name', 'First Name', 'Last Name',
+    data_headers = ('App', 'Folder Number', 'Contact ID', 'Display Name', 'First Name', 'Last Name',
                     'Contact Point Type', 'Contact Point')
     data_list = []
     sources = []
@@ -169,7 +173,7 @@ def _preferences(raw):
 
 @artifact_processor
 def instagram_contact_sync_date(context):
-    data_headers = (('Last Sync Date', 'datetime'), 'Account Prefix', ('Last Sync Date (as stored)', 'number'))
+    data_headers = (('Last Sync Date', 'datetime'), 'Key Prefix', ('Last Sync Date (as stored)', 'number'))
     data_list = []
     sources = []
     for file_found in unique_files(context):

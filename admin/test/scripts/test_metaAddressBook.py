@@ -95,7 +95,7 @@ class MetaAddressBookTests(unittest.TestCase):
         self.write('data/data/com.facebook.orca/files/addressbook/111/xccu_contacts.json',
                    {'contacts': {'9': contact('9', 'D E', 'D', 'E', [('PHONE', '+10000000003')])}})
         rows, source = self.rows()
-        by_app = sorted((r['App'], r['Account Folder'], r['Contact ID'], r['Contact Point Type'],
+        by_app = sorted((r['App'], r['Folder Number'], r['Contact ID'], r['Contact Point Type'],
                          r['Contact Point']) for r in rows)
         self.assertEqual(by_app, [
             ('Facebook', '111', '7', 'email', 'a@x.test'),
@@ -157,7 +157,7 @@ class InstagramSyncDateTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         row = dict(zip([h[0] if isinstance(h, tuple) else h for h in headers], rows[0]))
         self.assertEqual(str(row['Last Sync Date']), '2026-01-01 00:00:00+00:00')
-        self.assertEqual(row['Account Prefix'], '222')
+        self.assertEqual(row['Key Prefix'], '222')
         self.assertEqual(row['Last Sync Date (as stored)'], 1767225600123)
         self.assertTrue(source.endswith('222_xccu.preferences_pb'))
         patterns = meta.__artifacts_v2__['instagram_contact_sync_date']['paths']
