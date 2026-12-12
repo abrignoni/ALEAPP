@@ -1,0 +1,32 @@
+{
+  "metadata": {
+    "module_name": "samsungMpsCode",
+    "artifact_name": "Samsung MPS Code",
+    "function_name": "get_samsung_mps_code",
+    "case_number": "case1",
+    "number_of_columns": 2,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 85,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/samsungMpsCode/testdata.samsungMpsCode.get_samsung_mps_code.case1.zip",
+    "start_time": "2026-12-12T04:52:09.814674+00:00",
+    "end_time": "2026-12-12T04:52:09.852651+00:00",
+    "run_time_seconds": 0.00038886070251464844,
+    "last_commit": null
+  },
+  "headers": [
+    "MPS Code",
+    "Source Path"
+  ],
+  "data": [
+    [
+      "BTU",
+      "SamsungS20/Volumes/efs/mps_code.dat"
+    ],
+    [
+      "BTU",
+      "SamsungS20/Volumes/sec_efs/imei/mps_code.dat"
+    ]
+  ]
+}
