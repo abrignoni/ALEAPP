@@ -12,7 +12,8 @@ __artifacts_v2__ = {
                  "restrictBackground, the global background data switch. Settings also reports attributes of "
                  "subscription-plan and the restrict-background and revoked-restrict-background entries under "
                  "whitelist. The seven images had empty whitelists and no subscription plans. The unit test "
-                 "covers populated entries. Each report adds Source File for multiple readable policy files. "
+                 "covers populated entries. Element numbers subscription plans in file order from 1. Each "
+                 "report adds Source File for multiple readable policy files. "
                  "See NetworkPolicyManagerService.java in AOSP android-12.0.0_r1.",
         "paths": ('*/system/netpolicy.xml',),
         "output_types": ["html", "tsv", "lava"],
@@ -217,15 +218,20 @@ def networkPolicySettings(context):
     for path, tops in files:
         sources.append(path)
         source = (context.get_relative_path(path),) if len(files) > 1 else ()
+        plan = 0
         for top in tops:
-            if top.tag in ('policy-list', 'subscription-plan'):
+            if top.tag == 'policy-list':
                 data_list.extend((top.tag, name, value) + source for name, value in top.attrib.items())
-            for elem in top:
-                if ((top.tag == 'policy-list' and elem.tag == 'subscription-plan')
-                        or (top.tag == 'whitelist' and elem.tag in ('restrict-background',
-                                                                   'revoked-restrict-background'))):
-                    place = f'{top.tag}/{elem.tag}'
-                    data_list.extend((place, name, value) + source for name, value in elem.attrib.items())
+            if top.tag == 'whitelist':
+                for elem in top:
+                    if elem.tag in ('restrict-background', 'revoked-restrict-background'):
+                        place = f'whitelist/{elem.tag}'
+                        data_list.extend((place, name, value) + source for name, value in elem.attrib.items())
+            for elem in _children([top], 'subscription-plan'):
+                plan += 1
+                prefix = 'policy-list/' if top.tag == 'policy-list' else ''
+                place = f'{prefix}subscription-plan[{plan}]'
+                data_list.extend((place, name, value) + source for name, value in elem.attrib.items())
     return data_headers, data_list, '\n'.join(sources)
 
 

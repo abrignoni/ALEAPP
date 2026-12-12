@@ -63,10 +63,28 @@ class NetworkPolicyTests(unittest.TestCase):
         self.assertEqual(headers, ('Element', 'Attribute', 'Value (as stored)'))
         self.assertEqual(rows, [('policy-list', 'version', '13'),
                                 ('policy-list', 'restrictBackground', 'false'),
-                                ('policy-list/subscription-plan', 'subId', '1'),
-                                ('policy-list/subscription-plan', 'ownerPackage', 'com.example.carrier'),
+                                ('policy-list/subscription-plan[1]', 'subId', '1'),
+                                ('policy-list/subscription-plan[1]', 'ownerPackage', 'com.example.carrier'),
                                 ('whitelist/revoked-restrict-background', 'uid', '10100')])
         self.assertEqual(source, self.policy)
+
+    def test_plan_attributes_group_by_plan_within_each_file(self):
+        xml = ('<policy-list><subscription-plan subId="1" title="A"/>'
+               '<subscription-plan subId="1" title="B"/></policy-list>'
+               '<subscription-plan subId="2" title="C"/>')
+        other = self._file('second/system/netpolicy.xml', xml)
+        (_, rows, _), _ = self._run(module.networkPolicySettings, [self.policy, other])
+        groups = {}
+        for element, attribute, value, source in sorted(rows):
+            if 'subscription-plan' in element:
+                groups.setdefault((source, element), {})[attribute] = value
+        first = 'data/system/netpolicy.xml'
+        second = 'second/system/netpolicy.xml'
+        self.assertEqual(groups, {
+            (first, 'policy-list/subscription-plan[1]'): {'subId': '1', 'ownerPackage': 'com.example.carrier'},
+            (second, 'policy-list/subscription-plan[1]'): {'subId': '1', 'title': 'A'},
+            (second, 'policy-list/subscription-plan[2]'): {'subId': '1', 'title': 'B'},
+            (second, 'subscription-plan[3]'): {'subId': '2', 'title': 'C'}})
 
     def test_network_policy_row(self):
         (_, rows, _), _ = self._run(module.networkPolicyNetworks)
