@@ -2,9 +2,8 @@
 
 The file is built here with the messages and field numbers of the public images' procexitinfo and invented
 values. The cases are the path pattern (with a decoy), two records of one package under two Android users
-(Package UID 10100 and 1010100), a negative int32, a field number the messages do not define (kept in Unknown
-Fields), a file listed twice (read once), the summary per package and container uid, a time out of range (blank, logged), and a file
-cut short (logged by error type, left out of the source paths).
+(Package UID 10100 and 1010100), a negative int32, an unknown field (ignored), a file listed twice (read once), the summary per package and container uid, a time out of range (blank, logged), and a file
+cut short (logged by error type, listed as a matched source).
 """
 import datetime
 import fnmatch
@@ -50,7 +49,7 @@ STORE = field(1, 1_700_000_200_000) + field(2, field(1, 'com.example.app')
 
 
 def utc(ms):
-    return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc)
+    return datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(milliseconds=ms)
 
 
 class ProcessExitInfoTests(unittest.TestCase):
@@ -89,10 +88,10 @@ class ProcessExitInfoTests(unittest.TestCase):
         self.assertEqual(rows, [
             (utc(1_700_000_000_000), 0, 'com.example.app', 'com.example.app', 1234, 3, 'REASON_LOW_MEMORY', 3,
              'SUBREASON_TOO_MANY_EMPTY', 400, 'IMPORTANCE_CACHED', 0, 'empty #17', 1000, 2000, 10100, 10100,
-             10100, 10100, 0, '', '', 'field 20 (wire 0) x1'),
+             10100, 10100, 0, '', '', 'data/system/procexitstore/procexitinfo'),
             (utc(1_700_000_100_000), 10, 'com.example.app', 'com.example.app:remote', 99, 4, 'REASON_CRASH', 0,
              'SUBREASON_UNKNOWN', 100, 'IMPORTANCE_FOREGROUND', -1, '', 0, 0, 1010100, 1010100, 1010100, 1010100,
-             0, '0102', '', '')])
+             0, '0102', '', 'data/system/procexitstore/procexitinfo')])
         self.assertEqual(source, path)
 
     def test_summary_per_package_and_container_uid(self):
@@ -100,15 +99,52 @@ class ProcessExitInfoTests(unittest.TestCase):
         (_, rows, _), _ = self._run(module.processExitByPackage, [path])
         self.assertEqual(rows, [
             (utc(1_700_000_000_000), utc(1_700_000_000_000), 'com.example.app', 10100, 1,
-             'REASON_LOW_MEMORY 1', 'com.example.app', '0'),
+             'REASON_LOW_MEMORY 1', 'com.example.app', '0', 'data/system/procexitstore/procexitinfo'),
             (utc(1_700_000_100_000), utc(1_700_000_100_000), 'com.example.app', 1010100, 1,
-             'REASON_CRASH 1', 'com.example.app:remote', '10')])
+             'REASON_CRASH 1', 'com.example.app:remote', '10', 'data/system/procexitstore/procexitinfo')])
 
     def test_a_file_cut_short_is_logged_and_skipped(self):
         bad = self._file('data/system/procexitstore/procexitinfo', STORE[:-5])
         (_, rows, source), log = self._run(module.processExitRecords, [bad])
-        self.assertEqual((rows, source), ([], ''))
+        self.assertEqual((rows, source), ([], bad))
         self.assertIn('data/system/procexitstore/procexitinfo not read: ValueError', str(log.call_args_list))
+
+    def test_empty_store_and_distinct_roots(self):
+        left = self._file('one/system/procexitstore/procexitinfo', STORE)
+        right = self._file('two/system/procexitstore/procexitinfo', STORE)
+        empty = self._file('empty/system/procexitstore/procexitinfo', b'')
+        for artifact in (module.processExitRecords, module.processExitByPackage):
+            (headers, rows, source), _ = self._run(artifact, [left, right, empty])
+            self.assertEqual(len(rows), 4)
+            self.assertEqual(source.splitlines(), [left, right, empty])
+            self.assertCountEqual([row[headers.index('Source File')] for row in rows],
+                                  ['one/system/procexitstore/procexitinfo'] * 2 +
+                                  ['two/system/procexitstore/procexitinfo'] * 2)
+        self.assertEqual(module.__artifacts_v2__['processExitByPackage']['output_types'], ['html', 'tsv', 'lava'])
+
+    def test_bad_field_number_or_overlong_value_does_not_turn_into_an_exit(self):
+        # Losing one bit in the PID tag changes field 1 to the invalid field 0.
+        damaged = bytes([RECORD_A[0] ^ 8]) + RECORD_A[1:]
+        invalid = (damaged, field(1 << 29, 1), b'\x08' + b'\x80' * 9 + b'\x02')
+        user = field(1, 10100) + b''.join(field(2, r) for r in (RECORD_A, *invalid, RECORD_B))
+        store = field(2, field(1, 'com.example.app') + field(2, user))
+        path = self._file('system/procexitstore/procexitinfo', store)
+        (headers, rows, _), log = self._run(module.processExitRecords, [path])
+        self.assertEqual([r[headers.index('PID')] for r in rows], [1234, 99])
+        self.assertEqual(sum('not read' in call.args[0] for call in log.call_args_list), 3)
+        (headers, rows, _), _ = self._run(module.processExitByPackage, [path])
+        self.assertEqual(rows[0][headers.index('Exit Records')], 2)
+
+    def test_signed_millisecond_times_and_android_15_subreason(self):
+        record = field(1, 42) + field(8, 31) + field(13, -1000)
+        store = field(1, -1000) + field(2, field(1, 'test') + field(2, field(2, record)))
+        path = self._file('system/procexitstore/procexitinfo', store)
+        (headers, rows, _), log = self._run(module.processExitRecords, [path])
+        self.assertEqual(rows[0][0], utc(-1000))
+        self.assertIn('1969-12-31', str(log.call_args_list))
+        self.assertEqual(rows[0][headers.index('Sub-reason (AOSP)')], 'SUBREASON_FREEZER_BINDER_ASYNC_FULL')
+        (_, grouped, _), _ = self._run(module.processExitByPackage, [path])
+        self.assertEqual(grouped[0][:2], (utc(-1000), utc(-1000)))
 
     def test_an_out_of_range_time_is_left_blank_and_logged(self):
         record = field(5, 'com.example.app') + field(13, 10 ** 18)
@@ -124,7 +160,7 @@ class ProcessExitInfoTests(unittest.TestCase):
         late = field(5, 'com.example.app') + field(13, 1_700_000_000_000)
         early = field(5, 'com.example.app') + field(13, 1_600_000_000_000)
         bad_time = field(5, 'com.example.app') + field(13, 10 ** 18)
-        user = (field(1, 10100) + field(2, b'') + field(2, bad_time) + field(2, late) + field(2, early))
+        user = (field(1, 10100) + field(2, b'\x0f') + field(2, bad_time) + field(2, late) + field(2, early))
         path = self._file('data/system/procexitstore/procexitinfo',
                           field(2, field(1, 'com.example.app') + field(2, user)))
         (_, rows, source), log = self._run(module.processExitRecords, [path])
