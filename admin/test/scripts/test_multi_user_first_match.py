@@ -128,7 +128,7 @@ class MultiUserFirstMatchTest(unittest.TestCase):
                           ['wifi', 'battery'], [])
         headers, rows, _ = self.run_artifact(settingsSearch, 'get_settingsSearch', paths)
         self.assertEqual(headers[-1], 'Android User')
-        self.assertEqual(sorted((row[1], row[2]) for row in rows), [('battery', '0'), ('wifi', '0')])
+        self.assertEqual(sorted((row[1], row[-1]) for row in rows), [('battery', '0'), ('wifi', '0')])
 
     def test_my_files_recent(self):
         paths = self.tree('com.sec.android.app.myfiles/databases/myfiles.db', myfiles_db,

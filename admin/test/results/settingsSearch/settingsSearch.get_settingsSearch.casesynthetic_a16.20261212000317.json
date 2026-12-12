@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "module_name": "settingsSearch",
+    "artifact_name": "Android Settings Search",
+    "function_name": "get_settingsSearch",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 6,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 91,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/settingsSearch/testdata.settingsSearch.get_settingsSearch.casesynthetic_a16.zip",
+    "start_time": "2026-12-12T00:03:17.837357+00:00",
+    "end_time": "2026-12-12T00:03:17.848902+00:00",
+    "run_time_seconds": 0.0006113052368164062,
+    "last_commit": {
+      "hash": "3d77620ec7c79512f802ec60f38c54a3489b7ff9",
+      "author_name": "deagler4n6",
+      "author_email": "77278574+deagler4n6@users.noreply.github.com",
+      "date": "2026-12-11T23:59:23+00:00",
+      "message": "Settings Search: record the Android 17 known-data run in notes and sample_data"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Query",
+    "Data Key",
+    "Title (prefs_index)",
+    "Package (prefs_index)",
+    "Android User"
+  ],
+  "data": [
+    [
+      "2023-11-14 22:13:20",
+      "example wifi",
+      null,
+      null,
+      null,
+      "0"
+    ],
+    [
+      "2023-11-14 22:13:20",
+      "example battery",
+      null,
+      null,
+      null,
+      "0"
+    ]
+  ]
+}
