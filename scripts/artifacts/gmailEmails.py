@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses emails from Gmail",
         "author": "Alexis Brignoni, Patrick Dalla, @stark4n6; @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2023-01-04",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-13",
         "requirements": "BeautifulSoup",
         "category": "Email",
         "notes": "Recipient and Recipient Name are protobuf fields 1.2 and 1.3, Reply To and "
@@ -68,7 +68,16 @@ __artifacts_v2__ = {
                  "abbreviated with '...', for which it gives the whole address, and 2 rows where Reply "
                  "To is not stored as text; Thread Sender Name is filled on 268 rows whose Reply To "
                  "Name is blank. The three are blank when the summary has no entry for the message "
-                 "(1 row of the 909). The thread summary layout was also seen on a private sample.",
+                 "(1 row of the 909). The thread summary layout was also seen on a private sample.\n"
+                 "Message ID is field 8 and In Reply To ID is field 9, both as stored. On "
+                 "samsunga53_a14 (108 messages) field 8 was filled on every message, in the "
+                 "<id@domain> form of an email Message-ID header, and was different on each. "
+                 "Field 9 was filled on 10 messages: on 6 it equals the field 8 of another "
+                 "stored message of the same thread, and on 4 no stored message has that id. "
+                 "Field 10 held the same value as field 9 on all 10, so it is not reported and "
+                 "which email header each of the two copies is not established. The two columns "
+                 "were checked on that image only. Android User was uniform there, 0 on every row, "
+                 "because the image holds Gmail data for one Android user.",
         "paths": ('*/com.google.android.gm/databases/bigTopDataDB.*','*/com.google.android.gm/files/downloads/*/attachments/*/*.*','*/com.google.android.gm/shared_prefs/Gmail.xml'),
         "output_types": "standard",
         "multiline_columns": ["Message", "Links", "Field 2 Addresses", "Field 4 Addresses"],
@@ -91,6 +100,52 @@ __artifacts_v2__ = {
             "russell_a14": "Android 14 | com.google.android.gm vc 64738650 | 267 rows across 2 Android users",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gm vc 63927733 | 40 rows across 2 Android users",
             "userb2_a13": "Android 13 | com.google.android.gm vc 64855928 | 186 rows",
+        },
+    },
+    "gmailAttachments": {
+        "name": "Gmail - Attachments",
+        "description": "Parses the attachment records stored inside Gmail messages, with the "
+                       "files the app kept for them",
+        "author": "@hennesseezz, Claude",
+        "creation_date": "2026-12-13",
+        "last_update_date": "2026-12-13",
+        "requirements": "none",
+        "category": "Email",
+        "notes": "One row per attachment entry (field 14) of each message in "
+                 "item_messages.zipped_message_proto. Within an entry, Attachment Name is 1.4.3, "
+                 "MIME Type 1.4.4, Size 1.4.5 in bytes and SHA-256 (as stored) 1.4.6.4. Field "
+                 "positions are not documented and were assigned from the values seen on "
+                 "samsunga53_a14, the only image this artifact was run on (7 entries in 3 "
+                 "messages). There the same 7 attachments are listed in "
+                 "item_message_attachments, which holds a name and a key but no type, size or "
+                 "SHA-256. Field 1.4.6.2 equals that table's attachment_hash on all 7; it is also "
+                 "the end of the name of the folder under files/downloads/<id>/attachments that "
+                 "holds the app's files for the attachment, which is how files are linked to a "
+                 "row. Only files of the same app instance are linked.\n"
+                 "Each linked file is hashed. Stored Attachment shows a file whose SHA-256 equals "
+                 "the stored value. Other Stored File shows a file kept for the attachment whose "
+                 "SHA-256 differs, or that has no usable stored value to compare with, so it is "
+                 "not the attachment as recorded. On samsunga53_a14, 4 entries had a matching "
+                 "file, 2 had only another file, a PNG picture of a page of the document, and 1 "
+                 "had no file. A row without a file shows that no file was found in that folder "
+                 "in the extraction; it does not show whether the attachment was opened. A stored "
+                 "file does not show that a person opened it. Stored File Paths lists every "
+                 "linked file.\n"
+                 "Timestamp is the message's field 17 and Sender its thread summary sender, both "
+                 "as described in Gmail - App Emails, where Account, Account ID and Android User "
+                 "are described too; Android User was uniform on samsunga53_a14, 0 on every "
+                 "row. Entries can include pictures placed in a message's body. A "
+                 "message that cannot be decompressed or decoded, and an attachment entry of an "
+                 "unexpected type, is logged and not reported. Files sent as links, such as "
+                 "Google Drive shares, were not seen as field 14 entries and are not covered; "
+                 "the item_message_doc_attachments and pending_attachments tables were empty on "
+                 "samsunga53_a14 and are not read.",
+        "paths": ('*/com.google.android.gm/databases/bigTopDataDB.*','*/com.google.android.gm/files/downloads/*/attachments/*/*','*/com.google.android.gm/shared_prefs/Gmail.xml'),
+        "output_types": "standard",
+        "multiline_columns": ["Stored File Paths"],
+        "artifact_icon": "paperclip",
+        "sample_data": {
+            "samsunga53_a14": "Android 14 | com.google.android.gm vc 65429598 | 7 rows across 2 account stores",
         },
     },
     "gmailLabels": {
@@ -159,6 +214,7 @@ __artifacts_v2__ = {
     }
 }
 
+import hashlib
 import os
 import re
 import sqlite3
@@ -195,6 +251,15 @@ _MESSAGE_TYPEDEF = {'2': _ADDRESS, '4': _ADDRESS}
 # A thread summary's per-message entry: id 1, sender 2 and label ids 4
 _SUMMARY_TYPEDEF = {'2': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes'}, '2': _ADDRESS,
                                                                  '4': {'type': 'bytes'}}}}
+
+# A message record's attachment entry 14. The name, type and hash texts are given a type for the
+# same reason as an address
+_ATTACHMENT_TYPEDEF = {'14': {'type': 'message', 'message_typedef': {'1': {
+    'type': 'message', 'message_typedef': {'4': {'type': 'message', 'message_typedef': {
+        '3': {'type': 'bytes'}, '4': {'type': 'bytes'}, '6': {'type': 'message', 'message_typedef': {
+            '2': {'type': 'bytes'}, '4': {'type': 'bytes'}}}}}}}}}}
+_ATTACHMENT_FILE = re.compile(r'/files/downloads/[^/]+/attachments/([^/]+)/[^/]+$')
+_SHA256 = re.compile(r'[0-9a-f]{64}')
 
 
 class _LineBreak(NavigableString):
@@ -397,6 +462,60 @@ def _thread_summaries(cursor, source_file):
     return summaries
 
 
+def _summary_entry(summaries, items_row_id, server_id):
+    """The entry for one message in the thread summary of the items row the message names."""
+    # compared as the stored bytes: a replacement-decoded text could match another id
+    wanted = server_id.encode('utf-8') if isinstance(server_id, str) else server_id
+    if not isinstance(wanted, bytes) or not wanted:
+        return {}
+    return next((entry for entry in summaries.get(items_row_id, []) if entry.get('1') == wanted), {})
+
+
+def _sha256_of(path):
+    """The SHA-256 of a file, or '' when it cannot be read."""
+    digest = hashlib.sha256()
+    try:
+        with open(path, 'rb') as stored:
+            for block in iter(lambda: stored.read(1024 * 1024), b''):
+                digest.update(block)
+    except OSError as ex:
+        logfunc(f'Unable to hash a Gmail attachment file: {type(ex).__name__}')
+        return ''
+    return digest.hexdigest()
+
+
+def _attachment_files(files_found):
+    """{container: [(attachment folder name, file path)]}, in sorted path order."""
+    found = {}
+    for path in sorted(map(str, files_found), key=_sort_key):
+        match = _ATTACHMENT_FILE.search(_sort_key(path))
+        if match and os.path.isfile(path):
+            found.setdefault(_container_of(path), []).append((match.group(1), path))
+    return found
+
+
+def _attachment_entries(blob, where):
+    """The attachment entries of one stored message: (name, type, size, SHA-256, file key)."""
+    try:
+        message, _typedef = decode_protobuf(zlib.decompress(bytes(blob)[1:]), _ATTACHMENT_TYPEDEF)
+    except Exception as ex:  # pylint: disable=broad-exception-caught
+        # One undecodable record must not cost the store its other rows
+        logfunc(f'Unable to decode a Gmail message record {where}: {type(ex).__name__}; attachments not reported')
+        return {}, []
+    entries = []
+    for entry in _entries(message.get('14')):
+        part = entry.get('1') if isinstance(entry, dict) else None
+        detail = part.get('4') if isinstance(part, dict) else None
+        if not isinstance(detail, dict):
+            logfunc(f'Unrecognized Gmail attachment entry {where}; entry not reported')
+            continue
+        hashes = detail.get('6') if isinstance(detail.get('6'), dict) else {}
+        size = detail.get('5')
+        entries.append((_text(detail.get('3')), _text(detail.get('4')), size if isinstance(size, int) else '',
+                        _text(hashes.get('4')), _text(hashes.get('2'))))
+    return message, entries
+
+
 @artifact_processor
 def gmailEmails(context):
     files_found = unique_files(context)
@@ -470,11 +589,7 @@ def gmailEmails(context):
             attachment = ''
 
             field_2, field_4 = _addresses(message.get('2')), _addresses(message.get('4'))
-            # The thread is the items row the message names; its entry there is the one with its server id
-            # compared as the stored bytes: a replacement-decoded text could match another id
-            wanted = serverid.encode('utf-8') if isinstance(serverid, str) else serverid
-            summary = next((entry for entry in summaries.get(row[2], [])
-                            if isinstance(wanted, bytes) and wanted and entry.get('1') == wanted), {})
+            summary = _summary_entry(summaries, row[2], serverid)
             thread_sender = summary.get('2') if isinstance(summary.get('2'), dict) else {}
             labels = [_text(label) for label in _entries(summary.get('4')) if isinstance(label, bytes)]
 
@@ -555,11 +670,80 @@ def gmailEmails(context):
             message_text, message_links = body_text_and_links(messagehtml)
             data_list.append((timestamp,account,account_id,serverid,message_text,message_links,attachment,attachname,to,toname,replyto,replytoname,subjectline,mailedby,signedby,
                               field_2,field_4,_text(thread_sender.get('2')),
-                              _text(thread_sender.get('3')),' '.join(labels),android_user(source_file)))
+                              _text(thread_sender.get('3')),' '.join(labels),_text(message.get('8')),_text(message.get('9')),
+                              android_user(source_file)))
 
     data_headers = (('Timestamp','datetime'),'Account','Account ID','Email ID','Message','Links',('Attachment','media'),'Attachment Name','Recipient','Recipient Name','Reply To','Reply To Name','Subject Line','Mailed By','Signed by',
                     'Field 2 Addresses','Field 4 Addresses','Thread Sender',
-                    'Thread Sender Name','Labels','Android User')
+                    'Thread Sender Name','Labels','Message ID','In Reply To ID','Android User')
+    return data_headers, data_list, '\n'.join(sorted(source_paths))
+
+@artifact_processor
+def gmailAttachments(context):
+    files_found = unique_files(context)
+    data_list = []
+    source_paths = set()
+    accounts = _accounts_by_store_id(files_found)
+    stored_files = _attachment_files(files_found)
+
+    for bigTopDataDB in _gmail_stores(files_found, 'bigTopDataDB'):
+        store_name = os.path.basename(bigTopDataDB)
+        account_id = store_name.split('bigTopDataDB.', 1)[1] if '.' in store_name else ''
+        container = _container_of(bigTopDataDB)
+        account = accounts.get((container, account_id), '')
+        source_file = Context.get_relative_path(bigTopDataDB)
+
+        db = open_sqlite_db_readonly(bigTopDataDB)
+        if db is None:
+            continue
+        try:
+            cursor = db.cursor()
+            cursor.execute('''
+            select server_perm_id, items_row_id, zipped_message_proto
+            from item_messages
+            where zipped_message_proto is not null
+            order by row_id
+            ''')
+            messages = cursor.fetchall()
+            summaries = _thread_summaries(cursor, source_file)
+        except sqlite3.Error as ex:
+            # One unreadable or drifted store must not cost the other accounts their rows
+            logfunc(f'Unable to read Gmail store {source_file}: {ex}')
+            continue
+        finally:
+            db.close()
+        source_paths.add(bigTopDataDB)
+
+        for server_id, items_row_id, blob in messages:
+            message, entries = _attachment_entries(
+                blob, f'in {source_file[:240]!r} for server id {str(server_id)[:80]!r}')
+            if not entries:
+                continue
+            try:
+                timestamp = datetime.fromtimestamp(message['17'] / 1000, timezone.utc)
+            except (KeyError, TypeError, ValueError, OverflowError, OSError):
+                timestamp = ''
+            sender = _summary_entry(summaries, items_row_id, server_id).get('2')
+            sender = _text(sender.get('2')) if isinstance(sender, dict) else ''
+
+            for name, mime_type, size, sha256, file_key in entries:
+                originals, others, paths = [], [], []
+                for folder, path in stored_files.get(container, []) if file_key else []:
+                    if folder != file_key and not folder.endswith('_' + file_key):
+                        continue
+                    same = bool(_SHA256.fullmatch(sha256.lower())) and _sha256_of(path) == sha256.lower()
+                    media = check_in_media(path, name=os.path.basename(path))
+                    if media:
+                        (originals if same else others).append(media)
+                    paths.append(_sort_key(path))
+                data_list.append((timestamp, account, account_id, server_id, sender, _text(message.get('5')),
+                                  name, mime_type, size, sha256, originals or '', others or '',
+                                  '\n'.join(paths), android_user(source_file)))
+
+    data_headers = (('Timestamp', 'datetime'), 'Account', 'Account ID', 'Email ID', 'Sender', 'Subject Line',
+                    'Attachment Name', 'MIME Type', ('Size', 'number'), ('SHA-256 (as stored)', 'hash'),
+                    ('Stored Attachment', 'media'), ('Other Stored File', 'media'), 'Stored File Paths',
+                    'Android User')
     return data_headers, data_list, '\n'.join(sorted(source_paths))
 
 @artifact_processor

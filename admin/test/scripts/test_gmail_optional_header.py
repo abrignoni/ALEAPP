@@ -111,11 +111,11 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             path, variants = make_database(root)
             with patch('scripts.artifacts.gmailEmails.logfunc') as log:
                 headers, rows, source = parse([path], root)
-            self.assertEqual(len(headers), 21)
+            self.assertEqual(len(headers), 23)
             self.assertEqual(headers[0], ('Timestamp', 'datetime'))
             self.assertEqual(headers[15:20], ('Field 2 Addresses', 'Field 4 Addresses', 'Thread Sender',
                                               'Thread Sender Name', 'Labels'))
-            self.assertEqual(headers[-1], 'Android User')
+            self.assertEqual(headers[20:], ('Message ID', 'In Reply To ID', 'Android User'))
             self.assertEqual(source, str(path))
             self.assertEqual(len(rows), 8)
             self.assertEqual([r[3] for r in rows[:4]], ['1', '1', 'duplicate', 'duplicate'])
