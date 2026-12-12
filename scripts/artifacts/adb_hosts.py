@@ -12,30 +12,37 @@ __artifacts_v2__ = {
                  "is matched, only the first is read. ADB Public Key is the first token of "
                  "the line. Username and Hostname are the comment after it, split at the first "
                  "@; a comment with no @ is reported whole as Username, and a line with no "
-                 "comment leaves both blank. The comment is supplied by the program that "
-                 "connected from the computer and is that program's own statement of user and "
-                 "host, not an identification. AOSP adb (packages/modules/adb at tag "
-                 "android-14.0.0_r1) builds it from the login name and the host name, takes "
-                 "each from an environment variable when one is set, and leaves a name it "
-                 "cannot read empty (sysdeps/env.cpp GetLoginNameUTF8 and GetHostNameUTF8). "
-                 "Older AOSP adb wrote a fixed placeholder word instead (system/core "
-                 "adb/adb_auth_host.cpp get_user_info): at tag android-7.1.1_r1 for either "
-                 "name it could not read, which on Windows without those environment "
-                 "variables is both, and at tag android-9.0.0_r1 as the host, with the user "
-                 "part left empty, when it could not read the login name. None of these three "
-                 "tags writes a line with no comment. Which program and version wrote each "
-                 "line is not established. The same key appears in ADB Authorizations "
-                 "(adb_temp_keys.xml) when that file holds it, which gives the last connection "
-                 "time stored for it. The key can be compared with the first token of a "
-                 "computer's adbkey.pub: adb writes the same base64 key there (client/auth.cpp "
-                 "line 99 and crypto/rsa_2048_key.cpp CalculatePublicKey at tag "
-                 "android-14.0.0_r1). This was not tested against a known computer, and the "
-                 "comment can differ: at that tag adb rebuilds it from the private key each "
-                 "time it sends the key (client/auth.cpp adb_auth_get_userkey). On the 14 "
-                 "images in sample_data, rerun on 2026-12-12, each non-empty line gave one "
-                 "row (16 in all), 3 lines had no comment, 12 of the 13 comments held a "
-                 "placeholder word in place of one or both names, and 14 of the 16 keys were "
-                 "also in that image's adb_temp_keys.xml.",
+                 "comment leaves both blank. A comment that is only @ also leaves both blank, so "
+                 "two blank cells do not show that the line had no comment. The platform writes "
+                 "each line as the connecting program sent it (frameworks/base "
+                 "AdbDebuggingManager.java writeKeys at tag android-14.0.0_r1). The comment is "
+                 "that program's own statement of user and host. It is not an identification. "
+                 "AOSP adb (packages/modules/adb at tag android-14.0.0_r1) builds it from the "
+                 "login name and the host name, takes each from an environment variable when "
+                 "one is set, and leaves a name it cannot read empty (sysdeps/env.cpp "
+                 "GetLoginNameUTF8 and GetHostNameUTF8). Older AOSP adb wrote a fixed "
+                 "placeholder word instead (system/core adb/adb_auth_host.cpp get_user_info). "
+                 "At tag android-7.1.1_r1 it did so for either name it could not read; on "
+                 "Windows it read only the HOSTNAME and LOGNAME environment variables, so "
+                 "without them both names are the placeholder. At tag android-9.0.0_r1 it wrote "
+                 "the placeholder as the host when it could not read the host name, and did the "
+                 "same, with the user part left empty, when it could not read the login name. "
+                 "At each of these three tags the key file adb generates ends in a comment. "
+                 "At the two older tags adb sends adbkey.pub as it finds it, so a file "
+                 "made or edited by another program is sent unchanged. Which program and "
+                 "version wrote each line is not established. The same key appears in ADB "
+                 "Authorizations (adb_temp_keys.xml) when that file holds it, which gives the "
+                 "last connection time stored for it. The key can be compared with the first "
+                 "token of a computer's adbkey.pub: adb writes the same base64 key there "
+                 "(client/auth.cpp line 99 and crypto/rsa_2048_key.cpp CalculatePublicKey at "
+                 "tag android-14.0.0_r1). This was not tested against a known computer, and the "
+                 "comment can differ. At that tag adb rebuilds the line each time it sends the "
+                 "key: the key from the private key, the comment from the login and host names "
+                 "at that moment (client/auth.cpp adb_auth_get_userkey). On the 14 images in "
+                 "sample_data, rerun on 2026-12-12, each non-empty line gave one row (16 in "
+                 "all), 3 lines had no comment, 12 of the 13 comments held a placeholder word in "
+                 "place of one or both names, and 14 of the 16 keys were also in that image's "
+                 "adb_temp_keys.xml.",
         "paths": ('*/misc/adb/adb_keys'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "terminal",
@@ -71,7 +78,7 @@ def adb_hosts(context):
 
     for line in get_txt_file_content(source_path):
         # Each line is a public key followed, where the connecting program supplied one, by
-        # whitespace and a comment, usually user@hostname.
+        # whitespace and a comment.
         parts = line.strip().split(None, 1)
         if not parts:
             continue
