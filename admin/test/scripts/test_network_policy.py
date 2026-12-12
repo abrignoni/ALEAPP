@@ -1,12 +1,4 @@
-"""networkPolicy reads data/system/netpolicy.xml and names its uids from packages.xml.
-
-The files take the elements and attributes of the public images' netpolicy.xml, with invented values. The
-cases are the path patterns (with a decoy), the policy-list settings with an element the source does not
-name and the whitelist and subscription-plan elements reported there, a network policy with -1 values and an
-unknown attribute, uid-policy and app-policy rows named by a package, a shared user or nothing (a uid of a
-second Android user), an unknown policy bit, a file listed twice (read once), and a policy file that does not
-parse (logged by error type, left out of the source paths) and a missing packages.xml (logged).
-"""
+"""Plain and binary Android network policies, package attribution and multiple source directories."""
 import fnmatch
 import pathlib
 import shutil
@@ -15,6 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from admin.test.scripts.reset_boot_setup_fixture import AbxWriter
 from scripts.artifacts import networkPolicy as module
 
 POLICY = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
@@ -24,9 +17,9 @@ POLICY = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
           'limitBytes="-1" lastWarningSnooze="-1" lastLimitSnooze="-1" metered="true" inferred="true" '
           'extraAttr="z" />'
           '<uid-policy uid="10100" policy="4" /><uid-policy uid="1000" policy="6" />'
-          '<uid-policy uid="1010100" policy="4" /><app-policy appId="10200" policy="1" />'
+          '<uid-policy uid="1010100" policy="4" /><uid-policy uid="10200" policy="1" />'
           '<subscription-plan subId="1" ownerPackage="com.example.carrier" />'
-          '<mystery a="1" /></policy-list>'
+          '<mystery a="1"> text </mystery></policy-list>'
           '<whitelist><revoked-restrict-background uid="10100" /></whitelist>')
 PACKAGES = ('<packages><package name="com.example.app" userId="10100" />'
             '<package name="com.example.shared" sharedUserId="1000" />'
@@ -61,36 +54,90 @@ class NetworkPolicyTests(unittest.TestCase):
             patterns = module.__artifacts_v2__[name]['paths']
             self.assertTrue(any(fnmatch.fnmatch('x/data/system/netpolicy.xml', p) for p in patterns), name)
             self.assertFalse(any(fnmatch.fnmatch('x/data/system/netpolicy.xml.bak', p) for p in patterns), name)
+            self.assertEqual(any(fnmatch.fnmatch('x/data/system/packages.xml', p) for p in patterns),
+                             name == 'networkPolicyUids')
             self.assertEqual(module.__artifacts_v2__[name]['output_types'], ['html', 'tsv', 'lava'])
 
-    def test_settings_rows_with_the_elements_the_source_does_not_name(self):
+    def test_settings_and_populated_whitelist(self):
         (headers, rows, source), _ = self._run(module.networkPolicySettings)
         self.assertEqual(headers, ('Element', 'Attribute', 'Value (as stored)'))
         self.assertEqual(rows, [('policy-list', 'version', '13'),
                                 ('policy-list', 'restrictBackground', 'false'),
                                 ('policy-list/subscription-plan', 'subId', '1'),
                                 ('policy-list/subscription-plan', 'ownerPackage', 'com.example.carrier'),
-                                ('policy-list/mystery', 'a', '1'),
-                                ('whitelist', '', ''),
                                 ('whitelist/revoked-restrict-background', 'uid', '10100')])
         self.assertEqual(source, self.policy)
 
     def test_network_policy_row(self):
         (_, rows, _), _ = self._run(module.networkPolicyNetworks)
-        self.assertEqual(rows, [('10', 'CARRIER', '001010000000001', '0 (EXACT)', '', '-1',
-                                 '2023-11-01T00:00Z[UTC]', '', 'P1M', '', '', '-1 (WARNING_DISABLED)',
-                                 '-1 (LIMIT_DISABLED)', '', '-1 (SNOOZE_NEVER)', '-1 (SNOOZE_NEVER)', 'true', 'true',
+        self.assertEqual(rows, [('2023-11-01T00:00Z[UTC]', '', '10', 'CARRIER', '001010000000001',
+                                 '0 (EXACT)', '', '-1', 'P1M', '-1 (WARNING_DISABLED)',
+                                 '-1 (LIMIT_DISABLED)', '-1 (SNOOZE_NEVER)', '-1 (SNOOZE_NEVER)', 'true', 'true',
                                  '', '{"extraAttr": "z"}')])
 
     def test_app_policies_named_from_packages_xml(self):
         (_, rows, source), _ = self._run(module.networkPolicyUids)
         self.assertEqual(rows, [
-            ('uid-policy', '10100', 'com.example.app', 'package', '4', 'POLICY_ALLOW_METERED_BACKGROUND', ''),
-            ('uid-policy', '1000', 'android.uid.system', 'shared-user', '6',
+            ('10100', '0', 'com.example.app', 'package', '4', 'POLICY_ALLOW_METERED_BACKGROUND', ''),
+            ('1000', '0', 'android.uid.system', 'shared-user', '6',
              'POLICY_ALLOW_METERED_BACKGROUND, unknown(0x2)', ''),
-            ('uid-policy', '1010100', '', '', '4', 'POLICY_ALLOW_METERED_BACKGROUND', ''),
-            ('app-policy', '10200', '', '', '1', 'POLICY_REJECT_METERED_BACKGROUND', '')])
+            ('1010100', '10', 'com.example.app', 'package', '4', 'POLICY_ALLOW_METERED_BACKGROUND', ''),
+            ('10200', '0', '', '', '1', 'POLICY_REJECT_METERED_BACKGROUND', '')])
         self.assertEqual(source, f'{self.policy}\n{self.packages}')
+
+    def test_abx_matches_xml_with_two_top_level_elements(self):
+        import xml.etree.ElementTree as ET
+        writer = AbxWriter()
+        writer.out.append(0x10)
+        for top in ET.fromstring('<root>' + POLICY.split('?>')[1] + '</root>'):
+            writer.start(top.tag)
+            for name, value in top.attrib.items():
+                writer.attribute(name, value)
+            for child in top:
+                writer.start(child.tag)
+                for name, value in child.attrib.items():
+                    writer.attribute(name, value)
+                writer.end(child.tag)
+            writer.end(top.tag)
+        writer.out.append(0x11)
+        for func in (module.networkPolicySettings, module.networkPolicyNetworks, module.networkPolicyUids):
+            path = pathlib.Path(self.policy)
+            path.write_text(POLICY, encoding='utf-8')
+            plain = self._run(func)
+            path.write_bytes(bytes(writer.out))
+            self.assertEqual(plain, self._run(func))
+
+    def test_distinct_registries_and_empty_policy_source(self):
+        second = self._file('second/system/netpolicy.xml', '\ufeff' + POLICY)
+        registry = self._file('second/system/PACKAGES.XML', PACKAGES.replace('example.app', 'example.other'))
+        empty = self._file('empty/system/netpolicy.xml', '<policy-list/><whitelist/>')
+        missing = self._file('missing/system/netpolicy.xml', POLICY)
+        paths = [self.policy, self.packages, second, registry, empty, missing]
+        for func in (module.networkPolicySettings, module.networkPolicyNetworks, module.networkPolicyUids):
+            (headers, rows, source), _ = self._run(func, paths)
+            self.assertEqual(headers[-1], 'Source File')
+            self.assertEqual({row[-1] for row in rows}, {part + '/system/netpolicy.xml'
+                                                        for part in ('data', 'second', 'missing')})
+            expected = {self.policy, second, empty, missing}
+            if func is module.networkPolicyUids:
+                expected.update((self.packages, registry))
+                self.assertEqual({r[-1].split('/')[0]: r[2] for r in rows if r[0] == '1010100'},
+                                 {'data': 'com.example.app', 'second': 'com.example.other', 'missing': ''})
+            self.assertEqual(set(source.splitlines()), expected)
+
+    def test_bad_registry_keeps_uid_policies(self):
+        pathlib.Path(self.packages).write_text(PACKAGES.replace('10100', 'bad'), encoding='utf-8')
+        (headers, rows, _), logged = self._run(module.networkPolicyUids)
+        self.assertEqual(len(rows), 4)
+        self.assertNotIn('Source File', headers)
+        self.assertTrue(all(row[2:4] == ('', '') for row in rows))
+        self.assertIn('ValueError', logged)
+
+    def test_older_network_attributes_stay_available(self):
+        old = '<network-policy cycleDay="1" cycleTimezone="UTC" lastSnooze="-1"/>'
+        pathlib.Path(self.policy).write_text(old, encoding='utf-8')
+        (_, rows, _), _ = self._run(module.networkPolicyNetworks)
+        self.assertEqual(rows[0][-1], '{"cycleDay": "1", "cycleTimezone": "UTC", "lastSnooze": "-1"}')
 
     def test_a_policy_file_that_does_not_parse_and_no_packages_xml_are_logged(self):
         bad = self._file('other/system/netpolicy.xml', '<policy-list version="13">')

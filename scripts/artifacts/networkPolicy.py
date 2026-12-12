@@ -1,46 +1,39 @@
 __artifacts_v2__ = {
     "networkPolicySettings": {
         "name": "Network Policy - Settings",
-        "description": "The policy-list attributes of netpolicy.xml (file version, restrictBackground) and any "
-                       "element the source does not name",
-        "author": "@G33KF, Claude",
+        "description": "Background data settings, whitelist entries and subscription plan attributes in netpolicy.xml",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "One row per attribute of policy-list, and one per attribute of an element the source does not "
-                 "name (Element gives its path; an element with no attribute gives one row with Attribute "
-                 "blank). NetworkPolicyManagerService.java (AOSP android-12.0.0_r1, the TAG_*, ATTR_* and "
-                 "VERSION_* constants): policy-list carries version and restrictBackground, the global "
-                 "restrict-background switch. The file is plain XML (the Android 10 and 11 images) or ABX (the "
-                 "later ones); the elements written after policy-list are read too. Every public image held an empty "
-                 "whitelist element (one row with Attribute "
-                 "blank) and no subscription-plan; whitelist entries (restrict-background, "
-                 "revoked-restrict-background) and subscription plans are reported here as elements with their "
-                 "attributes. Network Policy - App "
-                 "Policies cross-references bugreportNetwork; netstats reads the usage files, not this file. Run on "
-                 "the seven public images (sample_data); vendor builds other than Samsung are "
-                 "unverified.",
-        "paths": ('*/system/netpolicy.xml', '*/system/packages.xml'),
+        "notes": "Run on the seven public images in sample_data. Android 10 and 11 used plain XML and the "
+                 "other five used Android binary XML (ABX). The policy-list attributes include version and "
+                 "restrictBackground, the global background data switch. Settings also reports attributes of "
+                 "subscription-plan and the restrict-background and revoked-restrict-background entries under "
+                 "whitelist. The seven images had empty whitelists and no subscription plans. The unit test "
+                 "covers populated entries. Each report adds Source File for multiple readable policy files. "
+                 "See NetworkPolicyManagerService.java in AOSP android-12.0.0_r1.",
+        "paths": ('*/system/netpolicy.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "settings",
         "sample_data": {
-            "pixel3_a11": "Android 11 | 3 rows",
-            "pixel3_a12": "Android 12 | 3 rows",
-            "hickman_a13": "Android 13 | 3 rows",
-            "userb2_a13": "Android 13 | 3 rows",
-            "samsunga53_a14": "Android 14 | 3 rows",
-            "pixel7a_a14": "Android 14 | 3 rows",
-            "galaxys10_a10": "Android 10 | 3 rows",
+            "pixel3_a11": "Android 11 | 2 rows",
+            "pixel3_a12": "Android 12 | 2 rows",
+            "hickman_a13": "Android 13 | 2 rows",
+            "userb2_a13": "Android 13 | 2 rows",
+            "samsunga53_a14": "Android 14 | 2 rows",
+            "pixel7a_a14": "Android 14 | 2 rows",
+            "galaxys10_a10": "Android 10 | 2 rows",
         },
     },
     "networkPolicyNetworks": {
         "name": "Network Policy - Network Policies",
         "description": "The network-policy elements of netpolicy.xml: template, subscriber id, billing cycle, "
                        "warning and limit bytes, snooze times, metered and inferred",
-        "author": "@G33KF, Claude",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Network & Connectivity",
         "notes": "One row per network-policy element, attribute names from NetworkPolicyManagerService.java "
@@ -49,12 +42,10 @@ __artifacts_v2__ = {
                  "BLUETOOTH 8, PROXY 9, CARRIER 10), and Subscriber ID Match Rule names "
                  "SUBSCRIBER_ID_MATCH_RULE_EXACT 0 and _ALL 1; a number with no constant is kept as stored. "
                  "Cycle times are the stored text. The value -1 is labelled from NetworkPolicy.java, which "
-                 "declares CYCLE_NONE, WARNING_DISABLED, LIMIT_DISABLED and SNOOZE_NEVER as -1; any other value is "
-                 "kept as stored, and the unit of the snooze values is not established here. cycleDay, "
-                 "cycleTimezone and lastSnooze belong to older file versions. An attribute the source does not "
-                 "name is kept in Other Attributes (as stored). Run on the seven public images (sample_data); vendor "
-                 "builds other than Samsung are unverified.",
-        "paths": ('*/system/netpolicy.xml', '*/system/packages.xml'),
+                 "declares WARNING_DISABLED, LIMIT_DISABLED and SNOOZE_NEVER as -1. The snooze values keep "
+                 "their stored units. Other Attributes includes older fields such as cycleDay, cycleTimezone "
+                 "and lastSnooze.",
+        "paths": ('*/system/netpolicy.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "bar-chart-2",
         "sample_data": {
@@ -69,29 +60,21 @@ __artifacts_v2__ = {
     },
     "networkPolicyUids": {
         "name": "Network Policy - App Policies",
-        "description": "The uid-policy and app-policy elements of netpolicy.xml with their background data flags "
-                       "and the package from packages.xml",
-        "author": "@G33KF, Claude",
+        "description": "Background data policies by Android user and UID, with package names from packages.xml",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-27",
         "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "One row per uid-policy (uid, policy) or app-policy (appId, policy; older versions) element. "
-                 "Policy Flags names the bits of Policy from the POLICY_* constants of NetworkPolicyManager.java "
-                 "(AOSP android-12.0.0_r1): 0 POLICY_NONE, 0x1 POLICY_REJECT_METERED_BACKGROUND, 0x4 "
-                 "POLICY_ALLOW_METERED_BACKGROUND; a bit with no constant is kept as unknown(0x..). Package is "
-                 "the name netstats.map_uids gives the number from packages.xml of the same extraction: a uid "
-                 "held by a shared-user element is named with that shared user. Name Source says which: package, "
-                 "shared-user or netstats special uid. A number with no match keeps Package and Name Source "
-                 "blank; a uid of another Android user finds none. app-policy and "
-                 "POLICY_REJECT_METERED_BACKGROUND are exercised by the unit test only. An app without a row "
-                 "here has no uid-policy or app-policy entry, which says nothing about its use; a whitelist "
-                 "entry (restrict-background or revoked-restrict-background) for its uid is listed in Network "
-                 "Policy - Settings and also bears on its background data. The netpolicy service dump of a bug "
-                 "report lists the same service's per-UID policies (bugreport_netpolicy_uid_entries in "
-                 "bugreportNetwork); this artifact reads the file the service keeps them in. Run on the seven public "
-                 "images "
-                 "(sample_data); vendor builds other than Samsung are unverified.",
+        "notes": "One row per uid-policy in netpolicy.xml. Android User is the UID divided by 100000, rounded "
+                 "down. Package comes from packages.xml in the same directory. As in netstats, the lookup "
+                 "uses the UID first and then the app ID for a secondary user. A shared UID gets its shared "
+                 "user name. An unmatched UID keeps the package blank. A name alone cannot establish that "
+                 "the app ran for that user. NetworkPolicyManager.java (AOSP android-12.0.0_r1) defines "
+                 "POLICY_NONE (0), POLICY_REJECT_METERED_BACKGROUND (1) and POLICY_ALLOW_METERED_BACKGROUND (4). "
+                 "Unknown bits keep their hex value. A missing row establishes neither a default policy nor app "
+                 "use. Check the whitelist entries in Network Policy - Settings too. The netpolicy service dump "
+                 "in a bug report provides a separate comparison in bugreportNetwork.",
         "paths": ('*/system/netpolicy.xml', '*/system/packages.xml'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "shield",
@@ -112,7 +95,7 @@ import os
 import re
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.netstats import map_uids
+from scripts.artifacts.netstats import PER_USER_RANGE, map_uids, package_for_uid
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import abxread, artifact_processor, logfunc
 
@@ -121,12 +104,10 @@ _MATCH = {'1': 'MOBILE', '4': 'WIFI', '5': 'ETHERNET', '6': 'MOBILE_WILDCARD', '
 _SUB_RULE = {'0': 'EXACT', '1': 'ALL'}
 _POLICY = {0x1: 'POLICY_REJECT_METERED_BACKGROUND', 0x4: 'POLICY_ALLOW_METERED_BACKGROUND'}
 _NETWORK = ('networkTemplate', 'subscriberId', 'subscriberIdMatchRule', 'networkId', 'templateMetered', 'cycleStart',
-            'cycleEnd', 'cyclePeriod', 'cycleDay', 'cycleTimezone', 'warningBytes', 'limitBytes', 'lastSnooze',
+            'cycleEnd', 'cyclePeriod', 'warningBytes', 'limitBytes',
             'lastWarningSnooze', 'lastLimitSnooze', 'metered', 'inferred', 'networkTypes')
-_KNOWN_TAGS = ('policy-list', 'network-policy', 'uid-policy', 'app-policy')
-# NetworkPolicy.java: CYCLE_NONE, WARNING_DISABLED, LIMIT_DISABLED and SNOOZE_NEVER are -1.
-_MINUS_ONE = {'cycleDay': 'CYCLE_NONE', 'warningBytes': 'WARNING_DISABLED', 'limitBytes': 'LIMIT_DISABLED',
-              'lastSnooze': 'SNOOZE_NEVER', 'lastWarningSnooze': 'SNOOZE_NEVER', 'lastLimitSnooze': 'SNOOZE_NEVER'}
+_MINUS_ONE = {'warningBytes': 'WARNING_DISABLED', 'limitBytes': 'LIMIT_DISABLED',
+              'lastWarningSnooze': 'SNOOZE_NEVER', 'lastLimitSnooze': 'SNOOZE_NEVER'}
 
 
 def xml_root(path, label, relative, multi_root=False):
@@ -136,7 +117,7 @@ def xml_root(path, label, relative, multi_root=False):
             data = handle.read()
         if data[:4] == b'ABX\x00':
             return abxread(path, multi_root).getroot()
-        text = data.decode('utf-8')
+        text = data.decode('utf-8-sig')
         if multi_root:
             text = '<root>' + re.sub(r'^\s*<\?xml[^>]*\?>', '', text) + '</root>'
         return ET.fromstring(text)
@@ -174,48 +155,44 @@ def policy_flags(value):
     return ', '.join(names)
 
 
-def _split(context):
-    policies, packages = [], []
+def _policies(context, label):
+    """Read each policy file and retain the registry path by system directory."""
+    files, registries = [], {}
     for file_found in unique_files(context):
-        file_found = str(file_found)
-        (packages if os.path.basename(file_found) == 'packages.xml' else policies).append(file_found)
-    return policies, packages
+        path = str(file_found)
+        name = os.path.basename(path).casefold()
+        if name == 'packages.xml':
+            registries[os.path.dirname(path)] = path
+        elif name == 'netpolicy.xml':
+            root = xml_root(path, label, context.get_relative_path(path), multi_root=True)
+            if root is not None:
+                files.append((path, list(root)))
+    return files, registries
 
 
-def _uid_names(context, packages, label):
-    for path in packages:
-        root = xml_root(path, label, context.get_relative_path(path))
-        if root is not None:
-            names = map_uids(ET.ElementTree(root))
-            shared = {e.get('userId') for e in root.findall('shared-user')}
-            owned = {e.get('userId') for e in root.findall('package')}
-            # map_uids names a shared uid by its shared-user, read after the packages
-            source = {uid: 'shared-user' if str(uid) in shared else 'package' if str(uid) in owned
-                      else 'netstats special uid' for uid in names}
-            return {uid: (name, source[uid]) for uid, name in names.items()}, path
-    logfunc(f'{label}: no readable packages.xml; uids are reported without a package')
-    return {}, ''
-
-
-def _policies(context, label, with_names=False):
-    """[(path, top-level elements)] per readable netpolicy.xml, the uid names and the packages.xml they came from."""
-    policies, packages = _split(context)
-    out = []
-    for path in policies:
-        root = xml_root(path, label, context.get_relative_path(path), multi_root=True)
-        if root is not None:
-            out.append((path, list(root)))
-    names, used = {}, ''
-    if with_names and out:
-        names, used = _uid_names(context, packages, label)
-    return out, names, used
+def _uid_names(context, path, label):
+    relative = context.get_relative_path(path)
+    root = xml_root(path, label, relative)
+    if root is None:
+        return {}
+    try:
+        names = map_uids(ET.ElementTree(root))
+    except (TypeError, ValueError) as ex:
+        logfunc(f'{label}: {relative} not read: {type(ex).__name__}')
+        return {}
+    shared = {e.get('userId') for e in root.findall('shared-user')}
+    # map_uids reads shared users last, so a shared UID takes the shared name.
+    return {uid: (name, 'netstats special uid' if uid < 0 else 'shared-user' if str(uid) in shared else 'package')
+            for uid, name in names.items()}
 
 
 def _package(names, value):
     try:
-        return names.get(int(value), ('', ''))
+        uid = int(value)
     except (TypeError, ValueError):
-        return '', ''
+        return '', '', ''
+    user = str(uid // PER_USER_RANGE) if uid >= 0 else ''
+    return (user,) + (package_for_uid(uid, names) or ('', ''))
 
 
 def _minus_one(name, value):
@@ -233,70 +210,71 @@ def _children(tops, tag, parent='policy-list'):
 @artifact_processor
 def networkPolicySettings(context):
     data_headers = ('Element', 'Attribute', 'Value (as stored)')
-    files, _, _ = _policies(context, 'Network Policy - Settings')
+    files, _ = _policies(context, 'Network Policy - Settings')
     data_list, sources = [], []
-
-    def unknown(element, where, rows):
-        place = f'{where}/{element.tag}' if where else element.tag
-        if element.tag not in _KNOWN_TAGS:
-            rows.extend((place, name, value) for name, value in element.attrib.items())
-            if not element.attrib:
-                rows.append((place, '', (element.text or '').strip()))
-        for child in element:
-            unknown(child, place, rows)
-
+    if len(files) > 1:
+        data_headers += ('Source File',)
     for path, tops in files:
-        rows = []
+        sources.append(path)
+        source = (context.get_relative_path(path),) if len(files) > 1 else ()
         for top in tops:
-            if top.tag == 'policy-list':
-                rows.extend(('policy-list', name, value) for name, value in top.attrib.items())
-            unknown(top, '', rows)
-        if rows:
-            sources.append(path)
-        data_list += rows
+            if top.tag in ('policy-list', 'subscription-plan'):
+                data_list.extend((top.tag, name, value) + source for name, value in top.attrib.items())
+            for elem in top:
+                if ((top.tag == 'policy-list' and elem.tag == 'subscription-plan')
+                        or (top.tag == 'whitelist' and elem.tag in ('restrict-background',
+                                                                   'revoked-restrict-background'))):
+                    place = f'{top.tag}/{elem.tag}'
+                    data_list.extend((place, name, value) + source for name, value in elem.attrib.items())
     return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def networkPolicyNetworks(context):
-    data_headers = ('Network Template (as stored)', 'Template Name', 'Subscriber ID', 'Subscriber ID Match Rule',
-                    'Network ID', 'Template Metered (as stored)', 'Cycle Start (as stored)', 'Cycle End (as stored)',
-                    'Cycle Period', 'Cycle Day', 'Cycle Timezone', 'Warning Bytes', 'Limit Bytes', 'Last Snooze',
+    data_headers = ('Cycle Start (as stored)', 'Cycle End (as stored)', 'Network Template (as stored)',
+                    'Template Name', 'Subscriber ID', 'Subscriber ID Match Rule', 'Network ID',
+                    'Template Metered (as stored)', 'Cycle Period', 'Warning Bytes', 'Limit Bytes',
                     'Last Warning Snooze', 'Last Limit Snooze', 'Metered', 'Inferred', 'Network Types (as stored)',
                     'Other Attributes (as stored)')
-    files, _, _ = _policies(context, 'Network Policy - Network Policies')
+    files, _ = _policies(context, 'Network Policy - Network Policies')
     data_list, sources = [], []
+    if len(files) > 1:
+        data_headers += ('Source File',)
     for path, tops in files:
-        rows = []
+        sources.append(path)
+        source = (context.get_relative_path(path),) if len(files) > 1 else ()
         for elem in _children(tops, 'network-policy'):
             get = elem.attrib.get
             template = get('networkTemplate', '')
-            rows.append((template, _MATCH.get(template, ''), get('subscriberId', ''),
-                         _named(get('subscriberIdMatchRule', ''), _SUB_RULE))
-                        + tuple(_minus_one(name, get(name, '')) for name in _NETWORK[3:])
-                        + (_other(elem, _NETWORK),))
-        if rows:
-            sources.append(path)
-        data_list += rows
+            data_list.append((get('cycleStart', ''), get('cycleEnd', ''), template, _MATCH.get(template, ''),
+                              get('subscriberId', ''), _named(get('subscriberIdMatchRule', ''), _SUB_RULE),
+                              get('networkId', ''), get('templateMetered', ''))
+                             + tuple(_minus_one(name, get(name, '')) for name in _NETWORK[7:])
+                             + (_other(elem, _NETWORK),) + source)
     return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def networkPolicyUids(context):
-    data_headers = ('Element', 'UID / App ID', 'Package', 'Name Source', 'Policy (as stored)', 'Policy Flags',
+    data_headers = ('UID', 'Android User', 'Package', 'Name Source', 'Policy (as stored)', 'Policy Flags',
                     'Other Attributes (as stored)')
-    files, names, used = _policies(context, 'Network Policy - App Policies', with_names=True)
+    label = 'Network Policy - App Policies'
+    files, registries = _policies(context, label)
     data_list, sources = [], []
+    if len(files) > 1:
+        data_headers += ('Source File',)
     for path, tops in files:
-        rows = []
-        for tag, attr in (('uid-policy', 'uid'), ('app-policy', 'appId')):
-            for elem in _children(tops, tag):
-                number, policy = elem.get(attr, ''), elem.get('policy', '')
-                rows.append((tag, number) + _package(names, number)
-                            + (policy, policy_flags(policy), _other(elem, (attr, 'policy'))))
-        if rows:
-            sources.append(path)
-        data_list += rows
-    if data_list and used:
-        sources.append(used)
+        sources.append(path)
+        relative = context.get_relative_path(path)
+        source = (relative,) if len(files) > 1 else ()
+        registry = registries.get(os.path.dirname(path))
+        names = _uid_names(context, registry, label) if registry else {}
+        if names:
+            sources.append(registry)
+        else:
+            logfunc(f'{label}: {relative} has no readable packages.xml. UIDs keep a blank package.')
+        for elem in _children(tops, 'uid-policy'):
+            number, policy = elem.get('uid', ''), elem.get('policy', '')
+            data_list.append((number,) + _package(names, number)
+                             + (policy, policy_flags(policy), _other(elem, ('uid', 'policy'))) + source)
     return data_headers, data_list, '\n'.join(sources)
