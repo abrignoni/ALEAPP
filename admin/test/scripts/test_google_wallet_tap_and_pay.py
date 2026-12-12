@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from scripts.artifacts import googleWalletTapAndPay as module
+from scripts.ilapfuncs import check_output_types
 
 PKG = 'com.google.android.apps.walletnfcrel'
 MS = 1_700_000_000_000  # 2023-11-14 22:13:20 UTC
@@ -136,6 +137,12 @@ class GoogleWalletTapAndPayTests(unittest.TestCase):
         _, rows, source = self._run('google_wallet_synced_cards', paths)
         self.assertEqual([row[2] for row in rows], ['acct1', 'acct2'])
         self.assertEqual(source, '\n'.join(paths))
+
+    def test_undated_payment_cache_keeps_the_android_user_out_of_the_timeline(self):
+        outputs = module.__artifacts_v2__['google_wallet_payment_methods']['output_types']
+        self.assertFalse(check_output_types('timeline', outputs))
+        for export in ('html', 'tsv', 'lava'):
+            self.assertTrue(check_output_types(export, outputs))
 
     def test_the_rows_of_one_store(self):
         paths = self._app('data/data')

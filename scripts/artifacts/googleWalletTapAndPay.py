@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "decoded as stored",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per payment_methods_cache_data value of keys_values in <hash>_tapandpay.db (the "
@@ -26,7 +26,7 @@ __artifacts_v2__ = {
                  "and the rows the copies share are reported once. Verifying the decoded fields needs more "
                  "extractions that hold the store, and none is available at the moment.",
         "paths": ('*/com.google.android.apps.walletnfcrel/databases/*_tapandpay.db*',),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "credit-card",
         "sample_data": {"pixel3_a11": "Android 11 | 0 rows", "pixel3_a12": "Android 12 | 1 row",
                         "pixel7a_a14": "Android 14 | 0 rows", "userb2_a13": "Android 13 | 0 rows"},
