@@ -314,5 +314,9 @@
   "*/misc/recovery/ro.build.fingerprint.1": "shared or system location: no app data container in the path; init (rootdir/init.rc, on post-fs-data) keeps the build fingerprint of the boot before under /data/misc/recovery",
   "*/misc/recovery/proc/version": "shared or system location: no app data container in the path; init (rootdir/init.rc, on post-fs-data) writes the kernel version of each boot under /data/misc/recovery",
   "*/misc/recovery/proc/version.1": "shared or system location: no app data container in the path; init (rootdir/init.rc, on post-fs-data) keeps the kernel version of the boot before under /data/misc/recovery",
-  "*/PersistedInstallation.*.json": "deliberate cross-app sweep: the Firebase SDK writes this file in the files folder of each app that uses it, and every row names the owning app in Package; measured as 30 to 70 distinct app folders on each of the seven public images in sample_data (galaxys10_a10 to pixel7a_a14); the sample_data row counts are files, not folders, so a count can be higher"
+  "*/PersistedInstallation.*.json": "deliberate cross-app sweep: the Firebase SDK writes this file in the files folder of each app that uses it, and every row names the owning app in Package; measured as 30 to 70 distinct app folders on each of the seven public images in sample_data (galaxys10_a10 to pixel7a_a14); the sample_data row counts are files, not folders, so a count can be higher",
+  "*/data/vendor/wifi/wpa/wpa_supplicant.conf": "shared or system location: no app data container in the path; wpa_supplicant's configuration under /data/vendor/wifi/wpa",
+  "*/data/vendor/wifi/wpa/p2p_supplicant.conf": "shared or system location: no app data container in the path; wpa_supplicant's Wi-Fi Direct configuration under /data/vendor/wifi/wpa",
+  "*/data/misc/wifi/wpa_supplicant.conf": "shared or system location: no app data container in the path; wpa_supplicant's configuration under /data/misc/wifi (older builds)",
+  "*/data/misc/wifi/p2p_supplicant.conf": "shared or system location: no app data container in the path; wpa_supplicant's Wi-Fi Direct configuration under /data/misc/wifi (older builds)"
 }
