@@ -442,10 +442,12 @@ def _collect(context, files):
     clock = dumpstate_reader.ZoneClock(next(iter(zones)) if len(zones) == 1 else '')
     logs, used = [], []
     for path in files:
-        if (os.path.basename(path) == 'persistent_properties' or not os.path.isfile(path)
-                or any(fnmatch.fnmatch(path.replace('\\', '/'), pattern) for pattern in BUG_REPORTS)):
+        if os.path.basename(path) == 'persistent_properties' or not os.path.isfile(path):
             continue
         label = context.get_relative_path(path)
+        evidence_path = '/' + label.replace('\\', '/').lstrip('/')
+        if any(fnmatch.fnmatch(evidence_path, pattern) for pattern in BUG_REPORTS):
+            continue
         if _is_zip(path):
             found = False
             for inner, lines, modified in _zip_logs(label, path):

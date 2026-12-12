@@ -165,6 +165,22 @@ class DeviceUsageLogcatTests(unittest.TestCase):
         rows, sessions = self.run_both()
         self.assertEqual((rows, sessions), ([], []))
 
+    def test_bug_report_exclusions_use_the_evidence_path_only(self):
+        prefix = self.root / 'bugreport-review'
+        text = log('2026-07-22 10:00:00.000' + U + 'screen_toggled: 1',
+                   '2026-07-22 10:00:01.000' + U + 'screen_toggled: 0',
+                   '2026-07-22 10:00:02.000' + U + 'other: x')
+        self.put('bugreport-review/data/log/events', text)
+        self.put('bugreport-review/data/log/bugreport-real.txt', text)
+        seeker = SimpleNamespace(file_infos=self.infos)
+        context = SimpleNamespace(get_files_found=lambda: self.files, get_seeker=lambda: seeker,
+                                  get_relative_path=lambda path: pathlib.Path(path).relative_to(prefix).as_posix())
+        with mock.patch.object(module, 'logfunc'):
+            events = module.deviceUsageLogcatEvents.__wrapped__(context)[1]
+            sessions = module.deviceUsageLogcatSessions.__wrapped__(context)[1]
+        self.assertEqual([event[-1] for event in events], ['data/log/events'] * 2)
+        self.assertEqual([session[-1] for session in sessions], ['data/log/events'])
+
     def test_the_same_file_listed_twice_gives_its_rows_once(self):
         path = self.put('data/misc/logd/logcat', log('2026-07-22 10:00:00.000' + U + 'screen_toggled: 1',
                                                      '2026-07-22 10:00:01.000' + U + 'x: y',
