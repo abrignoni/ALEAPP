@@ -38,18 +38,39 @@ __artifacts_v2__ = {
                  "watchdog, half_watchdog and excessive_binder_calls are mapped from the proto. None of the 35 "
                  "images read on 2026-12-12 that hold this file had one, so those rows are exercised only by a "
                  "unit test with made-up values.\n"
-                 "References: "
-                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/"
-                 "99b01a65cc4c104933788b3143285ab6bae65827/proto/src/criticalevents/critical_event_log.proto, "
-                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/"
-                 "99b01a65cc4c104933788b3143285ab6bae65827/services/core/java/com/android/server/"
-                 "criticalevents/CriticalEventLog.java (android-16.0.0_r1), "
+                 "References, at pinned commits. "
+                 "Event and field names: "
                  "https://android.googlesource.com/platform/frameworks/base/+/"
-                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/services/core/java/com/android/server/"
-                 "criticalevents/CriticalEventLog.java (android-17.0.0_r1). In the same android-17.0.0_r1 commit: "
-                 "proto/src/criticalevents/critical_event_log.proto, core/java/android/os/SystemClock.java, "
-                 "services/java/com/android/server/SystemServer.java and "
-                 "services/core/java/com/android/server/pm/InstallPackageHelper.java.",
+                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/"
+                 "proto/src/criticalevents/critical_event_log.proto#50; "
+                 "wall clock in android-16.0.0_r1: "
+                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/"
+                 "99b01a65cc4c104933788b3143285ab6bae65827/"
+                 "services/core/java/com/android/server/criticalevents/CriticalEventLog.java#L144; "
+                 "uptime in android-17.0.0_r1: "
+                 "https://android.googlesource.com/platform/frameworks/base/+/"
+                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/"
+                 "services/core/java/com/android/server/criticalevents/CriticalEventLog.java#146; "
+                 "what uptime counts: "
+                 "https://android.googlesource.com/platform/frameworks/base/+/"
+                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/"
+                 "core/java/android/os/SystemClock.java#58; "
+                 "limit of 20 events: "
+                 "https://android.googlesource.com/platform/frameworks/base/+/"
+                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/"
+                 "services/core/java/com/android/server/criticalevents/CriticalEventLog.java#118; "
+                 "start_count: "
+                 "https://android.googlesource.com/platform/frameworks/base/+/"
+                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/"
+                 "proto/src/criticalevents/critical_event_log.proto#75; "
+                 "system server start: "
+                 "https://android.googlesource.com/platform/frameworks/base/+/"
+                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/"
+                 "services/java/com/android/server/SystemServer.java#1054; "
+                 "package install: "
+                 "https://android.googlesource.com/platform/frameworks/base/+/"
+                 "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/"
+                 "services/core/java/com/android/server/pm/InstallPackageHelper.java#1089",
         "paths": ('*/misc/critical-events/critical_event_log.pb',),
         "output_types": "standard",
         "artifact_icon": "alert-octagon",
@@ -99,6 +120,7 @@ __artifacts_v2__ = {
     },
 }
 
+import struct
 from datetime import datetime, timedelta, timezone
 
 from google.protobuf.message import DecodeError
@@ -139,7 +161,8 @@ _PROCESS_CLASS = {0: 'PROCESS_CLASS_UNKNOWN', 1: 'DATA_APP', 2: 'SYSTEM_APP', 3:
 # Below this a stored time is read as an uptime: 31 years of it, or September 2001 as a date.
 _WALL_CLOCK_FLOOR_MS = 1_000_000_000_000
 
-_DECODE_ERRORS = (DecodeError, ValueError, TypeError, IndexError, KeyError, OverflowError)
+_DECODE_ERRORS = (DecodeError, ValueError, TypeError, IndexError, KeyError, OverflowError,
+                  struct.error)
 
 
 def _decode(data, types):
