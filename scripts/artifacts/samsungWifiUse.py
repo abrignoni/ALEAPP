@@ -9,38 +9,44 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Network & Connectivity",
         "notes": "Read from data/misc/wifi/qtables.json, which Samsung's Wi-Fi service keeps to decide when to "
-                 "switch between Wi-Fi and mobile data. One row per access point recorded under a network.\n"
+                 "switch between Wi-Fi and mobile data. One row per access point recorded under a network. An "
+                 "entry with times that no network names would get a row with a blank SSID; no test image has "
+                 "one.\n"
                  "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
-                 "builds: G973FXXU8CTG4 (Android 10, wifi-service.jar), G781USQSJHXJ1 (Android 13, "
-                 "semwifi-service.jar) and G991BXXU9FWK3 (Android 14, semwifi-service.jar). The classes are QTableContainer and IWCMonitor, with a Sem prefix from Android 13 on. "
-                 "Android 11, 15 and 16 builds were not read.\n"
-                 "An access point is recorded when the device connects to it, so a row is a connection and "
-                 "not a network that was only in range. BSSID is the access point's hardware address, "
-                 "which can be compared with one collected at a place.\n"
+                 "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar), G781USQSJHXJ1 (Android 13, "
+                 "semwifi-service.jar) and G991BXXU9FWK3 (Android 14, semwifi-service.jar). The classes are "
+                 "QTableContainer and IWCMonitor in the Android 10 build, SemQTableContainer and SemIWCMonitor "
+                 "in the Android 13 and 14 builds. Android 11, 15 and 16 builds were not read.\n"
+                 "An access point is recorded when the device connects to it, so a row is a connection and not "
+                 "a network that was only in range. BSSID is the access point's hardware address, which can be "
+                 "compared with one collected at a place.\n"
                  "First Added: for List Candidate, when the access point was first added. For Core and "
                  "Probation, when it was moved to that list, so it was connected to earlier. An entry can be "
                  "dropped and added again, so it is not proof of the first connection ever.\n"
-                 "Last Accessed: the last time the service updated the entry. That happens on connecting, on "
-                 "disconnecting, and when Wi-Fi or mobile data is turned off. In the last two cases, with no "
-                 "Wi-Fi connected, the service updates the access point it was on before, so the time can be "
-                 "later than the device was near it.\n"
-                 "Both times and List are blank where the file names the access point but no longer keeps its "
-                 "entry: the service drops candidates added more than 60 days ago with little activity, and "
-                 "keeps about 100 candidates. Those rows still show the access point was used, and are listed "
-                 "last. On sharon_a14 Last Accessed is blank on 98 of 132 rows.\n"
-                 "Times belong to the access point. One listed under two networks gives two rows with the "
-                 "same times (2 access points on s20fe_a13).\n"
+                 "Last Accessed: the last time the service updated the entry. That happens on connecting and "
+                 "disconnecting, and on other events such as Wi-Fi or mobile data being turned off, a manual "
+                 "switch or reconnect, or a change of the switch to mobile data setting. With no Wi-Fi "
+                 "connected, several of these update the access point the device was on before, so the time "
+                 "can be later than the device was near it.\n"
+                 "Both times and List are blank where the file names the access point but holds no entry for "
+                 "it. One cause: the service drops candidates added more than 60 days ago with little "
+                 "activity, and keeps about 100 candidates. Other causes exist in the code, and an entry may "
+                 "never have been made. Those rows still show the access point was used, and are listed last. "
+                 "On sharon_a14 Last Accessed is blank on 98 of 132 rows.\n"
+                 "Times belong to the access point. One listed under two networks gives two rows with the same "
+                 "times (2 access points on s20fe_a13).\n"
                  "In the Android 13 and 14 code, removing a network with Wi-Fi on removes its access points "
-                 "too. sharon_a13 held "
-                 "1 network and sharon_a14 held 2 that were not in WifiConfigStore.xml. A network missing "
-                 "here was not necessarily unused.\n"
-                 "SSID and Security are the two parts of the stored network key.\n"
-                 "Compared with the service's own log (log/wifi/iwc/iwc_dump.txt) on 6 images: every "
-                 "Candidate entry added within the log's span (26 of 26) matched a connection to an access "
-                 "point with the same last two address bytes within 2 seconds, and 26 of 29 Last Accessed "
-                 "times matched an event for it. The log hides the other four bytes.\n"
+                 "too. A network missing here was not necessarily unused.\n"
+                 "SSID and Security are the two parts of the stored network key. The security part can differ "
+                 "from WifiConfigStore.xml: 1 key on sharon_a13 and 2 on sharon_a14 end in SAE where that file "
+                 "has the same network name under WPA_PSK.\n"
+                 "Compared with the service's own log (log/wifi/iwc/iwc_dump.txt) on 6 images: every Candidate "
+                 "entry added within the log's span (26 of 26) matched a connection to an access point with "
+                 "the same last two address bytes within 2 seconds, and 26 of 29 Last Accessed times matched "
+                 "an event for it. On the Android 13 and 14 images the log hides the other four bytes.\n"
                  "Not reported: the activity score and the learning tables (qTableList), which hold the "
-                 "switching model's internal values. The file was absent on both Android 16 Samsung images.",
+                 "switching model's internal values. No qtables.json was found on the two Android 16 Samsung "
+                 "images, which are two captures of one phone model.",
         "paths": ('*/misc/wifi/qtables.json',),
         "output_types": "standard",
         "artifact_icon": "wifi",
@@ -61,8 +67,8 @@ __artifacts_v2__ = {
             "russell_a14": "Android 14 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | 0 rows",
             "s20fe_a13": "Android 13 | 11 rows",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
             "samsunga53_a14": "Android 14 | 2 rows",
             "samsungs20_a13": "Android 13 | 2 rows",
             "sharon_a13": "Android 13 | 37 rows",
@@ -79,26 +85,30 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "Read from data/misc/wifi/RCL.json, where Samsung's Wi-Fi service keeps the radio frequencies it "
-                 "used on each network, to speed up moving between access points. One row per network and "
-                 "frequency that has a time.\n"
+        "notes": "Read from data/misc/wifi/RCL.json, where Samsung's Wi-Fi service keeps radio frequencies per "
+                 "network and gives the most used ones to the radio driver to scan when moving between access "
+                 "points. One row per network and frequency that has a time. A network whose last update time "
+                 "matches no frequency would get one more row with a blank frequency; no test image has one.\n"
                  "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
-                 "builds: G973FXXU8CTG4 (Android 10, wifi-service.jar), G781USQSJHXJ1 (Android 13, "
-                 "semwifi-service.jar) and G991BXXU9FWK3 (Android 14, semwifi-service.jar). The classes are WifiRoamingAssistant (SemRoamingAssistant from Android 13 on) and SemRoamingChannelList. "
-                 "Android 11, 15 and 16 builds were not read.\n"
+                 "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar), G781USQSJHXJ1 (Android 13, "
+                 "semwifi-service.jar) and G991BXXU9FWK3 (Android 14, semwifi-service.jar). The classes are "
+                 "WifiRoamingAssistant and RoamingChannelList in the Android 10 build, SemRoamingAssistant and "
+                 "SemRoamingChannelList in the Android 13 and 14 builds. Android 11, 15 and 16 builds were not "
+                 "read.\n"
                  "Last Left: the last time the device disconnected from an access point of that network on "
-                 "that frequency, or moved from it to another access point of the same network. The latest "
-                 "row of a network is the last time either happened on it. It does not say when the "
-                 "connection began, and a later connection still open is not shown.\n"
+                 "that frequency, or moved from it to another access point of the same network. The latest row "
+                 "of a network is the last time either happened on it. It does not say when the connection "
+                 "began, and a later connection still open is not shown.\n"
                  "In the Android 13 and 14 code a network is added only once the device moves between access "
-                 "points on it, some carrier hotspot names are skipped, at most 16 networks are kept, and a "
-                 "removed network is deleted. A network missing here was not necessarily unused.\n"
+                 "points on it, networks whose name contains one of 11 listed strings (mostly carrier hotspot "
+                 "names) are skipped, at most 16 networks are kept, and a removed network is deleted. A "
+                 "network missing here was not necessarily unused.\n"
                  "SSID and Security are the two parts of the stored network key.\n"
-                 "Compared with the service's own log (log/wifi/iwc/iwc_dump.txt) on the 4 images with both "
-                 "files and a log, 15 of the 18 times within the log's span matched a connection, "
-                 "disconnection or Wi-Fi off event within 2 seconds.\n"
-                 "Not reported: frequencies with no time, which the radio driver reported, and the counts "
-                 "per frequency, which cover a moving window of eight 3-hour slots.",
+                 "Compared with the service's own log (log/wifi/iwc/iwc_dump.txt) on the 3 images with times "
+                 "inside the log's span: 15 of 18 times were within 2 seconds of a connection, disconnection "
+                 "or Wi-Fi off event in the log. The match is by time only.\n"
+                 "Not reported: frequencies with no time, which the radio driver reported, and the counts per "
+                 "frequency, kept in eight slots of 3 hours of connected time.",
         "paths": ('*/misc/wifi/RCL.json',),
         "output_types": "standard",
         "artifact_icon": "wifi-off",
@@ -119,8 +129,8 @@ __artifacts_v2__ = {
             "russell_a14": "Android 14 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | 0 rows",
             "s20fe_a13": "Android 13 | 6 rows",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 2 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 3 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 2 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 3 rows",
             "samsunga53_a14": "Android 14 | 0 rows",
             "samsungs20_a13": "Android 13 | 0 rows",
             "sharon_a13": "Android 13 | 12 rows",
