@@ -4,9 +4,9 @@ __artifacts_v2__ = {
         "description": "Logcat lines that a rule of this module recognises by tag and message (screen on and off, "
                        "wake and sleep, keyguard, activity resume and pause, activity start and display, charger, "
                        "dream), from the persistent logd files and the vendor log folders of the extraction",
-        "author": "@G33KF, Claude",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from text files under misc/logd, data/log, persist_log, oppo/log and miuilog, which no "
@@ -19,21 +19,28 @@ __artifacts_v2__ = {
                  "message matches that rule's pattern: no rule matches on a keyword alone. Each rule is in the "
                  "RULES table of the module with the link, pinned to a commit, of the AOSP line that writes it "
                  "(Android 9 to 14). Vendor builds can change or drop these lines, so a rule that matches nothing "
-                 "is not evidence that the event did not happen. Charger and keyguard rows are kept only where the "
-                 "state changes, because the platform writes the same state again for unrelated changes. Time As "
+                 "is not evidence that the event did not happen. The first charger row shows the first state seen. "
+                 "After that, only changes are shown. Keyguard states are compared per display when the line "
+                 "includes a display ID. Time As "
                  "Printed is kept as printed. Year Source says where the year comes from: printed, "
                  "the file modification time the extraction records (UTC, moved 14 hours on, the largest UTC "
-                 "offset), the zip member's time as the zip records it (local, no zone), or the epoch as printed; "
+                 "offset), a file or zip member time recorded without a zone (used as printed), or the epoch; "
                  "in each case the latest year that does not put the line more than a day after that time. Time "
                  "(UTC) converts the local time with persist.sys.timezone from persistent_properties and is empty, "
                  "with the reason logged, when there is no year or no single zone. Package (as printed) is the "
                  "text before '/' of the component the line names; lines that name only a class give none. Logcat "
                  "is a ring buffer: it holds only the last part of the device's activity, and a screen-on line is "
-                 "not evidence that a person used the device. Rows from the zips kept under miuilog were seen on "
-                 "a private sample; data/log of galaxys10_a10 gives none. The other folders and most rules are "
-                 "covered by tests built in the layout logcat prints, and verifying them needs an extraction that "
-                 "holds rows there, and none is available at the moment.",
-        "sample_data": {"galaxys10_a10": "Android 10 | 0 rows"},
+                 "not evidence that a person used the device. The miuilog archives on kevin_pocox7_a15 "
+                 "gave rows. The five other samples listed in sample_data had files under data/log but gave "
+                 "no matching rows. No matching row from the other folders was verified on these six samples.",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "anne_a15": "Android 15 | 0 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | 145 rows",
+            "sharon_a13": "Android 13 | 0 rows",
+            "sharon_a14": "Android 14 | 0 rows",
+        },
         "paths": ('*/misc/logd/*', '*/data/log/*', '*/persist_log/*', '*/oppo/log/*', '*/miuilog/*',
                   '*/property/persistent_properties'),
         "output_types": "standard",
@@ -43,22 +50,30 @@ __artifacts_v2__ = {
         "name": "Device Usage - Screen Sessions (logcat)",
         "description": "Periods between a screen-on, wake or keyguard-hidden line and the next screen-off or "
                        "sleep line of the same log, with the packages whose activities were resumed in between",
-        "author": "@G33KF, Claude",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "Built from the rows of Device Usage - Logcat Events, one log (Source File) at a time, in time "
-                 "order. A session starts at the first screen-on or wake line, and moves to the keyguard-hidden "
-                 "line when one follows before the end; it ends at the next screen-off, sleep-requested or "
+        "notes": "Built from the rows of Device Usage - Logcat Events, one log (Source File) at a time. "
+                 "Events are ordered by resolved UTC, or by local time when all have a year and use the "
+                 "same local clock. Otherwise they stay in file order. A session starts at the first screen-on or "
+                 "wake line, or at the first keyguard-hidden line when no start was seen. The start moves to the keyguard-hidden "
+                 "line when one follows before the end. In that case duration starts when the keyguard is "
+                 "hidden and excludes the earlier screen-on time. A session ends at the next screen-off, sleep-requested or "
                  "going-to-sleep line. A session with no end line is listed with End Rule 'open at end of log'. "
                  "Packages Resumed lists, in order and without immediate repeats, the packages of the activity "
                  "resume lines inside the session (after the keyguard-hidden line when the start moved there). "
                  "Duration (s) is computed from the UTC times, or from the local times when both are threadtime "
-                 "lines with a year; a session with one epoch boundary and one boundary without a UTC time has none. A session shows that the screen was on, not that a person used "
-                 "the device; a log that starts inside a session has no start line for it. A session was seen on "
-                 "a private sample; data/log of galaxys10_a10 gives none.",
-        "sample_data": {"galaxys10_a10": "Android 10 | 0 rows"},
+                 "lines with a year; a session with one epoch boundary and one boundary without a UTC time has none. Neither boundary establishes who used the device. The miuilog archives on kevin_pocox7_a15 gave sessions.",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "anne_a15": "Android 15 | 0 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | 14 rows",
+            "sharon_a13": "Android 13 | 0 rows",
+            "sharon_a14": "Android 14 | 0 rows",
+        },
         "paths": ('*/misc/logd/*', '*/data/log/*', '*/persist_log/*', '*/oppo/log/*', '*/miuilog/*',
                   '*/property/persistent_properties'),
         "output_types": "standard",
@@ -69,9 +84,11 @@ __artifacts_v2__ = {
 import collections
 import fnmatch
 import io
+import math
 import os
 import re
 import zipfile
+import zlib
 from datetime import datetime, timedelta, timezone
 
 from scripts import dumpstate_reader
@@ -95,7 +112,7 @@ _CALLED = r'^\[-?\d+,(?P<component>[^,\]]+),[^,\]]*'
 _SET_RESUMED = r'^\[-?\d+,(?P<component>[^,\]]+),[^\]]*\]'
 _START = r'^START u\d+ \{(?:.*? )?cmp=(?P<component>[^\s}]+)'
 _DISPLAYED = r'^Displayed (?P<component>[^\s:]+?)(?: for user \d+)?: [+-]?\S+'
-_KEYGUARD = r'^\[(?:\d+,{0},[01],[01](?:,[01])?|{0},[01],[01]),setKeyguardShown\]$'
+_KEYGUARD = r'^\[(?:(?P<display>\d+),{0},[01],[01](?:,[01])?|{0},[01],[01]),setKeyguardShown\]$'
 _BATTERY = r'^\[\d+,\d+,[01],{},[^\]]*\]$'
 _DREAM = (r'^{} dream: name=ComponentInfo\{{(?P<component>[^}}]+)\}}, is(?:Test|PreviewMode)=(?:true|false), '
           r'canDoze=(?:true|false), userId=-?\d+')
@@ -180,7 +197,7 @@ for _rule in RULES:
 LABEL = 'Device Usage logcat'
 ZONE_PROPERTY = 'persist.sys.timezone'
 # bug reports kept in these folders: the Bug Report modules already list their lines
-BUG_REPORTS = ('*/dumpstate.txt', '*/bugreport-*', '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip')
+BUG_REPORTS = ('*/dumpstate.txt', '*/bugreport-*', '*/*dumpState*.zip', '*/dumpstate_*.zip')
 ZIP_MAGIC = b'PK\x03\x04'
 SKIP_MAGIC = (ZIP_MAGIC, b'SQLite format 3', b'\x1f\x8b')
 MAX_ZIP_DEPTH = 3
@@ -222,6 +239,8 @@ def _classify(tag, message, buffer):
         found = rule.pattern.match(message)
         if not found:
             continue
+        if rule.state and rule.state[0] == 'keyguard':
+            rule = rule._replace(state=(('keyguard', found.group('display')), rule.state[1]))
         component = found.groupdict().get('component') or ''
         if component == 'NULL':
             return None
@@ -230,11 +249,12 @@ def _classify(tag, message, buffer):
 
 
 def _with_year(stamp, reference):
-    """``YYYY-MM-DD ...`` for ``MM-DD ...``: the latest year, the reference's or the one before, not over a day after it."""
-    for year in (reference.year, reference.year - 1):
+    """Use the latest candidate up to a day after the log reference, even across New Year."""
+    cutoff = min(reference, datetime.max - timedelta(days=1)) + timedelta(days=1)
+    for year in (cutoff.year, cutoff.year - 1):
         full = f'{year:04d}-{stamp}'
         moment = dumpstate_reader.parse_wall_time(full)
-        if moment is not None and moment <= reference + timedelta(days=1):
+        if moment is not None and moment <= cutoff:
             return full
     return ''
 
@@ -256,17 +276,27 @@ def _zones(files):
 
 
 def _file_time(context, path):
-    """The UTC modification time the seeker recorded for a staged file (naive), or None."""
+    """Reference for a printed local date. DOS readings have no UTC offset to apply."""
     infos = getattr(context.get_seeker(), 'file_infos', None) or {}
-    info = infos.get(path)
+    windows = str(path).replace('/', '\\')
+    bare = windows.removeprefix('\\\\?\\')
+    info = next((infos[name] for name in (str(path), windows, bare, '\\\\?\\' + bare) if name in infos), None)
     times = getattr(info, 'times', None)
-    for value in (getattr(times, 'modified', None), None if getattr(times, 'modified_no_zone', None)
-                  else getattr(info, 'modification_date', None)):
-        if isinstance(value, (int, float)) and value > 0:
-            return datetime.fromtimestamp(value, timezone.utc).replace(tzinfo=None)
+    value = getattr(times, 'modified', None)
+    if not value or (isinstance(value, float) and not math.isfinite(value)):
+        reading = getattr(times, 'modified_no_zone', None)
+        if reading:
+            return dumpstate_reader.parse_wall_time(reading), 'file modification time (no zone)'
+        value = getattr(info, 'modification_date', None)
+    try:
+        if isinstance(value, (int, float)) and value:
+            value = datetime.fromtimestamp(value, timezone.utc)
         if isinstance(value, datetime):
-            return value.astimezone(timezone.utc).replace(tzinfo=None) if value.tzinfo else value
-    return None
+            utc = value.astimezone(timezone.utc).replace(tzinfo=None) if value.tzinfo else value
+            return min(utc, datetime.max - EAST_MOST) + EAST_MOST, FILE_TIME_SOURCE
+    except (OverflowError, OSError, ValueError):
+        logfunc(f'{LABEL}: unusable file modification time for {context.get_relative_path(path)}')
+    return None, ''
 
 
 def _is_logcat(head):
@@ -313,17 +343,25 @@ def _zip_logs(label, source, depth=1):
         for info in archive.infolist():
             if info.is_dir() or info.file_size > MAX_FILE_BYTES:
                 continue
+            member_path = '/' + info.filename.replace('\\', '/').lstrip('/')
+            if any(fnmatch.fnmatch(member_path, pattern) for pattern in BUG_REPORTS):
+                continue
             inner = f'{label}!/{info.filename}'
             try:
                 member = archive.read(info)
-            except (zipfile.BadZipFile, RuntimeError, OSError, ValueError, NotImplementedError) as ex:
+            except (zipfile.BadZipFile, RuntimeError, OSError, ValueError, NotImplementedError, zlib.error) as ex:
                 logfunc(f'{LABEL}: {inner} not read: {type(ex).__name__}')
                 continue
             if member.startswith(ZIP_MAGIC):
                 if depth < MAX_ZIP_DEPTH:
                     yield from _zip_logs(inner, io.BytesIO(member), depth + 1)
             elif _is_logcat(member[:HEAD_BYTES]):
-                yield inner, member.decode('utf-8', 'replace').splitlines(), datetime(*info.date_time)
+                try:
+                    modified = datetime(*info.date_time)
+                except ValueError:
+                    modified = None
+                    logfunc(f'{LABEL}: {inner} has an invalid ZIP date')
+                yield inner, member.decode('utf-8', 'replace').splitlines(), modified
 
 
 def _file_events(label, lines, reference, reference_source, clock):
@@ -367,18 +405,37 @@ def _keep_changes(events):
         if state:
             if last.get(state[0]) == state[1]:
                 continue
+            if state[0] == 'plug' and state[0] not in last:
+                rule = event.rule._replace(event=f'First charger state observed: {state[1]}')
+                event = event._replace(rule=rule)
             last[state[0]] = state[1]
         kept.append(event)
     return kept
 
 
-def _events(context):
-    """Classified lines of each log, each log in time order, and the files that gave rows."""
-    files = []
-    for file_found in unique_files(context):
-        file_found = str(file_found)
-        files.append(file_found)
-    files.sort()
+def _ordered(log):
+    """Never compare a UTC reading to a local clock or sort yearless rows by month."""
+    if all(e.utc for e in log):
+        return sorted(log, key=lambda e: (e.utc, e.line))
+    if all(e.year_source and e.year_source != EPOCH for e in log):
+        return sorted(log, key=lambda e: (e.sort, e.line))
+    return log
+
+
+def _events(context, artifact):
+    """Share one parse with the other artifact on this seeker and these files only."""
+    files = tuple(sorted(str(path) for path in unique_files(context)))
+    seeker = context.get_seeker()
+    cached = getattr(seeker, 'device_usage_logcat_cache', None)
+    if cached and cached[0] == files and cached[1] != artifact:
+        del seeker.device_usage_logcat_cache
+        return cached[2]
+    result = _collect(context, files)
+    seeker.device_usage_logcat_cache = (files, artifact, result)
+    return result
+
+
+def _collect(context, files):
     zones = _zones(files)
     if len(zones) > 1:
         logfunc(f'{LABEL}: {len(zones)} different {ZONE_PROPERTY} values, no UTC time for log files')
@@ -390,19 +447,19 @@ def _events(context):
             continue
         label = context.get_relative_path(path)
         if _is_zip(path):
-            members = list(_zip_logs(label, path))
-            for inner, lines, modified in members:
+            found = False
+            for inner, lines, modified in _zip_logs(label, path):
+                found = True
                 logs.append(_file_events(inner, lines, modified, 'zip member modification time', clock))
-            if members:
+            if found:
                 used.append(path)
             continue
         lines = _logcat_text(label, path)
         if lines is not None:
-            modified = _file_time(context, path)
-            logs.append(_file_events(label, lines, modified + EAST_MOST if modified else None, FILE_TIME_SOURCE,
-                                     clock))
+            reference, source = _file_time(context, path)
+            logs.append(_file_events(label, lines, reference, source, clock))
             used.append(path)
-    logs = [_keep_changes(sorted(log, key=lambda e: (e.sort, e.line))) for log in logs]
+    logs = [_keep_changes(_ordered(log)) for log in logs]
     for log in logs:
         missing = collections.Counter('no year' if not e.year_source else 'no zone' for e in log if not e.utc)
         for reason, count in missing.items():
@@ -445,7 +502,7 @@ def _sessions(log):
 def deviceUsageLogcatEvents(context):
     data_headers = (('Time (UTC)', 'datetime'), 'Time As Printed', 'Year Source', 'Time Zone Used', 'Event',
                     'Package (as printed)', 'Rule ID', 'Tag', 'Message', 'Buffer', 'Source Line', 'Source File')
-    logs, used = _events(context)
+    logs, used = _events(context, 'events')
     rows = [(e.utc, e.printed, e.year_source, e.zone, e.rule.event, e.package, e.rule.rule_id, e.tag, e.message,
              e.buffer, e.line, e.label) for log in logs for e in log]
     return data_headers, rows, used
@@ -453,15 +510,15 @@ def deviceUsageLogcatEvents(context):
 
 @artifact_processor
 def deviceUsageLogcatSessions(context):
-    data_headers = (('Start (UTC)', 'datetime'), ('End (UTC)', 'datetime'), 'Duration (s)', 'Start As Printed',
-                    'End As Printed', 'Start Rule', 'Start Line', 'End Rule', 'End Line', 'Packages Resumed (in order)',
+    data_headers = (('Start (UTC)', 'datetime'), ('End (UTC)', 'datetime'), 'Start As Printed', 'End As Printed',
+                    'Duration (s)', 'Start Rule', 'Start Line', 'End Rule', 'End Line', 'Packages Resumed (in order)',
                     'Source File')
-    logs, used = _events(context)
+    logs, used = _events(context, 'sessions')
     rows = []
     for log in logs:
         for start, end, packages in _sessions(log):
-            rows.append((start.utc, end.utc if end else '', _seconds(start, end) if end else '', start.printed,
-                         end.printed if end else '', start.rule.rule_id, start.line,
+            rows.append((start.utc, end.utc if end else '', start.printed, end.printed if end else '',
+                         _seconds(start, end) if end else '', start.rule.rule_id, start.line,
                          end.rule.rule_id if end else OPEN_AT_END, end.line if end else '', ', '.join(packages),
                          start.label))
     return data_headers, rows, used
