@@ -190,9 +190,10 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Rows come from the usertag table. Tag is usertag.tag as stored. Tag Timestamp "
-                 "is usertag.timestamp read as Unix milliseconds and reported as UTC; the unit "
-                 "was not sourced, and the one populated row on anne_a15 holds a 13-digit "
-                 "value. Sec Media ID is usertag.sec_media_id, joined to files._id, the join "
+                 "is usertag.timestamp read as Unix milliseconds and reported as UTC. In one "
+                 "controlled test on a One UI 9 device, the value read this way fell two "
+                 "seconds after a screenshot taken just before the tag was applied; the "
+                 "unit is not sourced from code. Sec Media ID is usertag.sec_media_id, joined to files._id, the join "
                  "the database's own usertag_view makes. A tag with no matching files row is "
                  "still reported, with the file columns empty. Date Taken and Date Added are "
                  "the linked file's datetaken and date_added; on anne_a15 the tagged file's "
