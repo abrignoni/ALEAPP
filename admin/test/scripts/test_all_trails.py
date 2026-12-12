@@ -167,6 +167,13 @@ class AllTrailsTests(unittest.TestCase):
         self.assertEqual(media.call_count, 2)
         self.assertEqual(len(source.split('\n')), 2)
 
+    def test_package_export_uses_the_user_named_by_the_photo_path(self):
+        store = self._database('apps', 10)
+        own = self._picture(10)
+        _, rows, _, _ = self._run(module.alltrails_photos, [store, self._picture(0), own])
+        photo = next(row for row in rows if row[12] == 'map_photos')
+        self.assertEqual(photo[1], '')
+        self.assertEqual(photo[2], own)
 
     def test_a_path_naming_another_user_gets_no_picture(self):
         stale = self._database('data/user/10', 10)

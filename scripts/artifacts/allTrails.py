@@ -228,14 +228,14 @@ def _resolve_picture(pictures, local_path, owner=None):
     if not key:
         return None
     user, tail = key
-    if owner is not None and user is not None and user != str(owner):
-        return None
-    copies = pictures.get(tail, [])
-    if owner is not None:
-        user = str(owner) if user is None else user  # the owner decides whose copy is used
+    if owner not in (None, ''):
+        owner = str(owner)
+        if user is not None and user != owner:
+            return None
+        user = owner
     if user is None:
         return None
-    copies = [copy for copy in copies if copy[0] == user]
+    copies = [copy for copy in pictures.get(tail, []) if copy[0] == user]
     if not copies:
         return None
     return sorted(copy[1] for copy in copies)[0]
