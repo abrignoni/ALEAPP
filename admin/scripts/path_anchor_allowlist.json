@@ -1,5 +1,8 @@
 {
   "**/oruxmaps/tracklogs/oruxmapstracks.db*": "pre-existing when the anchor check was added; matched nothing on the corpora measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12, breadth unestablished",
+  "*/system/device_policies.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's store under /data/system; measured 2026-12-12 on 132 Android archives",
+  "*/system/users/*/device_policies.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's per-user store under /data/system/users; measured 2026-12-12 on 132 Android archives",
+  "*/system/users/*/profile_owner.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's per-user profile owner store under /data/system/users; measured 2026-12-12 on 132 Android archives",
   "*/system/locksettings.db*": "shared or system location: no app data container in the path; measured 2026-10-26 on 22 registered Android corpora, one database per image under data/system or userdata/system",
   "*/system/appops/history/*.xml": "shared or system location: no app data container in the path; measured 2026-11-28 on 17 registered Android corpora, one appops/history folder per image under data/system or userdata/system",
   "*/system/job/jobs.xml": "shared or system location: no app data container in the path; measured 2026-11-28 on 10 registered Android corpora, one system/job folder per image under data/system or userdata/system",
@@ -320,9 +323,5 @@
   "*/backup/pending/journal*": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by DataChangedJournal; the module reads only files under those two folders",
   "*/backup/processed": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by ProcessedPackagesJournal; the module reads only files under those two folders",
   "*/backup/backup_enabled": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by UserBackupManagerFilePersistedSettings; the module reads only files under those two folders",
-  "*/bt_config.bak": "shared or system location: no app data container in the path; the Bluetooth stack's copy of bt_config.conf, read beside it; measured 2026-12-02 on pixel3_a12, userb2_a13, samsunga53_a14, pixel7a_a14",
-  "*/system/device_policies.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's store under /data/system",
-  "*/system/users/*/device_policies.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's per-user store under /data/system/users",
-  "*/system/device_owner_2.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's owner store under /data/system",
-  "*/system/users/*/profile_owner.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's per-user profile owner store under /data/system/users"
+  "*/bt_config.bak": "shared or system location: no app data container in the path; the Bluetooth stack's copy of bt_config.conf, read beside it; measured 2026-12-02 on pixel3_a12, userb2_a13, samsunga53_a14, pixel7a_a14"
 }
