@@ -1,11 +1,6 @@
-"""bugreportDevice reads data/misc/prereboot/package with the package parser of the bug report.
+"""Pre-reboot data in standalone Android files. Each example is invented.
 
-The prereboot text is built here with the layout of the package service dump of a public Android 12 image
-(Packages and Hidden system packages parts, the per-package time lines, the User lines) and invented values:
-three packages under example.*, fixed times. The cases are the path patterns with decoys, exact rows with the
-line numbers of the file, no UTC (the file has no time zone), a file with identical bytes at a second path
-(read once, and read when the first copy failed to parse), a bug report and a prereboot file read together, a file that cannot be read (logged by type name,
-without the path), and no log line for a prereboot file as a text without a banner.
+The package, permission and log fixtures are adapted from G33KF's three prereboot tests.
 """
 import fnmatch
 import shutil
@@ -14,9 +9,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from admin.test.scripts import bugreport_fixture as fixture
 from scripts import dumpstate_reader as reader
-from scripts.artifacts import bugreportDevice as device
+from scripts.artifacts import preReboot as device
 
 PREREBOOT = (
     'Database versions:\n'
@@ -58,6 +52,58 @@ PREREBOOT = (
     '    lastUpdateTime=2026-01-05 00:00:00\n'
     '    User 0: ceDataInode=13 installed=true hidden=false suspended=false stopped=false enabled=0\n')
 
+PERMISSIONS = '''Database versions:
+  Internal:
+    sdkVersion=31 databaseVersion=3
+  External:
+    sdkVersion=31 databaseVersion=3
+
+Permissions:
+  Permission [android.permission.EXAMPLE_ONE] (1a2b3c):
+    sourcePackage=android
+    uid=1000 gids=[] type=0 prot=signature|privileged
+    perm=PermissionInfo{abc123 android.permission.EXAMPLE_ONE}
+    flags=0x0
+  Permission [com.example.app.permission.SYNC] (4d5e6f):
+    sourcePackage=com.example.app
+    uid=10100 gids=[] type=0 prot=signature
+    perm=PermissionInfo{abc124 com.example.app.permission.SYNC}
+    flags=0x0
+
+Packages:
+  Package [com.example.app] (abc001):
+    userId=10100
+    pkg=Package{abc002 com.example.app}
+    install permissions:
+      android.permission.INTERNET: granted=true
+    User 0: ceDataInode=1 installed=true
+      runtime permissions:
+        android.permission.CAMERA: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED]
+  Package [com.example.other] (abc003):
+    userId=10101
+    install permissions:
+      android.permission.VIBRATE: granted=true
+    User 0: ceDataInode=2 installed=true
+      runtime permissions:
+
+Hidden system packages:
+  Package [com.example.old] (abc004):
+    userId=10102
+    install permissions:
+      android.permission.WAKE_LOCK: granted=true
+
+Shared users:
+  SharedUser [android.uid.example] (abc005):
+    userId=1000
+    install permissions:
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+'''
+
+SYSTEM = ('--------- beginning of system\n'
+           '12-07 20:26:45.620  1655  3622 W ExampleTag: invented message one\n'
+           '12-07 20:26:45.625  1655  1669 I Other  : invented message two\n'
+           '12-07 20:26:48.267  1011  1011 E ThirdTag: invented message three\n')
+
 PATH = 'Dump/data/misc/prereboot/package'
 
 
@@ -91,19 +137,19 @@ class PrerebootTests(unittest.TestCase):
             result = function.__wrapped__(Context(self.work, paths))
         return result, [call.args[0] for call in log.call_args_list]
 
-    def test_path_patterns_with_decoys(self):
-        for name in ('bugreport_packages', 'bugreport_package_times'):
-            self.assertIn(device.PREREBOOT_PACKAGE, device.__artifacts_v2__[name]['paths'])
-        for name in ('bugreport_device_facts', 'bugreport_device_identifiers', 'bugreport_sections'):
-            self.assertNotIn(device.PREREBOOT_PACKAGE, device.__artifacts_v2__[name]['paths'])
-        self.assertTrue(fnmatch.fnmatch('/x/Dump/data/misc/prereboot/package', device.PREREBOOT_PACKAGE))
-        for decoy in ('/x/Dump/data/misc/prereboot/system', '/x/Dump/data/misc/prereboot/package.bak',
-                      '/x/Dump/data/misc/prereboot/package/other', '/x/Dump/data/misc/package'):
-            self.assertFalse(fnmatch.fnmatch(decoy, device.PREREBOOT_PACKAGE), decoy)
+    def test_patterns(self):
+        for key, metadata in device.__artifacts_v2__.items():
+            name = 'system' if key == 'prereboot_system_log' else 'package'
+            pattern, = metadata['paths']
+            self.assertEqual(pattern, '*/misc/prereboot/' + name)
+            for prefix in ('root/', 'root/data/', 'root/partition/'):
+                path = prefix + 'misc/prereboot/' + name
+                self.assertTrue(fnmatch.fnmatch(path, pattern))
+                self.assertFalse(fnmatch.fnmatch(path + '.bak', pattern))
 
     def test_packages_from_the_prereboot_file(self):
         path = self.stage(PATH)
-        (headers, rows, source), log = self.run_artifact(device.bugreport_packages, path)
+        (headers, rows, source), log = self.run_artifact(device.prereboot_packages, path)
         self.assertEqual(log, [])
         self.assertEqual(source, str(path))
         self.assertEqual([row[:2] for row in rows], [('example.alpha', 'Packages'), ('example.beta', 'Packages'),
@@ -120,11 +166,11 @@ class PrerebootTests(unittest.TestCase):
 
     def test_times_have_no_utc_because_the_file_has_no_zone(self):
         path = self.stage(PATH)
-        (headers, rows, _source), _log = self.run_artifact(device.bugreport_package_times, path)
+        (headers, rows, _source), _log = self.run_artifact(device.prereboot_package_times, path)
         self.assertEqual(len(rows), 9)
-        self.assertTrue(all(row[0] is None for row in rows))
+        self.assertEqual(headers[0], 'Time As Printed')
         self.assertTrue(all(row[headers.index('Time Note')] == 'no time zone in the report: no UTC value' for row in rows))
-        alpha = [dict(zip(headers, row)) for row in rows if row[2] == 'example.alpha']
+        alpha = [dict(zip(headers, row)) for row in rows if row[1] == 'example.alpha']
         self.assertEqual({(item['Event'], item['Time As Printed']) for item in alpha},
                          {('timeStamp', '2026-11-01 10:00:05'), ('firstInstallTime', '2026-10-01 08:30:00'),
                           ('lastUpdateTime', '2026-11-01 10:00:00')})
@@ -132,48 +178,64 @@ class PrerebootTests(unittest.TestCase):
         for item in alpha:
             self.assertTrue(lines[item['Source Line'] - 1].strip().startswith(item['Event']))
 
-    def test_identical_copy_is_read_once(self):
+    def test_permissions_trace_to_the_headerless_file(self):
+        path = self.stage(PATH, PERMISSIONS)
+        for func, expected, column in ((device.prereboot_package_permissions, 5, 'Permission'),
+                                      (device.prereboot_permission_definitions, 2, 'Permission')):
+            (headers, rows, source), _ = self.run_artifact(func, path)
+            self.assertEqual(source, str(path))
+            self.assertEqual(len(rows), expected)
+            for row in rows:
+                self.assertIn(row[headers.index(column)], PERMISSIONS.splitlines()[row[-2] - 1])
+                self.assertEqual(row[-1], PATH)
+
+    def test_system_log_keeps_line_numbers_with_and_without_a_buffer_marker(self):
+        for skip in (0, 1):
+            text = '\n'.join(SYSTEM.splitlines()[skip:])
+            path = self.stage(f'{skip}/misc/prereboot/system', text)
+            (headers, rows, _), _ = self.run_artifact(device.prereboot_system_log, path)
+            self.assertEqual(headers[0], 'Time As Printed')
+            self.assertEqual([r[-2] for r in rows], [2 - skip, 3 - skip, 4 - skip])
+            for row in rows:
+                self.assertIn(row[headers.index('Message')], text.splitlines()[row[-2] - 1])
+                self.assertEqual(row[headers.index('UID')], '')
+
+    def test_shared_parser_retains_both_paths_for_independent_identical_dumps(self):
         first = self.stage(PATH)
-        second = self.stage('Other/data/misc/prereboot/package')
-        (_headers, rows, _source), log = self.run_artifact(device.bugreport_packages, first, second)
-        self.assertEqual(len(rows), 3)
-        self.assertEqual(len(log), 1)
-        self.assertIn('read once', log[0])
+        second = self.stage('Other/misc/prereboot/package')
+        with mock.patch.object(reader, 'scan_lines', wraps=reader.scan_lines) as scan:
+            (_, rows, sources), _ = self.run_artifact(device.prereboot_packages, first, second, first)
+            self.run_artifact(device.prereboot_package_times, first, second)
+            self.assertEqual(scan.call_count, 1)
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(set(sources.splitlines()), {str(first), str(second)})
+        self.assertEqual({r[-1] for r in rows}, {PATH, 'Other/misc/prereboot/package'})
 
-    def test_copy_is_read_when_the_first_one_failed_to_parse(self):
+    def test_unreadable_copy_does_not_hide_the_next_source(self):
         first = self.stage(PATH)
-        second = self.stage('Other/data/misc/prereboot/package')
-        real = device._prereboot_report  # pylint: disable=protected-access
-        with mock.patch.object(device, '_prereboot_report', side_effect=[OSError('x'), real(second)]):
-            (_headers, rows, _source), log = self.run_artifact(device.bugreport_packages, first, second)
+        second = self.stage('Other/misc/prereboot/package')
+        original = reader._open_binary  # pylint: disable=protected-access
+
+        def fail_first(source):
+            if source.path == str(first):
+                raise OSError('read failed')
+            return original(source)
+
+        with mock.patch.object(reader, '_open_binary', side_effect=fail_first):
+            (_, rows, sources), messages = self.run_artifact(device.prereboot_packages, first, second)
         self.assertEqual(len(rows), 3)
-        self.assertEqual(len(log), 1)
-        self.assertIn('not read (OSError)', log[0])
+        self.assertEqual(sources, str(second))
+        self.assertTrue(any(PATH in m and 'OSError' in m for m in messages))
+        (_, rows, _), _ = self.run_artifact(device.prereboot_packages, first)
+        self.assertEqual(len(rows), 3)
 
-    def test_bug_report_and_prereboot_file_together(self):
-        report = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))
-        path = self.stage(PATH)
-        (_h, alone, _s), _log = self.run_artifact(device.bugreport_packages, report)
-        (headers, both, _s), _log = self.run_artifact(device.bugreport_packages, report, path)
-        self.assertTrue(alone)
-        self.assertEqual(len(both), len(alone) + 3)
-        labels = {row[headers.index('Source File')] for row in both}
-        self.assertEqual(labels, {'Dump/dumpstate.txt', PATH})
-        (_h, times, _s), _log = self.run_artifact(device.bugreport_package_times, report, path)
-        self.assertEqual({row[-1] for row in times}, {'Dump/dumpstate.txt', PATH})
-
-    def test_unreadable_file_is_logged_by_type_name_without_the_path(self):
-        (Path(self.work) / PATH).mkdir(parents=True)          # a folder where the file should be
-        (_h, rows, _s), log = self.run_artifact(device.bugreport_packages, Path(self.work) / PATH)
-        self.assertEqual(rows, [])
-        self.assertTrue(any('not read (' in line and 'Error)' in line for line in log))
-        self.assertFalse(any(self.work in line for line in log))
-
-    def test_prereboot_file_is_not_logged_as_a_text_without_a_banner(self):
-        path = self.stage(PATH)
-        _result, log = self.run_artifact(device.bugreport_package_times, path)
-        self.assertEqual(log, [])
-        self.assertEqual(reader.find_sources([str(path)])[0], [])     # the bug report reader alone would leave it out
+    def test_bare_sections_do_not_leak_to_the_full_report_cache(self):
+        path = self.stage(PATH, '\ufeff' + PREREBOOT)
+        source = reader.Source(str(path), '')
+        self.assertFalse(reader.read_report(source).packages)
+        (_, rows, _), _ = self.run_artifact(device.prereboot_packages, path)
+        self.assertEqual(len(rows), 3)
+        self.assertFalse(reader.read_report(source).packages)
 
 
 if __name__ == '__main__':
