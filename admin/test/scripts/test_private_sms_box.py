@@ -122,6 +122,17 @@ class PrivateSmsBoxTests(unittest.TestCase):
         _, rows, _ = module.privatesmsbox_calls.__wrapped__(self._context(paths))
         self.assertEqual(rows[0][2], 'com.privatesmsbox.calc')
 
+    def test_matching_export_folder_does_not_admit_an_unrelated_package(self):
+        decoy = self._db('com.privatesmsbox-export/data/data', 'com.example.sms')
+        valid = self._db('com.privatesmsbox-export/data/data', 'com.privatesmsbox.calc')
+        for reader in (module.privatesmsbox_messages, module.privatesmsbox_calls, module.privatesmsbox_contacts):
+            with self.subTest(reader=reader.__name__), mock.patch.object(
+                    module, 'open_sqlite_db_readonly', wraps=module.open_sqlite_db_readonly) as opened:
+                _, rows, source = reader.__wrapped__(self._context([decoy, valid]))
+                opened.assert_called_once_with(valid)
+                self.assertEqual(source, valid)
+                self.assertEqual(len(rows), 1)
+
     def test_a_database_without_the_table_is_logged_and_kept_in_the_sources(self):
         path = self.root / 'data/data/com.privatesmsbox/databases/privatesms.db'
         path.parent.mkdir(parents=True)

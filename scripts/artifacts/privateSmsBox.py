@@ -138,6 +138,10 @@ def _read(context, table, wanted, convert):
         if os.path.basename(file_found) != 'privatesms.db':
             continue
         relative = context.get_relative_path(file_found)
+        parts = re.split(r'[\\/]', relative)
+        app = parts[-3] if len(parts) >= 3 and parts[-2] == 'databases' else ''
+        if not app.startswith('com.privatesmsbox'):
+            continue
         db = open_sqlite_db_readonly(file_found)
         if db is None:
             continue
@@ -154,8 +158,6 @@ def _read(context, table, wanted, convert):
             continue
         finally:
             db.close()
-        parts = re.split(r'[\\/]', relative)
-        app = parts[-3] if len(parts) >= 3 and parts[-2] == 'databases' else ''
         data_list.extend(convert(row, (android_user(relative), app)) for row in rows)
     return data_list, '\n'.join(sources)
 
