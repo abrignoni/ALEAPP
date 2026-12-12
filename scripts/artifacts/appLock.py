@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Packages named in the lock table of the AppLock database",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -22,7 +22,12 @@ __artifacts_v2__ = {
                  "package. Whether the table is the list of apps the app locks was not compared "
                  "with the app's own screen here. It is not evidence that anyone was ever "
                  "prompted for the lock, and the store keeps "
-                 "no timestamp for when a package was added.",
+                 "no timestamp for when a package was added. "
+                 "Android User is the Android user number taken from the path of the database a row "
+                 "came from. data/data is read as user 0. It is blank when the path is not under an app "
+                 "data folder, as for a rollback snapshot. The tested image has one user 0 store, so the "
+                 "blank case and a second user were not exercised on real data. Rows from two such "
+                 "copies are not told apart by this column.",
         "paths": ('*/com.domobile.applockwatcher/databases/domobile_elock.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "lock",
@@ -33,7 +38,7 @@ __artifacts_v2__ = {
                        "holds it and the path each came from",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -65,7 +70,12 @@ __artifacts_v2__ = {
                  "second zone conversion to a value that never carried a zone. Reading it as "
                  "UTC would move every value by the device's offset. "
                  "The filePath column exists and was empty on every row, so it is not reported. "
-                 "An empty result is not evidence that nothing was ever hidden.",
+                 "An empty result is not evidence that nothing was ever hidden. Android User is the Android "
+                 "user number taken from the path of the database a row came from. data/data is read "
+                 "as user 0. It is blank when the path is not under an app data folder, as for a "
+                 "rollback snapshot. The tested image has one user 0 store, so the blank case and a "
+                 "second user were not exercised on real data. Rows from two such copies are not told "
+                 "apart by this column.",
         "paths": ('*/com.domobile.applockwatcher/databases/domobile_elock.db*',
                   '*/com.domobile.applockwatcher/files/Medias/*'),
         "output_types": "standard",
@@ -78,7 +88,7 @@ import os
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, \
     get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 ELOCK_DB = 'databases/domobile_elock.db'
 
@@ -116,11 +126,11 @@ def applock_locked_apps(context):
     for db_path in _files(context, ELOCK_DB):
         records = get_sqlite_db_records(db_path, query)
         for r in records:
-            data_list.append((r[0] or '', r[1], context.get_relative_path(db_path)))
+            data_list.append((r[0] or '', r[1], android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
-    data_headers = ('Package', 'Type', 'Source File')
+    data_headers = ('Package', 'Type', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -195,7 +205,7 @@ def applock_vault_media(context):
             data_list.append((_local_ms(r[1]), _ms(r[2]), media, r[3] or '', r[4] or '',
                               r[5] or '', r[6] or '', r[7] or '', r[8], r[9], r[10],
                               r[11], r[12], uid, recovered,
-                              context.get_relative_path(db_path)))
+                              android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
@@ -203,5 +213,5 @@ def applock_vault_media(context):
         'Media Date (Device Local)', ('Hidden', 'datetime'),
         ('Recovered File', 'media'), 'Name', 'Album', 'MIME Type', 'Source Path',
         'Source MD5', 'Size', 'Width', 'Height', 'Duration', 'Orientation',
-        'Stored As', 'Recovered From', 'Source File')
+        'Stored As', 'Recovered From', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

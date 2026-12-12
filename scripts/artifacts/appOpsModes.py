@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "mode is stored against.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "A row is an op element in system/appops.xml carrying a stored mode, with the package or the "
@@ -105,8 +105,8 @@ __artifacts_v2__ = {
                  "does name, so on that device appops.xml was not the more current of the two. Whether that "
                  "holds elsewhere is not established, because no other tested image carries both.\n"
                  "Two smaller limits. The path pattern is tolerant, so a second copy of the file in an "
-                 "extraction is read as well; rows identical between copies are reported once with both paths "
-                 "in Source File, and copies that disagree on a mode produce a row each. None of the tested "
+                 "extraction is read as well. A Source File column is then added: rows identical between copies "
+                 "are reported once with both paths in it, and copies that disagree on a mode produce a row each. None of the tested "
                  "corpora carried more than one copy, so that behaviour was exercised on a constructed tree "
                  "and not on real evidence. And on 6 of the 16 images, all Samsung, the uid op elements carry "
                  "a u attribute, and on one of them the uid elements under pkg carry a p attribute holding "
@@ -338,6 +338,10 @@ def appops_modes(context):
                                 _mode_name(op.get('m')), 'Package'), relative_path)
 
     data_list = [key + (', '.join(paths),) for key, paths in rows.items()]
+    # With one appops.xml the path repeats the report's source; name it only for two or more.
+    if len(sources) < 2:
+        data_headers = data_headers[:-1]
+        data_list = [row[:-1] for row in data_list]
     if sources:
         sources.extend(packages_read)
     return data_headers, data_list, '\n'.join(sources)

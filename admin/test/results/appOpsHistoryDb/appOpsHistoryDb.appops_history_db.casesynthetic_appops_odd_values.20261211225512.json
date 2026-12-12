@@ -4,21 +4,21 @@
     "artifact_name": "App Ops Access History (Database)",
     "function_name": "appops_history_db",
     "case_number": "casesynthetic_appops_odd_values",
-    "number_of_columns": 20,
+    "number_of_columns": 19,
     "number_of_rows": 10,
-    "total_data_size_bytes": 1305,
+    "total_data_size_bytes": 755,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/appOpsHistoryDb/testdata.appOpsHistoryDb.appops_history_db.casesynthetic_appops_odd_values.zip",
-    "start_time": "2026-10-25T16:14:49.289953+00:00",
-    "end_time": "2026-10-25T16:14:49.434706+00:00",
-    "run_time_seconds": 0.0030252933502197266,
+    "start_time": "2026-12-11T22:55:12.056086+00:00",
+    "end_time": "2026-12-11T22:55:12.094820+00:00",
+    "run_time_seconds": 0.0007228851318359375,
     "last_commit": {
-      "hash": "3841250fb5e034deedb342166e0c5e4d6b184832",
-      "author_name": "danjethh",
-      "author_email": "danjethh@users.noreply.github.com",
-      "date": "2026-10-25T12:07:52-04:00",
-      "message": "Add App Ops access history databases (Android 16) artifact"
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -40,32 +40,9 @@
     "Reject Count",
     "Device ID",
     "Interval",
-    "Row ID",
-    "Source File"
+    "Row ID"
   ],
   "data": [
-    [
-      null,
-      null,
-      "com.example.odd",
-      10201,
-      0,
-      "RECORD_AUDIO",
-      27,
-      "",
-      "FOREGROUND",
-      "SELF",
-      "NONE",
-      -1,
-      0,
-      0,
-      1,
-      0,
-      "",
-      "Long",
-      4,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
-    ],
     [
       null,
       -86400000,
@@ -85,8 +62,7 @@
       0,
       "",
       "Long",
-      5,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      5
     ],
     [
       1787558,
@@ -107,8 +83,7 @@
       0,
       "",
       "Long",
-      6,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      6
     ],
     [
       1787558400,
@@ -129,8 +104,7 @@
       0,
       "",
       "Long",
-      1,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      1
     ],
     [
       1787558400,
@@ -151,8 +125,7 @@
       "q",
       "",
       "Long",
-      7,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      7
     ],
     [
       1787558400,
@@ -173,8 +146,7 @@
       null,
       "",
       "Long",
-      8,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      8
     ],
     [
       1787558400,
@@ -195,8 +167,7 @@
       1099511627776,
       "",
       "Long",
-      9,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      9
     ],
     [
       1787558400,
@@ -217,8 +188,7 @@
       0,
       "",
       "Long",
-      10,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      10
     ],
     [
       null,
@@ -239,8 +209,7 @@
       0,
       "",
       "Long",
-      2,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      2
     ],
     [
       null,
@@ -261,8 +230,28 @@
       0,
       "",
       "Long",
-      3,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      3
+    ],
+    [
+      null,
+      null,
+      "com.example.odd",
+      10201,
+      0,
+      "RECORD_AUDIO",
+      27,
+      "",
+      "FOREGROUND",
+      "SELF",
+      "NONE",
+      -1,
+      0,
+      0,
+      1,
+      0,
+      "",
+      "Long",
+      4
     ]
   ]
 }

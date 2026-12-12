@@ -10,15 +10,15 @@
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/appOpsHistoryDb/testdata.appOpsHistoryDb.appops_history_db_file_only.casesynthetic_appops_two_copies.zip",
-    "start_time": "2026-10-25T16:14:49.080482+00:00",
-    "end_time": "2026-10-25T16:14:49.287005+00:00",
-    "run_time_seconds": 0.0490574836730957,
+    "start_time": "2026-12-11T22:55:11.963464+00:00",
+    "end_time": "2026-12-11T22:55:12.008876+00:00",
+    "run_time_seconds": 0.002907276153564453,
     "last_commit": {
-      "hash": "3841250fb5e034deedb342166e0c5e4d6b184832",
-      "author_name": "danjethh",
-      "author_email": "danjethh@users.noreply.github.com",
-      "date": "2026-10-25T12:07:52-04:00",
-      "message": "Add App Ops access history databases (Android 16) artifact"
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -66,7 +66,7 @@
       "Long",
       1,
       "Not in the database once the -wal is applied",
-      "Dump2/data/system/appops/app_op_history_long_interval.db"
+      "Dump/data/system/appops/app_op_history_long_interval.db"
     ],
     [
       1787184901,
@@ -89,7 +89,7 @@
       "Long",
       2,
       "Not in the database once the -wal is applied",
-      "Dump2/data/system/appops/app_op_history_long_interval.db"
+      "Dump/data/system/appops/app_op_history_long_interval.db"
     ],
     [
       1787185800,
@@ -112,7 +112,7 @@
       "Long",
       3,
       "Different once the -wal is applied",
-      "Dump2/data/system/appops/app_op_history_long_interval.db"
+      "Dump/data/system/appops/app_op_history_long_interval.db"
     ],
     [
       1787184001,
@@ -135,7 +135,7 @@
       "Long",
       1,
       "Not in the database once the -wal is applied",
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      "Dump2/data/system/appops/app_op_history_long_interval.db"
     ],
     [
       1787184901,
@@ -158,7 +158,7 @@
       "Long",
       2,
       "Not in the database once the -wal is applied",
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      "Dump2/data/system/appops/app_op_history_long_interval.db"
     ],
     [
       1787185800,
@@ -181,7 +181,7 @@
       "Long",
       3,
       "Different once the -wal is applied",
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      "Dump2/data/system/appops/app_op_history_long_interval.db"
     ]
   ]
 }

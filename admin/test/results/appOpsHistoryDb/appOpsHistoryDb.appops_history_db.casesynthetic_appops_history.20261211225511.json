@@ -4,21 +4,21 @@
     "artifact_name": "App Ops Access History (Database)",
     "function_name": "appops_history_db",
     "case_number": "casesynthetic_appops_history",
-    "number_of_columns": 20,
+    "number_of_columns": 19,
     "number_of_rows": 18,
-    "total_data_size_bytes": 2771,
+    "total_data_size_bytes": 1771,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/appOpsHistoryDb/testdata.appOpsHistoryDb.appops_history_db.casesynthetic_appops_history.zip",
-    "start_time": "2026-10-25T16:14:48.509955+00:00",
-    "end_time": "2026-10-25T16:14:48.702503+00:00",
-    "run_time_seconds": 0.029157400131225586,
+    "start_time": "2026-12-11T22:55:11.923181+00:00",
+    "end_time": "2026-12-11T22:55:11.962262+00:00",
+    "run_time_seconds": 0.0018811225891113281,
     "last_commit": {
-      "hash": "3841250fb5e034deedb342166e0c5e4d6b184832",
-      "author_name": "danjethh",
-      "author_email": "danjethh@users.noreply.github.com",
-      "date": "2026-10-25T12:07:52-04:00",
-      "message": "Add App Ops access history databases (Android 16) artifact"
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -40,8 +40,7 @@
     "Reject Count",
     "Device ID",
     "Interval",
-    "Row ID",
-    "Source File"
+    "Row ID"
   ],
   "data": [
     [
@@ -63,8 +62,7 @@
       0,
       "",
       "Long",
-      3,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      3
     ],
     [
       1787186700,
@@ -85,8 +83,7 @@
       0,
       "",
       "Long",
-      4,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      4
     ],
     [
       1787187600,
@@ -107,8 +104,7 @@
       4,
       "",
       "Long",
-      5,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      5
     ],
     [
       1787188500,
@@ -129,8 +125,7 @@
       17,
       "",
       "Long",
-      6,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      6
     ],
     [
       1787189400,
@@ -151,8 +146,7 @@
       0,
       "",
       "Long",
-      7,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      7
     ],
     [
       1787190300,
@@ -173,8 +167,7 @@
       0,
       "",
       "Long",
-      8,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      8
     ],
     [
       1787875201,
@@ -195,8 +188,7 @@
       0,
       "",
       "Long",
-      9,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      9
     ],
     [
       1787876101,
@@ -217,8 +209,7 @@
       0,
       "",
       "Long",
-      10,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      10
     ],
     [
       1787562005,
@@ -239,8 +230,7 @@
       0,
       "",
       "Short",
-      1,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      1
     ],
     [
       1787562005,
@@ -261,8 +251,7 @@
       0,
       "",
       "Short",
-      2,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      2
     ],
     [
       1787563800,
@@ -283,8 +272,7 @@
       0,
       "",
       "Short",
-      3,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      3
     ],
     [
       1787566500,
@@ -305,8 +293,7 @@
       0,
       "",
       "Short",
-      4,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      4
     ],
     [
       1787569201,
@@ -327,8 +314,7 @@
       0,
       "",
       "Short",
-      5,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      5
     ],
     [
       1787569260,
@@ -349,8 +335,7 @@
       2,
       "",
       "Short",
-      6,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      6
     ],
     [
       1787572800,
@@ -371,8 +356,7 @@
       0,
       "virtual:example-1",
       "Short",
-      7,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      7
     ],
     [
       1787572800,
@@ -393,8 +377,7 @@
       0,
       "",
       "Short",
-      8,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      8
     ],
     [
       1787616003,
@@ -415,8 +398,7 @@
       0,
       "",
       "Short",
-      9,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      9
     ],
     [
       1787619600,
@@ -437,8 +419,7 @@
       0,
       "",
       "Short",
-      10,
-      "Dump/data/system/appops/app_op_history_short_interval.db"
+      10
     ]
   ]
 }

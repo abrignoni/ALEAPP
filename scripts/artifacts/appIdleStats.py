@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "are not wall-clock dates.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from the per-user app_idle_stats.xml under the system users folder, one row per "
@@ -98,8 +98,9 @@ __artifacts_v2__ = {
                  "assumed. Whether an entry is removed at uninstall or on a later write was not "
                  "established.\nThe path pattern is tolerant, so a second copy of a user file in an "
                  "extraction would add its rows again. None of the 39 corpora carried more than "
-                 "one per user, and since User ID does not separate two copies of one user's file,"
-                 " the Source File column names the file each row came from.",
+                 "one per user. User ID does not separate two copies of one user's file, so a Source File "
+                 "column naming the file each row came from is added only when one user's rows come "
+                 "from more than one file.",
         "paths": ('*/system/users/*/app_idle_stats.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "package",
@@ -358,4 +359,11 @@ def app_idle_stats(context):
         if rows:
             sources.append(file_found)
 
+    # User ID separates the users' files; name the file only when one user has two.
+    files_per_user = {}
+    for row in data_list:
+        files_per_user.setdefault(row[1], set()).add(row[-1])
+    if all(len(files) < 2 for files in files_per_user.values()):
+        data_headers = data_headers[:-1]
+        data_list = [row[:-1] for row in data_list]
     return data_headers, data_list, '\n'.join(sources)

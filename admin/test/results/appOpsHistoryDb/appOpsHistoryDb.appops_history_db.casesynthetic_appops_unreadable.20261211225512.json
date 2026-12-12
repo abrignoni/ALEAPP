@@ -4,21 +4,21 @@
     "artifact_name": "App Ops Access History (Database)",
     "function_name": "appops_history_db",
     "case_number": "casesynthetic_appops_unreadable",
-    "number_of_columns": 20,
+    "number_of_columns": 19,
     "number_of_rows": 8,
-    "total_data_size_bytes": 1245,
+    "total_data_size_bytes": 805,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/appOpsHistoryDb/testdata.appOpsHistoryDb.appops_history_db.casesynthetic_appops_unreadable.zip",
-    "start_time": "2026-10-25T16:14:49.718548+00:00",
-    "end_time": "2026-10-25T16:14:49.887532+00:00",
-    "run_time_seconds": 0.025138378143310547,
+    "start_time": "2026-12-11T22:55:12.206600+00:00",
+    "end_time": "2026-12-11T22:55:12.243166+00:00",
+    "run_time_seconds": 0.0015838146209716797,
     "last_commit": {
-      "hash": "3841250fb5e034deedb342166e0c5e4d6b184832",
-      "author_name": "danjethh",
-      "author_email": "danjethh@users.noreply.github.com",
-      "date": "2026-10-25T12:07:52-04:00",
-      "message": "Add App Ops access history databases (Android 16) artifact"
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -40,8 +40,7 @@
     "Reject Count",
     "Device ID",
     "Interval",
-    "Row ID",
-    "Source File"
+    "Row ID"
   ],
   "data": [
     [
@@ -63,8 +62,7 @@
       0,
       "",
       "Long",
-      3,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      3
     ],
     [
       1787186700,
@@ -85,8 +83,7 @@
       0,
       "",
       "Long",
-      4,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      4
     ],
     [
       1787187600,
@@ -107,8 +104,7 @@
       4,
       "",
       "Long",
-      5,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      5
     ],
     [
       1787188500,
@@ -129,8 +125,7 @@
       17,
       "",
       "Long",
-      6,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      6
     ],
     [
       1787189400,
@@ -151,8 +146,7 @@
       0,
       "",
       "Long",
-      7,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      7
     ],
     [
       1787190300,
@@ -173,8 +167,7 @@
       0,
       "",
       "Long",
-      8,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      8
     ],
     [
       1787875201,
@@ -195,8 +188,7 @@
       0,
       "",
       "Long",
-      9,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      9
     ],
     [
       1787876101,
@@ -217,8 +209,7 @@
       0,
       "",
       "Long",
-      10,
-      "Dump/data/system/appops/app_op_history_long_interval.db"
+      10
     ]
   ]
 }

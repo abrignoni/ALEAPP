@@ -93,7 +93,7 @@ class AppopsRawSourcesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             xml = write_xml(Path(folder)/'xml/system/appops.xml')
             binary = write_abx(Path(folder)/'abx/system/appops.xml', typed=True)
-            for function, count, width in [(module.get_appops, 18, 10), (module.get_appops_legacy, 2, 13)]:
+            for function, count, width in [(module.get_appops, 18, 12), (module.get_appops_legacy, 2, 15)]:
                 a = function.__wrapped__(Context(folder, [xml]))
                 b = function.__wrapped__(Context(folder, [binary]))
                 self.assertEqual(a[:2], b[:2])
@@ -101,37 +101,39 @@ class AppopsRawSourcesTest(unittest.TestCase):
                 self.assertEqual(a[2], str(xml))
             headers, rows, _ = module.get_appops.__wrapped__(Context(folder, [xml]))
             self.assertEqual(headers[:2], (('Access Timestamp', 'datetime'), ('Reject Timestamp', 'datetime')))
+            self.assertEqual(headers[3:5], ('UID', 'Android User'))
             codes = ['0', '120', '121', '99999', '-1', '000', 'text', '', None]
             for index, code in enumerate(codes):
                 row = rows[index*2]
                 self.assertEqual(row, rows[index*2+1])
-                self.assertEqual(row[6], code)
-                self.assertEqual(row[7], module.PERMISSION_OP.get(code, code))
-                self.assertEqual(row[8], '000')
+                self.assertEqual(row[3:5], ('00123', '0'))
+                self.assertEqual(row[8], code)
+                self.assertEqual(row[9], module.PERMISSION_OP.get(code, code))
+                self.assertEqual(row[10], '000')
                 self.assertEqual(row[0].timestamp(), 1700000000.123)
                 self.assertEqual(row[1].timestamp(), 0)
-                attributes = json.loads(row[9])
+                attributes = json.loads(row[11])
                 self.assertEqual(attributes['container']['attributes']['n'], '00123')
                 self.assertEqual(attributes['entry']['attributes']['d'], '0')
                 self.assertEqual(attributes['operation']['attributes']['nullable'], 'None')
                 self.assertEqual(attributes['operation']['attributes']['unknown'], '<raw> & "é"')
             _, legacy, _ = module.get_appops_legacy.__wrapped__(Context(folder, [binary]))
-            self.assertEqual([r[10] for r in legacy], ['0', '121'])
+            self.assertEqual([r[12] for r in legacy], ['0', '121'])
             self.assertEqual(legacy[0][0].timestamp(), 0)
             self.assertEqual(legacy[0][2], '')
-            self.assertEqual(json.loads(legacy[0][12])['operation']['attributes']['rt'], 'raw reject')
+            self.assertEqual(json.loads(legacy[0][14])['operation']['attributes']['rt'], 'raw reject')
 
     def test_identical_known_aliases_collapse_but_changed_bytes_survive(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             a = write_xml(root/'data/data/pkg/system/appops.xml')
             b = write_xml(root/'data/user/0/pkg/system/appops.xml')
-            for function, count, width in [(module.get_appops, 18, 10), (module.get_appops_legacy, 2, 13)]:
+            for function, count, width in [(module.get_appops, 18, 12), (module.get_appops_legacy, 2, 15)]:
                 headers, rows, source = function.__wrapped__(Context(root, [a,b,a]))
                 self.assertEqual((len(headers), len(rows)), (width, count))
                 self.assertEqual(source, str(a))
             b.write_text(b.read_text(encoding='utf-8').replace('test.raw', 'test.changed'), encoding='utf-8')
-            for function, count, width in [(module.get_appops, 36, 11), (module.get_appops_legacy, 4, 14)]:
+            for function, count, width in [(module.get_appops, 36, 13), (module.get_appops_legacy, 4, 16)]:
                 headers, rows, source = function.__wrapped__(Context(root, [a,b]))
                 self.assertEqual((len(headers), len(rows)), (width, count))
                 self.assertEqual(headers[-1], 'Source File')
@@ -140,7 +142,7 @@ class AppopsRawSourcesTest(unittest.TestCase):
             # Equal decoded trees with different XML/ABX bytes are distinct original states.
             write_abx(b,typed=True)
             headers,rows,source=module.get_appops.__wrapped__(Context(root,[a,b]))
-            self.assertEqual((len(headers),len(rows)),(11,36))
+            self.assertEqual((len(headers),len(rows)),(13,36))
             self.assertEqual(source.splitlines(),list(map(str,[a,b])))
 
     def test_different_namespaces_and_encodings_never_content_deduplicate(self):
@@ -151,7 +153,7 @@ class AppopsRawSourcesTest(unittest.TestCase):
                       'data/user_de/0/pkg/system','unknown/system']]
             paths.append(write_abx(root/'data/data/pkg/system/appops.xml'))
             headers, rows, source = module.get_appops.__wrapped__(Context(root, paths))
-            self.assertEqual((len(headers), len(rows)), (11,126))
+            self.assertEqual((len(headers), len(rows)), (13,126))
             self.assertEqual(source.splitlines(), list(map(str,paths)))
             self.assertEqual(len(set(r[-1] for r in rows)), 7)
 
@@ -165,10 +167,10 @@ class AppopsRawSourcesTest(unittest.TestCase):
             before = {p:hashlib.sha256(p.read_bytes()).hexdigest() for p in [bad,abx,unsupported,good]}
             with patch.object(module,'logfunc') as log:
                 headers, rows, source = module.get_appops.__wrapped__(Context(root,[bad,abx,unsupported,good]))
-            self.assertEqual((len(headers),len(rows)),(10,18))
+            self.assertEqual((len(headers),len(rows)),(12,18))
             self.assertEqual(source,str(good))
             self.assertTrue(all(r[0]=='' for r in rows))
-            self.assertEqual(json.loads(rows[0][9])['entry']['attributes']['t'],'invalid-time')
+            self.assertEqual(json.loads(rows[0][11])['entry']['attributes']['t'],'invalid-time')
             self.assertIn('unsupported package',str(log.call_args_list))
             self.assertIn('invalid stored time',str(log.call_args_list))
             self.assertTrue(all(hashlib.sha256(p.read_bytes()).hexdigest()==h for p,h in before.items()))
@@ -176,7 +178,7 @@ class AppopsRawSourcesTest(unittest.TestCase):
                 _, legacy, _ = module.get_appops_legacy.__wrapped__(Context(root,[good]))
             self.assertEqual(len(legacy),2)
             self.assertEqual(legacy[0][1],'')
-            self.assertEqual(json.loads(legacy[0][12])['operation']['attributes']['tc'],'invalid-time')
+            self.assertEqual(json.loads(legacy[0][14])['operation']['attributes']['tc'],'invalid-time')
 
     def test_empty_sources_wrong_names_and_repairs(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -186,11 +188,11 @@ class AppopsRawSourcesTest(unittest.TestCase):
             wrong = write_xml(root/'other/system/appops.xml.bak')
             wrong_dir = write_xml(root/'other/appops.xml')
             headers,rows,source = module.get_appops.__wrapped__(Context(root,[empty,wrong,wrong_dir,good]))
-            self.assertEqual((len(headers),len(rows)),(10,1))
+            self.assertEqual((len(headers),len(rows)),(12,1))
             self.assertEqual(rows[0][2],'a&b')
             self.assertEqual(source,str(good))
             headers,rows,source = module.get_appops_legacy.__wrapped__(Context(root,[good,empty]))
-            self.assertEqual((len(headers),rows,source),(13,[],''))
+            self.assertEqual((len(headers),rows,source),(15,[],''))
 
     def test_diagnostic_limit_and_unreadable_fingerprint_no_false_collapse(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -206,7 +208,7 @@ class AppopsRawSourcesTest(unittest.TestCase):
 
             with patch.object(Path,'open',open_file), patch.object(module,'logfunc'):
                 headers,rows,_=module.get_appops.__wrapped__(Context(root,[a,b]))
-            self.assertEqual((len(headers),len(rows)),(11,36))
+            self.assertEqual((len(headers),len(rows)),(13,36))
             many=write_xml(root/'many/system/appops.xml',a.read_text(encoding='utf-8').replace('</op>','<st t="invalid" r="invalid"/>'*5+'</op>'))
             with patch.object(module,'logfunc') as log:
                 _,rows,_=module.get_appops.__wrapped__(Context(root,[many]))
