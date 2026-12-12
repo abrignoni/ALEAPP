@@ -393,6 +393,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | newpipe |
 | nordVpn |
 | novaMediaCandidates |
+| oplusDocumentsReader |
 | pSettings |
 | payPal |
 | photoPickerSyntheticFiles |
