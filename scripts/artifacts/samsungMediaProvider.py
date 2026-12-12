@@ -147,6 +147,39 @@ __artifacts_v2__ = {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 2861 rows",
         },
     },
+    "samsungMediaSceneQrBarcode": {
+        "name": "Samsung Media Provider - Scene QR and Barcode Content",
+        "description": "Values in the scene_qr_barcode_info column of the scene table in the "
+                       "Samsung media provider's media.db, joined to the file each row is "
+                       "recorded against.",
+        "author": "@deagler4n6, Claude",
+        "creation_date": "2026-12-12",
+        "last_update_date": "2026-12-12",
+        "requirements": "none",
+        "category": "Photos & Media",
+        "notes": "Rows are the scene rows whose scene_qr_barcode_info value is not empty. The "
+                 "value is reported exactly as stored and is not decoded, resolved or "
+                 "requested; a stored URL is text in the database and does not show that "
+                 "anyone opened it. None of the scene columns read here names what produced "
+                 "the value. The same value can appear on more than one row, one per label "
+                 "stored against the file: on anne_a15 each of the 2 values was on 2 rows, "
+                 "one labelled doc_qr_codes and one doc_coupons_and_purchase_proof, and the "
+                 "2 values were identical, file for file on sec_media_id, to the "
+                 "scene_qr_barcode_info values of cmh.db's tag_map table (read by the CMH "
+                 "QR and Barcode Content artifact). Scene Name and Scene Type are as stored. "
+                 "Sec Media ID is scene.sec_media_id, joined to files._id in the same "
+                 "database; a row with no matching files row is still reported, with the "
+                 "file columns empty. Date Taken and Date Added are the linked file's "
+                 "datetaken and date_added, not the time the value was recorded. Every "
+                 "media.db the declared path matches is read, with the same copy selection "
+                 "as the Samsung Media Provider - Files artifact.",
+        "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
+        "output_types": "standard",
+        "artifact_icon": "maximize",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.samsung.android.providers.media | 4 rows",
+        },
+    },
 }
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
@@ -366,6 +399,33 @@ def samsungMediaSceneLabels(context):
         'Scene Score (as stored)',
         'Scene Type (as stored)',
         'QR/Barcode Info (as stored)',
+        'Sec Media ID',
+        'Display Name',
+        'Path',
+        'MIME Type',
+        'Source DB Path',
+    )
+    return data_headers, data_list, '\n'.join(source_paths)
+
+
+@artifact_processor
+def samsungMediaSceneQrBarcode(context):
+    data_list = []
+    source_paths = []
+    scene_columns = ('scene_qr_barcode_info', 'scene_name', 'scene_type')
+
+    for file_found in _media_dbs(context):
+        source_paths.append(file_found)
+        source_db = context.get_relative_path(file_found)
+        for row in _scene_rows(file_found, scene_columns, 'scene_qr_barcode_info'):
+            data_list.append((_ts(row[0]), _ts(row[1])) + tuple(row[2:]) + (source_db,))
+
+    data_headers = (
+        ('Date Taken', 'datetime'),
+        ('Date Added', 'datetime'),
+        'QR/Barcode Info (as stored)',
+        'Scene Name',
+        'Scene Type (as stored)',
         'Sec Media ID',
         'Display Name',
         'Path',

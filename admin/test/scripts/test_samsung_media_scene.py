@@ -11,7 +11,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts.artifacts import samsungMediaProvider  # noqa: E402
 
 SCENE_FULL = ('CREATE TABLE scene (_id INTEGER PRIMARY KEY, sec_media_id INTEGER, scene_type INTEGER, '
-              'scene_name TEXT, parent_name TEXT, is_subscene INTEGER, scene_score REAL, ocr_tags TEXT)')
+              'scene_name TEXT, parent_name TEXT, is_subscene INTEGER, scene_score REAL, ocr_tags TEXT, '
+              'scene_qr_barcode_info TEXT)')
 
 
 def run(artifact, scene_sql, scene_rows, files_rows=((1, 1700000000000, 1700000000, 'a.jpg', '/storage/a.jpg', 'image/jpeg'),)):
@@ -81,6 +82,16 @@ class SceneLabels(unittest.TestCase):
                    [{'sec_media_id': 1, 'scene_name': 'label'}])
         self.assertEqual(rows[0]['Scene Name'], 'label')
         self.assertIsNone(rows[0]['Parent Name'])
+
+
+class SceneQrBarcode(unittest.TestCase):
+    def test_value_as_stored_with_its_label(self):
+        rows = run('samsungMediaSceneQrBarcode', SCENE_FULL,
+                   [{'sec_media_id': 1, 'scene_type': 1, 'scene_name': 'label', 'scene_qr_barcode_info': 'value'},
+                    {'sec_media_id': 1, 'scene_type': 1, 'scene_name': 'other'}])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]['QR/Barcode Info (as stored)'], rows[0]['Scene Name']), ('value', 'label'))
+        self.assertEqual(rows[0]['Path'], '/storage/a.jpg')
 
 
 if __name__ == '__main__':
