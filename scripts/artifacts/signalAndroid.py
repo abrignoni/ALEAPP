@@ -592,10 +592,9 @@ def _decrypted_database(context, database_path):
         if user_id and user_id != own_user:
             logfunc(f'Signal: {database_path} was opened with the secrets.json key of Android '
                     f'user {user_id}, not of user {own_user}')
-        # A different entry established the database's provenance. A missing
-        # attachment key there must block fallback to the user in the path.
-        if os.path.basename(database_path) == 'signal.db' and (attachment_key or user_id != own_user):
-            _container_keys[(_secrets_files(context), _container(context, database_path))] = attachment_key
+        if os.path.basename(database_path) == 'signal.db':
+            container = (_secrets_files(context), _container(context, database_path))
+            _container_keys[container] = (user_id, attachment_key)
         _decrypted_cache[database_path] = output_path
         return output_path
 
@@ -822,11 +821,20 @@ def _modern_key(context, path=None):
     """
     if path is not None:
         container = (_secrets_files(context), _container(context, path))
-        if container in _container_keys:
-            stored = _container_keys[container]
-            return _decode_modern_key(stored) if stored else None
+        matched = _container_keys.get(container)
+        if matched and matched[1]:
+            return _decode_modern_key(matched[1])
         user = android_user(context.get_relative_path(path))
         keys = [k for k in _signal_secrets(context) if k[0] == user]
+        if matched:
+            # Refuse ambiguous media. The database entry had no attachment
+            # material, so only one separate, same-user source is admissible.
+            if not user or matched[0] != user:
+                return None
+            if any(db and media for _, db, media in keys):
+                return None
+            if len({media for _, _, media in keys if media}) != 1:
+                return None
     else:
         keys = _signal_secrets(context)
     for _, _, attachment_key in keys:
