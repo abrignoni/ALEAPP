@@ -436,7 +436,7 @@ __artifacts_v2__ = {
                  "with members from distribution_list_member. Local ID is m_group.id or "
                  "distribution_list.id: the id Threema - Messages shows as 'Group #id' and "
                  "Threema - Distribution List Messages as Distribution List ID. Group API ID "
-                 "is m_group.apiGroupId, blank for a list. Membership Rows counts every "
+                 "is m_group.apiGroupId, blank for a list. Creator shows the stored ID with any contact name. Membership Rows counts every "
                  "membership row of the group or list. Members lists each row's member by "
                  "contact name and Threema ID where available, blank "
                  "where the row stores no identity, followed by the row's isActive as stored "
@@ -493,7 +493,7 @@ __artifacts_v2__ = {
                  "are reported as Threema - Messages reports a message: the body is decoded "
                  "the same way, the media file is found by the message uid and decrypted the "
                  "same way, with the same Media Status, Sender is the local account for a sent "
-                 "row and the contact otherwise, and Conversation is 'Distribution list: name "
+                 "row and the contact name and stored ID otherwise. Conversation is 'Distribution list: name "
                  "(#id)', or 'Distribution list #id' where the list has no name or is no "
                  "longer stored. Conversation Key combines Source File and Distribution List ID "
                  "to keep lists from different databases separate. Distribution List is the list's name and Distribution List ID "
@@ -1831,15 +1831,20 @@ def _created(value):
     return when, '' if when is not None or value is None else str(value)
 
 
+def _identity_label(identity, names):
+    name = names.get(identity)
+    if identity and name and identity != name:
+        return f'{name} ({identity})'
+    return identity or ''
+
+
 def _members(cur, table, key, names):
     """{group or list id: member labels}, one per membership row: the contact name and Threema
     ID, blank where the row stores no identity, with isActive as stored where the table has it."""
     present = _table_columns(cur, table)
     members = {}
     for row in _select(cur, table, ('identity', key, 'isActive'), present=present):
-        identity = row['identity'] or ''
-        name = names.get(identity)
-        label = f'{name} ({identity})' if identity and name and name != identity else identity
+        label = _identity_label(row['identity'], names)
         if 'isActive' in present:
             label += f" (isActive {'' if row['isActive'] is None else row['isActive']})"
         members.setdefault(row[key], []).append(label)
@@ -1860,7 +1865,7 @@ def _group_rows(cur, names, user, _container, source):
         member_names = members.get(r['id'], [])
         when, as_stored = _created(r['createdAt'])
         rows.append((when, _epoch_ms_to_utc(r[updated]), user, 'Group', r['id'], r['apiGroupId'] or '',
-                     r['name'] or '', names.get(r['creatorIdentity'], r['creatorIdentity'] or ''),
+                     r['name'] or '', _identity_label(r['creatorIdentity'], names),
                      len(member_names), ', '.join(member_names), r['groupDesc'] or '',
                      '' if r['userState'] is None else r['userState'], as_stored, source))
     present, updated = _updated_column(cur, 'distribution_list')
@@ -1886,7 +1891,7 @@ def _list_message_rows(cur, names, user, container, source):
         list_id = r['distributionListId']
         rows.append((*(_epoch_ms_to_utc(r[c]) for c in _LIST_TIMES),
                      'Sent' if r['outbox'] else 'Received',
-                     own if r['outbox'] else names.get(r['identity'], r['identity'] or ''),
+                     own if r['outbox'] else _identity_label(r['identity'], names),
                      content['message'], media, user, lists.get(list_id, ''), list_id,
                      r['id'], content['content_type'], content['text'], content['mime'],
                      content['size'], content['lat'], content['lon'], content['accuracy'],

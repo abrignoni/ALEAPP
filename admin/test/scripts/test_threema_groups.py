@@ -157,7 +157,7 @@ class ThreemaGroupsTests(unittest.TestCase):
         self.assertEqual(str(group[0])[:19], '2023-11-14 22:13:20')
         self.assertEqual(str(group[1])[:19], '2023-11-14 22:15:00')
         # every membership row counts; one with no identity is blank; this layout has no isActive
-        self.assertEqual(group[2:], ('0', 'Group', 1, 'abc123', 'Hikers', 'Ann Lee', 3, 'Ann Lee (AAAA1111), bobby (BBBB2222), ',
+        self.assertEqual(group[2:], ('0', 'Group', 1, 'abc123', 'Hikers', 'Ann Lee (AAAA1111)', 3, 'Ann Lee (AAAA1111), bobby (BBBB2222), ',
                                      'weekend walks', '', ''))
         self.assertEqual(distribution, (None, None, '0', 'Distribution list', 7, '', 'Neighbours', '', 2,
                                         'bobby (BBBB2222) (isActive 1), Ann Lee (AAAA1111) (isActive 0)', '', '', '2023-11-14 10:00:00'))
@@ -208,6 +208,16 @@ class ThreemaGroupsTests(unittest.TestCase):
         self.assertEqual({r[-2] for r in rows}, sources)
         for source in sources:
             self.assertEqual(len({r[key] for r in rows if r[-2] == source}), 1)
+
+    def test_creator_and_sender_keep_the_stored_identity(self):
+        path = self._db('data/data', OWNER_SCHEMA + """
+            UPDATE contacts SET firstName = 'Ann', lastName = 'Lee', publicNickName = NULL;
+            UPDATE distribution_list_message SET identity = 'BBBB2222' WHERE outbox = 0;
+        """)
+        (_, groups, _), _ = self._run('threema_groups', [path])
+        (_, messages, _), _ = self._run('threema_distribution_list_messages', [path])
+        self.assertEqual(groups[0][7], 'Ann Lee (AAAA1111)')
+        self.assertEqual(messages[-1][7:9], ('Received', 'Ann Lee (BBBB2222)'))
 
     def test_namesakes_keep_both_membership_ids(self):
         path = self._db('data/data', OWNER_SCHEMA + """
