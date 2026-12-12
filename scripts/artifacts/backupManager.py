@@ -249,7 +249,7 @@ def backupFullSchedule(context):
     data_headers = (('Time (UTC)', 'datetime'), 'Number (as stored)', 'Android User', 'Package')
     data_list, sources = [], []
     files = _files(context, 'Backup Manager - Full Backup Schedule')
-    for path, relative, user, data in files:
+    for _, relative, user, data in files:
         try:
             entries = read_schedule(data)
         except ValueError as ex:
@@ -262,7 +262,7 @@ def backupFullSchedule(context):
         for name, number in entries:
             data_list.append((_ms(number), number, user, name))
         if entries:
-            sources.append(path)
+            sources.append(relative)
     return (data_headers, data_list, '\n'.join(sources))
 
 
@@ -283,7 +283,7 @@ def backupPending(context):
         for name, count in counts.items():
             data_list.append((when, reading, user, os.path.basename(path), name, count))
         if counts:
-            sources.append(path)
+            sources.append(relative)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -301,7 +301,7 @@ def backupEverBackedUp(context):
         for order, name in enumerate(names, 1):
             data_list.append((when, reading, user, order, name))
         if names:
-            sources.append(path)
+            sources.append(relative)
     return (data_headers, data_list, '\n'.join(sources))
 
 
@@ -319,5 +319,5 @@ def backupEnabled(context):
         enabled = 'yes (empty file)' if not data else ('yes' if data[0] else 'no')
         when, reading = _times(context, path)
         data_list.append((when, reading, user, enabled, data[0] if data else ''))
-        sources.append(path)
+        sources.append(relative)
     return (data_headers, data_list, '\n'.join(sources))

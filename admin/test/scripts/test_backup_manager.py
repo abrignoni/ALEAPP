@@ -77,7 +77,7 @@ class BackupManagerTests(unittest.TestCase):
             (datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), 1_700_000_000_000, '0', 'com.example.one'),
             ('', 0, '0', 'com.example.two'),
             (datetime.datetime(1970, 1, 1, 0, 0, 1, tzinfo=UTC), 1_000, '10', 'com.example.one')])
-        self.assertEqual(source, f'{owner}\n{second}')
+        self.assertEqual(source, f'{self._rel(owner)}\n{self._rel(second)}')
 
     def test_a_file_outside_the_backup_manager_folders_is_logged_and_not_read(self):
         shared = self._file('data/media/0/backup/backup_enabled', b'\x01')
@@ -94,7 +94,16 @@ class BackupManagerTests(unittest.TestCase):
         second = self._file('system_ce/10/backup/backup_enabled', b'\x00')
         _, rows, source = self._run(module.backupEnabled, [owner, second])
         self.assertEqual(rows, [('', '', '0', 'yes', 1), ('', '', '10', 'no', 0)])
-        self.assertEqual(source, f'{owner}\n{second}')
+        self.assertEqual(source, f'{self._rel(owner)}\n{self._rel(second)}')
+
+    def test_report_folder_with_a_line_break_keeps_the_journal_and_its_source(self):
+        relative = 'backup/pending/journal1234.tmp'
+        path = str(self.root / 'report\nfolder' / relative)
+        with mock.patch.object(self, '_rel', return_value=relative), \
+                mock.patch('builtins.open', mock.mock_open(read_data=utf('com.example.one'))):
+            _, rows, source = self._run(module.backupPending, [path])
+        self.assertEqual([row[4] for row in rows], ['com.example.one'])
+        self.assertEqual(source.splitlines(), [relative])
 
     def test_line_break_in_a_source_path_is_logged_and_other_journals_are_read(self):
         # Supply the seeker's paths directly so the case runs on Windows too.
@@ -104,7 +113,7 @@ class BackupManagerTests(unittest.TestCase):
         with mock.patch('builtins.open', mock.mock_open(read_data=utf('com.example.one'))) as opened, \
                 mock.patch.object(module, 'logfunc') as log:
             _, rows, source = self._run(module.backupPending, paths)
-        self.assertEqual(source, paths[2])
+        self.assertEqual(source, self._rel(paths[2]))
         self.assertEqual([row[3:] for row in rows], [('journal1234.tmp', 'com.example.one', 1)])
         opened.assert_called_once_with(paths[2], 'rb')
         self.assertEqual([call.args[0] for call in log.call_args_list], [
@@ -123,7 +132,7 @@ class BackupManagerTests(unittest.TestCase):
                                        'Android User'))
         self.assertEqual(rows, [(when, '', '0', 'journal123.tmp', 'com.example.one', 2),
                                 (when, '', '0', 'journal123.tmp', '@pm@', 1)])
-        self.assertEqual(source, journal)
+        self.assertEqual(source, self._rel(journal))
         self.assertIn('ends inside an entry', str(log.call_args_list))
 
     def test_processed_journal_keeps_its_order_and_a_time_with_no_zone(self):
@@ -135,7 +144,7 @@ class BackupManagerTests(unittest.TestCase):
             _, rows, source = self._run(module.backupEverBackedUp, [processed], times)
         self.assertEqual(rows, [('', '2023-11-14 23:13:20', '10', 1, 'com.example.two'),
                                 ('', '2023-11-14 23:13:20', '10', 2, 'com.example.one')])
-        self.assertEqual(source, processed)
+        self.assertEqual(source, self._rel(processed))
         self.assertIn('ends inside an entry', str(log.call_args_list))
 
     def test_enabled_state_and_an_empty_file(self):
