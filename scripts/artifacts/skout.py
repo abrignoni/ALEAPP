@@ -10,7 +10,7 @@ __artifacts_v2__ = {
         "notes": "Timestamp is the timestamp column read as Unix milliseconds, kept to the millisecond; 0 or "
                  "no value is left blank. Conversation Key joins Android User and Thread ID, so the conversation "
                  "view keeps one chatId of two Android users apart, and the view names each sender by From "
-                 "User ID, which is set even when the sender has no users row. User and To User are the userName of the skoutUsersTable row whose "
+                 "User ID when present. User and To User are the userName of the skoutUsersTable row whose "
                  "userId is fromUserID and toUserID, blank when there is no such row. Type, Added From, Chat "
                  "Request, Media Source and Message Ordered are as stored; what Message Ordered marks is not "
                  "established. Picture URL, Gift URL and Media Source name media as stored; no media file is "
@@ -46,8 +46,8 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Dating",
-        "notes": "Last Message Timestamp is lastMessageTimestamp read as Unix milliseconds, shown to the whole "
-                 "second; 0 or no value is left blank. Last Message ID is userLastMessageId as stored. Android "
+        "notes": "Last Message Timestamp is lastMessageTimestamp read as Unix milliseconds, kept to the millisecond; "
+                 "0 or no value is left blank. Last Message ID is userLastMessageId as stored. Android "
                  "User is the user whose storage holds the database. A column an older database lacks is left "
                  "blank, and a database that cannot be read is logged and skipped. skoutUsersTable is present "
                  "and empty on pixel3_a11 and pixel3_a12, so the added columns are read from the schema only; "
@@ -87,7 +87,7 @@ def _ms_to_utc(value):
 
 
 def _read(context, query):
-    """The rows of query on every user's skoutDatabase, each ending with its Android User, and the sources.
+    """The rows of query on every user's skoutDatabase, with the Android user and relative source path.
     A column an older database lacks is read as NULL; a copy that cannot be read is logged and skipped."""
     file_rows, sources = [], []
     for path, user in user_files(context, 'skoutDatabase', keep_differing_views=True):
@@ -95,7 +95,8 @@ def _read(context, query):
         if db is None:
             continue
         try:
-            rows = [tuple(row) + (user,) for row in db.execute(null_absent_columns(path, query))]
+            relative = context.get_relative_path(str(path))
+            rows = [(relative,) + tuple(row) + (user,) for row in db.execute(null_absent_columns(path, query))]
         except sqlite3.DatabaseError as ex:
             logfunc(f'Skout: could not read {path}: {ex}')
             continue
@@ -103,7 +104,9 @@ def _read(context, query):
             db.close()
         file_rows.append((path, rows))
         sources.append(path)
-    return [(_ms_to_utc(row[0]),) + row[1:] for row in union_view_rows(context, file_rows)], '\n'.join(sources)
+    # Keep the contributing path without counting the same row again under another storage view.
+    merged = union_view_rows(context, file_rows, ignore=(0,))
+    return [(_ms_to_utc(row[1]),) + row[2:] + (row[0],) for row in merged], '\n'.join(sources)
 
 
 @artifact_processor
@@ -117,7 +120,7 @@ def get_skout_messages(context):
             LEFT JOIN skoutUsersTable AS t ON m.toUserID = t.userId
         ORDER BY m.chatId, m.timestamp
     ''')
-    data_list = [(row[0], row[7], row[2], row[1]) + row[3:7] + (f'{row[-1]}:{row[6]}',) + row[8:] for row in rows]
+    data_list = [(row[0], row[7], row[2], row[1]) + row[3:7] + (f'{row[-2]}:{row[6]}',) + row[8:] for row in rows]
     data_headers = (
         ('Timestamp', 'datetime'),
         'From User ID',
@@ -139,6 +142,7 @@ def get_skout_messages(context):
         'Message Ordered',
         'Message ID',
         'Android User',
+        'Source File',
     )
     return data_headers, data_list, sources
 
@@ -157,5 +161,6 @@ def get_skout_users(context):
         'User ID',
         'Last Message ID',
         'Android User',
+        'Source File',
     )
     return data_headers, data_list, sources

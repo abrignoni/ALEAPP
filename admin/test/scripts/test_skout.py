@@ -57,8 +57,8 @@ class SkoutTests(unittest.TestCase):
         headers, rows, source = module.get_skout_messages.__wrapped__(self.context)
         self.assertEqual(headers[:9], (('Timestamp', 'datetime'), 'From User ID', 'Message', 'User', 'Type',
                                        'Picture URL', 'Gift URL', 'Thread ID', 'Conversation Key'))
-        self.assertEqual(headers[-1], 'Android User')
-        self.assertEqual(rows, [
+        self.assertEqual(headers[-2:], ('Android User', 'Source File'))
+        self.assertEqual([row[:-1] for row in rows], [
             (datetime.datetime(2023, 11, 14, 22, 13, 20, 999000, tzinfo=UTC), 11, 'hi', 'alpha', 'text', None, None, 7, '0:7',
              12,
              'beta', 'local', 640, 480, 2048, 1, 0, 0, 1, '0'),
@@ -67,13 +67,19 @@ class SkoutTests(unittest.TestCase):
         ])
         self.assertEqual(source, '\n'.join([self.files[0], self.files[2]]))
 
+    def test_user_timestamp_notes_match_the_export_precision(self):
+        notes = module.__artifacts_v2__['get_skout_users']['notes']
+        self.assertIn('kept to the millisecond', notes)
+
     def test_users(self):
         headers, rows, source = module.get_skout_users.__wrapped__(self.context)
         self.assertEqual(headers, (('Last Message Timestamp', 'datetime'), 'User', 'Picture URL', 'User ID',
-                                   'Last Message ID', 'Android User'))
+                                   'Last Message ID', 'Android User', 'Source File'))
+        self.assertEqual([row[-1] for row in rows],
+                         [self.context.get_relative_path(path) for path in (self.files[0], self.files[2]) for _ in range(2)])
         alpha = (datetime.datetime(2023, 11, 14, 22, 13, 20, 123000, tzinfo=UTC), 'alpha', 'http://example.invalid/a.jpg',
                  11, 2)
-        self.assertEqual(rows, [('', 'beta', None, 12, None, '0'), alpha + ('0',),
+        self.assertEqual([row[:-1] for row in rows], [('', 'beta', None, 12, None, '0'), alpha + ('0',),
                                 ('', 'beta', None, 12, None, '10'), alpha + ('10',)])
         self.assertEqual(source, '\n'.join([self.files[0], self.files[2]]))
 
@@ -95,7 +101,7 @@ class SkoutTests(unittest.TestCase):
                  'toUserID INTEGER, chatId INTEGER, type TEXT, message TEXT, pictureUrl TEXT, giftUrl TEXT)')
         self.add('data/user/11', older, [(5, 1700000000000, 13, 14, 9, 'text', 'old', None, None)])
         _headers, rows, _source = module.get_skout_messages.__wrapped__(self.context)
-        old = [row for row in rows if row[-1] == '11']
+        old = [row[:-1] for row in rows if row[-2] == '11']
         self.assertEqual(old, [(datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), 13, 'old', None, 'text',
                                 None, None, 9, '11:9', 14, None, None, None, None, None, None, None, None, 5, '11')])
 
@@ -104,8 +110,10 @@ class SkoutTests(unittest.TestCase):
                  [(3, 1700000120000, 11, 12, 7, 'text', 'only in the mirror', 1, 0, None, None, 0, None, None,
                    None, None)])
         _headers, rows, source = module.get_skout_messages.__wrapped__(self.context)
-        self.assertEqual([row[2] for row in rows if row[-1] == '0'], ['hi', 'who', 'only in the mirror'])
+        self.assertEqual([row[2] for row in rows if row[-2] == '0'], ['hi', 'who', 'only in the mirror'])
         self.assertIn(self.files[-1], source.split('\n'))
+        self.assertEqual(rows[-1][-1], self.context.get_relative_path(self.files[-1]))
+        self.assertEqual(rows[0][-1], self.context.get_relative_path(self.files[0]))
 
     def test_damaged_copy_is_skipped_and_the_others_are_read(self):
         bad = self.root / 'data/user/12/com.skout.android/databases/skoutDatabase'
