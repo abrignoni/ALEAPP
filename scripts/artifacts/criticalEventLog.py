@@ -1,9 +1,10 @@
 __artifacts_v2__ = {
     "critical_event_log": {
         "name": "Critical Event Log",
-        "description": "App crashes, apps not responding, system server starts and package install runs "
-                       "from the last 20 entries Android keeps in its critical event log, with the stored "
-                       "time or uptime of each. Crash and not-responding rows name the process.",
+        "description": "Process crashes, processes not responding, system server starts and package install "
+                       "runs from the last 20 entries Android keeps in its critical event log, with the stored "
+                       "time or uptime of each. Crash and not-responding rows show the process name when one "
+                       "is stored.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-12",
         "last_update_date": "2026-12-12",
