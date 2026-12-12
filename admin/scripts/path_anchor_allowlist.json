@@ -318,5 +318,6 @@
   "*/backup/fb-schedule": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by UserBackupManagerService; the module reads only files under those two folders",
   "*/backup/pending/journal*": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by DataChangedJournal; the module reads only files under those two folders",
   "*/backup/processed": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by ProcessedPackagesJournal; the module reads only files under those two folders",
-  "*/backup/backup_enabled": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by UserBackupManagerFilePersistedSettings; the module reads only files under those two folders"
+  "*/backup/backup_enabled": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by UserBackupManagerFilePersistedSettings; the module reads only files under those two folders",
+  "*/bt_config.bak": "shared or system location: no app data container in the path; the Bluetooth stack's copy of bt_config.conf, read beside it; measured 2026-12-02 on pixel3_a12, userb2_a13, samsunga53_a14, pixel7a_a14"
 }
