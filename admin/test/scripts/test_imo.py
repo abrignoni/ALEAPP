@@ -123,6 +123,7 @@ class ImoRecordAndCallTests(unittest.TestCase):
         db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 2, 1, ?)', ('p', 'edited', NS + 10, NS + 11))
         db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 2, 1, ?)', ('p', 'plain', NS + 20, NS + 21))
         db.execute('INSERT INTO message_delete_record VALUES (1, ?, ?, 0)', ('p', NS + 5))
+        db.execute('INSERT INTO message_delete_record VALUES (2, ?, ?, 2)', ('p', NS + 5))
         # status 1 then status 0 for the same message: status 0 is shown
         db.execute('INSERT INTO message_replace_record VALUES (1, ?, 0, ?, NULL, NULL, 1)', ('p', NS + 11))
         db.execute('INSERT INTO message_replace_record VALUES (2, ?, ?, ?, NULL, NULL, 0)',
@@ -131,7 +132,7 @@ class ImoRecordAndCallTests(unittest.TestCase):
         db.close()
         rows = {r['Last Message']: r for r in self.messages()}
         self.assertEqual(len(rows), 3)
-        self.assertEqual(rows['gone']['Deletion Type'], 'Revoke')
+        self.assertEqual(rows['gone']['Deletion Type'], 'Revoke, Sync delete')
         self.assertEqual(rows['gone']['Edit Record Timestamp'], '')
         self.assertEqual(rows['edited']['Deletion Type'], '')
         self.assertEqual(rows['edited']['Edit Record Status'], 0)
@@ -169,7 +170,7 @@ class ImoRecordAndCallTests(unittest.TestCase):
         db = new_friends_db(self.path)
         db.execute("INSERT INTO calls_only (chat_type, call_type, buid, name, timestamp, duration, state, "
                    "initiator_uid, initiator_nickname, is_group, conv_id) VALUES "
-                   "('outgoing_audio_call', 'audio', 'b1', 'N1', ?, 19000, 'out_answered', NULL, NULL, 0, 'c1')",
+                   "('outgoing_audio_call', 'audio', 'b1', 'N1', ?, 4242, 'out_answered', NULL, NULL, 0, 'c1')",
                    (NS,))
         db.commit()
         db.close()
@@ -195,7 +196,7 @@ class ImoRecordAndCallTests(unittest.TestCase):
         self.assertEqual(str(new['Call Time']), '2026-01-01 00:00:00+00:00')
         self.assertEqual(new['Call Time (as stored)'], NS)
         self.assertEqual((new['Call Kind'], new['Media'], new['State'], new['Duration (as stored)']),
-                         ('outgoing_audio_call', 'audio', 'out_answered', 19000))
+                         ('outgoing_audio_call', 'audio', 'out_answered', 4242))
         self.assertEqual((new['Group Call'], new['Conversation ID'], new['Name']), (0, 'c1', 'N1'))
         self.assertEqual((old_row['State'], old_row['Duration (as stored)'], old_row['Group Call']),
                          ('', '', ''))

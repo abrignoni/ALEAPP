@@ -24,14 +24,18 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("One row per calls_only row. In the app's decompiled code each row is written from "
-                  "the call history the imo server returns: Name is the alias the server gives, and "
-                  "the stored timestamp is the server's timestamp multiplied by 1000. Call Time reads "
+        "notes": ("One row per calls_only row. In the decompiled code of one app version each row is "
+                  "written from the call history the imo server returns: Name is the alias the server "
+                  "gives, and the stored timestamp is the server's timestamp multiplied by 1000. The "
+                  "writer of the older stores on the four public images was not read. Call Time reads "
                   "the stored value as nanoseconds since 1970, as the messages artifact does, cut to "
-                  "whole seconds; Call Time (as stored) keeps the stored value.\n"
+                  "whole seconds; the app's code treats the server value as microseconds. Call Time "
+                  "(as stored) keeps the stored value.\n"
                   "Call Kind is chat_type as stored (incoming, outgoing or missed, audio or video "
-                  "call). The app derives it from whether the account started the call and from the "
-                  "call's media type.\n"
+                  "call). The app derives it from whether the account started the call, from the call's "
+                  "media type and, for a call the account did not start, from the end reason, or for a "
+                  "group call from the not answered mark. Media is call_type as stored (audio or "
+                  "video).\n"
                   "State is reported as stored. The app derives it from the server's call data. For a "
                   "one-to-one call it follows the end reason, and an outgoing call whose end reason is "
                   "buddy_no_answered or initiator_calls_reach_limit is stored as out_answered, so "
@@ -47,11 +51,11 @@ __artifacts_v2__ = {
                   "column, so State, Duration (as stored), Group Call, Initiator ID, Initiator Name "
                   "and Conversation ID have no value on any row there. The newer columns were mapped "
                   "from a private sample; no sample data is recorded for them.\n"
-                  "Database names the imofriends file each row came from; it held one value on every "
-                  "row of each image run, which held one such file.\n"
-                  "Not reported: call_timestamps, which keeps one time per buid (a later call "
-                  "replaces it); call_out_history and call_intercept_record, empty on every image "
-                  "run; and files/<number>_AVHistoryInfoKey.json, whose meaning is not sourced."),
+                  "Database names the imofriends file each row came from. On pixel7a_a14, pixel3_a11, "
+                  "pixel3_a12 and hickman_a13 it held one value on every row.\n"
+                  "Not reported: call_timestamps, which keeps one time per buid (a later write for the "
+                  "same buid replaces it); and call_out_history and call_intercept_record, which are "
+                  "absent from the stores on pixel7a_a14, pixel3_a11, pixel3_a12 and hickman_a13."),
         "paths": ('*/com.imo.android.imous/databases/imofriends*.db*',
                   '*/com.imo.android.imoim/databases/imofriends*.db*'),
         "output_types": "standard",
@@ -87,13 +91,15 @@ __artifacts_v2__ = {
                   "On pixel7a_a14 (22 rows) and pixel3_a12 (14 rows) message_type held only 0 and 1 "
                   "(11 and 11, 8 and 6), so the rows holding 0 show 0 in Direction and no row was "
                   "labelled Outgoing; what 0 means is not established.\n"
-                  "No source for the unit of the timestamp column was found. Read as nanoseconds "
+                  "In the decompiled code of one app version a query divides the messages timestamp "
+                  "by 1000000000 and reads the result as Unix seconds; the older stores on the public "
+                  "images were not sourced. Read as nanoseconds "
                   "since 1970 its values fall on 2024-04-21 to 2024-04-22 on pixel7a_a14 and on "
                   "2021-11-23 to 2021-11-24 on pixel3_a12, and every stored value on both was a "
                   "whole number of milliseconds; in test data from a com.imo.android.imoim install "
                   "18 of 50 values were not. The Timestamp column is cut to whole seconds, and "
                   "is blank when the stored value is empty.\n"
-                  "Rows are read from the messages table alone, so a message whose buid has no row "
+                  "Message rows are read without a join to the friends table, so a message whose buid has no row "
                   "in the friends table is still reported. pixel7a_a14 and pixel3_a12 held no such "
                   "message; test data from a com.imo.android.imoim install held 2, and both were "
                   "reported. A query error is written to the run log.\n"
@@ -108,24 +114,31 @@ __artifacts_v2__ = {
                   "message when its buid is the message's buid and its sender_delete_ts equals the "
                   "message's sender_timestamp_nano. The code is decoded as the app encodes it in its "
                   "decompiled code: -2 Removed, -1 None, 0 Revoke, 1 Auto delete, 2 Sync delete, 3 "
-                  "Burnt; another value is reported as stored. The record holds no message text, and "
-                  "sender_delete_ts is the deleted message's own sender time, not the time it was "
-                  "deleted. Deletion Type is blank when no record names the message.\n"
+                  "Burnt; another value is reported as stored. With several records for one message "
+                  "their types are listed in record order. The record holds no message text. In the "
+                  "app's decompiled code sender_delete_ts is the value the app used to find the "
+                  "deleted message: its sender_timestamp_nano, or on one path its timestamp. It is not "
+                  "the time of deletion. Deletion Type is blank when no record names the message.\n"
                   "Edit Record Timestamp and Edit Record Status come from the message_replace_record "
                   "table, matched the same way by replace_sender_im_ts. In the app's decompiled code a "
-                  "status 0 record is written with the edited message's own timestamp field and its new "
-                  "text, so Edit Record Timestamp is not established as the time of the edit; it is "
-                  "read as nanoseconds since 1970 and cut to whole seconds. A status 1 record is "
-                  "written before the account's own edit is sent and is removed once the send "
-                  "succeeds. With both for one message, status 0 is shown. The record's text is the "
+                  "status 0 record is written with the timestamp field of the message that carried the "
+                  "edit and with the new text. Whether that field is the time the edit was made is not "
+                  "established. Edit Record Timestamp reads it as nanoseconds since 1970, cut to whole "
+                  "seconds. A status 1 record is written with a timestamp of 0, so Edit Record "
+                  "Timestamp is blank on it, before the account's own edit is sent, and is removed "
+                  "once the send succeeds. The app's queries also exclude a status 2. With several "
+                  "records for one message, the lowest status is shown. The record's text is the "
                   "text after the edit, so the earlier wording is not recovered, and it is not "
                   "reported.\n"
                   "A delete or edit record that matches no message row is reported on a row of its "
-                  "own: Row Source is record only, Timestamp is the record's sender time, and the "
-                  "message columns are blank. Row Source is messages on every other row. A store "
+                  "own: Row Source is record only, Timestamp is read from the record's sender_delete_ts "
+                  "or replace_sender_im_ts, and the message columns are blank. A record only row has "
+                  "no direction, so the conversation view does not show who sent the message it "
+                  "names. No image run produced such a row. Row Source is messages on every other "
+                  "row. A store "
                   "whose messages table has no sender_timestamp_nano column matches no record, so "
                   "its records are all reported that way.\n"
-                  "On pixel7a_a14 and pixel3_a12 the store has neither record table, so Deletion "
+                  "On pixel7a_a14, pixel3_a11, pixel3_a12 and hickman_a13 the store has neither record table, so Deletion "
                   "Type, Edit Record Timestamp and Edit Record Status have no value on any row there, "
                   "and Row Source held messages on every row. Delete and edit records were mapped "
                   "from a private sample; no sample data is recorded for them."),
@@ -193,9 +206,13 @@ def _records(cursor, context, file_name):
     deletes, edits = {}, {}
     if {'buid', 'sender_delete_ts', 'delete_type'} <= _columns(cursor, 'message_delete_record'):
         try:
+            found = {}
             for buid, sender_time, delete_type in cursor.execute(
-                    'SELECT buid, sender_delete_ts, delete_type FROM message_delete_record'):
-                deletes[(buid, sender_time)] = _DELETE_TYPES.get(delete_type, delete_type)
+                    'SELECT buid, sender_delete_ts, delete_type FROM message_delete_record ORDER BY _id'):
+                found.setdefault((buid, sender_time), []).append(_DELETE_TYPES.get(delete_type, delete_type))
+            # One message can carry several records with different types: all are listed.
+            for key, types in found.items():
+                deletes[key] = types[0] if len(types) == 1 else ', '.join(str(t) for t in types)
         except sqlite3.Error as ex:
             logfunc(f'IMO: could not query delete records in {context.get_relative_path(file_name)}: '
                     f'{type(ex).__name__}')
@@ -205,7 +222,7 @@ def _records(cursor, context, file_name):
             for buid, stamp, sender_time, status in cursor.execute(
                     'SELECT buid, timestamp, replace_sender_im_ts, replace_message_status '
                     'FROM message_replace_record ORDER BY replace_message_status DESC, _id'):
-                # With a status 0 and a status 1 record for one message, status 0 is kept.
+                # With several records for one message, the lowest status is kept.
                 edits[(buid, sender_time)] = (_ns_to_utc(stamp), status)
         except sqlite3.Error as ex:
             logfunc(f'IMO: could not query edit records in {context.get_relative_path(file_name)}: '
