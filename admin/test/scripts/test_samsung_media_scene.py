@@ -15,7 +15,7 @@ SCENE_FULL = ('CREATE TABLE scene (_id INTEGER PRIMARY KEY, sec_media_id INTEGER
               'scene_qr_barcode_info TEXT)')
 
 
-def run(artifact, scene_sql, scene_rows, files_rows=((1, 1700000000000, 1700000000, 'a.jpg', '/storage/a.jpg', 'image/jpeg'),)):
+def run(artifact, scene_sql, scene_rows, extra=(), files_rows=((1, 1700000000000, 1700000000, 'a.jpg', '/storage/a.jpg', 'image/jpeg'),)):
     with tempfile.TemporaryDirectory() as folder:
         base = pathlib.Path(folder) / 'data' / 'data' / 'com.samsung.android.providers.media' / 'databases'
         base.mkdir(parents=True)
@@ -29,6 +29,8 @@ def run(artifact, scene_sql, scene_rows, files_rows=((1, 1700000000000, 17000000
             for row in scene_rows:
                 cols = ', '.join(row)
                 db.execute(f'INSERT INTO scene ({cols}) VALUES ({", ".join("?" * len(row))})', tuple(row.values()))
+        for statement in extra:
+            db.execute(statement)
         db.commit()
         db.close()
         context = SimpleNamespace(get_files_found=lambda: [str(path)],
@@ -92,6 +94,19 @@ class SceneQrBarcode(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual((rows[0]['QR/Barcode Info (as stored)'], rows[0]['Scene Name']), ('value', 'label'))
         self.assertEqual(rows[0]['Path'], '/storage/a.jpg')
+
+
+class UserTags(unittest.TestCase):
+    def test_tag_joined_on_files_id_with_millisecond_time(self):
+        rows = run('samsungMediaUserTags', None, [],
+                   extra=['CREATE TABLE usertag (_id INTEGER PRIMARY KEY, sec_media_id INTEGER, tag TEXT, timestamp INTEGER)',
+                          "INSERT INTO usertag VALUES (1, 1, 'tag', 1700000000000)",
+                          "INSERT INTO usertag VALUES (2, 99, 'other', NULL)"])
+        self.assertEqual(len(rows), 2)
+        by_tag = {r['Tag']: r for r in rows}
+        self.assertEqual(by_tag['tag']['Path'], '/storage/a.jpg')
+        self.assertEqual(by_tag['tag']['Tag Timestamp'].year, 2023)
+        self.assertIsNone(by_tag['other']['Path'])
 
 
 if __name__ == '__main__':

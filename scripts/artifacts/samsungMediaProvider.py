@@ -180,7 +180,39 @@ __artifacts_v2__ = {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 4 rows",
         },
     },
+    "samsungMediaUserTags": {
+        "name": "Samsung Media Provider - User Tags",
+        "description": "Tags in the usertag table of the Samsung media provider's media.db, "
+                       "joined to the file each tag is recorded against.",
+        "author": "@deagler4n6, Claude",
+        "creation_date": "2026-12-12",
+        "last_update_date": "2026-12-12",
+        "requirements": "none",
+        "category": "Photos & Media",
+        "notes": "Rows come from the usertag table. Tag is usertag.tag as stored. Tag Timestamp "
+                 "is usertag.timestamp read as Unix milliseconds and reported as UTC; the unit "
+                 "was not sourced, and the one populated row on anne_a15 holds a 13-digit "
+                 "value. Sec Media ID is usertag.sec_media_id, joined to files._id, the join "
+                 "the database's own usertag_view makes. A tag with no matching files row is "
+                 "still reported, with the file columns empty. Date Taken and Date Added are "
+                 "the linked file's datetaken and date_added; on anne_a15 the tagged file's "
+                 "datetaken was empty in media.db. On anne_a15 the one usertag "
+                 "row held the same file id, tag and timestamp as the one usertag row of "
+                 "cmh.db (read by the CMH User Tags artifact). This artifact does not report "
+                 "how a row was created. The usertag columns server_id, dirty and "
+                 "sync_generation are not reported and their meaning is not established. "
+                 "Every media.db the declared path matches is read, with the same copy "
+                 "selection as the Samsung Media Provider - Files artifact.",
+        "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
+        "output_types": "standard",
+        "artifact_icon": "user-check",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.samsung.android.providers.media | 1 row",
+        },
+    },
 }
+
+from datetime import datetime, timezone
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, does_table_exist_in_db, open_sqlite_db_readonly
@@ -201,6 +233,16 @@ def _ts(value):
     if not value:
         return ''
     return convert_unix_ts_to_utc(value)
+
+
+def _ms_ts(value):
+    '''A value stored as Unix milliseconds, as UTC.'''
+    if not value:
+        return ''
+    try:
+        return datetime.fromtimestamp(int(value) / 1000, timezone.utc)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ''
 
 
 def _coord_pair(latitude, longitude):
@@ -427,6 +469,45 @@ def samsungMediaSceneQrBarcode(context):
         'Scene Name',
         'Scene Type (as stored)',
         'Sec Media ID',
+        'Display Name',
+        'Path',
+        'MIME Type',
+        'Source DB Path',
+    )
+    return data_headers, data_list, '\n'.join(source_paths)
+
+
+@artifact_processor
+def samsungMediaUserTags(context):
+    data_list = []
+    source_paths = []
+
+    for file_found in _media_dbs(context):
+        source_paths.append(file_found)
+        source_db = context.get_relative_path(file_found)
+        if not does_table_exist_in_db(file_found, 'usertag'):
+            continue
+        present = _table_columns(file_found, 'usertag')
+        if 'sec_media_id' not in present or 'tag' not in present:
+            continue
+        time_expr = 'U.timestamp' if 'timestamp' in present else 'NULL'
+        db_records = get_sqlite_db_records(file_found, f'''
+            SELECT {time_expr}, U.tag, U.sec_media_id, F.datetaken, F.date_added,
+                   F._display_name, F._data, F.mime_type
+            FROM usertag U
+            LEFT JOIN files F ON F._id = U.sec_media_id
+            ORDER BY {time_expr}, U.sec_media_id
+        ''')
+        for row in db_records:
+            data_list.append((_ms_ts(row[0]), row[1], row[2], _ts(row[3]), _ts(row[4]))
+                             + tuple(row[5:]) + (source_db,))
+
+    data_headers = (
+        ('Tag Timestamp', 'datetime'),
+        'Tag',
+        'Sec Media ID',
+        ('Date Taken', 'datetime'),
+        ('Date Added', 'datetime'),
         'Display Name',
         'Path',
         'MIME Type',
