@@ -108,6 +108,15 @@ class CriticalEventLogTest(unittest.TestCase):
         self.assertEqual(len(logged), 1)
         self.assertIn('entry 2', logged[0])
 
+    def test_entry_ending_in_a_cut_off_fixed_width_field_keeps_the_rest(self):
+        for cut_off in (b'\x55\x01', b'\x51\x01'):  # fixed32 and fixed64, one byte of each
+            with self.subTest(cut_off=cut_off):
+                rows, logged = _run(_log(_number(1, WALL) + _bytes(8, b''), cut_off,
+                                         _number(1, WALL) + _bytes(7, b'')))
+                self.assertEqual([row['Log Position'] for row in rows], [1, 3])
+                self.assertEqual(len(logged), 1)
+                self.assertIn('entry 2', logged[0])
+
     def test_unreadable_and_empty_files(self):
         rows, logged = _run(_log(_number(1, WALL) + _bytes(8, b''))[:-3])
         self.assertEqual(rows, [])
