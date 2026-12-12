@@ -19,6 +19,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from scripts.artifacts import privateSmsBox as module
+from scripts.ilapfuncs import check_output_types
 
 
 LAYOUT = '''
@@ -139,6 +140,14 @@ class PrivateSmsBoxTests(unittest.TestCase):
         self.assertEqual([row[1:8] for row in rows],
                          [('0', 'com.privatesmsbox', 1700000000, '+10000000001', 1, 0, 3),
                           ('10', 'com.privatesmsbox.calc', 1700000000, '+10000000001', 1, 0, 3)])
+
+    def test_undated_contacts_stay_out_of_the_timeline(self):
+        outputs = module.__artifacts_v2__['privatesmsbox_contacts']['output_types']
+        self.assertFalse(check_output_types('timeline', outputs))
+        for output in ('html', 'tsv', 'lava'):
+            self.assertTrue(check_output_types(output, outputs), output)
+        for key in ('privatesmsbox_messages', 'privatesmsbox_calls'):
+            self.assertTrue(check_output_types('timeline', module.__artifacts_v2__[key]['output_types']), key)
 
     def test_contacts(self):
         rows = self._run(module.privatesmsbox_contacts, user_column=0)

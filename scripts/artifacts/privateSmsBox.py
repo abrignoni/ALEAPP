@@ -81,7 +81,7 @@ __artifacts_v2__ = {
                        "number, block codes, draft and note",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "One row per usermaster record of privatesms.db of Private SMS Box (com.privatesmsbox and "
@@ -97,7 +97,7 @@ __artifacts_v2__ = {
         "sample_data": {"pixel3_a12": "Android 12 | com.privatesmsbox.calc | 0 rows",
                         "hickman_a13": "Android 13 | com.privatesmsbox.calc | 0 rows"},
         "paths": ('*/com.privatesmsbox*/databases/privatesms.db*',),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],  # usermaster has no timestamp.
         "artifact_icon": "user-x",
     },
 }
