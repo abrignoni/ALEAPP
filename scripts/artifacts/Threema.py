@@ -140,7 +140,7 @@ __artifacts_v2__ = {
                        "attached media where its file is in the extraction.",
         "author": "@Gear-I & Claude, @AlexisBrignoni, Codex, @kalink0, @G33KF",
         "creation_date": "2026-08-17",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-07",
         "requirements": "sqlcipher3",
         "category": "Messaging",
         "notes": "The database is opened as for Threema - Contacts, with the same key files "
@@ -208,8 +208,10 @@ __artifacts_v2__ = {
                  "where no file type was recognised in the decrypted bytes, Not on device "
                  "where neither file is in the extraction (a file can be missing for reasons "
                  "the database does not record), or Decryption failed. Not reported: whether "
-                 "a chat is archived, distribution lists and polls (tables empty on every "
-                 "test image), and deletion inferred from a gap in the numbering. File "
+                 "a chat is archived, polls (tables empty on every test image), and deletion "
+                 "inferred from a gap in the numbering; groups, distribution lists and their "
+                 "messages are in Threema - Groups and Distribution Lists and Threema - "
+                 "Distribution List Messages. File "
                  "references are to Threema for Android at commit d44a2b53 (see Threema - "
                  "Contacts) unless stated. Only text, location, file and call rows are "
                  "exercised by the test images in sample_data; the constructed case "
@@ -285,7 +287,7 @@ __artifacts_v2__ = {
                        " one message.",
         "author": "@kalink0",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-07",
         "requirements": "sqlcipher3",
         "category": "Messaging",
         "notes": "One row per file in the client's two user files directories, "
@@ -311,7 +313,8 @@ __artifacts_v2__ = {
                  "(ProfilePictureFileHandleProvider.kt L32-L37), which 'Stored File Name' "
                  "leaves out. A file with any other name is listed as Other file only when it"
                  " decrypts. 'Belongs To' is resolved against the database: the message's "
-                 "conversation, the contact or local account whose identity hashes to the "
+                 "conversation (one-to-one, group or distribution list), the contact or "
+                 "local account whose identity hashes to the "
                  "name, or the group; 'Not referenced by the database' when nothing matches "
                  "(for example a message no longer stored; why is not asserted), 'Database "
                  "not opened' when it could not be opened or was not extracted. Wallpapers "
@@ -419,6 +422,115 @@ __artifacts_v2__ = {
             "hickman_a13": "Android 13 | Threema 4.83 (ch.threema.app) | 7 rows",
         },
     },
+    "threema_groups": {
+        "name": "Threema - Groups and Distribution Lists",
+        "description": "Groups and distribution lists recorded in Threema's local, "
+                       "SQLCipher-encrypted database, with their members.",
+        "author": "@G33KF, Claude",
+        "creation_date": "2026-12-05",
+        "last_update_date": "2026-12-07",
+        "requirements": "sqlcipher3",
+        "category": "Messaging",
+        "notes": "The database is opened as for Threema - Contacts. Groups come from m_group "
+                 "with members from group_member; distribution lists from distribution_list "
+                 "with members from distribution_list_member. Local ID is m_group.id or "
+                 "distribution_list.id: the id Threema - Messages shows as 'Group #id' and "
+                 "Threema - Distribution List Messages as Distribution List ID. Group API ID "
+                 "is m_group.apiGroupId, blank for a list. Membership Rows counts every "
+                 "membership row of the group or list. Members lists each row's member by "
+                 "contact name where the contacts table has one, else by Threema ID, blank "
+                 "where the row stores no identity, followed by the row's isActive as stored "
+                 "where the table has that column. distribution_list_member has it "
+                 "(DistributionListMemberModelFactory.java L191-L196, written true when a "
+                 "member is added, DistributionListServiceImpl.java L175); group_member had it "
+                 "at tag 4.59 (GroupMemberModelFactory.java L278) and has not at commit "
+                 "d44a2b53 (L228). What isActive 0 meant to the client is not established, so "
+                 "a row is not called a current or a former member. Last Update is "
+                 "lastUpdateAt, or lastUpdate where the table has no lastUpdateAt. The "
+                 "lastUpdate column is added by database version 89 "
+                 "(DatabaseUpdateToVersion89.kt L14-L20) and Description (groupDesc) by version "
+                 "75 (DatabaseUpdateToVersion75.java L24-L28); on an older database both are "
+                 "blank because the columns do not exist. User State is m_group.userState as "
+                 "stored, not decoded. Created is createdAt read as Unix milliseconds, which is "
+                 "how the client's current source writes it (GroupModelFactory.java L190, "
+                 "DistributionListModelFactory.java L150); a number held as digit text is read "
+                 "the same. The version 89 update read the column through SQLite's date "
+                 "functions as a local time (DatabaseUpdateToVersion89.kt L72-L78, L100-L106), "
+                 "so an older database can hold a date text there, which is shown in Created "
+                 "(as stored) and not converted. File references are to Threema for Android at "
+                 "commit d44a2b53 (see Threema - Contacts) unless "
+                 "stated. Android User and Kind tell the rows apart. On the images in "
+                 "sample_data (database versions 97, 66 and 72) m_group and distribution_list "
+                 "exist with no row; the version 97 layout has lastUpdate and groupDesc but "
+                 "neither lastUpdateAt nor userState. Verifying it needs an extraction that "
+                 "holds rows there, and none is available at the moment.",
+        "paths": (
+            '*/ch.threema.app*/files/key.dat',
+            '*/ch.threema.app*/files/master_key.dat',
+            '*/ch.threema.app*/files/enc_master_key_v2.dat',
+            '*/ch.threema.app*/databases/threema4.db*',
+        ),
+        "output_types": ["standard"],
+        "artifact_icon": "users",
+        "sample_data": {
+            "pixel7a_a14": "Android 14 | Threema 5.4.1 (ch.threema.app) | 0 rows",
+            "pixel3_a12": "Android 12 | Threema 4.59 (ch.threema.app) | 0 rows",
+            "hickman_a13": "Android 13 | Threema 4.83 (ch.threema.app) | 0 rows",
+        },
+    },
+    "threema_distribution_list_messages": {
+        "name": "Threema - Distribution List Messages",
+        "description": "Messages sent to Threema distribution lists, from the local, "
+                       "SQLCipher-encrypted database.",
+        "author": "@G33KF, Claude",
+        "creation_date": "2026-12-05",
+        "last_update_date": "2026-12-10",
+        "requirements": "sqlcipher3",
+        "category": "Messaging",
+        "notes": "The database is opened as for Threema - Contacts. Rows come from "
+                 "distribution_list_message (DistributionListMessageModelFactory.java "
+                 "L249-L275 at commit d44a2b53), which Threema - Messages does not read. They "
+                 "are reported as Threema - Messages reports a message: the body is decoded "
+                 "the same way, the media file is found by the message uid and decrypted the "
+                 "same way, with the same Media Status, Sender is the local account for a sent "
+                 "row and the contact otherwise, and Conversation is 'Distribution list: name "
+                 "(#id)', or 'Distribution list #id' where the list has no name or is no "
+                 "longer stored. Distribution List is the list's name and Distribution List ID "
+                 "the stored distributionListId, the Local ID of Threema - Groups and "
+                 "Distribution Lists. Created, Delivered, Read At, Edited, Deleted, Posted and "
+                 "Modified are the stored *AtUtc values read as Unix milliseconds, each blank "
+                 "where the table has no such column. State is the stored value, not decoded. "
+                 "On the images in sample_data (database versions 97, 66 and 72) the table "
+                 "exists with no row. Verifying it needs an extraction that holds rows there, "
+                 "and none is available at the moment.",
+        "paths": (
+            '*/ch.threema.app*/files/key.dat',
+            '*/ch.threema.app*/files/master_key.dat',
+            '*/ch.threema.app*/files/enc_master_key_v2.dat',
+            '*/ch.threema.app*/databases/threema4.db*',
+            # Message files, as in Threema - Messages, so Media can find each message's file.
+            '*/ch.threema.app*/files/user-data/.message-files/.*',
+            '*/Android/data/ch.threema.app*/files/data/.*',
+        ),
+        "output_types": ["standard"],
+        "artifact_icon": "message-circle",
+        "sample_data": {
+            "pixel7a_a14": "Android 14 | Threema 5.4.1 (ch.threema.app) | 0 rows",
+            "pixel3_a12": "Android 12 | Threema 4.59 (ch.threema.app) | 0 rows",
+            "hickman_a13": "Android 13 | Threema 4.83 (ch.threema.app) | 0 rows",
+        },
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Conversation",
+                "textColumn": "Message",
+                "directionColumn": "Direction",
+                "directionSentValue": "Sent",
+                "timeColumn": "Created",
+                "senderColumn": "Sender",
+                "mediaColumn": "Media",
+            }
+        },
+    },
 }
 
 import base64
@@ -437,7 +549,7 @@ from Crypto.Util.Padding import unpad
 
 from scripts.ilapfuncs import (artifact_processor, check_in_embedded_media,
                                get_sqlite_db_path, logfunc)
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.filetype import guess_mime
 
 try:
@@ -1403,10 +1515,18 @@ def _group_label(group_id, groups):
     return f"Group: {name} (#{group_id})" if name else f"Group #{group_id}"
 
 
-def _conversation_label(row, contacts, groups):
-    """'Name (ID)' for a one-to-one row, 'Group: name (#id)' for a group row."""
+def _list_label(list_id, lists):
+    name = lists.get(list_id, '')
+    return f"Distribution list: {name} (#{list_id})" if name else f"Distribution list #{list_id}"
+
+
+def _conversation_label(row, contacts, groups, lists=None):
+    """'Name (ID)' for a one-to-one row, 'Group: name (#id)' for a group row,
+    'Distribution list: name (#id)' for a distribution list row."""
     if 'groupId' in row:
         return _group_label(row['groupId'], groups)
+    if 'distributionListId' in row:
+        return _list_label(row['distributionListId'], lists or {})
     identity = row['identity'] or ''
     name = contacts.get(identity, identity)
     return f"{name} ({identity})" if name and name != identity else identity
@@ -1558,17 +1678,19 @@ def _media_owners(cur, container):
                 for row in _select(cur, 'contacts', (
                     'identity', 'firstName', 'lastName', 'publicNickName'))}
     groups = {row['id']: row['name'] or '' for row in _select(cur, 'm_group', ('id', 'name'))}
+    lists = {row['id']: row['name'] or '' for row in _select(cur, 'distribution_list', ('id', 'name'))}
     messages = {}
     rows = []
     columns = ('uid', 'identity', 'type', 'body', 'caption', 'createdAtUtc', 'apiMessageId')
-    for table, extra in (('message', ()), ('m_group_message', ('groupId',))):
+    for table, extra in (('message', ()), ('m_group_message', ('groupId',)),
+                         ('distribution_list_message', ('distributionListId',))):
         for row in _select(cur, table, columns + extra):
             rows.append(row)
             if row['uid']:
                 content = _decode(row['type'], row['body'], row['caption'])
                 messages[re.sub(r'[^A-Za-z0-9]', '', row['uid'])] = (
                     _epoch_ms_to_utc(row['createdAtUtc']),
-                    _conversation_label(row, contacts, groups),
+                    _conversation_label(row, contacts, groups, lists),
                     content['message'] or content['text'])
     own_identity, own = _own_account(container)
     identities = {identity: f"{name} ({identity})" if name != identity else identity
@@ -1685,3 +1807,124 @@ def threema_media(context):
     logfunc(f"Threema Media: {len(data_list)} stored media file(s) found, "
             f"{gallery_files} of them in gallery folders.")
     return data_headers, data_list, _source_paths(stores)
+
+
+# --- Groups and distribution lists ------------------------------------------
+
+_LIST_COLUMNS = ('id', 'uid', 'distributionListId', 'identity', 'outbox', 'type', 'body', 'caption',
+                 'state', 'isRead', 'createdAtUtc', 'deliveredAtUtc', 'readAtUtc', 'editedAtUtc',
+                 'deletedAtUtc', 'postedAtUtc', 'modifiedAtUtc')
+_LIST_TIMES = ('createdAtUtc', 'deliveredAtUtc', 'readAtUtc', 'editedAtUtc', 'deletedAtUtc',
+               'postedAtUtc', 'modifiedAtUtc')
+
+
+def _contact_names(cur):
+    return {r['identity']: _display_name(r) or r['identity'] for r in
+            _select(cur, 'contacts', ('identity', 'firstName', 'lastName', 'publicNickName'))}
+
+
+def _created(value):
+    """(Created, Created (as stored)): createdAt as a time when it is a number or digit text,
+    else the stored text."""
+    when = _epoch_ms_to_utc(value)
+    return when, '' if when is not None or value is None else str(value)
+
+
+def _members(cur, table, key, names):
+    """{group or list id: member labels}, one per membership row: the contact name or Threema
+    ID, blank where the row stores no identity, with isActive as stored where the table has it."""
+    present = _table_columns(cur, table)
+    members = {}
+    for row in _select(cur, table, ('identity', key, 'isActive'), present=present):
+        label = names.get(row['identity'], row['identity']) or ''
+        if 'isActive' in present:
+            label += f" (isActive {'' if row['isActive'] is None else row['isActive']})"
+        members.setdefault(row[key], []).append(label)
+    return members
+
+
+def _updated_column(cur, table):
+    present = _table_columns(cur, table)
+    return present, 'lastUpdateAt' if 'lastUpdateAt' in present else 'lastUpdate'
+
+
+def _group_rows(cur, names, user, _container):
+    rows = []
+    present, updated = _updated_column(cur, 'm_group')
+    members = _members(cur, 'group_member', 'groupId', names)
+    for r in _select(cur, 'm_group', ('id', 'apiGroupId', 'name', 'creatorIdentity', 'createdAt',
+                                      updated, 'groupDesc', 'userState'), present=present):
+        member_names = members.get(r['id'], [])
+        when, as_stored = _created(r['createdAt'])
+        rows.append((when, _epoch_ms_to_utc(r[updated]), user, 'Group', r['id'], r['apiGroupId'] or '',
+                     r['name'] or '', names.get(r['creatorIdentity'], r['creatorIdentity'] or ''),
+                     len(member_names), ', '.join(member_names), r['groupDesc'] or '',
+                     '' if r['userState'] is None else r['userState'], as_stored))
+    present, updated = _updated_column(cur, 'distribution_list')
+    members = _members(cur, 'distribution_list_member', 'distributionListId', names)
+    for r in _select(cur, 'distribution_list', ('id', 'name', 'createdAt', updated), present=present):
+        member_names = members.get(r['id'], [])
+        when, as_stored = _created(r['createdAt'])
+        rows.append((when, _epoch_ms_to_utc(r[updated]), user, 'Distribution list', r['id'], '',
+                     r['name'] or '', '', len(member_names), ', '.join(member_names), '', '',
+                     as_stored))
+    return rows
+
+
+def _list_message_rows(cur, names, user, container):
+    rows = []
+    lists = {r['id']: r['name'] or '' for r in _select(cur, 'distribution_list', ('id', 'name'))}
+    _own_identity, own = _own_account(container)
+    for r in _select(cur, 'distribution_list_message', _LIST_COLUMNS, order_by='createdAtUtc'):
+        content = _decode(r['type'], r['body'], r['caption'])
+        media, media_status = '', ''
+        if r['type'] in _MEDIA_TYPES:
+            media, media_status = _media_for(r['uid'], container, content['text'])
+        list_id = r['distributionListId']
+        rows.append((*(_epoch_ms_to_utc(r[c]) for c in _LIST_TIMES),
+                     'Sent' if r['outbox'] else 'Received',
+                     own if r['outbox'] else names.get(r['identity'], r['identity'] or ''),
+                     content['message'], media, user, lists.get(list_id, ''), list_id,
+                     r['id'], content['content_type'], content['text'], content['mime'],
+                     content['size'], content['lat'], content['lon'], content['accuracy'],
+                     r['state'] or '', 'Yes' if r['isRead'] else '', _list_label(list_id, lists),
+                     media_status, content['media_duration']))
+    return rows
+
+
+def _group_store_rows(context, reader):
+    stores = _decrypted_connections(unique_files(context))
+    data_list = []
+    for con, container in stores:
+        if con is None:
+            continue
+        try:
+            cur = con.cursor()
+            data_list += reader(cur, _contact_names(cur),
+                                android_user(context.get_relative_path(container['db'])), container)
+        finally:
+            con.close()
+    return data_list, _source_paths(stores)
+
+
+@artifact_processor
+def threema_groups(context):
+    data_headers = (("Created", "datetime"), ("Last Update", "datetime"), "Android User", "Kind",
+                    "Local ID", "Group API ID", "Name", "Creator", "Membership Rows", "Members",
+                    "Description", "User State (as stored)", "Created (as stored)")
+    data_list, source = _group_store_rows(context, _group_rows)
+    return data_headers, data_list, source
+
+
+@artifact_processor
+def threema_distribution_list_messages(context):
+    # Ordered as check_conversation_column_order requires, as in Threema - Messages.
+    data_headers = (("Created", "datetime"), ("Delivered", "datetime"), ("Read At", "datetime"),
+                    ("Edited", "datetime"), ("Deleted", "datetime"), ("Posted", "datetime"),
+                    ("Modified", "datetime"), "Direction", "Sender", "Message", ("Media", "media"),
+                    "Android User", "Distribution List", "Distribution List ID", "Message ID",
+                    "Content Type", "Text / Filename / Address", "MIME Type", "Size (bytes)",
+                    "Latitude", "Longitude", "Location Accuracy (m)", "State (as stored)", "Read",
+                    "Conversation", "Media Status", "Media Duration (s)")
+    data_list, source = _group_store_rows(context, _list_message_rows)
+    return data_headers, data_list, source
