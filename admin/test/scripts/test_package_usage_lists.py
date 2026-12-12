@@ -57,6 +57,23 @@ class PackageUsageListsTests(unittest.TestCase):
                                 (WHEN, 'com.example.two', 'index 8')])
         self.assertEqual(source, path)
 
+    def test_headerless_usage_keeps_first_pair_and_leaves_reason_blank(self):
+        path = self._file('data/system/package-usage.list',
+                          'com.example.one 1700000000000\ncom.example.two 0\ncom.example.three 1700000000000\n')
+        (_, rows, source), _ = self._run(module.packageUsage, [path])
+        self.assertEqual(rows, [(WHEN, 'com.example.one', ''), (WHEN, 'com.example.three', '')])
+        self.assertEqual(source, path)
+
+    def test_a_missing_header_or_unknown_version_cannot_turn_multiple_times_into_pairs(self):
+        for text in ('com.example.one 1700000000000\ncom.example.two 10 0 0 0 0 0 0 0\n',
+                     'PACKAGE_USAGE__VERSION_9 1000\ncom.example.one 1700000000000\n',
+                     'PACKAGE_USAGE__VERSION 1\ncom.example.one 1700000000000\n'):
+            with self.subTest(text=text):
+                path = self._file('data/system/package-usage.list', text)
+                (_, rows, source), logged = self._run(module.packageUsage, [path])
+                self.assertEqual((rows, source), ([], ''))
+                self.assertIn('not read', logged)
+
     def test_dynamic_code_rows_per_loader_and_user(self):
         path = self._file('data/system/package-dcl.list',
                           'DCL1\nP:com.example.owner\n'
@@ -81,11 +98,9 @@ class PackageUsageListsTests(unittest.TestCase):
 
     def test_files_with_a_wrong_header_or_not_json_are_logged_and_skipped(self):
         usage = self._file('a/system/package-usage.list', 'PACKAGE_USAGE__VERSION_9\nx 1\n')
-        version0 = self._file('d/system/package-usage.list', 'com.example.one 1700000000000\n')
         dcl = self._file('b/system/package-dcl.list', 'DCL9\n')
         disk = self._file('c/system/diskstats_cache.json', '{not json')
         for func, path, message in ((module.packageUsage, usage, 'not read'),
-                                    (module.packageUsage, version0, 'not read'),
                                     (module.packageDynamicCode, dcl, 'not read'),
                                     (module.packageDiskStats, disk,
                                      'c/system/diskstats_cache.json stopped after 0 rows: JSONDecodeError')):

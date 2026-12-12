@@ -1,18 +1,17 @@
 __artifacts_v2__ = {
     "packageUsage": {
         "name": "Package Usage - Last Use by Reason",
-        "description": "Per package, the last time the package manager recorded a use of it for each use reason in "
-                       "package-usage.list",
+        "description": "Last use of a package in package-usage.list, by reason when the file records one",
         "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-27",
         "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Format from PackageUsage.java (AOSP android-12.0.0_r1, services/core/java/com/android/server/pm): "
-                 "the header PACKAGE_USAGE__VERSION_1, then one line per package with the name and one time per "
-                 "use reason, in milliseconds of the device clock; 0 means no use recorded for that "
-                 "reason. A file without that header (including version 0) is "
-                 "logged and not read. One row per package and reason whose time is not 0. Reason follows the "
+                 "version 0 has no header and stores one package and timestamp per line. Reason is blank. "
+                 "Version 0 was tested with invented records only. Version 1 starts with PACKAGE_USAGE__VERSION_1 "
+                 "and stores a package and one timestamp per use reason on each line. Times are milliseconds "
+                 "of the device clock. Zero means no recorded use. One row per positive time. Reason follows the "
                  "PackageManager.NOTIFY_PACKAGE_USE_* constants (0 activity, 1 service, 2 foreground service, 3 "
                  "broadcast receiver, 4 content provider, 5 backup, 6 cross package, 7 instrumentation). Other "
                  "positions are shown by index. Their meaning is unknown. A row is the last time a "
@@ -153,11 +152,15 @@ def packageUsage(context):
     label = 'Package Usage'
     data_list, sources = [], []
     for path, relative, lines in _lines(context, label):
-        if not lines or lines[0] != 'PACKAGE_USAGE__VERSION_1':
-            logfunc(f'{label}: {relative}: header is not PACKAGE_USAGE__VERSION_1, not read')
+        version_one = lines and lines[0] == 'PACKAGE_USAGE__VERSION_1'
+        # Check the whole file before reporting a headerless pair from a mixed or damaged store.
+        if not version_one and (not lines or any(line.startswith('PACKAGE_USAGE__') or
+                                                not re.fullmatch(r'\S+ \S+', line) for line in lines)):
+            logfunc(f'{label}: {relative}: unrecognized package usage format, not read')
             continue
         rows = []
-        for number, line in enumerate(lines[1:], 2):
+        start = 1 if version_one else 0
+        for number, line in enumerate(lines[start:], start + 1):
             if not line.strip():
                 continue
             tokens = line.split(' ')
@@ -167,7 +170,8 @@ def packageUsage(context):
                     if value != '0':
                         logfunc(f'{label}: {relative} line {number}: time {value!r} not a positive integer')
                     continue
-                rows.append((when, tokens[0], _REASONS.get(index, f'index {index}')))
+                reason = _REASONS.get(index, f'index {index}') if version_one else ''
+                rows.append((when, tokens[0], reason))
         if rows:
             sources.append(path)
         data_list += rows
