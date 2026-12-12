@@ -63,7 +63,12 @@ from scripts.ilapfuncs import abxread, artifact_processor, logfunc
 
 _ENTRY = re.compile(r'^(?P<time>\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\D{0,6}\d{1,2}[:.]\d{2}(?:[:.]\d{2}(?:\.\d{1,3})?)?'
                     r'(?:\s?[^\s\d:][^:\d]{0,7})?): (?P<msg>.*)$')
-_OTHER_TIME = re.compile(r'^\S[^:]{0,40}\d{1,2}[:.]\d{2}(?:[:.]\d{2})?[^:]{0,12}: ')
+# A localized date and clock still start a record even when Time must stay blank.
+_OTHER_TIME = re.compile(
+    r'^(?:\D{0,12}\d{1,2}:\d{2}\s+\d{1,2}/\d{1,2}/\d{2,4}|'
+    r'\d{1,4}(?:[\u200f./\s-]{1,4}\d{1,2}[\u200f./\s-]{1,4}|\s+[^\W\d_]{3,12}\s+)\d{1,4}'
+    r'\D{1,16}\d{1,2}\D{1,12}\d{2}[^\d:]{0,12}): '
+)
 
 
 
@@ -84,13 +89,15 @@ def _files(context, label):
 def parse_log(text):
     """Return the original time, message and first line number of each entry."""
     rows, previous = [], 0
+    in_entry = False
     for number, line in enumerate(re.split(r'\r\n|\r|\n', text), 1):
         if not line.strip():
             continue
         match = _ENTRY.match(line)
-        if match:
-            rows.append((match['time'], match['msg'], number))
-        elif rows and rows[-1][0] and not _OTHER_TIME.match(line):
+        if match or _OTHER_TIME.match(line):
+            in_entry = True
+            rows.append((match['time'], match['msg'], number) if match else ('', line, number))
+        elif in_entry:
             when, message, start = rows[-1]
             rows[-1] = (when, message + '\n' * (number - previous) + line, start)
         else:

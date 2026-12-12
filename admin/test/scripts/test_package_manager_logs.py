@@ -145,5 +145,15 @@ class PackageManagerLogsTests(unittest.TestCase):
         self.assertEqual(rows, [('11/14/23 22:14', 'first\n\n  more', 1), ('', '14 Nov 2023 22:15: second', 4)])
 
 
+    def test_continuations_follow_a_localized_entry_and_keep_version_numbers(self):
+        for stamp in ('14 Nov 2023 22:15', '14. 11. 2023. 22:15', '14\u200f/11\u200f/2023، 10:15 م',
+                      '2023-11-14 22 h 15', '22:15 14/11/23'):
+            text = f'11/14/23 22:14: first\n{stamp}: second\n  details\nVersion 1.23: incompatible'
+            self.assertEqual(module.parse_log(text), [
+                ('11/14/23 22:14', 'first', 1), ('', f'{stamp}: second\n  details\nVersion 1.23: incompatible', 2)])
+        self.assertEqual(module.parse_log('11/14/23 22:14: first\nVersion 1.23: incompatible'),
+                         [('11/14/23 22:14', 'first\nVersion 1.23: incompatible', 1)])
+
+
 if __name__ == '__main__':
     unittest.main()
