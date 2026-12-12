@@ -84,24 +84,26 @@ class ProcessExitInfoTests(unittest.TestCase):
         (headers, rows, source), _ = self._run(module.processExitRecords, [path, path])
 
         self.assertEqual(headers[:4], (('Exit Time', 'datetime'), 'Android User', 'Package', 'Process'))
-        self.assertEqual(len(headers), 23)
+        self.assertEqual(len(headers), 22)
+        self.assertNotIn('Source File', headers)
         self.assertEqual(rows, [
             (utc(1_700_000_000_000), 0, 'com.example.app', 'com.example.app', 1234, 3, 'REASON_LOW_MEMORY', 3,
              'SUBREASON_TOO_MANY_EMPTY', 400, 'IMPORTANCE_CACHED', 0, 'empty #17', 1000, 2000, 10100, 10100,
-             10100, 10100, 0, '', '', 'data/system/procexitstore/procexitinfo'),
+             10100, 10100, 0, '', ''),
             (utc(1_700_000_100_000), 10, 'com.example.app', 'com.example.app:remote', 99, 4, 'REASON_CRASH', 0,
              'SUBREASON_UNKNOWN', 100, 'IMPORTANCE_FOREGROUND', -1, '', 0, 0, 1010100, 1010100, 1010100, 1010100,
-             0, '0102', '', 'data/system/procexitstore/procexitinfo')])
+             0, '0102', '')])
         self.assertEqual(source, path)
 
     def test_summary_per_package_and_container_uid(self):
         path = self._file('data/system/procexitstore/procexitinfo', STORE)
-        (_, rows, _), _ = self._run(module.processExitByPackage, [path])
+        (headers, rows, _), _ = self._run(module.processExitByPackage, [path])
+        self.assertNotIn('Source File', headers)
         self.assertEqual(rows, [
             (utc(1_700_000_000_000), utc(1_700_000_000_000), 'com.example.app', 10100, 1,
-             'REASON_LOW_MEMORY 1', 'com.example.app', '0', 'data/system/procexitstore/procexitinfo'),
+             'REASON_LOW_MEMORY 1', 'com.example.app', '0'),
             (utc(1_700_000_100_000), utc(1_700_000_100_000), 'com.example.app', 1010100, 1,
-             'REASON_CRASH 1', 'com.example.app:remote', '10', 'data/system/procexitstore/procexitinfo')])
+             'REASON_CRASH 1', 'com.example.app:remote', '10')])
 
     def test_a_file_cut_short_is_logged_and_skipped(self):
         bad = self._file('data/system/procexitstore/procexitinfo', STORE[:-5])

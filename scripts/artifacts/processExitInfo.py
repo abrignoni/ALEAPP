@@ -14,7 +14,7 @@ __artifacts_v2__ = {
                  "real_uid 2, package_uid 3, defining_uid 4, process_name 5, connection_group 6, reason 7, "
                  "sub_reason 8, status 9, importance 10, pss 11, rss 12, timestamp 13, description 14, state 15, "
                  "trace_file 16), per core/proto/android/app/appexitinfo.proto. The file is read field by field "
-                 "off the wire. Unrecognized fields are skipped. Source File names the store. The "
+                 "off the wire. Unrecognized fields are skipped. Source File appears with multiple stores. The "
                  "writer leaves a zero number or an empty text off the wire, so an absent number shows 0. Exit "
                  "Time is the timestamp field, Unix milliseconds in UTC (ApplicationExitInfo.getTimestamp), the "
                  "device clock when the platform noted the death. Reason, Sub-reason and Importance keep the "
@@ -60,7 +60,7 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Logs & Diagnostics",
         "notes": "A summary of Process Exit Info - Records from the same file and decoding: one row per package "
-                 "and Container UID within each Source File. Last "
+                 "and Container UID per store. Source File appears with multiple stores. Last "
                  "Exit and First Exit are the newest and oldest timestamp kept for it; Exits by Reason counts the "
                  "records by AOSP reason name, or the stored number where none is published. The platform drops "
                  "the oldest records past a bounded number, so First Exit is the oldest exit still kept, not the "
@@ -229,7 +229,7 @@ def _records(context, label):
                 logfunc(f'{label}: {relative} record {index} not read: {type(ex).__name__}')
         logfunc(f'{label}: {relative}: {len(decoded)} records, last written {_utc(last_update)}')
         found.extend(decoded)
-    return found, '\n'.join(sources)
+    return found, sources
 
 
 @artifact_processor
@@ -238,8 +238,10 @@ def processExitRecords(context):
                     'Reason (AOSP)', 'Sub-reason (as stored)', 'Sub-reason (AOSP)', 'Importance (as stored)',
                     'Importance (AOSP)', 'Status (as stored)', 'Description', 'PSS (kB)', 'RSS (kB)', 'Real UID',
                     'Package UID', 'Defining UID', 'Container UID (as stored)', 'Connection Group',
-                    'Process State Summary (hex)', 'Trace File', 'Source File')
-    found, source = _records(context, 'Process Exit Info - Records')
+                    'Process State Summary (hex)', 'Trace File')
+    found, sources = _records(context, 'Process Exit Info - Records')
+    if len(sources) > 1:
+        data_headers += ('Source File',)
     data_list = []
     for relative, pkg, uid, rec in found:
         reason, sub, imp = rec.get(7, 0), rec.get(8, 0), rec.get(10, 0)
@@ -249,15 +251,18 @@ def processExitRecords(context):
                           REASONS.get(reason, ''), sub, SUBREASONS.get(sub, ''), imp, IMPORTANCE.get(imp, ''),
                           rec.get(9, 0), _text(rec.get(14)), rec.get(11, 0), rec.get(12, 0), rec.get(2, 0),
                           rec.get(3, 0), rec.get(4, 0), uid, rec.get(6, 0),
-                          state.hex() if state else '', _text(rec.get(16)), relative))
-    return data_headers, data_list, source
+                          state.hex() if state else '', _text(rec.get(16)))
+                         + ((relative,) if len(sources) > 1 else ()))
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def processExitByPackage(context):
     data_headers = (('Last Exit', 'datetime'), ('First Exit', 'datetime'), 'Package', 'Container UID (as stored)',
-                    'Exit Records', 'Exits by Reason', 'Process Names', 'Android User', 'Source File')
-    found, source = _records(context, 'Process Exit Info - By Package')
+                    'Exit Records', 'Exits by Reason', 'Process Names', 'Android User')
+    found, sources = _records(context, 'Process Exit Info - By Package')
+    if len(sources) > 1:
+        data_headers += ('Source File',)
     groups = collections.defaultdict(list)
     for relative, pkg, uid, rec in found:
         groups[(relative, pkg, uid)].append(rec)
@@ -268,5 +273,6 @@ def processExitByPackage(context):
         users = sorted({r.get(3, 0) // 100_000 for r in recs})
         data_list.append((max(times) if times else '', min(times) if times else '', pkg, uid, len(recs),
                           '; '.join(f'{name} {n}' for name, n in by_reason.most_common()),
-                          ', '.join(sorted({_text(r.get(5)) for r in recs})), ', '.join(map(str, users)), relative))
-    return data_headers, data_list, source
+                          ', '.join(sorted({_text(r.get(5)) for r in recs})), ', '.join(map(str, users)))
+                         + ((relative,) if len(sources) > 1 else ()))
+    return data_headers, data_list, '\n'.join(sources)
