@@ -228,7 +228,8 @@ class OptInVolumeTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix='leapp_volume_times_run_')
+        # Custom plugin roots must not inherit aliases from the system temp directory.
+        cls.tmp = str(pathlib.Path(tempfile.mkdtemp(prefix='leapp_volume_times_run_')).resolve())
         core = leapp.name.lower()
         plugins = os.path.join(cls.tmp, 'plugins')
         os.makedirs(plugins)

@@ -64,7 +64,7 @@ class TestBuildRequest(unittest.TestCase):
     """ gui.run.build_request hands the keys and the password of a backup to the run. """
 
     def setUp(self):
-        for name in ("run_order", "profile_for_report"):
+        for name in ("run_order", "profile_for_report", "custom_for_run"):
             patcher = mock.patch.object(run.artifact_list, name, return_value=None)
             patcher.start()
             self.addCleanup(patcher.stop)

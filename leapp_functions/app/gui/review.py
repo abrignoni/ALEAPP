@@ -14,6 +14,7 @@ from leapp_functions.app.gui.custom_widgets import (GAP, Caption, Card, mark_lin
                                                     wrap_to_width)
 from leapp_functions.app.output import default_output_folder_name
 from scripts.raw_image import FOUND_AUTOMATICALLY, RawInput, repeat_note
+from scripts.text_labels import quoted_text
 
 CHECK_DELAY = 1000
 KEY_WIDTH = 104
@@ -78,6 +79,16 @@ def secret_text(run, field):
     return GIVEN if secret_fields.kind(field) == "text" else value
 
 
+def custom_text(artifacts):
+    """ The custom artifacts folder applied, and how many of its artifacts will run. """
+    count = len(artifacts.custom)
+    selected = len(artifacts.selected.intersection(artifacts.custom))
+    folder = quoted_text(artifacts.loader.custom_root) + (
+        " (recursive)" if artifacts.custom_recursive else "")
+    return (f"{folder}\n{count} custom artifact{'' if count == 1 else 's'}, "
+            f"{selected} selected")
+
+
 def summary_rows(state):
     """ The lines of the summary: (key, value). """
     run, case = state.run, state.case
@@ -89,6 +100,8 @@ def summary_rows(state):
               for field in secret_fields.FIELDS),
             ("Artifacts", artifacts_text(state.artifacts)),
             ("Profile", artifact_list.profile_for_report(state.artifacts) or NONE),
+            *((("Custom artifacts", custom_text(state.artifacts)),)
+              if state.artifacts.custom_path else ()),
             ("Output folder", run.output.get().strip()),
             ("Report folder", run.folder_name.get().strip() or default_output_folder_name()))
 
