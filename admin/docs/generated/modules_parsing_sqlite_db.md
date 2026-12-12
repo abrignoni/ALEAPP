@@ -409,6 +409,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | privateSmsBox |
 | protonVPN |
 | protonmail |
+| qcrilRadio |
 | recoveryApps |
 | reddit |
 | revolut |
