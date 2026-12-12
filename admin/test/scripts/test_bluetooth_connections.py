@@ -82,6 +82,31 @@ class BluetoothBackupTests(unittest.TestCase):
             ('A', ''), ('B', ''), ('B', 'bt_config.bak; LinkKey differs from the first section for this device in bt_config.conf'),
         ])
 
+    def test_description_explains_when_comparison_is_unavailable(self):
+        description = module.__artifacts_v2__['get_bluetoothConnections']['description']
+        self.assertIn('missing or unreadable', description)
+        self.assertIn('every backup device', description)
+
+    def test_comparison_preserves_undecodable_bytes_and_exports_safe_text(self):
+        record = b'[11:22:33:44:55:66]\rName = X\xff\rLinkKey = '
+        conf = self.root / 'bt_config.conf'
+        bak = self.root / 'bt_config.bak'
+        conf.write_bytes(record + b'A\xff\r')
+        for backup_key, expected in ((b'A\xfe', 2), (b'A\xff', 1), ('A\ufffd'.encode(), 2)):
+            with self.subTest(backup_key=backup_key):
+                bak.write_bytes(record + backup_key + b'\r')
+                _, rows, sources = self._run([str(conf), str(bak)])
+                self.assertEqual(len(rows), expected)
+                self.assertEqual(len(sources.splitlines()), expected)
+                self.assertEqual(rows[0][3], 'Undecodable LinkKey')
+                self.assertEqual(rows[0][1], 'X\ufffd')
+                for row in rows:
+                    ''.join(row).encode('utf-8')
+                if expected == 2:
+                    self.assertIn('LinkKey differs', rows[1][4])
+                if backup_key == 'A\ufffd'.encode():
+                    self.assertEqual(rows[1][3], 'A\ufffd')
+
     def test_a_backup_is_compared_only_with_the_config_in_its_own_folder(self):
         files = [self._file('other/misc/bluedroid/bt_config.conf', BAK),
                  self._file('data/misc/bluedroid/bt_config.bak', BAK)]

@@ -3,11 +3,12 @@ __artifacts_v2__ = {
         "name": "Bluetooth Connections",
         "description": "Sections of bt_config.conf that are named by a MAC address: the Timestamp key "
                        "read as Unix seconds, Name, the MAC address and LinkKey. A section is not by "
-                       "itself proof of a connection. A backup row reports a device missing from "
-                       "the sibling bt_config.conf or a LinkKey that differs from the one in that device's first section.",
+                       "itself proof of a connection. If the sibling bt_config.conf is missing or unreadable, "
+                       "every backup device is reported with that status. Otherwise a backup row identifies a "
+                       "device absent from that file or a LinkKey that differs from its first section for that device.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-06-23",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Reads every bt_config.conf the path matches; the report's located at line lists each "
@@ -139,7 +140,7 @@ def device_sections(path):
     written with an empty value is kept."""
     sections = []
     in_device = False
-    with open(path, 'r', encoding='utf-8', errors='replace') as f:
+    with open(path, 'r', encoding='utf-8', errors='surrogateescape') as f:
         for line in f:
             line = line.strip()
             if line.startswith('['):
@@ -158,7 +159,13 @@ def _row(mac, keys, comparison):
         when = convert_unix_ts_to_utc(int(timestamp)) if timestamp else ''
     except (ValueError, OverflowError):
         when = ''
-    return (when, keys.get('Name', ''), mac, keys.get('LinkKey', ''), comparison)
+    name = keys.get('Name', '').encode('utf-8', 'surrogateescape').decode('utf-8', 'replace')
+    link_key = keys.get('LinkKey', '')
+    try:
+        link_key.encode('utf-8')
+    except UnicodeEncodeError:
+        link_key = 'Undecodable LinkKey'
+    return (when, name, mac, link_key, comparison)
 
 
 def backup_rows(backup):
