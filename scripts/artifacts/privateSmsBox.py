@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "the stored type and status codes",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Private SMS Box (com.privatesmsbox, and com.privatesmsbox.calc, a second package of the app; the "
@@ -52,11 +52,11 @@ __artifacts_v2__ = {
     },
     "privatesmsbox_calls": {
         "name": "Private SMS Box - Call Log",
-        "description": "Calls of protected numbers recorded by Private SMS Box (callhistory of privatesms.db) with "
+        "description": "Calls recorded in the callhistory table of privatesms.db with "
                        "the stored block codes",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "One row per callhistory record of privatesms.db of Private SMS Box (com.privatesmsbox and "
@@ -76,8 +76,8 @@ __artifacts_v2__ = {
         "artifact_icon": "phone-call",
     },
     "privatesmsbox_contacts": {
-        "name": "Private SMS Box - Protected Contacts",
-        "description": "Numbers placed under Private SMS Box protection (usermaster of privatesms.db): name, "
+        "name": "Private SMS Box - Contacts",
+        "description": "Contact records in the usermaster table of privatesms.db with name, "
                        "number, block codes, draft and note",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-14",
@@ -140,7 +140,7 @@ def _read(context, table, wanted, convert):
         relative = context.get_relative_path(file_found)
         parts = re.split(r'[\\/]', relative)
         app = parts[-3] if len(parts) >= 3 and parts[-2] == 'databases' else ''
-        if not app.startswith('com.privatesmsbox'):
+        if app not in ('com.privatesmsbox', 'com.privatesmsbox.calc'):
             continue
         db = open_sqlite_db_readonly(file_found)
         if db is None:

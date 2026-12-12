@@ -1,4 +1,4 @@
-"""privateSmsBox reads the messages, calls and protected contacts of privatesms.db (com.privatesmsbox*).
+"""privateSmsBox reads the messages, calls and contacts of privatesms.db.
 
 The table layouts are copied from the public image pixel3_a12 (privatesms.db of com.privatesmsbox.calc), where the
 three tables exist with no row; every value is an invented example. The cases are the path pattern (a decoy beside
@@ -132,6 +132,20 @@ class PrivateSmsBoxTests(unittest.TestCase):
                 opened.assert_called_once_with(valid)
                 self.assertEqual(source, valid)
                 self.assertEqual(len(rows), 1)
+
+    def test_unrelated_package_sharing_the_prefix_is_skipped(self):
+        paths = [self._db('data/user/0', package) for package in
+                 ('com.privatesmsboxother', 'com.privatesmsbox.backup')]
+        with mock.patch.object(module, 'open_sqlite_db_readonly', wraps=module.open_sqlite_db_readonly) as opened:
+            _, rows, source = module.privatesmsbox_messages.__wrapped__(self._context(paths))
+            opened.assert_not_called()
+        self.assertEqual((rows, source), ([], ''))
+
+    def test_report_labels_do_not_claim_protection(self):
+        for key in ('privatesmsbox_contacts', 'privatesmsbox_calls'):
+            artifact = module.__artifacts_v2__[key]
+            with self.subTest(key=key):
+                self.assertNotIn('protect', (artifact['name'] + artifact['description']).lower())
 
     def test_a_database_without_the_table_is_logged_and_kept_in_the_sources(self):
         path = self.root / 'data/data/com.privatesmsbox/databases/privatesms.db'
