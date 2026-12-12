@@ -23,14 +23,14 @@ __artifacts_v2__ = {
                  "line continues the previous message, so a message holding ' | ' stays whole. A JSON entry "
                  "that is not an object is skipped and the other entries of the file are kept. Timestamp (UTC) is a Unix time in seconds or "
                  "milliseconds; a time the app saves as text is kept in Time As Stored, in the device's "
-                 "local time and locale, not converted. Source App is the app the notification came "
+                 "local time and locale, not converted. Zero and unconvertible numbers stay raw. Source App is the app the notification came "
                  "from as the capturing app stores it; for TheBotBox and the TheCosmoNomad text log it "
                  "is the app the capturing app is written for (com.whatsapp, or "
                  "org.thoughtcrime.securesms for signalMsgLog.txt), not a stored value. Sender is blank "
                  "where only the notification title is stored. Marked Deleted is Yes or No where the "
                  "row records a deleted flag (jimale isDeleted, TheBotBox isDeleted), blank otherwise. "
                  "A row records a notification the app captured, not that the message was read. "
-                 "Capturing App and Android User tell the stores apart; every storage copy that reads "
+                 "Source File identifies the contributing store; every storage copy that reads "
                  "differently is read and the rows the copies share are reported once. Tested on files "
                  "built to the published formats. No image in sample_data holds any of the five apps "
                  "(checked absence); verifying it needs an extraction that holds one of them, and none is "
@@ -68,7 +68,11 @@ _LOCAL = ' (device local time)'
 _SQLITE_HEADER = b'SQLite format 3\x00'
 _READ_ERRORS = (sqlite3.Error, OSError, ValueError, ET.ParseError, AttributeError, TypeError)
 # DateFormat.getDateTimeInstance(SHORT, SHORT) in its numeric forms: 12/7/26, 3:04 PM; 07.12.26, 15:04; 2026/12/07 15:04
-_LOG_DATE = re.compile(r'\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s*[AaPp]\.?\s?[Mm]\.?)?')
+_PERIOD = r'[^\W\d_]+\.?(?:\s+[^\W\d_]+\.?)?'
+_LOG_DATE = re.compile(
+    r'\d{1,4}[./-]\s*\d{1,2}[./-]\s*\d{1,4}\.?,?\s+'
+    rf'(?:{_PERIOD}\s*)?\d{{1,2}}[:.]\d{{2}}(?:[:.]\d{{2}})?(?:\s*{_PERIOD})?'
+)
 
 
 def _times(value):
@@ -76,8 +80,13 @@ def _times(value):
     anything else is kept as stored, said to be the device's local time."""
     if isinstance(value, str) and value.strip().isdigit():
         value = int(value)
-    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 1e9:
-        return convert_unix_ts_to_utc(value), ''
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if value == 0:
+            return '', str(value)
+        try:
+            return convert_unix_ts_to_utc(value), ''
+        except (ValueError, OverflowError):
+            return '', str(value)
     return '', f'{value}{_LOCAL}' if value not in (None, '') else ''
 
 
@@ -135,13 +144,15 @@ def _text_log(path, source_app):
     """'date | sender: message' per line; a line whose part before ' | ' is not a short date and time
     continues the previous message."""
     rows = []
-    for line in pathlib.Path(path).read_text(encoding='utf-8', errors='replace').splitlines():
-        date, sep, rest = line.partition(' | ')
-        if sep and _LOG_DATE.fullmatch(date.strip()):
-            sender, message = _split_sender(rest)
-            rows.append(['', f'{date}{_LOCAL}', source_app, sender, sender, message, ''])
-        elif rows:
-            rows[-1][5] += '\n' + line
+    with pathlib.Path(path).open(encoding='utf-8', errors='replace') as stream:
+        for raw_line in stream:
+            line = raw_line.removesuffix('\n')
+            date, sep, rest = line.partition(' | ')
+            if sep and _LOG_DATE.fullmatch(date.strip()):
+                sender, message = _split_sender(rest)
+                rows.append(['', f'{date}{_LOCAL}', source_app, sender, sender, message, ''])
+            elif rows:
+                rows[-1][5] += '\n' + line
     return [tuple(row) for row in rows]
 
 
@@ -201,7 +212,7 @@ def _package(relative):
 @artifact_processor
 def get_recoveryAppsMessages(context):
     data_headers = (('Timestamp (UTC)', 'datetime'), 'Android User', 'Time As Stored', 'Capturing App',
-                    'Source App', 'Chat', 'Sender', 'Message', 'Marked Deleted', 'Method')
+                    'Source App', 'Chat', 'Sender', 'Message', 'Marked Deleted', 'Method', 'Source File')
     file_rows, sources = [], []
     for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
@@ -214,9 +225,9 @@ def get_recoveryAppsMessages(context):
         except _READ_ERRORS as ex:
             logfunc(f'Recovery Apps: {relative} not read: {type(ex).__name__}')
             continue
-        copy_rows = [(row[0], android_user(relative), row[1], package) + row[2:] + (method,) for row in rows]
+        copy_rows = [(row[0], android_user(relative), row[1], package) + row[2:] + (method, relative) for row in rows]
         file_rows.append((file_found, copy_rows))
         if rows:
             sources.append(file_found)
-    data_list = union_view_rows(context, file_rows)
+    data_list = union_view_rows(context, file_rows, ignore=(len(data_headers) - 1,))
     return data_headers, data_list, '\n'.join(sources)

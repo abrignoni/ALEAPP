@@ -78,11 +78,11 @@ class RecoveryAppsTests(unittest.TestCase):
 
         self.assertEqual(headers[0], ('Timestamp (UTC)', 'datetime'))
         self.assertEqual(headers[1], 'Android User')
-        self.assertEqual(len(headers), 10)
+        self.assertEqual(headers[10:], ('Source File',))
         self.assertEqual(len(rows), 3)
         first, group, second = rows
         self.assertEqual(str(first[0])[:19], '2023-11-14 22:13:20')
-        self.assertEqual(first[1:], ('0', '', 'com.tiriig.whatsdeleted', 'com.whatsapp', 'alice', 'alice',
+        self.assertEqual(first[1:10], ('0', '', 'com.tiriig.whatsdeleted', 'com.whatsapp', 'alice', 'alice',
                                      'hello', 'Yes', 'WhatsDeleted (jimale) Chat table'))
         self.assertEqual(group[5:9], ('Team', 'bob', 'hi all', 'No'))
         self.assertEqual(second[:9], ('', '10', 'Tue 10:00 (device local time)', 'com.tiriig.whatsdeleted',
@@ -133,6 +133,20 @@ class RecoveryAppsTests(unittest.TestCase):
         self.assertEqual(rows[0][9], 'WhatsDeleted (TheCosmoNomad) text log')
         self.assertEqual(source.split('\n'), [str(whatsapp), str(signal)])
 
+    def test_localized_day_periods_and_embedded_separators(self):
+        path = self._path('data/data', 'com.gmail.anubhavdas54.whatsdeleted', 'files', 'msgLog.txt')
+        path.write_text('26. 11. 2. 오후 9:05 | aria: one\u2028two\u2029three\n'
+                        '2/11/26, 8:05 p. m. | pat: next\n', encoding='utf-8')
+        _, rows, _ = self._run([str(path)])
+        self.assertEqual([r[7] for r in rows], ['one\u2028two\u2029three', 'next'])
+        self.assertEqual(rows[0][2], '26. 11. 2. 오후 9:05 (device local time)')
+
+    def test_early_unix_times_are_not_local_text(self):
+        path = self._jimale('data/data', [('x', 'early', 1_000_000_000, 'com.whatsapp', 0, 0)])
+        _, rows, _ = self._run([path])
+        self.assertEqual(str(rows[0][0])[:19], '2001-09-09 01:46:40')
+        self.assertEqual(rows[0][2], '')
+
     def test_wassaver_captured_messages(self):
         items = [{'isGroup': True, 'groupName': 'Family', 'sender': 'jane', 'timestamp': 1_700_000_000_000,
                   'packageName': 'com.whatsapp', 'text': 'dinner'}, None, 'text',
@@ -168,6 +182,7 @@ class RecoveryAppsTests(unittest.TestCase):
         _, rows, source = self._run(paths)
         self.assertEqual([r[7] for r in rows], ['hello', 'later'])
         self.assertEqual(source.split('\n'), paths)
+        self.assertEqual([r[-1] for r in rows], [pathlib.Path(p).relative_to(self.root).as_posix() for p in paths])
 
     def test_the_package_is_the_folder_above_the_store_folder(self):
         path = self._jimale('com.wassaver.app/data/data', [('mo', 'hi', 1_700_000_000, 'com.whatsapp', 0, 0)])
