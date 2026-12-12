@@ -1,5 +1,8 @@
 {
   "**/oruxmaps/tracklogs/oruxmapstracks.db*": "pre-existing when the anchor check was added; matched nothing on the corpora measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12, breadth unestablished",
+  "*/system/device_policies.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's store under /data/system; measured 2026-12-12 on 132 Android archives",
+  "*/system/users/*/device_policies.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's per-user store under /data/system/users; measured 2026-12-12 on 132 Android archives",
+  "*/system/users/*/profile_owner.xml": "shared or system location: no app data container in the path; DevicePolicyManagerService's per-user profile owner store under /data/system/users; measured 2026-12-12 on 132 Android archives",
   "*/system/locksettings.db*": "shared or system location: no app data container in the path; measured 2026-10-26 on 22 registered Android corpora, one database per image under data/system or userdata/system",
   "*/system/appops/history/*.xml": "shared or system location: no app data container in the path; measured 2026-11-28 on 17 registered Android corpora, one appops/history folder per image under data/system or userdata/system",
   "*/system/job/jobs.xml": "shared or system location: no app data container in the path; measured 2026-11-28 on 10 registered Android corpora, one system/job folder per image under data/system or userdata/system",
