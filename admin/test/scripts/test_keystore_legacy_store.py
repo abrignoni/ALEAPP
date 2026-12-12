@@ -63,6 +63,17 @@ class KeystoreLegacyStoreTests(unittest.TestCase):
         for export in ('html', 'tsv', 'lava'):
             self.assertTrue(check_output_types(export, outputs))
 
+    def test_only_the_store_in_the_keystore_folder_contributes(self):
+        backup = self.db.parent / 'vpnprofilestore.sqlite-backup' / self.db.name
+        backup.parent.mkdir()
+        with contextlib.closing(sqlite3.connect(backup)) as db:
+            db.execute('CREATE TABLE profiles (owner INTEGER, alias BLOB, profile BLOB)')
+            db.execute('INSERT INTO profiles VALUES (1000, ?, zeroblob(1))', (b'backup',))
+            db.commit()
+        _, rows, source = self._run([str(p) for p in (backup, self.db, self.wal, self.packages)])
+        self.assertEqual(source, str(self.db))
+        self.assertEqual(len(rows), 3)
+
     def test_profiles(self):
         path = str(self.db)
         headers, rows, source = self._run([path, path, str(self.wal), str(self.packages)])

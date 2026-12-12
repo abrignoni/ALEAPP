@@ -173,7 +173,7 @@ __artifacts_v2__ = {
                        "the stored entry. The entry itself is not decoded.",
         "author": "@G33KF, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per row of the profiles table of vpnprofilestore.sqlite. keystore2's legacy keystore "
@@ -577,7 +577,9 @@ def androidKeystoreLegacyEntries(context):
 def androidKeystoreLegacyStore(context):
     files_found = context.get_files_found()
     packages_by_root = _packages_by_root(files_found)
-    databases = _dedupe_identical([p for p in files_found if p.endswith('vpnprofilestore.sqlite')])
+    databases = _dedupe_identical([
+        p for p in files_found if p.replace(os.sep, '/').endswith('/misc/keystore/vpnprofilestore.sqlite')
+    ])
     data_list = []
     sources = []
     for db_path in databases:
