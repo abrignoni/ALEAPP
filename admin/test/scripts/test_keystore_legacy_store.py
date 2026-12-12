@@ -19,6 +19,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from scripts.artifacts import androidKeystore as module
+from scripts.ilapfuncs import check_output_types
 
 
 class KeystoreLegacyStoreTests(unittest.TestCase):
@@ -55,6 +56,12 @@ class KeystoreLegacyStoreTests(unittest.TestCase):
         pattern = module.__artifacts_v2__['androidKeystoreLegacyStore']['paths'][0]
         self.assertTrue(fnmatch.fnmatch('/data/misc/keystore/vpnprofilestore.sqlite-wal', pattern))
         self.assertFalse(fnmatch.fnmatch('/data/misc/keystore/persistent.sqlite', pattern))
+
+    def test_undated_entries_keep_user_ids_out_of_the_timeline(self):
+        outputs = module.__artifacts_v2__['androidKeystoreLegacyStore']['output_types']
+        self.assertFalse(check_output_types('timeline', outputs))
+        for export in ('html', 'tsv', 'lava'):
+            self.assertTrue(check_output_types(export, outputs))
 
     def test_profiles(self):
         path = str(self.db)

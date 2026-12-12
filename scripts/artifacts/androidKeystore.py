@@ -195,7 +195,7 @@ __artifacts_v2__ = {
                  "on every image in sample_data. Verifying it needs an extraction that holds rows there, and none "
                  "is available at the moment.",
         "paths": ('*/misc/keystore/vpnprofilestore.sqlite*', '*/system/packages.list'),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "lock",
         "sample_data": {
             "hickman_a13": "Android 13 | 0 rows",
