@@ -3,23 +3,18 @@ __artifacts_v2__ = {
         "name": "Magisk - Superuser Policies",
         "description": "Root (superuser) decisions stored by Magisk in magisk.db per UID: the package when stored, "
                        "the policy and its expiry as stored",
-        "author": "@G33KF, Claude",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "One row per row of the policies table of data/adb/magisk.db. Policy labels follow the SuPolicy "
-                 "enum of the Magisk app (INTERACTIVE 0, DENY 1, ALLOW 2, "
-                 "https://github.com/topjohnwu/Magisk/blob/2c6adbc69ba0e5dce09cd13c6d9aca5de30efe76/app/src/main/"
-                 "java/com/topjohnwu/magisk/core/model/su/SuPolicy.kt#L5-L7); the database is also written by the "
-                 "native daemon, whose enum was not checked, so the stored number is shown beside the label. "
-                 "Package is the package_name column, which older Magisk versions store and later ones do not "
-                 "(blank then; the UID is not resolved). Until, Logging and Notification are as stored: their "
-                 "units were not traced to a source. A policy row records a stored decision, not that root was "
-                 "used: Superuser Log (magisk.py, sulogs.db) holds the requests. The hidelist (older versions) and "
-                 "denylist (later) tables are not read: they held no row on any public image read.",
+        "notes": "The policies table records a decision for a UID. A row does not establish use of root. "
+                 "Labels follow QUERY, DENY and ALLOW in Magisk v23.0, "
+                 "https://github.com/topjohnwu/Magisk/blob/v23.0/native/jni/include/db.hpp. "
+                 "The package_name column is present on pixel3_a11 and pixel3_a12. It stays blank when absent. "
+                 "Until is the stored value. Its unit is unverified.",
         "paths": ('*/adb/magisk.db*',),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "shield",
         "sample_data": {
             "pixel3_a11": "Android 11 | 1 row",
@@ -34,17 +29,15 @@ __artifacts_v2__ = {
     "magisk_settings": {
         "name": "Magisk - Daemon Settings",
         "description": "The settings and strings tables of magisk.db, key and value as stored",
-        "author": "@G33KF, Claude",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-14",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "data/adb/magisk.db settings (integer values) and strings (text values), one row per key, Table "
-                 "naming which. Values are as stored: no setting was traced to a source. A key that is absent "
-                 "is only absent from the database read: it does not show that a feature was off, nor which "
-                 "value the daemon used.",
+        "notes": "The settings and strings tables hold key and value pairs. An absent key gives no information "
+                 "about the value in use.",
         "paths": ('*/adb/magisk.db*',),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "settings",
         "sample_data": {
             "pixel3_a11": "Android 11 | 1 row",
@@ -56,30 +49,41 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows",
         },
     },
+    "magisk_lists": {
+        "name": "Magisk - Package and Process Lists",
+        "description": "Package and process names recorded in the hidelist and denylist tables of magisk.db",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
+        "creation_date": "2026-12-12",
+        "last_update_date": "2026-12-12",
+        "requirements": "none",
+        "category": "Installed Apps",
+        "notes": "The table identifies where the entry was stored. A row does not show whether a process ran. "
+                 "The tables were empty on the four samples with this database. Populated rows were tested "
+                 "with invented records.",
+        "paths": ('*/adb/magisk.db*',),
+        "output_types": ["html", "tsv", "lava"],
+        "artifact_icon": "list",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
+        },
+    },
     "magisk_log": {
         "name": "Magisk - Daemon Log",
         "description": "Lines of the Magisk daemon log (magisk.log, and magisk.log.bak from an earlier boot): "
                        "time as stored, level, process and thread ids, message",
-        "author": "@G33KF, Claude",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "data/cache/magisk.log and magisk.log.bak, one row per non-empty line; Line is its index among "
-                 "the non-empty lines of its file. Line shape \"MM-DD HH:MM:SS.mmm PID TID L : message\", each "
-                 "entry ended by a newline and a NUL byte (Magisk v23.0 daemon.cpp logfile_writer, "
-                 "https://github.com/topjohnwu/Magisk/blob/97c1e181c5a96217021d96bcdc4d4e31fbfce2ac/native/jni/"
-                 "core/daemon.cpp). The time has no year and no zone and is kept as text; it is not monotonic "
-                 "across boot stages, so it is not converted. At that commit the log is renamed to .bak at "
-                 "post-fs-data when it holds data, so .bak normally holds an earlier boot and older boots are "
-                 "gone. A line without that shape is kept whole in Message with the other columns empty. "
-                 "Identical lines of a second copy of the same file are reported once. Only Magisk 23.0 was "
-                 "read on the public images for Magisk 23.0, 25.2 and 28.0. Magisk 20.4 (canary e66b0bf3, version "
-                 "code 20425, pixel3_a11) wrote logcat threadtime lines, with the tag Magisk between the level "
-                 "and the colon; the tag is left out of Message, and its two '--------- beginning of' lines "
-                 "are kept whole.",
+        "notes": "Each non-empty line of magisk.log or its backup contributes one row. "
+                 "Line is the position among non-empty lines. The clock has no year or time zone. "
+                 "Unrecognized lines stay in Message. The two formats follow the daemon log and logcat.",
         "paths": ('*/cache/magisk.log*',),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "file-text",
         "sample_data": {
             "pixel3_a11": "Android 11 | 2249 rows",
@@ -95,20 +99,13 @@ __artifacts_v2__ = {
         "name": "Magisk - Installation Files",
         "description": "Files of the Magisk installation folder data/adb/magisk: path, size, SHA-256, file time, "
                        "and the Magisk version recorded in util_functions.sh",
-        "author": "@G33KF, Claude",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "One row per file under data/adb/magisk, Path relative to that folder. SHA-256 is computed over "
-                 "the extracted file. Modified is the UTC modification time the input records for the file, not "
-                 "a time written by Magisk, and blank when it records none (a reading with no zone is in its own "
-                 "column, as recorded); on pixel3_a12 five binaries "
-                 "carry 1 January 1981, earlier than the Magisk release, so it is not an install time. Magisk "
-                 "Version and Version Code are read from the MAGISK_VER (quoted with ' or \") and MAGISK_VER_CODE "
-                 "lines of "
-                 "util_functions.sh, on that row only. A file listed here is installed, not proof it ran. "
-                 "Byte-identical copies of the same file are reported once.",
+        "notes": "Path starts at the installation folder. The version fields come from util_functions.sh. "
+                 "The modification time comes from the extraction. A clock reading without a zone stays as text.",
         "paths": ('*/adb/magisk/*',),
         "output_types": "standard",
         "artifact_icon": "package",
@@ -131,9 +128,9 @@ import re
 import sqlite3
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, null_absent_columns, open_sqlite_db_readonly
 
-_POLICY = {0: 'interactive', 1: 'deny', 2: 'allow'}
+_POLICY = {0: 'query', 1: 'deny', 2: 'allow'}
 # daemon.cpp logfile_writer (v23.0): strftime "%m-%d %T" + ".%03d %5d %5d %c : " + message
 # Magisk 20.4 wrote logcat threadtime lines, with a tag before the colon
 _LOG_LINE = re.compile(r'(\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}) +(\d+) +(\d+) ([A-Z]) (?:\S+ +)?: (.*)')
@@ -150,17 +147,17 @@ def _tables(db):
     return {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
 
 
-def _policies_sql(db):
+def _policies_sql(db, path):
     if 'policies' not in _tables(db):
         return None
-    have = {row[1] for row in db.execute('PRAGMA table_info(policies)')}
-    wanted = ('uid', 'package_name', 'policy', 'until', 'logging', 'notification')
-    return f"SELECT {', '.join(name if name in have else 'NULL' for name in wanted)} FROM policies ORDER BY 1"
+    query = 'SELECT uid, package_name, policy, until, logging, notification FROM policies ORDER BY 1'
+    return null_absent_columns(path, query)
 
 
-def _union_sql(db, columns, names, order):
-    parts = [f"SELECT '{name}', {columns} FROM {name}" for name in names if name in _tables(db)]
-    return ' UNION ALL '.join(parts) + f' ORDER BY {order}' if parts else None
+def _union_sql(db, columns, names):
+    tables = _tables(db)
+    parts = [f"SELECT '{name}', {columns} FROM {name}" for name in names if name in tables]
+    return ' UNION ALL '.join(parts) + ' ORDER BY 1, 2' if parts else None
 
 
 def _db_rows(context, label, build_sql):
@@ -177,7 +174,7 @@ def _db_rows(context, label, build_sql):
             if db is None:
                 logfunc(f'{label}: {relative} not opened')
                 continue
-            sql = build_sql(db)
+            sql = build_sql(db, file_found)
             if sql:
                 rows = db.execute(sql).fetchall()
         except sqlite3.Error as ex:
@@ -190,32 +187,42 @@ def _db_rows(context, label, build_sql):
             logfunc(f'{label}: {relative} has none of the tables read')
         if rows:
             source_paths.append(file_found)
-        found.extend(rows)
-    return found, source_paths
+        found.extend((relative, tuple(row)) for row in rows)
+    suffix = ('Source File',) if len(source_paths) > 1 else ()
+    return [row + ((relative,) if suffix else ()) for relative, row in found], source_paths, suffix
 
 
 @artifact_processor
 def magisk_policies(context):
-    found, source_paths = _db_rows(context, 'Magisk - Superuser Policies', _policies_sql)
+    found, source_paths, suffix = _db_rows(context, 'Magisk - Superuser Policies', _policies_sql)
     data_list = [(_blank(uid), _blank(package), _POLICY.get(policy, ''), _blank(policy), _blank(until),
-                  _blank(logging), _blank(notification))
-                 for uid, package, policy, until, logging, notification in found]
+                  _blank(logging), _blank(notification), *source)
+                 for uid, package, policy, until, logging, notification, *source in found]
     data_headers = ('UID (as stored)', 'Package', 'Policy', 'Policy (as stored)', 'Until (as stored)',
                     'Logging (as stored)', 'Notification (as stored)')
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers + suffix, data_list, '\n'.join(source_paths)
 
 
 @artifact_processor
 def magisk_settings(context):
-    found, source_paths = _db_rows(context, 'Magisk - Daemon Settings',
-                                   lambda db: _union_sql(db, 'key, value', ('settings', 'strings'), '1, 2'))
+    found, source_paths, suffix = _db_rows(context, 'Magisk - Daemon Settings',
+                                   lambda db, _: _union_sql(db, 'key, value', ('settings', 'strings')))
     data_list = [tuple(_blank(value) for value in row) for row in found]
-    return ('Table', 'Key', 'Value (as stored)'), data_list, '\n'.join(source_paths)
+    return ('Table', 'Key', 'Value (as stored)') + suffix, data_list, '\n'.join(source_paths)
+
+
+@artifact_processor
+def magisk_lists(context):
+    found, sources, suffix = _db_rows(
+        context, 'Magisk - Package and Process Lists',
+        lambda db, _: _union_sql(db, 'package_name, process', ('hidelist', 'denylist')))
+    rows = [tuple(_blank(value) for value in row) for row in found]
+    return ('Table', 'Package', 'Process') + suffix, rows, '\n'.join(sources)
 
 
 @artifact_processor
 def magisk_log(context):
-    data_list, source_paths, seen = [], [], set()
+    data_list, source_paths = [], []
     for file_found in unique_files(context):
         file_found = str(file_found)
         name = os.path.basename(file_found)
@@ -232,9 +239,6 @@ def magisk_log(context):
         if lines:
             source_paths.append(file_found)
         for number, line in enumerate(lines, 1):
-            if (name, number, line) in seen:
-                continue  # the same line of a second copy of this file
-            seen.add((name, number, line))
             match = _LOG_LINE.fullmatch(line)
             if match:
                 when, pid, tid, level, message = match.groups()
@@ -302,7 +306,7 @@ def _version(path):
 
 @artifact_processor
 def magisk_files(context):
-    data_list, source_paths, seen = [], [], set()
+    data_list, source_paths = [], []
     seeker = context.get_seeker()
     for file_found in unique_files(context):
         file_found = str(file_found)
@@ -318,9 +322,6 @@ def magisk_files(context):
             logfunc(f'Magisk - Installation Files: {relative} not read: {type(ex).__name__}')
             continue
         source_paths.append(file_found)
-        if (inner, sha) in seen:
-            continue  # a byte-identical copy of the same file
-        seen.add((inner, sha))
         recorded, reading = _file_times(seeker, file_found)
         data_list.append((_sec_to_utc(recorded), reading, inner, size, sha, version, code))
     data_list.sort(key=lambda row: row[2])

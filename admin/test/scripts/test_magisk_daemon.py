@@ -1,13 +1,4 @@
-"""magiskDaemon reads magisk.db, the Magisk daemon log and the data/adb/magisk installation folder.
-
-The tables and the log lines take the shapes of the public images' files (Magisk 20.4, 23.0, 25.2 and 28.0),
-with invented values. The cases are the path patterns (with decoys), an older policies table with
-package_name and a newer one without it (absent columns blank), settings and strings, a magisk.db with none
-of the tables read (logged, left out of the source paths), a file that is not a database (logged by error
-type), log lines of the daemon shape, of the Magisk 20.4 logcat shape with its tag and one of neither, the
-same file passed twice and a byte-identical copy under a second root (read once), and util_functions.sh with
-its version lines quoted either way and the file times the input records.
-"""
+"""Database layouts, provenance and recorded times for the Magisk reports."""
 import contextlib
 import datetime
 import fnmatch
@@ -87,10 +78,28 @@ class MagiskDaemonTests(unittest.TestCase):
             'INSERT INTO policies VALUES (10200, 1, 1700000000, 0, 0)'])
         headers, rows, source = self._run(module.magisk_policies, [older, older, newer])
         self.assertEqual(headers, ('UID (as stored)', 'Package', 'Policy', 'Policy (as stored)', 'Until (as stored)',
-                                   'Logging (as stored)', 'Notification (as stored)'))
-        self.assertEqual(rows, [(10123, 'com.example.root', 'allow', 2, 0, 1, 1),
-                                (10200, '', 'deny', 1, 1700000000, 0, 0)])
+                                   'Logging (as stored)', 'Notification (as stored)', 'Source File'))
+        self.assertEqual(rows, [(10123, 'com.example.root', 'allow', 2, 0, 1, 1, 'data/adb/magisk.db'),
+                                (10200, '', 'deny', 1, 1700000000, 0, 0, 'second/data/adb/magisk.db')])
         self.assertEqual(source.split('\n'), [older, newer])
+
+    def test_single_contributing_store_and_no_undated_timeline(self):
+        other = self._db('empty/data/adb/magisk.db', ['CREATE TABLE policies(uid INT, policy INT)'])
+        path = self._older()
+        headers, rows, source = self._run(module.magisk_policies, [path, other])
+        self.assertNotIn('Source File', headers)
+        self.assertEqual((len(rows), source), (1, path))
+        for key in ('magisk_policies', 'magisk_settings', 'magisk_log'):
+            self.assertEqual(module.__artifacts_v2__[key]['output_types'], ['html', 'tsv', 'lava'])
+
+    def test_lists_report_only_fields_present_in_the_table(self):
+        for name in ('hidelist', 'denylist'):
+            path = self._db(name + '/data/adb/magisk.db', [
+                f'CREATE TABLE {name}(package_name TEXT, process TEXT)',
+                f"INSERT INTO {name} VALUES ('com.example', 'com.example:worker')"])
+            _, rows, source = self._run(module.magisk_lists, [path])
+            self.assertEqual(rows, [(name, 'com.example', 'com.example:worker')])
+            self.assertEqual(source, path)
 
     def test_settings_and_strings(self):
         older = self._older()
@@ -112,7 +121,8 @@ class MagiskDaemonTests(unittest.TestCase):
         copy = self._file('second/data/cache/magisk.log', LOG)
         older = self._file('third/data/cache/magisk.log.bak', LOGCAT)
         _headers, rows, source = self._run(module.magisk_log, [log, log, copy, older])
-        self.assertEqual(rows, [
+        self.assertEqual(rows[:3], rows[3:6])
+        self.assertEqual(rows[:3] + rows[6:], [
             ('11-20 10:00:01.123', 'I', 1234, 1234, 'Magisk 23.0(23000) daemon started', 'magisk.log', 1),
             ('11-20 10:00:02.000', 'I', 1234, 1240, '** post-fs-data mode running', 'magisk.log', 2),
             ('', '', '', '', 'not a daemon line', 'magisk.log', 3),
@@ -135,6 +145,7 @@ class MagiskDaemonTests(unittest.TestCase):
         self.assertEqual(rows, [
             ('', '1981-01-01 01:01:02', 'chromeos/futility', 4, hashlib.sha256(b'\x7fELF').hexdigest(), '', ''),
             (when, '', 'util_functions.sh', len(script), hashlib.sha256(script).hexdigest(), '23.0', 23000),
+            ('', '', 'util_functions.sh', len(script), hashlib.sha256(script).hexdigest(), '23.0', 23000),
             ('', '', 'util_functions.sh', len(CANARY), hashlib.sha256(CANARY).hexdigest(), 'e66b0bf3', 20425)])
         self.assertEqual(source.split('\n'), [util, binary, copy, canary])
 
