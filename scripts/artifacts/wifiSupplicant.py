@@ -1,62 +1,36 @@
 __artifacts_v2__ = {
     "wifiSupplicantConfig": {
-        "name": "Wi-Fi Supplicant - Configuration",
-        "description": "The key=value lines of wpa_supplicant.conf and p2p_supplicant.conf (Wi-Fi Direct device "
-                       "name, persistent MAC address, and the keys of any network or other block), as stored",
-        "author": "@G33KF, Claude",
+        "name": "Wi-Fi Direct - Device Identity",
+        "description": "The Wi-Fi Direct device name and persistent MAC address in p2p_supplicant.conf",
+        "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "One row per line that is not empty, not a comment and not the closing \"}\" of a block, and one "
-                 "row per blob-base64-<name>={...} block. The file format is that of AOSP external/wpa_supplicant_8 "
-                 "at android-12.0.0_r1 (wpa_supplicant/config_file.c wpa_config_read and wpa_config_read_network: "
-                 "a block opens at a line name={ and ends at a line \"}\", key and value split at the first \"=\", "
-                 "any other line is a global setting). Block names the block a line is in with the line that opens "
-                 "it (network for a saved network or a Wi-Fi Direct persistent group, cred, and so on), blank for a "
-                 "global setting, with \" (unterminated)\" and a log line when no \"}\" follows; a block with no line after its opener gives one row with Key and Value empty. A line with no \"=\" "
-                 "is kept with Key empty. A blob block (config_file.c wpa_config_process_blob and "
-                 "wpa_config_read_blob join its lines without a separator) gives one row whose Value is the joined "
-                 "base64 text, not decoded. Nothing is decoded: an ssid keeps its quotes or hex, a psk is a "
-                 "passphrase when quoted and the derived key when 64 hex digits (config.c wpa_config_parse_psk). A "
-                 "block records a configured network, not that the device connected to it. File Time is the "
-                 "modification time the input records for the file: in UTC when it records one, else its reading "
-                 "with no zone as text, else blank; it is the last write of the file only. Run on the public images "
-                 "(sample_data): every image holds wpa_supplicant.conf in /data/vendor/wifi/wpa/, and four of them "
-                 "also p2p_supplicant.conf (on pixel3_a12 with the p2p device_name and "
-                 "p2p_device_persistent_mac_addr); no file "
-                 "held a block or a blob, so those rows come from the test only. /data/misc/wifi/, where older "
-                 "Android versions kept the files, is from the AOSP source only. wifiProfiles reads "
-                 "WifiConfigStore.xml and wifiHotspot softap.conf, which the Wi-Fi service writes; neither reads "
-                 "these files. Only a file seen through two storage views of the same path is read once "
-                 "(storagePathViews.unique_files); files under different paths are each read, even with identical "
-                 "bytes. A trailing ' #' comment outside double quotes is removed from a line before it is read.",
-        "paths": ('*/data/vendor/wifi/wpa/wpa_supplicant.conf', '*/data/vendor/wifi/wpa/p2p_supplicant.conf',
-                  '*/data/misc/wifi/wpa_supplicant.conf', '*/data/misc/wifi/p2p_supplicant.conf'),
-        "output_types": "standard",
+        "notes": "One row per global device_name or p2p_device_persistent_mac_addr in the vendor Wi-Fi Direct "
+                 "file. These settings alone cannot show that a connection took place. Configuration File gives "
+                 "the relative path. An exact repeat of a path is read once. File Time records the file's "
+                 "modification time in whole UTC seconds or as a reading without a time zone. It does not date "
+                 "a change to an individual setting. Values keep their quotes. Invalid UTF-8 bytes appear as "
+                 "backslash escapes. The Samsung Android 13 sample uses the userdata folder.",
+        "paths": ('*/vendor/wifi/wpa/p2p_supplicant.conf',),
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "wifi",
         "sample_data": {
-            "pixel3_a11": "Android 11 | 20 rows",
-            "pixel3_a12": "Android 12 | 22 rows",
-            "hickman_a13": "Android 13 | 22 rows",
-            "userb2_a13": "Android 13 | 8 rows",
-            "samsunga53_a14": "Android 14 | 7 rows",
-            "pixel7a_a14": "Android 14 | 11 rows",
-            "galaxys10_a10": "Android 10 | 24 rows",
+            "galaxys10_a10": "Android 10 | 1 row",
+            "pixel3_a11": "Android 11 | 2 rows",
+            "pixel3_a12": "Android 12 | 2 rows",
+            "hickman_a13": "Android 13 | 2 rows",
+            "samsungs20_a13": "Android 13 | 1 row",
         },
     },
 }
 
 import datetime
-import os
 import re
 
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
-
-_BLOCK = re.compile(r'^(?P<name>[A-Za-z0-9_-]+)=\{$')
-_BLOB = 'blob-base64-'
-
 
 def _usable(value):
     """Whether a recorded time is a nonzero, finite number."""
@@ -97,87 +71,61 @@ def _sec_to_utc(value):
         return ''
 
 
-def _files(context, label):
-    """(path, bytes) of the files found; the storage views of one file are read once (unique_files)."""
-    out = []
-    for file_found in unique_files(context):
-        file_found = str(file_found)
-        try:
-            with open(file_found, 'rb') as handle:
-                data = handle.read()
-        except OSError as ex:
-            logfunc(f'{label}: {context.get_relative_path(file_found)} not read: {type(ex).__name__}')
+_VENDOR_PATH = ('vendor', 'wifi', 'wpa', 'p2p_supplicant.conf')
+_DEVICE = re.compile(rb'(device_name|p2p_device_persistent_mac_addr)=("[^"]*"|[^#]*)(?:\s*#.*)?')
+
+
+def _device_file(relative):
+    """Accept the data partition or its contents at the extraction root."""
+    parts = str(relative).replace('\\', '/').strip('/').casefold().split('/')
+    if tuple(parts[-4:]) != _VENDOR_PATH:
+        return False
+    folders = parts[:-4]
+    if not folders:
+        return True
+    if folders[-1] not in ('data', 'userdata'):
+        return False
+    excluded = {'media', 'storage', 'sdcard', 'emulated', 'backup', 'backups', 'download', 'downloads',
+                'user', 'user_de', 'files', 'cache', 'tmp', '..'}
+    return excluded.isdisjoint(folders[:-1])
+
+
+def _device_settings(handle):
+    """Yield only the two global identity settings, with their physical line numbers."""
+    in_block = False
+    for number, raw in enumerate(handle, 1):
+        line = raw.strip()
+        if in_block:
+            if line.partition(b'#')[0].strip() == b'}':
+                in_block = False
             continue
-        out.append((file_found, data))
-    return out
-
-
-def _uncomment(line):
-    """The line without a trailing '#' comment that starts outside double quotes after whitespace."""
-    quoted = False
-    for at, char in enumerate(line):
-        if char == '"':
-            quoted = not quoted
-        elif char == '#' and not quoted and (at == 0 or line[at - 1].isspace()):
-            return line[:at].rstrip()
-    return line
-
-
-def parse(text):
-    """[(line, block, key, value)] of a supplicant file; block is '' outside a block, else 'name (line N)' with
-    ' (unterminated)' when no '}' closes it. A blob-base64-<name>={...} block is one row, its lines joined as
-    stored (config_file.c, wpa_config_read_blob), not split at '='."""
-    rows, block = [], None
-
-    def close(closed):
-        number, name, body = block
-        if name.startswith(_BLOB):
-            rows.append((number, '', name if closed else f'{name} (unterminated)', ''.join(body)))
-        else:
-            label = f'{name} (line {number})' + ('' if closed else ' (unterminated)')
-            rows.extend((at, label, key, value) for at, key, value in body)
-            if not closed and not body:  # a cut-off opener still reaches the caller's diagnostic
-                rows.append((number, label, '', ''))
-
-    for number, raw in enumerate(text.split('\n'), 1):  # not splitlines: U+2028 inside a value is not a line end
-        line = _uncomment(raw.strip())
-        if not line:
+        if line.partition(b'#')[0].rstrip() in (b'network={', b'cred={'):
+            in_block = True
             continue
-        if block is not None:
-            if line == '}':
-                close(True)
-                block = None
-            elif block[1].startswith(_BLOB):
-                block[2].append(line)
-            else:
-                key, sep, value = line.partition('=')
-                block[2].append((number, key.strip() if sep else '', value.strip() if sep else line))
-            continue
-        match = _BLOCK.match(line)
+        match = _DEVICE.fullmatch(line)
         if match:
-            block = (number, match.group('name'), [])
-            continue
-        key, sep, value = line.partition('=')
-        rows.append((number, '', key if sep else '', value if sep else line))
-    if block is not None:
-        close(False)
-    return sorted(rows)
+            key, value = match.groups()
+            yield key.decode('ascii'), value.rstrip().decode('utf-8', 'backslashreplace'), number
 
 
 @artifact_processor
 def wifiSupplicantConfig(context):
-    label = 'Wi-Fi Supplicant - Configuration'
-    data_list, sources = [], []
-    for path, data in _files(context, label):
-        recorded, reading = _file_times(context.get_seeker(), path)
-        rows = parse(data.decode('utf-8', 'replace'))
-        if rows:
-            sources.append(path)
-        for name in sorted({b or k for _n, b, k, _v in rows if (b or k).endswith(' (unterminated)')}):
-            logfunc(f'{label}: {context.get_relative_path(path)}: {name[:-len(" (unterminated)")]} not closed before '
-                    'the end of the file')
-        for number, block, key, value in rows:
-            data_list.append((_sec_to_utc(recorded), reading, os.path.basename(path), block, key, value, number))
     data_headers = (('File Time (modified, UTC)', 'datetime'), 'File Time (modified, no zone, as recorded)',
-                    'Configuration File', 'Block', 'Key', 'Value (as stored)', 'Line')
+                    'Configuration File', 'Key', 'Value', 'Line')
+    data_list, sources = [], []
+    for file_found in unique_files(context):
+        path = str(file_found)
+        relative = context.get_relative_path(path)
+        if not _device_file(relative):
+            continue
+        try:
+            with open(path, 'rb') as handle:
+                rows = list(_device_settings(handle))
+        except OSError as ex:
+            logfunc(f'Wi-Fi Direct - Device Identity: {relative} not read: {type(ex).__name__}')
+            continue
+        sources.append(path)
+        recorded, reading = _file_times(context.get_seeker(), path)
+        for key, value, number in rows:
+            data_list.append((_sec_to_utc(recorded), reading, relative, key, value, number))
     return data_headers, data_list, '\n'.join(sources)
