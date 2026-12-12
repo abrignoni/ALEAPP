@@ -1,13 +1,12 @@
 import datetime
 import filecmp
-import hashlib
 import os
 import shutil
 import sqlite3
 import tempfile
 
 from scripts.artifacts.chrome import _app_folder, get_browser_name
-from scripts.artifacts.storagePathViews import android_user
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
 from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc, \
     open_sqlite_db_readonly
 
@@ -28,9 +27,9 @@ __artifacts_v2__ = {
                        "the page URL. Reads the Favicons databases found under the app_chrome, "
                        "app_sbrowser, app_opera and app_webview layouts; the browser is named from "
                        "the package, which is also reported as stored, with the Android user.",
-        "author": "@AlexisBrignoni, Claude, @G33KF",
+        "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-11-13",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Browsers",
         "notes": "One row per icon_mapping row, which Chromium's source describes as a page URL "
@@ -86,25 +85,23 @@ __artifacts_v2__ = {
                  "and Edge; Opera matched a version 8 database with no mappings (hickman_a13, "
                  "pixel7a_a14), and no file matched under app_webview or under a profile folder "
                  "inside app_opera. An extraction can hold the same file under several roots "
-                 "(/data/data, /data/user/0 and the /data_mirror copy); Favicons files with the "
-                 "same SHA1 are read once, which took samsunga53_a14 from 162 rows to 54 and "
-                 "hickman_a13 from 286 to 143. A file under another user (/data/user/<n>) adds its "
-                 "own rows when its bytes differ, as on russell_a14 and cookbook_a11; the "
-                 "comparison covers the Favicons file only, not its journal. A Favicons or History "
+                 "(/data/data, /data/user/0 and /data_mirror). Identical copies of the same "
+                 "profile under these paths count once. When the database or its journal differs, "
+                 "the report includes the mappings from both copies and counts shared rows once. "
+                 "Different users, packages and profiles keep their own rows even when their "
+                 "databases are identical. A Favicons or History "
                  "database with a pending rollback journal is read from a temporary copy, where "
                  "SQLite rolls the journal back, so its rows show the database with the journal's pages restored. That is the state before the unfinished write when the journal belongs to the file's last write, and the integrity check does not establish that. The rolled-back copy is used only if it passes SQLite's integrity check. Otherwise the file as found is used if it passes, with the journal ignored and the run log saying so. A file read this way can hold part of an unfinished write, and its rows are not marked in the report. The database is not read if neither passes, and the run log says so. Those two branches were exercised on constructed test databases, not on a corpus image. The artifact does not write to the evidence files, and the run log names each database read this way. The rollback read was exercised on Favicons databases on dragna_pixel9a_a16 "
                  "(Chrome, 32 rows) and russell_a14 (Brave, a second user, 14 rows); a History "
                  "database with a pending journal was not exercised. "
-                 "Source File is the extraction path of the Favicons file the rows came from and also "
-                 "separates users. Values not reported include the favicon_bitmaps rows of icons "
+                 "Values not reported include the favicon_bitmaps rows of icons "
                  "that no page URL maps to (none on the tested images). Browser Package is the "
-                 "package folder that holds the app_* folder of the Favicons file, as stored (so "
-                 "two forks that Browser names alike stay apart), and Android User is the user "
-                 "whose storage holds that file: 0 under /data/data, <n> under /data/user/<n> and "
-                 "the /data_mirror views; both are blank for a path outside an app data folder. On the images "
-                 "where the two columns were measured each Browser Package matched one Browser and Android User "
-                 "was 0. They were not checked on russell_a14, whose second user's Brave "
-                 "Favicons file (14 rows) is recorded above, nor on two builds that Browser names alike.",
+                 "package folder above app_* when present. Android User comes from the storage "
+                 "path, with 0 for /data/data and the user number for /data/user and /data_mirror. "
+                 "A missing user or package leaves that field blank. On russell_a14, Chrome "
+                 "(com.android.chrome) had 29 rows for user 0 and 20 for user 10. All 14 Brave "
+                 "rows had Android User 10 and Browser Package com.brave.browser. Two builds "
+                 "with the same browser name were tested with synthetic data.",
         "paths": (
             '*/app_chrome/*/Favicons*',
             '*/app_sbrowser/*/Favicons*',
@@ -160,27 +157,6 @@ def _columns(db, table):
     is left to raise, so the caller can tell "no such table" from "could not read".
     '''
     return {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
-
-
-def _dedupe_identical(paths):
-    '''One path per distinct file content.
-
-    Android stages the same user's data under several roots (/data/data,
-    /data/user/0 and /data_mirror/data_ce/null/0), byte-identical copies that would
-    otherwise each add their own rows. A different user (/data/user/<n>) has different
-    bytes and is kept. The first path of each content hash, sorted, is the representative.
-    '''
-    by_hash = {}
-    for path in sorted(paths):
-        try:
-            with open(path, 'rb') as handle:
-                digest = hashlib.sha1(handle.read()).hexdigest()
-        except OSError as ex:
-            logfunc(f'Chromium Favicons: could not hash {path}: {ex}')
-            by_hash[path] = path
-            continue
-        by_hash.setdefault(digest, path)
-    return list(by_hash.values())
 
 
 def _needs_rollback(error, journal):
@@ -318,14 +294,14 @@ def _read_favicons(db):
 def chromiumFavicons(context):
     data_headers = (('Last Updated', 'datetime'), ('Last Requested', 'datetime'), 'Page URL',
                     'In History', 'Icon URL', 'Icon Type', 'Sizes', ('Icon', 'media'),
-                    'Page URL Type', 'Android User', 'Browser', 'Browser Package', 'Source File')
+                    'Page URL Type', 'Android User', 'Browser', 'Browser Package')
     files = [str(f) for f in context.get_files_found()]
-    favicons = _dedupe_identical([f for f in files if os.path.basename(f) == 'Favicons'])
+    favicons = user_files(context, 'Favicons', files, keep_differing_views=True)
     histories = {os.path.dirname(f): f for f in files if os.path.basename(f) == 'History'}
 
-    data_list = []
+    file_rows = []
     sources = []
-    for file_found in favicons:
+    for file_found, user in favicons:
         try:
             result, journal = _read_database(file_found, _read_favicons,
                                              context.get_relative_path(file_found))
@@ -341,9 +317,9 @@ def chromiumFavicons(context):
         sources.append(file_found)
         if journal:
             sources.append(journal)
-        browser = get_browser_name(file_found)
-        if 'app_sbrowser' in file_found:
-            browser = 'Browser'
+        relative = context.get_relative_path(file_found)
+        package, folder = _app_folder(relative)
+        browser = 'Browser' if folder == 'app_sbrowser' else get_browser_name(relative)
         history_file = histories.get(os.path.dirname(file_found))
         urls, history_journal = (_history_urls(history_file, context.get_relative_path(history_file))
                                  if history_file else (None, None))
@@ -351,8 +327,7 @@ def chromiumFavicons(context):
             sources.append(history_file)
             if history_journal:
                 sources.append(history_journal)
-        relative = context.get_relative_path(file_found)
-        package, user = _app_folder(relative)[0], android_user(relative)
+        data_list = []
         for page_url, icon_id, icon_url, icon_type, page_url_type in rows:
             updated, requested, sizes, largest = icons.get(icon_id, (0, 0, [], None))
             media = check_in_embedded_media(file_found, largest[1]) if largest else ''
@@ -360,7 +335,7 @@ def chromiumFavicons(context):
             data_list.append((_webkit_to_utc(updated), _webkit_to_utc(requested), page_url,
                               in_history, icon_url or '', _enum_label(_ICON_TYPES, icon_type),
                               ', '.join(sizes), media or '',
-                              _enum_label(_PAGE_URL_TYPES, page_url_type), user, browser, package,
-                              relative))
+                              _enum_label(_PAGE_URL_TYPES, page_url_type), user, browser, package))
+        file_rows.append((file_found, data_list))
 
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
