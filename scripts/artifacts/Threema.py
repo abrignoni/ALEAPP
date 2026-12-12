@@ -438,7 +438,7 @@ __artifacts_v2__ = {
                  "Threema - Distribution List Messages as Distribution List ID. Group API ID "
                  "is m_group.apiGroupId, blank for a list. Membership Rows counts every "
                  "membership row of the group or list. Members lists each row's member by "
-                 "contact name where the contacts table has one, else by Threema ID, blank "
+                 "contact name and Threema ID where available, blank "
                  "where the row stores no identity, followed by the row's isActive as stored "
                  "where the table has that column. distribution_list_member has it "
                  "(DistributionListMemberModelFactory.java L191-L196, written true when a "
@@ -459,7 +459,7 @@ __artifacts_v2__ = {
                  "so an older database can hold a date text there, which is shown in Created "
                  "(as stored) and not converted. File references are to Threema for Android at "
                  "commit d44a2b53 (see Threema - Contacts) unless "
-                 "stated. Android User and Kind tell the rows apart. On the images in "
+                 "stated. Source File identifies the database that supplied the row. On the images in "
                  "sample_data (database versions 97, 66 and 72) m_group and distribution_list "
                  "exist with no row; the version 97 layout has lastUpdate and groupDesc but "
                  "neither lastUpdateAt nor userState. Verifying it needs an extraction that "
@@ -495,7 +495,8 @@ __artifacts_v2__ = {
                  "same way, with the same Media Status, Sender is the local account for a sent "
                  "row and the contact otherwise, and Conversation is 'Distribution list: name "
                  "(#id)', or 'Distribution list #id' where the list has no name or is no "
-                 "longer stored. Distribution List is the list's name and Distribution List ID "
+                 "longer stored. Conversation Key combines Source File and Distribution List ID "
+                 "to keep lists from different databases separate. Distribution List is the list's name and Distribution List ID "
                  "the stored distributionListId, the Local ID of Threema - Groups and "
                  "Distribution Lists. Created, Delivered, Read At, Edited, Deleted, Posted and "
                  "Modified are the stored *AtUtc values read as Unix milliseconds, each blank "
@@ -521,7 +522,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Sent",
@@ -1831,12 +1832,14 @@ def _created(value):
 
 
 def _members(cur, table, key, names):
-    """{group or list id: member labels}, one per membership row: the contact name or Threema
+    """{group or list id: member labels}, one per membership row: the contact name and Threema
     ID, blank where the row stores no identity, with isActive as stored where the table has it."""
     present = _table_columns(cur, table)
     members = {}
     for row in _select(cur, table, ('identity', key, 'isActive'), present=present):
-        label = names.get(row['identity'], row['identity']) or ''
+        identity = row['identity'] or ''
+        name = names.get(identity)
+        label = f'{name} ({identity})' if identity and name and name != identity else identity
         if 'isActive' in present:
             label += f" (isActive {'' if row['isActive'] is None else row['isActive']})"
         members.setdefault(row[key], []).append(label)
@@ -1848,7 +1851,7 @@ def _updated_column(cur, table):
     return present, 'lastUpdateAt' if 'lastUpdateAt' in present else 'lastUpdate'
 
 
-def _group_rows(cur, names, user, _container):
+def _group_rows(cur, names, user, _container, source):
     rows = []
     present, updated = _updated_column(cur, 'm_group')
     members = _members(cur, 'group_member', 'groupId', names)
@@ -1859,7 +1862,7 @@ def _group_rows(cur, names, user, _container):
         rows.append((when, _epoch_ms_to_utc(r[updated]), user, 'Group', r['id'], r['apiGroupId'] or '',
                      r['name'] or '', names.get(r['creatorIdentity'], r['creatorIdentity'] or ''),
                      len(member_names), ', '.join(member_names), r['groupDesc'] or '',
-                     '' if r['userState'] is None else r['userState'], as_stored))
+                     '' if r['userState'] is None else r['userState'], as_stored, source))
     present, updated = _updated_column(cur, 'distribution_list')
     members = _members(cur, 'distribution_list_member', 'distributionListId', names)
     for r in _select(cur, 'distribution_list', ('id', 'name', 'createdAt', updated), present=present):
@@ -1867,11 +1870,11 @@ def _group_rows(cur, names, user, _container):
         when, as_stored = _created(r['createdAt'])
         rows.append((when, _epoch_ms_to_utc(r[updated]), user, 'Distribution list', r['id'], '',
                      r['name'] or '', '', len(member_names), ', '.join(member_names), '', '',
-                     as_stored))
+                     as_stored, source))
     return rows
 
 
-def _list_message_rows(cur, names, user, container):
+def _list_message_rows(cur, names, user, container, source):
     rows = []
     lists = {r['id']: r['name'] or '' for r in _select(cur, 'distribution_list', ('id', 'name'))}
     _own_identity, own = _own_account(container)
@@ -1888,7 +1891,7 @@ def _list_message_rows(cur, names, user, container):
                      r['id'], content['content_type'], content['text'], content['mime'],
                      content['size'], content['lat'], content['lon'], content['accuracy'],
                      r['state'] or '', 'Yes' if r['isRead'] else '', _list_label(list_id, lists),
-                     media_status, content['media_duration']))
+                     media_status, content['media_duration'], source, f'{source}:{list_id}'))
     return rows
 
 
@@ -1900,8 +1903,9 @@ def _group_store_rows(context, reader):
             continue
         try:
             cur = con.cursor()
-            data_list += reader(cur, _contact_names(cur),
-                                android_user(context.get_relative_path(container['db'])), container)
+            source = context.get_relative_path(container['db'])
+            rows = reader(cur, _contact_names(cur), android_user(source), container, source)
+            data_list.extend(rows)
         finally:
             con.close()
     return data_list, _source_paths(stores)
@@ -1911,7 +1915,7 @@ def _group_store_rows(context, reader):
 def threema_groups(context):
     data_headers = (("Created", "datetime"), ("Last Update", "datetime"), "Android User", "Kind",
                     "Local ID", "Group API ID", "Name", "Creator", "Membership Rows", "Members",
-                    "Description", "User State (as stored)", "Created (as stored)")
+                    "Description", "User State (as stored)", "Created (as stored)", "Source File")
     data_list, source = _group_store_rows(context, _group_rows)
     return data_headers, data_list, source
 
@@ -1925,6 +1929,6 @@ def threema_distribution_list_messages(context):
                     "Android User", "Distribution List", "Distribution List ID", "Message ID",
                     "Content Type", "Text / Filename / Address", "MIME Type", "Size (bytes)",
                     "Latitude", "Longitude", "Location Accuracy (m)", "State (as stored)", "Read",
-                    "Conversation", "Media Status", "Media Duration (s)")
+                    "Conversation", "Media Status", "Media Duration (s)", "Source File", "Conversation Key")
     data_list, source = _group_store_rows(context, _list_message_rows)
     return data_headers, data_list, source

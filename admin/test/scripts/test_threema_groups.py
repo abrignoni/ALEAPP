@@ -106,8 +106,8 @@ class ThreemaGroupsTests(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
 
-    def _db(self, prefix, schema):
-        path = self.root / prefix / 'ch.threema.app' / 'databases' / 'threema4.db'
+    def _db(self, prefix, schema, package='ch.threema.app'):
+        path = self.root / prefix / package / 'databases' / 'threema4.db'
         path.parent.mkdir(parents=True, exist_ok=True)
         con = sqlite3.connect(path)
         con.executescript(schema)
@@ -151,16 +151,16 @@ class ThreemaGroupsTests(unittest.TestCase):
 
         self.assertEqual(headers[0], ('Created', 'datetime'))
         self.assertEqual(headers[2:6], ('Android User', 'Kind', 'Local ID', 'Group API ID'))
-        self.assertEqual(len(headers), 13)
+        self.assertEqual(headers[13:], ('Source File',))
         self.assertEqual(len(rows), 4)
-        group, distribution, cousins, old = rows
+        group, distribution, cousins, old = [r[:-1] for r in rows]
         self.assertEqual(str(group[0])[:19], '2023-11-14 22:13:20')
         self.assertEqual(str(group[1])[:19], '2023-11-14 22:15:00')
         # every membership row counts; one with no identity is blank; this layout has no isActive
-        self.assertEqual(group[2:], ('0', 'Group', 1, 'abc123', 'Hikers', 'Ann Lee', 3, 'Ann Lee, bobby, ',
+        self.assertEqual(group[2:], ('0', 'Group', 1, 'abc123', 'Hikers', 'Ann Lee', 3, 'Ann Lee (AAAA1111), bobby (BBBB2222), ',
                                      'weekend walks', '', ''))
         self.assertEqual(distribution, (None, None, '0', 'Distribution list', 7, '', 'Neighbours', '', 2,
-                                        'bobby (isActive 1), Ann Lee (isActive 0)', '', '', '2023-11-14 10:00:00'))
+                                        'bobby (BBBB2222) (isActive 1), Ann Lee (AAAA1111) (isActive 0)', '', '', '2023-11-14 10:00:00'))
         self.assertEqual(str(cousins[0])[:19], '2023-11-14 22:13:20')
         self.assertEqual(cousins[2:], ('0', 'Distribution list', 8, '', 'Cousins', '', 0, '', '', '', ''))
         self.assertEqual(str(old[0])[:19], '2020-09-13 12:26:40')
@@ -174,11 +174,11 @@ class ThreemaGroupsTests(unittest.TestCase):
         _owner, paths = self._paths()
         (headers, rows, _), _log = self._run('threema_distribution_list_messages', paths)
 
-        self.assertEqual(len(headers), 27)
+        self.assertEqual(headers[27:], ('Source File', 'Conversation Key'))
         self.assertEqual(headers[7:15], ('Direction', 'Sender', 'Message', ('Media', 'media'), 'Android User',
                                          'Distribution List', 'Distribution List ID', 'Message ID'))
         self.assertEqual(len(rows), 3)
-        text, image, orphan = rows
+        text, image, orphan = [r[:-2] for r in rows]
         self.assertEqual(str(text[0])[:19], '2023-11-14 22:13:20')
         self.assertEqual(text[1:5], (None,) * 4)
         self.assertEqual(str(text[5])[:19], '2023-11-14 22:13:21')
@@ -192,6 +192,30 @@ class ThreemaGroupsTests(unittest.TestCase):
         # a list no longer stored keeps its stored id
         self.assertEqual(orphan[7:15], ('Received', '', 'hi', '', '0', '', 9, 3))
         self.assertEqual(orphan[24], 'Distribution list #9')
+
+    def test_same_list_id_in_personal_and_work_stays_separate(self):
+        paths = [self._db('data/data', OWNER_SCHEMA, package)
+                 for package in ('ch.threema.app', 'ch.threema.app.work')]
+        sources = {pathlib.Path(path).relative_to(self.root).as_posix() for path in paths}
+        (_, groups, _), _ = self._run('threema_groups', paths)
+        self.assertEqual({r[-1] for r in groups if r[4] == 7}, sources)
+        (headers, messages, _), _ = self._run('threema_distribution_list_messages', paths)
+        view = Threema.__artifacts_v2__['threema_distribution_list_messages']['data_views']['conversation']
+        key = headers.index(view['conversationDiscriminatorColumn'])
+        rows = [r for r in messages if r[13] == 7]
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(len({r[key] for r in rows}), 2)
+        self.assertEqual({r[-2] for r in rows}, sources)
+        for source in sources:
+            self.assertEqual(len({r[key] for r in rows if r[-2] == source}), 1)
+
+    def test_namesakes_keep_both_membership_ids(self):
+        path = self._db('data/data', OWNER_SCHEMA + """
+            UPDATE contacts SET firstName = 'Ann', lastName = 'Lee', publicNickName = NULL;
+        """)
+        (_, groups, _), _ = self._run('threema_groups', [path])
+        self.assertIn('Ann Lee (AAAA1111)', groups[0][9])
+        self.assertIn('Ann Lee (BBBB2222)', groups[0][9])
 
     def test_media_resolves_distribution_list_message_files(self):
         owner, _paths = self._paths()
