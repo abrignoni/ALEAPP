@@ -317,6 +317,45 @@ class DeviceUsageLogcatTests(unittest.TestCase):
         self.assertEqual([r[11] for r in rows], [path + '!/good'])
         self.assertIn('!/bad not read', str(logged.call_args_list))
 
+    def test_epoch_nanoseconds_keep_the_printed_second_and_order(self):
+        self.put('data/log/epoch', log(
+            '         1784714400.999999999' + U + 'screen_toggled: 0',
+            '         1784714400.999999998' + U + 'screen_toggled: 1',
+            '         1784714401.000000000' + U + 'other: x'))
+        rows, sessions = self.run_both()
+        self.assertEqual([r[10] for r in rows], [2, 1])
+        self.assertEqual([r[0] for r in rows], [datetime(2026, 7, 22, 10, 0, 0, 999999, timezone.utc)] * 2)
+        self.assertEqual(sessions[0][2:4], ('1784714400.999999998', '1784714400.999999999'))
+
+    def test_zone_sources_only_when_used(self):
+        zone = self.zone('UTC')
+        for stamp, used in (('2026-07-22 10:00:00.000', True), ('1784714400.000', False)):
+            path = self.put('data/log/test', log(stamp + U + 'screen_toggled: 1', stamp + U + 'screen_toggled: 0',
+                                                 stamp + U + 'other: x'))
+            seeker = SimpleNamespace(file_infos={})
+            context = SimpleNamespace(get_files_found=lambda path=path: [zone, path],
+                                      get_relative_path=str, get_seeker=lambda seeker=seeker: seeker)
+            for artifact in (module.deviceUsageLogcatEvents, module.deviceUsageLogcatSessions):
+                _, rows, source = artifact.__wrapped__(context)
+                self.assertTrue(rows[0][0])
+                self.assertEqual(source.splitlines(), [path, zone] if used else [path])
+
+    def test_lzma_error_is_logged_and_later_members_survive(self):
+        data = io.BytesIO()
+        text = log('1784714400.000' + U + 'screen_toggled: 1', '1784714401.000' + U + 'screen_toggled: 0',
+                   '1784714402.000' + U + 'other: x')
+        with zipfile.ZipFile(data, 'w', zipfile.ZIP_LZMA) as z:
+            z.writestr('bad', text)
+            z.writestr('good', text)
+        damaged = bytearray(data.getvalue())
+        damaged[30 + len('bad') + 9] ^= 1  # first compressed byte after the ZIP and LZMA headers
+        path = self.put('data/log/outer.zip', bytes(damaged))
+        with mock.patch.object(module, 'logfunc') as logged:
+            rows, sessions = self.run_both()
+        self.assertEqual([r[11] for r in rows], [path + '!/good'] * 2)
+        self.assertEqual(sessions[0][-1], path + '!/good')
+        self.assertIn('!/bad not read: LZMAError', str(logged.call_args_list))
+
 
 if __name__ == '__main__':
     unittest.main()

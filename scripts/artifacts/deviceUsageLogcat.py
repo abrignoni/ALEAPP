@@ -84,6 +84,7 @@ __artifacts_v2__ = {
 import collections
 import fnmatch
 import io
+import lzma
 import math
 import os
 import re
@@ -260,8 +261,8 @@ def _with_year(stamp, reference):
 
 
 def _zones(files):
-    """The distinct persist.sys.timezone values of the persistent_properties files."""
-    zones = set()
+    """Map each persist.sys.timezone value to the files that supplied it."""
+    zones = collections.defaultdict(list)
     for path in files:
         if os.path.basename(path) != 'persistent_properties':
             continue
@@ -271,7 +272,9 @@ def _zones(files):
         except (OSError, StoreError) as ex:
             logfunc(f'{LABEL}: {os.path.basename(path)} not read: {type(ex).__name__}')
             continue
-        zones.update(r.value.strip() for r in records if r.name == ZONE_PROPERTY and r.value.strip())
+        for record in records:
+            if record.name == ZONE_PROPERTY and record.value.strip():
+                zones[record.value.strip()].append(path)
     return zones
 
 
@@ -349,7 +352,8 @@ def _zip_logs(label, source, depth=1):
             inner = f'{label}!/{info.filename}'
             try:
                 member = archive.read(info)
-            except (zipfile.BadZipFile, RuntimeError, OSError, ValueError, NotImplementedError, zlib.error) as ex:
+            except (zipfile.BadZipFile, RuntimeError, OSError, ValueError, NotImplementedError,
+                    zlib.error, lzma.LZMAError) as ex:
                 logfunc(f'{LABEL}: {inner} not read: {type(ex).__name__}')
                 continue
             if member.startswith(ZIP_MAGIC):
@@ -382,7 +386,9 @@ def _file_events(label, lines, reference, reference_source, clock):
         if found is None:
             continue
         if is_epoch:
-            utc = datetime.fromtimestamp(float(stamp), timezone.utc)
+            seconds, fraction = stamp.split('.')
+            microseconds = int(fraction[:6].ljust(6, '0'))
+            utc = datetime.fromtimestamp(int(seconds), timezone.utc).replace(microsecond=microseconds)
             events.append(Event(utc, stamp, EPOCH, '', found[0], found[1], tag, message, buffer, number,
                                 label, utc.strftime('%Y-%m-%d %H:%M:%S.%f')))
             continue
@@ -416,7 +422,8 @@ def _keep_changes(events):
 def _ordered(log):
     """Never compare a UTC reading to a local clock or sort yearless rows by month."""
     if all(e.utc for e in log):
-        return sorted(log, key=lambda e: (e.utc, e.line))
+        # Android logcat can print nanoseconds. Break ties below datetime's microsecond precision.
+        return sorted(log, key=lambda e: (e.utc, e.printed.partition('.')[2].ljust(9, '0')[6:], e.line))
     if all(e.year_source and e.year_source != EPOCH for e in log):
         return sorted(log, key=lambda e: (e.sort, e.line))
     return log
@@ -461,6 +468,8 @@ def _collect(context, files):
             reference, source = _file_time(context, path)
             logs.append(_file_events(label, lines, reference, source, clock))
             used.append(path)
+    if len(zones) == 1 and any(event.zone for log in logs for event in log):
+        used.extend(next(iter(zones.values())))
     logs = [_keep_changes(_ordered(log)) for log in logs]
     for log in logs:
         missing = collections.Counter('no year' if not e.year_source else 'no zone' for e in log if not e.utc)
