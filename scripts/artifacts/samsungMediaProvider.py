@@ -81,10 +81,76 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.samsung.android.providers.media | 116 rows",
         },
     },
+    "samsungMediaSceneOcrText": {
+        "name": "Samsung Media Provider - Scene OCR Text",
+        "description": "Text stored in the ocr_tags column of the scene table in the Samsung "
+                       "media provider's media.db, joined to the file each row is recorded "
+                       "against.",
+        "author": "@deagler4n6, Claude",
+        "creation_date": "2026-12-12",
+        "last_update_date": "2026-12-12",
+        "requirements": "none",
+        "category": "Photos & Media",
+        "notes": "Rows are the scene rows whose ocr_tags value is not empty. Recognised Text "
+                 "is ocr_tags with each 0x1F character shown as ' | '; apart from that the "
+                 "text is as stored. It is machine output and can be partial or wrong. "
+                 "Scene Type is scene.scene_type as stored. On anne_a15 every row with "
+                 "ocr_tags had scene_type 3 and no scene_name, and no other row had "
+                 "ocr_tags; what the scene_type values mean is not established from code. "
+                 "On anne_a15 the 52 ocr_tags values were identical, row for row on "
+                 "sec_media_id, to the image_ocr_tag values of cmh.db's ocr_tag table "
+                 "(read by the Samsung CMH Image OCR Text artifact); 42 of the 52 held "
+                 "0x1F. Sec Media ID is scene.sec_media_id, joined to files._id in "
+                 "the same database; every ocr_tags row on anne_a15 found its files row. A scene "
+                 "row with no matching files row is still reported, with the file columns "
+                 "empty. Date Taken and Date Added are the linked file's datetaken and "
+                 "date_added, not the time the text was recorded; scene has no time column "
+                 "read here. Every media.db the declared path matches is read, "
+                 "with the same copy selection as the Samsung Media Provider - Files artifact.",
+        "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
+        "output_types": "standard",
+        "artifact_icon": "file-text",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.samsung.android.providers.media | 52 rows",
+        },
+    },
+    "samsungMediaSceneLabels": {
+        "name": "Samsung Media Provider - Scene Labels",
+        "description": "Labels in the scene_name column of the scene table in the Samsung "
+                       "media provider's media.db, joined to the file each row is recorded "
+                       "against.",
+        "author": "@deagler4n6, Claude",
+        "creation_date": "2026-12-12",
+        "last_update_date": "2026-12-12",
+        "requirements": "none",
+        "category": "Photos & Media",
+        "notes": "Rows are the scene rows whose scene_name value is not empty. Scene Name, "
+                 "Parent Name, Is Subscene, Scene Score, Scene Type and QR/Barcode Info "
+                 "(scene_qr_barcode_info) are the scene columns of those names as stored; "
+                 "a column the database does not have is left empty. None of the scene columns read here names what produced a label. A label "
+                 "records what was stored against the file; it is not a statement that the "
+                 "subject was present. The scale of Scene Score and the meaning of the "
+                 "Scene Type values are not established; on anne_a15 all but 4 scene_type 1 "
+                 "rows carried a score, across 219 distinct labels, scene_type 2 rows labels such as "
+                 "concert or cafe with no score, and scene_type 4 rows the label cap_others. "
+                 "Sec Media ID is scene.sec_media_id, "
+                 "joined to files._id in the same database; every labelled row on anne_a15 "
+                 "found its files row. A scene row with no matching files row is still reported, "
+                 "with the file columns empty. Date Taken and Date Added are the linked "
+                 "file's datetaken and date_added, not the time the label was recorded. "
+                 "Every media.db the declared path matches is read, with the same copy "
+                 "selection as the Samsung Media Provider - Files artifact.",
+        "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
+        "output_types": "standard",
+        "artifact_icon": "tag",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.samsung.android.providers.media | 2861 rows",
+        },
+    },
 }
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc
+    convert_unix_ts_to_utc, does_table_exist_in_db, open_sqlite_db_readonly
 from scripts.artifacts.storagePathViews import unique_files
 
 
@@ -211,6 +277,99 @@ def samsungMediaLocations(context):
         'Street Name',
         'Street Number',
         'Postal Code',
+        'Source DB Path',
+    )
+    return data_headers, data_list, '\n'.join(source_paths)
+
+
+# The stored OCR value separates its pieces with 0x1F.
+_OCR_SEPARATOR = '\x1f'
+
+
+def _table_columns(file_found, table):
+    '''The column names of a table, or an empty set when they cannot be read.'''
+    db = open_sqlite_db_readonly(file_found)
+    if db is None:
+        return set()
+    try:
+        return {row[1] for row in db.execute(f'PRAGMA table_info("{table}")')}
+    finally:
+        db.close()
+
+
+def _scene_rows(file_found, scene_columns, where_column):
+    '''Scene rows with a non-empty where_column, joined to files on files._id.
+
+    A scene column the database lacks is selected as NULL, so one query fits every
+    schema that has the column being filtered on.'''
+    if not does_table_exist_in_db(file_found, 'scene'):
+        return []
+    present = _table_columns(file_found, 'scene')
+    if where_column not in present or 'sec_media_id' not in present:
+        return []
+    selected = ', '.join(f'S.{name}' if name in present else 'NULL' for name in scene_columns)
+    return get_sqlite_db_records(file_found, f'''
+        SELECT F.datetaken, F.date_added, {selected}, S.sec_media_id,
+               F._display_name, F._data, F.mime_type
+        FROM scene S
+        LEFT JOIN files F ON F._id = S.sec_media_id
+        WHERE S.{where_column} IS NOT NULL AND S.{where_column} != ''
+        ORDER BY F.datetaken DESC, S.sec_media_id
+    ''')
+
+
+@artifact_processor
+def samsungMediaSceneOcrText(context):
+    data_list = []
+    source_paths = []
+
+    for file_found in _media_dbs(context):
+        source_paths.append(file_found)
+        source_db = context.get_relative_path(file_found)
+        for row in _scene_rows(file_found, ('ocr_tags', 'scene_type'), 'ocr_tags'):
+            text = str(row[2]).replace(_OCR_SEPARATOR, ' | ')
+            data_list.append((_ts(row[0]), _ts(row[1]), text) + tuple(row[3:]) + (source_db,))
+
+    data_headers = (
+        ('Date Taken', 'datetime'),
+        ('Date Added', 'datetime'),
+        'Recognised Text',
+        'Scene Type (as stored)',
+        'Sec Media ID',
+        'Display Name',
+        'Path',
+        'MIME Type',
+        'Source DB Path',
+    )
+    return data_headers, data_list, '\n'.join(source_paths)
+
+
+@artifact_processor
+def samsungMediaSceneLabels(context):
+    data_list = []
+    source_paths = []
+    scene_columns = ('scene_name', 'parent_name', 'is_subscene', 'scene_score', 'scene_type',
+                     'scene_qr_barcode_info')
+
+    for file_found in _media_dbs(context):
+        source_paths.append(file_found)
+        source_db = context.get_relative_path(file_found)
+        for row in _scene_rows(file_found, scene_columns, 'scene_name'):
+            data_list.append((_ts(row[0]), _ts(row[1])) + tuple(row[2:]) + (source_db,))
+
+    data_headers = (
+        ('Date Taken', 'datetime'),
+        ('Date Added', 'datetime'),
+        'Scene Name',
+        'Parent Name',
+        'Is Subscene (as stored)',
+        'Scene Score (as stored)',
+        'Scene Type (as stored)',
+        'QR/Barcode Info (as stored)',
+        'Sec Media ID',
+        'Display Name',
+        'Path',
+        'MIME Type',
         'Source DB Path',
     )
     return data_headers, data_list, '\n'.join(source_paths)
