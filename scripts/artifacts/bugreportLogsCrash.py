@@ -2,10 +2,11 @@ __artifacts_v2__ = {
     "bugreport_system_log": {
         "name": "Bug Report - System Log",
         "description": "The logcat lines of the SYSTEM LOG and SYSTEM LOG AFTER DONE sections of an Android bug report text, "
-                       "with time, uid, process id, thread id, level, tag and message as printed.",
-        "author": "@danjethh, Claude",
+                       "and of the pre-reboot system log data/misc/prereboot/system, with time, uid, process id, thread id, "
+                       "level, tag and message as printed.",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line in logcat form of the SYSTEM LOG section (logcat -v threadtime -v uid) and, where the report "
@@ -39,9 +40,16 @@ __artifacts_v2__ = {
                  "with a year, other zones and daylight saving, lines that are not in logcat form, a command stopped by a time "
                  "limit, and a year change inside the logs. Not examined: Android 11 and 12, other vendors, and logcat sections "
                  "other than these (RADIO LOG and LAST LOGCAT are not read here)."
-                 "\nOn the corpus the run gave s20fe_a13 388,049 rows (135,260 from the dumpState text, 56,939 from an automatically generated dump, 195,850 from an automatically generated dump), samsungs20_a13 207,204 rows, sharon_a14 224,821 rows and userb2_a13 29,276 rows (17,983 from a partial text, 11,293 from a partial text). An independent count of the raw text gave the same numbers. Time (UTC) is empty on every userb2_a13 row (the partial texts record no usable time zone).",
+                 "\nOn the corpus the run gave s20fe_a13 388,049 rows (135,260 from the dumpState text, 56,939 from an automatically generated dump, 195,850 from an automatically generated dump), samsungs20_a13 207,204 rows, sharon_a14 224,821 rows and userb2_a13 29,276 rows (17,983 from a partial text, 11,293 from a partial text). An independent count of the raw text gave the same numbers. Time (UTC) is empty on every userb2_a13 row (the partial texts record no usable time zone)."
+                 "\nPre-reboot log. data/misc/prereboot/system is written by the platform's PreRebootLogger (logcat -d -b system) "
+                 "before a shutdown or reboot when ADB is enabled and a staged install session is active; a later shutdown "
+                 "deletes it, so it is a snapshot of that moment and holds the system buffer only. It is read by the same "
+                 "parser as the SYSTEM LOG section, so Source Section says SYSTEM LOG and Source File (the path of the file in "
+                 "the evidence) tells its rows apart from a bug report. The file is written without the uid option, so UID is "
+                 "empty on its rows, and it holds no system properties, so there is no time zone: Time (UTC) is empty and Time "
+                 "As Printed is kept. On pixel3_a12 (Android 12) the file gave 6,901 rows, one per logcat line.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
+                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip', '*/data/misc/prereboot/system'),
         "output_types": "standard",
         "artifact_icon": "file-text",
         "sample_data": {
@@ -51,13 +59,14 @@ __artifacts_v2__ = {
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 29,276 rows",
             "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 35,924 rows",
             "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 36,294 rows",
+            "pixel3_a12": "Android 12 | prereboot system | 6,901 rows",
         }
     },
     "bugreport_event_log": {
         "name": "Bug Report - Event Log",
         "description": "The lines of the EVENT LOG section of an Android bug report text, with time, uid, process id, thread id, "
                        "event name and the bracketed values as printed.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -80,7 +89,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - Kernel Log",
         "description": "The lines of the KERNEL LOG and LAST KMSG sections of an Android bug report text, with the "
                        "seconds-since-boot stamp, level, cpu or task tag and message as printed.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -125,7 +134,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - ANR Trace Threads",
         "description": "The threads of the thread dumps in an Android bug report: the VM TRACES sections of the text and the "
                        "anr files inside a bug report zip, with process, thread name, ids, state and top frame as printed.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -174,7 +183,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - Tombstones",
         "description": "The tombstone files inside an Android bug report zip, with the crash time, process, command line, "
                        "signal, abort message and build as printed.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -219,7 +228,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - Dropbox Entries",
         "description": "The dropbox entries an Android bug report text lists or prints, with time, tag, content type, size "
                        "and, for printed entries, the process, package and first line as stored.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -266,7 +275,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - Reset Reasons",
         "description": "The reset history lines of the AP RESET INFO EXTEND, POWER OFF RESET REASON and POWER OFF RESET REASON "
                        "BACKUP sections of an Android bug report text, with time, event, flag and detail as printed.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -308,7 +317,7 @@ __artifacts_v2__ = {
         "name": "Bug Report - Vendor Service Lines",
         "description": "The lines of 11 Samsung dumpsys services of an Android bug report text, with the first time printed in "
                        "each line, as printed.",
-        "author": "@danjethh, Claude",
+        "author": "@danjethh, Claude, @G33KF",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-10-26",
         "requirements": "none",
@@ -358,7 +367,9 @@ __artifacts_v2__ = {
     },
 }
 
+import hashlib
 import io
+import itertools
 import re
 import zipfile
 
@@ -373,9 +384,43 @@ TEXT_TOMBSTONE_CAP = 512 * 1024
 PROTO_TOMBSTONE_CAP = 8 * 1024 * 1024
 
 
+PREREBOOT_SYSTEM = '/data/misc/prereboot/system'
+PREREBOOT_SYSTEM_HEADER = b'------ SYSTEM LOG (logcat -v threadtime -d *:v) ------\n'
+
+
+def _prereboot_report(path):
+    """A Report holding the logcat text of a pre-reboot system file, read as a SYSTEM LOG section."""
+    report = dumpstate_reader.Report(dumpstate_reader.Source(path, None))
+    with open(path, 'rb') as handle:
+        dumpstate_reader.scan_lines(itertools.chain([PREREBOOT_SYSTEM_HEADER], dumpstate_reader.iter_lines(handle)), report)
+    report.finish()
+    return report
+
+
+def _digest(path):
+    """SHA-256 of a file, read in blocks."""
+    digest = hashlib.sha256()
+    with open(path, 'rb') as handle:
+        for block in iter(lambda: handle.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def _reports(context):
-    """The bug report texts among the staged files, as (Source File label, Report) pairs."""
-    return dumpstate_reader.load_reports(context.get_files_found(), context.get_relative_path, logfunc)
+    """The bug report texts and pre-reboot system logs among the staged files, as (Source File label, Report) pairs."""
+    found = [str(path) for path in context.get_files_found()]
+    pre = [path for path in found if path.replace('\\', '/').endswith(PREREBOOT_SYSTEM)]
+    reports = dumpstate_reader.load_reports([path for path in found if path not in pre], context.get_relative_path, logfunc)
+    seen = set()
+    for path in pre:
+        try:
+            digest = _digest(path)
+            if digest not in seen:
+                reports.append((context.get_relative_path(path), _prereboot_report(path)))
+                seen.add(digest)
+        except dumpstate_reader.READ_ERRORS as error:
+            logfunc(f'Pre-reboot system log {context.get_relative_path(path)}: could not read it ({type(error).__name__})')
+    return reports
 
 
 def _source_path(context, reports):
