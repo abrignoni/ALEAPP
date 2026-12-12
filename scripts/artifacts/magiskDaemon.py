@@ -127,7 +127,7 @@ import os
 import re
 import sqlite3
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, null_absent_columns, open_sqlite_db_readonly
 
 _POLICY = {0: 'query', 1: 'deny', 2: 'allow'}
@@ -136,7 +136,16 @@ _POLICY = {0: 'query', 1: 'deny', 2: 'allow'}
 _LOG_LINE = re.compile(r'(\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}) +(\d+) +(\d+) ([A-Z]) (?:\S+ +)?: (.*)')
 _VERSION = re.compile(r"""MAGISK_VER=['"]?([^'"\s]*)""")
 _VERSION_CODE = re.compile(r'MAGISK_VER_CODE=(\d+)')
-_FOLDER = '/adb/magisk/'
+
+def _system_path(relative, folder):
+    """Return the path within a system folder, independent of the staging directory."""
+    path = str(relative).replace('\\', '/').lstrip('/')
+    if canonical_path(path)[0] != path:
+        return ''
+    parent, marker, inner = ('/' + path).partition('/' + folder + '/')
+    if marker and (not parent or parent.endswith(('/data', '/userdata'))):
+        return inner
+    return ''
 
 
 def _blank(value):
@@ -165,9 +174,9 @@ def _db_rows(context, label, build_sql):
     found, source_paths = [], []
     for file_found in unique_files(context):
         file_found = str(file_found)
-        if not file_found.endswith('magisk.db'):
-            continue  # -wal and -shm are read through the database
         relative = context.get_relative_path(file_found)
+        if _system_path(relative, 'adb') != 'magisk.db':
+            continue  # SQLite opens the sidecars through the database
         db, sql, rows = None, None, []
         try:
             db = open_sqlite_db_readonly(file_found)
@@ -225,10 +234,10 @@ def magisk_log(context):
     data_list, source_paths = [], []
     for file_found in unique_files(context):
         file_found = str(file_found)
-        name = os.path.basename(file_found)
+        relative = context.get_relative_path(file_found)
+        name = _system_path(relative, 'cache')
         if name not in ('magisk.log', 'magisk.log.bak'):
             continue
-        relative = context.get_relative_path(file_found)
         try:
             with open(file_found, 'rb') as f:
                 text = f.read().decode('utf-8', 'replace')
@@ -310,11 +319,10 @@ def magisk_files(context):
     seeker = context.get_seeker()
     for file_found in unique_files(context):
         file_found = str(file_found)
-        unix = file_found.replace('\\', '/')
-        if _FOLDER not in unix or not os.path.isfile(file_found):
-            continue
-        inner = unix.split(_FOLDER, 1)[1]
         relative = context.get_relative_path(file_found)
+        inner = _system_path(relative, 'adb/magisk')
+        if not inner or not os.path.isfile(file_found):
+            continue
         try:
             size, sha = os.path.getsize(file_found), _sha256(file_found)
             version, code = _version(file_found) if inner == 'util_functions.sh' else ('', '')

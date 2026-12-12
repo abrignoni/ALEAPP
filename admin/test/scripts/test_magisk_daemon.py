@@ -130,6 +130,23 @@ class MagiskDaemonTests(unittest.TestCase):
             ('09-11 23:11:03.660', 'I', 870, 870, 'Magisk e66b0bf3(20425) daemon started', 'magisk.log.bak', 2)])
         self.assertEqual(source.split('\n'), [log, copy, older])
 
+    def test_only_system_cache_and_evidence_relative_paths(self):
+        bad = self._file('data/user/0/com.example/cache/magisk.log', b'example')
+        nested = self._file('data/user/0/com.example/files/data/cache/magisk.log', b'example')
+        copied = self._file('data/cache/nested/magisk.log', b'example')
+        for folder in ('data', 'userdata', 'partition/data', ''):
+            path = self._file((folder + '/' if folder else '') + 'cache/magisk.log', b'record')
+            _, rows, source = self._run(module.magisk_log, [bad, nested, copied, path])
+            self.assertEqual((len(rows), source), (1, path))
+        outer = self.root
+        self.root = outer / 'adb/magisk/report'
+        try:
+            path = self._file('data/adb/magisk/util_functions.sh', b"MAGISK_VER='23.0'\n")
+            _, rows, _ = self._run(module.magisk_files, [path])
+            self.assertEqual((rows[0][2], rows[0][5]), ('util_functions.sh', '23.0'))
+        finally:
+            self.root = outer
+
     def test_installation_files(self):
         script = b"MAGISK_VER='23.0'\nMAGISK_VER_CODE=23000\n"
         util = self._file('data/adb/magisk/util_functions.sh', script)
