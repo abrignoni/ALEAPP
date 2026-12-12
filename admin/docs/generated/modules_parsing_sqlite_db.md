@@ -405,6 +405,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | playServicesSmsIndex |
 | primeVideo |
 | privateNotepad |
+| privateSmsBox |
 | protonVPN |
 | protonmail |
 | recoveryApps |
