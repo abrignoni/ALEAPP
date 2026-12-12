@@ -1,4 +1,4 @@
-"""settingsSearch reads data_key and looks up its package where the schema has them.
+"""settingsSearch reads data_key and looks up its title and package where the schema has them.
 
 The databases are built here from the CREATE statements in the decompiled code: Google's
 com.google.android.settings.intelligence versionCode 1000318641 (saved_queries with data_key, prefs_index
@@ -82,20 +82,20 @@ class SettingsSearchDataKey(unittest.TestCase):
     def test_google_schema_gives_data_key_and_package(self):
         (headers, rows, source), path = self.run_module(
             'data/data/com.google.android.settings.intelligence/databases/search_index.db', make_google_db)
-        self.assertEqual(headers, (('Timestamp', 'datetime'), 'Query', 'Data Key', 'Package (prefs_index)',
-                                   'Android User'))
-        self.assertEqual([row[:4] for row in rows], [
-            ('2023-11-14 22:13:20', 'example one', 'example_key', 'com.example.settings'),
-            ('2023-11-14 22:14:20', 'example two', 'shared_key', 'com.example.a, com.example.b'),
-            ('2023-11-14 22:15:20', 'example three', 'missing_key', None),
-            ('2023-11-14 22:16:20', 'example four', None, None),
+        self.assertEqual(headers, (('Timestamp', 'datetime'), 'Query', 'Data Key', 'Title (prefs_index)',
+                                   'Package (prefs_index)', 'Android User'))
+        self.assertEqual([row[:5] for row in rows], [
+            ('2023-11-14 22:13:20', 'example one', 'example_key', 'Example title', 'com.example.settings'),
+            ('2023-11-14 22:14:20', 'example two', 'shared_key', 'Shared title', 'com.example.a, com.example.b'),
+            ('2023-11-14 22:15:20', 'example three', 'missing_key', None, None),
+            ('2023-11-14 22:16:20', 'example four', None, None, None),
         ])
         self.assertEqual(source, path)
 
     def test_samsung_schema_leaves_data_key_and_package_empty(self):
         (_headers, rows, _source), _path = self.run_module(
             'data/data/com.android.settings.intelligence/databases/search_index.db', make_samsung_db)
-        self.assertEqual([row[:4] for row in rows], [('2023-11-14 22:17:20', 'example five', None, None)])
+        self.assertEqual([row[:5] for row in rows], [('2023-11-14 22:17:20', 'example five', None, None, None)])
 
     def test_content_columns_are_found_by_name_not_position(self):
         def shifted(path):
@@ -109,7 +109,7 @@ class SettingsSearchDataKey(unittest.TestCase):
             db.close()
         (_headers, rows, _source), _path = self.run_module(
             'data/data/com.google.android.settings.intelligence/databases/search_index.db', shifted)
-        self.assertEqual([row[:4] for row in rows], [('2023-11-14 22:13:20', 'q', 'k', 'com.example.moved')])
+        self.assertEqual([row[:5] for row in rows], [('2023-11-14 22:13:20', 'q', 'k', 'Title', 'com.example.moved')])
 
 
 if __name__ == '__main__':
