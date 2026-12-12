@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Sections of bt_config.conf that are named by a MAC address: the Timestamp key "
                        "read as Unix seconds, Name, the MAC address and LinkKey. A section is not by "
                        "itself proof of a connection. If the sibling bt_config.conf is missing or unreadable, "
-                       "every backup device is reported with that status. Otherwise a backup row identifies a "
+                       "the report lists the backup's MAC-address sections with that status. Otherwise a backup row identifies a "
                        "device absent from that file or a LinkKey that differs from its first section for that device.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-06-23",

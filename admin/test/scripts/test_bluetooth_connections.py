@@ -85,7 +85,7 @@ class BluetoothBackupTests(unittest.TestCase):
     def test_description_explains_when_comparison_is_unavailable(self):
         description = module.__artifacts_v2__['get_bluetoothConnections']['description']
         self.assertIn('missing or unreadable', description)
-        self.assertIn('every backup device', description)
+        self.assertIn("the backup's MAC-address sections with that status", description)
 
     def test_comparison_preserves_undecodable_bytes_and_exports_safe_text(self):
         record = b'[11:22:33:44:55:66]\rName = X\xff\rLinkKey = '
