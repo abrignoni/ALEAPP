@@ -106,7 +106,12 @@ __artifacts_v2__ = {
                  "empty. Date Taken and Date Added are the linked file's datetaken and "
                  "date_added, not the time the text was recorded; scene has no time column "
                  "read here. Every media.db the declared path matches is read, "
-                 "with the same copy selection as the Samsung Media Provider - Files artifact.",
+                 "with the same copy selection as the Samsung Media Provider - Files artifact. "
+                 "Media is the file the linked files row's _data path names, attached only "
+                 "when the acquisition holds that exact shared-storage path (under the "
+                 "data/media or storage/emulated view of the same Android user); the file "
+                 "name alone is never matched, and differing copies are not attached. It "
+                 "is the file as acquired. An empty Media cell means no such file was found.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "file-text",
@@ -139,7 +144,12 @@ __artifacts_v2__ = {
                  "with the file columns empty. Date Taken and Date Added are the linked "
                  "file's datetaken and date_added, not the time the label was recorded. "
                  "Every media.db the declared path matches is read, with the same copy "
-                 "selection as the Samsung Media Provider - Files artifact.",
+                 "selection as the Samsung Media Provider - Files artifact. "
+                 "Media is the file the linked files row's _data path names, attached only "
+                 "when the acquisition holds that exact shared-storage path (under the "
+                 "data/media or storage/emulated view of the same Android user); the file "
+                 "name alone is never matched, and differing copies are not attached. It "
+                 "is the file as acquired. An empty Media cell means no such file was found.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "tag",
@@ -172,7 +182,12 @@ __artifacts_v2__ = {
                  "file columns empty. Date Taken and Date Added are the linked file's "
                  "datetaken and date_added, not the time the value was recorded. Every "
                  "media.db the declared path matches is read, with the same copy selection "
-                 "as the Samsung Media Provider - Files artifact.",
+                 "as the Samsung Media Provider - Files artifact. "
+                 "Media is the file the linked files row's _data path names, attached only "
+                 "when the acquisition holds that exact shared-storage path (under the "
+                 "data/media or storage/emulated view of the same Android user); the file "
+                 "name alone is never matched, and differing copies are not attached. It "
+                 "is the file as acquired. An empty Media cell means no such file was found.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "maximize",
@@ -203,7 +218,12 @@ __artifacts_v2__ = {
                  "how a row was created. The usertag columns server_id, dirty and "
                  "sync_generation are not reported and their meaning is not established. "
                  "Every media.db the declared path matches is read, with the same copy "
-                 "selection as the Samsung Media Provider - Files artifact.",
+                 "selection as the Samsung Media Provider - Files artifact. "
+                 "Media is the file the linked files row's _data path names, attached only "
+                 "when the acquisition holds that exact shared-storage path (under the "
+                 "data/media or storage/emulated view of the same Android user); the file "
+                 "name alone is never matched, and differing copies are not attached. It "
+                 "is the file as acquired. An empty Media cell means no such file was found.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "user-check",
@@ -213,10 +233,13 @@ __artifacts_v2__ = {
     },
 }
 
+import os
+import re
 from datetime import datetime, timezone
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, does_table_exist_in_db, open_sqlite_db_readonly
+    convert_unix_ts_to_utc, does_table_exist_in_db, open_sqlite_db_readonly, \
+    check_in_media
 from scripts.artifacts.storagePathViews import unique_files
 
 
@@ -244,6 +267,54 @@ def _ms_ts(value):
         return datetime.fromtimestamp(int(value) / 1000, timezone.utc)
     except (TypeError, ValueError, OverflowError, OSError):
         return ''
+
+
+_SHARED_STORAGE = re.compile(r'/(?:storage/emulated|data/media)/(\d+)/(.+)')
+
+
+def _media_preview(context, recorded_path, cache):
+    '''The media reference for the file a files row's _data names, or '' when the
+    acquisition does not hold exactly that file.
+
+    Only a shared-storage path (/storage/emulated/<user>/... or /data/media/<user>/...) is
+    looked up, under the data/media and storage/emulated views of that user; the file name
+    alone is never matched. Byte-identical copies under both views count once; differing
+    copies are not attached.'''
+    if recorded_path in cache:
+        return cache[recorded_path]
+    cache[recorded_path] = ''
+    if not isinstance(recorded_path, str):
+        return ''
+    shared = _SHARED_STORAGE.fullmatch(recorded_path)
+    if not shared or any(part in ('', '.', '..') for part in shared[2].split('/')):
+        return ''
+    user, tail = shared.groups()
+    escaped = ''.join(f'[{char}]' if char in '[*?' else char for char in tail)
+    wanted = {f'data/media/{user}/{tail}', f'storage/emulated/{user}/{tail}'}
+    seeker = context.get_seeker()
+    found = []
+    for layout in ('data/media', 'storage/emulated'):
+        for staged in seeker.search(f'*/{layout}/{user}/{escaped}'):
+            staged = str(staged)
+            info = seeker.file_infos.get(staged)
+            source = info.source_path.lstrip('/') if info else ''
+            if any(source == path or source.endswith('/' + path) for path in wanted) \
+                    and os.path.isfile(staged):
+                found.append(staged)
+    if not found:
+        return ''
+    first = found[0]
+    for other in found[1:]:
+        with open(first, 'rb') as one, open(other, 'rb') as two:
+            if one.read() != two.read():
+                return ''
+    cache[recorded_path] = check_in_media(first, os.path.basename(recorded_path)) or ''
+    return cache[recorded_path]
+
+
+def _with_preview(context, out, cache):
+    '''Insert the media reference before the row's Path, Mime Type and Source DB Path.'''
+    return out[:-3] + (_media_preview(context, out[-3], cache),) + out[-3:]
 
 
 def _coord_pair(latitude, longitude):
@@ -398,13 +469,15 @@ def _scene_rows(file_found, scene_columns, where_column):
 def samsungMediaSceneOcrText(context):
     data_list = []
     source_paths = []
+    previews = {}
 
     for file_found in _media_dbs(context):
         source_paths.append(file_found)
         source_db = context.get_relative_path(file_found)
         for row in _scene_rows(file_found, ('ocr_tags', 'scene_type'), 'ocr_tags'):
             text = str(row[2]).replace(_OCR_SEPARATOR, ' | ')
-            data_list.append((_ts(row[0]), _ts(row[1]), text) + tuple(row[3:]) + (source_db,))
+            data_list.append(_with_preview(
+                context, (_ts(row[0]), _ts(row[1]), text) + tuple(row[3:]) + (source_db,), previews))
 
     data_headers = (
         ('Date Taken', 'datetime'),
@@ -413,6 +486,7 @@ def samsungMediaSceneOcrText(context):
         'Scene Type (as stored)',
         'Sec Media ID',
         'Display Name',
+        ('Media', 'media'),
         'Path',
         'MIME Type',
         'Source DB Path',
@@ -424,6 +498,7 @@ def samsungMediaSceneOcrText(context):
 def samsungMediaSceneLabels(context):
     data_list = []
     source_paths = []
+    previews = {}
     scene_columns = ('scene_name', 'parent_name', 'is_subscene', 'scene_score', 'scene_type',
                      'scene_qr_barcode_info')
 
@@ -431,7 +506,8 @@ def samsungMediaSceneLabels(context):
         source_paths.append(file_found)
         source_db = context.get_relative_path(file_found)
         for row in _scene_rows(file_found, scene_columns, 'scene_name'):
-            data_list.append((_ts(row[0]), _ts(row[1])) + tuple(row[2:]) + (source_db,))
+            data_list.append(_with_preview(
+                context, (_ts(row[0]), _ts(row[1])) + tuple(row[2:]) + (source_db,), previews))
 
     data_headers = (
         ('Date Taken', 'datetime'),
@@ -444,6 +520,7 @@ def samsungMediaSceneLabels(context):
         'QR/Barcode Info (as stored)',
         'Sec Media ID',
         'Display Name',
+        ('Media', 'media'),
         'Path',
         'MIME Type',
         'Source DB Path',
@@ -455,13 +532,15 @@ def samsungMediaSceneLabels(context):
 def samsungMediaSceneQrBarcode(context):
     data_list = []
     source_paths = []
+    previews = {}
     scene_columns = ('scene_qr_barcode_info', 'scene_name', 'scene_type')
 
     for file_found in _media_dbs(context):
         source_paths.append(file_found)
         source_db = context.get_relative_path(file_found)
         for row in _scene_rows(file_found, scene_columns, 'scene_qr_barcode_info'):
-            data_list.append((_ts(row[0]), _ts(row[1])) + tuple(row[2:]) + (source_db,))
+            data_list.append(_with_preview(
+                context, (_ts(row[0]), _ts(row[1])) + tuple(row[2:]) + (source_db,), previews))
 
     data_headers = (
         ('Date Taken', 'datetime'),
@@ -471,6 +550,7 @@ def samsungMediaSceneQrBarcode(context):
         'Scene Type (as stored)',
         'Sec Media ID',
         'Display Name',
+        ('Media', 'media'),
         'Path',
         'MIME Type',
         'Source DB Path',
@@ -482,6 +562,7 @@ def samsungMediaSceneQrBarcode(context):
 def samsungMediaUserTags(context):
     data_list = []
     source_paths = []
+    previews = {}
 
     for file_found in _media_dbs(context):
         source_paths.append(file_found)
@@ -500,8 +581,9 @@ def samsungMediaUserTags(context):
             ORDER BY {time_expr}, U.sec_media_id
         ''')
         for row in db_records:
-            data_list.append((_ms_ts(row[0]), row[1], row[2], _ts(row[3]), _ts(row[4]))
-                             + tuple(row[5:]) + (source_db,))
+            data_list.append(_with_preview(
+                context, (_ms_ts(row[0]), row[1], row[2], _ts(row[3]), _ts(row[4]))
+                + tuple(row[5:]) + (source_db,), previews))
 
     data_headers = (
         ('Tag Timestamp', 'datetime'),
@@ -510,6 +592,7 @@ def samsungMediaUserTags(context):
         ('Date Taken', 'datetime'),
         ('Date Added', 'datetime'),
         'Display Name',
+        ('Media', 'media'),
         'Path',
         'MIME Type',
         'Source DB Path',

@@ -109,5 +109,48 @@ class UserTags(unittest.TestCase):
         self.assertIsNone(by_tag['other']['Path'])
 
 
+class MediaPreview(unittest.TestCase):
+    def preview(self, recorded, staged_sources):
+        with tempfile.TemporaryDirectory() as folder:
+            staged = {}
+            for index, (source, body) in enumerate(staged_sources):
+                path = pathlib.Path(folder) / f'staged{index}'
+                path.write_bytes(body)
+                staged[str(path)] = SimpleNamespace(source_path=source)
+
+            def search(pattern):
+                tail = pattern.split('*/', 1)[1]
+                return [path for path, info in staged.items() if info.source_path.endswith(tail)]
+
+            seeker = SimpleNamespace(search=search, file_infos=staged)
+            context = SimpleNamespace(get_seeker=lambda: seeker)
+            calls = []
+            original = samsungMediaProvider.check_in_media
+            samsungMediaProvider.check_in_media = lambda path, name: calls.append(name) or 'ref'
+            try:
+                return samsungMediaProvider._media_preview(context, recorded, {}), calls  # pylint: disable=protected-access
+            finally:
+                samsungMediaProvider.check_in_media = original
+
+    def test_exact_shared_storage_path_is_attached(self):
+        ref, calls = self.preview('/storage/emulated/0/DCIM/a.jpg',
+                                  [('/root/data/media/0/DCIM/a.jpg', b'x')])
+        self.assertEqual((ref, calls), ('ref', ['a.jpg']))
+
+    def test_same_name_elsewhere_or_other_user_is_not(self):
+        ref, _ = self.preview('/storage/emulated/0/DCIM/a.jpg',
+                              [('/root/data/media/0/Other/a.jpg', b'x'), ('/root/data/media/10/DCIM/a.jpg', b'x')])
+        self.assertEqual(ref, '')
+
+    def test_differing_copies_are_not_attached(self):
+        ref, _ = self.preview('/storage/emulated/0/DCIM/a.jpg',
+                              [('/root/data/media/0/DCIM/a.jpg', b'x'), ('/root/storage/emulated/0/DCIM/a.jpg', b'y')])
+        self.assertEqual(ref, '')
+
+    def test_non_shared_path_is_not_looked_up(self):
+        ref, _ = self.preview('/data/user/0/app/a.jpg', [])
+        self.assertEqual(ref, '')
+
+
 if __name__ == '__main__':
     unittest.main()
