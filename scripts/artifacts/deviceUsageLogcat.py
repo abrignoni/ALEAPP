@@ -22,7 +22,9 @@ __artifacts_v2__ = {
                  "is not evidence that the event did not happen. The first charger row shows the first state seen. "
                  "After that, only changes are shown. Keyguard states are compared per display when the line "
                  "includes a display ID. Logcat can print each buffer name once and then switch without a "
-                 "marker. Buffer stays blank when the line cannot be assigned to one buffer. Time As "
+                 "marker, even across rotated files. Before an explicit switch, only the line just after a "
+                 "beginning marker gets a buffer name. Other uncertain rows leave Buffer blank. Message gives "
+                 "the recorded power key action, including releases. Time As "
                  "Printed is kept as printed. Year Source says where the year comes from: printed, "
                  "the file modification time the extraction records (UTC, moved 14 hours on, the largest UTC "
                  "offset), a file or zip member time recorded without a zone (used as printed), or the epoch; "
@@ -142,7 +144,7 @@ RULES = tuple(Rule(r[0], r[1], r[2], re.compile(r[3]), *r[4:]) for r in (
      False, 'Going to sleep', 'power', 'end', None,
      _GOOGLE + _A14 + '/services/core/java/com/android/server/power/PowerManagerService.java#2239'),
     ('intercept_power_key', 'events', 'intercept_power',
-     r'^\[(?:ACTION_DOWN|ACTION_UP|ACTION_MULTIPLE|-?\d+),[01],\d+\]$', False, 'Power key press', 'powerkey', 'none',
+     r'^\[(?:ACTION_DOWN|ACTION_UP|ACTION_MULTIPLE|-?\d+),[01],\d+\]$', False, 'Power key event', 'powerkey', 'none',
      None, _GOOGLE + _A14 + '/services/core/java/com/android/server/policy/EventLogTags.logtags#8'),
     ('am_resume_activity', 'events', 'am_resume_activity', _RESUME, True, 'Activity resumed', 'activity', 'resume',
      None, _MIRROR + _A10 + '/services/core/java/com/android/server/am/EventLogTags.logtags#L29'),
@@ -379,7 +381,7 @@ def _file_events(label, lines, reference, reference_source, clock):
     year), named by reference_source."""
     # Logcat::PrintDividers prints each beginning once. Only -D marks returns to an earlier buffer.
     # https://android.googlesource.com/platform/system/logging/+/0c63e34de3db9d9274f8113b1cde667d19248055/logcat/logcat.cpp
-    seen_buffers = set()
+    # Rotation does not reset those markers. One beginning can be followed by a silent return.
     explicit_switches = False
     current = ''
     marker_line = 0
@@ -388,11 +390,10 @@ def _file_events(label, lines, reference, reference_source, clock):
         marker = next((m for m in (_BEGIN, _SWITCH) if text.startswith(m)), None)
         if marker:
             current = text[len(marker):].strip()
-            seen_buffers.add(current)
             explicit_switches |= marker == _SWITCH
             marker_line = number
             continue
-        buffer = current if explicit_switches or len(seen_buffers) == 1 or number == marker_line + 1 else ''
+        buffer = current if explicit_switches or number == marker_line + 1 else ''
         parsed = _parse(text)
         if parsed is None:
             continue

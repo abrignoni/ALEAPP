@@ -405,6 +405,39 @@ class DeviceUsageLogcatTests(unittest.TestCase):
         self.assertEqual([(r[6], r[9]) for r in rows], [('pms_waking_up', ''), ('screen_toggled_off', 'events')])
         self.assertEqual(sessions[0][4], 1.0)
 
+    def test_power_key_actions_are_not_counted_as_presses(self):
+        actions = ['ACTION_DOWN', 'ACTION_UP', 'ACTION_MULTIPLE', '0', '1']
+        self.put('data/log/keys', log(*[
+            f'178471440{i}.000' + U + f'intercept_power: [{action},0,1]' for i, action in enumerate(actions)]))
+        rows, sessions = self.run_both()
+        self.assertEqual([r[4] for r in rows], ['Power key event'] * len(actions))
+        self.assertEqual([r[8] for r in rows], [f'[{action},0,1]' for action in actions])
+        self.assertEqual(sessions, [])
+
+    def test_rotated_log_can_return_to_an_unmarked_buffer(self):
+        for preamble in ('', '1784714400.000' + U + 'screen_toggled: 1\n'):
+            path = self.put('data/log/rotated', preamble + log(
+                '--------- beginning of system',
+                '1784714401.000' + U + 'PowerManagerService: Waking up from Asleep '
+                '(uid=1000, reason=WAKE_REASON_POWER_BUTTON, details=android.policy:POWER)...',
+                '1784714402.000' + U + 'other: x',
+                '1784714403.000' + U + 'screen_toggled: 0'))
+            rows, sessions = self.run_both([path])
+            self.assertEqual([(r[6], r[9]) for r in rows[-2:]], [('pms_waking_up', 'system'),
+                                                                  ('screen_toggled_off', '')])
+            self.assertEqual(sessions[0][7], 'screen_toggled_off')
+
+    def test_explicit_dividers_keep_the_buffer_until_the_next_marker(self):
+        self.put('data/log/explicit', log(
+            '--------- switch to system',
+            '1784714400.000' + U + 'other: x',
+            '1784714401.000' + U + 'screen_toggled: 1',
+            '--------- switch to events',
+            '1784714402.000' + U + 'other: y',
+            '1784714403.000' + U + 'screen_toggled: 0'))
+        rows, _ = self.run_both()
+        self.assertEqual([(r[6], r[9]) for r in rows], [('screen_toggled_off', 'events')])
+
 
 if __name__ == '__main__':
     unittest.main()
