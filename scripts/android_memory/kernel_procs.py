@@ -32,18 +32,23 @@ _ZERO_PAGE = bytes(4096)
 
 def flipped_bits(m, step=128):
     """Share of the kernel addresses in a sample of pages that have one wrong bit among their top 24, which are all
-    set in an arm64 kernel address. Under 0.01 on two of the test dumps; 0.44 on one whose memory had decayed.
+    set in the address of most arm64 kernel objects. Under 0.01 on two of the test dumps; over 0.4 on one whose
+    memory had decayed. Some kernels keep valid addresses with one of those bits clear, always the same one, while
+    decay clears them all alike: the count is taken from the bit in the middle of the order, not from the sum.
     None when the sample holds too few addresses to tell."""
-    good = bad = 0
+    good, clear = 0, dict.fromkeys((1 << i for i in range(24)), 0)
     for o in range(0, len(m) - 4095, 4096 * step):
         page = m[o:o + 4096]
         if page == _ZERO_PAGE:
             continue
         for w in struct.unpack('<512Q', page):
             if not w & 7:
-                n = bin(w >> 40).count('1')
-                good += n == 24
-                bad += n == 23
+                wrong = (w >> 40) ^ 0xFFFFFF
+                if not wrong:
+                    good += 1
+                elif wrong in clear:
+                    clear[wrong] += 1
+    bad = 24 * sorted(clear.values())[12]
     return bad / (good + bad) if good + bad >= 1000 else None
 
 

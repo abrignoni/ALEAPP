@@ -106,6 +106,15 @@ class Pages:
             return None
         return d
 
+    def overflow(self, n):
+        """An overflow page: it has no header to check, and the last one of a value of zeros is all zeros. Without
+        a page map a zero page cannot be told from a missing one."""
+        kind, _fo = self.where.get(n, (None, None))
+        d = self.pages.get(n)
+        if d is not None and len(d) == self.page_size and (kind == 'wal' or self.main_map) and self.resident(n):
+            return d
+        return self.get(n)
+
     def resident(self, n):
         """True when every 4 KiB of the dump behind page n was in RAM (always True without page maps). A page
         from an applied WAL frame counts as read: wal_frames applies a frame only when its bytes match the
@@ -149,7 +158,7 @@ def _payload(pages, page, p, total):
     seen = set()
     while len(data) < total and nxt and nxt not in seen:
         seen.add(nxt)
-        ov = pages.get(nxt)
+        ov = pages.overflow(nxt)
         if ov is None:
             return bytes(data), False
         nxt = struct.unpack_from('>I', ov, 0)[0]

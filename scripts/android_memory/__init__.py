@@ -95,7 +95,7 @@ class Dump:
             # records: every table (only for Carved App Records, which runs before the other database artifacts);
             # records_app: only the tables some artifact reads, run before every database artifact
             from . import artifact_parsers, record_carve
-            if stage == 'records_app' and 'records' in self.done:
+            if stage == 'records_app' and 'records' in self.done and 'records' not in self.failed:
                 self.done.add(stage)
                 return
             only = None if stage == 'records' else {t for spec in artifact_parsers.ARTIFACTS for t in spec['tables']}

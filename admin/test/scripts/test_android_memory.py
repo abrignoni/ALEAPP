@@ -300,10 +300,14 @@ class DamagedMemory(unittest.TestCase):
         self.assertIsNone(leveldb._block(bytes(bad), 0, len(raw), have))  # pylint: disable=protected-access
 
     def test_share_of_kernel_addresses_with_a_wrong_bit(self):
-        good, bad = 0xFFFFFF8012345678, 0xFFFFFF8012345678 ^ (1 << 50)
-        whole = struct.pack('<512Q', *[good] * 512) * 4
-        self.assertEqual(0, kernel_procs.flipped_bits(whole, step=1))
-        self.assertEqual(0.25, kernel_procs.flipped_bits(struct.pack('<512Q', *[good, good, good, bad] * 128) * 4, step=1))
+        good = 0xFFFFFF8012345678
+        decayed = [good ^ (1 << 40 + i % 24) for i in range(240)]
+        self.assertEqual(0, kernel_procs.flipped_bits(struct.pack('<512Q', *[good] * 512) * 4, step=1))
+        page = struct.pack('<512Q', *[good] * 240, *decayed, *[0] * 32)
+        self.assertEqual(0.5, kernel_procs.flipped_bits(page * 4, step=1))
+        # valid addresses of a kernel that keeps some objects where one of the bits is always clear
+        page = struct.pack('<512Q', *[good, 0xFFFFFE8012345678] * 256)
+        self.assertEqual(0, kernel_procs.flipped_bits(page * 4, step=1))
         self.assertIsNone(kernel_procs.flipped_bits(bytes(P) * 4, step=1))
 
     def test_a_damaged_dump_says_so_in_the_log_and_the_error(self):
@@ -317,6 +321,26 @@ class DamagedMemory(unittest.TestCase):
                     one.need('props')
                 self.assertIn('44% of the kernel addresses', log.call_args_list[0].args[0])
                 self.assertIn('memory is damaged', one.failed['props'])
+            finally:
+                one.close()
+
+
+class FullSearchStopped(unittest.TestCase):
+    def test_app_search_still_runs_after_the_full_search_stopped(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(android_memory, '_log'):
+            f = os.path.join(d, 'x.bin')
+            Path(f).write_bytes(b'\0' * P)
+            one = android_memory.Dump(f)
+            try:
+                one.page_cache = {'x': (0, {})}
+                one.done |= {'records'}
+                with mock.patch.object(record_carve, 'from_cache', return_value=(['row'], [])) as search:
+                    one._run('records_app')  # pylint: disable=protected-access
+                    self.assertEqual(0, search.call_count)
+                    one.done.discard('records_app')
+                    one.failed['records'] = 'MemoryError: '
+                    one._run('records_app')  # pylint: disable=protected-access
+                self.assertEqual((1, ['row']), (search.call_count, one.carved))
             finally:
                 one.close()
 
@@ -413,6 +437,32 @@ class Records(unittest.TestCase):
                              [('/data/data/com.example.a/databases/a.db', 'CREATE TABLE message ' + cols)])
         self.assertEqual({('/data/data/com.example.z/databases/z.db', 'zzz')}, {(r['database'], r['table']) for r in got})
         self.assertEqual(5, len(got))
+
+    def test_record_running_into_another_file_is_left_out(self):
+        at = {10: ('a', 4), 11: ('a', 5), 12: ('b', 6), 14: ('b', 9), 15: ('a', 2)}
+        one = record_carve._one_piece  # pylint: disable=protected-access
+        self.assertTrue(one(at, 10, 10))
+        self.assertTrue(one(at, 10, 11))                  # pages 4 and 5 of one file
+        self.assertFalse(one(at, 11, 12))                 # another file
+        self.assertFalse(one(at, 12, 13))                 # memory of no known file
+        self.assertFalse(one(at, 13, 14))                 # out of it into a file
+        self.assertTrue(one(at, 20, 22))                  # none of it belongs to a file
+
+    def test_zero_filled_value_is_read_whole(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'a.db')
+            con = sqlite3.connect(f)
+            con.execute('PRAGMA page_size=4096')
+            con.execute('CREATE TABLE t (_id INTEGER PRIMARY KEY, body BLOB)')
+            con.execute('INSERT INTO t VALUES (1, ?)', (bytes(12000),))
+            con.commit()
+            con.close()
+            data = Path(f).read_bytes()
+        have = {i: i * P for i in range(len(data) // P)}
+        row = lambda m: next(iter(sqlite_pages.table_rows(sqlite_pages.Pages(data, main_map=m), 2)[0]))  # pylint: disable=unnecessary-lambda-assignment
+        self.assertEqual((12000, True), (len(row(have)[1][1].raw), row(have)[2]))
+        del have[max(have)]
+        self.assertFalse(row(have)[2])
 
     def test_records_that_differ_only_in_a_blob_stay_apart(self):
         rows = [(i + 1, 'the same title', bytes([0, i]) * 20, 500, 900, 5, 6, 7) for i in range(5)]

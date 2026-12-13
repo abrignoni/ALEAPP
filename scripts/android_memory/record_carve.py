@@ -357,7 +357,7 @@ def _texty_blobs(m, p, types):
 
 
 def _group_scan(m, a, b, groups, skip=b''):
-    """Worker: (keys of the tables it fits, offset, values, digest of its bytes) for record headers starting in
+    """Worker: (keys of the tables it fits, offset, end, values, digest of its bytes) for record headers starting in
     [a, b). The caller picks the table: it knows which file the page belongs to.
     groups: [(column count, union pattern, [(table key, signature regex)] in order of preference)]."""
     out = []
@@ -386,8 +386,15 @@ def _group_scan(m, a, b, groups, skip=b''):
                 if hit is None:
                     hit = memo[sig] = [k for k, rxs in sx if rxs.fullmatch(sig)]
                 if hit and _plausible(vals, types, ncols):
-                    out.append((tuple(hit), o, vals, hashlib.sha256(m[o:q]).digest()))
+                    out.append((tuple(hit), o, q, vals, hashlib.sha256(m[o:q]).digest()))
     return out
+
+
+def _one_piece(at, first, last):
+    """True when the memory pages first..last can hold one record: none belongs to a known file, or all are
+    consecutive pages of the same file. at: {memory page: (path, page of the file)}."""
+    start = at.get(first)
+    return all(at.get(n) == (start and (start[0], start[1] + n - first)) for n in range(first + 1, last + 1))
 
 
 def _join_loose_copies(found):
@@ -436,14 +443,18 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
     ndb = len({p for v in by_sql.values() for p, _t in v})
     log('    record carving%s: %d tables of %d incomplete databases, %d column counts; %.0f%% of memory to search'
         % (' (tables read by artifacts)' if only is not None else '', len(order), ndb, len(groups), 100.0 * (len(skip) - sum(1 for x in skip if x)) / max(1, len(skip))))
-    t0, found, elsewhere = time.time(), {}, 0
+    t0, found, elsewhere, split = time.time(), {}, 0, 0
+    at = {fo >> 12: (p, i) for p, (_size, pages) in cache.items() if '<inode' not in p for i, fo in pages.items()}
     owner = {fo >> 12: re.sub(r'-(wal|journal)$', '', p)
              for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
-        for keys, o, vals, digest in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
+        for keys, o, q, vals, digest in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
+            if not _one_piece(at, o >> 12, (q - 1) >> 12):
+                split += 1                       # pages side by side in RAM but not in a file: not one record
+                continue
             home = owner.get(o >> 12)            # the file this page of memory belongs to, when known
-            key = keys[0] if home is None else next((q for q in keys if any(p == home for p, _t in by_sql[q])), None)
+            key = keys[0] if home is None else next((k for k in keys if any(p == home for p, _t in by_sql[k])), None)
             if key is None:
                 elsewhere += 1                   # a record of another file that happens to fit this layout
                 continue
@@ -455,6 +466,8 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
     _join_loose_copies(found)
     if elsewhere:
         log('    record carving: %d matches left out, found in a file that does not have the table' % elsewhere)
+    if split:
+        log('    record carving: %d matches left out, they run into memory of another file' % split)
     labelled, rows = [], []
     for (sql, _sig, _home), (o, vals, copies, home) in sorted(found.items(), key=lambda kv: kv[1][0]):
         cols = info[sql]
