@@ -45,15 +45,19 @@ class Dump:
         self.fh = open(path, 'rb')                      # read-only; the dump is never written
         self.m = mmap.mmap(self.fh.fileno(), 0, access=mmap.ACCESS_READ)
         self.db = sqlite3.connect(':memory:', check_same_thread=False)
-        _st.DUMP_PATH = os.path.abspath(path)           # worker processes open the dump themselves
+        self.abspath = os.path.abspath(path)            # worker processes open the dump themselves
+        self.page_cache = {}                            # path -> (size, pages), filled by this dump's kernel stage
         self.done = set()
         self.carved = []                                # records found by the record search, if it ran
 
     def _run(self, stage):
         m, db = self.m, self.db
+        # the stages read these module values: point them at this dump (another dump may be open in the same run)
+        _st.DUMP_PATH, _st.PAGE_CACHE = self.abspath, self.page_cache
         _log('Android Memory: %s stage on %s' % (stage, self.path))
         if stage == 'props':
-            props = _st.scan_props(m)
+            # only decoded property records: text that merely looks like name=value is not reported
+            props = [r for r in _st.scan_props(m) if r['source'] == 'prop_info']
             _st.write_table(db, None, 'system_properties', props, ['source', 'name', 'value'])
             summary = {}
             for r in props:
@@ -68,7 +72,7 @@ class Dump:
                             ['name', 'value', 'source', 'hits'])
             from . import boot_records
             _st.write_table(db, None, 'boot_shutdown',
-                            boot_records.build(m, props, _st.DUMP_PATH, _st.T_MIN, _st.T_MAX), boot_records.COLUMNS)
+                            boot_records.build(m, props, self.abspath, _st.T_MIN, _st.T_MAX), boot_records.COLUMNS)
         elif stage == 'events':
             tags = _st.load_event_tags(m)
             ev = _st.scan_events(m, tags, ('am_',))
@@ -89,8 +93,8 @@ class Dump:
                 self.done.add(stage)
                 return
             only = None if stage == 'records' else {t for spec in artifact_parsers.ARTIFACTS for t in spec['tables']}
-            self.carved, crow = (record_carve.from_cache(m, _st.PAGE_CACHE, self.path, log=_log, only=only)
-                                 if _st.PAGE_CACHE else ([], []))
+            self.carved, crow = (record_carve.from_cache(m, self.page_cache, self.path, log=_log, only=only)
+                                 if self.page_cache else ([], []))
             _st.write_table(db, None, 'carved_records', crow, record_carve.CARVED_COLUMNS)
             if 'sqlite' in self.done:
                 _log('Android Memory: record search ran after the database artifacts; its records are listed only '
@@ -102,14 +106,14 @@ class Dump:
             _st.write_table(db, None, 'samsung_notes', notes_records.scan(m, schemas, progress=_log),
                             notes_records.COLUMNS)
             schema_match.text_schemas(m, schemas, log=_log)
-            if _st.PAGE_CACHE:
+            if self.page_cache:
                 from . import page_cache
-                page_cache.name_carved(rows, _st.PAGE_CACHE)
-                rows += page_cache.wal_rows(m, _st.PAGE_CACHE, log=_log)
+                page_cache.name_carved(rows, self.page_cache)
+                rows += page_cache.wal_rows(m, self.page_cache, log=_log)
             labelled = list(schema_match.label_rows(rows, schemas))
-            if _st.PAGE_CACHE:
+            if self.page_cache:
                 from . import page_cache
-                rebuilt, summary = page_cache.read_databases(m, _st.PAGE_CACHE, log=_log)
+                rebuilt, summary = page_cache.read_databases(m, self.page_cache, log=_log)
                 _st.write_table(db, None, 'cached_db_tables', summary,
                                 ['path', 'table', 'rows', 'pages_read', 'pages_missing', 'pages_from_wal'])
                 labelled = rebuilt + self.carved + labelled   # rebuilt rows first: a carved copy of one counts as a copy

@@ -494,13 +494,15 @@ def run_kernel_stage(m, db, outdir):
                                                                        newest['real_start_since_boot_s'])))
     write_table(db, outdir, 'device_timeline', timeline, ['time_utc', 'item', 'source'])
 
+    def neg(v):                                              # offsets stored as distances before comm
+        return -v if v is not None else 'unknown'
     write_table(db, outdir, 'kernel_layout',
                 [dict(offset=0, item=kk, value=str(v)) for kk, v in
                  [('memory layout', k.banks), ('linear base', hex(k.base)), ('kernel image offset', hex(k.img or 0)),
-                  ('comm offset in task_struct', k.COMM), ('pid', -k.PID), ('tasks', -k.TASKS),
-                  ('real_parent', -k.PARENT), ('cred', -k.CRED), ('uid in cred', k.UID),
-                  ('start_time', -k.START), ('files', k.FILES), ('fdt in files_struct', k.FDT),
-                  ('dentry in file', k.DENTRY), ('name in dentry', k.DNAME), ('mount layout', '%s (back-pointer +%d, return +%d)' % (k.mount_layout, k.BP, k.MVFS)),
+                  ('comm offset in task_struct', k.COMM), ('pid', neg(k.PID)), ('tasks', neg(k.TASKS)),
+                  ('real_parent', neg(k.PARENT)), ('cred', neg(k.CRED)), ('uid in cred', k.UID),
+                  ('start_time', neg(k.START)), ('files', k.FILES), ('fdt in files_struct', k.FDT),
+                  ('dentry in file', k.DENTRY), ('name in dentry', k.DNAME), ('mount layout', '%s (back-pointer +%s, return +%s)' % (k.mount_layout, k.BP, k.MVFS)),
                   ('boot time UTC', iso(int(boot)) if boot else None)]],
                 ['item', 'value'])
 
@@ -548,10 +550,14 @@ def run_logd_stage(m, db, outdir, years):
         print('    no logd entries found', flush=True)
         return
     byproc = {p['pid']: p for p in procs}
+    # Android users (uid // 100000) that have a process in the dump; without a process list, users 0 and 1
+    users = {p['uid'] // 100000 for p in procs if isinstance(p.get('uid'), int)} | {0} if procs else {0, 1}
     rows, seen = [], {}
     for r in decoded:
         if r['status'] in ('message did not decode (page reused?)', 'message did not decode'):
             continue                                         # most likely a false match on the header pattern
+        if isinstance(r.get('uid'), int) and r['uid'] // 100000 not in users:
+            continue                                         # a uid of no Android user on this device: a chance match
         key = (r['sec'], r['nsec'], r['pid'], r['tid'], r['tag'], r['message'])
         if key in seen:
             seen[key]['_offs'].add(r['offset'])           # copies = distinct places in the dump

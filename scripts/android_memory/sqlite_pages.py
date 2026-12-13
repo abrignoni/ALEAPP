@@ -2,8 +2,10 @@
 
 SQLite gives up on a table at its first unreadable page. This reader follows the file format
 (https://www.sqlite.org/fileformat2.html) directly and skips what is missing instead:
-  - pages come from the main file, overridden by the newest committed copy in the -wal file
-    (WAL frame header: page number, commit size; frames after the last commit are ignored);
+  - pages come from the main file, overridden by the newest committed copy in the -wal file. As SQLite
+    does, frames are used only while their salts equal the WAL header's and their cumulative checksum
+    matches, and only up to the last valid commit frame; a frame missing from RAM ends the chain there.
+    The database size is the one the last valid commit frame records;
   - sqlite_schema (page 1) names every table and its root page;
   - each table b-tree is walked from its root: interior pages (0x05) give child page numbers,
     leaf pages (0x0D) give rows; a child that is missing or not a b-tree page is counted, not guessed;
@@ -14,6 +16,44 @@ import struct
 
 from .sqlite_carve import Blob, col_len, decode_col, varint
 from .schema_match import parse_create
+
+
+def _wal_sum(b, big, s0=0, s1=0):
+    """SQLite's WAL checksum of b (a multiple of 8 bytes), continuing from (s0, s1)."""
+    words = struct.unpack(('>' if big else '<') + '%dI' % (len(b) // 4), b)
+    for i in range(0, len(words), 2):
+        s0 = (s0 + words[i] + s1) & 0xFFFFFFFF
+        s1 = (s1 + words[i + 1] + s0) & 0xFFFFFFFF
+    return s0, s1
+
+
+def wal_frames(wal, page_size):
+    """[(page number, page bytes, file offset of the page, commit size)] of the valid committed frames of a WAL
+    file, in order, and the database size in pages after the last of them (None when no commit is valid)."""
+    if not wal or len(wal) < 32:
+        return [], None
+    magic, _ver, ps, _ckpt, salt1, salt2, c1, c2 = struct.unpack_from('>8I', wal, 0)
+    if magic not in (0x377f0682, 0x377f0683) or ps != page_size:
+        return [], None
+    big = magic & 1
+    s = _wal_sum(wal[:24], big)
+    if s != (c1, c2):
+        return [], None
+    out, pending, size, o = [], [], None, 32
+    while o + 24 + page_size <= len(wal):
+        pgno, commit, fs1, fs2, f1, f2 = struct.unpack_from('>6I', wal, o)
+        data = wal[o + 24:o + 24 + page_size]
+        if (fs1, fs2) != (salt1, salt2) or not pgno:
+            break
+        s = _wal_sum(data, big, *_wal_sum(wal[o:o + 8], big, *s))
+        if s != (f1, f2):
+            break                                        # not this WAL generation's next frame, or a hole
+        pending.append((pgno, data, o + 24, commit))
+        if commit:                                       # a transaction ends here: its frames count
+            out += pending
+            pending, size = [], commit
+        o += 24 + page_size
+    return out, size
 
 
 class Pages:
@@ -32,20 +72,16 @@ class Pages:
             self.pages[i + 1] = main[i * P:(i + 1) * P]
             self.where[i + 1] = ('main', i * P)
         self.from_wal = set()
-        if wal and len(wal) > 32 and struct.unpack_from('>I', wal, 0)[0] in (0x377f0682, 0x377f0683)                 and struct.unpack_from('>I', wal, 8)[0] == P:
-            pending, o = {}, 32
-            while o + 24 + P <= len(wal):
-                pgno, commit = struct.unpack_from('>II', wal, o)
-                data = wal[o + 24:o + 24 + P]
-                if pgno and any(data[:64]):          # a frame that is a hole in the rebuilt -wal is skipped
-                    pending[pgno] = (data, o + 24)
-                if commit:                            # only frames of committed transactions count
-                    for k, (d, fo) in pending.items():
-                        self.pages[k] = d
-                        self.where[k] = ('wal', fo)
-                        self.from_wal.add(k)
-                    pending = {}
-                o += 24 + P
+        frames, self.db_size = wal_frames(wal, P)
+        for pgno, data, fo, _commit in frames:
+            self.pages[pgno] = data
+            self.where[pgno] = ('wal', fo)
+            self.from_wal.add(pgno)
+        if self.db_size:                               # pages a committed transaction truncated are not kept
+            for k in [k for k in self.pages if k > self.db_size]:
+                del self.pages[k]
+                self.where.pop(k, None)
+                self.from_wal.discard(k)
 
     def get(self, n):
         d = self.pages.get(n)

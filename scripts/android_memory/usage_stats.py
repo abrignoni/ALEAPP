@@ -128,7 +128,9 @@ def _mappings(m, cache):
 def _token(tokens, pkg, sub=0):
     s = tokens.get(pkg) or []
     if not s:
-        return '<token %d>' % pkg if pkg else ''
+        if not pkg:
+            return ''
+        return '<token %d>' % pkg if sub == 0 else '<token %d, %d>' % (pkg, sub)
     if sub == 0:
         return s[0]
     return s[sub - 1] if 0 < sub <= len(s) else ''
@@ -140,7 +142,10 @@ def _proto_stats(b, begin, tokens):
     pool = []
     if isinstance(_one(d, 2), bytes):                       # Android 10-11: string pool (12+: major version)
         pool = [_str(s) for s in _msg(d[2][0]).get(2, [])]
-    v2 = tokens is not None and not pool
+    # the file's own fields give its format: Android 10-11 keep a string pool in field 2, Android 12+ a number
+    # there (seen on Android 13 files). Without the mappings file, 12+ names stay as their token numbers.
+    v2 = not pool and (tokens is not None or isinstance(_one(d, 2), int))
+    tokens = tokens or {}
 
     def name(e, str_field, idx_field):
         if v2:

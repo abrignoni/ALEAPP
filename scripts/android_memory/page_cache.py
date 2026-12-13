@@ -56,16 +56,18 @@ def rebuild(k, open_files, outdir=None, log=print):
             if prev is None or len(pages) > len(prev[1]):
                 cache[f['path']] = (size, pages)
             if outdir:
-                rel = os.path.join('files', f['path'].lstrip('/').replace(':', '_'))
+                rel = _rel('files', f['path'])
                 dst = os.path.join(outdir, rel)
                 try:
+                    if _inside(outdir, rel) is None:
+                        raise OSError('outside the output folder')
                     os.makedirs(_long(os.path.dirname(dst)), exist_ok=True)
                     if os.path.isdir(_long(dst)):
                         raise OSError('a folder has this name')
                     fh = open(_long(dst), 'wb')
                 except OSError:              # a file and a folder with one name, or a name Windows refuses
                     rel = os.path.join('files', '_renamed', '%X_%s' % (iva & 0xFFFFFFFFFF,
-                                                                       os.path.basename(f['path']).replace(':', '_')))
+                                                                       _BAD.sub('_', os.path.basename(f['path'])) or '_'))
                     dst = os.path.join(outdir, rel)
                     os.makedirs(_long(os.path.dirname(dst)), exist_ok=True)
                     fh = open(_long(dst), 'wb')
@@ -119,20 +121,21 @@ def _wal_committed(b, frames, ps, pages):
 
 
 def wal_rows(m, cache, log=print):
-    """Rows carved from the frames of write-ahead logs (-wal) whose database is not complete in RAM.
+    """Rows carved from the frames of write-ahead logs (-wal) that are not applied to a rebuilt database.
 
     A WAL frame is a 24-byte header and one database page, so its pages do not line up with memory pages
-    and the page carver misses them; when the database file is complete, read_databases applies the WAL
-    instead. Rows come back in the form sqlite_carve.carve gives (offset = dump offset), with source
-    'carved WAL frame of <database path>' when the frame's commit was seen (see _wal_committed), else
-    'carved WAL frame (commit not seen) of <database path>', for schema_match.label_rows."""
+    and the page carver misses them. When the database file is complete, read_databases applies the frames
+    SQLite would (sqlite_pages.wal_frames: salts and checksums verified, up to the last valid commit); the
+    others (after a page missing from RAM, or of an earlier WAL generation) are carved here, apart from the
+    rebuilt database. Rows come back in the form sqlite_carve.carve gives (offset = dump offset), with source
+    'carved WAL frame of <database path>' when the frame's commit was seen (see _wal_committed), 'carved WAL
+    frame (commit not seen) of <database path>' when not, and 'carved WAL frame (earlier WAL generation) of
+    <database path>' when its salts differ from the WAL header's, for schema_match.label_rows."""
     out, nwal = [], 0
     for path, (size, pages) in cache.items():
         if not path.endswith('-wal') or '<inode' in path or not pages:
             continue
         main = cache.get(path[:-4])
-        if main and len(main[1]) == (main[0] + 4095) // 4096:
-            continue
         b = file_bytes(m, size, pages)
         ps = struct.unpack_from('>I', b, 8)[0] if b[:4] in WAL_MAGIC else 0
         if ps not in (512, 1024, 2048, 4096, 8192, 16384, 32768, 65536):
@@ -142,11 +145,20 @@ def wal_rows(m, cache, log=print):
         n0 = len(out)
         frames = list(range(32, len(b) - 24 - ps + 1, 24 + ps))
         committed = _wal_committed(b, frames, ps, pages)
+        applied = set()
+        if main and len(main[1]) == (main[0] + 4095) // 4096:      # complete database: read_databases applies these
+            applied = {fo - 24 for _pg, _d, fo, _c in sqlite_pages.wal_frames(b, ps)[0]}
+        salts = struct.unpack_from('>II', b, 16) if b[:4] in WAL_MAGIC else None
         for o in frames:
+            if o in applied:
+                continue
             a = o + 24
             if not any((a + i) // 4096 in pages for i in range(0, ps, 4096)):
                 continue
-            label = 'carved WAL frame of ' if o in committed else 'carved WAL frame (commit not seen) of '
+            if salts and any(b[o + 8:o + 16]) and struct.unpack_from('>II', b, o + 8) != salts:
+                label = 'carved WAL frame (earlier WAL generation) of '
+            else:
+                label = 'carved WAL frame of ' if o in committed else 'carved WAL frame (commit not seen) of '
             for r in sqlite_carve.carve(b, a, a + ps):
                 fo = r['offset']
                 d = pages.get(fo // 4096)
@@ -156,7 +168,7 @@ def wal_rows(m, cache, log=print):
                 r['source'] = label + path[:-4]
                 out.append(r)
         nwal += len(out) > n0
-    log('    WAL frames: %d rows from %d write-ahead logs whose database is not complete in RAM' % (len(out), nwal))
+    log('    WAL frames: %d rows from frames of %d write-ahead logs not applied to a rebuilt database' % (len(out), nwal))
     return out
 
 
@@ -228,7 +240,22 @@ def _makedirs(path):
         os.mkdir(_long(p))
 
 
-_BAD = re.compile(r'[<>:"|?*\x00-\x1f]')
+_BAD = re.compile(r'[<>:"|?*\\\x00-\x1f]')
+
+
+def _rel(folder, path):
+    """folder/<path> with each part of a path read from RAM made safe: Windows-reserved characters and
+    backslashes replaced, '.' and '..' parts and trailing dots or spaces removed, so the result stays
+    inside folder."""
+    parts = [_BAD.sub('_', x).rstrip(' .') or '_' for x in str(path).strip('/').split('/') if x]
+    return os.path.join(folder, *(parts or ['_']))
+
+
+def _inside(outdir, rel):
+    """rel, or None when outdir/rel would resolve outside outdir."""
+    root = os.path.abspath(outdir)
+    dst = os.path.abspath(os.path.join(root, rel))
+    return rel if dst == root or dst.startswith(root + os.sep) else None
 
 
 def _open_out(outdir, rel, tag):
@@ -236,6 +263,8 @@ def _open_out(outdir, rel, tag):
     Returns (file, relative path written)."""
     dst = os.path.join(outdir, rel)
     try:
+        if _inside(outdir, rel) is None:
+            raise OSError('outside the output folder')
         _makedirs(os.path.dirname(dst))
         if os.path.isdir(_long(dst)):
             raise OSError('a folder has this name')
@@ -253,7 +282,7 @@ def save_files(m, cache, outdir, folder='files'):
     Returns {path: (relative path written, sha256)}."""
     out, outdir = {}, _plain(outdir)
     for n, (path, (size, pages)) in enumerate(sorted(cache.items())):
-        rel = os.path.join(folder, *(_BAD.sub('_', x).rstrip(' .') or '_' for x in path.strip('/').split('/')))
+        rel = _rel(folder, path)
         fh, rel = _open_out(outdir, rel, '%05d' % n)
         h = hashlib.sha256()
         with fh:
@@ -281,7 +310,8 @@ def merged_database(m, cache, path):
     P = pg.page_size
     first = pg.pages.get(1) or main[:P]
     n_header = struct.unpack_from('>I', first, 28)[0]
-    n = max([n_header] + list(pg.pages))
+    # the size the last valid WAL commit records; without one, the larger of the header's size and the pages found
+    n = pg.db_size or max([n_header] + list(pg.pages))
     missing = [i for i in range(1, n + 1) if pg.get(i) is None]
     body = bytearray()
     for i in range(1, n + 1):
@@ -319,13 +349,13 @@ def save_databases(m, cache, outdir, folder='databases', log=print):
         data, info = merged_database(m, cache, path)
         if data is None:
             continue
-        rel = os.path.join(folder, path.lstrip('/').replace(':', '_'))
+        rel = _rel(folder, path)
         fh, rel = _open_out(outdir, rel, '%05d' % n)
         with fh:
             fh.write(data)
         full = os.path.join(outdir, rel)
         rows.append(dict(offset=cache[path][1][0], path=path, saved_as=rel.replace('\\', '/'),
-                         sha256=hashlib.sha256(data).hexdigest(), wal_applied=int(path + '-wal' in cache),
+                         sha256=hashlib.sha256(data).hexdigest(), wal_applied=int(info['pages_from_wal'] > 0),
                          sqlite_check=_check(os.path.abspath(full)), **info))
     log('    page cache: %d database copies written, %d pass SQLite\'s check'
         % (len(rows), sum(1 for r in rows if r['sqlite_check'] == 'ok')))

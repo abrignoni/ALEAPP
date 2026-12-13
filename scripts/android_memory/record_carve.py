@@ -427,7 +427,12 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
         flags = [c[2] for c in cols]
         dbp, table = by_sql[sql][0]
         others = sorted({'%s (%s)' % (t, p) for p, t in by_sql[sql][1:]})
-        src = 'record carved from RAM (table layout of %s)' % dbp
+        paths = list(dict.fromkeys(p for p, _t in by_sql[sql]))
+        if len(paths) == 1:
+            src = 'record carved from RAM (table layout of %s)' % dbp
+        else:                                    # which of these databases the record came from is not known
+            src = 'record carved from RAM (table layout of %d databases: %s%s)' % (
+                len(paths), '; '.join(paths[:3]), '; and %d more' % (len(paths) - 3) if len(paths) > 3 else '')
         r = dict(offset=o, rowid=None, ncols=len(vals), values=vals, source=src)
         labelled.append((r, table, names, [], flags, [(table, names, flags)]))
         rows.append(dict(offset=o, database=dbp, table=table, also_in=', '.join(others), copies=len(copies),

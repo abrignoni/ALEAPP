@@ -14,6 +14,7 @@ from . import parscan
 LOG_IDS = {0: 'main', 1: 'radio', 2: 'events', 3: 'system', 4: 'crash', 5: 'stats', 6: 'security', 7: 'kernel'}
 PRIO = {2: 'V', 3: 'D', 4: 'I', 5: 'W', 6: 'E', 7: 'F'}
 PHYS_BASES = (0x80000000, 0x40000000, 0x0, 0x880000000)
+MAX_UID = 1000 * 100000          # Android uid = user * 100000 + app id; users 0-999 (any profile, Secure Folder)
 
 
 def _sec_regex(y0, y1):
@@ -38,7 +39,7 @@ def _elements(m, start, end, years):
         if not (t0 <= sec < t1 and nsec < 10 ** 9):
             continue
         uid, pid, tid = struct.unpack_from('<III', m, o - 12)
-        if not (uid < 200000 and 0 < pid < 4194304 and 0 < tid < 4194304):
+        if not (uid < MAX_UID and 0 < pid < 4194304 and 0 < tid < 4194304):
             continue
         if o + 20 > len(m):
             continue
@@ -178,7 +179,7 @@ def _ser_at(m, o, t0, t1):
     if o + 30 > len(m):
         return None
     uid, pid, tid, seq, sec, nsec, ln = SER.unpack_from(m, o)
-    if not (uid < 200000 and 0 < pid < 4194304 and 0 < tid < 4194304 and 0 < seq < 1 << 48
+    if not (uid < MAX_UID and 0 < pid < 4194304 and 0 < tid < 4194304 and 0 < seq < 1 << 48
             and t0 <= sec < t1 and nsec < 10 ** 9 and 1 <= ln <= 5 * 4096):
         return None
     return dict(offset=o, uid=uid, pid=pid, tid=tid, seq=seq, sec=sec, nsec=nsec, length=ln)

@@ -70,9 +70,9 @@ def snappy(b):
 
 
 # ---------------------------------------------------------------- log files
-def log_records(b):
-    """Reassembled log records."""
-    out, cur, p = [], None, 0
+def log_records(b, with_pos=False):
+    """Reassembled log records; with_pos: (file position of the record's first fragment, record)."""
+    out, cur, p, start = [], None, 0, 0
     while p + 7 <= len(b):
         block_left = 32768 - p % 32768
         if block_left < 7:
@@ -88,18 +88,20 @@ def log_records(b):
             cur = None
             continue
         data = b[p + 7:p + 7 + ln]
+        if typ in (1, 2):
+            start = p
         p += 7 + ln
         if typ == 1:
-            out.append(data)
+            out.append((start, data))
             cur = None
         elif typ == 2:
             cur = bytearray(data)
         elif cur is not None:
             cur += data
             if typ == 4:
-                out.append(bytes(cur))
+                out.append((start, bytes(cur)))
                 cur = None
-    return out
+    return out if with_pos else [r for _p, r in out]
 
 
 def batch_entries(rec):
@@ -156,8 +158,9 @@ def block_entries(raw):
         p += vlen
 
 
-def table_entries(b, have):
-    """(sequence, 'put'|'delete', key, value) of a table file. have(a, z): bytes a..z are in RAM."""
+def table_entries(b, have, with_pos=False):
+    """(sequence, 'put'|'delete', key, value) of a table file. have(a, z): bytes a..z are in RAM.
+    with_pos: each tuple starts with the file position of the block holding the entry."""
     if len(b) < 48 or not have(len(b) - 48, len(b)) or struct.unpack_from('<Q', b, len(b) - 8)[0] != MAGIC:
         return
     foot = b[len(b) - 48:]
@@ -181,7 +184,8 @@ def table_entries(b, have):
             if len(ikey) < 8:
                 continue
             tag = struct.unpack_from('<Q', ikey, len(ikey) - 8)[0]
-            yield tag >> 8, 'put' if tag & 0xff == 1 else 'delete', ikey[:-8], val if tag & 0xff == 1 else None
+            e = (tag >> 8, 'put' if tag & 0xff == 1 else 'delete', ikey[:-8], val if tag & 0xff == 1 else None)
+            yield (off,) + e if with_pos else e
 
 
 # ---------------------------------------------------------------- display
@@ -227,13 +231,16 @@ def entries(m, cache, match=None):
         kind = 'log' if x.group(3) == 'log' else 'table'
         try:
             if kind == 'log':
-                ents = [e for r in log_records(b) for e in batch_entries(r)]
+                ents = [(pos,) + e for pos, r in log_records(b, True) for e in batch_entries(r)]
             else:
-                ents = list(table_entries(b, have))
+                ents = list(table_entries(b, have, True))
         except (ValueError, IndexError, struct.error):
             continue
-        off = pages.get(0, min(pages.values()))
-        for seq, state, key, val in ents:
+        first = pages.get(0, min(pages.values()))
+        for pos, seq, state, key, val in ents:
+            # the dump offset of the log record (write batch) or table block holding the entry
+            pg = pages.get(pos // 4096)
+            off = pg + pos % 4096 if pg is not None else first
             yield path, x.group(1), x.group(2) + '.' + x.group(3), kind, off, seq, state, key, val
 
 

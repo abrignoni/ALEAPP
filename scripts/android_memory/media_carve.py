@@ -182,10 +182,10 @@ def gif(m, o, end):
     return None
 
 
-def webp(m, o, end):  # pylint: disable=unused-argument
+def webp(m, o, end):
     size, = struct.unpack_from('<I', m, o + 4)
-    if not 12 < size < MAX_IMAGE or m[o + 12:o + 15] != b'VP8':
-        return None
+    if not 12 < size < MAX_IMAGE or m[o + 12:o + 15] != b'VP8' or o + 8 + size > min(end, len(m)):
+        return None                                  # a file cut off by the end of the dump is not taken
     return o + 8 + size, 'complete per RIFF size (not verified further)', {}
 
 

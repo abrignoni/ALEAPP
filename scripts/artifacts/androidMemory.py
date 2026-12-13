@@ -231,7 +231,7 @@ __artifacts_v2__ = {
     "androidMemoryAppUsageStats": _meta(
         'App Usage Stats',
         'Per-app usage totals for each daily, weekly, monthly and yearly interval: last time the app was active, time in the foreground, number of launches, time visible and time running a foreground service.',
-        "Read from Android's usage statistics files cached in RAM: /data/system/usagestats/<user>/<interval>/<begin ms> (XML, Android 9 and older) or /data/system_ce/<user>/usagestats/<interval>/<begin ms> (protobuf, Android 10+; on Android 12+ package names come from the mappings file in the same folder, and a package missing from it shows as <token n>). Times are stored as offsets from the interval's begin time (the file name). Only files whose pages are all in RAM are read; apps with no use in the interval are left out."),
+        "Read from Android's usage statistics files cached in RAM: /data/system/usagestats/<user>/<interval>/<begin ms> (XML, Android 9 and older) or /data/system_ce/<user>/usagestats/<interval>/<begin ms> (protobuf, Android 10+; on Android 12+ package names come from the mappings file in the same folder, and a package missing from it, or every package when that file was not in RAM, shows as <token n>; which format a file has is read from the file itself). Times are stored as offsets from the interval's begin time (the file name). Only files whose pages are all in RAM are read; apps with no use in the interval are left out."),
     "androidMemoryUsageEvents": _meta(
         'Activity Events (Android Usage Stats)',
         "Timed events from Android's own usage statistics files (not Digital Wellbeing): activities resumed, paused and stopped, notifications, shortcuts, screen on and off, keyguard shown and hidden, device startup and shutdown, app standby changes.",
@@ -301,12 +301,13 @@ __artifacts_v2__ = {
         "message decoded by field number. Google does not document this format; the field meanings below were worked "
         "out from the test phones' data: 1 queued time; 2 the message (3 sender id, 5 app, 6 collapse key, 7 data "
         "pairs, 9 message id, 17 time to live, 18 sent time). Text lists data values whose key names a title, body, "
-        "message, sender..., including inside JSON values. A message in several files or log records is listed once; "
+        "message, sender..., including inside JSON values. Offset is where the log record (write batch) or table block "
+        "holding the message starts. A message in several files or log records is listed once; "
         "Copies is the number of places in the dump it was found."),
     "androidMemoryLevelDB": _meta(
         'LevelDB Records',
         'Records of LevelDB stores of apps (Google Play services, web view Local Storage, IndexedDB...): store, key and value, decoded as text, UTF-16 text or protobuf where possible.',
-        "NNNNNN.log, .ldb and .sst files under /data cached in RAM. Log files are write batches in order (a value may have been overwritten or deleted later); table files are read through their index block, decompressing Snappy blocks; blocks with pages missing from RAM are skipped. State 'delete' is a deletion marker. Protobuf values are shown as a field tree by field number (no schema)."),
+        "NNNNNN.log, .ldb and .sst files under /data cached in RAM. Offset is where the log record (write batch) or table block holding the record starts. Log files are write batches in order (a value may have been overwritten or deleted later); table files are read through their index block, decompressing Snappy blocks; blocks with pages missing from RAM are skipped. State 'delete' is a deletion marker. Protobuf values are shown as a field tree by field number (no schema)."),
     "androidMemoryProtobufFiles": _meta(
         'Protobuf Files',
         'Protobuf files of apps and of the system (crash tombstones, task snapshots, Google app stores...) decoded without their schema: field tree and text values.',
@@ -580,8 +581,12 @@ __artifacts_v2__ = {
         "Logcat (logd) Entries", "Log entries held by logd at acquisition: time, priority, tag, "
         "message, PID, TID and UID.",
         "Android 7-10 entries are read through logd's own page tables; Android 11+ entries are read "
-        "from logd's chunk format, chained by sequence number. Compressed chunks are not read. PID Check "
-        "and Process Now compare the entry's PID with the kernel process list. Copies is the number of places in the dump it was found."),
+        "from logd's chunk format, chained by sequence number. Compressed chunks are not read. An entry is kept only when "
+        "its UID belongs to an Android user (UID / 100000) with a process in the dump, so entries of a user whose "
+        "processes had all ended are not listed. PID Check "
+        "and Process Now compare the entry's PID with the kernel process list. Status is ok when the message "
+        "was read; otherwise it says why not (a binary event, decoded in the event artifacts; a message whose "
+        "page was not in the dump; a logd notice that entries were dropped). Copies is the number of places in the dump it was found."),
     "androidMemoryCallLog": _meta(
         "Call Log", "Call log rows read from the call log database rebuilt from RAM, carved from its SQLite pages or found by its "
         "table layout.",
@@ -1258,10 +1263,10 @@ def androidMemoryBootShutdown(context):
 @artifact_processor
 def androidMemoryLogd(context):
     cols = ['time_utc', 'buffer', 'priority', 'tag', 'message', 'pid', 'tid', 'uid', 'process_now',
-            'status', 'format', 'copies']
+            'pid_check', 'status', 'format', 'copies']
     rows, src = _rows(context, 'logd', cols, times=('time_utc',), order='time_utc')
     return ('Offset', ('Time', 'datetime'), 'Buffer', 'Priority', 'Tag', 'Message', ('PID', 'number'),
-            ('TID', 'number'), ('UID', 'number'), 'Process Now', 'PID Check', 'Format',
+            ('TID', 'number'), ('UID', 'number'), 'Process Now', 'PID Check', 'Status', 'Format',
             ('Copies', 'number')), rows, src
 
 
@@ -1417,8 +1422,7 @@ def _rebuilt(context):
     except (OSError, ValueError) as ex:
         logfunc('Android Memory: could not read %s: %s' % (files[0], ex))
         return None, None, files[0]
-    from scripts.android_memory import stages
-    return dump, dict(stages.PAGE_CACHE), files[0]
+    return dump, dict(dump.page_cache), files[0]
 
 
 def _rebuilt_folder(context):
@@ -1462,7 +1466,7 @@ def androidMemoryRebuiltDatabases(context):
 @artifact_processor
 def androidMemoryCarvedMedia(context):
     import os
-    from scripts.android_memory import media_carve, stages
+    from scripts.android_memory import media_carve
     from scripts.ilapfuncs import check_in_embedded_media
     files = [str(f) for f in context.get_files_found() if android_memory.looks_like_ram(str(f))]
     if not files:
@@ -1470,7 +1474,7 @@ def androidMemoryCarvedMedia(context):
     dump = android_memory.get(files[0])
     base = os.path.join(str(context.get_data_folder() or context.get_report_folder()), 'carved_media')
     rows = []
-    for r in sorted(media_carve.carve(dump.m, base, progress=logfunc, path=stages.DUMP_PATH),
+    for r in sorted(media_carve.carve(dump.m, base, progress=logfunc, path=dump.abspath),
                     key=lambda r: r['offset']):
         thumb = ''
         if r['type'] in ('jpg', 'png', 'gif', 'webp') and r.get('decodes') == 'yes' \
@@ -1613,7 +1617,7 @@ def androidMemoryCarvedRecords(context):
 
 @artifact_processor
 def androidMemoryRecentAppScreenshots(context):
-    from scripts.android_memory import page_cache, stages
+    from scripts.android_memory import page_cache
     from scripts.ilapfuncs import check_in_embedded_media
     files = [str(f) for f in context.get_files_found() if android_memory.looks_like_ram(str(f))]
     if not files:
@@ -1628,7 +1632,7 @@ def androidMemoryRecentAppScreenshots(context):
     for tid, comp in events.rows('events', ['f_task_id', 'f_component'], 'time_utc'):
         if str(tid or '').isdigit() and comp:
             by_task.setdefault(int(tid), comp)
-    cache = dict(stages.PAGE_CACHE)
+    cache = dict(dump.page_cache)
     cols = ['user', 'task_id', 'app', 'activity', 'last_used_utc', 'image', 'image_kind', 'width', 'height',
             'image_pages', 'image_pages_in_ram', 'image_sha256', 'orientation', 'windowing_mode', 'is_real_snapshot',
             'effective_uid', 'calling_package', 'image_path']
@@ -2092,10 +2096,11 @@ def androidMemoryBrowserMemorySearches(context):
     except (OSError, ValueError) as ex:
         logfunc('Android Memory: could not read %s: %s' % (files[0], ex))
         return headers, [], files[0]
-    from scripts.android_memory import browser_memory
+    from scripts.android_memory import artifact_parsers, browser_memory
     cols = ['offset', 'offset_hex'] + browser_memory.COLUMNS
     rows = [dict(zip(cols, r)) for r in dump.rows('browser_memory_searches', cols)]
-    history = [tuple(r) for r in dump.rows('browser_history', ['url', 'source'])]
+    # the database path only when the source names one (a record whose layout several databases share names none)
+    history = [(u, artifact_parsers.known_db(s)) for u, s in dump.rows('browser_history', ['url', 'source'])]
     browser_memory.mark_history(rows, history)
     out = [[r['offset_hex'], r['browser'], r['package'], r['user'], r['engine'], r['kind'], r['query'],
             r['typed_on_the_way_to'], r['in_history'], r['url'], r['copies'], r['processes']] for r in rows]

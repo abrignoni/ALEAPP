@@ -4,7 +4,7 @@ Each artifact is declared once: which table names it comes from, which columns m
 (so a look-alike table is not mistaken for it), and how each output field is derived.
 Input is the output of schema_match.label_rows(); nothing is read from the dump here.
 """
-import datetime, json
+import datetime, json, zlib
 
 from . import pbuf
 from .system_state import OPS as APPOP_NAMES
@@ -144,7 +144,8 @@ def _db(source):
     if source.startswith('rebuilt file '):
         path = source[len('rebuilt file '):]
     else:
-        for pre in ('carved SQLite page of ', 'carved WAL frame of ', 'carved WAL frame (commit not seen) of '):
+        for pre in ('carved SQLite page of ', 'carved WAL frame of ', 'carved WAL frame (commit not seen) of ',
+                    'carved WAL frame (earlier WAL generation) of '):
             if source.startswith(pre):
                 path = source[len(pre):]
                 break
@@ -152,6 +153,10 @@ def _db(source):
             i = source.find('layout of ')
             if i >= 0:
                 rest = source[i + len('layout of '):]
+                several = _re.match(r'(\d+) databases: ', rest)
+                if several:                  # which database is not known: a label that names no file, one per set
+                    return 'database not known (layout shared by %s databases, %08x)' % (
+                        several.group(1), zlib.crc32(rest.encode('utf-8', 'replace')))
                 path = rest.split(')', 1)[0].split(', ', 1)[0].strip()
     return _re.sub(r'-(wal|journal)$', '', path) if path.startswith('/') else path
 
@@ -1266,6 +1271,11 @@ def _known_db(source):
     return _re.sub(r'(-wal|-journal)$', '', p) if isinstance(p, str) and p.startswith('/') else None
 
 
+def known_db(source):
+    """The database path a row's source names, or None (a loose page, or a layout several databases share)."""
+    return _known_db(source)
+
+
 def _parts_to_messages(parsed, table, parts, conv_key, make):  # pylint: disable=unused-argument
     """Add the text and attachments of message parts to their messages (same database, part.message_id = message rowid).
     A part whose message was not recovered becomes a row of its own, made by make(part)."""
@@ -1366,7 +1376,7 @@ def resolve(parsed):
     """Cross-table joins that make the output readable. Adds contact_details; fills Viber senders."""
     mt = _Lookup(parsed.get('contact_mimetypes', []), 'rowid', 'mimetype')
     # the owner's profile database keeps its own mimetype numbers
-    prof_mt = _Lookup([m for m in parsed.get('contact_mimetypes', []) if PROFILE_DB.search(str(m.get('source')))],
+    prof_mt = _Lookup([m for m in parsed.get('contact_mimetypes', []) if PROFILE_DB.search(str(_db(m.get('source')) or ''))],
                       'rowid', 'mimetype')
     names = _Lookup(parsed.get('contacts', []), 'rowid', 'display_name')
     details, owner = [], []
@@ -1524,7 +1534,7 @@ def resolve(parsed):
         urls = list(dict.fromkeys(media.get((_db(st['source']), str(st['dedup_key'])), [])))
         st['media_count'] = len(urls) or None
         st['media_urls'] = '\n'.join(urls) or None
-        u = _re.search(r'ssus\.(\d+)\.android_facebook_newsfeed_db', str(st['source']))
+        u = _re.search(r'ssus\.(\d+)\.android_facebook_newsfeed_db', str(_db(st['source']) or ''))
         st['facebook_user_id'] = u.group(1) if u else None
 
     # Snapchat cache: the category of each entry from its journal (journal.path names the cache folder)
