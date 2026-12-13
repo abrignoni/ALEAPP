@@ -388,6 +388,21 @@ def _group_scan(m, a, b, groups, skip=b''):
     return out
 
 
+def _join_loose_copies(found):
+    """found: {(table, values, owning file or None): [offset, values, copy offsets, owning file]}. The same record
+    in two databases stays two records. A copy in memory that belongs to no known file is counted with the one
+    database that holds the record, and stays apart when several do."""
+    owners = {}
+    for key, sig, home in found:
+        if home is not None:
+            owners.setdefault((key, sig), []).append(home)
+    for key, sig, home in list(found):
+        if home is None and len(owners.get((key, sig), ())) == 1:
+            loose, rec = found.pop((key, sig, None)), found[(key, sig, owners[(key, sig)][0])]
+            rec[0] = min(rec[0], loose[0])
+            rec[2] |= loose[2]
+
+
 def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
     """Carve records of every table whose database was only partly in RAM.
 
@@ -430,16 +445,16 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
             if home is not None and all(p != home for p, _t in by_sql[key]):
                 elsewhere += 1                   # a record of another file that happens to fit this layout
                 continue
-            rec = found.setdefault((key, tuple(str(v) for v in vals)), [o, vals, set(), None])
-            rec[3] = rec[3] or home
+            rec = found.setdefault((key, tuple(str(v) for v in vals), home), [o, vals, set(), home])
             rec[0] = min(rec[0], o)
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'
             % (part[0][0], part[-1][0], min(i + per_call, len(groups)), len(groups), len(found), time.time() - t0))
+    _join_loose_copies(found)
     if elsewhere:
         log('    record carving: %d matches left out, found in a file that does not have the table' % elsewhere)
     labelled, rows = [], []
-    for (sql, _sig), (o, vals, copies, home) in sorted(found.items(), key=lambda kv: kv[1][0]):
+    for (sql, _sig, _home), (o, vals, copies, home) in sorted(found.items(), key=lambda kv: kv[1][0]):
         cols = info[sql]
         names = [c[0] for c in cols]
         flags = [c[2] for c in cols]

@@ -144,6 +144,11 @@ def _runs(mm, pgd, vma_ranges):
             yield bytes(buf), offs
 
 
+def _plainest(*copies):
+    """Of (URL, offset) pairs, the shortest URL with its own offset, the lowest when several are as short."""
+    return min(copies, key=lambda c: (len(c[0]), c[1]))
+
+
 def scan(k, mm, log=print):
     """Rows (COLUMNS + offset) of searches found in the memory of browser processes."""
     if not getattr(mm, 'ok', False) or mm.VFILE is None:
@@ -196,9 +201,7 @@ def scan(k, mm, log=print):
                 rec['_offs'].add(fo)                               # copies = distinct places in the dump
                 rec['copies'] = len(rec['_offs'])
                 rec['processes'].add(pname)
-                rec['offset'] = min(rec['offset'], fo)
-                if len(url) < len(rec['url']):                     # the plainest copy of the URL
-                    rec['url'] = url[:1000]
+                rec['url'], rec['offset'] = _plainest((rec['url'], rec['offset']), (url[:1000], fo))
     rows = list(found.values())
     for r in rows:
         r.pop('_offs', None)

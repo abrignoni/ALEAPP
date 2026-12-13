@@ -142,7 +142,7 @@ def scan(m, cache, log=print):
         data = bytes(page_cache.file_bytes(m, size, pages) or b'')
         user = re.match(r'/data/(?:user/(\d+)|data)/', path)
         user = int(user.group(1) or 0) if user else None
-        n = 0
+        n = cut = 0
         for u in URI.finditer(data):
             ln = u.group(1)
             length = ln[0] if len(ln) == 1 else (ln[0] & 0x7f) | (ln[1] << 7)
@@ -153,8 +153,12 @@ def scan(m, cache, log=print):
             if z < 0:
                 continue
             try:
-                body = zlib.decompressobj().decompress(data[z:z + (1 << 20)])
+                stream = zlib.decompressobj()
+                body = stream.decompress(data[z:z + (1 << 20)])
             except zlib.error:
+                continue
+            if not stream.eof:                            # the end, with its checksum, is missing: not the whole document
+                cut += 1
                 continue
             typ, buri, props = thing(body)
             if not typ or not props:
@@ -177,7 +181,7 @@ def scan(m, cache, log=print):
                 row['_offs'] = {row['offset']}
                 rows[key] = row
                 n += 1
-        log('    search index %s: %d documents' % (path, n))
+        log('    search index %s: %d documents%s' % (path, n, ', %d cut short and left out' % cut if cut else ''))
     for r in rows.values():
         r['copies'] = len(r.pop('_offs'))
     return list(rows.values())

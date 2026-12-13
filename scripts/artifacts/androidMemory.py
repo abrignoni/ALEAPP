@@ -983,8 +983,9 @@ __artifacts_v2__ = {
             "Files. One row per process and file, leaving out files under /system, /vendor, /product, /apex, /dev and "
             "other system locations, and /data folders Android itself fills (dalvik-cache, resource-cache, "
             "misc/apexdata, misc/shared_relro, system/package_cache). Mapped Size is the sum of the mappings' lengths. "
-            "Permissions lists each distinct r/w/x and s(hared)/p(rivate) combination; First Address is the lowest "
-            "mapping address. Offset is the first vm_area_struct found for the file in that process."),
+            "Permissions lists each distinct r/w/x and s(hared)/p(rivate) combination, and is empty when the field that "
+            "holds them was not found in the dump; First Address is the lowest mapping address. "
+            "Offset is the first vm_area_struct found for the file in that process."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "file",

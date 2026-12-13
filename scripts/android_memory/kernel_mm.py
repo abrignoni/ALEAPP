@@ -31,6 +31,11 @@ CMD_COLUMNS = ['pid', 'ppid', 'uid', 'comm', 'command_line', 'arguments_read']
 MOUNT_COLUMNS = ['mount_point', 'device', 'fs_type', 'mount_namespaces', 'files_seen']
 
 
+def _permissions(flags):
+    """r, w, x and s (shared) or p (private) from vm_flags: VM_READ 1, VM_WRITE 2, VM_EXEC 4, VM_SHARED 8."""
+    return ''.join((('-', 'r')[flags & 1], ('-', 'w')[flags >> 1 & 1], ('-', 'x')[flags >> 2 & 1], ('p', 's')[flags >> 3 & 1]))
+
+
 class MM:
     def __init__(self, k, log=print):
         self.k, self.m, self.log = k, k.m, log
@@ -249,13 +254,11 @@ class MM:
                 if not p:
                     continue
                 s, e = struct.unpack_from('<QQ', self.m, v)
-                fl = k.q(v, self.VFLAGS) if self.VFLAGS is not None else 0
-                perm = ('r' if fl & 1 else '-') + ('w' if fl & 2 else '-') + ('x' if fl & 4 else '-') + \
-                       ('s' if fl & 8 else 'p')
                 d = maps[(r['pid'], name, r['uid'])].setdefault(p, [0, 0, set(), s, v])   # v: first vm_area_struct
                 d[0] += 1
                 d[1] += (e - s) // 1024
-                d[2].add(perm)
+                if self.VFLAGS is not None:               # else the permissions are not known and stay empty
+                    d[2].add(_permissions(k.q(v, self.VFLAGS)))
         map_rows = []
         for (pid, name, uid), files in maps.items():
             for p, (n, kb, perms, first, vma) in files.items():

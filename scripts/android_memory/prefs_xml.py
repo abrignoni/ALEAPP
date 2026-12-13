@@ -30,6 +30,8 @@ def _as_time(v):
         n = int(v)
     except (TypeError, ValueError):
         return ''
+    if not 0 < n <= T_HI * 1000:                   # also keeps a number of hundreds of digits out of the division
+        return ''
     for div in (1, 1000):
         if T_LO <= n / div <= T_HI and (div == 1000 or n < 1e10):
             t = datetime.datetime.fromtimestamp(n / div, datetime.timezone.utc)

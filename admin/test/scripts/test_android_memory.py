@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 from pathlib import Path
 from unittest import mock
 
@@ -15,7 +16,7 @@ sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
-from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, instagram_pending, java_serial, kernel_mm,
+from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, installed_apps, instagram_pending, java_serial, kernel_mm,
                                     logd_records, media_carve, net_sockets, notification_policy, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
                                     task_snapshots, usage_stats)
 from scripts.artifacts import androidMemory
@@ -311,6 +312,24 @@ class Records(unittest.TestCase):
         self.assertTrue(all(r[0]['offset'] >> 12 in inside for r in labelled))
         self.assertGreater(len(loose), len(labelled))
         self.assertEqual(len(loose), len(own))
+
+    def test_same_record_in_two_databases_is_two_records(self):
+        rec = lambda o, home: [o, ['x'], {o}, home]  # pylint: disable=unnecessary-lambda-assignment
+        found = {('t', 's', 'a'): rec(5, 'a'), ('t', 's', None): rec(2, None),
+                 ('t', 'u', 'a'): rec(7, 'a'), ('t', 'u', 'b'): rec(8, 'b'), ('t', 'u', None): rec(3, None)}
+        record_carve._join_loose_copies(found)  # pylint: disable=protected-access
+        self.assertEqual({('t', 's', 'a'), ('t', 'u', 'a'), ('t', 'u', 'b'), ('t', 'u', None)}, set(found))
+        self.assertEqual([2, ['x'], {2, 5}, 'a'], found[('t', 's', 'a')])
+
+    def test_same_row_carved_from_two_profiles_names_both(self):
+        main, _ = wal_database(rows=300)
+        a, b = '/data/user/0/com.example.a/databases/a.db', '/data/user/150/com.example.a/databases/a.db'
+        m, cache = dump({a: main, b: main}, {(p, i) for p in (a, b) for i in range(3, len(main) // P)})
+        with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
+            _labelled, rows = record_carve.from_cache(m, cache, log=quiet)
+        by = {p: sorted(r['columns'] for r in rows if r['database'] == p) for p in (a, b)}
+        self.assertTrue(by[a])
+        self.assertEqual(by[a], by[b])
 
     def test_page_of_another_database_does_not_fill_an_artifact(self):
         cols = ['_id', 'name', 'type']
@@ -641,6 +660,35 @@ class Input(unittest.TestCase):
     def test_category_is_listed(self):
         listed = json.loads((REPO / 'admin/data/artifact_categories.json').read_text(encoding='utf-8'))['categories']
         self.assertEqual(set(), {a['category'] for a in androidMemory.__artifacts_v2__.values()} - set(listed))
+
+
+class Readers(unittest.TestCase):
+    def test_number_of_hundreds_of_digits_is_not_a_time(self):
+        for value, want in (('9' * 400, ''), ('-5', ''), ('0', ''), ('1700000000', '2023-11-14 22:13:20'),
+                            ('1700000000123', '2023-11-14 22:13:20.123')):
+            self.assertEqual(want, prefs_xml._as_time(value))  # pylint: disable=protected-access
+
+    def test_permissions_are_empty_when_the_flags_are_not_found(self):
+        self.assertEqual(['r-xp', 'rw-s', '---p'],
+                         [kernel_mm._permissions(f) for f in (5, 11, 0)])  # pylint: disable=protected-access
+
+    def test_document_cut_short_is_left_out(self):
+        uri = 'content://com.example.notes/note/1'
+        # a schema.org Thing: 1 type, 2 uri, 3 property (1 name, 4 text)
+        body = zlib.compress(proto((1, 'Note'), (2, uri), (3, proto((1, 'text'), (4, 'hello'))),
+                                   (3, proto((1, 'name'), (4, os.urandom(300).hex())))))
+        path = '/data/data/com.google.android.gms/files/AppDataSearch/main/cur/ds.docs'
+        self.assertTrue(app_search_index.DOCS.search(path))
+        head = b'\0' * 8 + b'\x12' + bytes([len(uri)]) + uri.encode()
+        for data, want in ((head + body, 1), (head + body[:-40], 0)):
+            m, cache = dump({path: data})
+            self.assertEqual(want, len(app_search_index.scan(m, cache, log=quiet)))
+
+    def test_search_offset_is_where_its_url_is(self):
+        long, short = ('https://example.com/search?q=a&x=1', 10), ('https://example.com/search?q=a', 99)
+        for pair in ((long, short), (short, long)):
+            self.assertEqual(short, browser_memory._plainest(*pair))  # pylint: disable=protected-access
+        self.assertEqual((short[0], 7), browser_memory._plainest(short, (short[0], 7)))  # pylint: disable=protected-access
 
 
 if __name__ == '__main__':
