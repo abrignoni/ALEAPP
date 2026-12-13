@@ -25,18 +25,29 @@ __artifacts_v2__ = {
         "description": "Text decoded from the Gboard trainingcache2, trainingcache3 and trainingcachev2 databases, with the app and input field values stored beside it. The field meanings are not sourced. In trainingcachev2 a session with no decoded text is not reported.",
         "author": "@ydkhatri",
         "creation_date": "2021-01-09",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-09",
         "requirements": "none",
         "category": "Device Activity",
         "notes": ("Each protobuf payload is decoded on its own. A payload that does not decode is logged and "
-                  "the rows after it are still read. In trainingcache2.db the row is reported with blank text "
-                  "and keeps its other columns. In trainingcachev2.db a row is a session built from several "
+                  "the rows after it are still read. In trainingcache2.db and trainingcache3.db the text of a "
+                  "payload is read by walking its fields (7, then 2, then 1) without guessing the types of "
+                  "the others; the protobuf decoder is used only when that walk finds no text, and a row for "
+                  "which neither finds text is reported with blank text and keeps its other columns. On the "
+                  "Magnet 2022 CTF Android-001 image, trainingcache2.db holds 173 payloads: for 170 the walk "
+                  "and the decoder give the same text, for 2 the decoder returned fewer items than the "
+                  "payload holds (7 of 10 and 10 of 12) and the walk gives the longer text, and for 1 the "
+                  "decoder rejected the payload (Invalid Message Length) and the walk read it. Other payload "
+                  "shapes are covered by unit tests on built payloads only. "
+                  "On Android-001 the Source column held one value (trainingcache2.db) on every row, because "
+                  "trainingcache3.db and trainingcachev3.db hold no training_input_events_table; the column "
+                  "stays because the artifact reads more than one database. "
+                  "In trainingcachev2.db a row is a session built from several "
                   "payloads: an input payload that does not decode adds no text to its session, a session "
                   "payload that does not decode leaves App and Input Name blank, and a session left with no "
                   "text is not reported. The report row does not mark the failure; the log names the table and "
-                  "row. On pixel3_a11, 4 of the 207 payloads in trainingcache2.db did not decode. No run image "
-                  "had a trainingcachev2 payload that did not decode; that path is covered by the unit test "
-                  "only."),
+                  "row. On pixel3_a11 the decoder did not decode 4 of the 207 payloads in trainingcache2.db; the "
+                  "walk was not run on that image. No run image had a trainingcachev2 payload that did not "
+                  "decode; that path is covered by the unit test only."),
         "paths": ('*/com.google.android.inputmethod.latin/databases/trainingcache*.db*',),
         "output_types": "standard",
         "artifact_icon": "brand-chrome",
@@ -110,6 +121,87 @@ def _str_to_utc(value):
 _DECODE_ERRORS = (DecodeError, ValueError, TypeError, KeyError, IndexError, struct.error)
 
 
+def _read_varint(buf, pos):
+    '''The varint at pos and the position after it. ValueError when the buffer ends inside it.'''
+    result = 0
+    shift = 0
+    while True:
+        if pos >= len(buf) or shift > 63:
+            raise ValueError('varint is cut off or longer than 10 bytes')
+        byte = buf[pos]
+        pos += 1
+        result |= (byte & 0x7f) << shift
+        if not byte & 0x80:
+            return result, pos
+        shift += 7
+
+
+def _wire_fields(buf):
+    '''Yield (field number, wire type, value) for each field of one protobuf message.
+
+    The value is the bytes of a length-delimited field and None for every other wire type. A
+    field is skipped by its wire type and nothing is guessed about what it holds. ValueError at
+    the first field that is not well formed; the fields before it have already been yielded.
+    Groups (wire types 3 and 4) are not skipped: their end cannot be found without parsing them.
+    '''
+    pos = 0
+    end = len(buf)
+    while pos < end:
+        key, pos = _read_varint(buf, pos)
+        number, wire = key >> 3, key & 7
+        if number == 0:
+            raise ValueError('field number 0')
+        value = None
+        if wire == 0:
+            _, pos = _read_varint(buf, pos)
+        elif wire in (1, 5):
+            pos += 8 if wire == 1 else 4
+            if pos > end:
+                raise ValueError('fixed-width field runs past the end of the message')
+        elif wire == 2:
+            length, pos = _read_varint(buf, pos)
+            if pos + length > end:
+                raise ValueError('length-delimited field runs past the end of the message')
+            value = buf[pos:pos + length]
+            pos += length
+        else:
+            raise ValueError(f'unsupported wire type {wire}')
+        yield number, wire, value
+
+
+def _children(buf, number):
+    '''The length-delimited fields numbered `number` in one message, in order.
+
+    A field that is not well formed ends the scan of this message; what was read before it is
+    returned.
+    '''
+    found = []
+    try:
+        for field_number, wire, value in _wire_fields(buf):
+            if field_number == number and wire == 2:
+                found.append(value)
+    except ValueError:
+        pass
+    return found
+
+
+def _recover_trainingcache2(blob):
+    '''Text items of a training_input_events_table payload, read by walking field 7 > 2 > 1.
+
+    The protobuf decoder guesses what the fields it has no type for hold. On Android-001 a guess
+    that failed made it reject a payload, and on two others it returned fewer items than the
+    payload holds. This walk skips those fields by wire type instead. The result has the shape
+    the decoder returns for the same payload, or is {} when the walk finds no text item.
+    '''
+    if not isinstance(blob, (bytes, bytearray)):
+        return {}
+    items = []
+    for field7 in _children(bytes(blob), 7):
+        for field2 in _children(field7, 2):
+            items.extend({'1': text} for text in _children(field2, 1))
+    return {'7': {'2': items}} if items else {}
+
+
 def _decode(blob, typedef, file_found, table, row_id):
     '''One protobuf payload decoded, or {} and a log line when it does not decode.
 
@@ -147,7 +239,10 @@ def _events_trainingcache2(file_found):
                               {'2': {'type': 'message', 'message_typedef':
                                      {'1': {'name': '', 'type': 'bytes'}}}}}}
             for row in cursor.fetchall():
-                data = _decode(row['_payload'], pb_types, file_found, 'training_input_events_table', row['_id'])
+                data = _recover_trainingcache2(row['_payload'])
+                if not data:
+                    data = _decode(row['_payload'], pb_types, file_found, 'training_input_events_table',
+                                   row['_id'])
                 field7 = data.get('7')
                 texts = field7.get('2', []) if isinstance(field7, dict) else []
                 text_typed = ''
