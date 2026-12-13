@@ -1,51 +1,62 @@
 __artifacts_v2__ = {
     "samsungWifiConnectionLog": {
         "name": "Samsung Wi-Fi - Connection Log",
-        "description": "Wi-Fi connections, disconnections and Wi-Fi being turned off, as logged by a Samsung "
-                      "device with the time of each, the access point (BSSID) and, where logged, the app that "
-                      "turned Wi-Fi off.",
+        "description": "Wi-Fi connections, disconnections, Wi-Fi being turned off and mobile data being turned "
+                       "off, as logged by a Samsung device, with the time of each and, where logged, the access "
+                       "point (BSSID) and the app recorded as turning Wi-Fi off.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-12",
         "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "Read from data/log/wifi/iwc/iwc_dump.txt, a text log of the Samsung Wi-Fi service that "
-                "decides when to switch between Wi-Fi and mobile data. One row per entry of the seven kinds "
-                "below, in log order.\n"
-                "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
-                "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar, classes IWCMonitor and IWCLogFile), "
-                "G781USQSJHXJ1 (Android 13) and G991BXXU9FWK3 (Android 14) (both semwifi-service.jar, "
-                "classes SemIWCMonitor and SemIWCLogFile). Android 11, 15 and 16 builds were not read.\n"
-                "Timestamp is the time in milliseconds written inside the entry, shown in UTC. The local "
-                "time at the start of each line has no year and is not used here.\n"
-                "Connecting: the device began connecting to the access point. Not every attempt ends in a "
-                "Connected row. Connected: it connected. Moving to another access point can give a new "
-                "Connected row with no Disconnected row between.\n"
-                "Disconnected: the entry names no access point. It is the one in the last Connected row "
-                "before it. Foreground Process is the process the service had last recorded as in the "
-                "foreground, logged right after the disconnection. It can be a system process such as "
-                "com.android.bluetooth, so it does not prove which app was on the screen.\n"
-                "Auto Disconnection: follows some Disconnected rows and names the access point. In the "
-                "Android 13 and 14 code it is logged when the disconnection did not start on the device and "
-                "Wi-Fi was not turned off by the user.\n"
-                "Wi-Fi Off: Wi-Fi was turned off. BSSID is the last access point the service had recorded, "
-                "so the device may have left it earlier. Package is the app that had reported turning Wi-Fi "
-                "off. Blank means no app was recorded, not that the system did it. In some cases the code "
-                "logs the entry 3 seconds after the fact. Mobile Data Off: the mobile data setting went "
-                "from on to off.\n"
-                "On the Android 13 and 14 images the log hides the first four bytes of each BSSID as ##. "
-                "The last two can be compared with the full addresses in Samsung Wi-Fi - Access Points "
-                "Used, but two access points can share them.\n"
-                "RSSI is the signal strength value as logged. 0 and -127 occur and may not be real "
-                "readings.\n"
-                "The log is not a full history. At 4 MiB the service renames it to iwc_dump_old.txt, "
-                "replacing the one before. In the Android 14 build it writes to the file only when a "
-                "development build check (Debug.semIsProductDev) passes. On sharon_a14 the last firmware "
-                "version the log names is not the one the image runs, and on anne_a15 the file is empty. No "
-                "entry for a period does not mean Wi-Fi was not used.\n"
-                "Not reported: link quality, score and learning entries, service starts, and the manual "
-                "switch, manual reconnect, manual disconnect and switched too short entries, whose stored "
-                "time is that of the connection or disconnection before them.",
+        "notes": "Read from log/wifi/iwc/iwc_dump.txt on the data partition, a text log written by the IWC "
+                 "part of Samsung's Wi-Fi service. iwc_dump_old.txt beside it is read too when present. No "
+                 "test image has one. One row per entry of the kinds below, in log order.\n"
+                 "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
+                 "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar, classes IWCMonitor and IWCLogFile), "
+                 "G781USQSJHXJ1 (Android 13) and G991BXXU9FWK3 (Android 14) (both semwifi-service.jar, "
+                 "classes SemIWCMonitor and SemIWCLogFile). Android 11, 15 and 16 builds were not read. On "
+                 "the test images those builds wrote 203 of the 6,090 rows (galaxys10_a10 119, s20fe_a13 "
+                 "84). The other rows were written by other builds, named on the log's start lines, which "
+                 "were not read. Their entries have the same form.\n"
+                 "Timestamp is the time in milliseconds written inside the entry, shown in UTC. The local "
+                 "time at the start of each line has no year and is not used here.\n"
+                 "Connecting: the device began connecting to the access point. Not every attempt ends in a "
+                 "Connected row. Connected: it connected. Moving to another access point can give a new "
+                 "Connected row with no Disconnected row between. Disconnecting: the device began "
+                 "disconnecting. No test image has one.\n"
+                 "Disconnected: the entry names no access point. By the code it is the access point of the "
+                 "last Connected entry. That row can be missing if the log has been renamed since. "
+                 "Foreground Process is the process the service had last recorded as in the foreground, "
+                 "logged right after the disconnection. It can be a system process such as "
+                 "com.android.bluetooth, so it does not prove which app was on the screen.\n"
+                 "Auto Disconnection: names the access point. On the test images 284 of 286 come right after "
+                 "a Disconnected row. The other 2 come while the device is connected, hours after the last "
+                 "Disconnected row, so this row alone does not show a disconnection at its time. In the "
+                 "Android 13 and 14 builds read, the code logs it only when the service had recorded the "
+                 "last disconnection from that access point as not started by the device, Wi-Fi was not "
+                 "recorded as turned off by the user, and airplane mode and emergency mode were off.\n"
+                 "Wi-Fi Off: Wi-Fi was turned off. BSSID is the last access point the service had recorded, "
+                 "so the device may have left it earlier. Package is the app the Wi-Fi service had recorded "
+                 "as turning Wi-Fi off. Blank means no app was recorded, not that the system did it. In some "
+                 "cases the code writes the entry 3 seconds after Wi-Fi went off, and the time in it is "
+                 "taken then. No test image has an entry of that form. Wi-Fi Off (airplane mode) and Wi-Fi "
+                 "Off (emergency mode) are entries that say so. No test image has one.\n"
+                 "Mobile Data Off: the mobile data setting went from on to off.\n"
+                 "On the Android 13 and 14 images the log hides the first four bytes of each BSSID as ##. "
+                 "The last two can be compared with the full addresses in Samsung Wi-Fi - Access Points "
+                 "Used, but two access points can share them.\n"
+                 "RSSI is the signal strength value as logged. 0 and -127 occur and may not be real "
+                 "readings.\n"
+                 "The log is not a full history. At 4 MiB the service renames it to iwc_dump_old.txt, "
+                 "replacing the one before. In the Android 14 build read it writes to the file only when "
+                 "Debug.semIsProductDev() returns true. That check's own code was not read. On sharon_a14 "
+                 "the last firmware version the log names is not the one the image runs, and on anne_a15 the "
+                 "file is empty. No entry for a period does not mean Wi-Fi was not used.\n"
+                 "Other entries are not reported. They include link quality, score and learning entries, "
+                 "lists of known access points, service starts, and the manual switch, manual reconnect, "
+                 "manual disconnect and switched too short entries, whose stored time is that of the "
+                 "connection or disconnection before them.",
         "paths": ('*/log/wifi/iwc/iwc_dump*.txt',),
         "output_types": "standard",
         "artifact_icon": "wifi",
@@ -77,43 +88,54 @@ __artifacts_v2__ = {
     },
     "samsungWifiNetworksChosen": {
         "name": "Samsung Wi-Fi - Networks Chosen or Removed",
-        "description": "Wi-Fi networks an app asked a Samsung device to connect to or remove, as logged by the "
-                      "device, with the network name where logged.",
+        "description": "Wi-Fi networks an app told a Samsung device it was connecting to, or asked it to remove, "
+                       "as logged by the device, with the network name where logged.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-12",
         "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Network & Connectivity",
-        "notes": "Read from data/log/wifi/iwc/iwc_dump.txt, a text log of the Samsung Wi-Fi service that "
-                "decides when to switch between Wi-Fi and mobile data. One row per entry that names a "
-                "network to connect to or remove, in log order.\n"
-                "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
-                "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar, classes IWCMonitor and IWCLogFile), "
-                "G781USQSJHXJ1 (Android 13) and G991BXXU9FWK3 (Android 14) (both semwifi-service.jar, "
-                "classes SemIWCMonitor and SemIWCLogFile). Android 11, 15 and 16 builds were not read.\n"
-                "These entries store no full time. Log Time is the local time at the start of the line, as "
-                "stored: month, day and time, with no year. Calculated Time is worked out from it in UTC. "
-                "The service writes all its lines with the time zone it had when it started, so the nearest "
-                "lines before and after that hold a full time give the difference and the year. It is blank "
-                "when those lines disagree or leave more than one year possible.\n"
-                "The calculation was checked on 6,090 entries of 6 images that do hold a full time, with "
-                "that time left out: 6,071 came within 3 seconds of it, 19 gave a blank and none was wrong. "
-                "sharon_a13 and sharon_a14 share much of the same log, so some entries count twice.\n"
-                "Connection Requested: an app asked the device to connect to the network. It does not show "
-                "the connection was made. Samsung Wi-Fi - Connection Log shows what followed. By User is "
-                "the value the asking app passed. It was true on every row that had one.\n"
-                "On the Android 10 image the entries hold a Network ID and no network name. Removal "
-                "Requested is the Android 10 entry for an app asking to remove a network. Network Removed "
-                "is the entry of the Android 13 and 14 builds "
-                "when a saved network is removed. No test image has one, so it is not confirmed on data.\n"
-                "SSID and Security are the two parts of the logged network key, and are blank where the key "
-                "was not logged. Network ID is the number the device uses for a saved network, as logged. "
-                "-1 is logged for a request with no saved network number.\n"
-                "The log is not a full history. At 4 MiB the service renames it to iwc_dump_old.txt, "
-                "replacing the one before. In the Android 14 build it writes to the file only when a "
-                "development build check (Debug.semIsProductDev) passes. On sharon_a14 the last firmware "
-                "version the log names is not the one the image runs, and on anne_a15 the file is empty. No "
-                "entry for a period does not mean Wi-Fi was not used.",
+        "notes": "Read from log/wifi/iwc/iwc_dump.txt on the data partition, a text log written by the IWC "
+                 "part of Samsung's Wi-Fi service. iwc_dump_old.txt beside it is read too when present. No "
+                 "test image has one. One row per entry that names a network to connect to or remove, in log "
+                 "order.\n"
+                 "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
+                 "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar, classes IWCMonitor and IWCLogFile), "
+                 "G781USQSJHXJ1 (Android 13) and G991BXXU9FWK3 (Android 14) (both semwifi-service.jar, "
+                 "classes SemIWCMonitor and SemIWCLogFile). Android 11, 15 and 16 builds were not read. On "
+                 "the test images those builds wrote 20 of the 87 rows (galaxys10_a10 9, s20fe_a13 11). The "
+                 "other rows were written by other builds, named on the log's start lines, which were not "
+                 "read. Their entries have the same form.\n"
+                 "These entries store no full time. Log Time is the local time at the start of the line, as "
+                 "stored: month, day and time, with no year. Calculated Time is worked out from it in UTC.\n"
+                 "The service formats every line's local time with one formatter made when it starts. So the "
+                 "nearest lines before and after, since that start, that hold a full time give the "
+                 "difference and the year. Where only one such line exists, a daylight saving change between "
+                 "it and the entry would put the time an hour off. On the test images that line is never "
+                 "more than 44 seconds away. Calculated Time is blank when no line since the service started "
+                 "holds a full time, when those lines disagree, or when more than one year is possible.\n"
+                 "The calculation was checked on the 3,460 different entries of 6 images that do hold a full "
+                 "time, with that time left out: 3,443 came within 3 seconds of it, 17 gave a blank and none "
+                 "was wrong.\n"
+                 "Connection Requested: an app told the Wi-Fi service it was starting a connection to the "
+                 "network (Android 13 and 14 builds) or asked it to enable the network (Android 10 build). "
+                 "It does not show the connection was made. Samsung Wi-Fi - Connection Log shows what "
+                 "followed. By User is the value the asking app passed. It was true on every row that had "
+                 "one.\n"
+                 "On the Android 10 image the entries hold a Network ID and no network name. Removal "
+                 "Requested is the Android 10 entry for an app asking to remove a network. Network Removed "
+                 "is the entry of the Android 13 and 14 builds when a saved network is removed while Wi-Fi "
+                 "is on. No test image has one, so it is not confirmed on data.\n"
+                 "Requesting Package is the name the app passed in the Android 10 build, and the name the "
+                 "service looked up for the calling process in the Android 13 and 14 builds.\n"
+                 "SSID and Security are the two parts of the logged network key, and are blank where the key "
+                 "was not logged. Network ID is the network number in the entry, as logged. The calling app "
+                 "passes it. -1 is on 51 of the 87 rows, and what it meant to the app was not read.\n"
+                 "The log is not a full history. At 4 MiB the service renames it to iwc_dump_old.txt, "
+                 "replacing the one before. In the Android 14 build read it writes to the file only when "
+                 "Debug.semIsProductDev() returns true. That check's own code was not read. On sharon_a14 "
+                 "the last firmware version the log names is not the one the image runs, and on anne_a15 the "
+                 "file is empty. No entry for a period does not mean Wi-Fi was not used.",
         "paths": ('*/log/wifi/iwc/iwc_dump*.txt',),
         "output_types": "standard",
         "artifact_icon": "wifi",
@@ -276,7 +298,8 @@ def _logs(context, label):
             try:
                 with open(file_found, 'r', encoding='utf-8', errors='replace') as handle:
                     for text in handle:
-                        match = _LINE.match(text.rstrip('\r\n'))
+                        # A file not closed cleanly can hold a run of NUL bytes before a line.
+                        match = _LINE.match(text.rstrip('\r\n').lstrip('\0'))
                         if not match:
                             continue
                         if _STARTED in match[8]:

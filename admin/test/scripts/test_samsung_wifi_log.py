@@ -104,6 +104,7 @@ class SamsungWifiLogTest(unittest.TestCase):
         first, middle, last = _utc(2023, 3, 1, 12, 0, 0), _utc(2023, 3, 2, 12, 0, 0), _utc(2023, 3, 3, 12, 0, 0)
         for lines in (
                 [_line(first, event), _line(middle, START), _line(middle, asked)],
+                [_line(first, event), '\0' * 40 + _line(middle, START), _line(middle, asked)],
                 [_line(first, event), _line(middle, asked), _line(last, event, hours=-4)],
                 [_line(first, event), _line(middle, asked), _line(_utc(2025, 3, 3, 12, 0, 0), event)]):
             rows = _chosen(lines)
