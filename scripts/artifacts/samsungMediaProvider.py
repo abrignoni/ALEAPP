@@ -103,7 +103,8 @@ __artifacts_v2__ = {
                  "0x1F. On anne_a15 Scene Type (as stored) was 3 on every row, and Source DB "
                  "Path held one value on every row, as the image has one media.db. "
                  "On the Android 14 images sharon_a14 and samsunga53_a14 the artifact "
-                 "returned no rows. Sec Media ID is scene.sec_media_id, joined to files._id in "
+                 "returned no rows because scene has no ocr_tags column there; the CMH "
+                 "artifact reports 1,007 rows and 1 row on them. Sec Media ID is scene.sec_media_id, joined to files._id in "
                  "the same database; every ocr_tags row on anne_a15 found its files row. A scene "
                  "row with no matching files row is still reported, with the file columns "
                  "empty. Date Taken and Date Added are the linked file's datetaken and "
@@ -146,6 +147,10 @@ __artifacts_v2__ = {
                  "Scene Type values are not established; on anne_a15 all but 4 scene_type 1 "
                  "rows carried a score, across 219 distinct labels, scene_type 2 rows labels such as "
                  "concert or cafe with no score, and scene_type 4 rows the label cap_others. "
+                 "Most of these labels are also in cmh.db's tag_map table (read by the CMH "
+                 "Scene Tags artifact): of the 2,308 different file and label pairs on "
+                 "anne_a15, 2,217 were in both, and the other 91, all with scene_type 2 or 4, "
+                 "were only in media.db. On sharon_a14 all 442 pairs were in both. "
                  "On anne_a15 Source DB Path held one value on every row, as the image has "
                  "one media.db. "
                  "Sec Media ID is scene.sec_media_id, "
@@ -168,6 +173,9 @@ __artifacts_v2__ = {
         "artifact_icon": "tag",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 2861 rows",
+            "cookbook_a11": "Android 11 | com.samsung.android.providers.media | 13 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.providers.media | 150 rows",
+            "samsungs20_a13": "Android 13 | com.samsung.android.providers.media | 24 rows",
             "sharon_a14": "Android 14 | com.samsung.android.providers.media | 497 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 1 row",
         },
