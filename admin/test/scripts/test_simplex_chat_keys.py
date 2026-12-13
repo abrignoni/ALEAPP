@@ -98,5 +98,47 @@ class SimplexKeys(unittest.TestCase):
         self.assertEqual(self.tried, ['k0', 'k10'])
 
 
+class SimplexBlobColumns(unittest.TestCase):
+    """Contact Link and Shared Message ID are BLOB columns: text when printable UTF-8, else hex."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.database = str(pathlib.Path(self.tmp.name) / 'plain.db')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _column(self, artifact, script, header):
+        db = sqlite3.connect(self.database)
+        db.executescript(script)
+        db.close()
+        opened = [('data/data/chat.simplex.app/files_chat.db', sqlite3.connect(self.database))]
+        with patch.object(sx, '_databases', lambda _context: opened):
+            headers, rows, _source = artifact.__wrapped__(SimpleNamespace())
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        return [row[names.index(header)] for row in rows]
+
+    def test_contact_link(self):
+        shown = self._column(sx.simplex_contacts, """
+            CREATE TABLE contacts (contact_id, contact_profile_id, created_at, updated_at, chat_ts,
+                local_display_name, favorite, deleted, contact_status, unread_chat, contact_used, enable_ntfs);
+            CREATE TABLE contact_profiles (contact_profile_id, display_name, full_name, local_alias,
+                incognito, contact_link, short_descr);
+            INSERT INTO contacts (contact_id, contact_profile_id) VALUES (1, 1), (2, 2), (3, 3);
+            INSERT INTO contact_profiles (contact_profile_id, contact_link)
+                VALUES (1, CAST('simplex:/made-up' AS BLOB)), (2, X'FF00FE'), (3, NULL);""", 'Contact Link')
+        self.assertEqual(sorted(shown), ['', 'ff00fe', 'simplex:/made-up'])
+
+    def test_shared_message_id(self):
+        shown = self._column(sx.simplex_reactions, """
+            CREATE TABLE contacts (contact_id, contact_profile_id, local_display_name);
+            CREATE TABLE contact_profiles (contact_profile_id, display_name);
+            CREATE TABLE chat_item_reactions (reaction_ts, created_at, updated_at, reaction, reaction_sent,
+                contact_id, group_id, shared_msg_id, chat_item_reaction_id);
+            INSERT INTO chat_item_reactions (shared_msg_id, chat_item_reaction_id)
+                VALUES (CAST('bWFkZS11cC1pZA==' AS BLOB), 1), (X'0102', 2);""", 'Shared Message ID')
+        self.assertEqual(sorted(shown), ['0102', 'bWFkZS11cC1pZA=='])
+
+
 if __name__ == '__main__':
     unittest.main()

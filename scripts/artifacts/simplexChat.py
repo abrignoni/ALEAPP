@@ -10,35 +10,41 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "One row per chat item. The app keeps its database encrypted with SQLCipher, and "
                  "this artifact reads it only when the extraction also carries the key: the "
-                 "passphrase is taken from the SimpleX entry of a Secrets/secrets.json produced "
-                 "during acquisition, and without that file nothing is reported. A passphrase that "
+                 "passphrase is taken from the SimpleX entry of a Secrets/secrets.json carried by "
+                 "the extraction, and without that file nothing is reported. A passphrase that "
                  "authenticates no page is refused, and with several Android users the key of the "
                  "database's own user is tried first, the others only when it does not open the "
                  "database. The two public images in sample_data each hold one files_chat.db, of "
                  "Android user 0, and one SimpleX entry, also of user 0, whose key opens it. Opening "
-                 "a database with another Android user's key is unexercised on a real extraction. "
+                 "a database with another Android user's key is unexercised on a real extraction, "
+                 "and so is refusing a wrong key. Both were checked only on constructed inputs made "
+                 "from the two images. "
                  "Decryption uses "
                  "the SQLCipher 4 defaults, a 4096 byte page with 256,000 PBKDF2 iterations and "
                  "HMAC-SHA512, and the reader verifies the HMAC of every page, so the decryption "
                  "is checked rather than assumed: all 531 pages verified on anne_a15 and all 421 on "
-                 "kevin_pocox7_a15. Direction comes from "
+                 "kevin_pocox7_a15. A database where only some pages verify is still read, and the "
+                 "log says how many did not. Direction comes from "
                  "the item_sent column, which the app writes from the item's message direction "
                  "(simplex-chat, Store/Messages.hs, createNewChatItem_, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Messages.hs#L538-L561; "
                  "that commit is one version of the app's source and the version that wrote the "
                  "samples is not recorded here). A value of 1 is shown as Sent and 0 as Received, "
                  "the meanings the schema comment on that column gives at the same commit, where "
-                 "it is declared NOT NULL (chat_schema.sql L407); an empty value would leave "
-                 "Direction and Sender blank. Every row of the two samples held 1 or 0. Timestamps are stored as "
-                 "text with nanosecond precision and the fraction is trimmed to microseconds "
-                 "before parsing, because Python releases before 3.11 parse only three or six "
+                 "it is declared NOT NULL "
+                 "(src/Simplex/Chat/Store/SQLite/Migrations/chat_schema.sql L407); an empty value would leave "
+                 "Direction and Sender blank. Every row of the two images held 1 or 0. Timestamps are stored as "
+                 "text, on the two public images with no fraction or with one of seven to nine "
+                 "digits. A fraction longer than six digits is trimmed to microseconds before "
+                 "parsing, because Python releases before 3.11 parse only three or six "
                  "fractional digits. Deleted and Edited are the flags the row carries, so a "
                  "message flagged as deleted is still reported and marked rather than dropped. "
-                 "Group ID, Disappearing TTL and Disappears At were empty on every row of the two "
-                 "tested devices, so those three columns were not exercised on real data, and User "
+                 "Group ID, Disappearing TTL and Disappears At were empty on every row of anne_a15 "
+                 "and kevin_pocox7_a15, so those three columns were not exercised on real data, and User "
                  "Mention was uniformly zero. Item "
-                 "Content is the record's own structured content, as stored, and is carried "
-                 "because a row with no text can still be a call, a file or a member event. Field "
+                 "Content is the record's own structured content, as stored. "
+                 "On anne_a15 and kevin_pocox7_a15 every row with no text was an image, file or video "
+                 "message (7 and 8 rows), and Item Content is what identifies it. Field "
                  "mapping was done against two private samples provided by Mattia; no sample data "
                  "is recorded for them.",
         "sample_data": {
@@ -66,7 +72,7 @@ __artifacts_v2__ = {
     "simplex_contacts": {
         "name": "SimpleX Chat - Contacts",
         "description": "Parses the contacts held in the SimpleX Chat Android encrypted "
-                       "database, with the display name and the last chat time.",
+                       "database, with the display name and the stored chat timestamp.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
         "last_update_date": "2026-12-13",
@@ -74,13 +80,22 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "One row per contact. Read from the same encrypted database as the "
                  "messages and subject to the same requirement that the extraction carries "
-                 "the key. Local Alias is a name the account holder set for the contact and "
-                 "is separate from the name the contact published, so both are reported. "
-                 "Full Name, Short Description and Incognito were empty on every row of the tested "
-                 "device, and Favourite, Deleted, Unread Chat and Status were uniform there, so none "
-                 "of those distinguished one contact from another on that sample. "
+                 "the key. Last Chat is the chat_ts column, which the app sets when it creates the "
+                 "contact and again when it adds a chat item that it treats as requiring attention "
+                 "(simplex-chat, Library/Internal.hs, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Library/Internal.hs#L2148-L2149), "
+                 "so it is not always the time of a message. Display Name is the name the schema "
+                 "describes as set by the remote user, and falls back to the contact's local display "
+                 "name when the profile has none. Local Alias is the name the app stores when its "
+                 "user sets one for the contact (Store/Direct.hs, updateContactAlias, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Direct.hs#L574-L585). "
+                 "Full Name, Local Alias, Short Description and Incognito were empty on every row of "
+                 "anne_a15 and kevin_pocox7_a15, and Favourite, Deleted, Unread Chat and Status were "
+                 "uniform there, so none of those distinguished one contact from another. "
                  "Incognito, Favourite and Deleted are the flags the record carries. Contact "
-                 "Link is the connection address the record holds, as stored. Field mapping "
+                 "Link is the contact_link value of the contact's profile, a blob shown as text when "
+                 "its bytes are printable UTF-8, as every one was on the two images, and as "
+                 "hexadecimal when they are not. Field mapping "
                  "was done against two private samples provided by Mattia; no sample data is "
                  "recorded for them.",
         "sample_data": {
@@ -104,20 +119,17 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per file record. File Present states whether a file of that name is in "
-                 "the extraction beside the database; on one tested device 15 of the 20 records "
-                 "had one and on the other all 21 did. The stored files are themselves encrypted "
-                 "and this artifact does not decrypt them, so no media column is offered. What "
-                 "was established about that encryption is worth recording: each record carries a "
-                 "32 byte key and a 24 byte nonce as raw values, and every stored file is exactly "
+                 "the app's files/app_files folder in the extraction. The match is by name. On "
+                 "anne_a15 15 of the 20 records had one, and on kevin_pocox7_a15 all 21 did (20 "
+                 "files, since two records name the same one). This artifact does not decrypt the "
+                 "stored files, so no media column is offered. On the two images each record carries "
+                 "a 32 byte key and a 24 byte nonce as raw values, and every stored file is exactly "
                  "16 bytes larger than the size the record states, which is consistent with a "
-                 "Poly1305 tag on an XSalsa20-Poly1305 box. Six combinations of keystream offset "
-                 "and tag position were tried against the sample and none produced a recognisable "
-                 "image or video header, so the scheme is not established here and the key and "
-                 "nonce are reported as stored so the work can be picked up. On the two tested "
-                 "devices Stored Encrypted was Yes on every record, Key Length was 32 and Nonce "
-                 "Length 24 throughout, every record on a device used the same transfer protocol, "
-                 "and Group ID was empty because no file arrived through a group; the records "
-                 "belonged to one contact on one device and to two on the other. Field mapping "
+                 "Poly1305 tag on an XSalsa20-Poly1305 box. The scheme is not established here. Only "
+                 "the lengths of the key and nonce are reported. Stored Encrypted is Yes when the "
+                 "record carries a key, as every record did. Every record used the same transfer "
+                 "protocol and Group ID was empty on all of them; the records belonged to one "
+                 "contact on anne_a15 and to two on kevin_pocox7_a15. Field mapping "
                  "was done against two private samples provided by Mattia; no sample data is "
                  "recorded for them.",
         "sample_data": {
@@ -134,21 +146,25 @@ __artifacts_v2__ = {
     },
     "simplex_message_edits": {
         "name": "SimpleX Chat - Message Edits",
-        "description": "Parses the earlier versions of edited SimpleX Chat messages, which "
-                       "record what a message said before it was changed.",
+        "description": "Parses the stored versions of edited SimpleX Chat messages. The app "
+                       "stores the current version as well as the earlier ones.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per stored version of a message. The app keeps the previous "
-                 "content of an edited message, so these rows are what a message said "
-                 "before it was changed and are reported alongside the message they belong to. "
-                 "Created and Updated were identical on every row of the tested device. "
-                 "Version Time is when that version was current. Content is the stored "
-                 "structured content, as stored. Direction is the item_sent value of the message "
+        "notes": "One row per stored version of a message. The app stores a version row for "
+                 "the original text and for each edit, including the current one (simplex-chat, "
+                 "Store/Messages.hs, addInitialAndNewCIVersions, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Messages.hs#L2445-L2466). "
+                 "A row whose text equals Current Message Text holds the current text. On anne_a15 "
+                 "and kevin_pocox7_a15 that was 4 of 9 rows each, one for each edited message. "
+                 "Created and Updated were identical on every row of the two images. "
+                 "Version Time is the item_version_ts the app wrote with that version: the initial "
+                 "time for the first version and the edit time for each later one. Version Content is "
+                 "the stored structured content, as stored. Direction is the item_sent value of the message "
                  "the version belongs to, 1 shown as Sent and 0 as Received, and is blank where "
-                 "no chat_items row matches the version. Field mapping was done against two private "
+                 "no chat_items row matches the version (not seen on the two images). Field mapping was done against two private "
                  "samples provided by Mattia; no sample data is recorded for them.",
         "sample_data": {
             "anne_a15": "Android 15 | 9 rows",
@@ -170,11 +186,18 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per reaction. Sent is the flag the record carries and separates a "
-                 "reaction the account holder made from one made to their message. On the two "
-                 "tested devices Group ID was empty because none came through a group and Created "
-                 "and Updated were identical; the reactions belonged to one contact on one device "
-                 "and to two on the other. Reaction is the stored value, as stored, which the app "
+        "notes": "One row per reaction. Direction is the reaction_sent column, 1 shown as Sent "
+                 "and 0 as Received, the meanings the schema comment gives (simplex-chat, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/SQLite/Migrations/chat_schema.sql#L533). "
+                 "On anne_a15 and kevin_pocox7_a15 Group ID was empty on every row and Created "
+                 "and Updated were identical; the reactions belonged to one contact on the first "
+                 "and to two on the second. Shared Message ID is a blob that the app fills with text, "
+                 "12 random bytes in base64 (Library/Commands.hs, getSharedMsgId, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Library/Commands.hs#L3893-L3896, "
+                 "and Store/Shared.hs, encodedRandomBytes, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Shared.hs#L575-L576). "
+                 "It is shown as that text, or as hexadecimal when its bytes are not printable UTF-8, "
+                 "which no row of the two images needed. Reaction is the stored value, as stored, which the app "
                  "writes as a structured value rather than a bare character. Field mapping was "
                  "done against two private samples provided by Mattia; no sample data is recorded "
                  "for them.",
@@ -238,6 +261,17 @@ def _timestamp(value):
 def _text(value):
     '''A stored value as text, with a stored null read as absent.'''
     return '' if value is None else str(value)
+
+
+def _blob_text(value):
+    '''A stored blob as text when its bytes are printable UTF-8, otherwise as hexadecimal.'''
+    if not isinstance(value, bytes):
+        return _text(value)
+    try:
+        text = value.decode('utf-8')
+    except UnicodeDecodeError:
+        return value.hex()
+    return text if text.isprintable() else value.hex()
 
 
 def _direction(item_sent):
@@ -489,7 +523,7 @@ def simplex_contacts(context):
                 _text(unread),
                 _text(used),
                 _text(notifications),
-                _text(contact_link),
+                _blob_text(contact_link),
                 _text(contact_id),
                 relative,
             ))
@@ -618,7 +652,7 @@ def simplex_message_edits(context):
         ('Created', 'datetime'),
         ('Updated', 'datetime'),
         'Direction',
-        'Earlier Content (as stored)',
+        'Version Content (as stored)',
         'Current Message Text',
         'Chat Item ID',
         'Version ID',
@@ -649,7 +683,7 @@ def simplex_reactions(context):
                 _text(reaction),
                 names.get(contact_id, _text(contact_id)),
                 _text(group_id),
-                _text(shared_msg_id),
+                _blob_text(shared_msg_id),
                 _text(reaction_id),
                 relative,
             ))
