@@ -12,7 +12,7 @@ __artifacts_v2__ = {
         "category": "Smart Home & Connected Devices",
         "notes": (
             "Sources: files/home_graph_<base64 account>.proto (the home record, field 2 of the "
-            "message; a file without that field gives no row) and shared_prefs/com.google.android.apps.chromecast.app_preferences.xml and "
+            "message; a file without that field gives no row and is still listed as a source) and shared_prefs/com.google.android.apps.chromecast.app_preferences.xml and "
             "com.google.android.apps.chromecast.app_preferences_no_backup.xml. The home name, "
             "address, coordinates and time zone are reported as stored in the home record. "
             "No published schema was found for the file: the fields were identified from their "
@@ -22,6 +22,9 @@ __artifacts_v2__ = {
             "Party Agent Info File Created is THIRD_PARTY_AGENT_INFO_FILE_CREATION_TIMESTAMP_<account>, "
             "both 13-digit values on the tested images, read as Unix milliseconds and shown as UTC; "
             "what the app does at those times is not established. "
+            "Account comes from the file name only, and is blank with Home Graph Last Refreshed, Third Party "
+            "Agent Info File Created and Selected Home when the name does not decode. Every file name on "
+            "the tested images decoded. "
             "Selected Home is Yes when current_home_id_<account> equals the Home ID, No when it names "
             "another home and blank when the key is absent. Only Yes was seen on the tested images. "
             "Not reported: two lists in the same protobuf file (top-level fields 4 and 8), which look "
@@ -45,7 +48,7 @@ __artifacts_v2__ = {
             "*/com.google.android.apps.chromecast.app/files/home_graph_*.proto",
             "*/com.google.android.apps.chromecast.app/shared_prefs/com.google.android.apps.chromecast.app_preferences*.xml",
         ),
-        "output_types": "standard",
+        "output_types": "all",
         "artifact_icon": "home",
         "sample_data": {
             "hickman_a13": "Android 13 | 1 row (no address)",
@@ -143,7 +146,6 @@ def _home_fields(home):
     location = home.get("3") if isinstance(home.get("3"), dict) else {}
     coords = location.get("2") if isinstance(location.get("2"), dict) else {}
     parts = location.get("7") if isinstance(location.get("7"), dict) else {}
-    owner = home.get("4") if isinstance(home.get("4"), dict) else {}
     street = " ".join(p for p in (_text(parts.get("11")), _text(parts.get("6"))) if p)
     return {
         "home_id": _text(home.get("1")),
@@ -158,7 +160,6 @@ def _home_fields(home):
         "lon": coords.get("2", "") if isinstance(coords.get("2"), float) else "",
         "tz": _text(location.get("6")),
         "record_ts": location.get("5", ""),
-        "owner": _text(owner.get("1")),
     }
 
 
@@ -185,14 +186,11 @@ def googleHomeInfo(context):
         name = os.path.basename(path)
         if not (name.startswith(_HOME_GRAPH_PREFIX) and name.endswith(".proto")):
             continue
-        homes = _read_homes(path)
-        if not homes:
-            continue
         sources.append(path)
         user = android_user(context.get_relative_path(path))
         prefs = prefs_by_user.get(user, {})
-        for home in homes:
-            account = _account_from_filename(path) or home["owner"]
+        account = _account_from_filename(path)
+        for home in _read_homes(path):
             selected = prefs.get(f"current_home_id_{account}")
             data_list.append((
                 _ts(prefs.get(f"home_graph_last_refreshed_{account}")), _ts(home["record_ts"]),

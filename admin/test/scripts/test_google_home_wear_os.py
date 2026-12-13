@@ -41,6 +41,9 @@ class _Context:
 
 class GoogleHomeWearOsTest(unittest.TestCase):
 
+    def setUp(self):
+        self.sources = []
+
     def _run(self, function, files):
         with tempfile.TemporaryDirectory() as root, mock.patch.object(googleHome, "logfunc"), \
                 mock.patch.object(wearOS, "logfunc"):
@@ -48,9 +51,10 @@ class GoogleHomeWearOsTest(unittest.TestCase):
                 path = Path(root, name)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content)
-            headers, rows, _ = getattr(function, "__wrapped__", function)(_Context(root))
+            headers, rows, sources = getattr(function, "__wrapped__", function)(_Context(root))
             names = [h[0] if isinstance(h, tuple) else h for h in headers]
             self.assertNotIn(root, repr(rows))
+            self.sources = [os.path.relpath(s, root).replace("\\", "/") for s in sources.split("\n") if s]
             return [dict(zip(names, row, strict=True)) for row in rows]
 
     def test_one_home(self):
@@ -68,6 +72,15 @@ class GoogleHomeWearOsTest(unittest.TestCase):
             HOME: content, HOME.replace("data/data", "data/user/0"): content,
             HOME.replace("data/data", "data/user/10"): _home(b"id-2", b"Second")})
         self.assertEqual([(r["Home Name"], r["Android User"]) for r in rows], [("First", "0"), ("Second", "10")])
+
+    def test_file_without_a_home_is_still_a_source(self):
+        rows = self._run(googleHome.googleHomeInfo, {HOME: _field(4, b"kitchen")})
+        self.assertEqual((rows, self.sources), ([], [HOME]))
+
+    def test_owner_is_not_shown_as_the_account(self):
+        home = _field(2, _field(1, b"id-1") + _field(2, b"First") + _field(4, _field(1, b"owner")))
+        rows = self._run(googleHome.googleHomeInfo, {HOME.replace("dGVzdA", "_w"): home})
+        self.assertEqual([(r["Account"], r["Home Name"]) for r in rows], [("", "First")])
 
     def test_play_services_alone_is_not_a_paired_watch(self):
         rows = self._run(wearOS.wearOSPairedWatch, {GMS: b'<map><int name="node_is_enrolled:abcd" value="2" /></map>'})
