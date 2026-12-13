@@ -3,9 +3,9 @@ __artifacts_v2__ = {
     "get_smyfiles_OpHistory": {
         "name": "My Files Operation History",
         "description": "Extracts Operation History from My Files database",
-        "author": "@PensiveHike",
+        "author": "@PensiveHike, @G33KF, Claude",
         "creation_date": "2024-06-05",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": "Current decode works with Android versions 10-12. Subscripted/accented/unknown "
@@ -68,6 +68,7 @@ def get_db_data(file_found):
 
 def get_user(file_found):
     """If record located within secure folder path, retrieve user value (usually 150)"""
+    file_found = file_found.replace('\\', '/')  # a Windows seeker stages backslash paths
     if '/user/1' in file_found:
         start = file_found.find('/user/') + 6
         return file_found[start:start + 3]
