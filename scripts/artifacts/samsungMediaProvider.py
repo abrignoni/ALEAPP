@@ -88,7 +88,7 @@ __artifacts_v2__ = {
                        "against.",
         "author": "@deagler4n6, Claude",
         "creation_date": "2026-12-12",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Rows are the scene rows whose ocr_tags value is not empty. Recognised Text "
@@ -112,9 +112,12 @@ __artifacts_v2__ = {
                  "with the same copy selection as the Samsung Media Provider - Files artifact. "
                  "Media is the file the linked files row's _data path names, attached only "
                  "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media or storage/emulated view of the same Android user); the file "
-                 "name alone is never matched, and differing copies are not attached. It "
-                 "is the file as acquired. An empty Media cell means no such file was found.",
+                 "data/media, userdata/media or storage/emulated view of the same Android "
+                 "user); the file name alone is never matched, and differing copies are not "
+                 "attached. It is the file as acquired. An empty Media cell does not show "
+                 "that the file is absent: only those views are searched, a recorded path "
+                 "outside them (such as one on an SD card) is not looked up, and the cell is "
+                 "also empty when the copies differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "file-text",
@@ -131,7 +134,7 @@ __artifacts_v2__ = {
                        "against.",
         "author": "@deagler4n6, Claude",
         "creation_date": "2026-12-12",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Rows are the scene rows whose scene_name value is not empty. Scene Name, "
@@ -154,9 +157,12 @@ __artifacts_v2__ = {
                  "selection as the Samsung Media Provider - Files artifact. "
                  "Media is the file the linked files row's _data path names, attached only "
                  "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media or storage/emulated view of the same Android user); the file "
-                 "name alone is never matched, and differing copies are not attached. It "
-                 "is the file as acquired. An empty Media cell means no such file was found.",
+                 "data/media, userdata/media or storage/emulated view of the same Android "
+                 "user); the file name alone is never matched, and differing copies are not "
+                 "attached. It is the file as acquired. An empty Media cell does not show "
+                 "that the file is absent: only those views are searched, a recorded path "
+                 "outside them (such as one on an SD card) is not looked up, and the cell is "
+                 "also empty when the copies differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "tag",
@@ -173,7 +179,7 @@ __artifacts_v2__ = {
                        "recorded against.",
         "author": "@deagler4n6, Claude",
         "creation_date": "2026-12-12",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Rows are the scene rows whose scene_qr_barcode_info value is not empty. The "
@@ -196,9 +202,12 @@ __artifacts_v2__ = {
                  "as the Samsung Media Provider - Files artifact. "
                  "Media is the file the linked files row's _data path names, attached only "
                  "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media or storage/emulated view of the same Android user); the file "
-                 "name alone is never matched, and differing copies are not attached. It "
-                 "is the file as acquired. An empty Media cell means no such file was found.",
+                 "data/media, userdata/media or storage/emulated view of the same Android "
+                 "user); the file name alone is never matched, and differing copies are not "
+                 "attached. It is the file as acquired. An empty Media cell does not show "
+                 "that the file is absent: only those views are searched, a recorded path "
+                 "outside them (such as one on an SD card) is not looked up, and the cell is "
+                 "also empty when the copies differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "maximize",
@@ -214,7 +223,7 @@ __artifacts_v2__ = {
                        "joined to the file each tag is recorded against.",
         "author": "@deagler4n6, Claude",
         "creation_date": "2026-12-12",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Rows come from the usertag table. Tag is usertag.tag as stored. Tag Timestamp "
@@ -235,9 +244,12 @@ __artifacts_v2__ = {
                  "selection as the Samsung Media Provider - Files artifact. "
                  "Media is the file the linked files row's _data path names, attached only "
                  "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media or storage/emulated view of the same Android user); the file "
-                 "name alone is never matched, and differing copies are not attached. It "
-                 "is the file as acquired. An empty Media cell means no such file was found.",
+                 "data/media, userdata/media or storage/emulated view of the same Android "
+                 "user); the file name alone is never matched, and differing copies are not "
+                 "attached. It is the file as acquired. An empty Media cell does not show "
+                 "that the file is absent: only those views are searched, a recorded path "
+                 "outside them (such as one on an SD card) is not looked up, and the cell is "
+                 "also empty when the copies differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "user-check",
@@ -249,14 +261,15 @@ __artifacts_v2__ = {
     },
 }
 
+import filecmp
 import os
 import re
 from datetime import datetime, timezone
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, does_table_exist_in_db, open_sqlite_db_readonly, \
-    check_in_media
-from scripts.artifacts.storagePathViews import unique_files
+    check_in_media, logfunc
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
 
 
 def _media_dbs(context):
@@ -288,49 +301,53 @@ def _ms_ts(value):
 _SHARED_STORAGE = re.compile(r'/(?:storage/emulated|data/media)/(\d+)/(.+)')
 
 
-def _media_preview(context, recorded_path, cache):
+def _media_preview(context, recorded_path, source_db, cache):
     '''The media reference for the file a files row's _data names, or '' when the
     acquisition does not hold exactly that file.
 
     Only a shared-storage path (/storage/emulated/<user>/... or /data/media/<user>/...) is
-    looked up, under the data/media and storage/emulated views of that user; the file name
-    alone is never matched. Byte-identical copies under both views count once; differing
-    copies are not attached.'''
-    if recorded_path in cache:
-        return cache[recorded_path]
-    cache[recorded_path] = ''
+    looked up, under the data/media, userdata/media and storage/emulated views of that user
+    beside the media.db that names it. The whole evidence path is compared: other folders
+    repeat a shared-storage path inside them, such as data/sec/photoeditor/<user>/storage/
+    emulated/<user>/... on cookbook_a11, where the file held there differs from the recorded
+    one. Byte-identical copies under two views count once; differing copies are not attached.'''
+    # canonical_path puts a NUL after the folder that holds the Android data tree.
+    root, found_root, _rest = canonical_path(source_db)[0].partition('\x00')
+    root = root.lstrip('/') if found_root else ''
+    key = (root, recorded_path)
+    if key in cache:
+        return cache[key]
+    cache[key] = ''
     if not isinstance(recorded_path, str):
         return ''
     shared = _SHARED_STORAGE.fullmatch(recorded_path)
     if not shared or any(part in ('', '.', '..') for part in shared[2].split('/')):
         return ''
     user, tail = shared.groups()
-    escaped = ''.join(f'[{char}]' if char in '[*?' else char for char in tail)
-    wanted = {f'data/media/{user}/{tail}', f'storage/emulated/{user}/{tail}'}
     seeker = context.get_seeker()
     found = []
-    for layout in ('data/media', 'storage/emulated'):
-        for staged in seeker.search(f'*/{layout}/{user}/{escaped}'):
+    for layout in ('data/media', 'userdata/media', 'storage/emulated'):
+        wanted = f'{root}{layout}/{user}/{tail}'
+        escaped = ''.join(f'[{char}]' if char in '[*?' else char for char in wanted)
+        for staged in seeker.search(f'*/{escaped}'):
             staged = str(staged)
             info = seeker.file_infos.get(staged)
-            source = info.source_path.lstrip('/') if info else ''
-            if any(source == path or source.endswith('/' + path) for path in wanted) \
-                    and os.path.isfile(staged):
+            if info and info.source_path.lstrip('/') == wanted and os.path.isfile(staged):
                 found.append(staged)
     if not found:
         return ''
-    first = found[0]
-    for other in found[1:]:
-        with open(first, 'rb') as one, open(other, 'rb') as two:
-            if one.read() != two.read():
-                return ''
-    cache[recorded_path] = check_in_media(first, os.path.basename(recorded_path)) or ''
-    return cache[recorded_path]
+    try:
+        if any(not filecmp.cmp(found[0], other, shallow=False) for other in found[1:]):
+            return ''
+        cache[key] = check_in_media(found[0], os.path.basename(recorded_path)) or ''
+    except OSError as error:
+        logfunc(f'Samsung Media Provider - could not attach a file: {error}')
+    return cache[key]
 
 
 def _with_preview(context, out, cache):
     '''Insert the media reference before the row's Path, Mime Type and Source DB Path.'''
-    return out[:-3] + (_media_preview(context, out[-3], cache),) + out[-3:]
+    return out[:-3] + (_media_preview(context, out[-3], out[-1], cache),) + out[-3:]
 
 
 def _coord_pair(latitude, longitude):
