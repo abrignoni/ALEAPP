@@ -27,6 +27,7 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import io
+import json
 import os
 import pathlib
 import re
@@ -480,6 +481,125 @@ class TestEntryPoint(unittest.TestCase):
         from leapp_functions import leapp  # pylint: disable=import-outside-toplevel
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), f'ALEAPP {leapp.version}')
+
+
+class TestWindowsStart(unittest.TestCase):
+    """What `smoke` makes of a start from Explorer. The start itself needs Windows and a
+    build, which the test_builds workflow has."""
+
+    GOOD = {'windows_build': 26100, 'parent_console': False, 'opened_after': 4.2,
+            'still_open': True, 'has_console': False, 'exit_code': None,
+            'windows': [{'class': 'TkTopLevel', 'title': 'ALEAPP', 'pid': 1,
+                         'ours': True}]}
+    TERMINAL = {'class': 'CASCADIA_HOSTING_WINDOW_CLASS', 'title': 'aleapp.exe', 'pid': 2,
+                'ours': True}
+
+    def setUp(self):
+        self.driver = _load_driver()
+        self.start = _load(PACKAGING / 'windows_start.py', 'windows_start_under_test')
+
+    def smoke(self, report):
+        """The check's result and what it printed, for a start that went as reported."""
+        results, printed = [], io.StringIO()
+
+        def write_report(command, **_):
+            if report is not None:
+                pathlib.Path(command[-1]).write_text(json.dumps(report), encoding='utf-8')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            python = pathlib.Path(tmp) / 'python.exe'
+            python.with_name('pythonw.exe').touch()
+            with mock.patch.object(sys, 'executable', str(python)), \
+                    mock.patch.object(self.driver.subprocess, 'run', write_report), \
+                    mock.patch.object(sys, 'stdout', printed):
+                self.driver.check_windows_start(
+                    pathlib.Path('aleapp.exe'), lambda ok, what: results.append((ok, what)))
+        self.assertEqual(len(results), 1)
+        return (*results[0], printed.getvalue())
+
+    def test_only_the_window_opens(self):
+        self.assertEqual(self.start.problems(self.GOOD), [])
+        ok, what, printed = self.smoke(self.GOOD)
+        self.assertTrue(ok)
+        self.assertIn('no terminal window', what)
+        self.assertNotIn('SKIP', printed)
+
+    def test_each_failure_is_reported(self):
+        cases = {
+            'no window opened: the program ended with exit code 1':
+                {'opened_after': None, 'exit_code': 1, 'windows': []},
+            'no window opened within': {'opened_after': None, 'windows': []},
+            'went away': {'still_open': False},
+            'a terminal window opened': {'windows': self.GOOD['windows'] + [self.TERMINAL]},
+            'the program has a console': {'has_console': True},
+            'not a start from Explorer': {'parent_console': True},
+            'the check itself failed': {'error': 'Traceback'},
+        }
+        for expected, change in cases.items():
+            with self.subTest(expected=expected):
+                ok, what, _ = self.smoke({**self.GOOD, **change})
+                self.assertFalse(ok)
+                self.assertIn(expected, what)
+
+    def test_a_terminal_opened_for_something_else_is_not_counted(self):
+        other = {**self.TERMINAL, 'class': 'ConsoleWindowClass', 'title': 'wsl.exe', 'ours': False}
+        self.assertTrue(self.smoke({**self.GOOD, 'windows': self.GOOD['windows'] + [other]})[0])
+
+    def test_no_report_is_a_failure(self):
+        self.assertFalse(self.smoke(None)[0])
+
+    def test_an_older_windows_is_not_said_to_have_passed_the_terminal_check(self):
+        """Older versions give the build a console whatever its manifest says."""
+        old = {**self.GOOD, 'windows_build': 20348, 'has_console': True}
+        ok, what, printed = self.smoke(old)
+        self.assertTrue(ok)
+        self.assertNotIn('terminal', what)
+        self.assertIn('SKIP', printed)
+        self.assertFalse(self.smoke({**old, 'opened_after': None})[0])
+
+    def watch(self, screens, exits=None):
+        """What watch() reports when the screen changes as listed, {seconds: windows}, and the
+        program ends with exit code 1 at `exits` seconds. Time passes only in sleep()."""
+        clock = [0.0]
+        mine = {'class': 'TkTopLevel', 'title': 'ALEAPP', 'pid': 1}
+        terminal = {'class': 'ConsoleWindowClass', 'title': 'wsl.exe', 'pid': 2}
+
+        def windows():
+            shown = screens[max(when for when in screens if when <= clock[0])]
+            return {name: {'mine': mine, 'other': terminal}[name] for name in shown}
+
+        process = mock.Mock(pid=1)
+        process.poll.side_effect = lambda: 1 if exits is not None and clock[0] >= exits else None
+        desktop = mock.Mock(windows=windows)
+        desktop.build.return_value, desktop.forget_output.return_value = 26100, False
+        desktop.start.return_value, desktop.has_console.return_value = process, False
+        desktop.is_for.side_effect = lambda exe, facts: facts['pid'] == 1
+        with mock.patch.object(self.start, 'time', mock.Mock(
+                monotonic=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))):
+            report = self.start.watch(desktop, 'aleapp.exe', 'ALEAPP')
+        return report, desktop, clock[0]
+
+    def test_the_window_that_measures_the_screen_is_not_the_finished_one(self):
+        """The same window is shown, transparent, and hidden again before the program loads."""
+        report, desktop, _ = self.watch({0: [], 1: ['mine'], 2: [], 60: ['mine']})
+        self.assertEqual(self.start.problems(report), [])
+        self.assertGreaterEqual(report['opened_after'], 60)
+        desktop.ask_to_close.assert_called_once_with('mine')
+
+    def test_a_program_that_ends_after_measuring_has_opened_nothing(self):
+        report, desktop, took = self.watch({0: [], 1: ['mine'], 2: []}, exits=3)
+        self.assertIn('ended with exit code 1', self.start.problems(report)[0])
+        self.assertLess(took, 10)
+        desktop.ask_to_close.assert_not_called()
+
+    def test_waiting_for_the_window_has_a_limit(self):
+        report, _, took = self.watch({0: ['other'], 1: ['other', 'mine'], 2: ['other']})
+        self.assertIn('no window opened within', self.start.problems(report)[0])
+        self.assertLess(took, self.start.WINDOW_LIMIT + self.start.SETTLE)
+
+    def test_the_driver_waits_longer_than_the_helper_can_take(self):
+        self.assertGreater(self.start.TOTAL_LIMIT, self.start.WINDOW_LIMIT + self.start.SETTLE
+                           + self.start.CLOSE_LIMIT)
 
 
 @unittest.skipUnless(sys.platform in ('win32', 'darwin') or 'DISPLAY' in os.environ,
