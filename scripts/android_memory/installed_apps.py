@@ -71,6 +71,12 @@ def _packages_list(m, cache):
     return out
 
 
+def _first(cache, path):
+    """Dump offset of the first page of the file that was in RAM."""
+    pages = cache[path][1]
+    return pages[min(pages)] if pages else 0
+
+
 def _packages_xml(m, cache):
     out = {}
     for p in ('/data/system/packages.xml', '/data/system/packages-backup.xml'):
@@ -101,7 +107,7 @@ def apps(m, cache, log=print):
         if root is None:
             continue
         user = int(x.group(1))
-        off = cache[path][1].get(0, 0)
+        off = _first(cache, path)
         for e in root.iter('pkg'):
             a = e.attrib
             name = a.get('name')
@@ -113,10 +119,10 @@ def apps(m, cache, log=print):
     for name, info in sorted(lst.items()):                 # packages with no per-user restrictions file in RAM
         if not any(n == name for _u, n in seen):
             rows.append(_row(None, name, {}, info, pxml.get(name, {}), [],
-                             cache['/data/system/packages.list'][1].get(0, 0), _source(cache, '/data/system/packages.list')))
+                             _first(cache, '/data/system/packages.list'), _source(cache, '/data/system/packages.list')))
     for name, px in sorted(pxml.items()):                  # packages only packages.xml holds
         if name not in lst and not any(n == name for _u, n in seen):
-            rows.append(_row(None, name, {}, {}, px, [], cache[px['path']][1].get(0, 0), _source(cache, px['path'])))
+            rows.append(_row(None, name, {}, {}, px, [], _first(cache, px['path']), _source(cache, px['path'])))
     log('    installed apps: %d packages in packages.list, %d per-user entries%s'
         % (len(lst), len(seen), ', packages.xml read' if pxml else ''))
     return rows
@@ -153,7 +159,7 @@ def users(m, cache, log=print):
             continue
         a = root.attrib
         name = root.find('name')
-        rows.append(dict(offset=cache[path][1].get(0, 0), user=int(x.group(1)),
+        rows.append(dict(offset=_first(cache, path), user=int(x.group(1)),
                          name=name.text if name is not None else '', created_utc=_ms(a.get('created')),
                          last_logged_in_utc=_ms(a.get('lastLoggedIn')),
                          last_logged_in_build=a.get('lastLoggedInFingerprint', ''), flags=a.get('flags', ''),

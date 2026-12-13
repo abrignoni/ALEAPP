@@ -15,8 +15,8 @@ sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
-from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, instagram_pending, kernel_mm, media_carve,
-                                    net_sockets, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
+from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, instagram_pending, java_serial, kernel_mm,
+                                    logd_records, media_carve, net_sockets, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
                                     task_snapshots)
 from scripts.artifacts import androidMemory
 
@@ -165,6 +165,7 @@ class Xml(unittest.TestCase):
         rows = prefs_xml.settings(m, cache, log=quiet)
         self.assertEqual(self.ENTRIES, [(r['name'], r['value']) for r in rows])
         self.assertEqual({1}, {r['file_complete'] for r in rows})
+        self.assertEqual({P}, {r['offset'] for r in rows})      # where the file is, not its inode
         self.assertGreater(len(data), 2 * P)
         m, cache = dump({self.PATH: data}, {(self.PATH, 1)})
         rows = prefs_xml.settings(m, cache, log=quiet)
@@ -221,6 +222,19 @@ class Values(unittest.TestCase):
         page = struct.pack('>BHHHB', 0x0D, 0, 256, at, 0) + struct.pack('>256H', *ptrs)
         page = page.ljust(at, b'\0') + cells
         self.assertEqual(256, len(list(sqlite_carve.carve(b'\0' * P + page))))
+
+    def test_page_size_is_the_one_the_records_end_at(self):
+        for ps in (1024, 2048, 4096, 8192, 16384):
+            with self.subTest(ps), tempfile.TemporaryDirectory() as d:
+                f = os.path.join(d, 'a.db')
+                con = sqlite3.connect(f)
+                con.execute('PRAGMA page_size=%d' % ps)
+                con.execute('CREATE TABLE t (a INTEGER, b TEXT)')
+                con.executemany('INSERT INTO t VALUES (?, ?)', ((i, 'x' * 60) for i in range(1000)))
+                con.commit()
+                con.close()
+                got = [r['values'][0] for r in sqlite_carve.carve(Path(f).read_bytes()) if r['ncols'] == 2]
+                self.assertEqual(list(range(1000)), got)
 
     def test_binary_value_of_a_loose_page_keeps_its_bytes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -441,6 +455,34 @@ class Clipboard(unittest.TestCase):
             row = clipboard.items(m, cache, quiet)[0]
         self.assertTrue(row['content'].startswith('a' * 10 + ' (cut'))
         self.assertNotIn('\0', row['content'] + row['other_fields'])
+
+
+    def test_damaged_stream_is_refused(self):
+        def stream(parent):
+            return (java_serial.MAGIC + bytes([java_serial.TC_OBJECT, java_serial.TC_CLASSDESC]) + struct.pack('>H', 1) + b'A'
+                    + b'\0' * 8 + bytes([java_serial.SC_SERIALIZABLE]) + b'\0\0' + bytes([java_serial.TC_ENDBLOCKDATA]) + parent)
+        self.assertEqual([{'@class': 'A'}], java_serial.loads(stream(bytes([java_serial.TC_NULL]))))
+        itself = bytes([java_serial.TC_REFERENCE]) + struct.pack('>I', java_serial.BASE)
+        with self.assertRaises(java_serial.Error):
+            java_serial.loads(stream(itself))
+        with self.assertRaises(java_serial.Error):
+            java_serial.loads(java_serial.MAGIC + bytes([java_serial.TC_ARRAY, java_serial.TC_STRING]) + b'\0\1A')
+
+
+class Log(unittest.TestCase):
+    def test_entry_cut_off_by_the_end_of_the_dump_is_not_read(self):
+        def entry(n):
+            return logd_records.SER.pack(1000, 5, 5, n, 1700000000, 0, 8) + b'\x04tag\0abc'
+        whole = b''.join(entry(n) for n in (1, 2, 3, 4))
+        self.assertEqual(4, len(list(logd_records.find_serialized(b'\0' * 32 + whole))))
+        self.assertEqual(3, len(list(logd_records.find_serialized(b'\0' * 32 + whole[:-2]))))
+
+    def test_pid_is_compared_only_with_what_was_read(self):
+        # pylint: disable=protected-access
+        self.assertEqual('not running at acquisition', stages._pid_check(None, 10))
+        self.assertEqual('running, uid not read', stages._pid_check({'uid': None}, 10))
+        self.assertEqual('running, same uid', stages._pid_check({'uid': 10}, 10))
+        self.assertEqual('running, different uid (PID reused)', stages._pid_check({'uid': 11}, 10))
 
 
 class Stages(unittest.TestCase):

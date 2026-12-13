@@ -1767,9 +1767,10 @@ __artifacts_v2__ = {
             "through logd's own page tables; Android 11+ entries are read from logd's chunk format, chained by sequence "
             "number. Compressed chunks are not read. An entry whose message could not be read is kept only when its UID "
             "belongs to an Android user (UID / 100000) with a process in the dump. PID Check and Process Now compare the "
-            "entry's PID with the kernel process list. Status is ok when the message was read; otherwise it says why not "
-            "(a binary event, decoded in the event artifacts; a message whose page was not in the dump; a logd notice "
-            "that entries were dropped). Copies is the number of places in the dump it was found."),
+            "entry's PID with the kernel process list; PID Check says not checked when that list was not found. Status is "
+            "ok when the message was read; otherwise it says why not (a binary event, decoded in the event artifacts; a "
+            "message whose page was not in the dump; a logd notice that entries were dropped). Copies is the number of "
+            "places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "terminal",

@@ -180,7 +180,7 @@ def _ser_at(m, o, t0, t1):
         return None
     uid, pid, tid, seq, sec, nsec, ln = SER.unpack_from(m, o)
     if not (uid < MAX_UID and 0 < pid < 4194304 and 0 < tid < 4194304 and 0 < seq < 1 << 48
-            and t0 <= sec < t1 and nsec < 10 ** 9 and 1 <= ln <= 5 * 4096):
+            and t0 <= sec < t1 and nsec < 10 ** 9 and 1 <= ln <= 5 * 4096 and o + 30 + ln <= len(m)):
         return None
     return dict(offset=o, uid=uid, pid=pid, tid=tid, seq=seq, sec=sec, nsec=nsec, length=ln)
 

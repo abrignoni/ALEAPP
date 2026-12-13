@@ -158,6 +158,8 @@ class _Reader:
         self.new_handle(o)
         chain = []
         while d:
+            if any(d is c for c in chain):
+                raise Error('a class that is its own superclass')
             chain.append(d)
             d = d.get('super')
         for c in reversed(chain):                       # superclass data first
@@ -182,6 +184,9 @@ def loads(b):
     r = _Reader(bytes(b))
     r.p = 4
     out = []
-    while r.p < len(r.b):
-        out.append(r.content())
+    try:
+        while r.p < len(r.b):
+            out.append(r.content())
+    except (KeyError, TypeError, AttributeError, IndexError, struct.error, RecursionError) as ex:
+        raise Error('damaged stream (%s)' % type(ex).__name__) from ex     # a reference to a half-read value, for example
     return out

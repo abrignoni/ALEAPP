@@ -163,7 +163,7 @@ def wal_rows(m, cache, log=print):
                 label = 'carved WAL frame (page replaced later in the log) of '
             else:
                 label = 'carved WAL frame of ' if o in committed else 'carved WAL frame (commit not seen) of '
-            for r in sqlite_carve.carve(b, a, a + ps):
+            for r in sqlite_carve.carve(b, a, a + ps, page_size=ps):
                 fo = r['offset']
                 d = pages.get(fo // 4096)
                 if d is None or not _record_in_ram(b, fo, r['page_offset'] + r['page_size'], pages):

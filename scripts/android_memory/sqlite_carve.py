@@ -100,8 +100,15 @@ def parse_cell(m, cell, page_end):
     return rowid, types, vals
 
 
-def carve(m, start=0, end=None, min_cells=1):
-    """Yield dict rows: page_offset, cell_offset, rowid, ncols, values (list) or overflow flag."""
+def _cell_end(m, cell):
+    """Offset just past the cell at cell, when its record is stored whole in the page."""
+    plen, p = varint(m, cell)
+    return varint(m, p)[1] + plen
+
+
+def carve(m, start=0, end=None, min_cells=1, page_size=None):
+    """Yield dict rows: page_offset, cell_offset, rowid, ncols, values (list) or overflow flag.
+    page_size: the pages' size when it is known (a write-ahead log's frames)."""
     end = len(m) if end is None else end
     last_page = -1
     for x in LEAF_HDR.finditer(m, start, end):
@@ -124,10 +131,17 @@ def carve(m, start=0, end=None, min_cells=1):
             if ps in PAGE_SIZES and cs <= ps and hdr + 8 + 2 * n <= cs:
                 best = ps
         else:
-            for ps in PAGE_SIZES:                               # smallest page size consistent with header
-                if cs <= ps and 8 + 2 * n <= cs and (fb == 0 or 8 + 2 * n <= fb < ps):
-                    best = ps
-                    break
+            fits = [ps for ps in ((page_size,) if page_size else PAGE_SIZES)
+                    if cs <= ps and 8 + 2 * n <= cs and (fb == 0 or 8 + 2 * n <= fb < ps) and base + ps <= end]
+            if len(fits) > 1 and o + 8 + 2 * n <= end:
+                # cells fill a page from its end, so the size at which the last one ends is the page's;
+                # when no size does (its record continues on another page), 4096 is tried first
+                try:
+                    last = _cell_end(m, o + max(struct.unpack_from('>%dH' % n, m, o + 8))) - base
+                except (IndexError, struct.error):
+                    continue
+                fits = [ps for ps in fits if ps == last] or fits
+            best = fits[0] if fits else None
         if not best or base + best > end:
             continue
         ptrs = struct.unpack_from('>%dH' % n, m, o + 8)

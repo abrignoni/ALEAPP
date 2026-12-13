@@ -176,7 +176,7 @@ def parse_cached(m, size, pages):
     return root
 
 
-def settings(m, cache, where=None, log=print):
+def settings(m, cache, log=print):
     rows, files, failed = [], 0, 0
     for path, (size, pages) in sorted(cache.items()):
         if '/shared_prefs/' not in path or not path.endswith(('.xml', '.xml.bak')):
@@ -188,7 +188,7 @@ def settings(m, cache, where=None, log=print):
         files += 1
         complete = int(len(pages) == (size + 4095) // 4096)
         pkg = _PKG.match(path)
-        off = (where or {}).get(path) or pages[min(pages)]
+        off = pages[min(pages)]
         for name, typ, val in _rows_from_tree(root):
             rows.append(dict(offset=off, app=pkg.group(1) if pkg else '', file=path.rsplit('/', 1)[-1],
                              name=name, type=typ, value=val,

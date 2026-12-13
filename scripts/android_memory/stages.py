@@ -396,7 +396,7 @@ def run_kernel_stage(m, db, outdir):
         print('    name cache: failed (%s)' % ex, flush=True)
         dnames = []
     write_table(db, outdir, 'cached_names', dnames, dentry_names.COLUMNS)
-    read_table(db, outdir, 'app_settings', lambda: prefs_xml.settings(k.m, cache, where, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'app_settings', lambda: prefs_xml.settings(k.m, cache, log=lambda s: print(s, flush=True)),
                 prefs_xml.COLUMNS)
     read_table(db, outdir, 'task_snapshots', lambda: task_snapshots.tasks(k.m, cache, log=lambda s: print(s, flush=True)),
                 task_snapshots.COLUMNS)
@@ -475,6 +475,15 @@ def run_kernel_stage(m, db, outdir):
 
 
 # ================================================================ logd text log
+def _pid_check(p, uid):
+    """How a log entry's PID compares with p, the process the kernel lists under it (None: no such process)."""
+    if p is None:
+        return 'not running at acquisition'
+    if not isinstance(p.get('uid'), int):
+        return 'running, uid not read'
+    return 'running, same uid' if p['uid'] == uid else 'running, different uid (PID reused)'
+
+
 def run_logd_stage(m, db, outdir, years):
     k, procs = kernel_procs.Kernel(m, log=lambda s: None), []
     try:
@@ -535,8 +544,7 @@ def run_logd_stage(m, db, outdir, years):
         r['time_utc'] = iso(r['sec'], r['nsec'])
         p = byproc.get(r['pid'])
         r['process_now'] = p['comm'] if p else None
-        r['pid_check'] = ('running, same uid' if p and p['uid'] == r['uid'] else
-                          'running, different uid (PID reused)' if p else 'not running at acquisition')
+        r['pid_check'] = _pid_check(p, r['uid']) if procs else 'not checked (no process list)'
         r['message_offset_hex'] = '0x%X' % r['message_offset'] if r['message_offset'] is not None else None
         rows.append(r)
     if set_aside:
