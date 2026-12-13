@@ -93,37 +93,44 @@ __artifacts_v2__ = {
         "category": "Photos & Media",
         "notes": "Rows are the scene rows whose ocr_tags value is not empty. Recognised Text "
                  "is ocr_tags with each 0x1F character shown as ' | '; apart from that the "
-                 "text is as stored. It is machine output and can be partial or wrong. "
-                 "Scene Type is scene.scene_type as stored. On anne_a15 every row with "
-                 "ocr_tags had scene_type 3 and no scene_name, and no other row had "
-                 "ocr_tags; what the scene_type values mean is not established from code. "
-                 "On anne_a15 the 52 ocr_tags values were identical, row for row on "
-                 "sec_media_id, to the image_ocr_tag values of cmh.db's ocr_tag table "
-                 "(read by the Samsung CMH Image OCR Text artifact); 42 of the 52 held "
-                 "0x1F. On anne_a15 Scene Type (as stored) was 3 on every row, and Source DB "
-                 "Path held one value on every row, as the image has one media.db. "
-                 "On the Android 14 images sharon_a14 and samsunga53_a14 the artifact "
-                 "returned no rows because scene has no ocr_tags column there; the CMH "
-                 "artifact reports 1,007 rows and 1 row on them. Sec Media ID is scene.sec_media_id, joined to files._id in "
-                 "the same database; every ocr_tags row on anne_a15 found its files row. A scene "
-                 "row with no matching files row is still reported, with the file columns "
-                 "empty. Date Taken and Date Added are the linked file's datetaken and "
-                 "date_added, not the time the text was recorded; scene has no time column "
-                 "read here. Every media.db the declared path matches is read, "
-                 "with the same copy selection as the Samsung Media Provider - Files artifact. "
+                 "text is as stored. The column is named ocr_tags. What wrote the text is "
+                 "not established from code. Text like this can be partial or wrong. Scene "
+                 "Type is scene.scene_type as stored. On anne_a15 all 52 rows with ocr_tags "
+                 "had scene_type 3 and no scene_name, and no row with another scene_type had "
+                 "ocr_tags. What the scene_type values mean is not established from code. On "
+                 "anne_a15 the 52 ocr_tags values were identical, row for row on "
+                 "sec_media_id, to the image_ocr_tag values of cmh.db's ocr_tag table (read "
+                 "by the CMH Image OCR Text artifact); 42 of the 52 held 0x1F. On anne_a15 "
+                 "Scene Type (as stored) was 3 on every row, and Source DB Path held one "
+                 "value on every row, as the image has one media.db. On the Android 14 "
+                 "images sharon_a14 and samsunga53_a14 the artifact returned no rows because "
+                 "scene has no ocr_tags column there; the CMH Image OCR Text artifact "
+                 "reports 1,007 rows and 1 row on them. Sec Media ID is scene.sec_media_id, "
+                 "joined to files._id in the same database; every ocr_tags row on anne_a15 "
+                 "found its files row. A scene row with no matching files row is still "
+                 "reported, with the file columns empty. Date Taken and Date Added are the "
+                 "linked file's datetaken and date_added, not the time the text was "
+                 "recorded; scene has no time column read here. Their unit is chosen from "
+                 "the size of each value, which is not sourced from code, and fractions of a "
+                 "second are dropped. Every media.db the declared path matches is read, with "
+                 "the same copy selection as the Samsung Media Provider - Files artifact. "
                  "Media is the file the linked files row's _data path names, attached only "
                  "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media, userdata/media or storage/emulated view of the same Android "
-                 "user); the file name alone is never matched, and differing copies are not "
-                 "attached. It is the file as acquired. An empty Media cell does not show "
-                 "that the file is absent: only those views are searched, a recorded path "
-                 "outside them (such as one on an SD card) is not looked up, and the cell is "
-                 "also empty when the copies differ or the file could not be read.",
+                 "data/media, userdata/media or storage/emulated folder of the Android user "
+                 "the path names, beside the media.db); the file name alone is never "
+                 "matched, and differing copies are not attached. It is the file as "
+                 "acquired. An empty Media cell does not show that the file is absent: only "
+                 "those folders are searched, a recorded path outside them (such as one on "
+                 "an SD card) is not looked up, and the cell is also empty when the copies "
+                 "differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "file-text",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 52 rows",
+            "cookbook_a11": "Android 11 | com.samsung.android.providers.media | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.providers.media | 0 rows",
+            "samsungs20_a13": "Android 13 | com.samsung.android.providers.media | 0 rows",
             "sharon_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
         },
@@ -140,34 +147,39 @@ __artifacts_v2__ = {
         "category": "Photos & Media",
         "notes": "Rows are the scene rows whose scene_name value is not empty. Scene Name, "
                  "Parent Name, Is Subscene, Scene Score, Scene Type and QR/Barcode Info "
-                 "(scene_qr_barcode_info) are the scene columns of those names as stored; "
-                 "a column the database does not have is left empty. None of the scene columns read here names what produced a label. A label "
-                 "records what was stored against the file; it is not a statement that the "
-                 "subject was present. The scale of Scene Score and the meaning of the "
-                 "Scene Type values are not established; on anne_a15 all but 4 scene_type 1 "
-                 "rows carried a score, across 219 distinct labels, scene_type 2 rows labels such as "
-                 "concert or cafe with no score, and scene_type 4 rows the label cap_others. "
-                 "Most of these labels are also in cmh.db's tag_map table (read by the CMH "
-                 "Scene Tags artifact): of the 2,308 different file and label pairs on "
-                 "anne_a15, 2,217 were in both, and the other 91, all with scene_type 2 or 4, "
-                 "were only in media.db. On sharon_a14 all 442 pairs were in both. "
-                 "On anne_a15 Source DB Path held one value on every row, as the image has "
-                 "one media.db. "
-                 "Sec Media ID is scene.sec_media_id, "
-                 "joined to files._id in the same database; every labelled row on anne_a15 "
-                 "found its files row. A scene row with no matching files row is still reported, "
-                 "with the file columns empty. Date Taken and Date Added are the linked "
-                 "file's datetaken and date_added, not the time the label was recorded. "
-                 "Every media.db the declared path matches is read, with the same copy "
-                 "selection as the Samsung Media Provider - Files artifact. "
-                 "Media is the file the linked files row's _data path names, attached only "
-                 "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media, userdata/media or storage/emulated view of the same Android "
-                 "user); the file name alone is never matched, and differing copies are not "
-                 "attached. It is the file as acquired. An empty Media cell does not show "
-                 "that the file is absent: only those views are searched, a recorded path "
-                 "outside them (such as one on an SD card) is not looked up, and the cell is "
-                 "also empty when the copies differ or the file could not be read.",
+                 "(scene_qr_barcode_info) are the scene columns of those names as stored; a "
+                 "column the database does not have is left empty. None of the scene columns "
+                 "read here names what produced a label. A label records what was stored "
+                 "against the file; it is not a statement that the subject was present. The "
+                 "scale of Scene Score and the meaning of the Scene Type values are not "
+                 "established. On anne_a15 the 2,766 scene_type 1 rows held 219 distinct "
+                 "labels and all but 4 carried a score. The 91 scene_type 2 rows held 7 "
+                 "distinct labels and no score. The 4 scene_type 4 rows held one label and "
+                 "no score. On anne_a15 most of these labels are also in cmh.db's tag_map "
+                 "table (read by the CMH Scene Tags artifact). A file and label pair can "
+                 "repeat: the 2,861 rows hold 2,308 distinct pairs. Of those, 2,217 were in "
+                 "both databases, and the other 91, all with scene_type 2 or 4, were only in "
+                 "media.db. On sharon_a14 all 442 distinct pairs were in both. On anne_a15 "
+                 "Source DB Path held one value on every row, as the image has one media.db. "
+                 "Sec Media ID is scene.sec_media_id, joined to files._id in the same "
+                 "database; every labelled row on anne_a15 found its files row. A scene row "
+                 "with no matching files row is still reported, with the file columns empty. "
+                 "Date Taken and Date Added are the linked file's datetaken and date_added, "
+                 "not the time the label was recorded. Their unit is chosen from the size of "
+                 "each value, which is not sourced from code, and fractions of a second are "
+                 "dropped. On anne_a15 Date Added matched CMH Scene Tags on all 216 files "
+                 "both artifacts list, and Date Taken matched it to the second on the 212 of "
+                 "them that have one in media.db. Every media.db the declared path matches "
+                 "is read, with the same copy selection as the Samsung Media Provider - "
+                 "Files artifact. Media is the file the linked files row's _data path names, "
+                 "attached only when the acquisition holds that exact shared-storage path "
+                 "(under the data/media, userdata/media or storage/emulated folder of the "
+                 "Android user the path names, beside the media.db); the file name alone is "
+                 "never matched, and differing copies are not attached. It is the file as "
+                 "acquired. An empty Media cell does not show that the file is absent: only "
+                 "those folders are searched, a recorded path outside them (such as one on "
+                 "an SD card) is not looked up, and the cell is also empty when the copies "
+                 "differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "tag",
@@ -190,37 +202,41 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Rows are the scene rows whose scene_qr_barcode_info value is not empty. The "
-                 "value is reported exactly as stored and is not decoded, resolved or "
+        "notes": "Rows are the scene rows whose scene_qr_barcode_info value is not empty. "
+                 "The value is reported exactly as stored and is not decoded, resolved or "
                  "requested; a stored URL is text in the database and does not show that "
                  "anyone opened it. None of the scene columns read here names what produced "
                  "the value. The same value can appear on more than one row, one per label "
                  "stored against the file: on anne_a15 each of the 2 values was on 2 rows, "
-                 "one labelled doc_qr_codes and one doc_coupons_and_purchase_proof, and the "
-                 "2 values were identical, file for file on sec_media_id, to the "
-                 "scene_qr_barcode_info values of cmh.db's tag_map table (read by the CMH "
-                 "QR and Barcode Content artifact). Scene Name and Scene Type are as stored. "
-                 "On anne_a15 Scene Type (as stored) was 1, MIME Type was image/jpeg and "
-                 "Source DB Path held one value on every row. "
-                 "Sec Media ID is scene.sec_media_id, joined to files._id in the same "
-                 "database; a row with no matching files row is still reported, with the "
-                 "file columns empty. Date Taken and Date Added are the linked file's "
-                 "datetaken and date_added, not the time the value was recorded. Every "
-                 "media.db the declared path matches is read, with the same copy selection "
-                 "as the Samsung Media Provider - Files artifact. "
+                 "under two different labels, and the 2 values were identical, file for file "
+                 "on sec_media_id, to the scene_qr_barcode_info values of cmh.db's tag_map "
+                 "table (read by the CMH QR and Barcode Content artifact). Scene Name and "
+                 "Scene Type are as stored. On anne_a15 Scene Type (as stored) was 1, MIME "
+                 "Type was image/jpeg and Source DB Path held one value on every row. Sec "
+                 "Media ID is scene.sec_media_id, joined to files._id in the same database; "
+                 "a row with no matching files row is still reported, with the file columns "
+                 "empty. Date Taken and Date Added are the linked file's datetaken and "
+                 "date_added, not the time the value was recorded. Their unit is chosen from "
+                 "the size of each value, which is not sourced from code, and fractions of a "
+                 "second are dropped. Every media.db the declared path matches is read, with "
+                 "the same copy selection as the Samsung Media Provider - Files artifact. "
                  "Media is the file the linked files row's _data path names, attached only "
                  "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media, userdata/media or storage/emulated view of the same Android "
-                 "user); the file name alone is never matched, and differing copies are not "
-                 "attached. It is the file as acquired. An empty Media cell does not show "
-                 "that the file is absent: only those views are searched, a recorded path "
-                 "outside them (such as one on an SD card) is not looked up, and the cell is "
-                 "also empty when the copies differ or the file could not be read.",
+                 "data/media, userdata/media or storage/emulated folder of the Android user "
+                 "the path names, beside the media.db); the file name alone is never "
+                 "matched, and differing copies are not attached. It is the file as "
+                 "acquired. An empty Media cell does not show that the file is absent: only "
+                 "those folders are searched, a recorded path outside them (such as one on "
+                 "an SD card) is not looked up, and the cell is also empty when the copies "
+                 "differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "maximize",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 4 rows",
+            "cookbook_a11": "Android 11 | com.samsung.android.providers.media | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.providers.media | 0 rows",
+            "samsungs20_a13": "Android 13 | com.samsung.android.providers.media | 0 rows",
             "sharon_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
         },
@@ -234,35 +250,40 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Rows come from the usertag table. Tag is usertag.tag as stored. Tag Timestamp "
-                 "is usertag.timestamp read as Unix milliseconds and reported as UTC. In one "
-                 "controlled test on a One UI 9 device, the value read this way fell two "
-                 "seconds after a screenshot taken just before the tag was applied; the "
-                 "unit is not sourced from code. Sec Media ID is usertag.sec_media_id, joined to files._id, the join "
-                 "the database's own usertag_view makes. A tag with no matching files row is "
-                 "still reported, with the file columns empty. Date Taken and Date Added are "
-                 "the linked file's datetaken and date_added; on anne_a15 Date Taken was "
-                 "empty on the one row, because the tagged file's datetaken is empty in "
-                 "media.db. On anne_a15 the one usertag "
-                 "row held the same file id, tag and timestamp as the one usertag row of "
-                 "cmh.db (read by the CMH User Tags artifact). This artifact does not report "
-                 "how a row was created. The usertag columns server_id, dirty and "
-                 "sync_generation are not reported and their meaning is not established. "
-                 "Every media.db the declared path matches is read, with the same copy "
-                 "selection as the Samsung Media Provider - Files artifact. "
-                 "Media is the file the linked files row's _data path names, attached only "
-                 "when the acquisition holds that exact shared-storage path (under the "
-                 "data/media, userdata/media or storage/emulated view of the same Android "
-                 "user); the file name alone is never matched, and differing copies are not "
-                 "attached. It is the file as acquired. An empty Media cell does not show "
-                 "that the file is absent: only those views are searched, a recorded path "
-                 "outside them (such as one on an SD card) is not looked up, and the cell is "
-                 "also empty when the copies differ or the file could not be read.",
+        "notes": "Rows come from the usertag table. Tag is usertag.tag as stored. Tag "
+                 "Timestamp is usertag.timestamp read as Unix milliseconds and reported as "
+                 "UTC. In one controlled test on a One UI 9 device, the value read this way "
+                 "fell two seconds after a screenshot taken just before the tag was applied; "
+                 "the unit is not sourced from code. Sec Media ID is usertag.sec_media_id, "
+                 "joined to files._id, the join the usertag_view in anne_a15's media.db "
+                 "makes. A tag with no matching files row is still reported, with the file "
+                 "columns empty. Date Taken and Date Added are the linked file's datetaken "
+                 "and date_added; on anne_a15 Date Taken was empty on the one row, because "
+                 "the tagged file's datetaken holds no value in media.db. The two file dates' unit is "
+                 "chosen from the size of each value, which is not sourced from code, and "
+                 "fractions of a second are dropped. On anne_a15 the one usertag row held "
+                 "the same file id, tag and timestamp as the one usertag row of cmh.db (read "
+                 "by the CMH User Tags artifact). This artifact does not report how a row "
+                 "was created. The usertag columns server_id, dirty and sync_generation are "
+                 "not reported and their meaning is not established. Every media.db the "
+                 "declared path matches is read, with the same copy selection as the Samsung "
+                 "Media Provider - Files artifact. Media is the file the linked files row's "
+                 "_data path names, attached only when the acquisition holds that exact "
+                 "shared-storage path (under the data/media, userdata/media or "
+                 "storage/emulated folder of the Android user the path names, beside the "
+                 "media.db); the file name alone is never matched, and differing copies are "
+                 "not attached. It is the file as acquired. An empty Media cell does not "
+                 "show that the file is absent: only those folders are searched, a recorded "
+                 "path outside them (such as one on an SD card) is not looked up, and the "
+                 "cell is also empty when the copies differ or the file could not be read.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
         "output_types": "standard",
         "artifact_icon": "user-check",
         "sample_data": {
             "anne_a15": "Android 15 | com.samsung.android.providers.media | 1 row",
+            "cookbook_a11": "Android 11 | com.samsung.android.providers.media | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.providers.media | 0 rows",
+            "samsungs20_a13": "Android 13 | com.samsung.android.providers.media | 0 rows",
             "sharon_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.media | 0 rows",
         },
