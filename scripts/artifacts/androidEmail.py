@@ -34,18 +34,16 @@ __artifacts_v2__ = {
     },
     "androidEmailAccounts": {
         "name": "Android Email - Accounts",
-        "description": "Accounts of the stock Android Email app (com.android.email) and of HONOR Email "
-                       "(com.hihonor.email): the Account table of EmailProvider.db joined to its HostAuth rows, one "
-                       "row per account and host record, with the protocol, server, port, login and password as "
-                       "stored.",
-        "author": "@AlexisBrignoni, Claude, @G33KF",
+        "description": "Accounts of the stock Android Email app (com.android.email): the Account table of "
+                       "EmailProvider.db joined to its HostAuth rows, one row per account and host record, "
+                       "with the protocol, server, port, login and password as stored.",
+        "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-11-16",
         "requirements": "none",
         "category": "Email",
-        "notes": "One row per Account row and each HostAuth row its hostAuthKeyRecv or hostAuthKeySend names (Host Record Receive or Send), from each distinct EmailProvider.db in the databases folder of com.android.email or com.hihonor.email (a byte-identical copy is read once). An account whose keys name no HostAuth row gets no row; that case is unexercised. Email Address, Account Name and Sender Name are the Account emailAddress, displayName and senderName columns as stored, and Account Row ID is its _id. Protocol, Server, Port, Login and Password (as stored) are the HostAuth protocol, address, port, login and password columns as stored; Sync Interval (as stored) is the account's syncInterval. Android User is taken from the store's evidence path: the number after data/user/, or 0 for a store under data/data. Known data emu_a7_email_known_20261116: 2 rows for its one account, an imap Receive record and an smtp Send record, whose server, port, login and password match the values the mint record says were entered in the app; Android User held 0 on both rows. The known data's accounts_ce.db holds one account row of type com.android.email; the accounts_ce artifacts read that database and were not run in this test. The original 64-image check found no other com.android.email files. It found EmailProvider.db under com.google.android.gm in 20 images. The Gmail artifacts cover that package. The AOSP tests used the known data and a folder tree built from it. The same tables of EmailProvider.db under com.hihonor.email (HONOR Email) are read too, and App names the package each row comes from. The contributor reported a private HONOR sample. The report leaves missing fields in the main query blank. The EmailProviderBackup.db HONOR Email keeps beside it is not read.",
-        "paths": ('*/com.android.email/databases/EmailProvider.db*',
-                  '*/com.hihonor.email/databases/EmailProvider.db*'),
+        "notes": "One row per Account row and each HostAuth row its hostAuthKeyRecv or hostAuthKeySend names (Host Record Receive or Send), from each distinct EmailProvider.db in com.android.email's databases folder (a byte-identical copy is read once). An account whose keys name no HostAuth row gets no row; that case is unexercised. Email Address, Account Name and Sender Name are the Account emailAddress, displayName and senderName columns as stored, and Account Row ID is its _id. Protocol, Server, Port, Login and Password (as stored) are the HostAuth protocol, address, port, login and password columns as stored; Sync Interval (as stored) is the account's syncInterval. Android User is taken from the store's evidence path: the number after data/user/, or 0 for a store under data/data. Known data emu_a7_email_known_20261116: 2 rows for its one account, an imap Receive record and an smtp Send record, whose server, port, login and password match the values the mint record says were entered in the app; Android User held 0 on both rows. The known data's accounts_ce.db holds one account row of type com.android.email; the accounts_ce artifacts read that database and were not run in this test. No other registered Android corpus image holds a com.android.email file (member lists of all 64 keys checked). The 20 other images with an EmailProvider.db hold it under com.google.android.gm, which the Gmail artifacts read. The paths here are anchored to com.android.email. A vendor build that uses the same package name is matched by these paths; its schema was not tested. Tested only with the known data and the folder tree built from it.",
+        "paths": ('*/com.android.email/databases/EmailProvider.db*',),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "user",
         "sample_data": {
@@ -59,16 +57,15 @@ __artifacts_v2__ = {
                        "RecipientAddressProvider.db, with a use count and the last use time.",
         "author": "@G33KF, Claude",
         "creation_date": "2026-12-03",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Email",
         "notes": "One row per RecipientAddress row of each RecipientAddressProvider.db in com.hihonor.email's "
                  "databases folder, with the rows of all stores sorted together, newest use first and rows without a time last. Last Used (UTC) is lastUseTimestamp read as milliseconds since "
                  "1970; Name, Address and Times Used (count) are the name, address and count columns as stored. "
-                 "Account Key and Office are as stored; they were empty on the private sample, so what fills them "
-                 "is not known. Storage views of one store that read the same give their shared rows once, and a "
-                 "second Android user's store adds its own rows. Seen on a private sample; no public image holds "
-                 "com.hihonor.email, so no corpus key is cited.",
+                 "Account Key and Office are as stored. The contributor found both empty on a private sample. "
+                 "Storage views of one store that read the same give their shared rows once, and a "
+                 "second Android user's store adds its own rows. The public samples checked had no matching store.",
         "paths": ('*/com.hihonor.email/databases/RecipientAddressProvider.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -277,8 +274,7 @@ def androidEmailAccounts(context):
     sources = []
     for _folder, store in _stores(context.get_files_found()).items():
         provider = store['provider']
-        relative = context.get_relative_path(provider)
-        user, app = _android_user(relative), _app(relative)
+        user = _android_user(context.get_relative_path(provider))
         db = open_sqlite_db_readonly(provider)
         if db is None:
             logfunc(f'Android Email - Accounts: could not open {provider}')
@@ -289,17 +285,16 @@ def androidEmailAccounts(context):
             if 'Account' not in tables or 'HostAuth' not in tables:
                 logfunc(f'Android Email - Accounts: no Account or HostAuth table in {provider}')
                 continue
-            for row in db.execute(null_absent_columns(
-                    provider,
+            for row in db.execute(
                     'SELECT a._id, a.emailAddress, a.displayName, a.senderName, a.syncInterval, '
                     'h._id, h.protocol, h.address, h.port, h.login, h.password, '
                     'CASE WHEN h._id = a.hostAuthKeyRecv THEN \'Receive\' WHEN h._id = a.hostAuthKeySend '
                     'THEN \'Send\' ELSE \'\' END '
                     'FROM Account a JOIN HostAuth h ON h._id IN (a.hostAuthKeyRecv, a.hostAuthKeySend) '
-                    'ORDER BY a._id, h._id')):
+                    'ORDER BY a._id, h._id'):
                 (acc_id, address, display, sender, interval, _host_id, protocol, server, port, login, password,
                  role) = row
-                data_list.append((user, app, address or '', display or '', sender or '', role, protocol or '',
+                data_list.append((user, address or '', display or '', sender or '', role, protocol or '',
                                   server or '', port if port is not None else '', login or '', password or '',
                                   interval if interval is not None else '', acc_id))
         except sqlite3.Error as ex:
@@ -307,7 +302,7 @@ def androidEmailAccounts(context):
         finally:
             db.close()
 
-    data_headers = ('Android User', 'App', 'Email Address', 'Account Name', 'Sender Name', 'Host Record', 'Protocol',
+    data_headers = ('Android User', 'Email Address', 'Account Name', 'Sender Name', 'Host Record', 'Protocol',
                     'Server', 'Port', 'Login', 'Password (as stored)', 'Sync Interval (as stored)',
                     'Account Row ID')
     return data_headers, data_list, '\n'.join(sources)

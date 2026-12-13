@@ -1,7 +1,8 @@
 """androidEmail reads EmailProvider.db of the AOSP Email app and of HONOR Email (com.hihonor.email).
 
 The tables carry the AOSP provider columns the module reads, with invented values. The cases are the path
-patterns of the three artifacts (with a decoy package), the App column on the rows of each package (the folder right above databases, so a nested copy is
+patterns for both apps (with Accounts limited to stock Email), the App column on message rows (the folder
+right above databases, so a nested copy is
 named by its own package), an Attachment table without fileName (logged, the messages kept), Mailbox and
 Account rows without _id (not given to a message whose keys are NULL), a packed
 address list shown as names and addresses while an unpacked one stays as stored, and RecipientAddressProvider.db
@@ -21,15 +22,11 @@ from scripts.artifacts import androidEmail as module
 PROVIDER = '''
 CREATE TABLE Account (_id INTEGER PRIMARY KEY, displayName TEXT, emailAddress TEXT, senderName TEXT,
     syncInterval INTEGER, hostAuthKeyRecv INTEGER, hostAuthKeySend INTEGER);
-CREATE TABLE HostAuth (_id INTEGER PRIMARY KEY, protocol TEXT, address TEXT, port INTEGER, login TEXT,
-    password TEXT);
 CREATE TABLE Mailbox (_id INTEGER PRIMARY KEY, displayName TEXT, type INTEGER);
 CREATE TABLE Message (_id INTEGER PRIMARY KEY, timeStamp INTEGER, mailboxKey INTEGER, accountKey INTEGER,
     fromList TEXT, toList TEXT, ccList TEXT, bccList TEXT, replyToList TEXT, subject TEXT, flagRead INTEGER,
     flagFavorite INTEGER, flagLoaded INTEGER, messageId TEXT, syncServerId TEXT);
 CREATE TABLE Attachment (_id INTEGER PRIMARY KEY, messageKey INTEGER, fileName TEXT);
-INSERT INTO HostAuth VALUES (1, 'imap', 'imap.example.org', 993, 'user@example.org', 'secret');
-INSERT INTO HostAuth VALUES (2, 'smtp', 'smtp.example.org', 465, 'user@example.org', '');
 INSERT INTO Account VALUES (1, 'Work', 'user@example.org', 'Example User', 15, 1, 2);
 INSERT INTO Mailbox VALUES (1, 'Inbox', 0);
 '''
@@ -76,15 +73,14 @@ class AndroidEmailHonorTests(unittest.TestCase):
                                   get_relative_path=lambda path: pathlib.Path(path).relative_to(self.root).as_posix())
         return function.__wrapped__(context)
 
-    def test_the_patterns_take_both_packages(self):
+    def test_honor_paths_match_messages_and_recipients_only(self):
         for name, store in (('androidEmailMessages', 'EmailProvider.db'), ('androidEmailAccounts', 'EmailProvider.db'),
                             ('androidEmailRecipients', 'RecipientAddressProvider.db')):
             patterns = module.__artifacts_v2__[name]['paths']
-            self.assertTrue(any(fnmatch.fnmatch(f'x/data/data/com.hihonor.email/databases/{store}', p)
-                                for p in patterns), name)
-            if name != 'androidEmailRecipients':  # the stock app's store stays found
-                self.assertTrue(any(fnmatch.fnmatch(f'x/data/data/com.android.email/databases/{store}', p)
-                                    for p in patterns), name)
+            self.assertEqual(any(fnmatch.fnmatch(f'x/data/data/com.hihonor.email/databases/{store}', p)
+                                 for p in patterns), name != 'androidEmailAccounts', name)
+            self.assertEqual(any(fnmatch.fnmatch(f'x/data/data/com.android.email/databases/{store}', p)
+                                 for p in patterns), name != 'androidEmailRecipients', name)
             self.assertFalse(any(fnmatch.fnmatch(f'x/data/data/com.hihonor.email.decoy/databases/{store}', p)
                                  for p in patterns), name)
 
@@ -96,12 +92,10 @@ class AndroidEmailHonorTests(unittest.TestCase):
         self.assertEqual(states, {'com.android.email': 'COMPLETE (1)', 'com.hihonor.email': '1'})
 
     def test_notes_scope_the_aosp_observations(self):
-        for key in ('androidEmailMessages', 'androidEmailAccounts'):
-            notes = module.__artifacts_v2__[key]['notes']
-            self.assertIn('com.hihonor.email', notes)
-            self.assertNotIn('Tested only with the known data', notes)
-        self.assertIn('HONOR Email shows the stored flagLoaded value',
-                      module.__artifacts_v2__['androidEmailMessages']['notes'])
+        notes = module.__artifacts_v2__['androidEmailMessages']['notes']
+        self.assertIn('com.hihonor.email', notes)
+        self.assertNotIn('Tested only with the known data', notes)
+        self.assertIn('HONOR Email shows the stored flagLoaded value', notes)
 
     def test_each_row_names_its_app_and_packed_addresses_are_unpacked(self):
         paths = [self._provider('com.android.email', 'Sender <sender@example.org>', 'aosp'),
@@ -111,10 +105,6 @@ class AndroidEmailHonorTests(unittest.TestCase):
         self.assertEqual(sorted((row[app], row[sender], row[subject]) for row in rows),
                          [('com.android.email', 'Sender <sender@example.org>', 'aosp'),
                           ('com.hihonor.email', 'Name A <a@example.org>; b@example.org', 'honor')])
-        headers, rows, _ = self._run(module.androidEmailAccounts, paths)
-        self.assertEqual(sorted((row[headers.index('App')], row[headers.index('Host Record')]) for row in rows),
-                         [('com.android.email', 'Receive'), ('com.android.email', 'Send'),
-                          ('com.hihonor.email', 'Receive'), ('com.hihonor.email', 'Send')])
 
     def test_a_nested_store_is_named_by_its_own_package_and_an_odd_attachment_table_keeps_the_messages(self):
         path = self._provider('com.android.email', 'a@example.org', 'kept', 'export/com.hihonor.email/data/data',
