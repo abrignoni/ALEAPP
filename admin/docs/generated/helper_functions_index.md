@@ -19,8 +19,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 682 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 468 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 683 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 469 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 271 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 188 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 149 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
@@ -94,8 +94,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 352 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 76 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 70 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 77 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 71 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 57 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 36 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 5 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
@@ -784,6 +784,48 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `read_value` | `read_value(buf, index)` | One value at ``index``, returning it and the index after it. |
 | 0 | `superseded_counts` | `superseded_counts(frames)` | ``{key: how many of its frames were later replaced}``. |
 | 0 | `type_name` | `type_name(type_id)` | A readable name for a value type id. |
+
+## `scripts.search_files`
+
+`scripts/search_files.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 1 | class `FileSeekerDir` | `FileSeekerDir(directory, data_folder)` | This class extends FileSeekerBase to provide functionality for searching files |
+| | `FileSeekerDir.build_files_list` | `build_files_list(self, directory)` | Populates all paths in directory into _all_files |
+| | `FileSeekerDir.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file filepattern matches, as search() matches it, read from the input |
+| | `FileSeekerDir.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| 1 | class `FileSeekerFile` | `FileSeekerFile(file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching for and copying a specific file |
+| | `FileSeekerFile.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| | `FileSeekerFile.cleanup` | `cleanup(self)` | (no docstring) |
+| 0 | `clbx_metadata_members` | `clbx_metadata_members(zip_file)` | {filesystem&lt;suffix&gt;/: metadata&lt;suffix&gt;/metadata.msgpack} for a CLBX zip, else None. |
+| 0 | class `FileInfo` | `FileInfo(source_path, creation_date, modification_date, kind='file', times=None)` | A class to store file metadata information. |
+| 0 | class `FileSeekerBase` | `FileSeekerBase()` | Abstract base class for file seeking operations. |
+| | `FileSeekerBase.search` | `search(self, filepattern, return_on_first_hit=False)` | Returns a list of paths for files/folders that matched |
+| | `FileSeekerBase.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | A PeekedFile for each file filepattern matches, holding its first size bytes, |
+| | `FileSeekerBase.cleanup` | `cleanup(self)` | close any open handles |
+| 0 | class `FileSeekerTar` | `FileSeekerTar(tar_file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching and extracting files |
+| | `FileSeekerTar.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file member filepattern matches, as search() matches it, read only as far |
+| | `FileSeekerTar.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| | `FileSeekerTar.cleanup` | `cleanup(self)` | (no docstring) |
+| 0 | class `FileSeekerZip` | `FileSeekerZip(zip_file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching and extracting files from a ZIP archive. |
+| | `FileSeekerZip.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file member filepattern matches, as search() matches it, read only as far |
+| | `FileSeekerZip.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| | `FileSeekerZip.cleanup` | `cleanup(self)` | (no docstring) |
+| 0 | `log_windows_volume_roots` | `log_windows_volume_roots(roots)` | Say in the run log which folders are matched whatever the case of their names. |
+| 0 | `match_form` | `match_form(path)` | ``path`` as artifact patterns are matched against it: case kept, and on Windows |
+| 0 | class `PeekUnsupported` | | This kind of input gives no way to read a file's first bytes without staging it. |
+| 0 | `read_clbx_metadata` | `read_clbx_metadata(zip_file, metadata_member, prefix, records, msgpack)` | Add the (btime, mtime, atime, ctime) of each member a CLBX metadata.msgpack names to records. |
+| 0 | `staged_files_tsv_line` | `staged_files_tsv_line(file_info, kind, digest)` | One row of _TSV Exports/_Staged files SHA-256.tsv (STAGED_FILES_TSV_HEADER). |
+| 0 | `staged_time_values` | `staged_time_values(file_info)` | {_file_path_list column: value} for a staged file's times. |
+| 0 | `staged_times` | `staged_times(modified=None, accessed=None, changed=None, created=None, sources=(), modified_no_zone=None, created_no_zone=None, accessed_no_zone=None, utc_offsets=None, no_zone_source=None, zero_is_unset=True)` | A StagedTimes, with each time stored as 0 read as none when zero_is_unset. |
+| 0 | class `StagedTimes` | | The times the evidence records for one staged file, as its seeker read them. |
+| 0 | `tar_member_times` | `tar_member_times(member)` | The StagedTimes a tar member records, all from its headers. |
+| 0 | `utc_text` | `utc_text(seconds)` | Unix seconds as ISO 8601 UTC text, YYYY-MM-DDTHH:MM:SSZ, with microseconds |
+| 0 | `windows_volume_roots` | `windows_volume_roots(paths)` | The folders of a logical input (a zip, a tar, an extraction folder, logical |
+| 0 | `zip_dos_time_text` | `zip_dos_time_text(info)` | A zip member's DOS date and time as text, exactly as zipfile decodes it from the |
+| 0 | `zip_member_reading` | `zip_member_reading(info)` | Everything FileSeekerZip records about a zip member's times, from one reading. |
+| 0 | `zip_member_times` | `zip_member_times(info)` | The times FileSeekerZip records for a zip member, and what it could not read. |
 
 ## `scripts.signal_backup`
 
