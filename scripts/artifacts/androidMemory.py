@@ -1275,67 +1275,67 @@ def androidMemoryLogd(context):
 
 @artifact_processor
 def androidMemoryCallLog(context):
-    cols = ['time_utc', 'number', 'name', 'direction', 'duration_s', 'own_number', 'location', 'copies', 'other_offsets']
+    cols = ['time_utc', 'number', 'name', 'direction', 'duration_s', 'own_number', 'location', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'call_log', cols, times=('time_utc',), order='time_utc')
     return ('Offset', ('Time', 'datetime'), 'Number', 'Name', 'Direction', ('Duration (s)', 'number'),
-            'Own Number', 'Location', ('Copies', 'number'),'Other Offsets'), rows, src
+            'Own Number', 'Location', ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemorySms(context):
-    cols = ['time_utc', 'sent_utc', 'address', 'direction', 'body', 'read', 'thread_id', 'copies', 'other_offsets']
+    cols = ['time_utc', 'sent_utc', 'address', 'direction', 'body', 'read', 'thread_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'sms', cols, times=('time_utc', 'sent_utc'), order='time_utc')
     return ('Offset', ('Time', 'datetime'), ('Sent Time', 'datetime'), 'Address', 'Direction', 'Body',
-            'Read (as stored)', 'Thread ID', ('Copies', 'number'),'Other Offsets'), rows, src
+            'Read (as stored)', 'Thread ID', ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemorySamsungMessageLog(context):
-    cols = ['time_utc', 'number', 'name', 'direction', 'text_first_50_chars', 'samsung_logtype', 'copies', 'other_offsets']
+    cols = ['time_utc', 'number', 'name', 'direction', 'text_first_50_chars', 'samsung_logtype', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'samsung_message_log', cols, times=('time_utc',), order='time_utc')
     return ('Offset', ('Time', 'datetime'), 'Number', 'Name', 'Direction', 'Text (first characters)',
-            'Log Type (as stored)', ('Copies', 'number'),'Other Offsets'), rows, src
+            'Log Type (as stored)', ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemoryContacts(context):
-    rows, src = _rows(context, 'contact_details', ['contact', 'kind', 'value', 'label', 'device_owner', 'copies', 'other_offsets'])
-    return ('Offset', 'Contact', 'Kind', 'Value', 'Label (as stored)', 'Device Owner', ('Copies', 'number'),'Other Offsets'), rows, src
+    rows, src = _rows(context, 'contact_details', ['contact', 'kind', 'value', 'label', 'device_owner', 'copies', 'other_offsets', 'source'])
+    return ('Offset', 'Contact', 'Kind', 'Value', 'Label (as stored)', 'Device Owner', ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemoryWhatsAppMessages(context):
-    cols = ['time_utc', 'chat_jid', 'chat_subject', 'direction', 'text', 'media_caption', 'status', 'copies', 'other_offsets']
+    cols = ['time_utc', 'chat_jid', 'chat_subject', 'direction', 'text', 'media_caption', 'status', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'whatsapp_messages', cols, times=('time_utc',), order='time_utc')
     return ('Offset', ('Time', 'datetime'), 'Chat JID', 'Chat Subject', 'Direction', 'Text',
-            'Media Caption', 'Status (as stored)', ('Copies', 'number'),'Other Offsets'), rows, src
+            'Media Caption', 'Status (as stored)', ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemoryWhatsAppChats(context):
-    cols = ['chat_jid', 'subject', 'created_utc', 'hidden', 'copies', 'other_offsets']
+    cols = ['chat_jid', 'subject', 'created_utc', 'hidden', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'whatsapp_chats', cols, times=('created_utc',))
     return ('Offset', 'Chat JID', 'Subject', ('Created', 'datetime'), 'Hidden (as stored)',
-            ('Copies', 'number'),'Other Offsets'), rows, src
+            ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemoryViberMessages(context):
     cols = ['time_utc', 'conversation_id', 'direction', 'sender_number', 'sender_name', 'body',
-            'description', 'deleted', 'copies', 'other_offsets']
+            'description', 'deleted', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'viber_messages', cols, times=('time_utc',), order='time_utc')
     return ('Offset', ('Time', 'datetime'), 'Conversation ID', 'Direction', 'Sender Number', 'Sender Name',
-            'Body', 'Description', 'Deleted (as stored)', ('Copies', 'number'),'Other Offsets'), rows, src
+            'Body', 'Description', 'Deleted (as stored)', ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemoryMediaStore(context):
     cols = ['added_utc', 'modified_utc', 'taken_utc', 'path', 'mime_type', 'size', 'latitude', 'longitude',
-            'copies', 'other_offsets']
+            'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'media_files', cols, times=('added_utc', 'modified_utc', 'taken_utc'))
     return ('Offset', ('Added', 'datetime'), ('Modified', 'datetime'), ('Taken', 'datetime'), 'Path',
             'MIME Type', ('Size', 'number'), ('Latitude', 'latitude'), ('Longitude', 'longitude'),
-            ('Copies', 'number'),'Other Offsets'), rows, src
+            ('Copies', 'number'),'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor

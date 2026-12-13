@@ -420,23 +420,33 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
     ndb = len({p for v in by_sql.values() for p, _t in v})
     log('    record carving%s: %d tables of %d incomplete databases, %d column counts; %.0f%% of memory to search'
         % (' (tables read by artifacts)' if only is not None else '', len(order), ndb, len(groups), 100.0 * (len(skip) - sum(1 for x in skip if x)) / max(1, len(skip))))
-    t0, found = time.time(), {}
+    t0, found, elsewhere = time.time(), {}, 0
+    owner = {fo >> 12: re.sub(r'-(wal|journal)$', '', p)
+             for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
         for key, o, vals in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
-            rec = found.setdefault((key, tuple(str(v) for v in vals)), [o, vals, set()])
+            home = owner.get(o >> 12)            # the file this page of memory belongs to, when known
+            if home is not None and all(p != home for p, _t in by_sql[key]):
+                elsewhere += 1                   # a record of another file that happens to fit this layout
+                continue
+            rec = found.setdefault((key, tuple(str(v) for v in vals)), [o, vals, set(), None])
+            rec[3] = rec[3] or home
             rec[0] = min(rec[0], o)
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'
             % (part[0][0], part[-1][0], min(i + per_call, len(groups)), len(groups), len(found), time.time() - t0))
+    if elsewhere:
+        log('    record carving: %d matches left out, found in a file that does not have the table' % elsewhere)
     labelled, rows = [], []
-    for (sql, _sig), (o, vals, copies) in sorted(found.items(), key=lambda kv: kv[1][0]):
+    for (sql, _sig), (o, vals, copies, home) in sorted(found.items(), key=lambda kv: kv[1][0]):
         cols = info[sql]
         names = [c[0] for c in cols]
         flags = [c[2] for c in cols]
-        dbp, table = by_sql[sql][0]
-        others = sorted({'%s (%s)' % (t, p) for p, t in by_sql[sql][1:]})
-        paths = list(dict.fromkeys(p for p, _t in by_sql[sql]))
+        places = [x for x in by_sql[sql] if x[0] == home] or by_sql[sql]
+        dbp, table = places[0]
+        others = sorted({'%s (%s)' % (t, p) for p, t in places[1:]})
+        paths = list(dict.fromkeys(p for p, _t in places))
         if len(paths) == 1:
             src = 'record carved from RAM (table layout of %s)' % dbp
         else:                                    # which of these databases the record came from is not known

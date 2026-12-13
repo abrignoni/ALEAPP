@@ -15,8 +15,8 @@ sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
-from scripts.android_memory import (clipboard, installed_apps, media_carve, net_sockets, page_cache,
-                                    prefs_xml, record_carve, sqlite_pages, stages)
+from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, media_carve, net_sockets,
+                                    page_cache, prefs_xml, record_carve, sqlite_pages, stages)
 from scripts.artifacts import androidMemory
 
 P = 4096
@@ -52,10 +52,10 @@ def wal_database(rows=300, later=40):
             con.execute('CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT, a TEXT, b INTEGER, c INTEGER, '
                         'd TEXT, e INTEGER)')
             for i in range(rows):
-                con.execute('INSERT INTO note (title, body) VALUES (?, ?)', ('t%d' % i, 'x' * 100))
+                con.execute('INSERT INTO note (title, body, b, c) VALUES (?, ?, 5, 9)', ('t%d' % i, 'x' * 100))
             con.execute('PRAGMA wal_checkpoint(TRUNCATE)')
             for i in range(later):
-                con.execute('INSERT INTO note (title, body) VALUES (?, ?)', ('w%d' % i, 'y' * 100))
+                con.execute('INSERT INTO note (title, body, b, c) VALUES (?, ?, 5, 9)', ('w%d' % i, 'y' * 100))
             return Path(f).read_bytes(), Path(f + '-wal').read_bytes()
         finally:
             con.close()
@@ -216,6 +216,37 @@ class Records(unittest.TestCase):
         by_sql, _info, skip = record_carve.tables_from_cache(m, cache)
         self.assertEqual([[(a, 'note'), (b, 'note')]], list(by_sql.values()))
         self.assertTrue(all(skip[o >> 12] for o in cache[b][1].values()))
+
+    def test_record_found_in_another_file_is_not_credited(self):
+        main, _ = wal_database(rows=300)
+        a, other = '/data/data/com.example.a/databases/a.db', '/data/data/com.example.c/databases/c.db-wal'
+        m, cache = dump({a: main, other: main[2 * P:]}, {(a, i) for i in range(2, len(main) // P)})
+        with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
+            labelled, _rows = record_carve.from_cache(m, cache, log=quiet)
+            size, pages = cache.pop(other)
+            loose, _rows = record_carve.from_cache(m, cache, log=quiet)
+            cache[a + '-wal'] = (size, pages)
+            own, _rows = record_carve.from_cache(m, cache, log=quiet)
+        inside = {o >> 12 for o in cache[a][1].values()}
+        self.assertTrue(labelled)
+        self.assertTrue(all(r[0]['offset'] >> 12 in inside for r in labelled))
+        self.assertGreater(len(loose), len(labelled))
+        self.assertEqual(len(loose), len(own))
+
+    def test_page_of_another_database_does_not_fill_an_artifact(self):
+        cols = ['_id', 'name', 'type']
+        alias = [True, False, False]
+
+        def parsed(source, kind='com.example'):
+            row = dict(offset=P, rowid=1, ncols=3, values=[None, 'someone', kind], source=source)
+            return artifact_parsers.parse([(row, 'accounts', cols, [], alias, [('accounts', cols, alias)])])
+        self.assertIn('android_accounts', parsed('carved SQLite page of /data/system_ce/0/accounts_ce.db-wal'))
+        self.assertIn('android_accounts', parsed('rebuilt file /data/<inode 0x1>'))
+        self.assertNotIn('android_accounts', parsed('carved SQLite page of /data/data/com.example.b/databases/prefs'))
+        self.assertNotIn('android_accounts', parsed('carved SQLite page', kind='1.0'))
+
+    def test_every_table_names_its_database(self):
+        self.assertEqual([], [s['name'] for s in artifact_parsers.ARTIFACTS if not s.get('db')])
 
 
 class Clipboard(unittest.TestCase):
