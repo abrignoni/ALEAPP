@@ -460,6 +460,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | tutanota |
 | usageapps |
 | vaulty_files |
+| venmo |
 | vinted |
 | vlcMedia |
 | vlcThumbs |
