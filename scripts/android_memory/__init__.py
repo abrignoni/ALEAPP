@@ -106,24 +106,23 @@ class Dump:
                 _log('Android Memory: record search ran after the database artifacts; its records are listed only '
                      'in Carved App Records')
         elif stage == 'sqlite':
-            from . import artifact_parsers, notes_records, schema_match, sqlite_carve
+            from . import artifact_parsers, notes_records, page_cache, schema_match, sqlite_carve
             rows = list(sqlite_carve.carve(m))
             schemas = schema_match.collect_schemas(rows)
             _st.write_table(db, None, 'samsung_notes', notes_records.scan(m, schemas, progress=_log),
                             notes_records.COLUMNS)
             schema_match.text_schemas(m, schemas, log=_log)
             if self.page_cache:
-                from . import page_cache
                 page_cache.name_carved(rows, self.page_cache)
                 rows += page_cache.wal_rows(m, self.page_cache, log=_log)
             labelled = list(schema_match.label_rows(rows, schemas))
             if self.page_cache:
-                from . import page_cache
                 rebuilt, summary = page_cache.read_databases(m, self.page_cache, log=_log)
                 _st.write_table(db, None, 'cached_db_tables', summary,
                                 ['path', 'table', 'rows', 'pages_read', 'pages_missing', 'pages_from_wal'])
                 labelled = rebuilt + self.carved + labelled   # rebuilt rows first: a carved copy of one counts as a copy
             parsed = artifact_parsers.resolve(artifact_parsers.parse(labelled))
+            page_cache.mark_cut(parsed.values(), labelled)
             for name in dict.fromkeys(s['name'] for s in artifact_parsers.ARTIFACTS):
                 _st.write_table(db, None, name, parsed.get(name, []), artifact_parsers.field_names(name))
             for name, cols in artifact_parsers.EXTRA_TABLES.items():

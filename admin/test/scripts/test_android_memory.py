@@ -448,6 +448,24 @@ class Records(unittest.TestCase):
         self.assertFalse(one(at, 13, 14))                 # out of it into a file
         self.assertTrue(one(at, 20, 22))                  # none of it belongs to a file
 
+    def test_row_with_part_of_it_missing_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'a.db')
+            con = sqlite3.connect(f)
+            con.execute('PRAGMA page_size=4096')
+            con.execute('CREATE TABLE t (_id INTEGER PRIMARY KEY, body TEXT, seen INTEGER)')
+            con.executemany('INSERT INTO t VALUES (?, ?, 5)', [(1, 'x' * 12000), (2, 'short')])
+            con.commit()
+            con.close()
+            data = Path(f).read_bytes()
+        path = '/data/data/com.example/databases/a.db'
+        m, cache = dump({path: data}, {(path, len(data) // P - 1)})
+        labelled, _summary = page_cache.read_databases(m, cache, log=quiet)
+        rows = [dict(offset=x[0]['offset'], source=x[0]['source'], rowid=x[0]['rowid'], seen=x[0]['values'][2]) for x in labelled]
+        page_cache.mark_cut([rows], labelled)
+        self.assertEqual([(1, None, True), (2, 5, False)],
+                         [(r['rowid'], r['seen'], r['source'].endswith(page_cache.CUT)) for r in rows])
+
     def test_zero_filled_value_is_read_whole(self):
         with tempfile.TemporaryDirectory() as d:
             f = os.path.join(d, 'a.db')

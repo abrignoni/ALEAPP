@@ -194,6 +194,19 @@ def name_carved(rows, cache):
     return n
 
 
+CUT = ' (row cut short: its last values were not in RAM)'
+
+
+def mark_cut(tables, labelled):
+    """Say so in the source of every row of tables read from a record with part of it missing. Done once the
+    tables have been joined, because the joins compare sources."""
+    cut = {(x[0]['offset'], x[0]['source']) for x in labelled if x[0].get('cut')}
+    for rows in tables:
+        for r in rows:
+            if (r.get('offset'), r.get('source')) in cut:
+                r['source'] += CUT
+
+
 def read_databases(m, cache, log=print):
     """(labelled rows for artifact_parsers.parse, per-table summary rows) for every rebuilt SQLite file."""
     labelled, summary = [], []
@@ -215,9 +228,11 @@ def read_databases(m, cache, log=print):
             summary.append(dict(offset=pages[0], path=path, table=table, rows=len(rows),
                                 pages_read=stats['pages_read'], pages_missing=stats['pages_missing'],
                                 pages_from_wal=len(pg.from_wal)))
-            for rowid, vals, _complete, off in rows:
+            for rowid, vals, whole, off in rows:
                 r = dict(offset=off if off is not None else pages[0], rowid=rowid, ncols=len(vals),
                          values=vals, source=src)
+                if not whole:
+                    r['cut'] = True
                 labelled.append((r, table, cols, [], alias, [(table, cols, alias)]))
     log('    page cache: %d rows from %d tables of %d rebuilt databases'
         % (len(labelled), len(summary), len({s['path'] for s in summary})))
