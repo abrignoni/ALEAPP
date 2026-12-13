@@ -222,7 +222,8 @@ __artifacts_v2__ = {
         "/data/system/users/<user>/package-restrictions.xml (per-user state; Never Launched is the stored nl "
         "attribute; Install Reason 'user' is PackageManager.INSTALL_REASON_USER) and, when in RAM, "
         "/data/system/packages.xml (version, first install and last update times, installer). User is empty for a "
-        "package whose per-user file was not in RAM. Those files hold the app id; for a user other than 0, UID is "
+        "package whose per-user file was not in RAM; such a package is listed from packages.list, or from packages.xml "
+        "when it is in neither of the other files. Those files hold the app id; for a user other than 0, UID is "
         "user * 100000 + app id."),
     "androidMemoryDeviceUsers": _meta(
         'Device Users',
@@ -1009,7 +1010,8 @@ __artifacts_v2__ = {
         "Each file is found by its signature and followed through its own structure (JPEG markers, PNG chunk CRCs, GIF "
         "blocks, WebP and MP4 box sizes) to its end. RAM keeps files in 4 KB pages that are often not next to each "
         "other, so a file larger than a page may be cut short or mixed with other data: Status says what was "
-        "confirmed. On the test phones most carved images were app icons and interface graphics; rows with EXIF camera "
+        "confirmed. An MP4 whose last box runs past the end of the dump or the size limit is saved up to its last "
+        "whole box, with Status 'cut off'. On the test phones most carved images were app icons and interface graphics; rows with EXIF camera "
         "data are the likeliest to be photos. Files are saved under data/carved_media in the output folder; identical "
         "copies are counted, not repeated. Images at least 96 pixels wide and high are shown in the report. Copies is the number of places in the dump it was found."),
     "androidMemorySamsungNotes": _meta(

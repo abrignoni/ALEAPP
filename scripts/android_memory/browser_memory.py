@@ -151,7 +151,7 @@ def scan(k, mm, log=print):
         return []
     procs = {r['task_struct'] + k.COMM: r for r in k.processes()}
     found = {}
-    nproc, npages, seen_mm = 0, 0, set()
+    nproc, npages, seen_mm, no_uid = 0, 0, set(), 0
     for c in mm.tasks:
         r = procs.get(c)
         if r is None or r['pid'] != r['tgid']:
@@ -159,6 +159,9 @@ def scan(k, mm, log=print):
         cl = mm.cmdline(c) or r['comm']
         b = browser_of(cl)
         if b is None:
+            continue
+        if not isinstance(r.get('uid'), int):          # its credentials were not read: user not known
+            no_uid += 1
             continue
         mmf = mm.mm_of(c)
         if mmf is None or mmf in seen_mm:
@@ -214,7 +217,8 @@ def scan(k, mm, log=print):
     for r in rows:
         r['processes'] = ', '.join(sorted(r['processes']))
     rows.sort(key=lambda r: (r['package'], r['user'], r['typed_on_the_way_to'] is not None, r['query'].lower()))
-    log('    browser memory: %d searches in %d browser processes (%d pages read)' % (len(rows), nproc, npages))
+    log('    browser memory: %d searches in %d browser processes (%d pages read)%s'
+        % (len(rows), nproc, npages, '; %d browser processes skipped (user not known)' % no_uid if no_uid else ''))
     return rows
 
 

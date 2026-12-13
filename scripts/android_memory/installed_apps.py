@@ -75,7 +75,7 @@ def _packages_xml(m, cache):
         for e in root.iter('package'):
             a = e.attrib
             if 'name' in a and a['name'] not in out:
-                out[a['name']] = dict(code_path=a.get('codePath', ''), version=a.get('version', ''),
+                out[a['name']] = dict(source=p, offset=cache[p][1].get(0, min(cache[p][1].values())), code_path=a.get('codePath', ''), version=a.get('version', ''),
                                       first_install_utc=_ms(a.get('it'), 16), last_update_utc=_ms(a.get('ut'), 16),
                                       installer=a.get('installer') or a.get('installInitiator', ''),
                                       uid=int(a['userId']) if a.get('userId', '').isdigit() else None)
@@ -103,9 +103,15 @@ def apps(m, cache, log=print):
             seen.add((user, name))
             dis = [i.get('name', '') for d in e.iter('disabled-components') for i in d.iter('item')]
             rows.append(_row(user, name, a, lst.get(name, {}), pxml.get(name, {}), dis, off, path))
-    for name, info in sorted(lst.items()):                 # packages with no per-user restrictions file in RAM
-        if not any(n == name for _u, n in seen):
-            rows.append(_row(None, name, {}, info, pxml.get(name, {}), [], 0, '/data/system/packages.list'))
+    named = {n for _u, n in seen}
+    lst_off = cache['/data/system/packages.list'][1] if '/data/system/packages.list' in cache else {}
+    lst_off = lst_off.get(0, min(lst_off.values())) if lst_off else 0
+    for name in sorted((set(lst) | set(pxml)) - named):    # packages with no per-user restrictions file in RAM
+        if name in lst:
+            rows.append(_row(None, name, {}, lst[name], pxml.get(name, {}), [], lst_off, '/data/system/packages.list'))
+        else:                                              # only in packages.xml
+            px = pxml[name]
+            rows.append(_row(None, name, {}, {}, px, [], px['offset'], px['source']))
     log('    installed apps: %d packages in packages.list, %d per-user entries%s'
         % (len(lst), len(seen), ', packages.xml read' if pxml else ''))
     return rows

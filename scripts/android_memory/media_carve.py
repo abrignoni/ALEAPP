@@ -195,12 +195,17 @@ TOP = {b'ftyp', b'moov', b'mdat', b'free', b'skip', b'wide', b'uuid', b'meta', b
 
 
 def mp4(m, o, end):
-    p, boxes, w = o, [], {}
+    p, boxes, w, cut = o, [], {}, None
     while p + 8 <= end and p - o < MAX_VIDEO:
         sz, typ = struct.unpack_from('>I4s', m, p)
         if sz == 1:
             sz, = struct.unpack_from('>Q', m, p + 8)
-        if typ not in TOP or sz < 8 or (sz == 0 and typ != b'mdat'):
+        if typ in TOP and (sz == 0 or p + sz > end or p - o + sz > MAX_VIDEO):
+            # a box whose end is not in the dump (size 0 = to the end of the file) or past the size limit:
+            # the file is cut off here, and nothing past the last whole box is taken
+            cut = typ.decode()
+            break
+        if typ not in TOP or sz < 8:
             break
         if typ == b'moov':
             q = m.find(b'mvhd', p, min(p + sz, p + 4096))
@@ -213,15 +218,15 @@ def mp4(m, o, end):
                     if ct > 2082844800:
                         w['created_epoch'] = ct - 2082844800
         boxes.append(typ.decode())
-        if sz == 0:
-            p = end; break
         p += sz
-    if not boxes or boxes[0] != 'ftyp' or len(boxes) < 2:
+    if not boxes or boxes[0] != 'ftyp' or (len(boxes) < 2 and not cut):
         return None
     whole = 'moov' in boxes and 'mdat' in boxes
     w['boxes'] = ' '.join(boxes)
-    return min(p, end), ('box sizes chain; moov and mdat present (contents not verified)' if whole
-                         else 'box sizes chain, but moov or mdat missing'), w
+    if cut:
+        return p, ('cut off: the %s box runs past the end of the dump or the size limit; whole boxes only' % cut), w
+    return p, ('box sizes chain; moov and mdat present (contents not verified)' if whole
+               else 'box sizes chain, but moov or mdat missing'), w
 
 
 KIND = [(b'\xff\xd8\xff', 'jpg', jpeg), (b'\x89PNG', 'png', png), (b'GIF8', 'gif', gif), (b'RIFF', 'webp', webp)]

@@ -9,7 +9,8 @@ import re, struct
 FILE_MAGIC = b'SQLite format 3\x00'
 PAGE_SIZES = (4096, 1024, 2048, 8192, 16384, 32768, 65536)
 # flag 0D | freeblock u16 | ncells u16 (1..511) | content start u16 | frag u8 (<64)
-LEAF_HDR = re.compile(rb'\x0d[\x00-\xff][\x00-\xff][\x00\x01][\x01-\xff][\x00-\xff][\x00-\xff][\x00-\x3f]', re.S)
+LEAF_HDR = re.compile(rb'\x0d[\x00-\xff][\x00-\xff](?:\x00[\x01-\xff]|\x01[\x00-\xff])[\x00-\xff][\x00-\xff][\x00-\x3f]',
+                      re.S)
 
 
 def varint(b, p):
@@ -108,7 +109,7 @@ def carve(m, start=0, end=None, min_cells=1):
         if o < last_page:
             continue
         fb, n, cs, _frag = struct.unpack_from('>HHHB', m, o + 1)
-        if n < min_cells:
+        if n < max(min_cells, 1):
             continue
         cs = cs or 65536
         # page 1 of a database: the b-tree header follows the 100-byte file header, and cell offsets

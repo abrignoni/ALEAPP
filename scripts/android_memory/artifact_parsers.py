@@ -144,11 +144,9 @@ def _db(source):
     if source.startswith('rebuilt file '):
         path = source[len('rebuilt file '):]
     else:
-        for pre in ('carved SQLite page of ', 'carved WAL frame of ', 'carved WAL frame (commit not seen) of ',
-                    'carved WAL frame (earlier WAL generation) of '):
-            if source.startswith(pre):
-                path = source[len(pre):]
-                break
+        x = _re.match(r'carved (?:SQLite page|WAL frame)(?: \([^)]*\))? of (.+)$', source)
+        if x:
+            path = x.group(1)
         else:
             i = source.find('layout of ')
             if i >= 0:

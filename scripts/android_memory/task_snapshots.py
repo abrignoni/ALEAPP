@@ -95,7 +95,7 @@ def _ms(v):
 
 def tasks(m, cache, log=print):
     """Rows: one per screenshot file, plus one per task that has a record or metadata but no screenshot."""
-    meta, rec, imgs = {}, {}, []
+    meta, meta_off, rec, imgs = {}, {}, {}, []
     for path, (size, pages) in cache.items():
         x = SNAP.match(path)
         if x:
@@ -103,6 +103,7 @@ def tasks(m, cache, log=print):
             key = (int(user), int(tid))
             if ext == 'proto':
                 meta[key] = _proto(page_cache.file_bytes(m, size, pages))
+                meta_off[key] = pages[min(pages)] if pages else None
             else:
                 imgs.append((key, 'reduced' if reduced else 'full', path, size, pages))
             continue
@@ -135,7 +136,7 @@ def tasks(m, cache, log=print):
         seen.add(key)
     for key in sorted((set(meta) | set(rec)) - seen):
         row = base(key)
-        off = rec[key][1] if key in rec else None
+        off = rec[key][1] if key in rec else meta_off.get(key)    # the task record, else the snapshot .proto
         row.update(offset=off or 0, image='', image_kind='no screenshot in RAM', width=None, height=None,
                    image_pages=None, image_pages_in_ram=None, image_sha256='', image_path='')
         rows.append(row)
