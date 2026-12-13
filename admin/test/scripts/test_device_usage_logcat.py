@@ -356,6 +356,55 @@ class DeviceUsageLogcatTests(unittest.TestCase):
         self.assertEqual(sessions[0][-1], path + '!/good')
         self.assertIn('!/bad not read: LZMAError', str(logged.call_args_list))
 
+    def test_physical_lines_in_files_and_members(self):
+        # Separators inside a message neither start another event nor count as a physical line.
+        text = ('1784714400.000' + U + 'other: note\vpart\fpart\x1cpart\u2028' +
+                '1784714401.000' + U + 'screen_toggled: 0\r\n' +
+                '1784714402.000' + U + 'screen_toggled: 1\r\n' +
+                '1784714403.000' + U + 'screen_toggled: 0')
+        self.put('data/log/plain', text)
+        self.put('data/log/archive.zip', archive(('events', (2026, 7, 22, 10, 0, 0), text)))
+        rows, sessions = self.run_both()
+        self.assertEqual([r[10] for r in rows], [2, 3, 2, 3])
+        self.assertEqual([(s[6], s[8]) for s in sessions], [(2, 3), (2, 3)])
+        self.assertEqual([r[8] for r in rows], ['1', '0', '1', '0'])
+
+    def test_control_characters_do_not_inflate_detection_count(self):
+        text = '\u2028'.join('1784714400.000' + U + 'screen_toggled: 1' for _ in range(3))
+        self.put('data/log/one-line', text)
+        self.assertEqual(self.run_both(), ([], []))
+
+    def test_unsupported_zip_version_does_not_hide_a_sibling(self):
+        stamp = (2026, 7, 22, 10, 0, 0)
+        text = log('1784714400.000' + U + 'screen_toggled: 1', '1784714401.000' + U + 'screen_toggled: 0',
+                   '1784714402.000' + U + 'other: x')
+        damaged = bytearray(archive(('events', stamp, text)))
+        directory = struct.unpack_from('<I', damaged, len(damaged) - 6)[0]
+        damaged[directory + 6] ^= 64  # flip one bit in the required extraction version
+        self.put('data/log/bad.zip', bytes(damaged))
+        path = self.put('data/log/outer.zip', archive(('nested.zip', stamp, bytes(damaged)), ('good', stamp, text)))
+        with mock.patch.object(module, 'logfunc') as logged:
+            rows, sessions = self.run_both()
+        self.assertEqual([r[11] for r in rows], [path + '!/good'] * 2)
+        self.assertEqual(sessions[0][-1], path + '!/good')
+        self.assertIn('bad.zip not read', str(logged.call_args_list))
+        self.assertIn('!/nested.zip not read', str(logged.call_args_list))
+        self.assertEqual(str(logged.call_args_list).count('NotImplementedError'), 2)
+
+    def test_beginning_markers_do_not_imply_every_buffer_switch(self):
+        self.put('data/log/merged', log(
+            '--------- beginning of system',
+            '1784714400.000' + U + 'other: x',
+            '--------- beginning of main',
+            '1784714401.000' + U + 'other: y',
+            '1784714402.000' + U + 'PowerManagerService: Waking up from Asleep '
+            '(uid=1000, reason=WAKE_REASON_POWER_BUTTON, details=android.policy:POWER)...',
+            '--------- beginning of events',
+            '1784714403.000' + U + 'screen_toggled: 0'))
+        rows, sessions = self.run_both()
+        self.assertEqual([(r[6], r[9]) for r in rows], [('pms_waking_up', ''), ('screen_toggled_off', 'events')])
+        self.assertEqual(sessions[0][4], 1.0)
+
 
 if __name__ == '__main__':
     unittest.main()

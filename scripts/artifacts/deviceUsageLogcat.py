@@ -21,7 +21,8 @@ __artifacts_v2__ = {
                  "(Android 9 to 14). Vendor builds can change or drop these lines, so a rule that matches nothing "
                  "is not evidence that the event did not happen. The first charger row shows the first state seen. "
                  "After that, only changes are shown. Keyguard states are compared per display when the line "
-                 "includes a display ID. Time As "
+                 "includes a display ID. Logcat can print each buffer name once and then switch without a "
+                 "marker. Buffer stays blank when the line cannot be assigned to one buffer. Time As "
                  "Printed is kept as printed. Year Source says where the year comes from: printed, "
                  "the file modification time the extraction records (UTC, moved 14 hours on, the largest UTC "
                  "offset), a file or zip member time recorded without a zone (used as printed), or the epoch; "
@@ -37,7 +38,7 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows",
             "anne_a15": "Android 15 | 0 rows",
             "cookbook_a11": "Android 11 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | 145 rows",
+            "kevin_pocox7_a15": "Android 15 | 182 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "sharon_a14": "Android 14 | 0 rows",
         },
@@ -70,7 +71,7 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows",
             "anne_a15": "Android 15 | 0 rows",
             "cookbook_a11": "Android 11 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | 14 rows",
+            "kevin_pocox7_a15": "Android 15 | 18 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "sharon_a14": "Android 14 | 0 rows",
         },
@@ -302,11 +303,16 @@ def _file_time(context, path):
     return None, ''
 
 
+def _logcat_lines(data):
+    """Only LF terminates a logcat record. Other separators can occur inside the message."""
+    return (line.removesuffix('\r') for line in data.decode('utf-8', 'replace').split('\n'))
+
+
 def _is_logcat(head):
     """True when the first bytes of a file are logcat text: not zip, SQLite or gzip, and enough logcat lines."""
     if head.startswith(SKIP_MAGIC):
         return False
-    first = [t for t in head.decode('utf-8', 'replace').splitlines() if t.strip()][:DETECT_LINES]
+    first = [t for t in _logcat_lines(head) if t.strip()][:DETECT_LINES]
     return sum(_parse(t) is not None for t in first) >= DETECT_MIN
 
 
@@ -320,7 +326,7 @@ def _logcat_text(label, path):
             head = f.read(HEAD_BYTES)
             if not _is_logcat(head):
                 return None
-            return (head + f.read()).decode('utf-8', 'replace').splitlines()
+            return _logcat_lines(head + f.read())
     except OSError as ex:
         logfunc(f'{LABEL}: {label} not read: {type(ex).__name__}')
         return None
@@ -339,7 +345,7 @@ def _zip_logs(label, source, depth=1):
     zip members to MAX_ZIP_DEPTH levels; modified is the member's time as the zip records it (local, no zone)."""
     try:
         archive = zipfile.ZipFile(source)
-    except (zipfile.BadZipFile, OSError, ValueError) as ex:
+    except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError) as ex:
         logfunc(f'{LABEL}: {label} not read: not a readable zip: {type(ex).__name__}')
         return
     with archive:
@@ -365,19 +371,28 @@ def _zip_logs(label, source, depth=1):
                 except ValueError:
                     modified = None
                     logfunc(f'{LABEL}: {inner} has an invalid ZIP date')
-                yield inner, member.decode('utf-8', 'replace').splitlines(), modified
+                yield inner, _logcat_lines(member), modified
 
 
 def _file_events(label, lines, reference, reference_source, clock):
     """Classified lines of a logcat text; the year comes from the line, else from the reference time (None: no
     year), named by reference_source."""
-    buffer = ''
+    # Logcat::PrintDividers prints each beginning once. Only -D marks returns to an earlier buffer.
+    # https://android.googlesource.com/platform/system/logging/+/0c63e34de3db9d9274f8113b1cde667d19248055/logcat/logcat.cpp
+    seen_buffers = set()
+    explicit_switches = False
+    current = ''
+    marker_line = 0
     events = []
     for number, text in enumerate(lines, 1):
         marker = next((m for m in (_BEGIN, _SWITCH) if text.startswith(m)), None)
         if marker:
-            buffer = text[len(marker):].strip()
+            current = text[len(marker):].strip()
+            seen_buffers.add(current)
+            explicit_switches |= marker == _SWITCH
+            marker_line = number
             continue
+        buffer = current if explicit_switches or len(seen_buffers) == 1 or number == marker_line + 1 else ''
         parsed = _parse(text)
         if parsed is None:
             continue
