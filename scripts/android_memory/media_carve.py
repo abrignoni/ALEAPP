@@ -198,7 +198,7 @@ def mp4(m, o, end):
     p, boxes, w, cut = o, [], {}, ''
     while p + 8 <= end and p - o < MAX_VIDEO:
         sz, typ = struct.unpack_from('>I4s', m, p)
-        if sz == 1:
+        if sz == 1 and p + 16 <= end:
             sz, = struct.unpack_from('>Q', m, p + 8)
         if typ == b'mdat' and sz == 0:             # runs to the end of its file, which the dump does not record
             cut = 'mdat of unknown length'

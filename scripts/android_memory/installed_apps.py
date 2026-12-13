@@ -82,7 +82,7 @@ def _packages_xml(m, cache):
         for e in root.iter('package'):
             a = e.attrib
             if 'name' in a and a['name'] not in out:
-                out[a['name']] = dict(code_path=a.get('codePath', ''), version=a.get('version', ''),
+                out[a['name']] = dict(path=p, code_path=a.get('codePath', ''), version=a.get('version', ''),
                                       first_install_utc=_ms(a.get('it'), 16), last_update_utc=_ms(a.get('ut'), 16),
                                       installer=a.get('installer') or a.get('installInitiator', ''),
                                       uid=int(a['userId']) if a.get('userId', '').isdigit() else None)
@@ -114,6 +114,9 @@ def apps(m, cache, log=print):
         if not any(n == name for _u, n in seen):
             rows.append(_row(None, name, {}, info, pxml.get(name, {}), [],
                              cache['/data/system/packages.list'][1].get(0, 0), _source(cache, '/data/system/packages.list')))
+    for name, px in sorted(pxml.items()):                  # packages only packages.xml holds
+        if name not in lst and not any(n == name for _u, n in seen):
+            rows.append(_row(None, name, {}, {}, px, [], cache[px['path']][1].get(0, 0), _source(cache, px['path'])))
     log('    installed apps: %d packages in packages.list, %d per-user entries%s'
         % (len(lst), len(seen), ', packages.xml read' if pxml else ''))
     return rows

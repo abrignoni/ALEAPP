@@ -120,12 +120,13 @@ def wal_rows(m, cache, log=print):
 
     A WAL frame is a 24-byte header and one database page, so its pages do not line up with memory pages
     and the page carver misses them. When the database file is complete, read_databases applies the frames
-    SQLite would (sqlite_pages.wal_frames: salts and checksums verified, up to the last valid commit); the
-    others (of an earlier WAL generation, or of a log with a page missing from RAM, which is not applied at
+    SQLite would (sqlite_pages.wal_frames: salts and checksums verified, up to the last valid commit), the newest
+    frame of each page; the others (an older version of a page in the same log, a frame of an earlier WAL generation, or of a log with a page missing from RAM, which is not applied at
     all) are carved here, apart from the
     rebuilt database. Rows come back in the form sqlite_carve.carve gives (offset = dump offset), with source
     'carved WAL frame of <database path>' when the frame's commit was seen (see _wal_committed), 'carved WAL
-    frame (commit not seen) of <database path>' when not, and 'carved WAL frame (earlier WAL generation) of
+    frame (commit not seen) of <database path>' when not, 'carved WAL frame (page replaced later in the log) of
+    <database path>' for an older version of an applied page, and 'carved WAL frame (earlier WAL generation) of
     <database path>' when its salts differ from the WAL header's, for schema_match.label_rows."""
     out, nwal = [], 0
     for path, (size, pages) in cache.items():
@@ -133,6 +134,8 @@ def wal_rows(m, cache, log=print):
             continue
         main = cache.get(path[:-4])
         b = file_bytes(m, size, pages)
+        if len(b) < 32:                                    # shorter than a WAL header: no frame in it
+            continue
         ps = struct.unpack_from('>I', b, 8)[0] if b[:4] in WAL_MAGIC else 0
         if ps not in (512, 1024, 2048, 4096, 8192, 16384, 32768, 65536):
             mb = file_bytes(m, main[0], main[1]) if main and 0 in main[1] else b''
@@ -141,9 +144,12 @@ def wal_rows(m, cache, log=print):
         n0 = len(out)
         frames = list(range(32, len(b) - 24 - ps + 1, 24 + ps))
         committed = _wal_committed(b, frames, ps, pages)
-        applied = set()
+        applied, older = set(), set()
         if main and len(main[1]) == (main[0] + 4095) // 4096:      # complete database: read_databases applies these
-            applied = {fo - 24 for _pg, _d, fo, _c in sqlite_pages.wal_frames(b, ps, pages)[0]}
+            valid, db_size, _cut = sqlite_pages.wal_frames(b, ps, pages)
+            newest = {pg: fo - 24 for pg, _d, fo, _c in valid if pg <= db_size}
+            applied = set(newest.values())
+            older = {fo - 24 for _pg, _d, fo, _c in valid} - applied    # a later frame replaced the page: carved
         salts = struct.unpack_from('>II', b, 16) if b[:4] in WAL_MAGIC else None
         for o in frames:
             if o in applied:
@@ -153,6 +159,8 @@ def wal_rows(m, cache, log=print):
                 continue
             if salts and any(b[o + 8:o + 16]) and struct.unpack_from('>II', b, o + 8) != salts:
                 label = 'carved WAL frame (earlier WAL generation) of '
+            elif o in older:
+                label = 'carved WAL frame (page replaced later in the log) of '
             else:
                 label = 'carved WAL frame of ' if o in committed else 'carved WAL frame (commit not seen) of '
             for r in sqlite_carve.carve(b, a, a + ps):

@@ -16,7 +16,8 @@ sys.path.insert(0, str(REPO))
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
 from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, instagram_pending, kernel_mm, media_carve,
-                                    net_sockets, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages)
+                                    net_sockets, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
+                                    task_snapshots)
 from scripts.artifacts import androidMemory
 
 P = 4096
@@ -69,7 +70,34 @@ class Wal(unittest.TestCase):
         m, cache = dump({self.DB: main, self.DB + '-wal': wal})
         rows, _ = page_cache.read_databases(m, cache, quiet)
         self.assertEqual(340, len(rows))
-        self.assertEqual([], page_cache.wal_rows(m, cache, quiet))
+
+    def test_row_deleted_later_in_the_log_is_carved(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'a.db')
+            con = sqlite3.connect(f, isolation_level=None)
+            try:
+                for q in ('PRAGMA page_size=4096', 'PRAGMA journal_mode=WAL', 'PRAGMA wal_autocheckpoint=0',
+                          'PRAGMA secure_delete=ON', 'CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT)',
+                          'PRAGMA wal_checkpoint(TRUNCATE)', "INSERT INTO note (title, body) VALUES ('gone', 'x')",
+                          "INSERT INTO note (title, body) VALUES ('kept', 'y')", "DELETE FROM note WHERE title = 'gone'"):
+                    con.execute(q)
+                files = {self.DB: Path(f).read_bytes(), self.DB + '-wal': Path(f + '-wal').read_bytes()}
+            finally:
+                con.close()
+        m, cache = dump(files)
+        rows, _ = page_cache.read_databases(m, cache, quiet)
+        self.assertEqual(['kept'], [r[0]['values'][1] for r in rows])
+        old = [r for r in page_cache.wal_rows(m, cache, quiet) if r['values'][1] == 'gone']
+        self.assertTrue(old)
+        self.assertEqual({'carved WAL frame (page replaced later in the log) of ' + self.DB}, {r['source'] for r in old})
+        self.assertEqual(self.DB, artifact_parsers._db(old[0]['source']))  # pylint: disable=protected-access
+
+    def test_log_shorter_than_its_header_is_skipped(self):
+        main, wal = wal_database(rows=5)
+        for size in (4, 8, 20, 31):
+            m, cache = dump({self.DB: main, self.DB + '-wal': wal[:size]})
+            self.assertEqual([], page_cache.wal_rows(m, cache, quiet))
+            self.assertEqual(5, len(page_cache.read_databases(m, cache, quiet)[0]))
 
     def test_wal_with_a_missing_page_is_not_applied(self):
         main, wal = wal_database()
@@ -171,7 +199,29 @@ class Apps(unittest.TestCase):
             self.assertIn('pages missing', r['source'])
 
 
+    def test_packages_xml_alone_lists_its_apps(self):
+        path = '/data/system/packages.xml'
+        m, cache = dump({path: b'<packages><package name="com.example.a" userId="10123" version="7"/></packages>'})
+        rows = installed_apps.apps(m, cache, quiet)
+        self.assertEqual([('com.example.a', 10123, '7', P)], [(r['package'], r['uid'], r['version'], r['offset']) for r in rows])
+
+    def test_task_with_only_a_snapshot_record_keeps_its_offset(self):
+        m, cache = dump({'/data/system_ce/0/snapshots/7.proto': proto((1, 1))})
+        self.assertEqual([P], [r['offset'] for r in task_snapshots.tasks(m, cache, quiet)])
+
+
 class Values(unittest.TestCase):
+    def test_leaf_page_of_256_records_is_read(self):
+        cells, ptrs, at = b'', [], P
+        for i in range(256):
+            cell = bytes([3, i & 0x7f, 2, 1, 5])             # payload length, rowid, header (its length, a 1-byte integer), value
+            at -= len(cell)
+            ptrs.append(at)
+            cells = cell + cells
+        page = struct.pack('>BHHHB', 0x0D, 0, 256, at, 0) + struct.pack('>256H', *ptrs)
+        page = page.ljust(at, b'\0') + cells
+        self.assertEqual(256, len(list(sqlite_carve.carve(b'\0' * P + page))))
+
     def test_table_with_text_and_numbers_sqlite_refuses(self):
         con = sqlite3.connect(':memory:')
         stages.write_table(con, None, 't', [dict(offset=1, a='x\ud800y', b=1 << 70)], ['a', 'b'])

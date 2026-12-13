@@ -157,7 +157,7 @@ def _db(source):
         path = source[len('rebuilt file '):]
     else:
         for pre in ('carved SQLite page of ', 'carved WAL frame of ', 'carved WAL frame (commit not seen) of ',
-                    'carved WAL frame (earlier WAL generation) of '):
+                    'carved WAL frame (earlier WAL generation) of ', 'carved WAL frame (page replaced later in the log) of '):
             if source.startswith(pre):
                 path = source[len(pre):]
                 break

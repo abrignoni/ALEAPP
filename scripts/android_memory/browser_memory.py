@@ -176,7 +176,7 @@ def scan(k, mm, log=print):
                 continue
             ranges.append((s, e))
         nproc += 1
-        user = r['uid'] // 100000
+        user = r['uid'] // 100000 if isinstance(r['uid'], int) else ''     # '' when the process's UID was not found
         pname = '%s (%d)' % (cl.split(' ')[0], r['pid'])
         for buf, offs in _runs(mm, pgd, ranges):
             npages += len(offs)
@@ -213,7 +213,7 @@ def scan(k, mm, log=print):
             r['typed_on_the_way_to'] = max(longer, key=len) if longer else None
     for r in rows:
         r['processes'] = ', '.join(sorted(r['processes']))
-    rows.sort(key=lambda r: (r['package'], r['user'], r['typed_on_the_way_to'] is not None, r['query'].lower()))
+    rows.sort(key=lambda r: (r['package'], str(r['user']), r['typed_on_the_way_to'] is not None, r['query'].lower()))
     log('    browser memory: %d searches in %d browser processes (%d pages read)' % (len(rows), nproc, npages))
     return rows
 
