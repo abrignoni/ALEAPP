@@ -29,10 +29,13 @@ __artifacts_v2__ = {
                  "file; no claim is made about what entering any value does. Re-implemented from the "
                  "published research and tested on files built to its format; the app version the "
                  "research examined is not stated. No image in sample_data holds com.lkd.calculator "
-                 "(checked absence). Verifying it needs an extraction that holds the app, and none was "
-                 "available on 2026-12-13. The app's .locked_vault media folder and its locked_vault.db index are not "
-                 "read here: both sit outside the package folder. The published research decrypts the media with "
-                 "the same key and IV and does not say how it is padded.",
+                 "(checked absence), so it has not been run on a file the app wrote. The app's "
+                 ".locked_vault media folder and its locked_vault.db database are not read here. The "
+                 "published research places the folder on shared storage, outside the package folder. It "
+                 "says the database is encrypted with SQLCipher 3 and holds information on the hidden "
+                 "files, browser data and notes. It decrypts media hidden with the app's Full option with "
+                 "the same fixed key and IV, does not say how that media is padded, and says files hidden "
+                 "with the Light option are renamed, not encrypted.",
         "paths": ('*/com.lkd.calculator/shared_prefs/share_locked_vault.xml',),
         "output_types": "standard",
         "artifact_icon": "key",
