@@ -1,5 +1,6 @@
 """Inventory tests using generated files in the published folder structure."""
 import fnmatch
+import os
 import pathlib
 import shutil
 import tempfile
@@ -8,6 +9,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from scripts.artifacts import secretCalculatorPhotoVault as module
+from scripts.search_files import FileInfo, FileSeekerDir, staged_times
 
 PKG = 'com.photovault.secret.calculator'
 FOLDER = 'files/calculator_encrypted_DoNotDelete/'
@@ -27,8 +29,9 @@ class SecretCalculatorPhotoVaultTests(unittest.TestCase):
         path.write_bytes(data)
         return str(path)
 
-    def _run(self, paths, file_infos=None):
-        seeker = SimpleNamespace(file_infos=file_infos or {})
+    def _run(self, paths, file_infos=None, seeker=None):
+        seeker = seeker or SimpleNamespace()
+        seeker.file_infos = file_infos or {}
         context = SimpleNamespace(get_files_found=lambda: paths, get_seeker=lambda: seeker,
                                   get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
         with mock.patch.object(module, 'logfunc') as log, mock.patch('builtins.open', side_effect=AssertionError):
@@ -78,6 +81,34 @@ class SecretCalculatorPhotoVaultTests(unittest.TestCase):
         self.assertIn('FileNotFoundError', log.call_args[0][0])
         self.assertEqual(source, paths[1])
         self.assertEqual([r[4] for r in rows], [0])
+
+    def test_epoch_is_distinct_from_missing_or_unzoned_times(self):
+        paths = [self._file(prefix, FOLDER + 'item', b'')
+                 for prefix in ('data/data', 'data/user/0', 'data/user/10', 'data/user/11')]
+        infos = {paths[0]: FileInfo('item', 0, 0, times=staged_times(0, zero_is_unset=False)),
+                 paths[1]: FileInfo('item', 0, 1700000000, times=staged_times(1700000000)),
+                 paths[2]: FileInfo('item', 0, 0, times=staged_times(0)),
+                 paths[3]: FileInfo('item', 0, 0, times=staged_times(0, modified_no_zone='2023-11-14 23:13:20'))}
+        (_, rows, source), _ = self._run(paths, infos)
+        self.assertEqual(source.splitlines(), paths)
+        self.assertEqual(rows[0][0].timestamp(), 0)
+        self.assertEqual(rows[1][0].timestamp(), 1700000000)
+        self.assertEqual(rows[2][:2], ('', ''))
+        self.assertEqual(rows[3][:2], ('', '2023-11-14 23:13:20'))
+
+    def test_folder_stat_can_record_epoch(self):
+        path = self._file('data/data', FOLDER + 'epoch', b'')
+        (_, rows, _), _ = self._run([path], {path: FileInfo('epoch', 0, 0)}, mock.Mock(spec=FileSeekerDir))
+        self.assertEqual(str(rows[0][0]), '1970-01-01 00:00:00+00:00')
+
+    @unittest.skipUnless(os.sep == '/', 'Backslash is a path separator on Windows')
+    def test_literal_backslash_and_subfolder_are_distinct(self):
+        paths = [self._file('data/data', FOLDER + name, b'') for name in (r'a\b', 'a/b')]
+        (_, rows, source), _ = self._run(paths)
+        self.assertEqual(source.splitlines(), paths)
+        self.assertEqual([row[3] for row in rows], [r'a\b', 'b'])
+        self.assertEqual([row[-1] for row in rows],
+                         [pathlib.Path(p).relative_to(self.root).as_posix() for p in paths])
 
     def test_views_with_different_recorded_times_and_invalid_time(self):
         paths = [self._file(prefix, FOLDER + 'same', bytes(5))

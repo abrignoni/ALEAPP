@@ -39,6 +39,7 @@ from datetime import datetime, timezone
 
 from scripts.artifacts.storagePathViews import android_user, canonical_path
 from scripts.ilapfuncs import artifact_processor, logfunc
+from scripts.search_files import FileSeekerDir, FileSeekerFile
 
 
 def _file_info(infos, path):
@@ -49,16 +50,20 @@ def _file_info(infos, path):
                  if name in infos), None)
 
 
-def _file_times(info, relative):
+def _file_times(info, relative, local_input):
     """Never convert a local reading or the staging time to UTC."""
     times = getattr(info, 'times', None)
     modified = getattr(times, 'modified', None)
-    if not modified:
-        reading = getattr(times, 'modified_no_zone', None)
-        if reading:
-            return '', reading
+    reading = getattr(times, 'modified_no_zone', None)
+    if reading and not modified:
+        return '', reading
+    if modified is None:
+        # A folder or single file uses stat. Disk readers also use zero for
+        # missing times, so accept their zero only in the recorded times above.
         modified = getattr(info, 'modification_date', None)
-    if modified:
+        if modified == 0 and not local_input:
+            return '', ''
+    if modified is not None:
         try:
             return datetime.fromtimestamp(modified, timezone.utc), ''
         except (TypeError, ValueError, OverflowError, OSError):
@@ -75,13 +80,15 @@ def _user(relative):
 def secretcalcphotovault(context):
     data_headers = (('File Modified Time', 'datetime'), 'File Modified (no zone, as stored)', 'Android User',
                     'File Name', 'Stored Size', 'Stored File')
-    infos = getattr(context.get_seeker(), 'file_infos', None) or {}
+    seeker = context.get_seeker()
+    infos = getattr(seeker, 'file_infos', None) or {}
+    local_input = isinstance(seeker, (FileSeekerDir, FileSeekerFile))
     views = {}
     for path in map(str, context.get_files_found()):
         info = _file_info(infos, path)
         if getattr(info, 'kind', 'file') != 'file':
             continue
-        relative = context.get_relative_path(path).replace('\\', '/')
+        relative = context.get_relative_path(path).replace(os.sep, '/')
         try:
             details = os.stat(path, follow_symlinks=False)
         except OSError as ex:
@@ -90,18 +97,20 @@ def secretcalcphotovault(context):
         if not stat.S_ISREG(details.st_mode):
             continue
         # Compare only reported metadata. Rollback paths stay separate from live files.
-        key, rank = canonical_path(relative)
-        times = _file_times(info, relative)
-        aliases = views.setdefault((key, details.st_size), {})
+        # Only normalize the storage prefix. A POSIX filename can contain a literal backslash.
+        prefix, _, name = relative.partition('/com.photovault.secret.calculator/')
+        key, rank = canonical_path(prefix + '/')
+        times = _file_times(info, relative, local_input)
+        aliases = views.setdefault((key, name, details.st_size), {})
         if times not in aliases or rank < aliases[times][0]:
-            aliases[times] = (rank, path, relative)
+            aliases[times] = (rank, path, relative, _user(prefix + '/'))
 
     data_list, sources = [], []
-    for (_, size), aliases in views.items():
+    for (_, _, size), aliases in views.items():
         # Prefer a dated alias when only one view records the time.
         if len(aliases) > 1:
             aliases.pop(('', ''), None)
-        for times, (_, path, relative) in aliases.items():
-            data_list.append((*times, _user(relative), relative.rsplit('/', 1)[-1], size, relative))
+        for times, (_, path, relative, user) in aliases.items():
+            data_list.append((*times, user, relative.rsplit('/', 1)[-1], size, relative))
             sources.append(path)
     return data_headers, data_list, '\n'.join(sources)
