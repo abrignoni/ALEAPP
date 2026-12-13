@@ -38,6 +38,7 @@ def get_samsung_mps_code(context):
 
     for source in sorted({str(path) for path in context.get_files_found()}):
         relative_path = context.get_relative_path(source)
+        sources.append(source)
         try:
             with open(source, "rb") as evidence:
                 raw_code = evidence.read(MAX_MPS_FILE_BYTES + 1)
@@ -51,6 +52,5 @@ def get_samsung_mps_code(context):
             continue
 
         rows.append((code.decode("ascii"), relative_path))
-        sources.append(source)
 
     return headers, rows, "\n".join(sources)
