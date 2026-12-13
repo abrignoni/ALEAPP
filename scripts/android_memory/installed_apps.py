@@ -114,7 +114,10 @@ def apps(m, cache, log=print):
 def _row(user, name, a, info, px, disabled, off, source):
     def flag(k):
         return 'yes' if a.get(k) == 'true' else ''
-    return dict(offset=off, user=user, package=name, uid=info.get('uid') or px.get('uid'), kind=info.get('kind', ''),
+    uid = info.get('uid') or px.get('uid')                 # packages.list / packages.xml hold the app id (user 0)
+    if isinstance(uid, int) and user:
+        uid = user * 100000 + uid % 100000                   # the UID in that user: user * 100000 + app id
+    return dict(offset=off, user=user, package=name, uid=uid, kind=info.get('kind', ''),
                 installed_for_user='no' if a.get('inst') == 'false' else ('yes' if a else ''),
                 enabled_state=ENABLED.get(a.get('enabled', '0'), a.get('enabled')) if a else '',
                 stopped=flag('stopped'), never_launched=flag('nl'), hidden=flag('hidden'),

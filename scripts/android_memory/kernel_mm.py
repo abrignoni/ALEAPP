@@ -249,27 +249,28 @@ class MM:
                 fl = k.q(v, self.VFLAGS) if self.VFLAGS is not None else 0
                 perm = ('r' if fl & 1 else '-') + ('w' if fl & 2 else '-') + ('x' if fl & 4 else '-') + \
                        ('s' if fl & 8 else 'p')
-                d = maps[(r['pid'], name, r['uid'])].setdefault(p, [0, 0, set(), s])
+                d = maps[(r['pid'], name, r['uid'])].setdefault(p, [0, 0, set(), s, v])   # v: first vm_area_struct
                 d[0] += 1
                 d[1] += (e - s) // 1024
                 d[2].add(perm)
-        libs = collections.defaultdict(lambda: [set(), 0, False])
+        libs = collections.defaultdict(lambda: [set(), 0, False, None])
         map_rows = []
         for (pid, name, uid), files in maps.items():
-            for p, (n, kb, perms, first) in files.items():
+            for p, (n, kb, perms, first, vma) in files.items():
                 lib = libs[p]
                 lib[0].add('%s (%d)' % (name, pid))
                 lib[1] += n
                 lib[2] = lib[2] or any('x' in x for x in perms)
+                lib[3] = vma if lib[3] is None else min(lib[3], vma)
                 if not SYSTEM.match(p):
-                    map_rows.append(dict(offset=0, pid=pid, process=name, uid=uid, path=p, mappings=n, size_kb=kb,
+                    map_rows.append(dict(offset=vma, pid=pid, process=name, uid=uid, path=p, mappings=n, size_kb=kb,
                                          permissions=' '.join(sorted(perms)), first_address='0x%x' % first))
         lib_rows = []
-        for p, (pr, n, x) in sorted(libs.items()):
+        for p, (pr, n, x, vma) in sorted(libs.items()):
             kind = 'library' if re.search(r'\.so(\.\d+)*$', p) else 'app package' if p.endswith('.apk') else \
                 'compiled code' if re.search(r'\.(odex|vdex|oat|art|dex)$', p) else 'device' if p.startswith('/dev/') \
                 else 'font' if '/fonts/' in p else 'file'
-            lib_rows.append(dict(offset=0, path=p, kind=kind, processes=', '.join(sorted(pr))[:20000],
+            lib_rows.append(dict(offset=vma, path=p, kind=kind, processes=', '.join(sorted(pr))[:20000],
                                  process_count=len(pr), mappings=n, executable='yes' if x else ''))
         mounts = self._mounts(files_by_mnt)
         map_rows.sort(key=lambda r: (r['process'], r['pid'], r['path']))

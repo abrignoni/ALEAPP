@@ -70,8 +70,38 @@ def snappy(b):
 
 
 # ---------------------------------------------------------------- log files
+def _crc_table():
+    t = []
+    for i in range(256):
+        c = i
+        for _ in range(8):
+            c = (c >> 1) ^ (0x82F63B78 if c & 1 else 0)
+        t.append(c)
+    return t
+
+
+_CRC = _crc_table()
+
+
+def crc32c(b):
+    """CRC-32C (Castagnoli), the checksum LevelDB uses."""
+    c = 0xFFFFFFFF
+    for x in b:
+        c = _CRC[(c ^ x) & 0xFF] ^ (c >> 8)
+    return c ^ 0xFFFFFFFF
+
+
+def _unmask(c):
+    """LevelDB stores a CRC rotated right by 15 bits plus 0xa282ead8 (util/crc32c.h, Mask)."""
+    c = (c - 0xA282EAD8) & 0xFFFFFFFF
+    return ((c >> 17) | (c << 15)) & 0xFFFFFFFF
+
+
 def log_records(b, with_pos=False):
-    """Reassembled log records; with_pos: (file position of the record's first fragment, record)."""
+    """Reassembled log records; with_pos: (file position of the record's first fragment, record).
+    A fragment is used only when its checksum (a masked CRC-32C of its type byte and data, leveldb
+    doc/log_format.md) matches, so a fragment over a page missing from RAM (zero-filled) is not read
+    and the record it belongs to is dropped."""
     out, cur, p, start = [], None, 0, 0
     while p + 7 <= len(b):
         block_left = 32768 - p % 32768
@@ -88,6 +118,10 @@ def log_records(b, with_pos=False):
             cur = None
             continue
         data = b[p + 7:p + 7 + ln]
+        if _unmask(struct.unpack_from('<I', b, p)[0]) != crc32c(b[p + 6:p + 7 + ln]):
+            p += 7 + ln
+            cur = None                          # a damaged or missing fragment: its record is not complete
+            continue
         if typ in (1, 2):
             start = p
         p += 7 + ln
@@ -116,10 +150,14 @@ def batch_entries(rec):
         tag = rec[p]
         p += 1
         kl, p = pbuf.varint(rec, p)
+        if p + kl > len(rec):
+            return                              # a length past the end of the record: stop here
         key = rec[p:p + kl]
         p += kl
         if tag == 1:
             vl, p = pbuf.varint(rec, p)
+            if p + vl > len(rec):
+                return
             val = rec[p:p + vl]
             p += vl
             yield seq + i, 'put', key, val

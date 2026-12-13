@@ -56,21 +56,7 @@ def rebuild(k, open_files, outdir=None, log=print):
             if prev is None or len(pages) > len(prev[1]):
                 cache[f['path']] = (size, pages)
             if outdir:
-                rel = _rel('files', f['path'])
-                dst = os.path.join(outdir, rel)
-                try:
-                    if _inside(outdir, rel) is None:
-                        raise OSError('outside the output folder')
-                    os.makedirs(_long(os.path.dirname(dst)), exist_ok=True)
-                    if os.path.isdir(_long(dst)):
-                        raise OSError('a folder has this name')
-                    fh = open(_long(dst), 'wb')
-                except OSError:              # a file and a folder with one name, or a name Windows refuses
-                    rel = os.path.join('files', '_renamed', '%X_%s' % (iva & 0xFFFFFFFFFF,
-                                                                       _BAD.sub('_', os.path.basename(f['path'])) or '_'))
-                    dst = os.path.join(outdir, rel)
-                    os.makedirs(_long(os.path.dirname(dst)), exist_ok=True)
-                    fh = open(_long(dst), 'wb')
+                fh, rel = _open_out(outdir, _rel('files', f['path']), '%X' % (iva & 0xFFFFFFFFFF), f['path'])
                 h = hashlib.sha256()
                 with fh:
                     for chunk in file_bytes(k.m, size, pages, chunks=True):
@@ -126,7 +112,8 @@ def wal_rows(m, cache, log=print):
     A WAL frame is a 24-byte header and one database page, so its pages do not line up with memory pages
     and the page carver misses them. When the database file is complete, read_databases applies the frames
     SQLite would (sqlite_pages.wal_frames: salts and checksums verified, up to the last valid commit); the
-    others (after a page missing from RAM, or of an earlier WAL generation) are carved here, apart from the
+    others (after a frame whose checksum fails, often over a page missing from RAM, or of an earlier WAL
+    generation) are carved here, apart from the
     rebuilt database. Rows come back in the form sqlite_carve.carve gives (offset = dump offset), with source
     'carved WAL frame of <database path>' when the frame's commit was seen (see _wal_committed), 'carved WAL
     frame (commit not seen) of <database path>' when not, and 'carved WAL frame (earlier WAL generation) of
@@ -258,20 +245,43 @@ def _inside(outdir, rel):
     return rel if dst == root or dst.startswith(root + os.sep) else None
 
 
-def _open_out(outdir, rel, tag):
-    """Open outdir/rel for writing, falling back to a name under _renamed when the path cannot be used.
+_CLAIMS = {}      # output folder -> {export name (lower case): source path}, so two paths never share a file
+
+
+def _claim(outdir, rel, path):
+    """True when outdir/rel is free, or already holds this same source path."""
+    names = _CLAIMS.setdefault(os.path.normcase(os.path.abspath(outdir)), {})
+    key = os.path.normcase(rel.replace('\\', '/')).lower()
+    if names.get(key, path) != path:
+        return False
+    names[key] = path
+    return True
+
+
+def _open_out(outdir, rel, tag, path=None):
+    """Open outdir/rel for writing, falling back to a name under _renamed when the path cannot be used or
+    another source path was already written under the same name (cleaning can map two paths to one name).
     Returns (file, relative path written)."""
+    path = rel if path is None else path
     dst = os.path.join(outdir, rel)
     try:
         if _inside(outdir, rel) is None:
             raise OSError('outside the output folder')
+        if not _claim(outdir, rel, path):
+            raise OSError('another file has this name')
         _makedirs(os.path.dirname(dst))
         if os.path.isdir(_long(dst)):
             raise OSError('a folder has this name')
         return open(_long(dst), 'wb'), rel
     except OSError:                  # a file and a folder with one name, or a name Windows refuses
         top = rel.replace('\\', '/').split('/')[0]
-        rel = os.path.join(top, '_renamed', '%s_%s' % (tag, _BAD.sub('_', os.path.basename(rel))[:150]))
+        base = '%s_%s' % (tag, _BAD.sub('_', os.path.basename(rel))[:150])
+        n = 0
+        while True:
+            rel = os.path.join(top, '_renamed', base if n == 0 else '%s_%d' % (base, n))
+            if _claim(outdir, rel, path):
+                break
+            n += 1
         dst = os.path.join(outdir, rel)
         _makedirs(os.path.dirname(dst))
         return open(_long(dst), 'wb'), rel
@@ -282,8 +292,7 @@ def save_files(m, cache, outdir, folder='files'):
     Returns {path: (relative path written, sha256)}."""
     out, outdir = {}, _plain(outdir)
     for n, (path, (size, pages)) in enumerate(sorted(cache.items())):
-        rel = _rel(folder, path)
-        fh, rel = _open_out(outdir, rel, '%05d' % n)
+        fh, rel = _open_out(outdir, _rel(folder, path), '%05d' % n, path)
         h = hashlib.sha256()
         with fh:
             for chunk in file_bytes(m, size, pages, chunks=True):
@@ -306,12 +315,21 @@ def merged_database(m, cache, path):
     if path + '-wal' in cache:
         wsize, wal_map = cache[path + '-wal']
         wal = file_bytes(m, wsize, wal_map)
-    pg = sqlite_pages.Pages(main, wal, pages, wal_map)
+    try:
+        pg = sqlite_pages.Pages(main, wal, pages, wal_map)
+    except ValueError as ex:                          # an invalid page size: this database only is skipped
+        return None, str(ex)
     P = pg.page_size
-    first = pg.pages.get(1) or main[:P]
-    n_header = struct.unpack_from('>I', first, 28)[0]
-    # the size the last valid WAL commit records; without one, the larger of the header's size and the pages found
-    n = pg.db_size or max([n_header] + list(pg.pages))
+    first = main[:P]
+    # The header's size counts only when it is not 0 and the change counter (offset 24) equals the
+    # version-valid-for number (offset 92); otherwise SQLite uses the file size (sqlite.org/fileformat2.html,
+    # in-header database size). A size above what the file holds is not used either.
+    n_header, counter, valid_for = (struct.unpack_from('>I', first, o)[0] for o in (28, 24, 92))
+    n_file = (size + P - 1) // P
+    if not n_header or counter != valid_for or n_header > n_file:
+        n_header = n_file
+    # the size the last valid WAL commit records (its checksums verified); without one, the header's size
+    n = pg.db_size or n_header
     missing = [i for i in range(1, n + 1) if pg.get(i) is None]
     body = bytearray()
     for i in range(1, n + 1):
@@ -346,11 +364,14 @@ def save_databases(m, cache, outdir, folder='databases', log=print):
     for n, path in enumerate(sorted(cache)):
         if path.endswith(('-wal', '-shm', '-journal')):
             continue
-        data, info = merged_database(m, cache, path)
+        try:
+            data, info = merged_database(m, cache, path)
+        except (ValueError, IndexError, struct.error, MemoryError) as ex:    # one damaged database is skipped
+            log('    page cache: %s not written (%s)' % (path, type(ex).__name__))
+            continue
         if data is None:
             continue
-        rel = _rel(folder, path)
-        fh, rel = _open_out(outdir, rel, '%05d' % n)
+        fh, rel = _open_out(outdir, _rel(folder, path), '%05d' % n, path)
         with fh:
             fh.write(data)
         full = os.path.join(outdir, rel)

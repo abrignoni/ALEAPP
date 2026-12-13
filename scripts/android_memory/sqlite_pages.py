@@ -4,7 +4,8 @@ SQLite gives up on a table at its first unreadable page. This reader follows the
 (https://www.sqlite.org/fileformat2.html) directly and skips what is missing instead:
   - pages come from the main file, overridden by the newest committed copy in the -wal file. As SQLite
     does, frames are used only while their salts equal the WAL header's and their cumulative checksum
-    matches, and only up to the last valid commit frame; a frame missing from RAM ends the chain there.
+    matches, and only up to the last valid commit frame; a frame whose bytes are missing from RAM
+    (zero-filled) ends the chain there unless those bytes were zero.
     The database size is the one the last valid commit frame records;
   - sqlite_schema (page 1) names every table and its root page;
   - each table b-tree is walked from its root: interior pages (0x05) give child page numbers,
@@ -66,6 +67,9 @@ class Pages:
         if main[:16] == b'SQLite format 3\x00':
             ps = struct.unpack_from('>H', main, 16)[0]
             self.page_size = 65536 if ps == 1 else ps
+            # a power of two from 512 to 65536 (sqlite.org/fileformat2.html, page size)
+            if self.page_size < 512 or self.page_size & (self.page_size - 1):
+                raise ValueError('invalid SQLite page size %d' % self.page_size)
         P = self.page_size
         self.pages, self.where = {}, {}             # pgno -> bytes, pgno -> ('main'|'wal', file offset)
         for i in range(len(main) // P):
@@ -85,9 +89,21 @@ class Pages:
 
     def get(self, n):
         d = self.pages.get(n)
-        if d is None or len(d) < self.page_size or not any(d[:64]):
+        if d is None or len(d) < self.page_size or not any(d[:64]) or not self.resident(n):
             return None
         return d
+
+    def resident(self, n):
+        """True when every 4 KiB of the dump behind page n was in RAM (always True without page maps). A page
+        from an applied WAL frame counts as read: wal_frames applies a frame only when its bytes match the
+        frame's checksum."""
+        kind, fo = self.where.get(n, (None, None))
+        if kind == 'wal':
+            return True
+        mp = self.main_map
+        if kind is None or not mp:
+            return kind is not None
+        return all(i in mp for i in range(fo // 4096, (fo + self.page_size - 1) // 4096 + 1))
 
     def dump_offset(self, pgno, within):
         """Dump offset of byte `within` of page pgno, or None if that byte was a hole."""

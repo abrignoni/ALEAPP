@@ -16,6 +16,16 @@ PRIM = {'B': ('>b', 1), 'C': ('>H', 2), 'D': ('>d', 8), 'F': ('>f', 4), 'I': ('>
         'S': ('>h', 2), 'Z': ('>?', 1)}
 
 
+def mutf8(b):
+    """Java's modified UTF-8 (java.io.DataInput, "Modified UTF-8"): NUL is the two bytes C0 80, and a character
+    above U+FFFF is two 3-byte surrogates. Decoded to text; bytes that are not valid are replaced."""
+    try:
+        s = b.replace(b'\xc0\x80', b'\x00').decode('utf-8', 'surrogatepass')
+        return s.encode('utf-16-le', 'surrogatepass').decode('utf-16-le')        # joins surrogate pairs
+    except UnicodeError:
+        return b.replace(b'\xc0\x80', b'\x00').decode('utf-8', 'replace')
+
+
 class Error(ValueError):
     pass
 
@@ -37,7 +47,7 @@ class _Reader:
 
     def utf(self, long=False):
         n = self.u('>q' if long else '>H')
-        return bytes(self.take(n)).decode('utf-8', 'replace')       # modified UTF-8: close enough for text
+        return mutf8(bytes(self.take(n)))
 
     def new_handle(self, v):
         self.handles.append(v)

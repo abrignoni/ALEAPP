@@ -88,7 +88,8 @@ __artifacts_v2__ = {
         "Read from the kernel: each socket among a process's open files is followed to its struct sock, "
         "whose address and port fields are decoded. Field positions are found by voting on the dump's own "
         "sockets. Only IPv4 and IPv6 sockets are listed; the log gives the count of other kinds (unix, "
-        "netlink...). A remote address of 0.0.0.0 or :: means none (listening or unconnected)."),
+        "netlink...). A remote address of 0.0.0.0 or :: means none (listening or unconnected). An IPv6 socket's "
+        "addresses are empty when where this kernel keeps them was not found; its family and ports are still read."),
     "androidMemoryKernelLog": _meta(
         "Kernel Log (dmesg)", "Kernel log lines from Samsung's kernel log buffer, including lines from "
         "earlier boots that survived a warm restart: uptime, level, CPU, process, PID and message.",
@@ -221,7 +222,8 @@ __artifacts_v2__ = {
         "/data/system/users/<user>/package-restrictions.xml (per-user state; Never Launched is the stored nl "
         "attribute; Install Reason 'user' is PackageManager.INSTALL_REASON_USER) and, when in RAM, "
         "/data/system/packages.xml (version, first install and last update times, installer). User is empty for a "
-        "package whose per-user file was not in RAM."),
+        "package whose per-user file was not in RAM. Those files hold the app id; for a user other than 0, UID is "
+        "user * 100000 + app id."),
     "androidMemoryDeviceUsers": _meta(
         'Device Users',
         'Users of the device: name, when the user was created and last logged in, and the build it last logged in on.',
@@ -322,11 +324,13 @@ __artifacts_v2__ = {
     "androidMemoryLoadedLibraries": _meta(
         'Loaded Libraries and Mapped Files',
         "Libraries, app packages, compiled code, fonts and other files mapped into the memory of running processes, with the processes that map them.",
-        "Offsets are worked out from the dump itself (no kernel symbols): see Processes. Each process's memory areas (mm_struct -> vm_area_struct list: vm_start, vm_end, vm_flags, vm_file) are walked; the file's path comes from its dentry and mount like Open Files. Executable = mapped with execute permission by at least one process. Processes lists name (pid)."),
+        "Offsets are worked out from the dump itself (no kernel symbols): see Processes. Each process's memory areas (mm_struct -> vm_area_struct list: vm_start, vm_end, vm_flags, vm_file) are walked; the file's path comes from its dentry and mount like Open Files. Executable = mapped with execute permission by at least one process. Processes lists name (pid). Offset is the "
+        "vm_area_struct with the lowest dump offset among the processes that map the file."),
     "androidMemoryProcessMappedFiles": _meta(
         'Process Mapped Files',
         "Files outside the system partitions mapped into each running process: app packages and libraries under /data, databases' shared-memory files, downloaded or extracted code, data files.",
-        'Offsets are worked out from the dump itself (no kernel symbols): see Processes. From the same memory-area walk as Loaded Libraries, one row per process and file, leaving out files under /system, /vendor, /product, /apex, /dev and other system locations. Permissions lists each distinct r/w/x and s(hared)/p(rivate) combination; First Address is the lowest mapping address.'),
+        'Offsets are worked out from the dump itself (no kernel symbols): see Processes. From the same memory-area walk as Loaded Libraries, one row per process and file, leaving out files under /system, /vendor, /product, /apex, /dev and other system locations. Permissions lists each distinct r/w/x and s(hared)/p(rivate) combination; First Address is the lowest mapping address. Offset is the first vm_area_struct '
+        'found for the file in that process.'),
     "androidMemoryMounts": _meta(
         'Mounts',
         'Mounted file systems seen from open and mapped files: mount point, device, file system type.',
@@ -388,7 +392,8 @@ __artifacts_v2__ = {
         "Read from /data/misc/bluedroid/bt_config.conf and its backup bt_config.bak cached in RAM (text, one section "
         "per device address). Paired = the section holds a link key; keys are not shown. Time Stamp is the stored "
         "Timestamp value, read as Unix seconds. In Files says which of the two files held the device: a device only in "
-        "bt_config.bak is not in the newer file."),
+        "bt_config.bak is not in the newer file. For a device in both files, the values shown are those of "
+        "bt_config.conf."),
     "androidMemoryAndroidSettings": _meta(
         'Android Settings',
         "Android system settings (global, system, secure and others): value, the app that last set it and the default value. Note names notable settings such as device name, accessibility services, default SMS app, USB debugging, location mode and screen lock message.",

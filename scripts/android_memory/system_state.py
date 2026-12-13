@@ -306,7 +306,8 @@ def _ini(text):
 
 def bluetooth(m, cache, log=print):
     found = {}                                             # address -> (row, files)
-    for path in sorted(cache):
+    # bt_config.conf before its backup bt_config.bak, so a device in both keeps the current file's values
+    for path in sorted(cache, key=lambda p: (p.endswith('.bak'), p)):
         if not re.search(r'^/data/misc/bluedroid/bt_config\.(conf|bak)$', path):
             continue
         size, pages = cache[path]

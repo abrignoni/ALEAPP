@@ -152,8 +152,10 @@ def connections(k, files, log=print):
         typ = TYPE.get(_u16(m, s + 4)) if L['TYPE'] is not None else None
         state = m[sk + 18]
         lport, rport = _u16(m, sk + 14), struct.unpack_from('>H', m, sk + 12)[0]
-        if fam == 2 or L['V6'] is None:
+        if fam == 2:
             raddr, laddr = str(ipaddress.IPv4Address(bytes(m[sk:sk + 4]))), str(ipaddress.IPv4Address(bytes(m[sk + 4:sk + 8])))
+        elif L['V6'] is None:
+            raddr = laddr = ''                  # where this kernel keeps IPv6 addresses was not found: not known
         else:
             raddr, laddr = _v6(m[sk + L['V6']:sk + L['V6'] + 16]), _v6(m[sk + L['V6'] + 16:sk + L['V6'] + 32])
         proto = {'stream': 'TCP', 'datagram': 'UDP', 'raw': 'raw'}.get(typ, typ or '')

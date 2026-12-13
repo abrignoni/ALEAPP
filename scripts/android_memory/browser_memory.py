@@ -16,7 +16,7 @@ history rows of the same browser and user (in_history).
 import collections
 import re
 import struct
-from urllib.parse import parse_qsl, unquote_plus, urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 # package name -> browser name
 BROWSERS = {
@@ -89,7 +89,7 @@ def parse_search(url):
     q = next((v for v in vals if v.strip()), None)
     if q is None or TEMPLATE.search(q) or len(q) > 500:
         return None
-    q = ' '.join(unquote_plus(q).split()) if '%' in q else ' '.join(q.split())
+    q = ' '.join(q.split())                    # parse_qsl has decoded it once: kept as the URL recorded it
     if not q or not q.isprintable():
         return None
     return host, _kind(host, kind, dict(params)), q
