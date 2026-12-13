@@ -88,6 +88,21 @@ class AndroidEmailHonorTests(unittest.TestCase):
             self.assertFalse(any(fnmatch.fnmatch(f'x/data/data/com.hihonor.email.decoy/databases/{store}', p)
                                  for p in patterns), name)
 
+    def test_only_stock_email_uses_aosp_load_state_names(self):
+        paths = [self._provider('com.android.email', 'a@example.org', 'stock'),
+                 self._provider('com.hihonor.email', 'b@example.org', 'vendor')]
+        headers, rows, _ = self._run(module.androidEmailMessages, paths)
+        states = {row[headers.index('App')]: row[headers.index('Load State')] for row in rows}
+        self.assertEqual(states, {'com.android.email': 'COMPLETE (1)', 'com.hihonor.email': '1'})
+
+    def test_notes_scope_the_aosp_observations(self):
+        for key in ('androidEmailMessages', 'androidEmailAccounts'):
+            notes = module.__artifacts_v2__[key]['notes']
+            self.assertIn('com.hihonor.email', notes)
+            self.assertNotIn('Tested only with the known data', notes)
+        self.assertIn('HONOR Email shows the stored flagLoaded value',
+                      module.__artifacts_v2__['androidEmailMessages']['notes'])
+
     def test_each_row_names_its_app_and_packed_addresses_are_unpacked(self):
         paths = [self._provider('com.android.email', 'Sender <sender@example.org>', 'aosp'),
                  self._provider('com.hihonor.email', 'a@example.org\x02Name A\x01b@example.org', 'honor')]
