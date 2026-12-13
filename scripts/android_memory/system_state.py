@@ -49,7 +49,7 @@ def _files(m, cache, pattern):
         size, pages = cache[path]
         if not pages or 0 not in pages:
             continue
-        root = prefs_xml._parse(page_cache.file_bytes(m, size, pages))  # pylint: disable=protected-access
+        root = prefs_xml.parse_cached(m, size, pages)
         if root is not None:
             yield path, root, pages[0], _complete(size, pages), x
 

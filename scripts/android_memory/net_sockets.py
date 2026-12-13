@@ -105,11 +105,13 @@ def calibrate(k, socket_files, log=print):
 
 def _plausible_v6(b):
     """An IPv6 address as a socket holds it: global unicast (2000::/3), unique local (fc00::/7),
-    link local (fe80::/10), loopback (::1) or IPv4-mapped. Not all zero, and not a kernel pointer."""
+    link local (fe80::/10), loopback (::1), IPv4-mapped or NAT64 (64:ff9b::/96). Not all zero, and not a kernel pointer."""
     b = bytes(b)
     if b == b'\0' * 15 + b'\x01':
         return True
     if b[:10] == b'\0' * 10 and b[10:12] == b'\xff\xff' and b[12:] != b'\0' * 4:
+        return True
+    if b[:12] == b'\0\x64\xff\x9b' + b'\0' * 8 and b[12:] != b'\0' * 4:      # NAT64, used by IPv6-only mobile networks
         return True
     if b'\xff\xff\xff' in b:
         return False

@@ -1,0 +1,296 @@
+"""Android RAM dump reader: files rebuilt from memory pages, with pages missing. All input is built here."""
+import json
+import os
+import sqlite3
+import struct
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO))
+
+# pylint: disable=wrong-import-position
+from scripts import android_memory, search_files
+from scripts.android_memory import (clipboard, installed_apps, media_carve, net_sockets, page_cache,
+                                    prefs_xml, record_carve, sqlite_pages, stages)
+from scripts.artifacts import androidMemory
+
+P = 4096
+
+
+def quiet(*_a, **_k):
+    """No progress messages."""
+
+
+def dump(files, missing=()):
+    """(memory, cache): each file's 4 KiB pages one after another in memory. missing: {(path, page)} left out."""
+    mem, cache = bytearray(P), {}
+    for path, data in files.items():
+        pages = {}
+        for i in range((len(data) + P - 1) // P):
+            if (path, i) in missing:
+                continue
+            pages[i] = len(mem)
+            mem += data[i * P:(i + 1) * P].ljust(P, b'\0')
+        cache[path] = (len(data), pages)
+    return bytes(mem), cache
+
+
+def wal_database(rows=300, later=40):
+    """(database file, WAL file): `rows` rows in the file, `later` more only in the WAL, each its own commit."""
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, 'a.db')
+        con = sqlite3.connect(f, isolation_level=None)
+        try:
+            con.execute('PRAGMA page_size=4096')
+            con.execute('PRAGMA journal_mode=WAL')
+            con.execute('PRAGMA wal_autocheckpoint=0')
+            con.execute('CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT, a TEXT, b INTEGER, c INTEGER, '
+                        'd TEXT, e INTEGER)')
+            for i in range(rows):
+                con.execute('INSERT INTO note (title, body) VALUES (?, ?)', ('t%d' % i, 'x' * 100))
+            con.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            for i in range(later):
+                con.execute('INSERT INTO note (title, body) VALUES (?, ?)', ('w%d' % i, 'y' * 100))
+            return Path(f).read_bytes(), Path(f + '-wal').read_bytes()
+        finally:
+            con.close()
+
+
+class Wal(unittest.TestCase):
+    DB = '/data/data/com.example.app/databases/a.db'
+
+    def test_whole_wal_is_applied(self):
+        main, wal = wal_database()
+        m, cache = dump({self.DB: main, self.DB + '-wal': wal})
+        rows, _ = page_cache.read_databases(m, cache, quiet)
+        self.assertEqual(340, len(rows))
+        self.assertEqual([], page_cache.wal_rows(m, cache, quiet))
+
+    def test_wal_with_a_missing_page_is_not_applied(self):
+        main, wal = wal_database()
+        m, cache = dump({self.DB: main, self.DB + '-wal': wal}, {(self.DB + '-wal', 20)})
+        rows, _ = page_cache.read_databases(m, cache, quiet)
+        self.assertEqual(300, len(rows))                       # every row of the file, and no older page over it
+        carved = page_cache.wal_rows(m, cache, quiet)
+        self.assertTrue(any(r['values'] and r['values'][1] == 'w0' for r in carved))
+        _data, info = page_cache.merged_database(m, cache, self.DB)
+        self.assertTrue(info['wal_cut'])
+        self.assertEqual(0, info['pages_from_wal'])
+
+    def test_saved_copy_says_why_the_wal_was_not_applied(self):
+        main, wal = wal_database()
+        for missing, want in ((set(), 'yes'), ({(self.DB + '-wal', 20)}, 'no: part of the WAL was not in RAM')):
+            m, cache = dump({self.DB: main, self.DB + '-wal': wal}, missing)
+            with tempfile.TemporaryDirectory() as d:
+                row = page_cache.save_databases(m, cache, os.path.join(d, 'a # b'), log=quiet)[0]
+            self.assertEqual((want, 'ok'), (row['wal_applied'], row['sqlite_check']))
+
+    def test_frames_after_the_end_of_the_log_are_not_a_gap(self):
+        main, wal = wal_database()
+        stale = wal + b'\x01' * (2 * (P + 24))                # left over from an earlier, longer log
+        frames, size, cut = sqlite_pages.wal_frames(stale, P, set(range(len(stale) // P + 1)))
+        self.assertFalse(cut)
+        self.assertEqual(len(sqlite_pages.wal_frames(wal, P)[0]), len(frames))
+        self.assertTrue(size and main)
+
+    def test_carved_wal_record_needs_every_page_it_spans(self):
+        main, wal = wal_database(rows=5, later=40)
+        path = self.DB + '-wal'
+        whole, cache = dump({self.DB: main, path: wal})
+        for gone in range(1, len(wal) // P):
+            m, cut = dump({self.DB: main, path: wal}, {(path, gone)})
+            for r in page_cache.wal_rows(m, cut, quiet):
+                self.assertNotIn('\0', str(r['values']))
+        self.assertTrue(whole and cache)
+
+
+def abx(entries):
+    """Android binary XML of a settings file: <map><string name="...">text</string>...</map>."""
+    out, names = bytearray(b'ABX\x00\x10'), []
+
+    def text(s):
+        return struct.pack('>H', len(s)) + s.encode()
+
+    def interned(s):
+        if s in names:
+            return struct.pack('>h', names.index(s))
+        names.append(s)
+        return struct.pack('>h', -1) + text(s)
+    out += b'\x32' + interned('map')
+    for k, v in entries:
+        out += b'\x32' + interned('string') + b'\x2f' + interned('name') + text(k) + b'\x24' + text(v) + \
+            b'\x33' + interned('string')
+    return bytes(out + b'\x33' + interned('map') + b'\x11')
+
+
+class Xml(unittest.TestCase):
+    PATH = '/data/data/com.example.app/shared_prefs/a.xml'
+    ENTRIES = [('key%d' % i, 'value %d ' % i * 8) for i in range(120)]
+
+    def check(self, data):
+        m, cache = dump({self.PATH: data})
+        rows = prefs_xml.settings(m, cache, log=quiet)
+        self.assertEqual(self.ENTRIES, [(r['name'], r['value']) for r in rows])
+        self.assertEqual({1}, {r['file_complete'] for r in rows})
+        self.assertGreater(len(data), 2 * P)
+        m, cache = dump({self.PATH: data}, {(self.PATH, 1)})
+        rows = prefs_xml.settings(m, cache, log=quiet)
+        got = [(r['name'], r['value']) for r in rows]
+        self.assertTrue(got)
+        self.assertEqual(self.ENTRIES[:len(got)], got)         # whole entries before the gap, unchanged
+        self.assertEqual({0}, {r['file_complete'] for r in rows})
+
+    def test_binary_xml(self):
+        self.check(abx(self.ENTRIES))
+
+    def test_text_xml(self):
+        self.check(('<map>%s</map>' % ''.join('<string name="%s">%s</string>\n' % e for e in self.ENTRIES)).encode())
+
+    def test_attribute_cut_by_the_gap_drops_its_element(self):
+        root, still_open = prefs_xml._abx(abx([('a', 'b'), ('c', 'd')])[:-12])  # pylint: disable=protected-access
+        self.assertEqual('map', root.tag)
+        self.assertTrue(still_open)
+
+
+class Apps(unittest.TestCase):
+    def test_packages_list_line_across_a_gap_is_skipped(self):
+        line = 'com.example.app%03d %d 0 /data/user/0/com.example.app%03d default:targetSdkVersion=30 none 0 1 1 @null\n'
+        data = ''.join(line % (i, 10000 + i, i) for i in range(150)).encode()
+        path = '/data/system/packages.list'
+        m, cache = dump({path: data}, {(path, 1)})
+        rows = installed_apps.apps(m, cache, quiet)
+        self.assertTrue(0 < len(rows) < 150)
+        for r in rows:
+            self.assertEqual(10000 + int(r['package'][-3:]), r['uid'])
+            self.assertTrue(r['data_dir'].endswith(r['package']))
+            self.assertIn('pages missing', r['source'])
+
+
+class Values(unittest.TestCase):
+    def test_table_with_text_and_numbers_sqlite_refuses(self):
+        con = sqlite3.connect(':memory:')
+        stages.write_table(con, None, 't', [dict(offset=1, a='x\ud800y', b=1 << 70)], ['a', 'b'])
+        self.assertEqual([('x\\ud800y', str(1 << 70))], con.execute('SELECT a, b FROM t').fetchall())
+        con.close()
+
+    def test_failing_reader_leaves_an_empty_table(self):
+        def broken():
+            raise KeyError('x')
+        con = sqlite3.connect(':memory:')
+        with mock.patch.object(stages, 'print', quiet, create=True):
+            stages.read_table(con, None, 't', broken, ['a'])
+        self.assertEqual(0, con.execute('SELECT count(*) FROM t').fetchone()[0])
+        con.close()
+
+    def test_ipv6_addresses(self):
+        for text, want in (('2001:4860:4860::8888', True), ('64:ff9b::808:808', True), ('64:ff9b::', False),
+                           ('::', False), ('ffff:ffc0::1', False)):
+            raw = net_sockets.ipaddress.IPv6Address(text).packed
+            self.assertEqual(want, net_sockets._plausible_v6(raw), text)  # pylint: disable=protected-access
+
+    def test_video_box_larger_than_the_dump(self):
+        def box(kind, body, size=None):
+            return struct.pack('>I4s', size or len(body) + 8, kind) + body
+        head = box(b'ftyp', b'isom' + b'\0' * 12) + box(b'moov', b'\0' * 64)
+        good = head + box(b'mdat', b'\1' * 500)
+        stop, status, _ = media_carve.mp4(good + b'\0' * 64, 0, len(good) + 64)
+        self.assertEqual(len(good), stop)
+        self.assertNotIn('cut short', status)
+        for size in (1 << 30, 0):
+            body = struct.pack('>I4s', size, b'mdat') + b'\1' * 5000
+            stop, status, _ = media_carve.mp4(head + body, 0, len(head + body))
+            self.assertEqual(len(head), stop)
+            self.assertIn('cut short', status)
+
+
+class Records(unittest.TestCase):
+    def test_whole_database_with_the_same_table_is_named(self):
+        main, _ = wal_database(rows=300)
+        a, b = '/data/data/com.example.a/databases/a.db', '/data/data/com.example.b/databases/b.db'
+        m, cache = dump({a: main, b: main}, {(a, 3)})
+        by_sql, _info, skip = record_carve.tables_from_cache(m, cache)
+        self.assertEqual([[(a, 'note'), (b, 'note')]], list(by_sql.values()))
+        self.assertTrue(all(skip[o >> 12] for o in cache[b][1].values()))
+
+
+class Clipboard(unittest.TestCase):
+    def test_missing_page_is_marked(self):
+        path = '/data/semclipboard/1/clip'
+        m, cache = dump({path: b'x' * (3 * P)}, {(path, 1)})
+        item = {'@class': 'com.samsung.android.content.clipboard.data.SemTextClipData',
+                'mText': 'a' * 10 + '\0' * P + 'b' * 10, 'mTimestamp': 1600000000000}
+        with mock.patch.object(clipboard.java_serial, 'loads', return_value=[item]):
+            row = clipboard.items(m, cache, quiet)[0]
+        self.assertTrue(row['content'].startswith('a' * 10 + ' (cut'))
+        self.assertNotIn('\0', row['content'] + row['other_fields'])
+
+
+class Stages(unittest.TestCase):
+    def test_stage_that_fails_runs_once_and_the_rest_go_on(self):
+        ran = []
+
+        def run(self, stage):
+            ran.append(stage)
+            if stage == 'kernel':
+                raise RuntimeError('no task list')
+            self.done.add(stage)
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'x.bin')
+            Path(f).write_bytes(b'\0' * P)
+            with mock.patch.object(android_memory.Dump, '_run', run), mock.patch.object(android_memory, '_log'):
+                one = android_memory.Dump(f)
+                try:
+                    one.need('sqlite')
+                    one.need('kernel')
+                finally:
+                    one.m.close()
+                    one.fh.close()
+                    one.db.close()
+        self.assertEqual(['events', 'logd', 'kernel', 'records_app', 'sqlite'], ran)
+
+
+class Input(unittest.TestCase):
+    def test_only_a_single_file_input_is_read(self):
+        patterns = {p for a in androidMemory.__artifacts_v2__.values() for p in a['paths']}
+        self.assertEqual(1, len(patterns))
+        pattern = patterns.pop()
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, 'src', 'data', 'data', 'com.example.app', 'files')
+            os.makedirs(src)
+            f = os.path.join(src, 'memory.bin')
+            Path(f).write_bytes(b'x')
+            z = os.path.join(d, 'a.zip')
+            with zipfile.ZipFile(z, 'w') as zf:
+                zf.write(f, 'data/data/com.example.app/files/memory.bin')
+            for n in 'abc':
+                os.makedirs(os.path.join(d, n))
+            zipped = search_files.FileSeekerZip(z, os.path.join(d, 'b'))
+            try:
+                self.assertEqual([], list(zipped.search(pattern)))
+            finally:
+                zipped.cleanup()
+            self.assertEqual([], list(search_files.FileSeekerDir(
+                os.path.join(d, 'src'), os.path.join(d, 'a')).search(pattern)))
+            self.assertEqual(1, len(list(search_files.FileSeekerFile(f, os.path.join(d, 'c')).search(pattern))))
+
+    def test_small_file_is_refused_with_a_message(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'x.bin')
+            Path(f).write_bytes(b'Linux version 5.10.1')
+            with mock.patch.object(android_memory, '_log') as log:
+                self.assertFalse(android_memory.looks_like_ram(f))
+                self.assertFalse(android_memory.looks_like_ram(f))
+            self.assertEqual(1, log.call_count)
+
+    def test_category_is_listed(self):
+        listed = json.loads((REPO / 'admin/data/artifact_categories.json').read_text(encoding='utf-8'))['categories']
+        self.assertEqual(set(), {a['category'] for a in androidMemory.__artifacts_v2__.values()} - set(listed))
+
+
+if __name__ == '__main__':
+    unittest.main()

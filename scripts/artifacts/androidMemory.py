@@ -10,12 +10,10 @@ from datetime import datetime, timezone
 from scripts import android_memory
 from scripts.ilapfuncs import artifact_processor, logfunc
 
-# PLACEHOLDER: the path the RAM dump gets once qnxprobe hands a .bin to the seekers. Replace it with
-# the real pattern when that is known.
-RAM_DUMP = '*/ANDROID_RAM_DUMP_PLACEHOLDER'
-# A .bin given directly (for example a folder holding the dump, opened as a folder input). Every .bin
-# that matches is first checked by android_memory.looks_like_ram, so other .bin files are skipped.
-RAM_DUMP_BIN = '*.bin'
+# The dump is the input itself, given as a single file (-t file, or "single file" in the window). That input
+# matches the last part of a pattern against its own name, so this one finds the dump there, and in an
+# extraction it names a folder that does not exist: the .bin files of a phone's apps are never read.
+RAM_DUMP = 'ANDROID_RAM_DUMP/*.bin'
 
 _COMMON_NOTES = (
     "Decoded from a physical RAM dump of an Android device, not from a file system. Each row's "
@@ -36,7 +34,7 @@ def _meta(name, description, notes):
         "requirements": "none",
         "category": "Android Memory",
         "notes": _COMMON_NOTES + " " + notes,
-        "paths": (RAM_DUMP_BIN, RAM_DUMP),
+        "paths": (RAM_DUMP,),
         "output_types": "standard",
         "artifact_icon": "cpu",
     }
@@ -1465,7 +1463,7 @@ def androidMemoryRebuiltDatabases(context):
         rows.append(['0x%X' % r['offset'], r['path'], r['pages'], r['pages_missing'], r['pages_from_wal'],
                      r['wal_applied'], r['sqlite_check'], r['missing_pages'], r['saved_as'], r['sha256']])
     return ('Offset', 'Path', ('Pages', 'number'), ('Pages Missing', 'number'), ('Pages From WAL', 'number'),
-            ('WAL Applied', 'number'), 'SQLite Check', 'Missing Pages', 'Saved As', ('SHA-256', 'hash')), rows, src
+            'WAL Applied', 'SQLite Check', 'Missing Pages', 'Saved As', ('SHA-256', 'hash')), rows, src
 
 
 @artifact_processor

@@ -39,7 +39,12 @@ def _xml(m, cache, path):
     size, pages = cache[path]
     if 0 not in pages:
         return None
-    return prefs_xml._parse(page_cache.file_bytes(m, size, pages))  # pylint: disable=protected-access
+    return prefs_xml.parse_cached(m, size, pages)
+
+
+def _source(cache, path):
+    size, pages = cache[path]
+    return path + ('' if len(pages) == (size + 4095) // 4096 else ' (pages missing)')
 
 
 def _packages_list(m, cache):
@@ -49,6 +54,8 @@ def _packages_list(m, cache):
     size, pages = cache['/data/system/packages.list']
     text = page_cache.file_bytes(m, size, pages).decode('utf-8', 'replace')
     for line in text.splitlines():
+        if '\0' in line:                                   # a page missing from RAM cuts this line
+            continue
         f = line.split(' ')
         if len(f) < 5 or not re.match(r'^[\w.]+$', f[0]) or not f[1].isdigit():
             continue
@@ -102,10 +109,11 @@ def apps(m, cache, log=print):
                 continue
             seen.add((user, name))
             dis = [i.get('name', '') for d in e.iter('disabled-components') for i in d.iter('item')]
-            rows.append(_row(user, name, a, lst.get(name, {}), pxml.get(name, {}), dis, off, path))
+            rows.append(_row(user, name, a, lst.get(name, {}), pxml.get(name, {}), dis, off, _source(cache, path)))
     for name, info in sorted(lst.items()):                 # packages with no per-user restrictions file in RAM
         if not any(n == name for _u, n in seen):
-            rows.append(_row(None, name, {}, info, pxml.get(name, {}), [], 0, '/data/system/packages.list'))
+            rows.append(_row(None, name, {}, info, pxml.get(name, {}), [],
+                             cache['/data/system/packages.list'][1].get(0, 0), _source(cache, '/data/system/packages.list')))
     log('    installed apps: %d packages in packages.list, %d per-user entries%s'
         % (len(lst), len(seen), ', packages.xml read' if pxml else ''))
     return rows
@@ -146,6 +154,6 @@ def users(m, cache, log=print):
                          name=name.text if name is not None else '', created_utc=_ms(a.get('created')),
                          last_logged_in_utc=_ms(a.get('lastLoggedIn')),
                          last_logged_in_build=a.get('lastLoggedInFingerprint', ''), flags=a.get('flags', ''),
-                         serial=a.get('serialNumber', ''), source=path))
+                         serial=a.get('serialNumber', ''), source=_source(cache, path)))
     log('    device users: %d' % len(rows))
     return rows

@@ -16,7 +16,6 @@ Two tables: one row per app channel, and one row per access grant, rule or deleg
 """
 import datetime
 
-from . import page_cache
 from . import prefs_xml
 
 PATHS = ('/data/system/notification_policy.xml',)
@@ -77,7 +76,7 @@ def _load(m, cache, log):  # pylint: disable=unused-argument
         size, pages = cache[path]
         if 0 not in pages:
             continue
-        root = prefs_xml._parse(page_cache.file_bytes(m, size, pages))  # pylint: disable=protected-access
+        root = prefs_xml.parse_cached(m, size, pages)
         if root is not None and root.tag == 'notification-policy':
             complete = len(pages) == (size + 4095) // 4096
             return root, path, pages[0], complete

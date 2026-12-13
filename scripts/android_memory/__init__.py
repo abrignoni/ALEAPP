@@ -137,7 +137,15 @@ class Dump:
             if s in todo and s not in self.done:
                 _st.T_MIN = int(datetime.datetime(YEARS[0], 1, 1, tzinfo=datetime.timezone.utc).timestamp())
                 _st.T_MAX = int(datetime.datetime(YEARS[1] + 1, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
-                self._run(s)
+                try:
+                    self._run(s)
+                except Exception as ex:  # pylint: disable=broad-exception-caught
+                    # for example the kernel's process list was not found: the stages after it read what does
+                    # not need it, and this stage is not tried again for every artifact
+                    _log('Android Memory: the %s stage stopped (%s: %s); what it had not read yet is not reported'
+                         % (s, type(ex).__name__, ex))
+                    self.db.commit()
+                    self.done.add(s)
         return self
 
     def rows(self, table, cols, order=None):
@@ -151,23 +159,26 @@ class Dump:
 
 
 MIN_SIZE = 512 << 20             # a RAM dump of a phone is at least this large
-KERNEL_BANNER = re.compile(rb'Linux version \d+\.\d+\.\d+')
-BANNER_WINDOW = 1 << 30           # the kernel banner was in the first 1 GiB of every dump tested
+# the kernel's banner, or the name of its first task: one dump tested holds the second and not the first
+KERNEL_MARK = re.compile(rb'Linux version \d+\.\d+\.\d+|swapper/0\0')
 _checked = {}
 
 
 def looks_like_ram(path):
-    """Cheap test before any scan: large enough and the Linux kernel banner in the first 1 GiB.
-    Other .bin files of an extraction are skipped in well under a second."""
+    """True for a file large enough that holds a mark of a running Linux kernel. A file that is not read is
+    logged, with the reason, once."""
     if path in _checked:
         return _checked[path]
-    ok = False
+    ok, why = False, 'smaller than 512 MiB'
     try:
         if os.path.getsize(path) >= MIN_SIZE:
             with open(path, 'rb') as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as m:
-                ok = KERNEL_BANNER.search(m, 0, min(len(m), BANNER_WINDOW)) is not None
-    except (OSError, ValueError):
-        ok = False
+                ok = KERNEL_MARK.search(m) is not None
+                why = 'no mark of a Linux kernel in it'
+    except (OSError, ValueError) as ex:
+        why = str(ex)
+    if not ok:
+        _log('Android Memory: %s is not read as a RAM dump (%s)' % (os.path.basename(path), why))
     _checked[path] = ok
     return ok
 

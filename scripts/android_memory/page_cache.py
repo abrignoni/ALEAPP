@@ -10,6 +10,7 @@ import hashlib
 import os
 import re
 import struct
+from pathlib import Path
 
 from . import sqlite_carve
 from . import sqlite_pages
@@ -106,14 +107,22 @@ def _wal_committed(b, frames, ps, pages):
     return out
 
 
+def _record_in_ram(b, o, page_end, pages):
+    """True when every 4 KiB behind the record at o (up to its page's end) was in RAM."""
+    total, p = sqlite_carve.varint(b, o)
+    _rowid, p = sqlite_carve.varint(b, p)
+    last = min(p + total, page_end) - 1
+    return all(i in pages for i in range(o // 4096, last // 4096 + 1))
+
+
 def wal_rows(m, cache, log=print):
     """Rows carved from the frames of write-ahead logs (-wal) that are not applied to a rebuilt database.
 
     A WAL frame is a 24-byte header and one database page, so its pages do not line up with memory pages
     and the page carver misses them. When the database file is complete, read_databases applies the frames
     SQLite would (sqlite_pages.wal_frames: salts and checksums verified, up to the last valid commit); the
-    others (after a frame whose checksum fails, often over a page missing from RAM, or of an earlier WAL
-    generation) are carved here, apart from the
+    others (of an earlier WAL generation, or of a log with a page missing from RAM, which is not applied at
+    all) are carved here, apart from the
     rebuilt database. Rows come back in the form sqlite_carve.carve gives (offset = dump offset), with source
     'carved WAL frame of <database path>' when the frame's commit was seen (see _wal_committed), 'carved WAL
     frame (commit not seen) of <database path>' when not, and 'carved WAL frame (earlier WAL generation) of
@@ -134,7 +143,7 @@ def wal_rows(m, cache, log=print):
         committed = _wal_committed(b, frames, ps, pages)
         applied = set()
         if main and len(main[1]) == (main[0] + 4095) // 4096:      # complete database: read_databases applies these
-            applied = {fo - 24 for _pg, _d, fo, _c in sqlite_pages.wal_frames(b, ps)[0]}
+            applied = {fo - 24 for _pg, _d, fo, _c in sqlite_pages.wal_frames(b, ps, pages)[0]}
         salts = struct.unpack_from('>II', b, 16) if b[:4] in WAL_MAGIC else None
         for o in frames:
             if o in applied:
@@ -149,7 +158,7 @@ def wal_rows(m, cache, log=print):
             for r in sqlite_carve.carve(b, a, a + ps):
                 fo = r['offset']
                 d = pages.get(fo // 4096)
-                if d is None:
+                if d is None or not _record_in_ram(b, fo, r['page_offset'] + r['page_size'], pages):
                     continue
                 r['offset'] = d + fo % 4096
                 r['source'] = label + path[:-4]
@@ -337,7 +346,7 @@ def merged_database(m, cache, path):
         body += d if d is not None and len(d) == P else b'\0' * P
     body[18:20] = b'\x01\x01'                       # file format: legacy (no WAL)
     struct.pack_into('>I', body, 28, n)              # database size in pages
-    return bytes(body), dict(pages=n, pages_missing=len(missing), pages_from_wal=len(pg.from_wal),
+    return bytes(body), dict(pages=n, pages_missing=len(missing), pages_from_wal=len(pg.from_wal), wal_cut=pg.wal_cut,
                              missing_pages=' '.join(map(str, missing[:50])) + (' ...' if len(missing) > 50 else ''))
 
 
@@ -345,7 +354,7 @@ def _check(fpath):
     """What SQLite itself says about a copy: 'ok', or its first complaint."""
     import sqlite3
     try:
-        con = sqlite3.connect('file:%s?mode=ro' % fpath.replace('\\', '/'), uri=True)
+        con = sqlite3.connect(Path(fpath).as_uri() + '?mode=ro', uri=True)
         try:
             res = con.execute('PRAGMA quick_check(1)').fetchone()[0]
             res = ' '.join(res.replace('*** in database main ***', '').split())
@@ -376,7 +385,8 @@ def save_databases(m, cache, outdir, folder='databases', log=print):
             fh.write(data)
         full = os.path.join(outdir, rel)
         rows.append(dict(offset=cache[path][1][0], path=path, saved_as=rel.replace('\\', '/'),
-                         sha256=hashlib.sha256(data).hexdigest(), wal_applied=int(info['pages_from_wal'] > 0),
+                         sha256=hashlib.sha256(data).hexdigest(), wal_applied=('no: part of the WAL was not in RAM' if info['wal_cut'] else
+                                      'yes' if info['pages_from_wal'] else 'no'),
                          sqlite_check=_check(os.path.abspath(full)), **info))
     log('    page cache: %d database copies written, %d pass SQLite\'s check'
         % (len(rows), sum(1 for r in rows if r['sqlite_check'] == 'ok')))

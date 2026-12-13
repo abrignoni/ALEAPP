@@ -5,7 +5,8 @@ SQLite gives up on a table at its first unreadable page. This reader follows the
   - pages come from the main file, overridden by the newest committed copy in the -wal file. As SQLite
     does, frames are used only while their salts equal the WAL header's and their cumulative checksum
     matches, and only up to the last valid commit frame; a frame whose bytes are missing from RAM
-    (zero-filled) ends the chain there unless those bytes were zero.
+    makes the whole WAL unusable for the rebuilt copy: the frames before the gap can be older than the main
+    file (a checkpoint may already have written later ones into it), so none is applied;
     The database size is the one the last valid commit frame records;
   - sqlite_schema (page 1) names every table and its root page;
   - each table b-tree is walked from its root: interior pages (0x05) give child page numbers,
@@ -28,33 +29,45 @@ def _wal_sum(b, big, s0=0, s1=0):
     return s0, s1
 
 
-def wal_frames(wal, page_size):
+def wal_frames(wal, page_size, have=None):
     """[(page number, page bytes, file offset of the page, commit size)] of the valid committed frames of a WAL
-    file, in order, and the database size in pages after the last of them (None when no commit is valid)."""
-    if not wal or len(wal) < 32:
-        return [], None
+    file, in order, the database size in pages after the last of them (None when no commit is valid), and
+    whether a page missing from RAM cut the chain (no frames are returned then).
+    have: the 4 KiB file pages that were in RAM (None: all of them)."""
+    def in_ram(a, n):
+        return have is None or all(i in have for i in range(a // 4096, (a + n - 1) // 4096 + 1))
+    if not wal:
+        return [], None, False
+    if not in_ram(0, 32):
+        return [], None, True
+    if len(wal) < 32:
+        return [], None, False
     magic, _ver, ps, _ckpt, salt1, salt2, c1, c2 = struct.unpack_from('>8I', wal, 0)
     if magic not in (0x377f0682, 0x377f0683) or ps != page_size:
-        return [], None
+        return [], None, False
     big = magic & 1
     s = _wal_sum(wal[:24], big)
     if s != (c1, c2):
-        return [], None
+        return [], None, False
     out, pending, size, o = [], [], None, 32
     while o + 24 + page_size <= len(wal):
+        if not in_ram(o, 24):
+            return [], None, True
         pgno, commit, fs1, fs2, f1, f2 = struct.unpack_from('>6I', wal, o)
         data = wal[o + 24:o + 24 + page_size]
         if (fs1, fs2) != (salt1, salt2) or not pgno:
             break
+        if not in_ram(o, 24 + page_size):
+            return [], None, True
         s = _wal_sum(data, big, *_wal_sum(wal[o:o + 8], big, *s))
         if s != (f1, f2):
-            break                                        # not this WAL generation's next frame, or a hole
+            break                                        # not this WAL generation's next frame
         pending.append((pgno, data, o + 24, commit))
         if commit:                                       # a transaction ends here: its frames count
             out += pending
             pending, size = [], commit
         o += 24 + page_size
-    return out, size
+    return out, size, False
 
 
 class Pages:
@@ -76,7 +89,7 @@ class Pages:
             self.pages[i + 1] = main[i * P:(i + 1) * P]
             self.where[i + 1] = ('main', i * P)
         self.from_wal = set()
-        frames, self.db_size = wal_frames(wal, P)
+        frames, self.db_size, self.wal_cut = wal_frames(wal, P, wal_map if wal_map else None)
         for pgno, data, fo, _commit in frames:
             self.pages[pgno] = data
             self.where[pgno] = ('wal', fo)

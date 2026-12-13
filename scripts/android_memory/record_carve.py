@@ -268,7 +268,7 @@ def tables_from_cache(m, cache):
     tables of databases only partly in RAM; skip marks pages that cannot hold their records: pages of
     complete named files (read in full elsewhere) and of named files that are not databases."""
     skip = bytearray(len(m) >> 12)
-    by_sql, info = {}, {}
+    by_sql, info, whole = {}, {}, []
     for p, (size, pages) in cache.items():
         n = (size + 4095) // 4096
         is_db = 0 in pages and m[pages[0]:pages[0] + 15] == b'SQLite format 3'
@@ -278,7 +278,10 @@ def tables_from_cache(m, cache):
                 or (0 not in pages and NOT_DB.search(p) and not DB_NAME.search(p))):
             for fo in pages.values():
                 skip[fo >> 12] = 1
-        if not is_db or len(pages) == n or LIBRARY_DB.search(p):
+        if not is_db or LIBRARY_DB.search(p):
+            continue
+        if len(pages) == n:
+            whole.append((p, size, pages))
             continue
         for v in schema_rows(file_bytes(m, size, pages)):
             if len(v) > 4 and v[0] == 'table' and isinstance(v[4], str) and v[4].upper().startswith('CREATE TABLE'):
@@ -288,6 +291,12 @@ def tables_from_cache(m, cache):
                 if cols and MIN_COLS <= len(cols) <= MAX_COLS and sum(c[1] == 'any' for c in cols) * 2 <= len(cols):
                     by_sql.setdefault(v[4], []).append((p, v[1]))
                     info[v[4]] = cols
+    # a database that is whole in RAM is not searched for, but a loose record can still be an older copy of
+    # one of its rows: name it among the databases the record may belong to
+    for p, size, pages in whole if by_sql else ():
+        for v in schema_rows(file_bytes(m, size, pages)):
+            if len(v) > 4 and v[0] == 'table' and v[4] in by_sql:
+                by_sql[v[4]].append((p, v[1]))
     return by_sql, info, skip
 
 

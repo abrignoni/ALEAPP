@@ -395,13 +395,13 @@ def run_kernel_stage(m, db, outdir):
     write_table(db, outdir, 'mounts', mounts, kernel_mm.MOUNT_COLUMNS)
     write_table(db, outdir, 'process_checks', checks, ['direction', 'time_utc', 'pid', 'uid', 'name', 'status'])
     # kernel log lines (Samsung text buffer), from this boot and earlier ones still in RAM
-    write_table(db, outdir, 'kernel_log', kernel_log.read(k.m, DUMP_PATH, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'kernel_log', lambda: kernel_log.read(k.m, DUMP_PATH, log=lambda s: print(s, flush=True)),
                 kernel_log.COLUMNS)
     # network connections: the sockets among the open files
     uids = {p['pid']: p.get('uid') for p in procs}
     for f in files:
         f.setdefault('uid', uids.get(f['pid']))
-    write_table(db, outdir, 'network_connections', net_sockets.connections(k, files, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'network_connections', lambda: net_sockets.connections(k, files, log=lambda s: print(s, flush=True)),
                 net_sockets.COLUMNS)
     # file contents from the page cache (rebuilt files; the sqlite stage reads the databases among them)
     cached, cache = page_cache.rebuild(k, files, outdir, log=lambda s: print(s, flush=True))
@@ -429,54 +429,58 @@ def run_kernel_stage(m, db, outdir):
         print('    name cache: failed (%s)' % ex, flush=True)
         dnames = []
     write_table(db, outdir, 'cached_names', dnames, dentry_names.COLUMNS)
-    write_table(db, outdir, 'app_settings', prefs_xml.settings(k.m, cache, where, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'app_settings', lambda: prefs_xml.settings(k.m, cache, where, log=lambda s: print(s, flush=True)),
                 prefs_xml.COLUMNS)
-    write_table(db, outdir, 'task_snapshots', task_snapshots.tasks(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'task_snapshots', lambda: task_snapshots.tasks(k.m, cache, log=lambda s: print(s, flush=True)),
                 task_snapshots.COLUMNS)
-    write_table(db, outdir, 'clipboard', clipboard.items(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'clipboard', lambda: clipboard.items(k.m, cache, log=lambda s: print(s, flush=True)),
                 clipboard.COLUMNS)
-    write_table(db, outdir, 'app_search_index', app_search_index.scan(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'app_search_index', lambda: app_search_index.scan(k.m, cache, log=lambda s: print(s, flush=True)),
                 app_search_index.COLUMNS)
-    write_table(db, outdir, 'installed_apps', installed_apps.apps(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'installed_apps', lambda: installed_apps.apps(k.m, cache, log=lambda s: print(s, flush=True)),
                 installed_apps.COLUMNS)
-    write_table(db, outdir, 'device_users', installed_apps.users(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'device_users', lambda: installed_apps.users(k.m, cache, log=lambda s: print(s, flush=True)),
                 installed_apps.USER_COLUMNS)
-    ua, ue = usage_stats.usage(k.m, cache, log=lambda s: print(s, flush=True))
+    try:
+        ua, ue = usage_stats.usage(k.m, cache, log=lambda s: print(s, flush=True))
+    except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
+        print('    usage stats: failed, nothing is reported from them (%s: %s)' % (type(ex).__name__, ex), flush=True)
+        ua, ue = [], []
     write_table(db, outdir, 'usage_stats_apps', ua, usage_stats.APP_COLUMNS)
     write_table(db, outdir, 'usage_stats_events', ue, usage_stats.EVENT_COLUMNS)
-    write_table(db, outdir, 'graphics_stats', usage_stats.graphics(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'graphics_stats', lambda: usage_stats.graphics(k.m, cache, log=lambda s: print(s, flush=True)),
                 usage_stats.GRAPHICS_COLUMNS)
-    write_table(db, outdir, 'json_files', json_files.files(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'json_files', lambda: json_files.files(k.m, cache, log=lambda s: print(s, flush=True)),
                 json_files.COLUMNS)
-    write_table(db, outdir, 'leveldb_records', leveldb.stores(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'leveldb_records', lambda: leveldb.stores(k.m, cache, log=lambda s: print(s, flush=True)),
                 leveldb.COLUMNS)
-    write_table(db, outdir, 'fcm_messages', fcm_messages.messages(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'fcm_messages', lambda: fcm_messages.messages(k.m, cache, log=lambda s: print(s, flush=True)),
                 fcm_messages.COLUMNS)
-    write_table(db, outdir, 'protobuf_files', protobuf_files.files(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'protobuf_files', lambda: protobuf_files.files(k.m, cache, log=lambda s: print(s, flush=True)),
                 protobuf_files.COLUMNS)
-    write_table(db, outdir, 'notification_history',
-                notification_history.history(k.m, cache, log=lambda s: print(s, flush=True)), notification_history.COLUMNS)
-    write_table(db, outdir, 'notification_channels',
-                notification_policy.channels(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'notification_history',
+                lambda: notification_history.history(k.m, cache, log=lambda s: print(s, flush=True)), notification_history.COLUMNS)
+    read_table(db, outdir, 'notification_channels',
+                lambda: notification_policy.channels(k.m, cache, log=lambda s: print(s, flush=True)),
                 notification_policy.CHANNEL_COLUMNS)
-    write_table(db, outdir, 'notification_access',
-                notification_policy.access(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'notification_access',
+                lambda: notification_policy.access(k.m, cache, log=lambda s: print(s, flush=True)),
                 notification_policy.ACCESS_COLUMNS)
-    write_table(db, outdir, 'app_ops', system_state.app_ops(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'app_ops', lambda: system_state.app_ops(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.APPOPS_COLUMNS)
-    write_table(db, outdir, 'app_op_events', system_state.app_op_events(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'app_op_events', lambda: system_state.app_op_events(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.OPEVENT_COLUMNS)
-    write_table(db, outdir, 'runtime_permissions', system_state.permissions(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'runtime_permissions', lambda: system_state.permissions(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.PERMISSION_COLUMNS)
-    write_table(db, outdir, 'bluetooth_devices', system_state.bluetooth(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'bluetooth_devices', lambda: system_state.bluetooth(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.BT_COLUMNS)
-    write_table(db, outdir, 'android_settings', system_state.settings(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'android_settings', lambda: system_state.settings(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.SETTING_COLUMNS)
-    write_table(db, outdir, 'scheduled_jobs', system_state.jobs(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'scheduled_jobs', lambda: system_state.jobs(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.JOB_COLUMNS)
-    write_table(db, outdir, 'device_admins', system_state.device_admins(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'device_admins', lambda: system_state.device_admins(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.ADMIN_COLUMNS)
-    write_table(db, outdir, 'wifi_config', system_state.wifi(k.m, cache, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'wifi_config', lambda: system_state.wifi(k.m, cache, log=lambda s: print(s, flush=True)),
                 system_state.WIFI_COLUMNS)
     if outdir and cache:
         write_table(db, outdir, 'rebuilt_databases', page_cache.save_databases(
@@ -552,12 +556,13 @@ def run_logd_stage(m, db, outdir, years):
     byproc = {p['pid']: p for p in procs}
     # Android users (uid // 100000) that have a process in the dump; without a process list, users 0 and 1
     users = {p['uid'] // 100000 for p in procs if isinstance(p.get('uid'), int)} | {0} if procs else {0, 1}
-    rows, seen = [], {}
+    rows, seen, set_aside = [], {}, 0
     for r in decoded:
         if r['status'] in ('message did not decode (page reused?)', 'message did not decode'):
             continue                                         # most likely a false match on the header pattern
-        if isinstance(r.get('uid'), int) and r['uid'] // 100000 not in users:
-            continue                                         # a uid of no Android user on this device: a chance match
+        if r['status'] != 'ok' and isinstance(r.get('uid'), int) and r['uid'] // 100000 not in users:
+            set_aside += 1                                   # no text, and a uid of no Android user seen: a chance match
+            continue
         key = (r['sec'], r['nsec'], r['pid'], r['tid'], r['tag'], r['message'])
         if key in seen:
             seen[key]['_offs'].add(r['offset'])           # copies = distinct places in the dump
@@ -571,6 +576,8 @@ def run_logd_stage(m, db, outdir, years):
                           'running, different uid (PID reused)' if p else 'not running at acquisition')
         r['message_offset_hex'] = '0x%X' % r['message_offset'] if r['message_offset'] is not None else None
         rows.append(r)
+    if set_aside:
+        print('    %d unreadable records with a UID of no Android user seen in the dump set aside' % set_aside, flush=True)
     for r in rows:
         r['copies'] = len(r.pop('_offs'))
     rows.sort(key=lambda r: (r['sec'], r['nsec'], r['offset']))
@@ -580,6 +587,30 @@ def run_logd_stage(m, db, outdir, years):
 
 
 # ================================================================ output
+def _storable(v):
+    """v as SQLite can store it: text with a lone surrogate (broken JSON or UTF-16) keeps it as a \\udXXX
+    escape, and an integer wider than 64 bits becomes text."""
+    if isinstance(v, str):
+        try:
+            v.encode('utf-8')
+        except UnicodeEncodeError:
+            return v.encode('utf-8', 'backslashreplace').decode('utf-8')
+    elif isinstance(v, int) and not -(1 << 63) <= v < 1 << 63:
+        return str(v)
+    return v
+
+
+def read_table(db, outdir, name, reader, cols):
+    """write_table over reader(); a reader that fails is logged and leaves its own table empty, so one damaged
+    file does not stop the tables after it."""
+    try:
+        rows = reader()
+    except Exception as ex:                                  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        print('    %s: failed, nothing is reported from it (%s: %s)' % (name, type(ex).__name__, ex), flush=True)
+        rows = []
+    write_table(db, outdir, name, rows, cols)
+
+
 def write_table(db, outdir, name, rows, cols):
     for r in rows:
         r['offset_hex'] = '0x%X' % r['offset']
@@ -589,7 +620,7 @@ def write_table(db, outdir, name, rows, cols):
         db.execute('DROP %s "%s"' % (kind[0].upper(), name))
     db.execute('CREATE TABLE %s (%s)' % (name, ', '.join('"%s"' % c for c in cols)))
     db.executemany('INSERT INTO %s VALUES (%s)' % (name, ','.join('?' * len(cols))),
-                   [[r.get(c) for c in cols] for r in rows])
+                   [[_storable(r.get(c)) for c in cols] for r in rows])
     if not outdir:                                     # tables kept in the database only (library use)
         return
     with open(os.path.join(outdir, name + '.csv'), 'w', newline='', encoding='utf-8') as fh:

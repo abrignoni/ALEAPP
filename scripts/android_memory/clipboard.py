@@ -49,6 +49,12 @@ def _paths(v, out):
     return out
 
 
+def _cut(v):
+    if isinstance(v, str) and '\0' in v:
+        return v.split('\0', 1)[0] + ' (cut: a page of this item was not in RAM)'
+    return v
+
+
 def items(m, cache, log=print):
     order = {}
     for path, (size, pages) in cache.items():
@@ -75,6 +81,9 @@ def items(m, cache, log=print):
         other = {k: v for k, v in o.items() if k not in META and k != 'mImagePath' and v not in (None, '', [], {})}
         texts = [v for k, v in other.items() if isinstance(v, str)]
         content = img or (texts[0] if texts else '')
+        rest = {k: v for k, v in other.items() if v is not content}
+        if len(pages) < (size + 4095) // 4096:                       # a missing page reads as zeros
+            content, rest = _cut(content), {k: _cut(v) for k, v in rest.items()}
         rows.append(dict(offset=pages[0], history_position=order.get(folder), copied_utc=_ms(o.get('mTimestamp')),
                          kind=_kind(o.get('@class')), content=content, image_path=img,
                          image_in_ram=(('%d of %d pages' % (len(cache[img][1]), (cache[img][0] + 4095) // 4096))
@@ -82,7 +91,7 @@ def items(m, cache, log=print):
                          caller_uid=o.get('mCallerUid'), protected=o.get('mIsProtected'), clip_id=o.get('mClipId'),
                          label=o.get('mLabel') if isinstance(o.get('mLabel'), str) else '',
                          in_history='yes' if folder in order else ('no' if order else 'unknown (history list not in RAM)'),
-                         other_fields=str({k: v for k, v in other.items() if v is not content})[:2000] if other else '',
+                         other_fields=str(rest)[:2000] if other else '',
                          clip_file=path))
     rows.sort(key=lambda r: (r['history_position'] is None, r['history_position'] or 0, r['copied_utc']))
     log('    clipboard: %d items (%d in the history list)' % (len(rows), sum(1 for r in rows if r['in_history'] == 'yes')))

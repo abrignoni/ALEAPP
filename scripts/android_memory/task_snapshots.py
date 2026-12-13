@@ -108,7 +108,7 @@ def tasks(m, cache, log=print):
             continue
         x = TASK.match(path)
         if x:
-            root = prefs_xml._parse(page_cache.file_bytes(m, size, pages))  # pylint: disable=protected-access
+            root = prefs_xml.parse_cached(m, size, pages)
             if root is not None and root.tag == 'task':
                 rec[(int(x.group(1)), int(x.group(2)))] = (dict(root.attrib), pages[min(pages)])
     rows = []
