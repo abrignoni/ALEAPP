@@ -49,7 +49,8 @@ class AllTrailsOldSchemaTest(unittest.TestCase):
     def run_all(self, old):
         with tempfile.TemporaryDirectory() as root:
             files = _build(root, old)
-            context = SimpleNamespace(get_files_found=lambda: files)
+            context = SimpleNamespace(get_files_found=lambda: files,  # the module names each store's Android User
+                                      get_relative_path=lambda path: pathlib.Path(path).relative_to(root).as_posix())
             with patch('scripts.ilapfuncs.logfunc'):
                 return (allTrails.alltrails_recorded_activities.__wrapped__(context),
                         allTrails.alltrails_user.__wrapped__(context),
