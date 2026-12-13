@@ -2,9 +2,9 @@ __artifacts_v2__ = {
     "samsungTrash": {
         "name": "Samsung Trash",
         "description": "Parses Samsung trash records from com.samsung.android.providers.trash",
-        "author": "Kalinko",
+        "author": "Kalinko, @G33KF, Claude",
         "creation_date": "2026-02-21",
-        "last_update_date": "2026-02-21",
+        "last_update_date": "2026-12-13",
         "requirements": "inspect, pathlib",
         "category": "Cloud & Files",
         "notes": "More info on: https://bebinary4n6.blogspot.com/2026/02/samsung-trash-provider-app-traces-of.html",
@@ -50,7 +50,8 @@ def samsungTrash(context):
 
     data_list = []
     source_paths = set()
-    media_files = [str(path) for path in files_found if "/.Trash/" in str(path)]
+    # A Windows seeker stages backslash paths; trash.db writes its paths with slashes
+    media_files = [str(path) for path in files_found if "/.Trash/" in str(path).replace("\\", "/")]
 
     for file_found in files_found:
         file_found = str(file_found)
@@ -68,7 +69,7 @@ def samsungTrash(context):
             suffix = trash_file_path.split("/Android/.Trash/", 1)[1]
             matched_media_path = ""
             for media_path in media_files:
-                if media_path.endswith(suffix):
+                if media_path.replace("\\", "/").endswith(suffix):
                     matched_media_path = media_path
                     break
 
