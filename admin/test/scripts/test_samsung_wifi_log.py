@@ -96,7 +96,7 @@ class SamsungWifiLogTest(unittest.TestCase):
                          'callingUid=1000(com.android.settings) cNid=-1'),
             _line(after, event)])
         self.assertEqual(rows, [(asked, '12-31 22:00:00.000', 'Connection Requested', 'Made "up"', 'WPA_PSK',
-                                 'true', 'com.android.settings', -1, '')])
+                                 'true', 'com.android.settings', -1)])
 
     def test_no_calculated_time_when_the_lines_around_it_do_not_settle_it(self):
         event = f'Connecting event, timestamp ={{ts}}: , new AP:{AP}'
@@ -117,8 +117,8 @@ class SamsungWifiLogTest(unittest.TestCase):
             _line(when, 'EVENT_REMOVE_NETWORK_START: getWifiConfiguration() failed'),
             _line(when, 'CHANGE_REASON_REMOVED: , nid: 4, pName: com.example.app ConfigKey: "Made up"SAE')])
         self.assertEqual([(row[0], *row[2:]) for row in rows], [
-            (when, 'Removal Requested', '', '', '', 'com.android.settings', 3, ''),
-            (when, 'Network Removed', 'Made up', 'SAE', '', '', 4, 'com.example.app')])
+            (when, 'Removal Requested', '', '', '', 'com.android.settings', 3),
+            (when, 'Network Removed', 'Made up', 'SAE', '', '', 4)])
 
 
 if __name__ == '__main__':

@@ -104,8 +104,8 @@ __artifacts_v2__ = {
                 "the value the asking app passed. It was true on every row that had one.\n"
                 "On the Android 10 image the entries hold a Network ID and no network name. Removal "
                 "Requested is the Android 10 entry for an app asking to remove a network. Network Removed "
-                "is the entry of the Android 13 and 14 builds, where Foreground Process is the process last "
-                "recorded as in the foreground. No test image has one, so it is not confirmed on data.\n"
+                "is the entry of the Android 13 and 14 builds "
+                "when a saved network is removed. No test image has one, so it is not confirmed on data.\n"
                 "SSID and Security are the two parts of the logged network key, and are blank where the key "
                 "was not logged. Network ID is the number the device uses for a saved network, as logged. "
                 "-1 is logged for a request with no saved network number.\n"
@@ -173,7 +173,7 @@ _FOREGROUND = re.compile(r'Foreground package,: +(.*)\(-?\d+\)$')
 _REQUESTED = re.compile(r'setConnectionAttemptInfo: nid=(-?\d+) byUser=(\w+) (?:configKey=(.*) )?'
                         r'callingUid=-?\d+\((.*)\) cNid=-?\d+$')
 _STARTED_10 = re.compile(r'EVENT_(CONNECT|REMOVE)_NETWORK_START: , nid: (-?\d+), uid: -?\d+, pName: ([^\s,]*)')
-_REMOVED = re.compile(r'CHANGE_REASON_REMOVED: , nid: (-?\d+), pName: (.*?) ConfigKey: (.*)$')
+_REMOVED = re.compile(r'CHANGE_REASON_REMOVED: , nid: (-?\d+), pName: .*? ConfigKey: (.*)$')
 _QUARTER = 900
 
 
@@ -301,7 +301,7 @@ def _first(pattern, text):
 
 @artifact_processor
 def samsungWifiConnectionLog(context):
-    data_headers = (('Timestamp', 'datetime'), 'Event', 'BSSID', 'Wi-Fi Off By (Package)',
+    data_headers = (('Timestamp', 'datetime'), 'Event', 'BSSID', 'Package (Wi-Fi Off)',
                     ('RSSI', 'number'), 'Foreground Process')
     data_list = []
     sources = []
@@ -326,24 +326,24 @@ def samsungWifiConnectionLog(context):
 
 
 def _choice(text):
-    '''(event, SSID, security, by user, package, network ID, foreground process) or None.'''
+    '''(event, SSID, security, by user, package, network ID) or None.'''
     match = _REQUESTED.match(text)
     if match:
-        return ('Connection Requested', *_network(match[3]), match[2], _shown(match[4]), int(match[1]), '')
+        return ('Connection Requested', *_network(match[3]), match[2], _shown(match[4]), int(match[1]))
     match = _STARTED_10.match(text)
     if match:
         event = 'Connection Requested' if match[1] == 'CONNECT' else 'Removal Requested'
-        return event, '', '', '', _shown(match[3]), int(match[2]), ''
+        return event, '', '', '', _shown(match[3]), int(match[2])
     match = _REMOVED.match(text)
     if match:
-        return ('Network Removed', *_network(match[3]), '', '', int(match[1]), _shown(match[2]))
+        return ('Network Removed', *_network(match[2]), '', '', int(match[1]))
     return None
 
 
 @artifact_processor
 def samsungWifiNetworksChosen(context):
     data_headers = (('Calculated Time', 'datetime'), 'Log Time (as stored)', 'Event', 'SSID', 'Security',
-                    'By User (as stored)', 'Requesting Package', ('Network ID', 'number'), 'Foreground Process')
+                    'By User (as stored)', 'Requesting Package', ('Network ID', 'number'))
     data_list = []
     sources = []
     for files, lines in _logs(context, 'Samsung Wi-Fi Networks Chosen or Removed'):
