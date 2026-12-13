@@ -135,11 +135,6 @@ def _from_db(source, pattern):
     return _re.fullmatch(pattern, name) is not None
 
 
-def _known_db(source):
-    path = _db(source)
-    return path if isinstance(path, str) and path.startswith('/') and '<inode' not in path else None
-
-
 def _may_be_same_db(a, b):
     """False when two rows come from two known databases: the same row in two users' databases is two rows."""
     a, b = _known_db(a), _known_db(b)
@@ -274,9 +269,10 @@ def photo_kind(v):
 
 
 def install_request(*where):
-    """A value of a Play Store install request (protobuf) by field numbers. The app's title (2.7) and the account
-    (2.6) were compared with the title and account columns of the Play Store's localappstate.db; what the two
-    times (1 and 2.20, Unix ms) mark is not established."""
+    """A value of a Play Store install request (protobuf) by field numbers. The account (2.6) was the same as in
+    the Play Store's localappstate.db for every request decoded on one dump. The text in 2.7 is the app's title in
+    some of them and differs from that database's title in others, for a reason not looked into. What the two times
+    (1 and 2.20, Unix ms) mark is not established."""
     def f(v):
         b = _raw(v)
         try:

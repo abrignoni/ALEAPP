@@ -56,8 +56,8 @@ def main():
 
 
 if __name__ == '__main__':
-    # Nothing in ALEAPP starts a process through multiprocessing today. If something
-    # does, a frozen child re-runs this executable, and without this it would open a
-    # second window or parse the parent's arguments again.
+    # The Android Memory artifacts scan a RAM dump in several processes. In a build each
+    # child re-runs this executable, and without this it would open a second window or
+    # parse the parent's arguments again.
     multiprocessing.freeze_support()
     sys.exit(main())

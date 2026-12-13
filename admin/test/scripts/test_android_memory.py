@@ -425,6 +425,7 @@ class Clipboard(unittest.TestCase):
 
 
 class Stages(unittest.TestCase):
+    # pylint: disable=protected-access
     def test_stage_that_fails_runs_once_and_the_rest_go_on(self):
         ran = []
 
@@ -446,6 +447,46 @@ class Stages(unittest.TestCase):
                     one.fh.close()
                     one.db.close()
         self.assertEqual(['events', 'logd', 'kernel', 'records_app', 'sqlite'], ran)
+
+    def test_an_empty_table_after_a_failed_stage_is_an_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'x.bin')
+            Path(f).write_bytes(b'\0' * P)
+            one = android_memory.Dump(f)
+            try:
+                one.check('sqlite', table='calls')                  # nothing failed: an empty table is empty
+                one.failed['kernel'] = 'RuntimeError: no task list'
+                one.check('props', 'events', 'logd')
+                with self.assertRaisesRegex(android_memory.ReadError, 'kernel stage'):
+                    one.check('sqlite', table='calls')
+                one.failed.clear()
+
+                def broken():
+                    raise ValueError('bad file')
+                with mock.patch.object(stages, 'print', create=True):
+                    stages.read_table(one.db, None, 'wifi', broken, ['ssid'])
+                one.check('kernel', table='calls')
+                with self.assertRaisesRegex(android_memory.ReadError, 'bad file'):
+                    one.check('kernel', table='wifi')
+            finally:
+                one.close()
+
+    def test_one_dump_is_kept_open(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(android_memory._cache, clear=True):
+            files = [os.path.join(d, n) for n in ('a.bin', 'b.bin')]
+            for f in files:
+                Path(f).write_bytes(b'\0' * P)
+            first, second = (android_memory.get(f) for f in files)
+            self.assertTrue(first.fh.closed)
+            self.assertIs(second, android_memory.get(files[1]))
+            second.close()
+
+    def test_full_record_search_is_the_first_to_read_the_databases(self):
+        def wants(func):
+            s = androidMemory._STAGE.get(func, ())
+            return s if isinstance(s, tuple) else (s,)
+        readers = [f for f in androidMemory.__artifacts_v2__ if 'sqlite' in wants(f)]
+        self.assertEqual('androidMemoryCarvedRecords', readers[0])
 
 
 class Input(unittest.TestCase):

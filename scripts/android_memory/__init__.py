@@ -39,6 +39,10 @@ def _log(msg):
 setattr(_st, 'print', lambda *a, **k: _log(' '.join(str(x) for x in a)))     # stage progress goes to the run log
 
 
+class ReadError(RuntimeError):
+    """Part of a dump could not be read, so an empty table does not mean there was nothing."""
+
+
 class Dump:
     def __init__(self, path):
         self.path = path
@@ -48,6 +52,7 @@ class Dump:
         self.abspath = os.path.abspath(path)            # worker processes open the dump themselves
         self.page_cache = {}                            # path -> (size, pages), filled by this dump's kernel stage
         self.done = set()
+        self.failed = {}                                # stage -> why it stopped
         self.carved = []                                # records found by the record search, if it ran
 
     def _run(self, stage):
@@ -117,6 +122,11 @@ class Dump:
         db.commit()
         self.done.add(stage)
 
+    def close(self):
+        self.db.close()
+        self.m.close()
+        self.fh.close()
+
     def need(self, *wanted):
         todo = set()
         stack = list(wanted)
@@ -137,8 +147,24 @@ class Dump:
                     _log('Android Memory: the %s stage stopped (%s: %s); what it had not read yet is not reported'
                          % (s, type(ex).__name__, ex))
                     self.db.commit()
+                    self.failed[s] = '%s: %s' % (type(ex).__name__, ex)
                     self.done.add(s)
         return self
+
+    def check(self, *wanted, table=None):
+        """Raise ReadError when a stage in wanted, or one it needs, stopped, or when the reader of table failed. For
+        an artifact left with no rows: the run then records an error for it, not a completed read of nothing."""
+        stack, seen = list(wanted), set()
+        while stack:
+            s = stack.pop()
+            if s in self.failed:
+                raise ReadError('the %s stage of the RAM dump stopped (%s)' % (s, self.failed[s]))
+            if s not in seen:
+                seen.add(s)
+                stack.extend(NEEDS.get(s, ()))
+        for name, why in self.rows('failed_readers', ['name', 'reason']):
+            if name == table:
+                raise ReadError('%s could not be read from the RAM dump (%s)' % (name, why))
 
     def rows(self, table, cols, order=None):
         """Rows of a stage table as lists, in the order of cols. Empty if the table was not written."""
@@ -180,5 +206,7 @@ def get(path, *stages):
     with _lock:
         d = _cache.get(path)
         if d is None:
+            for old in list(_cache):         # one dump is kept open at a time
+                _cache.pop(old).close()
             d = _cache[path] = Dump(path)
         return d.need(*stages)
