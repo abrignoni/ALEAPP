@@ -2,7 +2,8 @@ __artifacts_v2__ = {
     "simplex_messages": {
         "name": "SimpleX Chat - Messages",
         "description": "Parses the chat items held in the SimpleX Chat Android encrypted database, with the "
-                       "direction, the contact and the item text.",
+                       "direction, the contact and the item text. Record Origin marks the messages read from "
+                       "the app's own backup of that database that the live database does not hold.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
         "last_update_date": "2026-12-13",
@@ -44,23 +45,67 @@ __artifacts_v2__ = {
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Messages.hs#L595-L597): "
                  "the lifetime in seconds under the setting the app names Disappearing messages "
                  "(https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Types/Preferences.hs#L63), "
-                 "and the delete time, which the app leaves empty on a received message until it is "
-                 "read (Messages.hs, CITimed and contactTimedTTL, "
+                 "and the delete time, a UTC time that the app leaves empty on a received message "
+                 "until it is read (Messages.hs, CITimed and contactTimedTTL, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Messages.hs#L503-L519). "
-                 "Group ID, Disappearing TTL and Disappears At were empty on every row of anne_a15 and "
-                 "kevin_pocox7_a15, so those three columns were not exercised on real data, and User "
-                 "Mention was uniformly zero. On the same images 3 and 2 rows have no contact and no "
-                 "group. They carry a note_folder_id, which this artifact does not report, and show as "
-                 "Sent with a blank Contact. Item Content is the record's own structured content, as "
-                 "stored. On the two images every row with no text was an image, file or video message "
-                 "(7 and 8 rows), and Item Content is what identifies it. Field mapping was done "
-                 "against two private samples provided by Mattia; no sample data is recorded for them.",
+                 "Group ID was empty on every row of anne_a15 and kevin_pocox7_a15, so it was not "
+                 "exercised on real data, and User Mention was uniformly zero. Disappearing TTL and "
+                 "Disappears At were empty on every live row of both. On the same images 3 and 2 rows "
+                 "have no contact and no group. They carry a note_folder_id, which this artifact does "
+                 "not report, and show as Sent with a blank Contact. Item Content is the record's own "
+                 "structured content, as stored. On the two images every row with no text was an "
+                 "image, file or video message (7 and 8 rows), and Item Content is what identifies it. "
+                 "Field mapping was done against two private samples provided by Mattia; no sample "
+                 "data is recorded for them. Record Origin. Live rows come from files_chat.db. App "
+                 "backup rows come from files_chat.db.bak, a whole encrypted copy of the database that "
+                 "the app writes beside it. They are a normal read of that copy, not data rebuilt from "
+                 "free space or a log. At the commits cited, three places in the app's source write "
+                 "the copy: before it runs schema migrations on an existing database, an upgrade or a "
+                 "downgrade (simplexmq, Agent/Store/SQLite.hs, "
+                 "https://github.com/simplex-chat/simplexmq/blob/85a7fbf5381e71e605757e399791db9d58b71a1d/src/Simplex/Messaging/Agent/Store/SQLite.hs#L84, "
+                 "run from "
+                 "https://github.com/simplex-chat/simplexmq/blob/85a7fbf5381e71e605757e399791db9d58b71a1d/src/Simplex/Messaging/Agent/Store/Migrations.hs#L69), "
+                 "before it imports an archive (simplex-chat, Archive.hs, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Archive.hs#L85) "
+                 "and before it re-encrypts the database under another key, which is how the "
+                 "passphrase is set, changed or removed "
+                 "(https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Archive.hs#L163). "
+                 "Which of them wrote the copy on either image is not established. On anne_a15 the "
+                 "copy lacks the live database's newest 9 schema migrations and on kevin_pocox7_a15 "
+                 "the newest 1, and each holds all the others. A record is matched on its Chat Item ID "
+                 "and its stored creation time together, because an imported archive can put another "
+                 "database in the live one's place. A backup message with no match is reported as App "
+                 "backup. One that holds text, structured content or quoted content different from its "
+                 "match is reported as Earlier version beside the live row; an empty value in the "
+                 "backup does not count as different. No tested image has one, so this is covered only "
+                 "by the unit test. All others are not repeated, including those that differ only in "
+                 "the stored item status, the update time or a reference to another table (115 on "
+                 "anne_a15 and 16 on kevin_pocox7_a15). Why a record is in the backup and not in the "
+                 "live database is not established. Recovery Method and Recovery Location are filled "
+                 "only on the rows from the backup. Contact on those rows, and Sender on the received "
+                 "ones, are the names the backup itself holds. When no live database was read beside a "
+                 "backup, every row of the backup is reported. A backup is opened with the same keys "
+                 "as a live database, so one made under a passphrase that secrets.json does not carry "
+                 "does not open; that is logged and the live rows are still reported. A backup that "
+                 "does not open, one with no live database and one beside an unrelated live database "
+                 "were checked only on constructed inputs made from the two images. A column an older "
+                 "database lacks is reported empty. This was exercised only on a constructed input, "
+                 "the anne_a15 backup read with no live database, and in the unit test. On "
+                 "kevin_pocox7_a15 the backup adds 11 messages, and they are the only rows of the two "
+                 "images with Disappearing TTL and Disappears At filled. On anne_a15 it adds none. The "
+                 "app also keeps files_agent.db "
+                 "(https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Options/SQLite.hs#L70-L74), "
+                 "with a files_agent.db.bak on both images. This artifact reads neither. By its schema "
+                 "that database holds the messaging agent's servers, connections, queues, message "
+                 "deliveries, encryption ratchets and file transfers (simplexmq, "
+                 "https://github.com/simplex-chat/simplexmq/blob/85a7fbf5381e71e605757e399791db9d58b71a1d/src/Simplex/Messaging/Agent/Store/SQLite/Migrations/agent_schema.sql).",
         "sample_data": {
             "anne_a15": "Android 15 | 512 rows",
-            "kevin_pocox7_a15": "Android 15 | 158 rows",
+            "kevin_pocox7_a15": "Android 15 | 169 rows",
         },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
+            '*/chat.simplex.app/files_chat.db.bak',
             '*/Secrets/secrets.json',
         ),
         "output_types": ["html", "tsv", "timeline", "lava"],
@@ -79,8 +124,9 @@ __artifacts_v2__ = {
     },
     "simplex_contacts": {
         "name": "SimpleX Chat - Contacts",
-        "description": "Parses the contacts held in the SimpleX Chat Android encrypted "
-                       "database, with the display name and the stored chat timestamp.",
+        "description": "Parses the contacts held in the SimpleX Chat Android encrypted database, with the "
+                       "display name and the stored chat timestamp. The contacts in the app's own backup of "
+                       "that database are reported only when no live database was read beside it.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
         "last_update_date": "2026-12-13",
@@ -88,13 +134,13 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "One row per row of the contacts table, read from the same encrypted database as the "
                  "messages and subject to the same requirement that the extraction carries the key. "
-                 "The app also keeps a row there for the account's own profile, with is_user set "
-                 "(simplex-chat, Store/Profiles.hs, "
+                 "The app also keeps a row there for the account's own profile. Is User is the is_user "
+                 "column, which the app sets to 1 when it creates that row (simplex-chat, "
+                 "Store/Profiles.hs, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Profiles.hs#L153-L156). "
-                 "That was 1 of the 4 rows on anne_a15 and 1 of the 6 on kevin_pocox7_a15. This "
-                 "artifact does not report is_user, so that row is not marked. Last Chat is the "
-                 "chat_ts column. The app writes it when it creates the contact (Store/Shared.hs, "
-                 "createContact_, "
+                 "It is 1 on 1 of the 4 rows on anne_a15 and 1 of the 6 on kevin_pocox7_a15, and 0 on "
+                 "the others. Last Chat is the chat_ts column. The app writes it when it creates the "
+                 "contact (Store/Shared.hs, createContact_, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Shared.hs#L389-L402) "
                  "and again, with the local time of saving, when it saves a sent or received chat item "
                  "that it treats as requiring attention, or any item while the contact's chat is "
@@ -120,13 +166,19 @@ __artifacts_v2__ = {
                  "the contact_link value of the contact's profile, a blob shown as text when its bytes "
                  "are printable UTF-8, as every one was on the two images, and as hexadecimal when "
                  "they are not. Field mapping was done against two private samples provided by Mattia; "
-                 "no sample data is recorded for them.",
+                 "no sample data is recorded for them. The app's own backup, files_chat.db.bak (see "
+                 "the Messages notes), holds the same contacts as the live database on both public "
+                 "images in sample_data and differs only in the last chat time of two contacts on "
+                 "each, so it is not reported beside a live database, and a contact only the backup "
+                 "holds is not listed here. When no live database was read beside it, its contacts are "
+                 "reported and Source File names it.",
         "sample_data": {
             "anne_a15": "Android 15 | 4 rows",
             "kevin_pocox7_a15": "Android 15 | 6 rows",
         },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
+            '*/chat.simplex.app/files_chat.db.bak',
             '*/Secrets/secrets.json',
         ),
         "output_types": ["html", "tsv", "lava"],
@@ -134,8 +186,9 @@ __artifacts_v2__ = {
     },
     "simplex_files": {
         "name": "SimpleX Chat - Files",
-        "description": "Parses the file transfers recorded in the SimpleX Chat Android "
-                       "encrypted database, and whether the stored file is present.",
+        "description": "Parses the file transfers recorded in the SimpleX Chat Android encrypted database, "
+                       "and whether the stored file is present. Record Origin marks the records read from "
+                       "the app's own backup of that database that the live database does not hold.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
         "last_update_date": "2026-12-13",
@@ -158,13 +211,19 @@ __artifacts_v2__ = {
                  "with no zone (sqlcipher-simple, utcTimeToBuilder, "
                  "https://github.com/simplex-chat/sqlcipher-simple/blob/a46bd361a19376c5211f1058908fc0ae6bf42446/Database/SQLite/Simple/Time/Implementation.hs#L142-L147), "
                  "so the stored times are read as UTC. Field mapping was done against two private "
-                 "samples provided by Mattia; no sample data is recorded for them.",
+                 "samples provided by Mattia; no sample data is recorded for them. Rows from the app's "
+                 "own backup, files_chat.db.bak, are marked in Record Origin and chosen as the "
+                 "Messages notes describe, matched on File ID and the stored creation time; a record "
+                 "both databases hold is reported once, from the live one. The figures above are for "
+                 "the live rows. On kevin_pocox7_a15 the backup adds 4 records, all of voice messages, "
+                 "with File Present No, and on anne_a15 it adds none.",
         "sample_data": {
             "anne_a15": "Android 15 | 20 rows",
-            "kevin_pocox7_a15": "Android 15 | 21 rows",
+            "kevin_pocox7_a15": "Android 15 | 25 rows",
         },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
+            '*/chat.simplex.app/files_chat.db.bak',
             '*/chat.simplex.app/files/app_files/*',
             '*/Secrets/secrets.json',
         ),
@@ -174,7 +233,9 @@ __artifacts_v2__ = {
     "simplex_message_edits": {
         "name": "SimpleX Chat - Message Edits",
         "description": "Parses the stored versions of SimpleX Chat messages whose content was changed. The "
-                       "app stores the current version as well as the earlier ones.",
+                       "app stores the current version as well as the earlier ones. Record Origin marks the "
+                       "versions read from the app's own backup of that database that the live database does "
+                       "not hold.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
         "last_update_date": "2026-12-13",
@@ -188,12 +249,12 @@ __artifacts_v2__ = {
                  "(Library/Subscriber.hs, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Library/Subscriber.hs#L1764-L1774). "
                  "A row whose text equals Current Message Text holds the current text. On anne_a15 and "
-                 "kevin_pocox7_a15 that was 4 of 9 rows each, one for each of the 4 messages that have "
-                 "version rows. Edited, in the Messages artifact, was 1 on 3 of those 4 messages on "
-                 "each image. The fourth carried a live flag of 0 and no edited flag. Version Time is "
-                 "the item_version_ts the app wrote with that version: the message's own item_ts for "
-                 "the first version, and for each later one the local time of a sent edit "
-                 "(Library/Commands.hs, "
+                 "kevin_pocox7_a15 that was 4 of 9 live rows each, one for each of the 4 live messages "
+                 "that have version rows. Edited, in the Messages artifact, was 1 on 3 of those 4 "
+                 "messages on each image. The fourth carried a live flag of 0 and no edited flag. "
+                 "Version Time is the item_version_ts the app wrote with that version: the message's "
+                 "own item_ts for the first version, and for each later one the local time of a sent "
+                 "edit (Library/Commands.hs, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Library/Commands.hs#L598-L607) "
                  "or the broker timestamp of a received one (Library/Subscriber.hs, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Library/Subscriber.hs#L1778-L1792). "
@@ -205,13 +266,19 @@ __artifacts_v2__ = {
                  "Direction is the item_sent value of the message the version belongs to, 1 shown as "
                  "Sent and 0 as Received, and is blank where no chat_items row matches the version "
                  "(not seen on the two images). Field mapping was done against two private samples "
-                 "provided by Mattia; no sample data is recorded for them.",
+                 "provided by Mattia; no sample data is recorded for them. Rows from the app's own "
+                 "backup, files_chat.db.bak, are marked in Record Origin and chosen as the Messages "
+                 "notes describe, matched on Version ID and the stored creation time; a version both "
+                 "databases hold is reported once, from the live one. Current Message Text on the rows "
+                 "from the backup is the backup's own text for the message. On kevin_pocox7_a15 the "
+                 "backup adds 2 versions of one message, and on anne_a15 it adds none.",
         "sample_data": {
             "anne_a15": "Android 15 | 9 rows",
-            "kevin_pocox7_a15": "Android 15 | 9 rows",
+            "kevin_pocox7_a15": "Android 15 | 11 rows",
         },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
+            '*/chat.simplex.app/files_chat.db.bak',
             '*/Secrets/secrets.json',
         ),
         "output_types": ["html", "tsv", "timeline", "lava"],
@@ -219,8 +286,9 @@ __artifacts_v2__ = {
     },
     "simplex_reactions": {
         "name": "SimpleX Chat - Reactions",
-        "description": "Parses the reactions recorded against SimpleX Chat messages, with the reaction and its "
-                       "direction.",
+        "description": "Parses the reactions recorded against SimpleX Chat messages, with the reaction and "
+                       "its direction. Record Origin marks the reactions read from the app's own backup of "
+                       "the database that the live database does not hold.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
         "last_update_date": "2026-12-13",
@@ -235,26 +303,32 @@ __artifacts_v2__ = {
                  "utcTimeToBuilder, "
                  "https://github.com/simplex-chat/sqlcipher-simple/blob/a46bd361a19376c5211f1058908fc0ae6bf42446/Database/SQLite/Simple/Time/Implementation.hs#L142-L147), "
                  "so the stored times are read as UTC. On anne_a15 and kevin_pocox7_a15 Group ID was "
-                 "empty on every row and Created and Updated were identical; the reactions belonged to "
-                 "one contact on the first and to two on the second. Shared Message ID is a blob "
-                 "holding the shared ID of the message reacted to. For a message it sends, this "
-                 "version of the app makes that ID as 12 random bytes in base64 (Store/Messages.hs, "
-                 "createNewSndMessage, "
+                 "empty on every row and Created and Updated were identical; on the live rows the "
+                 "reactions belonged to one contact on the first and to two on the second. The 2 "
+                 "backup reactions on kevin_pocox7_a15 belong to one further contact. Shared Message "
+                 "ID is a blob holding the shared ID of the message reacted to. For a message it "
+                 "sends, this version of the app makes that ID as 12 random bytes in base64 "
+                 "(Store/Messages.hs, createNewSndMessage, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Messages.hs#L217-L219, "
                  "and Store/Shared.hs, createWithRandomId' and encodedRandomBytes, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Shared.hs#L556-L576). "
                  "The ID of a received message is the one its sender's client supplied. It is shown as "
                  "text, or as hexadecimal when its bytes are not printable UTF-8. On the two images "
-                 "all 21 values were 16 base64 characters. Reaction is the stored value, as stored, "
+                 "all 23 values were 16 base64 characters. Reaction is the stored value, as stored, "
                  "which the app writes as a structured value rather than a bare character. Field "
                  "mapping was done against two private samples provided by Mattia; no sample data is "
-                 "recorded for them.",
+                 "recorded for them. Rows from the app's own backup, files_chat.db.bak, are marked in "
+                 "Record Origin and chosen as the Messages notes describe, matched on Reaction ID and "
+                 "the stored creation time; a reaction both databases hold is reported once, from the "
+                 "live one. On kevin_pocox7_a15 the backup adds 2 reactions, and on anne_a15 it adds "
+                 "none.",
         "sample_data": {
             "anne_a15": "Android 15 | 10 rows",
-            "kevin_pocox7_a15": "Android 15 | 11 rows",
+            "kevin_pocox7_a15": "Android 15 | 13 rows",
         },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
+            '*/chat.simplex.app/files_chat.db.bak',
             '*/Secrets/secrets.json',
         ),
         "output_types": ["html", "tsv", "timeline", "lava"],
@@ -270,12 +344,13 @@ import sqlite3
 import tempfile
 from datetime import datetime
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.sqlcipher_decrypt import decrypt_sqlcipher_db
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_path, logfunc
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_path, logfunc, null_absent_columns
 
 _PACKAGE = 'chat.simplex.app'
 _DATABASE = 'files_chat.db'
+_BACKUP = 'files_chat.db.bak'
 _SECRETS = 'secrets.json'
 _PAYLOAD_KEY = 'databasePassword'
 
@@ -284,6 +359,11 @@ _PAYLOAD_KEY = 'databasePassword'
 _PAGE_SIZE = 4096
 _KDF_ITERATIONS = 256000
 _HMAC = 'sha512'
+
+_ORIGIN_LIVE = 'Live'
+_ORIGIN_BACKUP = 'App backup'
+_ORIGIN_EARLIER = 'Earlier version'
+_METHOD_BACKUP = 'Backup database read'
 
 _FRACTION = re.compile(r'^(.*\.)(\d+)(.*)$')
 
@@ -410,7 +490,7 @@ def _open_decrypted(database_path, passphrase):
 
 
 def _databases(context):
-    '''[(relative path, open decrypted database)] for each store in the extraction.
+    '''[(relative path, open decrypted database)] for each live store and app backup.
 
     Each store is opened with the key of its own Android user first; the other entries of
     secrets.json are tried only when that key does not open it.
@@ -419,7 +499,7 @@ def _databases(context):
     # keeping a second Android user's copy, so a device with both is not counted twice.
     files = [str(f) for f in unique_files(context)]
     passphrases = _passphrases(files)
-    stores = [f for f in files if os.path.basename(f) == _DATABASE]
+    stores = [f for f in files if os.path.basename(f) in (_DATABASE, _BACKUP)]
     if stores and not passphrases:
         logfunc('SimpleX Chat: the database is present but no key was found in a '
                 'Secrets/secrets.json, so nothing could be decrypted')
@@ -444,9 +524,28 @@ def _databases(context):
     return opened
 
 
+def _stores(context):
+    '''[(live, backup)], each a (relative path, open database) pair or None when not read.
+
+    A backup belongs to the live database of the same folder, whichever storage view of
+    that folder each was found under.
+    '''
+    stores = {}
+    for relative, connection in _databases(context):
+        is_backup = os.path.basename(relative) == _BACKUP
+        folder = os.path.dirname(canonical_path(relative)[0])
+        stores.setdefault(folder, [None, None])[is_backup] = (relative, connection)
+    return [tuple(pair) for pair in stores.values()]
+
+
 def _rows(connection, statement):
-    '''The rows a statement returns, or nothing when the table is absent.'''
+    '''The rows a statement returns, or nothing when the table is absent.
+
+    A backup can predate a schema upgrade, so a column it lacks is read as NULL.
+    '''
     try:
+        statement = null_absent_columns(
+            connection.execute('PRAGMA database_list').fetchone()[2], statement)
         cursor = connection.cursor()
         cursor.execute(statement)
         return cursor.fetchall()
@@ -466,62 +565,98 @@ def _contact_names(connection):
     return names
 
 
+def _readings(context, statement, key, content=()):
+    '''[(row, contact names, relative path, (origin, method, location))] over every store.
+
+    key gives the positions of the record's id and stored creation time. Both are needed:
+    the live database can be an imported one, where the same id is another record. Every live
+    row is returned. A backup row is returned when no live row has its key, or, as an
+    earlier version, when a content position holds a value that the live row does not.
+    '''
+    readings = []
+    for live, backup in _stores(context):
+        current = {}
+        if live:
+            relative, connection = live
+            names = _contact_names(connection)
+            for row in _rows(connection, statement):
+                current[tuple(row[i] for i in key)] = row
+                readings.append((row, names, relative, (_ORIGIN_LIVE, '', '')))
+            connection.close()
+        if backup:
+            relative, connection = backup
+            names = _contact_names(connection)
+            for row in _rows(connection, statement):
+                match = current.get(tuple(row[i] for i in key))
+                if match is None:
+                    origin = _ORIGIN_BACKUP
+                elif any(row[i] not in (None, '') and row[i] != match[i] for i in content):
+                    origin = _ORIGIN_EARLIER
+                else:
+                    continue
+                readings.append((row, names, relative, (origin, _METHOD_BACKUP, _BACKUP)))
+            connection.close()
+    return readings
+
+
 @artifact_processor
 def simplex_messages(context):
     data_list = []
     source_files = []
 
-    for relative, connection in _databases(context):
-        names = _contact_names(connection)
-        for row in _rows(connection, '''
-                SELECT item_ts, created_at, updated_at, item_sent, contact_id, group_id,
-                       item_text, item_content, item_status, item_deleted, item_edited,
-                       item_deleted_ts, quoted_content, quoted_sent, item_live, timed_ttl,
-                       timed_delete_at, user_mention, chat_item_id
-                FROM chat_items'''):
-            (item_ts, created_at, updated_at, item_sent, contact_id, group_id, item_text,
-             item_content, item_status, item_deleted, item_edited, item_deleted_ts,
-             quoted_content, quoted_sent, item_live, timed_ttl, timed_delete_at,
-             user_mention, chat_item_id) = row
-            contact = names.get(contact_id, _text(contact_id))
-            direction = _direction(item_sent)
-            source_files.append(relative)
-            data_list.append((
-                _timestamp(item_ts),
-                _timestamp(created_at),
-                _timestamp(updated_at),
-                _timestamp(item_deleted_ts),
-                direction,
-                {'Sent': 'Account Holder', 'Received': contact}.get(direction, ''),
-                contact,
-                _text(item_text),
-                _text(item_status),
-                _text(item_deleted),
-                _text(item_edited),
-                _text(quoted_content),
-                _text(quoted_sent),
-                _text(item_live),
-                _text(timed_ttl),
-                _timestamp(timed_delete_at) or _text(timed_delete_at),
-                _text(user_mention),
-                _text(group_id),
-                _text(item_content),
-                _text(chat_item_id),
-                relative,
-            ))
-        connection.close()
+    for row, names, relative, (origin, method, location) in _readings(context, '''
+        SELECT item_ts, created_at, updated_at, item_sent, contact_id, group_id,
+               item_text, item_content, item_status, item_deleted, item_edited,
+               item_deleted_ts, quoted_content, quoted_sent, item_live, timed_ttl,
+               timed_delete_at, user_mention, chat_item_id
+        FROM chat_items''', key=(18, 1), content=(6, 7, 12)):
+        (item_ts, created_at, updated_at, item_sent, contact_id, group_id, item_text,
+         item_content, item_status, item_deleted, item_edited, item_deleted_ts,
+         quoted_content, quoted_sent, item_live, timed_ttl, timed_delete_at,
+         user_mention, chat_item_id) = row
+        contact = names.get(contact_id, _text(contact_id))
+        direction = _direction(item_sent)
+        source_files.append(relative)
+        data_list.append((
+            _timestamp(item_ts),
+            _timestamp(created_at),
+            _timestamp(updated_at),
+            _timestamp(item_deleted_ts),
+            _timestamp(timed_delete_at),
+            direction,
+            {'Sent': 'Account Holder', 'Received': contact}.get(direction, ''),
+            contact,
+            _text(item_text),
+            origin,
+            _text(item_status),
+            _text(item_deleted),
+            _text(item_edited),
+            _text(quoted_content),
+            _text(quoted_sent),
+            _text(item_live),
+            _text(timed_ttl),
+            _text(user_mention),
+            _text(group_id),
+            _text(item_content),
+            _text(chat_item_id),
+            method,
+            location,
+            relative,
+        ))
 
-    data_list.sort(key=lambda r: (str(r[0]), str(r[19])), reverse=True)
+    data_list.sort(key=lambda r: (str(r[0]), str(r[-4])), reverse=True)
 
     data_headers = (
         ('Timestamp', 'datetime'),
         ('Created', 'datetime'),
         ('Updated', 'datetime'),
         ('Deleted At', 'datetime'),
+        ('Disappears At', 'datetime'),
         'Direction',
         'Sender',
         'Contact',
         'Message',
+        'Record Origin',
         'Status (as stored)',
         'Deleted (as stored)',
         'Edited (as stored)',
@@ -529,11 +664,12 @@ def simplex_messages(context):
         'Quoted Sent (as stored)',
         'Live (as stored)',
         'Disappearing TTL (as stored)',
-        'Disappears At',
         'User Mention (as stored)',
         'Group ID',
         'Item Content (as stored)',
         'Chat Item ID',
+        'Recovery Method',
+        'Recovery Location',
         'Source File',
     )
     return data_headers, data_list, '\n'.join(sorted(set(source_files)))
@@ -544,23 +680,28 @@ def simplex_contacts(context):
     data_list = []
     source_files = []
 
-    for relative, connection in _databases(context):
+    for live, backup in _stores(context):
+        if live and backup:
+            backup[1].close()
+        relative, connection = live or backup
         for row in _rows(connection, '''
                 SELECT c.created_at, c.updated_at, c.chat_ts, c.contact_id,
                        c.local_display_name, p.display_name, p.full_name, p.local_alias,
                        p.incognito, p.contact_link, p.short_descr, c.favorite, c.deleted,
-                       c.contact_status, c.unread_chat, c.contact_used, c.enable_ntfs
+                       c.contact_status, c.unread_chat, c.contact_used, c.enable_ntfs,
+                       c.is_user
                 FROM contacts c
                 LEFT JOIN contact_profiles p ON p.contact_profile_id = c.contact_profile_id'''):
             (created_at, updated_at, chat_ts, contact_id, local_name, display_name,
              full_name, alias, incognito, contact_link, short_descr, favourite, deleted,
-             status, unread, used, notifications) = row
+             status, unread, used, notifications, is_user) = row
             source_files.append(relative)
             data_list.append((
                 _timestamp(chat_ts),
                 _timestamp(created_at),
                 _timestamp(updated_at),
                 _text(display_name) or _text(local_name),
+                _text(is_user),
                 _text(full_name),
                 _text(alias),
                 _text(short_descr),
@@ -577,13 +718,14 @@ def simplex_contacts(context):
             ))
         connection.close()
 
-    data_list.sort(key=lambda r: (str(r[0]), str(r[15])), reverse=True)
+    data_list.sort(key=lambda r: (str(r[0]), str(r[-2])), reverse=True)
 
     data_headers = (
         ('Last Chat', 'datetime'),
         ('Created', 'datetime'),
         ('Updated', 'datetime'),
         'Display Name',
+        'Is User (as stored)',
         'Full Name',
         'Local Alias',
         'Short Description',
@@ -609,46 +751,47 @@ def simplex_files(context):
     present = {os.path.basename(str(f)) for f in unique_files(context)
                if '/app_files/' in str(f).replace('\\', '/')}
 
-    for relative, connection in _databases(context):
-        names = _contact_names(connection)
-        for row in _rows(connection, '''
-                SELECT created_at, updated_at, file_name, file_path, file_size,
-                       ci_file_status, contact_id, group_id, protocol, cancelled,
-                       file_crypto_key, file_crypto_nonce, chat_item_id, file_id
-                FROM files'''):
-            (created_at, updated_at, file_name, file_path, file_size, status, contact_id,
-             group_id, protocol, cancelled, crypto_key, crypto_nonce, chat_item_id,
-             file_id) = row
-            stored_name = os.path.basename(_text(file_path)) or _text(file_name)
-            source_files.append(relative)
-            data_list.append((
-                _timestamp(created_at),
-                _timestamp(updated_at),
-                _text(file_name),
-                'Yes' if stored_name and stored_name in present else 'No',
-                _text(file_size),
-                _text(status),
-                names.get(contact_id, _text(contact_id)),
-                _text(protocol),
-                _text(cancelled),
-                'Yes' if crypto_key else 'No',
-                len(crypto_key) if crypto_key else '',
-                len(crypto_nonce) if crypto_nonce else '',
-                _text(file_path),
-                _text(group_id),
-                _text(chat_item_id),
-                _text(file_id),
-                relative,
-            ))
-        connection.close()
+    for row, names, relative, (origin, method, location) in _readings(context, '''
+        SELECT created_at, updated_at, file_name, file_path, file_size,
+               ci_file_status, contact_id, group_id, protocol, cancelled,
+               file_crypto_key, file_crypto_nonce, chat_item_id, file_id
+        FROM files''', key=(13, 0)):
+        (created_at, updated_at, file_name, file_path, file_size, status, contact_id,
+         group_id, protocol, cancelled, crypto_key, crypto_nonce, chat_item_id,
+         file_id) = row
+        stored_name = os.path.basename(_text(file_path)) or _text(file_name)
+        source_files.append(relative)
+        data_list.append((
+            _timestamp(created_at),
+            _timestamp(updated_at),
+            _text(file_name),
+            'Yes' if stored_name and stored_name in present else 'No',
+            origin,
+            _text(file_size),
+            _text(status),
+            names.get(contact_id, _text(contact_id)),
+            _text(protocol),
+            _text(cancelled),
+            'Yes' if crypto_key else 'No',
+            len(crypto_key) if crypto_key else '',
+            len(crypto_nonce) if crypto_nonce else '',
+            _text(file_path),
+            _text(group_id),
+            _text(chat_item_id),
+            _text(file_id),
+            method,
+            location,
+            relative,
+        ))
 
-    data_list.sort(key=lambda r: (str(r[0]), str(r[15])), reverse=True)
+    data_list.sort(key=lambda r: (str(r[0]), str(r[-4])), reverse=True)
 
     data_headers = (
         ('Created', 'datetime'),
         ('Updated', 'datetime'),
         'File Name',
         'File Present',
+        'Record Origin',
         'File Size (as stored)',
         'Transfer Status (as stored)',
         'Contact',
@@ -661,6 +804,8 @@ def simplex_files(context):
         'Group ID',
         'Chat Item ID',
         'File ID',
+        'Recovery Method',
+        'Recovery Location',
         'Source File',
     )
     return data_headers, data_list, '\n'.join(sorted(set(source_files)))
@@ -671,39 +816,43 @@ def simplex_message_edits(context):
     data_list = []
     source_files = []
 
-    for relative, connection in _databases(context):
-        for row in _rows(connection, '''
-                SELECT v.item_version_ts, v.created_at, v.updated_at, v.msg_content,
-                       i.item_text, i.item_sent, v.chat_item_id, v.chat_item_version_id
-                FROM chat_item_versions v
-                LEFT JOIN chat_items i ON i.chat_item_id = v.chat_item_id'''):
-            (version_ts, created_at, updated_at, content, current_text, item_sent,
-             chat_item_id, version_id) = row
-            source_files.append(relative)
-            data_list.append((
-                _timestamp(version_ts),
-                _timestamp(created_at),
-                _timestamp(updated_at),
-                _direction(item_sent),
-                _text(content),
-                _text(current_text),
-                _text(chat_item_id),
-                _text(version_id),
-                relative,
-            ))
-        connection.close()
+    for row, _names, relative, (origin, method, location) in _readings(context, '''
+        SELECT v.item_version_ts, v.created_at, v.updated_at, v.msg_content,
+               i.item_text, i.item_sent, v.chat_item_id, v.chat_item_version_id
+        FROM chat_item_versions v
+        LEFT JOIN chat_items i ON i.chat_item_id = v.chat_item_id''', key=(7, 1)):
+        (version_ts, created_at, updated_at, content, current_text, item_sent,
+         chat_item_id, version_id) = row
+        source_files.append(relative)
+        data_list.append((
+            _timestamp(version_ts),
+            _timestamp(created_at),
+            _timestamp(updated_at),
+            _direction(item_sent),
+            origin,
+            _text(content),
+            _text(current_text),
+            _text(chat_item_id),
+            _text(version_id),
+            method,
+            location,
+            relative,
+        ))
 
-    data_list.sort(key=lambda r: (str(r[0]), str(r[7])), reverse=True)
+    data_list.sort(key=lambda r: (str(r[0]), str(r[-4])), reverse=True)
 
     data_headers = (
         ('Version Time', 'datetime'),
         ('Created', 'datetime'),
         ('Updated', 'datetime'),
         'Direction',
+        'Record Origin',
         'Version Content (as stored)',
         'Current Message Text',
         'Chat Item ID',
         'Version ID',
+        'Recovery Method',
+        'Recovery Location',
         'Source File',
     )
     return data_headers, data_list, '\n'.join(sorted(set(source_files)))
@@ -714,30 +863,30 @@ def simplex_reactions(context):
     data_list = []
     source_files = []
 
-    for relative, connection in _databases(context):
-        names = _contact_names(connection)
-        for row in _rows(connection, '''
-                SELECT reaction_ts, created_at, updated_at, reaction, reaction_sent,
-                       contact_id, group_id, shared_msg_id, chat_item_reaction_id
-                FROM chat_item_reactions'''):
-            (reaction_ts, created_at, updated_at, reaction, sent, contact_id, group_id,
-             shared_msg_id, reaction_id) = row
-            source_files.append(relative)
-            data_list.append((
-                _timestamp(reaction_ts),
-                _timestamp(created_at),
-                _timestamp(updated_at),
-                'Sent' if sent else 'Received',
-                _text(reaction),
-                names.get(contact_id, _text(contact_id)),
-                _text(group_id),
-                _blob_text(shared_msg_id),
-                _text(reaction_id),
-                relative,
-            ))
-        connection.close()
+    for row, names, relative, (origin, method, location) in _readings(context, '''
+        SELECT reaction_ts, created_at, updated_at, reaction, reaction_sent,
+               contact_id, group_id, shared_msg_id, chat_item_reaction_id
+        FROM chat_item_reactions''', key=(8, 1)):
+        (reaction_ts, created_at, updated_at, reaction, sent, contact_id, group_id,
+         shared_msg_id, reaction_id) = row
+        source_files.append(relative)
+        data_list.append((
+            _timestamp(reaction_ts),
+            _timestamp(created_at),
+            _timestamp(updated_at),
+            'Sent' if sent else 'Received',
+            _text(reaction),
+            names.get(contact_id, _text(contact_id)),
+            origin,
+            _text(group_id),
+            _blob_text(shared_msg_id),
+            _text(reaction_id),
+            method,
+            location,
+            relative,
+        ))
 
-    data_list.sort(key=lambda r: (str(r[0]), str(r[8])), reverse=True)
+    data_list.sort(key=lambda r: (str(r[0]), str(r[-4])), reverse=True)
 
     data_headers = (
         ('Reaction Time', 'datetime'),
@@ -746,9 +895,12 @@ def simplex_reactions(context):
         'Direction',
         'Reaction (as stored)',
         'Contact',
+        'Record Origin',
         'Group ID',
         'Shared Message ID',
         'Reaction ID',
+        'Recovery Method',
+        'Recovery Location',
         'Source File',
     )
     return data_headers, data_list, '\n'.join(sorted(set(source_files)))
