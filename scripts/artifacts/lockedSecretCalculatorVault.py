@@ -2,10 +2,10 @@ __artifacts_v2__ = {
     "lkd_locked_vault_preferences": {
         "name": "Locked Secret Calculator Vault - Preferences",
         "description": "Entries of the share_locked_vault.xml preferences file of LOCKED Secret Calculator "
-                       "Vault (com.lkd.calculator), with the name and the value of each entry decrypted",
+                       "Vault (com.lkd.calculator), with each entry name and each string value decrypted",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-30",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Following the published research on this app (theincidentalchewtoy.wordpress.com/2022/02/05/"
@@ -29,10 +29,13 @@ __artifacts_v2__ = {
                  "file; no claim is made about what entering any value does. Re-implemented from the "
                  "published research and tested on files built to its format; the app version the "
                  "research examined is not stated. No image in sample_data holds com.lkd.calculator "
-                 "(checked absence). Verifying it needs an extraction that holds the app, and none is "
-                 "available at the moment. The app's .locked_vault media folder and its locked_vault.db index are not "
-                 "read here: both sit outside the package folder, and how the media is padded, and "
-                 "whether its IV is fixed, are not established.",
+                 "(checked absence), so it has not been run on a file the app wrote. The app's "
+                 ".locked_vault media folder and its locked_vault.db database are not read here. The "
+                 "published research places the folder on shared storage, outside the package folder. It "
+                 "says the database is encrypted with SQLCipher 3 and holds information on the hidden "
+                 "files, browser data and notes. It decrypts media hidden with the app's Full option with "
+                 "the same fixed key and IV, does not say how that media is padded, and says files hidden "
+                 "with the Light option are renamed, not encrypted.",
         "paths": ('*/com.lkd.calculator/shared_prefs/share_locked_vault.xml',),
         "output_types": "standard",
         "artifact_icon": "key",
