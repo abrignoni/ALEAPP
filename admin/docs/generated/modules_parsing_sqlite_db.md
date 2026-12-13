@@ -420,6 +420,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | sChats |
 | samsungHealthCache |
 | samsungInternet |
+| samsungMediaProvider |
 | samsungMessageLogs |
 | samsungMessages |
 | samsungSmartThings |
