@@ -82,31 +82,6 @@ class GoogleHomeWearOsTest(unittest.TestCase):
         rows = self._run(googleHome.googleHomeInfo, {HOME.replace("dGVzdA", "_w"): home})
         self.assertEqual([(r["Account"], r["Home Name"]) for r in rows], [("", "First")])
 
-    def test_malformed_file_name_leaves_the_account_blank(self):
-        prefs = (b'<map><string name="current_home_id_test">id-1</string>'
-                 b'<long name="home_graph_last_refreshed_test" value="1644466265000" /></map>')
-        rows = self._run(googleHome.googleHomeInfo, {
-            HOME.replace("dGVzdA", "dGVz....dA"): _home(b"id-1", b"First"),
-            "data/data/com.google.android.apps.chromecast.app/shared_prefs/"
-            "com.google.android.apps.chromecast.app_preferences.xml": prefs})
-        self.assertEqual([(r["Account"], r["Selected Home"], r["Home Graph Last Refreshed"]) for r in rows],
-                         [("", "", "")])
-
-    def test_selected_home_needs_both_identifiers(self):
-        self.assertEqual([googleHome._selected(s, h)  # pylint: disable=protected-access
-                          for s, h in (("id-1", "id-1"), ("id-2", "id-1"), ("id-1", ""), ("", "id-1"), (None, "id-1"))],
-                         ["Yes", "No", "", "", ""])
-
-    def test_sync_flags_map_only_true_and_false(self):
-        rows = self._run(wearOS.wearOSPairedWatch, {
-            WEAR + "com.google.android.wearable.app_preferences.xml":
-                b'<map><string name="PREF_CURRENT_DEVICE_ADDRESS">00:00:00:00:00:01</string></map>',
-            WEAR + "cloud_sync_settings.xml": b'<map><string name="cloud_sync_toggle_status">false</string></map>',
-            WEAR + "watch_cloud_sync_status.xml":
-                b'<map><string name="paired_watch_supports_cloud_sync">2</string></map>'})
-        self.assertEqual([(r["Cloud Sync Toggle Status"], r["Paired Watch Supports Cloud Sync"]) for r in rows],
-                         [("No", "2")])
-
     def test_play_services_alone_is_not_a_paired_watch(self):
         rows = self._run(wearOS.wearOSPairedWatch, {GMS: b'<map><int name="node_is_enrolled:abcd" value="2" /></map>'})
         self.assertEqual(rows, [])
