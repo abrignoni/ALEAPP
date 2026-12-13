@@ -25,18 +25,32 @@ __artifacts_v2__ = {
         "description": "Text decoded from the Gboard trainingcache2, trainingcache3 and trainingcachev2 databases, with the app and input field values stored beside it. The field meanings are not sourced. In trainingcachev2 a session with no decoded text is not reported.",
         "author": "@ydkhatri",
         "creation_date": "2021-01-09",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": ("Each protobuf payload is decoded on its own. A payload that does not decode is logged and "
-                  "the rows after it are still read. In trainingcache2.db the row is reported with blank text "
-                  "and keeps its other columns. In trainingcachev2.db a row is a session built from several "
-                  "payloads: an input payload that does not decode adds no text to its session, a session "
-                  "payload that does not decode leaves App and Input Name blank, and a session left with no "
-                  "text is not reported. The report row does not mark the failure; the log names the table and "
-                  "row. On pixel3_a11, 4 of the 207 payloads in trainingcache2.db did not decode. No run image "
-                  "had a trainingcachev2 payload that did not decode; that path is covered by the unit test "
-                  "only."),
+        "notes": ("The text of a payload in training_input_events_table (looked for in trainingcache2.db and "
+                  "trainingcache3.db; on pixel3_a11 and pixel3_a12 it was in trainingcache2.db only) is read from "
+                  "field 7, then 2, then 1, by wire type, without guessing what the other fields hold. When that "
+                  "finds no text the earlier decoder is tried; no row on those two images needed it. The protobuf "
+                  "decoder used before guessed those types: it rejected some payloads, and on others part of the "
+                  "text was left out of the report with no message. On pixel3_a11 reading by wire type changed "
+                  "the text of 13 of the 207 rows (4 had been blank, 9 had been missing words or characters), and "
+                  "on pixel3_a12 the text of 38 of the 451 rows. No other column changed. The contributor of this "
+                  "reading measured 3 of 173 rows on the Magnet 2022 CTF Android-001 image. A payload that gave "
+                  "text and whose outer fields do not parse to its end is logged with its table and row, and the "
+                  "rows after it are still read. Damage inside field 7 is not logged. Text stored before the "
+                  "damage is reported; the report row does not mark it. A row with no readable text is reported "
+                  "with blank text and keeps its other columns. No payload of this table on pixel3_a11 or "
+                  "pixel3_a12 was damaged; that path is covered by unit tests only. The 86 trainingcache3.db rows "
+                  "on pixel3_a11 come from the text columns of tf_table and are not decoded. In "
+                  "trainingcachev2.db a row is a session built from several payloads, and these are still read "
+                  "with the guessing decoder: an input payload that does not decode adds no text to its session, "
+                  "a session payload that does not decode leaves App and Input Name blank, and a session left "
+                  "with no text is not reported. The report row does not mark the failure; the log names the "
+                  "table and row. A value the decoder takes for a nested message, or files under a second key, is "
+                  "left out with no log line. On pixel3_a11 that left App blank on 4 of the 173 reported sessions "
+                  "and Input Name on 7, left 2 sessions short of text, and 2 more sessions were not reported at "
+                  "all."),
         "paths": ('*/com.google.android.inputmethod.latin/databases/trainingcache*.db*',),
         "output_types": "standard",
         "artifact_icon": "brand-chrome",
@@ -44,6 +58,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.inputmethod.latin vc 175827782 | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.inputmethod.latin vc 175401514 | 0 rows",
             "pixel3_a11": "Android 11 | 466 rows",
+            "pixel3_a12": "Android 12 | 451 rows",
             "pixel7a_a14": "Android 14 | com.google.android.inputmethod.latin vc 128278094 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.inputmethod.latin vc 114763994 | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.inputmethod.latin vc 155404870 | 0 rows",
@@ -110,6 +125,98 @@ def _str_to_utc(value):
 _DECODE_ERRORS = (DecodeError, ValueError, TypeError, KeyError, IndexError, struct.error)
 
 
+def _read_varint(buf, pos):
+    '''The varint at pos and the position after it. ValueError when the buffer ends inside it.'''
+    result = 0
+    shift = 0
+    while True:
+        if pos >= len(buf) or shift > 63:
+            raise ValueError('varint is cut off or longer than 10 bytes')
+        byte = buf[pos]
+        pos += 1
+        result |= (byte & 0x7f) << shift
+        if not byte & 0x80:
+            return result, pos
+        shift += 7
+
+
+def _wire_fields(buf):
+    '''Yield (field number, wire type, value) for each field of one protobuf message.
+
+    The value is the bytes of a length-delimited field and None for every other wire type. A
+    field is skipped by its wire type and nothing is guessed about what it holds. ValueError at
+    the first field that is not well formed; the fields before it have already been yielded.
+    Groups (wire types 3 and 4) are not skipped: their end cannot be found without parsing them.
+    '''
+    pos = 0
+    end = len(buf)
+    while pos < end:
+        key, pos = _read_varint(buf, pos)
+        number, wire = key >> 3, key & 7
+        if number == 0:
+            raise ValueError('field number 0')
+        value = None
+        if wire == 0:
+            _, pos = _read_varint(buf, pos)
+        elif wire in (1, 5):
+            pos += 8 if wire == 1 else 4
+            if pos > end:
+                raise ValueError('fixed-width field runs past the end of the message')
+        elif wire == 2:
+            length, pos = _read_varint(buf, pos)
+            if pos + length > end:
+                raise ValueError('length-delimited field runs past the end of the message')
+            value = buf[pos:pos + length]
+            pos += length
+        else:
+            raise ValueError(f'unsupported wire type {wire}')
+        yield number, wire, value
+
+
+def _children(buf, number):
+    '''The length-delimited fields numbered `number` in one message, in order.
+
+    A field that is not well formed ends the scan of this message; what was read before it is
+    returned.
+    '''
+    found = []
+    try:
+        for field_number, wire, value in _wire_fields(buf):
+            if field_number == number and wire == 2:
+                found.append(value)
+    except ValueError:
+        pass
+    return found
+
+
+def _recover_trainingcache2(blob):
+    '''Text items of a training_input_events_table payload, read by walking field 7 > 2 > 1.
+
+    The protobuf decoder guesses what the fields it has no type for hold. A guess that failed made
+    it reject some payloads. On others, items whose unnamed fields did not fit the types guessed
+    from an earlier item came back under the key '2-1', not '2', so reading '2' missed their text.
+    This walk skips those fields by wire type instead. The result has the shape the decoder
+    returns for the same payload, or is {} when the walk finds no text item.
+    '''
+    if not isinstance(blob, (bytes, bytearray)):
+        return {}
+    items = []
+    for field7 in _children(bytes(blob), 7):
+        for field2 in _children(field7, 2):
+            items.extend({'1': text} for text in _children(field2, 1))
+    return {'7': {'2': items}} if items else {}
+
+
+def _log_if_damaged(blob, file_found, table, row_id):
+    '''A log line when text was read from a payload whose outer fields do not parse to its end.'''
+    try:
+        for _ in _wire_fields(blob):
+            pass
+    except ValueError as ex:
+        logfunc(f'gboard: payload of {table} row {row_id} in {file_found} is damaged ({ex}); '
+                f'only what could be read before the damage is reported')
+
+
 def _decode(blob, typedef, file_found, table, row_id):
     '''One protobuf payload decoded, or {} and a log line when it does not decode.
 
@@ -147,7 +254,12 @@ def _events_trainingcache2(file_found):
                               {'2': {'type': 'message', 'message_typedef':
                                      {'1': {'name': '', 'type': 'bytes'}}}}}}
             for row in cursor.fetchall():
-                data = _decode(row['_payload'], pb_types, file_found, 'training_input_events_table', row['_id'])
+                data = _recover_trainingcache2(row['_payload'])
+                if data:
+                    _log_if_damaged(row['_payload'], file_found, 'training_input_events_table', row['_id'])
+                else:
+                    data = _decode(row['_payload'], pb_types, file_found, 'training_input_events_table',
+                                   row['_id'])
                 field7 = data.get('7')
                 texts = field7.get('2', []) if isinstance(field7, dict) else []
                 text_typed = ''

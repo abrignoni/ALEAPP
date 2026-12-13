@@ -356,5 +356,8 @@
   "*/backup/backup_enabled": "shared or system location: no app data container in the path; the backup manager's own folder (/data/backup, /data/system_ce/<user>/backup), written by UserBackupManagerFilePersistedSettings; the module reads only files under those two folders",
   "*/bt_config.bak": "shared or system location: no app data container in the path; the Bluetooth stack's copy of bt_config.conf, read beside it; measured 2026-12-02 on pixel3_a12, userb2_a13, samsunga53_a14, pixel7a_a14",
   "*/system/procexitstore/procexitinfo": "shared or system location: no app data container in the path; the activity manager's AppExitInfoTracker store, checked 2026-12-12 on pixel3_a11, pixel3_a12, hickman_a13, userb2_a13, samsunga53_a14 and pixel7a_a14; absent on galaxys10_a10",
+  "*/efs/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
+  "*/efs/imei/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
+  "*/sec_efs/imei/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
   "ANDROID_RAM_DUMP/*.bin": "no app data container in the path: the input is the RAM dump itself, given as a single file, whose name is matched against the last part of the pattern. The folder does not exist in an extraction, so no .bin of an app is read"
 }
