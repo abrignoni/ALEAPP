@@ -222,6 +222,19 @@ class Values(unittest.TestCase):
         page = page.ljust(at, b'\0') + cells
         self.assertEqual(256, len(list(sqlite_carve.carve(b'\0' * P + page))))
 
+    def test_binary_value_of_a_loose_page_keeps_its_bytes(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'a.db')
+            con = sqlite3.connect(f)
+            con.execute('PRAGMA page_size=4096')
+            con.execute('CREATE TABLE t (pk TEXT, data BLOB)')
+            con.execute('INSERT INTO t VALUES (?, ?)', ('a', b'\x08\x01'))
+            con.commit()
+            con.close()
+            page = Path(f).read_bytes()[P:2 * P]
+        text, blob = next(sqlite_carve.carve(b'\0' * P + page))['values']
+        self.assertEqual(('a', '<blob 2 bytes>', b'\x08\x01'), (text, blob, getattr(blob, 'raw', None)))
+
     def test_table_with_text_and_numbers_sqlite_refuses(self):
         con = sqlite3.connect(':memory:')
         stages.write_table(con, None, 't', [dict(offset=1, a='x\ud800y', b=1 << 70)], ['a', 'b'])
@@ -352,6 +365,12 @@ class Joins(unittest.TestCase):
         rows += [(d, 'Events', ev, 5, ['lunch', 1700000000000, c]) for d, c in ((dbs[0], 1), (dbs[1], 1), (dbs[1], 9))]
         self.assertEqual([('one', 'one@example.com'), ('two', 'two@example.com'), (None, None)],
                          [(e['calendar'], e['calendar_account']) for e in self.parsed(*rows)['calendar_events']])
+
+    def test_one_file_under_two_names_is_one_database(self):
+        cols = ['title', 'dtstart', 'calendar_id']
+        rows = [(d + '/com.android.providers.calendar/databases/calendar.db', 'Events', cols, 5, ['lunch', 1700000000000, 1])
+                for d in ('/data/data', '/data/user/0', '/data/user/10')]
+        self.assertEqual([2, 1], [e['copies'] for e in self.parsed(*rows)['calendar_events']])
 
     def test_whatsapp_edit_time_is_on_its_message(self):
         db = '/data/data/com.whatsapp/databases/msgstore.db'

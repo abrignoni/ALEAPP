@@ -95,7 +95,7 @@ def parse_cell(m, cell, page_end):
     vals, q = [], hstart + hlen
     for t in types:
         n = col_len(t)
-        vals.append(decode_col(t, m[q:q + n]))
+        vals.append(decode_col(t, m[q:q + n], keep_blob=True))
         q += n
     return rowid, types, vals
 

@@ -144,7 +144,8 @@ def _may_be_same_db(a, b):
 def _db(source):
     """Database path of a row's source ('rebuilt file <path>', 'carved SQLite page of <path>', 'carved WAL frame of <path>' or
     'record carved ... layout of <path> ...'). A database's -wal or -journal file counts as the database itself, so
-    rows read from its log join with rows read from the database."""
+    rows read from its log join with rows read from the database. /data/user/0 is another name of /data/data, so a
+    file seen under both names is one database."""
     if not isinstance(source, str):
         return source
     path = source
@@ -165,7 +166,9 @@ def _db(source):
                     return 'database not known (layout shared by %s databases, %08x)' % (
                         several.group(1), zlib.crc32(rest.encode('utf-8', 'replace')))
                 path = rest.split(')', 1)[0].split(', ', 1)[0].strip()
-    return _re.sub(r'-(wal|journal)$', '', path) if path.startswith('/') else path
+    if not path.startswith('/'):
+        return path
+    return _re.sub(r'^/data/user/0/', '/data/data/', _re.sub(r'-(wal|journal)$', '', path))
 
 
 _GM_CACHE = {}
