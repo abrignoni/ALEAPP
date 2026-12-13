@@ -16,8 +16,8 @@ sys.path.insert(0, str(REPO))
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
 from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, instagram_pending, java_serial, kernel_mm,
-                                    logd_records, media_carve, net_sockets, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
-                                    task_snapshots)
+                                    logd_records, media_carve, net_sockets, notification_policy, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
+                                    task_snapshots, usage_stats)
 from scripts.artifacts import androidMemory
 
 P = 4096
@@ -548,6 +548,59 @@ class Stages(unittest.TestCase):
             return s if isinstance(s, tuple) else (s,)
         readers = [f for f in androidMemory.__artifacts_v2__ if 'sqlite' in wants(f)]
         self.assertEqual('androidMemoryCarvedRecords', readers[0])
+
+
+class Meanings(unittest.TestCase):
+    """Values that held two meanings, or a meaning the dump does not give."""
+
+    # pylint: disable=protected-access
+    def test_standby_value_is_bucket_and_reason(self):
+        self.assertEqual(dict(standby_bucket=10, standby_reason=0x300), usage_stats._standby(10 << 16 | 0x300))
+        self.assertEqual(dict(standby_bucket='', standby_reason=''), usage_stats._standby(None))
+
+    def test_the_mask_of_an_app_is_not_the_mask_of_a_channel(self):
+        self.assertEqual('importance, bubbles', notification_policy._locked('3', notification_policy.APP_LOCKED))
+        self.assertEqual('priority, lock screen visibility', notification_policy._locked('3'))
+
+    def test_a_table_named_by_uid_needs_its_own_database(self):
+        spec = next(s for s in artifact_parsers.ARTIFACTS if s.get('table_patterns') and s['name'] == 'samsung_app_battery')
+        cols = list(spec['need'])
+        cands = [('10123', cols, [False] * len(cols))]
+        self.assertEqual(1, len(list(artifact_parsers._matches(cands, len(cols), 'rebuilt file /data/x.db'))))
+        self.assertEqual([], list(artifact_parsers._matches(
+            cands, len(cols), 'record carved from RAM (table layout of /data/x.db)')))
+
+    def test_time_with_an_offset_is_converted(self):
+        self.assertEqual('2025-01-01T10:00:00+00:00', androidMemory._time('2025-01-01T12:00:00+02:00').isoformat())
+        self.assertEqual('2025-01-01T12:00:00+00:00', androidMemory._time('2025-01-01 12:00:00').isoformat())
+
+    def test_google_message_without_its_ids_has_no_direction(self):
+        rows = [dict(sender_id=a, self_id=b, source='x', conversation_id=None, stored_as=None, rowid=1, message_id=1)
+                for a, b in ((1, 1), (2, 1), (None, 1), (2, None))]
+        parsed = {'google_messages': rows}
+        artifact_parsers.resolve(parsed)
+        self.assertEqual(['sent', 'received', None, None], [r['direction'] for r in parsed['google_messages']])
+
+    def test_note_moved_to_the_recycle_bin(self):
+        base = dict(source='x', text='a', content=None)
+        parsed = {'samsung_notes_db': [dict(base, folder_uuid=f, moved_to_trash_utc=t)
+                                       for f, t in (('u', None), ('trash:///', None), ('u', '2025-01-01 00:00:00'))]}
+        artifact_parsers.resolve(parsed)
+        self.assertEqual(['no', 'yes', 'yes'], [r['in_trash'] for r in parsed['samsung_notes_db']])
+
+    def test_a_reader_of_several_tables_that_fails_marks_each(self):
+        con = sqlite3.connect(':memory:')
+        with mock.patch.object(stages, 'print', quiet, create=True):
+            stages._reader_failed(con, 'usage stats', ValueError('x'), 'usage_stats_apps', 'usage_stats_events')
+        self.assertEqual([('usage_stats_apps',), ('usage_stats_events',)],
+                         con.execute('SELECT name FROM failed_readers ORDER BY name').fetchall())
+        con.close()
+
+    def test_a_socket_has_no_path(self):
+        rows = [['0x0', 1, 'a', 3, '/', 'sockfs', ''], ['0x0', 1, 'a', 4, '/', 'ext4', '']]
+        with mock.patch.object(androidMemory, '_rows', return_value=(rows, 'x.bin')):
+            out = androidMemory.androidMemoryOpenFiles.__wrapped__(None)[1]
+        self.assertEqual(['', '/'], [r[4] for r in out])
 
 
 class Input(unittest.TestCase):

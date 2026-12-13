@@ -154,7 +154,7 @@ def decode(us, e):
         if len(body) >= 4:
             r['tag'] = 'event %d' % struct.unpack_from('<I', body, 0)[0]
             r['message'] = body[4:].hex()
-        r['status'] = 'binary event (see events table)'
+        r['status'] = 'binary event (only am_ events are decoded)'
         return r
     if not _looks_text(body):
         r['status'] = 'message did not decode (page reused?)'
@@ -235,7 +235,7 @@ def decode_serialized(e):
                  message=msg.rstrip(b'\0').decode('utf-8', 'replace'), status='ok')
     elif len(b) >= 5 and b[4] <= 4:
         r.update(buffer='events', tag='event %d' % struct.unpack_from('<I', b)[0], message=b[4:].hex(),
-                 status='binary event (see events table)')
+                 status='binary event (only am_ events are decoded)')
     else:
         r.update(buffer='?', status='message did not decode')
     return r

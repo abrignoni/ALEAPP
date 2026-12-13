@@ -350,12 +350,13 @@ def run_kernel_stage(m, db, outdir):
         mm = kernel_mm.MM(k, log=lambda s: print(s, flush=True))
         cmd, maps, storage = mm.collect()
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
-        print('    process memory: failed (%s)' % ex, flush=True)
+        _reader_failed(db, 'process memory', ex, 'process_command_lines', 'process_mapped_files', 'removable_storage',
+                       'browser_memory_searches')
         cmd, maps, storage = [], [], []
     try:                                                     # searches in the memory of browser processes
         searches = browser_memory.scan(k, mm, log=lambda s: print(s, flush=True)) if mm is not None else []
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
-        print('    browser memory: failed (%s)' % ex, flush=True)
+        _reader_failed(db, 'browser memory', ex, 'browser_memory_searches')
         searches = []
     write_table(db, outdir, 'browser_memory_searches', searches, browser_memory.COLUMNS)
     write_table(db, outdir, 'process_command_lines', cmd, kernel_mm.CMD_COLUMNS)
@@ -393,7 +394,7 @@ def run_kernel_stage(m, db, outdir):
         L = inode_cache.calibrate(k, files, log=lambda s: None) if getattr(k, 'PC', None) else None
         dnames = dentry_names.names(k, files, L, cache, log=lambda s: print(s, flush=True))
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
-        print('    name cache: failed (%s)' % ex, flush=True)
+        _reader_failed(db, 'name cache', ex, 'cached_names')
         dnames = []
     write_table(db, outdir, 'cached_names', dnames, dentry_names.COLUMNS)
     read_table(db, outdir, 'app_settings', lambda: prefs_xml.settings(k.m, cache, log=lambda s: print(s, flush=True)),
@@ -411,7 +412,7 @@ def run_kernel_stage(m, db, outdir):
     try:
         ua, ue = usage_stats.usage(k.m, cache, log=lambda s: print(s, flush=True))
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
-        print('    usage stats: failed, nothing is reported from them (%s: %s)' % (type(ex).__name__, ex), flush=True)
+        _reader_failed(db, 'usage stats', ex, 'usage_stats_apps', 'usage_stats_events')
         ua, ue = [], []
     write_table(db, outdir, 'usage_stats_apps', ua, usage_stats.APP_COLUMNS)
     write_table(db, outdir, 'usage_stats_events', ue, usage_stats.EVENT_COLUMNS)
@@ -571,16 +572,23 @@ def _storable(v):
     return v
 
 
+def _reader_failed(db, what, ex, *tables):
+    """Log a reader that failed and keep the tables it leaves empty in failed_readers, so their artifacts report an
+    error instead of no rows."""
+    reason = '%s: %s' % (type(ex).__name__, ex)
+    print('    %s: failed, nothing is reported from it (%s)' % (what, reason), flush=True)
+    db.execute('CREATE TABLE IF NOT EXISTS failed_readers (name, reason)')
+    db.executemany('INSERT INTO failed_readers VALUES (?, ?)', [(t, reason) for t in tables])
+
+
 def read_table(db, outdir, name, reader, cols):
     """write_table over reader(); a reader that fails is logged, kept in failed_readers and leaves its own table
     empty, so one damaged file does not stop the tables after it."""
     try:
         rows = reader()
     except Exception as ex:                                  # noqa: BLE001  # pylint: disable=broad-exception-caught
-        print('    %s: failed, nothing is reported from it (%s: %s)' % (name, type(ex).__name__, ex), flush=True)
+        _reader_failed(db, name, ex, name)
         rows = []
-        db.execute('CREATE TABLE IF NOT EXISTS failed_readers (name, reason)')
-        db.execute('INSERT INTO failed_readers VALUES (?, ?)', (name, '%s: %s' % (type(ex).__name__, ex)))
     write_table(db, outdir, name, rows, cols)
 
 

@@ -18,22 +18,24 @@ __artifacts_v2__ = {
     "androidMemorySystemProperties": {
         "name": "Memory - System Properties",
         "description": (
-            "Android system properties found as property records in the dump: model, build, serial, SIM operator, "
-            "time zone and others, with how many copies of each value were seen."),
+            "Android system properties found as property records in the dump: model, build, serial, SIM operator, time "
+            "zone and others, with how many copies of each value were seen."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. A property record is accepted "
-            "only when the rest of its fixed-size value field is zero-filled, as the property area stores it; text that "
-            "merely looks like name=value is not reported. A property can have more than one value when an older record "
-            "is still in memory. Copies is the number of records with that name and value; Offset is the first."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. A property record is accepted only when the "
+            "rest of its fixed-size value field is zero-filled, as the property area stores it; text that merely looks "
+            "like name=value is not reported. A property can have more than one value when an older record is still in "
+            "memory. Copies is the number of records with that name and value; Offset is the first."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "settings",
@@ -41,20 +43,25 @@ __artifacts_v2__ = {
     "androidMemoryAmEvents": {
         "name": "Memory - Activity Manager Events",
         "description": (
-            "Activity Manager binary event-log records (am_*) with their decoded fields, writer PID/UID and time."),
+            "Activity Manager binary event-log records (am_*) with their decoded fields and, when a record header was "
+            "found in front of the record, its time and the writer's UID or PID."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Records are decoded against "
-            "the event tag list found in the same dump, or a short built-in list of AOSP tags when it holds none. On "
-            "some Android 11+ dumps the record headers are not resident and Time is empty."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Records are decoded with the event tag list "
+            "found in the same dump; a tag missing from it is read with a short built-in AOSP list. Time is empty when "
+            "no record header was found in front of the record, which was the case for half the rows or more on each "
+            "test dump. A record is found by its tag number and value types, so a row, most likely one with no Time, can "
+            "be a chance match: check an implausible value at its offset."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -62,21 +69,23 @@ __artifacts_v2__ = {
     "androidMemoryProcesses": {
         "name": "Memory - Kernel Process List",
         "description": (
-            "Processes in the kernel task list at acquisition, with PID, parent, UID, start time and open file "
-            "count."),
+            "Processes in the kernel task list at acquisition, with PID, parent, UID, start time and open file count."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. The kernel structure offsets "
-            "are calibrated from the dump itself. Start Time places the kernel's start-since-boot on the wall clock "
-            "using process starts seen in the event log or logd; it is empty when no anchor was found."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. The kernel structure offsets are calibrated "
+            "from the dump itself. Start Time is the kernel's real start time of the process (a different field from "
+            "Start Since Boot) added to the boot time, which is worked out from process starts seen in the event log or "
+            "logd; it is empty when no such start was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "cpu",
@@ -84,40 +93,46 @@ __artifacts_v2__ = {
     "androidMemoryOpenFiles": {
         "name": "Memory - Kernel Open Files",
         "description": (
-            "Files each process had open at acquisition, with the path rebuilt from the kernel's directory entries "
-            "and mounts."),
+            "Files each process had open at acquisition, with the path rebuilt from the kernel's directory entries and "
+            "mounts."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Paths are rebuilt by walking "
-            "dentries and mounts; a path that could not be completed is reported as far as it was read."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Paths are rebuilt by walking dentries and "
+            "mounts. When the mounts could not be followed, the path starts at its file system's root, without the mount "
+            "point; when a directory entry is not in the dump, the path is empty. Sockets, pipes and other descriptors "
+            "with no file name have no path."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "folder",
     },
     "androidMemoryDeviceTimeline": {
         "name": "Memory - Device Timeline",
-        "description": "Boot time and newest process start derived from the kernel and the logs.",
+        "description": (
+            "Boot time and newest process start derived from the kernel and the logs."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Boot time is the kernel's "
-            "real start time of the anchored processes subtracted from their wall-clock start; Source says which log "
-            "supplied the anchor."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Boot time is the kernel's real start time of "
+            "the anchored processes subtracted from their wall-clock start; Source says which log supplied the anchor."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "clock",
@@ -126,26 +141,29 @@ __artifacts_v2__ = {
     "androidMemoryCarvedRecords": {
         "name": "Memory - Carved App Records",
         "description": (
-            "Records of app databases that were only partly in RAM, carved from anywhere in memory by each table's "
-            "own layout: database, table and the record's values."),
+            "Records of app databases that were only partly in RAM, carved from anywhere in memory by each table's own "
+            "layout: database, table and the record's values."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. For a database whose pages "
-            "were not all in RAM, its table definitions (CREATE TABLE), when found in RAM, give each table's column "
-            "count, types and NOT NULL columns. Records with that layout are searched in all memory that can hold them "
-            "(not pages of complete files or of files that are not databases), and kept only if they decode in full with "
-            "real text. Selecting this artifact searches every such table (slow: about 12-16 minutes per dump); without "
-            "it, only the tables other artifacts read are searched. Library tables shared by many apps, and tables whose "
-            "columns are mostly untyped, are not searched. A record that fits several tables is given to one in a fixed "
-            "order; Also In lists other databases with the same table layout, which a record may belong to instead. "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. For a database whose pages were not all in "
+            "RAM, its table definitions (CREATE TABLE), when found in RAM, give each table's column count, types and NOT "
+            "NULL columns. Records with that layout are searched in all memory that can hold them (not pages of complete "
+            "files or of files that are not databases), and kept only if they decode in full with real text. Selecting "
+            "this artifact searches every such table with 8 to 100 columns, which took about 7 to 8 minutes on the two "
+            "test dumps that reach this step; without it, only the tables other artifacts read are searched. Library "
+            "tables shared by many apps, and tables whose columns are mostly untyped, are not searched. A record that "
+            "fits several tables is given to one in a fixed order; Also In lists other databases with the same table "
+            "layout, which a record may belong to instead. A record is matched by layout, so it can be a chance match. "
             "Records that fit an artifact (messages, calls, notes...) also appear there. Copies is the number of places "
             "in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
@@ -162,17 +180,20 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Rows from system property "
-            "records describe the boot the dump was taken in. Rows marked 'text found in memory' are text matches, not "
-            "decoded records: an app's note of when an earlier boot completed, or a kernel command line left from an "
-            "earlier boot. Reset-reason codes are the vendor's own and are reported as found, not interpreted. Rows from "
-            "the Samsung Routines log (routine.db, table routine_history) are its entries for Android's boot-completed "
-            "broadcast, so they also give earlier restarts; entries within a minute of each other are one row. Hits "
-            "counts the copies or entries seen."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Rows from system property records are the "
+            "values in memory, some of which Android keeps across reboots; Item describes the property, whose own name "
+            "is in Evidence. Rows marked 'text found in memory' are text matches, not decoded records: a "
+            "boot_completed_time value, a reset_reason on a kernel command line, or a 'Last boot reason' line. Which "
+            "boot a text match belongs to is not established. Reset-reason codes are the vendor's own and are reported "
+            "as found, not interpreted. Rows from the Samsung Routines log (routine.db, table routine_history) are its "
+            "entries for Android's boot-completed broadcast, so they also give earlier restarts; entries within a minute "
+            "of each other are one row. Hits counts the copies or entries seen."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "power",
@@ -180,24 +201,27 @@ __artifacts_v2__ = {
     "androidMemoryNetworkConnections": {
         "name": "Memory - Network Connections",
         "description": (
-            "Internet sockets each process had open at acquisition: protocol, local and remote address and port, "
-            "and TCP state (like netstat)."),
+            "Internet sockets each process had open at acquisition: protocol, local and remote address and port, and TCP "
+            "state (like netstat)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from the kernel: each "
-            "socket among a process's open files is followed to its struct sock, whose address and port fields are "
-            "decoded. Field positions are found by voting on the dump's own sockets. Only IPv4 and IPv6 sockets are "
-            "listed; the log gives the count of other kinds (unix, netlink...). A remote address of 0.0.0.0 or :: means "
-            "none (listening or unconnected). An IPv6 socket's addresses are empty when where this kernel keeps them was "
-            "not found; its family and ports are still read."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from the kernel: each socket among a "
+            "process's open files is followed to its struct sock, whose address and port fields are decoded. Field "
+            "positions are found by voting on the dump's own sockets. Protocol is taken from the socket type (stream "
+            "shown as TCP, datagram as UDP), and State is given for TCP only. Only IPv4 and IPv6 sockets are listed; the "
+            "log gives the count of other kinds (unix, netlink...). A remote address of 0.0.0.0 or :: means none "
+            "(listening or unconnected). An IPv6 socket's addresses are empty when where this kernel keeps them was not "
+            "found; its family and ports are still read."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "network",
@@ -205,25 +229,26 @@ __artifacts_v2__ = {
     "androidMemoryKernelLog": {
         "name": "Memory - Kernel Log (dmesg)",
         "description": (
-            "Kernel log lines from Samsung's kernel log buffer, including lines from earlier boots that survived a "
-            "warm restart: uptime, level, CPU, process, PID and message."),
+            "Kernel log lines in Samsung's text format found in memory: uptime, level, CPU, process, PID and message."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. On the Samsung phones tested, "
-            "the kernel log buffer holds text lines in a fixed format, <level>[uptime] [cpu:process:pid] message. A line "
-            "is kept only when it is part of a run of lines that follow each other with no gap, as they do in the "
-            "buffer. Uptime is seconds since the boot that wrote the line, not a date: Run Offset groups lines of one "
-            "buffer, so lines from different boots can be told apart (a run whose uptimes are larger than the current "
-            "boot's age is from an earlier boot). The same line found in another copy of the buffer is listed once; "
-            "Copies is the number of places in the dump it was found. Kernel logs in any other format are not read."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. The format is <level>[uptime] "
+            "[cpu:process:pid] message. A line is kept only when it is part of a run of 8 or more lines that follow each "
+            "other with no gap. Uptime is seconds since the boot that wrote the line, not a date. Run Offset is the "
+            "first line of the unbroken run the line was found in. Lines of an earlier boot can be present, and which "
+            "boot wrote a line is not established. A line with the same uptime, CPU, process, PID and text found again "
+            "is listed once, with the first copy's Run Offset; Copies is the number of places in the dump it was found. "
+            "Kernel logs in any other format are not read."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "terminal",
@@ -231,24 +256,26 @@ __artifacts_v2__ = {
     "androidMemoryAppSettings": {
         "name": "Memory - App Settings (shared_prefs)",
         "description": (
-            "Values in the apps' settings files (Android SharedPreferences) that were cached in RAM: app, file, "
-            "setting name, type and value."),
+            "Values in the apps' settings files (Android SharedPreferences) that were cached in RAM: app, file, setting "
+            "name, type and value."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Files are rebuilt from the "
-            "kernel page cache, including files no app had open (found through each file system's list of cached "
-            "inodes). The XML format is Android's own, so it is read the same way for any app; Android binary XML (ABX) "
-            "is decoded too. Value As Time is a UTC reading of numbers that fall between 2010 and 2035 as Unix seconds "
-            "or milliseconds - a reading, not proof the value is a time. File Complete is 0 when pages of the file were "
-            "missing; only entries before the gap are listed."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Files are rebuilt from the kernel page "
+            "cache, including files no app had open (found through each file system's list of cached inodes). The XML "
+            "format is Android's own, so it is read the same way for any app; Android binary XML (ABX) is decoded too. "
+            "Value As Time is a UTC reading of numbers that fall between 2010 and 2035 as Unix seconds or milliseconds - "
+            "a reading, not proof the value is a time. File Complete is 0 when pages of the file were missing; only "
+            "entries before the gap are listed. No settings file read on the test dumps had a page missing."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "sliders",
@@ -257,26 +284,28 @@ __artifacts_v2__ = {
         "name": "Memory - Photo Vault Media",
         "description": (
             "Items stored in a photo vault app (Private Photo Vault, com.enchantedcloud.photovault): vault file, "
-            "thumbnail, album, type, size, created, deleted and favourite flags, and whether the item is in the "
-            "main or the decoy (fake PIN) vault."),
+            "thumbnail, album, type, width and height, created, deleted and favourite flags, and whether the item is in "
+            "the main or the decoy vault."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from the vault's "
-            "database (ppv.db, table MediaFile) rebuilt from memory, or carved by the table's own layout from anywhere "
-            "in RAM. The vault files themselves are encrypted, and encryption keys are not listed. Album and Vault come "
-            "from the Album table (bucket albums_decoy = decoy vault). Rows come from the database rebuilt from RAM, its "
-            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
-            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from the vault's database (ppv.db, "
+            "table MediaFile) rebuilt from memory, or carved by the table's own layout from anywhere in RAM. The table's "
+            "encryption_key column is not listed. Album and Vault come from the Album table: Vault is 'decoy vault' when "
+            "the bucket's name contains decoy, else 'main vault'; what the app does with each was not checked. Rows come "
+            "from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source "
+            "says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page "
+            "or record belongs to is not known, its layout and values alone decided. Copies is the number of places in "
+            "the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "lock",
@@ -284,23 +313,26 @@ __artifacts_v2__ = {
     "androidMemoryPhotoVaultAlbums": {
         "name": "Memory - Photo Vault Albums",
         "description": (
-            "Albums of a photo vault app (Private Photo Vault), including those of the decoy (fake PIN) vault."),
+            "Albums of a photo vault app (Private Photo Vault), including those of the decoy vault (a bucket with decoy "
+            "in its name)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from the vault's "
-            "database (ppv.db, table Album) rebuilt from memory or carved by table layout. Rows come from the database "
-            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
-            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
-            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
-            "the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from the vault's database (ppv.db, "
+            "table Album) rebuilt from memory or carved by table layout. Rows come from the database rebuilt from RAM, "
+            "its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an "
+            "older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, "
+            "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "lock",
@@ -308,27 +340,30 @@ __artifacts_v2__ = {
     "androidMemoryInstagramTimeInApp": {
         "name": "Memory - Instagram Time In App",
         "description": (
-            "Periods the Instagram app was in use, from its time_in_app database: start, end and duration of each "
-            "session."),
+            "Intervals Instagram recorded in its time_in_app database: start and end time, start and end uptime, and "
+            "event codes."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Instagram's "
-            "time_in_app_<user id>.db rebuilt from memory (or its pages carved from RAM). Start and end are the "
-            "wall-clock times Instagram stored (Unix seconds, UTC). Start and end event are Instagram's own codes for "
-            "what opened and closed the session, reported as stored; their meanings are not documented. Start and End "
-            "Uptime are the stored start_uptime and end_uptime values; their unit is not documented. Rows come from the "
-            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Instagram's time_in_app_<user "
+            "id>.db rebuilt from memory (or its pages carved from RAM). Start and end are the wall-clock times Instagram "
+            "stored (Unix seconds, UTC). Start and end event are Instagram's own codes, reported as stored; their "
+            "meanings are not established. On the one test dump with rows, all but one of 1,097 had the same start and "
+            "end second, so a row is not shown to be a period of use. Start and End Uptime are the stored start_uptime "
+            "and end_uptime values; their unit is not established. Rows come from the database rebuilt from RAM, its "
+            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
+            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "clock",
@@ -336,117 +371,134 @@ __artifacts_v2__ = {
     "androidMemoryZelloHistory": {
         "name": "Memory - Zello History",
         "description": (
-            "Zello (walkie-talkie app) message history: voice and text messages, contact, direction, time and "
-            "length."),
+            "Zello (walkie-talkie app) message history: voice and text messages, contact, direction, time and length."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Zello's history "
-            "database (table items) rebuilt from memory or carved from RAM. Time is as stored (milliseconds, UTC). Type "
-            "is Zello's own code, shown as stored. Rows come from the database rebuilt from RAM, its loose SQLite pages "
-            "or records that fit the table's layout: Source says which, and marks a row from an older or uncommitted "
-            "part of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Zello's history database (table "
+            "items) rebuilt from memory or carved from RAM. Time is as stored (milliseconds, UTC). Type is Zello's own "
+            "code, shown as stored. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that "
+            "fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
+            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
+            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 of the "
+            "others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "radio",
     },
     "androidMemoryEvernoteNotes": {
         "name": "Memory - Evernote Notes",
-        "description": "Evernote notes: title, created and updated times, notebook, author, place and location.",
+        "description": (
+            "Evernote notes: title, created and updated times, notebook, author, place and location."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Evernote's account "
-            "database (user<id>-<time>-Evernote.db, table notes) rebuilt from memory or carved from RAM. Rows come from "
-            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Evernote's account database "
+            "(user<id>-<time>-Evernote.db, table notes) rebuilt from memory or carved from RAM. The one note on the test "
+            "dumps had no author, place or coordinates, so those columns have not been run on real values. Rows come "
+            "from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source "
+            "says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page "
+            "or record belongs to is not known, its layout and values alone decided. Copies is the number of places in "
+            "the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "book-open",
     },
     "androidMemoryEvernoteAttachments": {
         "name": "Memory - Evernote Attachments",
-        "description": "Files attached to Evernote notes: file name, type, size, camera make and model, location.",
+        "description": (
+            "Files attached to Evernote notes: file name, type, size, camera make and model, location."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Evernote's account "
-            "database (table resources) rebuilt from memory or carved from RAM. Note GUID links each attachment to "
-            "Evernote Notes. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
-            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Evernote's account database (table "
+            "resources) rebuilt from memory or carved from RAM. The attachments on the test dumps had no time or "
+            "coordinates, so those columns have not been run on real values. Note GUID links each attachment to Evernote "
+            "Notes. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's "
+            "layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where "
+            "the file a page or record belongs to is not known, its layout and values alone decided. Copies is the "
+            "number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "paperclip",
     },
     "androidMemoryEvernoteMessages": {
         "name": "Memory - Evernote Messages",
-        "description": "Evernote work-chat and note-sharing messages: time, thread, sender and body.",
+        "description": (
+            "Evernote work-chat and note-sharing messages: time, thread, sender and body."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Evernote's account "
-            "database (table messages) rebuilt from memory or carved from RAM. Sender names come from the same "
-            "database's identities table, when present. Rows come from the database rebuilt from RAM, its loose SQLite "
-            "pages or records that fit the table's layout: Source says which, and marks a row from an older or "
-            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Evernote's account database (table "
+            "messages) rebuilt from memory or carved from RAM. Sender names come from the same database's identities "
+            "table, when present. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that "
+            "fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
+            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
+            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 of the "
+            "others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-square",
     },
     "androidMemoryEvernoteIdentities": {
         "name": "Memory - Evernote Contacts",
-        "description": "People known to the Evernote account (sharing and messaging): user ID, name, contact and type.",
+        "description": (
+            "People known to the Evernote account (sharing and messaging): user ID, name, contact and type."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Evernote's account "
-            "database (table identities) rebuilt from memory or carved from RAM. Contact type is Evernote's own code, "
-            "reported as stored. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that "
-            "fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
-            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
-            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Evernote's account database (table "
+            "identities) rebuilt from memory or carved from RAM. Contact type is Evernote's own code, reported as "
+            "stored. Blocked Timestamp held a value on rows with Blocked 0, so it is not shown to be when a contact was "
+            "blocked. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
+            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
+            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -454,23 +506,26 @@ __artifacts_v2__ = {
     "androidMemoryPhotoVaultImports": {
         "name": "Memory - Photo Vault Imports",
         "description": (
-            "Phone media the photo vault app last imported, resolved to the original file through Android's media "
-            "catalog: original path, MIME type, size, and the catalog's added and taken times."),
+            "Phone media the photo vault app last imported, matched by id to Android's media catalog: original path, "
+            "MIME type, size, and the catalog's added and taken times."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. The vault keeps the Android "
-            "media links of its last successful import in its settings (APP_PREFERENCES.xml, "
-            "lastSuccessfullyImportedFileList: content://media/external/images/media/<id>). Each id is looked up in the "
-            "media catalog rows read from RAM (files table, by row id). Pairing an import with a vault item (Photo Vault "
-            "Media) is not stored by the app; import order, size and dimensions can support it."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. The vault keeps the Android media links of "
+            "its last successful import in its settings (APP_PREFERENCES.xml, lastSuccessfullyImportedFileList: "
+            "content://media/external/images/media/<id>). Each id is looked up in the media catalog rows read from RAM "
+            "(files table, by row id), whichever of its databases the row came from; when several share an id, the one "
+            "found most often is shown, so check the path against the link. Pairing an import with a vault item (Photo "
+            "Vault Media) is not stored by the app; import order, size and dimensions can support it."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -478,24 +533,27 @@ __artifacts_v2__ = {
     "androidMemoryRecentAppScreenshots": {
         "name": "Memory - Recent App Screenshots",
         "description": (
-            "Screenshots Android kept of recently used apps for the app switcher (task snapshots), with the app, "
-            "when the task was last used, and the snapshot details."),
+            "Screenshots Android kept of recently used apps for the app switcher (task snapshots), with the app, the "
+            "task's last_time_moved, and the snapshot details."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from files cached in "
-            "RAM: /data/system_ce/<user>/snapshots/<task id>.jpg and _reduced.jpg (the screenshots), <task id>.proto "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from files cached in RAM: "
+            "/data/system_ce/<user>/snapshots/<task id>.jpg and _reduced.jpg (the screenshots), <task id>.proto "
             "(orientation, windowing mode, and on Android 10+ the top activity) and recent_tasks/<task id>_task.xml "
-            "(activity, uid, last used). When neither names the app, Activity Manager events with the same task id are "
-            "used (App From). Pages of a screenshot missing from RAM are filled with zeros, which shows as a grey band. "
-            "Tasks with a record or details but no screenshot in RAM are listed too."),
+            "(activity, uid, last_time_moved, calling_package). When neither names the app, Activity Manager events with "
+            "the same task id are used (App From). Pages of a screenshot missing from RAM are filled with zeros, and "
+            "SHA-256 is of the bytes as rebuilt. No test dump had a screenshot with a missing page or a task named only "
+            "by Activity Manager events. Tasks with a record or details but no screenshot in RAM are listed too."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "smartphone",
@@ -503,23 +561,27 @@ __artifacts_v2__ = {
     "androidMemoryClipboard": {
         "name": "Memory - Clipboard (Samsung)",
         "description": (
-            "Items of the Samsung clipboard history: what was copied (text, image, HTML, link...), when, by which "
-            "app (uid), its position in the history, and for images the image file and whether it was in RAM."),
+            "Items of the Samsung clipboard history: kind (text, image, HTML, link...), content, the item's time, the "
+            "caller UID stored with it, its position in the history, and for images the image file and whether it was in "
+            "RAM."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from files cached in "
-            "RAM: /data/clipboard/<id>/clip (or /data/semclipboard/ on newer phones), one serialized Java object per "
-            "item, and clips.info, the history list (position 1 = newest). Copied is the item's own timestamp. In "
-            "History 'no' means the item's file was in RAM but the history list no longer names it (removed). Caller UID "
-            "1000 is Android's system UID (AOSP Process.SYSTEM_UID)."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from files cached in RAM: "
+            "/data/clipboard/<id>/clip (or /data/semclipboard/ on newer phones), one serialized Java object per item, "
+            "and clips.info, the history list (position 1 = newest). Copied is the item's mTimestamp. In History 'no' "
+            "means the item's file was in RAM but the copy of the history list in RAM does not name it. The items on the "
+            "test dumps were all images with the system UID as caller, so the other kinds have not been run on real "
+            "rows. Caller UID 1000 is Android's system UID (AOSP Process.SYSTEM_UID)."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "clipboard",
@@ -527,30 +589,32 @@ __artifacts_v2__ = {
     "androidMemoryNotificationLog": {
         "name": "Memory - Notification Log",
         "description": (
-            "Android's own log of notifications: when each was posted, clicked, removed or dismissed, by which app,"
-            " with its notification ID, tag, category and how long it was shown."),
+            "Android's own log of notifications: when each was posted, clicked, removed or dismissed, by which app, with "
+            "its notification ID, tag, category and how long it was shown."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/notification_log.db (table log; AOSP NotificationUsageStats.SQLiteLog, Android 11 source, "
-            "deletes rows older than one week, HORIZON_MS) and its journal: rebuilt from the page cache, carved from "
-            "SQLite pages in RAM, or carved by the table's layout (record search). Event codes 1-4 = posted, clicked, "
-            "removed, dismissed (EVENT_TYPE_POST, _CLICK, _REMOVE, _DISMISS in the same class). Time Since Posted is "
-            "posttime_ms as stored: for removed and dismissed events AOSP writes the milliseconds since the notification "
-            "was posted (SingleNotificationStats.getCurrentPosttimeMs), not a date. Key is user|app|notification "
-            "id|tag|uid. Shown and expanded times are in milliseconds. Rows come from the database rebuilt from RAM, its "
-            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
-            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from /data/system/notification_log.db "
+            "(table log; AOSP android-11.0.0_r1 NotificationUsageStats.SQLiteLog, deletes rows older than one week, "
+            "HORIZON_MS) and its journal: rebuilt from the page cache, carved from SQLite pages in RAM, or carved by the "
+            "table's layout (record search). Event codes 1-4 = posted, clicked, removed, dismissed (EVENT_TYPE_POST, "
+            "_CLICK, _REMOVE, _DISMISS in the same class). Time Since Posted is posttime_ms as stored: for every event "
+            "other than a post AOSP writes the milliseconds since the notification was posted "
+            "(SingleNotificationStats.getCurrentPosttimeMs), not a date. Key is user|app|notification id|tag|uid. Shown "
+            "and expanded times are in milliseconds. The test dumps held posted and removed events only. Rows come from "
+            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bell",
@@ -558,27 +622,28 @@ __artifacts_v2__ = {
     "androidMemoryInstalledApps": {
         "name": "Memory - Installed Apps",
         "description": (
-            "Apps installed on the device and their state for each user: app uid, third-party or system, installed "
-            "for the user, enabled or disabled, stopped, never launched, hidden, suspended, and how it was "
-            "installed."),
+            "Apps installed on the device and their state for each user: app uid, signing class, installed for the user, "
+            "enabled or disabled, stopped, never launched, hidden, suspended, and how it was installed."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from files cached in "
-            "RAM: /data/system/packages.list (one line per installed package: uid, data folder, signing class; "
-            "'third-party' = not signed by the platform, which includes updated Google apps), "
-            "/data/system/users/<user>/package-restrictions.xml (per-user state; Never Launched is the stored nl "
-            "attribute; Install Reason 'user' is PackageManager.INSTALL_REASON_USER) and, when in RAM, "
-            "/data/system/packages.xml (version, first install and last update times, installer). User is empty for a "
-            "package whose per-user file was not in RAM. Those files hold the app id; for a user other than 0, UID is "
-            "user * 100000 + app id."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from files cached in RAM: "
+            "/data/system/packages.list (one line per installed package: uid, data folder, signing class; 'third-party' "
+            "= the class is default or untrusted, so not signed with a platform key, which includes preinstalled apps "
+            "signed with another key), /data/system/users/<user>/package-restrictions.xml (per-user state; Never "
+            "Launched is the stored nl attribute; Install Reason 'user' is PackageManager.INSTALL_REASON_USER) and, when "
+            "in RAM, /data/system/packages.xml (version code, first install and last update times, installer). User is "
+            "empty for a package whose per-user file was not in RAM. Those files hold the app id; for a user other than "
+            "0, UID is user * 100000 + app id."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "package",
@@ -586,21 +651,23 @@ __artifacts_v2__ = {
     "androidMemoryDeviceUsers": {
         "name": "Memory - Device Users",
         "description": (
-            "Users of the device: name, when the user was created and last logged in, and the build it last logged "
-            "in on."),
+            "Users of the device: name, when the user was created and last logged in, and the build it last logged in on."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/users/<user>.xml cached in RAM. Flags is Android's user flag mask (for example 19 = primary, "
-            "admin, initialized: UserInfo.FLAG_PRIMARY 1, FLAG_ADMIN 2, FLAG_INITIALIZED 0x10, AOSP Android 13 source)."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from /data/system/users/<user>.xml "
+            "cached in RAM. Flags is Android's user flag mask (for example 19 = primary, admin, initialized: "
+            "UserInfo.FLAG_PRIMARY 1, FLAG_ADMIN 2, FLAG_INITIALIZED 0x10, AOSP android-13.0.0_r1). User Serial Number "
+            "is Android's number for the user, not a device serial. Created was empty on the test dumps."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -608,26 +675,28 @@ __artifacts_v2__ = {
     "androidMemoryAppUsageStats": {
         "name": "Memory - App Usage Stats",
         "description": (
-            "Per-app usage totals for each daily, weekly, monthly and yearly interval: last time the app was "
-            "active, time in the foreground, number of launches, time visible and time running a foreground "
-            "service."),
+            "Per-app usage totals for each daily, weekly, monthly and yearly interval: last time the app was active, "
+            "time in the foreground, number of launches, time visible and time running a foreground service."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Android's usage "
-            "statistics files cached in RAM: /data/system/usagestats/<user>/<interval>/<begin ms> (XML, Android 9 and "
-            "older) or /data/system_ce/<user>/usagestats/<interval>/<begin ms> (protobuf, Android 10+; on Android 12+ "
-            "package names come from the mappings file in the same folder, and a package missing from it, or every "
-            "package when that file was not in RAM, shows as <token n>; which format a file has is read from the file "
-            "itself). Times are stored as offsets from the interval's begin time (the file name). Only files whose pages "
-            "are all in RAM are read; apps with no use in the interval are left out."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Android's usage statistics files "
+            "cached in RAM: /data/system/usagestats/<user>/<interval>/<begin ms> (XML, Android 9 and older) or "
+            "/data/system_ce/<user>/usagestats/<interval>/<begin ms> (protobuf, Android 10+; on Android 12+ package "
+            "names come from the mappings file in the same folder, and a package missing from it, or every package when "
+            "that file was not in RAM, shows as <token n>; which format a file has is read from the file itself). Times "
+            "are stored as offsets from the interval's begin time (the file name). Only files whose pages are all in RAM "
+            "are read; apps with no use in the interval are left out. The Android 10 and 11 format has not been run on "
+            "real files."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bar-chart-2",
@@ -635,25 +704,28 @@ __artifacts_v2__ = {
     "androidMemoryUsageEvents": {
         "name": "Memory - Activity Events (Android Usage Stats)",
         "description": (
-            "Timed events from Android's own usage statistics files (not Digital Wellbeing): activities resumed, "
-            "paused and stopped, notifications, shortcuts, screen on and off, keyguard shown and hidden, device "
-            "startup and shutdown, app standby changes."),
+            "Timed events from Android's own usage statistics files (not Digital Wellbeing): activities resumed, paused "
+            "and stopped, notifications, shortcuts, screen on and off, keyguard shown and hidden, device startup and "
+            "shutdown, app standby changes."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from the event log of "
-            "the usage statistics interval files cached in RAM (see App Usage Stats). Class is the activity or service; "
-            "Task Root Package is the app whose task the activity ran in (Android 10+). Standby Bucket is Android's app "
-            "standby bucket number (10 active, 20 working set, 30 frequent, 40 rare, 45 restricted, 50 never: "
-            "UsageStatsManager.STANDBY_BUCKET_*, AOSP Android 13 source). App Usage Events (Digital Wellbeing) is a "
-            "different source: Samsung Digital Wellbeing's own database."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from the event log of the usage "
+            "statistics interval files cached in RAM (see App Usage Stats). Class is the activity or service; Task Root "
+            "Package is the app whose task the activity ran in (Android 10+). The stored standby value packs the bucket "
+            "and the reason (AOSP android-13.0.0_r1 UsageEvents.Event.getAppStandbyBucket and getStandbyReason): Standby "
+            "Bucket is the upper 16 bits (5 exempted, 10 active, 20 working set, 30 frequent, 40 rare, 45 restricted, 50 "
+            "never) and Standby Reason the lower 16, as stored. Events were read from one file of one test dump (Android "
+            "13). App Usage Events (Digital Wellbeing) is a different source: Samsung Digital Wellbeing's own database."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -661,22 +733,24 @@ __artifacts_v2__ = {
     "androidMemoryGraphicsStats": {
         "name": "Memory - Daily App Graphics Stats",
         "description": (
-            "Apps that drew on screen, per day: package and version, first and last time drawn in the day and "
-            "number of frames, from Android's graphics statistics."),
+            "Apps that drew on screen, per day: package, version code, the file's stats start and end, and frame counts, "
+            "from Android's graphics statistics."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/graphicsstats/<day ms>/<package>/<version>/total files cached in RAM (protobuf: package, "
-            "version code, stats start and end, frame summary). Stats Start and Stats End are the file's stats start and "
-            "end, as stored. Days are UTC midnight."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from /data/system/graphicsstats/<day "
+            "ms>/<package>/<version>/total files cached in RAM (protobuf: package, version code, stats start and end, "
+            "frame summary). Stats Start and Stats End are the file's stats start and end, as stored. Days are UTC "
+            "midnight."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bar-chart",
@@ -692,20 +766,22 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Chromium databases "
-            "(Chrome, Samsung Internet, Edge, Brave and the web views inside apps) rebuilt from RAM, carved from their "
-            "SQLite pages or found by their table layout. Source names the file (and so the app) a row came from. "
-            "Chromium stores times as microseconds since 1601. Table urls of History (one row per URL); Table "
-            "icon_mapping of Favicons gives pages that had a favicon even when the history was cleared or not in RAM "
-            "(Kind: page with favicon). Rows come from the database rebuilt from RAM, its loose SQLite pages or records "
-            "that fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
-            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
-            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others. None "
-            "of the three test dumps held a row for it, so it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from any database named History, "
+            "Cookies or Favicons that holds Chromium's tables, in any app's folder. Source names the file, and so the "
+            "app, when it is known. Chromium stores times as microseconds since 1601. Table urls of History (one row per "
+            "URL); Table icon_mapping of Favicons gives pages that had a favicon, whether or not a urls row was found "
+            "for them (Kind: page with favicon). Rows come from the database rebuilt from RAM, its loose SQLite pages or "
+            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
+            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
+            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 "
+            "of the others. No rows were read for it from any of the three test dumps, so it has not been run on real "
+            "rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -713,54 +789,58 @@ __artifacts_v2__ = {
     "androidMemoryBrowserVisits": {
         "name": "Memory - Browser Visits (Chromium)",
         "description": (
-            "Each visit to a web page in Chromium browsing history: time, URL, title, how the page was reached "
-            "(typed, link, reload, redirect...) and time on the page."),
+            "Each visit to a web page in Chromium browsing history: time, URL, title, how the page was reached (typed, "
+            "link, reload, redirect...) and the stored visit duration."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Chromium databases "
-            "(Chrome, Samsung Internet, Edge, Brave and the web views inside apps) rebuilt from RAM, carved from their "
-            "SQLite pages or found by their table layout. Source names the file (and so the app) a row came from. "
-            "Chromium stores times as microseconds since 1601. Table visits of History; URL and Title come from the urls "
-            "row with the same id in the same file. Transition is Chromium's page transition (core type and qualifiers). "
-            "Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's "
-            "layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where "
-            "the file a page or record belongs to is not known, its layout and values alone decided. Copies is the "
-            "number of places in the dump the row was found; Other Offsets lists the others. None of the three test "
-            "dumps held a row for it, so it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from any database named History, "
+            "Cookies or Favicons that holds Chromium's tables, in any app's folder. Source names the file, and so the "
+            "app, when it is known. Chromium stores times as microseconds since 1601. Table visits of History; URL and "
+            "Title come from the urls row with the same id in the same file. Transition is Chromium's page transition "
+            "(core type and qualifiers). Rows come from the database rebuilt from RAM, its loose SQLite pages or records "
+            "that fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
+            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
+            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 of the "
+            "others. No rows were read for it from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "globe",
     },
     "androidMemoryBrowserSearches": {
         "name": "Memory - Browser Searches (Chromium)",
-        "description": "Search terms typed into a Chromium browser's search engine.",
+        "description": (
+            "Search terms recorded in a Chromium browser's history (table keyword_search_terms)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Chromium databases "
-            "(Chrome, Samsung Internet, Edge, Brave and the web views inside apps) rebuilt from RAM, carved from their "
-            "SQLite pages or found by their table layout. Source names the file (and so the app) a row came from. "
-            "Chromium stores times as microseconds since 1601. Table keyword_search_terms of History; URL ID is the urls "
-            "row of the results page. Rows come from the database rebuilt from RAM, its loose SQLite pages or records "
-            "that fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
-            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
-            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others. None "
-            "of the three test dumps held a row for it, so it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from any database named History, "
+            "Cookies or Favicons that holds Chromium's tables, in any app's folder. Source names the file, and so the "
+            "app, when it is known. Chromium stores times as microseconds since 1601. Table keyword_search_terms of "
+            "History; URL ID is the urls row of the results page. Rows come from the database rebuilt from RAM, its "
+            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
+            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others. No rows were read for it from any of the three test dumps, so it has "
+            "not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "search",
@@ -775,20 +855,21 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Chromium databases "
-            "(Chrome, Samsung Internet, Edge, Brave and the web views inside apps) rebuilt from RAM, carved from their "
-            "SQLite pages or found by their table layout. Source names the file (and so the app) a row came from. "
-            "Chromium stores times as microseconds since 1601. Table downloads of History; URL is the first URL of the "
-            "download's chain (downloads_url_chains) in the same file. Rows come from the database rebuilt from RAM, its "
-            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
-            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others. None of the three test dumps held a row for it, so it has not been run on real "
-            "rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from any database named History, "
+            "Cookies or Favicons that holds Chromium's tables, in any app's folder. Source names the file, and so the "
+            "app, when it is known. Chromium stores times as microseconds since 1601. Table downloads of History; URL is "
+            "the first URL of the download's chain (downloads_url_chains) in the same file. Rows come from the database "
+            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
+            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
+            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
+            "the row was found; Other Offsets lists up to 10 of the others. No rows were read for it from any of the "
+            "three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -796,27 +877,28 @@ __artifacts_v2__ = {
     "androidMemoryBrowserCookies": {
         "name": "Memory - Browser Cookies (Chromium)",
         "description": (
-            "Cookies stored by Chromium browsers and app web views: site, name, value, created, last accessed and "
-            "expiry."),
+            "Cookies stored by Chromium browsers and app web views: site, name, value, created, last accessed and expiry."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Chromium databases "
-            "(Chrome, Samsung Internet, Edge, Brave and the web views inside apps) rebuilt from RAM, carved from their "
-            "SQLite pages or found by their table layout. Source names the file (and so the app) a row came from. "
-            "Chromium stores times as microseconds since 1601. Table cookies of Cookies (app_webview/Default/Cookies for "
-            "web views inside apps). Rows come from the database rebuilt from RAM, its loose SQLite pages or records "
-            "that fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
-            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
-            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others. None "
-            "of the three test dumps held a row for it, so it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from any database named History, "
+            "Cookies or Favicons that holds Chromium's tables, in any app's folder. Source names the file, and so the "
+            "app, when it is known. Chromium stores times as microseconds since 1601. Table cookies of Cookies "
+            "(app_webview/Default/Cookies for web views inside apps). Rows come from the database rebuilt from RAM, its "
+            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
+            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others. No rows were read for it from any of the three test dumps, so it has "
+            "not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -824,28 +906,30 @@ __artifacts_v2__ = {
     "androidMemoryPushMessages": {
         "name": "Memory - Push Messages (FCM)",
         "description": (
-            "Push messages (Firebase Cloud Messaging) that apps received through Google Play services: app, when "
-            "queued and sent, the data the app's server sent (often a notification's title and text or the sender),"
-            " collapse key and message id."),
+            "Push messages (Firebase Cloud Messaging) in Google Play services' queue: app, two stored times, the data "
+            "the app's server sent (often a notification's title and text or the sender), collapse key and message id."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Google Play "
-            "services' LevelDB store /data/data/com.google.android.gms/files/fcm_queued_messages.ldb (log and table "
-            "files cached in RAM; Snappy-compressed blocks are decompressed). Each value is a protobuf message decoded "
-            "by field number. Google does not document this format; the field meanings below were worked out from the "
-            "test phones' data: 1 queued time; 2 the message (3 sender id, 5 app, 6 collapse key, 7 data pairs, 9 "
-            "message id, 17 time to live, 18 sent time). Text lists data values whose key names a title, body, message, "
-            "sender..., including inside JSON values. Offset is where the log record (write batch) or table block "
-            "holding the message starts. A message in several files or log records is listed once; Copies is the number "
-            "of places in the dump it was found."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Google Play services' LevelDB "
+            "store /data/data/com.google.android.gms/files/fcm_queued_messages.ldb (log and table files cached in RAM; "
+            "Snappy-compressed blocks are decompressed). Each value is a protobuf message decoded by field number. No "
+            "published description of this format was found; the field meanings below were worked out from the test "
+            "phones' data and are not established, the two times included: 1 queued time; 2 the message (3 sender id, 5 "
+            "app, 6 collapse key, 7 data pairs, 9 message id, 17 time to live, 18 sent time). Text lists data values "
+            "whose key names a title, body, message, sender..., including inside JSON values. Offset is where the log "
+            "record (write batch) or table block holding the message starts. Rows with the same app, message id and "
+            "queued time are listed once, and an entry the app has since taken from the queue is not told apart; Copies "
+            "is the number of places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "inbox",
@@ -853,23 +937,25 @@ __artifacts_v2__ = {
     "androidMemoryCommandLines": {
         "name": "Memory - Process Command Lines",
         "description": (
-            "The command line of running processes found in the dump (the full app or service name and its "
-            "arguments), read from each process's own memory."),
+            "The command line of user processes found in the dump (the full app or service name and its arguments), read "
+            "from each process's own memory."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Kernel structure offsets are "
-            "worked out from the dump itself, without symbols. task_struct -> mm_struct; arg_start..arg_end is read "
-            "through the process's page tables (arm64, 4 KiB pages; the RAM physical base is chosen as the one under "
-            "which command lines read as text). Arguments Read 'no' = those pages could not be read (for example swapped "
-            "out to zram, or not in the dump); Comm is then the kernel's 15-character name."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Kernel structure offsets are worked out from "
+            "the dump itself, without symbols. task_struct -> mm_struct; arg_start..arg_end is read through the "
+            "process's page tables (arm64, 4 KiB pages; the RAM physical base is chosen as the one under which command "
+            "lines read as text). Arguments Read 'no' = the arguments could not be read (for example swapped out to "
+            "zram, or not in the dump) or did not read as text. Comm is the kernel's 15-character name."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "terminal",
@@ -877,24 +963,28 @@ __artifacts_v2__ = {
     "androidMemoryProcessMappedFiles": {
         "name": "Memory - Process Mapped Files",
         "description": (
-            "Files outside the system partitions mapped into each running process: app packages and libraries under"
-            " /data, databases' shared-memory files, downloaded or extracted code, data files."),
+            "Files outside the system partitions mapped into each running process: app packages and libraries under "
+            "/data, databases' shared-memory files, downloaded or extracted code, data files."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Kernel structure offsets are "
-            "worked out from the dump itself, without symbols. Each process's memory areas (mm_struct -> vm_area_struct "
-            "list) are walked, and the file's path comes from its directory entry and mount as in Kernel Open Files. One "
-            "row per process and file, leaving out files under /system, /vendor, /product, /apex, /dev and other system "
-            "locations. Permissions lists each distinct r/w/x and s(hared)/p(rivate) combination; First Address is the "
-            "lowest mapping address. Offset is the first vm_area_struct found for the file in that process."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Kernel structure offsets are worked out from "
+            "the dump itself, without symbols. Each process's memory areas (mm_struct -> vm_area_struct list, kernels "
+            "before 6.1) are walked, and the file's path comes from its directory entry and mount as in Kernel Open "
+            "Files. One row per process and file, leaving out files under /system, /vendor, /product, /apex, /dev and "
+            "other system locations, and /data folders Android itself fills (dalvik-cache, resource-cache, "
+            "misc/apexdata, misc/shared_relro, system/package_cache). Mapped Size is the sum of the mappings' lengths. "
+            "Permissions lists each distinct r/w/x and s(hared)/p(rivate) combination; First Address is the lowest "
+            "mapping address. Offset is the first vm_area_struct found for the file in that process."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "file",
@@ -902,25 +992,26 @@ __artifacts_v2__ = {
     "androidMemoryRemovableStorage": {
         "name": "Memory - Removable Storage",
         "description": (
-            "SD cards and USB drives mounted on the phone when the dump was taken: mount point, device and file "
-            "system."),
+            "SD cards and USB drives mounted on the phone when the dump was taken: mount point, device and file system."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from the kernel's mount "
-            "records. Listed are mounts where Android's volume daemon puts removable storage: /mnt/media_rw, /mnt/expand "
-            "and /mnt/runtime/<view> or /storage with the volume's name, or a /dev/block/vold/public: device (AOSP "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from the kernel's mount records. Listed "
+            "are mounts where Android's volume daemon puts removable storage: /mnt/media_rw, /mnt/expand and "
+            "/mnt/runtime/<view> or /storage with the volume's name, or a /dev/block/vold/public: device (AOSP "
             "android-14.0.0_r1, system/vold PublicVolume.cpp and PrivateVolume.cpp). A mount is seen only when a process "
             "had a file on it open or mapped, so a card or drive nothing was using is not listed. Kernel structure "
-            "offsets are worked out from the dump itself, without symbols. None of the three test dumps held a row for "
-            "it, so it has not been run on real rows."),
+            "offsets are worked out from the dump itself, without symbols. No rows were read for it from any of the "
+            "three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "hard-drive",
@@ -928,25 +1019,25 @@ __artifacts_v2__ = {
     "androidMemoryCachedNames": {
         "name": "Memory - Cached File Names",
         "description": (
-            "File and folder names in the kernel's name cache for the data and system partitions, including names "
-            "with no file behind them (deleted files, removed temporary and journal files, names an app looked "
-            "for)."),
+            "File and folder names in the kernel's name cache for the ext4 and f2fs file systems that had an open file, "
+            "including names with no file behind them (looked up, created or deleted)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Kernel structure offsets are "
-            "worked out from the dump itself, without symbols. Directory dentries' child lists (d_subdirs / d_child) are "
-            "walked from each file system's root. Kind 'no file (negative entry)': the dentry has no inode, so the name "
-            "was looked up, created or deleted and no file exists under it now. Size is the inode size of regular files. "
-            "In Page Cache = the file's contents are among Rebuilt Files. File System is the mount point of the "
-            "partition walked."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Kernel structure offsets are worked out from "
+            "the dump itself, without symbols. Directory dentries' child lists (d_subdirs / d_child) are walked from "
+            "each file system's root. Kind 'no file (negative entry)': the dentry has no inode, so the name was looked "
+            "up, created or deleted and no file exists under it now. Size is the inode size of regular files. In Page "
+            "Cache = the file's contents are among Rebuilt Files. File System is the mount point of the partition walked."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "folder",
@@ -954,25 +1045,26 @@ __artifacts_v2__ = {
     "androidMemoryNotificationHistory": {
         "name": "Memory - Notification History",
         "description": (
-            "Notifications kept in Android's notification history (Android 11+; AOSP NotificationHistoryManager "
-            "keeps it only while Settings.Secure.NOTIFICATION_HISTORY_ENABLED is on): app, posted time, title, "
-            "text, channel and conversation."),
+            "Notifications kept in Android's notification history (Android 11+): app, posted time, title, text, channel "
+            "and conversation."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from "
             "/data/system_ce/<user>/notification_history/history/<ms> files whose pages are all in RAM "
             "(NotificationHistoryProto: string pool, then one entry per notification; package, channel and conversation "
             "are given as text or as an index into the string pool, counted from 1). File Started is the file's name "
-            "(ms). For the notification log of older Android versions see Notification Log. None of the three test dumps "
-            "held a row for it, so it has not been run on real rows."),
+            "(ms). For the notification log of older Android versions see Notification Log. No rows were read for it "
+            "from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bell",
@@ -980,24 +1072,28 @@ __artifacts_v2__ = {
     "androidMemoryNotificationChannels": {
         "name": "Memory - Notification Channels",
         "description": (
-            "Each app's notification channels and settings: channel name and group, importance (and the importance "
-            "the app set), blocked, fields the user changed, sound, vibration, badge; deleted channels with their "
-            "deletion time (Android 13+). Apps known to the notification manager with no channel are listed once."),
+            "Each app's notification channels and settings: channel name and group, importance (and the importance the "
+            "app set), blocked, fields the user changed, sound, vibration, badge; deleted channels with their deletion "
+            "time (Android 13+). Apps known to the notification manager with no channel are listed once."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/notification_policy.xml cached in RAM (text XML up to Android 11, binary XML from Android 12). "
-            "Blocked = importance none for the channel, its group or the app. User Changed decodes the channel's locked "
-            "mask (NotificationChannel USER_LOCKED_* bits; other bits shown in hex). Deleted Time is shown when the file "
-            "stores one. User is the app uid divided by 100000."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from "
+            "/data/system/notification_policy.xml cached in RAM (text XML on the Android 9 test dump, binary XML on the "
+            "Android 13 one). Blocked = importance none for the channel or the app, or a blocked channel group. User "
+            "Changed decodes the channel's locked mask (NotificationChannel USER_LOCKED_* bits; other bits shown in "
+            "hex); for an app listed with no channel it is the app's own mask (importance or bubbles; "
+            "PreferencesHelper.LockableAppFields, android-13.0.0_r1). Deleted Time is shown when the file stores one. "
+            "User is the app uid divided by 100000."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bell",
@@ -1013,16 +1109,20 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/notification_policy.xml cached in RAM. Enabled 'yes' rows are the approved lists Android "
-            "enforces (approval list primary or secondary, as in ManagedServices). Device Default = the entry is in the "
-            "device's default list. Enabled 'no' rows are entries in user_set_services (Android 12+) that are not in the "
-            "approved list now; the file does not say who set them or when. Do Not Disturb rule times are creation "
-            "times. A delegate may post notifications on behalf of the app."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from "
+            "/data/system/notification_policy.xml cached in RAM. For the three access settings, Enabled 'yes' means the "
+            "entry is in the approved list (primary or secondary), and 'no' that it is in user_set_services, or the "
+            "older user_set, and not in the approved list now; the file does not say who set it or when. For a Do Not "
+            "Disturb rule and a delegate, Enabled is the entry's own value. Device Default = the entry is in the "
+            "device's default list. Time is a rule's creationTime or the stored time of a snoozed notification, read as "
+            "Unix milliseconds. No test dump held a snoozed notification, so those rows have not been run on real data. "
+            "A delegate may post notifications on behalf of the app."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bell",
@@ -1030,29 +1130,33 @@ __artifacts_v2__ = {
     "androidMemoryAppOps": {
         "name": "Memory - App Ops (Permission Use)",
         "description": (
-            "For each app and protected operation (camera, microphone, location, contacts, SMS, call log, "
-            "clipboard, ...): the mode (allowed, denied, foreground only) and the last time the app used it or was "
-            "refused, with how long and whether the app was on screen, in the background or acting through another "
-            "app."),
+            "For each app and protected operation (camera, microphone, location, contacts, SMS, call log, clipboard, "
+            "...): the mode (allowed, denied, foreground only) and the last time the app used it or was refused, with "
+            "how long and whether the app was on screen, in the background or acting through a proxy app."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/appops.xml cached in RAM (text XML up to Android 11, binary XML from Android 12). Op names are "
-            "AppOpsManager op codes as named in AOSP. Sensitive marks the operations in this tool's own list (location, "
-            "camera, microphone, contacts, SMS, call log and similar); it is not an Android flag. Uid State is the app's "
-            "state at the access (top = on screen). Access Via is the op flags (self, or through a trusted or untrusted "
-            "proxy app given in Proxy Package). Rows marked (uid mode) are modes set for a whole uid. Android 9 and "
-            "older store one time per operation; Android 10+ one per app state. Android writes this file at most every "
-            "30 minutes and writes a pending change at shutdown (AOSP AppOpsService WRITE_DELAY and shutdown(), Android "
-            "13 source), so the newest uses may not be in it."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from /data/system/appops.xml cached in "
+            "RAM (text XML up to Android 11, binary XML from Android 12). Op names are AppOpsManager op codes as named "
+            "in AOSP. Sensitive marks the operations in this tool's own list (location, camera, microphone, contacts, "
+            "SMS, call log and similar); it is not an Android flag. Uid State is the app's state at the access (top = on "
+            "screen). Mode 'not stored' means the file gives no mode, so the operation's own default applies. Access Via "
+            "names the stored op flags as AOSP does (self, trusted proxy, untrusted proxy, trusted proxied, untrusted "
+            "proxied); Proxy Package is the stored proxy package, which can be present with no flag. Rows marked (uid "
+            "mode) are modes set for a whole uid. Android 9 and older store one time per operation; Android 10+ one per "
+            "app state. Android delays an ordinary write by 30 minutes and a fast write by 10 seconds, and writes a "
+            "pending change at shutdown (AOSP android-13.0.0_r1 AppOpsService), so the newest uses may not be in it. "
+            "Times are read as Unix milliseconds, UTC. Rows were produced on the Android 13 test dump only; the older "
+            "format has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shield",
@@ -1060,23 +1164,26 @@ __artifacts_v2__ = {
     "androidMemoryAppOpEvents": {
         "name": "Memory - App Op Access Log",
         "description": (
-            "Each recent use of a protected operation (camera, microphone, location and others) with its time and "
-            "duration, from Android's timed access log (Android 12+), the source of the Privacy dashboard."),
+            "Uses of the operations Android keeps a timed history for (camera, microphone, location and others): app, "
+            "time, how it was accessed and, when stored, the duration, from the discrete access history (Android 12+)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from "
             "/data/system/appops/discrete/<ms>tl files cached in RAM (binary XML: uid, package, op, attribution tag, "
-            "then one entry per access: note time, duration, uid state, op flags, proxy). AOSP keeps them for 24 hours "
-            "by default on Android 12 and 7 days on Android 13; a device setting can raise this to at most 30 days "
-            "(DiscreteRegistry DEFAULT_ and MAXIMUM_DISCRETE_HISTORY_CUTOFF). Op names as in App Ops (Permission Use)."),
+            "then one entry per access: note time, duration, uid state, op flags, proxy). On Android 13 AOSP keeps them "
+            "for 7 days by default, and a device setting can raise this to at most 30 days (AOSP android-13.0.0_r1 "
+            "DiscreteRegistry, DEFAULT_ and MAXIMUM_DISCRETE_HISTORY_CUTOFF). Op names as in App Ops (Permission Use). "
+            "Times are read as Unix milliseconds, UTC. The 6 rows on the test dumps held no duration or proxy."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shield",
@@ -1084,25 +1191,29 @@ __artifacts_v2__ = {
     "androidMemoryRuntimePermissions": {
         "name": "Memory - Runtime Permissions",
         "description": (
-            "Runtime permissions of each app (camera, microphone, location, contacts, SMS, storage, ...): granted "
-            "or denied, and who decided (user, one-time, device policy, system, role, granted by default, "
-            "auto-revoked because the app was unused)."),
+            "Runtime permissions of each app (camera, microphone, location, contacts, SMS, storage, ...): granted or "
+            "denied, and a reading of the stored flags as who decided (user, one-time, device policy, system, role, "
+            "granted by default, auto-revoked because the app was unused)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "runtime-permissions.xml cached in RAM: /data/system/users/<user>/ (Android 10 and older) or "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from runtime-permissions.xml cached in "
+            "RAM: /data/system/users/<user>/ (Android 10 and older) or "
             "/data/misc_de/<user>/apexdata/com.android.permission/ (Android 11+). Flags are PackageManager "
             "FLAG_PERMISSION_* bits (stored in hex). AOSP runtime permissions an app requested are listed when the file "
-            "holding them was in RAM; other permissions only when a flag is set. Decided By is read from the flags: "
-            "'user' = the user answered the prompt or changed it in Settings."),
+            "holding them was in RAM; other permissions only when a flag is set. Decided By is the first flag set in "
+            "this order: auto-revoked, one-time, device policy, system, role, user, granted by default; it is empty when "
+            "none is. A shared-user entry is listed with its shared user name in App. Rows were produced on the Android "
+            "13 test dump only, so the older path has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shield-check",
@@ -1110,24 +1221,27 @@ __artifacts_v2__ = {
     "androidMemoryBluetooth": {
         "name": "Memory - Bluetooth Devices",
         "description": (
-            "The phone's Bluetooth adapter (name, address) and the devices it knows: name, address, type, device "
-            "class, paired, time stamp, services."),
+            "The phone's Bluetooth adapter (name, address) and the devices it knows: name, address, type, device class, "
+            "paired, time stamp, services."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from "
             "/data/misc/bluedroid/bt_config.conf and its backup bt_config.bak cached in RAM (text, one section per "
-            "device address). Paired = the section holds a link key; keys are not shown. Time Stamp is the stored "
-            "Timestamp value, read as Unix seconds. In Files says which of the two files held the device: a device only "
-            "in bt_config.bak is not in the newer file. For a device in both files, the values shown are those of "
-            "bt_config.conf."),
+            "device address). Paired = the section holds a link key or an LE key; keys are not shown. Time Stamp is the "
+            "stored Timestamp value, read as Unix seconds. In Files says which of the two files held the device: a "
+            "device only in bt_config.bak was not in the bt_config.conf found in RAM. For a device in both files, the "
+            "values shown are those of bt_config.conf. No test dump held a device section (only the adapter's), so "
+            "device rows have not been run on real data."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bluetooth",
@@ -1136,25 +1250,28 @@ __artifacts_v2__ = {
         "name": "Memory - Android Settings",
         "description": (
             "Android system settings (global, system, secure and others): value, the app that last set it and the "
-            "default value. Note names notable settings such as device name, accessibility services, default SMS "
-            "app, USB debugging, location mode and screen lock message."),
+            "default value. Note names what some settings control, such as device name, accessibility services, default "
+            "SMS app, USB debugging, location mode and screen lock message."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from "
             "/data/system/users/<user>/settings_<namespace>.xml cached in RAM (text XML, or binary XML on Android 12+). "
-            "Set By Package is the app that last wrote the value. Changed From Default = the value differs from the "
-            "default stored with it. Within one settings file, a higher Id was assigned later: Android gives a setting "
-            "the next id when its value, default or package changes, not when an unchanged value is written again (AOSP "
-            "SettingsState mNextId, Android 13 source); ids of different files are not comparable. Value As Time is a "
-            "reading of numeric values that fall in a plausible date range, not proof that the value is a time."),
+            "Set By Package is the app that last wrote the value. Note names the setting; read Value for its state. "
+            "Changed From Default = the value differs from the default stored with it. Within one settings file, a "
+            "higher Id was assigned later: Android gives a setting the next id when its value, default, package, tag or "
+            "default-from-system flag changes, not when an unchanged value is written again (AOSP android-13.0.0_r1 "
+            "SettingsState); ids of different files are not comparable. Value As Time is a reading of numeric values "
+            "that fall in a plausible date range, not proof that the value is a time."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "settings",
@@ -1170,13 +1287,16 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/job/jobs.xml cached in RAM (persisted jobs only). Source Package is the app the job runs for "
-            "when another app scheduled it. Extras are the values the app stored with the job."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from /data/system/job/jobs.xml cached "
+            "in RAM (persisted jobs only). Source Package is the stored sourcePackageName; it equals App unless the job "
+            "was scheduled on another app's behalf. Extras are the values the app stored with the job. Times are read as "
+            "Unix milliseconds, UTC."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "calendar",
@@ -1184,21 +1304,24 @@ __artifacts_v2__ = {
     "androidMemoryDeviceAdmins": {
         "name": "Memory - Device Admins & Owners",
         "description": (
-            "Device admin apps and the policies they use (wipe data, reset password, force lock, disable camera "
-            "...), device-wide policy settings, and the device or profile owner (management apps)."),
+            "Device admin apps and the policies they use (wipe data, reset password, force lock, disable camera ...), "
+            "device-wide policy settings, and the device or profile owner (management apps)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from "
-            "/data/system/device_policies.xml and /data/system/device_owner_2.xml cached in RAM. Policies decodes the "
-            "admin's policy flags (DeviceAdminInfo USES_POLICY_* bits)."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from /data/system/device_policies.xml "
+            "and /data/system/device_owner_2.xml cached in RAM. Policies decodes the admin's policy flags "
+            "(DeviceAdminInfo USES_POLICY_* bits). No test dump held a device or profile owner, so those rows have not "
+            "been run on real data."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shield-lock",
@@ -1206,22 +1329,26 @@ __artifacts_v2__ = {
     "androidMemoryWifiConfig": {
         "name": "Memory - Wi-Fi Networks (Config Store)",
         "description": (
-            "Saved Wi-Fi networks with their security and password, the app that added or last changed each, "
-            "whether it ever connected and its status; the phone's hotspot name and password; Passpoint providers."),
+            "Saved Wi-Fi networks with their security and password, the app that added or last changed each, whether it "
+            "ever connected and its status; the phone's hotspot name and password; Passpoint providers."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from WifiConfigStore.xml "
-            "and WifiConfigStoreSoftAp.xml cached in RAM (/data/misc/wifi/ on Android 10 and older, "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from WifiConfigStore.xml and "
+            "WifiConfigStoreSoftAp.xml cached in RAM (/data/misc/wifi/ on Android 10 and older, "
             "/data/misc/apexdata/com.android.wifi/ and /data/misc_ce/<user>/apexdata/com.android.wifi/ on Android 11+). "
-            "Security is the allowed key management. For networks saved in Samsung's own database see Wi-Fi Networks."),
+            "Security is the allowed key management of a saved network, or the hotspot's SecurityType. A Wi-Fi settings "
+            "row lists the store's own settings in Other. Rows were produced on the Android 13 test dump only. For "
+            "networks saved in Samsung's own database see Wi-Fi Networks."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "wifi",
@@ -1229,24 +1356,27 @@ __artifacts_v2__ = {
     "androidMemorySimInfo": {
         "name": "Memory - SIM Cards",
         "description": (
-            "SIM cards the phone has used: ICCID, slot, name, phone number, IMSI, carrier (MCC/MNC), country, eSIM."),
+            "Subscriptions (SIM cards and eSIM profiles) in the phone's telephony database: ICCID, slot, name, phone "
+            "number, IMSI, carrier (MCC/MNC), country, eSIM."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Telephony provider database "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Telephony provider database "
             "(/data/user_de/<user>/com.android.providers.telephony/databases/telephony.db, table siminfo). Slot is the "
-            "stored sim_id; -1 is SubscriptionManager.INVALID_SIM_SLOT_INDEX (no slot assigned when the row was "
-            "written). Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
-            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "stored sim_id; -1 is SubscriptionManager.INVALID_SIM_SLOT_INDEX. Rows come from the database rebuilt from "
+            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
+            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
+            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
+            "Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "smartphone",
@@ -1254,25 +1384,28 @@ __artifacts_v2__ = {
     "androidMemoryDownloadManager": {
         "name": "Memory - Download Manager",
         "description": (
-            "Files downloaded through Android DownloadManager (by browsers and apps): URL, where saved, title, "
-            "type, size, status, last modified, the app that asked for it."),
+            "Files downloaded through Android DownloadManager (by browsers and apps): URL, where saved, title, type, "
+            "size, status, last modified, the stored notification package."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Download provider database "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Download provider database "
             "(com.android.providers.downloads downloads.db, table downloads). Status is DownloadManager's status code; "
-            "Requested By is the app that asked for the download (notificationpackage). Deleted = removed from the "
-            "downloads list. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
-            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Notification Package and Deleted are the notificationpackage and deleted columns as stored (Deleted was 0 "
+            "in every test row). Times are read as Unix milliseconds, UTC. Rows come from the database rebuilt from RAM, "
+            "its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an "
+            "older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, "
+            "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -1280,28 +1413,31 @@ __artifacts_v2__ = {
     "androidMemoryLockSettings": {
         "name": "Memory - Lock Settings",
         "description": (
-            "Lock screen settings: lock type (none, pattern, PIN, password), lock screen turned off, trust agents "
-            "(Smart Lock), lockout. The PIN or password itself is not stored here."),
+            "Lock screen settings: lock type (none, pattern, PIN, password), whether the lock screen is disabled, trust "
+            "agents (Smart Lock), lockout."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Lock settings database "
-            "(/data/system/locksettings.db, table locksettings: name, user, value). Meaning explains known names; the "
-            "lock type value is DevicePolicyManager's password quality. Android also stores the credential type with the "
-            "synthetic password (/data/system_de/<user>/spblob/<handle>.pwd, not read here), and for those credentials "
-            "that file decides the lock type; the stored quality is used only to tell PIN from password (AOSP "
-            "LockSettingsService.getCredentialTypeInternal, Android 13 source). Rows come from the database rebuilt from "
-            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
-            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Lock settings database "
+            "(/data/system/locksettings.db, table locksettings: name, user, value). Meaning names what a known setting "
+            "controls, so read Value for its state; password history hashes and salt, when present, are listed as "
+            "stored; the lock type value is DevicePolicyManager's password quality. Android also stores the credential "
+            "type with the synthetic password (/data/system_de/<user>/spblob/<handle>.pwd, not read here), and for those "
+            "credentials that file decides the lock type; the stored quality is used only to tell PIN from password "
+            "(AOSP LockSettingsService.getCredentialTypeInternal, android-13.0.0_r1). Rows come from the database "
+            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
+            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
+            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
+            "the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "lock",
@@ -1309,7 +1445,7 @@ __artifacts_v2__ = {
     "androidMemoryGmailThreads": {
         "name": "Memory - Gmail Threads",
         "description": (
-            "Gmail conversations kept on the phone: time of the latest message, subject, senders, snippet, labels "
+            "Gmail conversations kept on the phone: a time from the thread's summary, subject, senders, snippet, labels "
             "(inbox, sent, spam, trash, unread, categories) and message ids."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
@@ -1317,18 +1453,22 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Gmail database "
-            "(com.google.android.gm databases/bigTopDataDB.<n>, table items). Each thread's summary (item_summary_proto) "
-            "is decoded without its .proto definition: thread subject, snippet and time; per message the sender, labels "
-            "and Message-ID header. Labels starting with ^ that are not known are left out. Only threads whose row was "
-            "in RAM are listed. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
-            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Gmail database (com.google.android.gm "
+            "databases/bigTopDataDB.<n>, table items). Each thread's summary (item_summary_proto) is decoded without its "
+            ".proto definition: thread subject, snippet and time (field 4, read as Unix milliseconds; what it marks is "
+            "not established); per message the sender, labels and Message-ID header. Labels starting with ^ that are not "
+            "known are left out. Only threads whose row was in RAM are listed. The field numbers were mapped from the "
+            "Android 9 test dump, the only one with rows. Rows come from the database rebuilt from RAM, its loose SQLite "
+            "pages or records that fit the table's layout: Source says which, and marks a row from an older or "
+            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "mail",
@@ -1336,24 +1476,26 @@ __artifacts_v2__ = {
     "androidMemoryGmailAttachments": {
         "name": "Memory - Gmail Attachments",
         "description": (
-            "Attachments of Gmail messages: file name, download URL, when the message synced, and the message and "
-            "thread subject when their rows are in RAM."),
+            "Attachments of Gmail messages: file name, download URL, when the message synced, and the message and thread "
+            "subject when their rows are in RAM."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Gmail database "
-            "(bigTopDataDB.<n>, table item_message_attachments, linked through item_messages to items in the same "
-            "database file). Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
-            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Gmail database (bigTopDataDB.<n>, table "
+            "item_message_attachments, linked through item_messages to items in the same database file). Rows come from "
+            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "paperclip",
@@ -1361,24 +1503,26 @@ __artifacts_v2__ = {
     "androidMemoryBrowserAutofill": {
         "name": "Memory - Browser Autofill (Chromium)",
         "description": (
-            "Values typed into web forms that a Chromium browser saved for autofill: field name, value, times used,"
-            " first and last use."),
+            "Values typed into web forms that a Chromium browser saved for autofill: field name, value, times used, "
+            "first and last use."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Chromium Web Data database "
-            "(Chrome, Samsung Internet, app web views; table autofill). Times are Unix seconds. Rows come from the "
-            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others. None of the three test dumps held a row for it, so "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Chromium Web Data database (Chrome, Samsung "
+            "Internet, app web views; table autofill). Times are Unix seconds. Rows come from the database rebuilt from "
+            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
+            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
+            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
+            "Other Offsets lists up to 10 of the others. No rows were read for it from any of the three test dumps, so "
             "it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
@@ -1387,25 +1531,27 @@ __artifacts_v2__ = {
     "androidMemoryBrowserAutofillProfiles": {
         "name": "Memory - Browser Autofill Addresses (Chromium)",
         "description": (
-            "Addresses saved in a Chromium browser for autofill: name, e-mail, phone, company, street, city, state,"
-            " zip, country, times used."),
+            "Addresses saved in a Chromium browser for autofill: name, e-mail, phone, company, street, city, state, zip, "
+            "country, times used."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Chromium Web Data database "
-            "(tables autofill_profiles, with autofill_profile_names, _emails and _phones joined on guid in the same "
-            "file). Card numbers are not read. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
-            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
-            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the "
-            "others. None of the three test dumps held a row for it, so it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Chromium Web Data database (tables "
+            "autofill_profiles, with autofill_profile_names, _emails and _phones joined on guid in the same file). Card "
+            "numbers are not read. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that "
+            "fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
+            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
+            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 of the "
+            "others. No rows were read for it from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "address-book",
@@ -1413,25 +1559,28 @@ __artifacts_v2__ = {
     "androidMemoryMms": {
         "name": "Memory - MMS Messages",
         "description": (
-            "MMS (picture and group) messages: time, received or sent, from and to, subject, content type, size, "
-            "read, thread, SIM."),
+            "MMS (picture and group) messages: time, received or sent, from and to, subject, content type, size, read, "
+            "thread, SIM."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Telephony provider database "
-            "(mmssms.db, table pdu, with addr for From and To: address types 137 from, 151 to, 130 cc, 129 bcc, joined "
-            "by message id in the same file). Times are Unix seconds. The text and pictures are in the part table and "
-            "app_parts files, not read here. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
-            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
-            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Telephony provider database (mmssms.db, "
+            "table pdu, with addr for From and To: address types 137 from, 151 to, 130 cc, 129 bcc, joined by message id "
+            "in the same file). To lists the to, cc and bcc addresses together. Times are Unix seconds. The text and "
+            "pictures are in the part table and app_parts files, not read here. Rows come from the database rebuilt from "
+            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
+            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
+            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
+            "Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -1439,29 +1588,33 @@ __artifacts_v2__ = {
     "androidMemorySamsungMessages": {
         "name": "Memory - Samsung Messages",
         "description": (
-            "Messages listed by Samsung Messages: time, received or sent, SMS or MMS, address, text, read, whether "
-            "the message is in the app's recycle bin and since when, conversation."),
+            "Messages listed by Samsung Messages: time, received or sent, SMS or MMS, address, text, read, whether the "
+            "message is in the app's recycle bin and since when, conversation."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Messages database "
-            "(com.samsung.android.messaging message_content.db, table messages). Direction and Kind codes were matched "
-            "against mmssms.db on a test device (box 100 received, 102 sent; type 10 SMS, 12 MMS); other codes are shown "
-            "as numbers. Text comes from the SMS row named in Stored As (content://sms/<id>) when that row is in RAM, "
-            "otherwise from Samsung's own parts table in the same database (text parts, joined by message id). A text "
-            "part whose message row was not recovered is listed on its own, with Stored As saying so and no time. "
-            "Conversation is the conversation's name or last snippet. Rows come from the database rebuilt from RAM, its "
-            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
-            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Messages database "
+            "(com.samsung.android.messaging message_content.db, table messages). Direction and Kind read box 100 as "
+            "received and 102 as sent, type 10 as SMS and 12 as MMS: on the Android 13 test dump 53 SMS and 6 MMS rows "
+            "paired with mmssms.db rows and the direction agreed in all 59. Other codes are shown as numbers. Text comes "
+            "from the SMS row named in Stored As (content://sms/<id>) when that row is in RAM (matched by row id only, "
+            "so with more than one mmssms.db in RAM it can come from the other one), otherwise from Samsung's own parts "
+            "table in the same database (text parts, joined by message id). A text part whose message row was not "
+            "recovered is listed on its own, with Stored As saying so and no time; no test dump produced such a row. "
+            "Times are read as Unix milliseconds, UTC. Conversation is the conversation's name or last snippet. Rows "
+            "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
+            "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
+            "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
+            "places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -1469,26 +1622,29 @@ __artifacts_v2__ = {
     "androidMemoryPrivacyDashboard": {
         "name": "Memory - Samsung Privacy Dashboard",
         "description": (
-            "Each time an app used a permission (location, camera, microphone, contacts, call log, phone, nearby "
-            "devices ...), as recorded for Samsung Privacy dashboard: time, app, permission group, operation, "
-            "background or not, through which app."),
+            "Permission uses (location, camera, microphone, contacts, call log, phone, nearby devices ...) recorded for "
+            "Samsung Privacy dashboard: time, app, permission group, operation, background or not, through which app."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Privacy dashboard "
-            "database (com.samsung.android.privacydashboard permission_db, table permissionAccessInformations). Op names "
-            "are AppOpsManager op codes as in App Ops. Rows carved by table layout can be older accesses no longer in "
-            "the table. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
-            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Privacy dashboard database "
+            "(com.samsung.android.privacydashboard permission_db, table permissionAccessInformations). Operation codes "
+            "are named as AOSP op codes; on the Android 13 test dump the names fit the permission group in 193 of 198 "
+            "rows. A row carved by table layout can be an older access or hold text from another record: the other 5 "
+            "rows had a Permission Group that is not a group name. Times are read as Unix milliseconds, UTC. Rows come "
+            "from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source "
+            "says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page "
+            "or record belongs to is not known, its layout and values alone decided. Copies is the number of places in "
+            "the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "eye",
@@ -1496,7 +1652,7 @@ __artifacts_v2__ = {
     "androidMemoryPlayStoreApps": {
         "name": "Memory - Play Store Apps",
         "description": (
-            "Apps the Google Play Store installed or updated: title, package, Google account, first download, "
+            "Apps in the Google Play Store's local app state table: title, package, Google account, first download, "
             "install request, last update, install reason, the app that requested it, referrer."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
@@ -1504,17 +1660,19 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Play Store database "
-            "(com.android.vending localappstate.db, table appstate). Install reason is the Play Store's own label, shown "
-            "as stored (for example restore_vpa, early_update, unknown). Rows come from the database rebuilt from RAM, "
-            "its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an "
-            "older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, "
-            "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Play Store database (com.android.vending "
+            "localappstate.db, table appstate). Install reason is the Play Store's own label, shown as stored (for "
+            "example restore_vpa, early_update, unknown). Times are read as Unix milliseconds, UTC. Rows come from the "
+            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shopping-bag",
@@ -1522,26 +1680,29 @@ __artifacts_v2__ = {
     "androidMemoryGooglePhotosLocal": {
         "name": "Memory - Google Photos - Media on Device",
         "description": (
-            "Photos and videos on the phone as Google Photos knows them: taken time and time zone, file path and "
-            "folder, type, size, dimensions, location, the app that saved it, whether it is in the camera folder, "
-            "hidden, favourite, trashed, and when it was first backed up."),
+            "Photos and videos on the phone as Google Photos knows them: taken time and time zone, file path and folder, "
+            "type, size, dimensions, location, the owner package, whether it is in the camera folder, hidden, favourite, "
+            "trashed, and when it was first backed up."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Photos database "
-            "(com.google.android.apps.photos gphotos0.db, table local_media). Saved By is the app that created the file "
-            "(owner_package_name). Rows come from the database rebuilt from RAM, its loose SQLite pages or records that "
-            "fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Photos database "
+            "(com.google.android.apps.photos gphotos0.db, table local_media). Saved By is owner_package_name. Type codes "
+            "1, 2 and 3 are shown as photo, video and animation and the time zone offset is read as milliseconds; "
+            "neither reading is sourced. Rows come from the database rebuilt from RAM, its loose SQLite pages or records "
+            "that fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
             "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
-            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others. None "
-            "of the three test dumps held a row for it, so it has not been run on real rows."),
+            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 of the "
+            "others. No rows were read for it from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "image",
@@ -1549,26 +1710,29 @@ __artifacts_v2__ = {
     "androidMemoryGooglePhotosRemote": {
         "name": "Memory - Google Photos - Media in Cloud",
         "description": (
-            "Photos and videos in the Google Photos account, including ones no longer on the phone: taken time, "
-            "file name, type, size, dimensions, location (and location Google inferred), caption, number of faces, "
-            "the app that saved it, upload time, shared, archived, trashed, and the media key and URL."),
+            "Photos and videos in the Google Photos account, as the app's database lists them: taken time, file name, "
+            "type, size, dimensions, location (and location Google inferred), caption, number of faces, the app that "
+            "saved it, upload time, shared, archived, trashed, and the media key and URL."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Photos database "
-            "(com.google.android.apps.photos gphotos0.db, table remote_media). Rows come from the database rebuilt from "
-            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
-            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others. None of the three test dumps held a row for it, so it has not been run on "
-            "real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Photos database "
+            "(com.google.android.apps.photos gphotos0.db, table remote_media). Type codes 1, 2 and 3 are shown as photo, "
+            "video and animation and the time zone offset is read as milliseconds; neither reading is sourced. Rows come "
+            "from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source "
+            "says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page "
+            "or record belongs to is not known, its layout and values alone decided. Copies is the number of places in "
+            "the dump the row was found; Other Offsets lists up to 10 of the others. No rows were read for it from any "
+            "of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "cloud",
@@ -1576,57 +1740,65 @@ __artifacts_v2__ = {
     "androidMemoryKeystoreKeys": {
         "name": "Memory - Android Keystore Keys",
         "description": (
-            "Cryptographic keys apps and the system created in the Android Keystore: alias, owner (app UID and "
-            "user, or a system namespace), creation time, algorithm, key size, purposes, whether using the key "
-            "needs the lock screen or biometrics, and origin. The key material itself is not in this table and is "
-            "not shown."),
+            "Cryptographic keys apps and the system created in the Android Keystore: alias, owner (app UID and user, or "
+            "a system namespace), two stored dates, algorithm, key size, purposes, whether using the key needs the lock "
+            "screen or biometrics, and origin. The key material itself is not in this table and is not shown."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Keystore 2 database "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Keystore 2 database "
             "(/data/misc/keystore/persistent.sqlite, Android 12 and later: tables keyentry, keyparameter, keymetadata). "
             "Properties are KeyMint tags (Algorithm, Key Size, Purpose, User Secure ID / No Auth Required, Auth Timeout, "
             "Unlocked Device Required, Origin). Two dates are shown, both read as Unix ms: Keystore Date is the "
             "keymetadata entry with tag 0 of the key, and KeyMint Creation Tag is the key's own CREATION_DATETIME tag. "
-            "They can differ, and what tag 0 holds was not confirmed in AOSP source. App UID is the app's number within "
-            "the user (match it to the package with the Installed Apps artifacts). Rows come from the database rebuilt "
-            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
-            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "On the test dump they agreed within a second for 110 of 112 keys; for the other 2 the KeyMint tag read as a "
+            "date after 2080, so it is not always a Unix time. What tag 0 holds was not confirmed in AOSP source. App "
+            "UID is the app's number within the user (match it to the package with the Installed Apps artifacts). Rows "
+            "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
+            "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
+            "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
+            "places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "key",
     },
     "androidMemoryPlayProtect": {
         "name": "Memory - Play Protect Scanned Apps",
-        "description": "APKs Google Play Protect checked, by SHA-256, with the time of the check.",
+        "description": (
+            "Records of Google Play Protect's verdict cache: a key read as an APK's SHA-256 and a time read as the time "
+            "of the check."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Play Store database "
-            "(com.android.vending verify_apps.db, table package_verdict_cache), for each user whose database was found. "
-            "Each row is one APK; App is filled where Google Play services' app digests (App APK Digests) hold the same "
-            "SHA-256, otherwise compare it with the APKs of installed or downloaded apps. Other Fields lists the "
-            "record's remaining protobuf fields as stored; their meaning is not documented, so they are not named. Rows "
-            "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
-            "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
-            "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
-            "places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Play Store database (com.android.vending "
+            "verify_apps.db, table package_verdict_cache), for each user whose database was found. The key is 64 "
+            "hexadecimal characters and the time is field 2 of the record, read as Unix milliseconds; neither reading is "
+            "documented. App is filled where Google Play services' app digests (App APK Digests) hold the same SHA-256, "
+            "otherwise compare it with the APKs of installed or downloaded apps. Other Fields lists the record's "
+            "remaining protobuf fields as stored; their meaning is not documented, so they are not named. No test dump "
+            "held both tables, so App has never been filled. Rows come from the database rebuilt from RAM, its loose "
+            "SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older or "
+            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shield",
@@ -1634,24 +1806,27 @@ __artifacts_v2__ = {
     "androidMemoryPlayStoreLibrary": {
         "name": "Memory - Play Store Library",
         "description": (
-            "Apps and items in the Google account's Play Store library (acquired by the account, on any device): "
-            "account, item, type, purchase time, subscription."),
+            "Apps and items in the Google account's Play Store library (table ownership): account, item, type, purchase "
+            "time, subscription."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Play Store database "
-            "(com.android.vending library.db, table ownership). Doc Type 1 = app; other values are shown as numbers. "
-            "Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's "
-            "layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where "
-            "the file a page or record belongs to is not known, its layout and values alone decided. Copies is the "
-            "number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Play Store database (com.android.vending "
+            "library.db, table ownership). Doc Type 1 is shown as app, and every such item on the test dump was a "
+            "package name; other values are shown as numbers. No test row was a subscription. Times are read as Unix "
+            "milliseconds, UTC. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
+            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
+            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shopping-bag",
@@ -1659,27 +1834,29 @@ __artifacts_v2__ = {
     "androidMemoryPlayStoreInstallRequests": {
         "name": "Memory - Play Store Install Requests",
         "description": (
-            "Install and update requests queued in the Google Play Store: app title and package, reason "
-            "(single_install, auto_update, bulk_update, restore ...), Google account, state and two times."),
+            "Install and update requests queued in the Google Play Store: app title and package, reason (single_install, "
+            "auto_update, bulk_update, restore ...), Google account, state and two times."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Play Store database "
-            "(com.android.vending install_queue.db, table install_requests). Title, Account and the two times are read "
-            "by field number from the request's data (a protobuf message Google does not document), and Title can differ "
-            "from the title in Play Store Installs. What the two times mark is not established: Request Time 1 is field "
-            "1 and Request Time 2 is field 2.20, both Unix ms. Reason is the Play Store's own label and State its own "
-            "number, as stored. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
-            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Play Store database (com.android.vending "
+            "install_queue.db, table install_requests). Title, Account and the two times are read by field number from "
+            "the request's data (a protobuf message Google does not document), and Title can differ from the title in "
+            "Play Store Apps. What the two times mark is not established: Request Time 1 is field 1 and Request Time 2 "
+            "is field 2.20, both Unix ms. Reason is the Play Store's own label and State its own number, as stored. Rows "
+            "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
+            "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
+            "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
+            "places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -1687,26 +1864,28 @@ __artifacts_v2__ = {
     "androidMemoryBluetoothBonded": {
         "name": "Memory - Bluetooth Paired Devices (Samsung)",
         "description": (
-            "Bluetooth devices the phone bonded with, from the Samsung Bluetooth database: address, name, device "
-            "class, bond state, time stamps, services."),
+            "Devices in the Samsung Bluetooth database's bonddevice table: address, name, device class, bond state, time "
+            "stamps, services."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Bluetooth database "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Bluetooth database "
             "(/data/user_de/<user>/com.android.bluetooth/databases/bonddevice.db, table bonddevice). Device Class "
-            "decodes the major class of the Bluetooth class of device. Time Stamp and Date are as stored by the "
-            "Bluetooth app (milliseconds). For bt_config.conf see Bluetooth Devices. Rows come from the database rebuilt "
-            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
-            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "decodes the major class of the Bluetooth class of device. Bond State is shown as stored; its meaning is not "
+            "established. Time Stamp and Date are as stored by the Bluetooth app (milliseconds). For bt_config.conf see "
+            "Bluetooth Devices. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
+            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
+            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bluetooth",
@@ -1714,63 +1893,73 @@ __artifacts_v2__ = {
     "androidMemoryBrowserMemorySearches": {
         "name": "Memory - Browser Memory Searches",
         "description": (
-            "Web searches held in the memory of browser apps at the time of capture, for each user found (including"
-            " Secure Folder and work profiles), with whether each is also in that browser's history read from RAM. "
-            "A search in memory but not in that history may have been made in a private / incognito tab or deleted "
-            "from history, but other causes are possible (for example its history row was not in RAM, or the page "
-            "never finished loading), so a no alone does not show either. Includes text typed into the search box "
-            "one letter at a time."),
+            "Web searches held in the memory of browser apps at the time of capture, for each user found (including "
+            "Secure Folder and work profiles), with whether each is also in that browser's history read from RAM. A "
+            "search in memory but not in that history may have been made in a private / incognito tab or deleted from "
+            "history, but other causes are possible (for example its history row was not in RAM, or the page never "
+            "finished loading), so a no alone does not show either. Includes text typed into the search box one letter "
+            "at a time."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from each browser "
-            "process's own memory (anonymous memory, through the process's page tables), including the browser's "
-            "sandboxed processes; the browsers are the apps listed in browser_memory.BROWSERS (Chrome, Brave, Edge, "
-            "Samsung Internet, Firefox, Opera, DuckDuckGo and others). Search terms are decoded from search URLs "
-            "(Google, Bing, Brave Search, DuckDuckGo, Yahoo, Ecosia, Yandex, Baidu, Startpage, Qwant, and site searches "
-            "on YouTube, Amazon, Wikipedia and other sites). Kind is read from the engine's URL parameters: 'search run' "
-            "(Google oq=, the typed text; Brave Search summary=/conversation=, a results page that was loaded), 'link on "
-            "a results page' (Google ved=/sa=: offered, not necessarily opened), 'search box entry or suggestion' (an "
-            "entry of the search box list: typed text or a suggestion offered), 'suggestion request (typed text)'. "
-            "Longer Query Starting With This: the longest query of the same browser and user that begins with this one "
-            "(the text was typed further, or a suggestion was offered). In History: yes/no against the history rows of "
-            "the same browser and user read from RAM; empty when no history of that browser and user was in RAM, so 'no' "
-            "is meaningful only when the history was read. Pages of a process that were swapped out (zram) are not read. "
-            "Memory holds no time for a search: use the history, Activity Events and the process start times for when. "
-            "Copies is the number of places in the dump it was found. None of the three test dumps held a row for it, so "
-            "it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from each browser process's own memory "
+            "(anonymous memory, through the process's page tables), including the browser's sandboxed processes; the "
+            "browsers are the apps listed in browser_memory.BROWSERS (Chrome, Brave, Edge, Samsung Internet, Firefox, "
+            "Opera, DuckDuckGo and others). Search terms are decoded from search URLs (Google, Bing, Brave Search, "
+            "DuckDuckGo, Yahoo, Ecosia, Yandex, Baidu, Startpage, Qwant, and site searches on YouTube, Amazon, Wikipedia "
+            "and other sites). Kind is read from the engine's URL parameters: 'search run' (Google oq=, the typed text; "
+            "Brave Search summary=/conversation=, a results page that was loaded), 'link on a results page' (Google "
+            "ved=/sa=: offered, not necessarily opened), 'search box entry or suggestion' (an entry of the search box "
+            "list: typed text or a suggestion offered), 'suggestion request (typed text)', 'search page' (another "
+            "engine's results URL), 'site search' (a search on a site). Longer Query Starting With This: the longest "
+            "query of the same browser and user that begins with this one (the text was typed further, or a suggestion "
+            "was offered). In History: yes/no against the history rows of the same browser and user read from RAM; empty "
+            "when no history of that browser and user was in RAM, so 'no' is meaningful only when the history was read. "
+            "Pages of a process that were swapped out (zram) are not read. Memory holds no time for a search: use the "
+            "history, Activity Events and the process start times for when. Copies is the number of places in the dump "
+            "it was found. No rows were read for it from any of the three test dumps, so it has not been run on real "
+            "rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "search",
     },
     "androidMemoryLogd": {
         "name": "Memory - Logcat (logd) Entries",
-        "description": "Log entries held by logd at acquisition: time, priority, tag, message, PID, TID and UID.",
+        "description": (
+            "Log entries in logd's record layouts found in the dump: time, priority, tag, message, PID, TID and UID."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Android 7-10 entries are read "
-            "through logd's own page tables; Android 11+ entries are read from logd's chunk format, chained by sequence "
-            "number. Compressed chunks are not read. An entry whose message could not be read is kept only when its UID "
-            "belongs to an Android user (UID / 100000) with a process in the dump. PID Check and Process Now compare the "
-            "entry's PID with the kernel process list; PID Check says not checked when that list was not found. Status is "
-            "ok when the message was read; otherwise it says why not (a binary event, decoded in the event artifacts; a "
-            "message whose page was not in the dump; a logd notice that entries were dropped). Copies is the number of "
-            "places in the dump it was found."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Android 7-10 entries are read through logd's "
+            "own page tables; Android 11+ entries are read from logd's chunk format wherever it is found, and accepted "
+            "when three or more chain by sequence number, so one can be an older copy or a chance match: one test dump "
+            "gave rows dated years apart, some in the future. Buffer is the logd buffer on Android 7-10; on Android 11+ "
+            "it is 'text' or 'events', from the shape of the entry. Run on Android 9 and 13 only. Compressed chunks are "
+            "not read. An entry whose message could not be read is kept only when its time is within an hour of the "
+            "readable entries and its UID belongs to user 0 or to a user (UID / 100000) with a process in the dump "
+            "(users 0 and 1 when the process list was not found). PID Check and Process Now compare the entry's PID with "
+            "the kernel process list; PID Check says not checked when that list was not found. Status is ok when the "
+            "message was read; otherwise it says why not (a binary event, of which only am_ events are decoded, in "
+            "Activity Manager Events; a message whose page was not in the dump; a logd notice that entries were "
+            "dropped). Copies is the number of places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "terminal",
@@ -1778,32 +1967,7 @@ __artifacts_v2__ = {
     "androidMemoryCallLog": {
         "name": "Memory - Call Log",
         "description": (
-            "Call log rows read from the call log database rebuilt from RAM, carved from its SQLite pages or found "
-            "by its table layout."),
-        "author": "@charpy4n6, Claude",
-        "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
-        "requirements": "none",
-        "category": "Android Memory",
-        "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Carved rows are named with "
-            "table definitions found in the same dump. Rows come from the database rebuilt from RAM, its loose SQLite "
-            "pages or records that fit the table's layout: Source says which, and marks a row from an older or "
-            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
-        "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
-        "artifact_icon": "phone-call",
-    },
-    "androidMemorySms": {
-        "name": "Memory - SMS",
-        "description": (
-            "SMS rows read from the telephony database rebuilt from RAM, carved from its SQLite pages or found by "
+            "Call log rows read from the call log database rebuilt from RAM, carved from its SQLite pages or found by "
             "its table layout."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
@@ -1811,16 +1975,47 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Same carving method as Call "
-            "Log. Direction is the stored type mapped as in the Android Telephony provider (1 received, 2 sent, 3 draft, "
-            "4 outbox, 5 failed, 6 queued). Rows come from the database rebuilt from RAM, its loose SQLite pages or "
-            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
-            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Carved rows are named with table definitions "
+            "found in the same dump. Direction is the stored type named as in CallLog.Calls. Number Location is "
+            "geocoded_location, a location for the number, not where the phone was. Times are read as Unix milliseconds, "
+            "UTC. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's "
+            "layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where "
+            "the file a page or record belongs to is not known, its layout and values alone decided. Copies is the "
+            "number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
+        "paths": ("ANDROID_RAM_DUMP/*.bin",),
+        "output_types": "standard",
+        "artifact_icon": "phone-call",
+    },
+    "androidMemorySms": {
+        "name": "Memory - SMS",
+        "description": (
+            "SMS rows read from the telephony database rebuilt from RAM, carved from its SQLite pages or found by its "
+            "table layout."),
+        "author": "@charpy4n6, Claude",
+        "creation_date": "2026-12-08",
+        "last_update_date": "2026-12-13",
+        "requirements": "none",
+        "category": "Android Memory",
+        "notes": (
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Same carving method as Call Log. Direction "
+            "is the stored type mapped as in the Android Telephony provider (1 received, 2 sent, 3 draft, 4 outbox, 5 "
+            "failed, 6 queued). Times are read as Unix milliseconds, UTC. Rows come from the database rebuilt from RAM, "
+            "its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an "
+            "older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, "
+            "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -1828,50 +2023,58 @@ __artifacts_v2__ = {
     "androidMemorySamsungMessageLog": {
         "name": "Memory - Samsung Message Log",
         "description": (
-            "Rows of Samsung's message log (logs table with message content), read from the database rebuilt from "
-            "RAM, carved from its SQLite pages or found by its table layout."),
+            "Rows of Samsung's message log (logs table with message content), read from the database rebuilt from RAM, "
+            "carved from its SQLite pages or found by its table layout."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. The table keeps the first "
-            "characters of each message; rows can remain after the message itself was deleted from the SMS store. Rows "
-            "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
-            "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
-            "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
-            "places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. The text held at most 50 characters on the "
+            "test dumps. Direction is the stored type (1 received, 2 sent); it agreed with mmssms.db for all 47 rows "
+            "that paired on the Android 13 test dump. Times are read as Unix milliseconds, UTC. Rows come from the "
+            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-square",
     },
     "androidMemoryContacts": {
         "name": "Memory - Contacts",
-        "description": "Contact data rows (phone, email, name and other kinds) joined to contact names.",
+        "description": (
+            "Contact data rows (phone, email, name and other kinds) joined to contact names."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Kind is the mimetype from the "
-            "mimetypes rows of the same database (each database numbers its mimetypes itself); a kind shown as a number "
-            "had no matching mimetype row in memory, or the copies found disagree. Device Owner is yes for the phone "
-            "owner's own profile card (\"Me\"), recognised by its contact id (Android gives profile contacts ids from "
-            "9223372034707292160 up) or by coming from profile.db (Samsung: profile_sa.db); the same rows are listed on "
-            "their own in Device Owner Profile. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
-            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
-            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Kind is the mimetype from the mimetypes rows "
+            "of the same database (each database numbers its mimetypes itself); a kind shown as a number had no matching "
+            "mimetype row in memory, or the copies found disagree. Device Owner is yes for the phone owner's own profile "
+            'card ("Me"), recognised by its contact id (Android gives profile contacts ids from 9223372034707292160 up) '
+            "or by coming from profile.db or Samsung's profile_sa.db, which is treated as the same store (not confirmed "
+            "from Samsung's code); the same rows are listed on their own in Device Owner Profile. Data2 Or Phone Label "
+            "is data3, the custom label, for a phone row and data2 for other kinds (the given name on a name row). Rows "
+            "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
+            "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
+            "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
+            "places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -1879,73 +2082,83 @@ __artifacts_v2__ = {
     "androidMemoryWhatsAppMessages": {
         "name": "Memory - WhatsApp Messages",
         "description": (
-            "WhatsApp message rows read from msgstore.db rebuilt from RAM, carved from its SQLite pages or found by"
-            " its table layout, with the chat JID and group subject where the chat rows were also in memory."),
+            "WhatsApp message rows read from msgstore.db rebuilt from RAM, carved from its SQLite pages or found by its "
+            "table layout, with the chat JID and group subject where the chat rows were also in memory."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Both the legacy messages "
-            "table and the 2022+ message table are read. Chat JID and Subject are filled only when the linked chat and "
-            "jid rows were in RAM, in the same database (or loose pages), and all agree. Edited is the latest edit time "
-            "stored in table message_edit_info of the same database, by message row id; an edit record whose message was "
-            "not in RAM has a row of its own with no text. No test dump held an edit record. Rows come from the database "
-            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
-            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
-            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
-            "the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Both the older messages table and the newer "
+            "message table are read; only the newer one was run on real rows, and Media Caption comes from the older "
+            "one. Times are read as Unix milliseconds, UTC. Chat JID and Subject are filled only when the linked chat "
+            "and jid rows were in RAM, in the same database (or loose pages), and all agree. Edited is the latest edit "
+            "time stored in table message_edit_info of the same database, by message row id; an edit record whose "
+            "message was not in RAM has a row of its own with no text. No test dump held an edit record. Rows come from "
+            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-circle",
     },
     "androidMemoryWhatsAppChats": {
         "name": "Memory - WhatsApp Chats",
-        "description": "WhatsApp chat rows with their JID and subject.",
+        "description": (
+            "WhatsApp chat rows with their JID and subject."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Joined to jid rows of the "
-            "same database (or of loose pages), filled only when they all agree. Rows come from the database rebuilt "
-            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
-            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Joined to jid rows of the same database (or "
+            "of loose pages), filled only when they all agree. Rows come from the database rebuilt from RAM, its loose "
+            "SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older or "
+            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-circle",
     },
     "androidMemoryViberMessages": {
         "name": "Memory - Viber Messages",
-        "description": "Viber message rows with the sender resolved through the participants rows.",
+        "description": (
+            "Viber message rows with the sender resolved through the participants rows."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Sender is filled only when "
-            "the participant rows were resident, in the same database (or loose pages), and all agree. Rows come from "
-            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Sender is filled only when the participant "
+            "rows were resident, in the same database (or loose pages), and all agree. Direction is send_type, 0 shown "
+            "as received and 1 as sent; the mapping is not sourced. Times are read as Unix milliseconds, UTC. Rows come "
+            "from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source "
+            "says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page "
+            "or record belongs to is not known, its layout and values alone decided. Copies is the number of places in "
+            "the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-circle",
@@ -1953,47 +2166,55 @@ __artifacts_v2__ = {
     "androidMemoryMediaStore": {
         "name": "Memory - MediaStore Files",
         "description": (
-            "MediaStore files rows (path, MIME type, size, dates, location), read from the media database rebuilt "
-            "from RAM, carved from its SQLite pages or found by its table layout."),
+            "MediaStore files rows (path, MIME type, size, dates, location), read from the media database rebuilt from "
+            "RAM, carved from its SQLite pages or found by its table layout."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. These are index rows of the "
-            "media provider, not the media themselves. Rows come from the database rebuilt from RAM, its loose SQLite "
-            "pages or records that fit the table's layout: Source says which, and marks a row from an older or "
-            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. These are rows of a files table: the media "
+            "provider's (external.db, internal.db), Samsung's cmh.db or media.db, or a page whose file is not known. "
+            "They are index rows, not the media themselves. Added and Modified are read as Unix seconds, other times as "
+            "milliseconds, UTC. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
+            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
+            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "image",
     },
     "androidMemoryAccounts": {
         "name": "Memory - Accounts",
-        "description": "Accounts registered with the Android account manager.",
+        "description": (
+            "Accounts (name and type) from the Android account manager's databases, or from pages with the same table "
+            "layout."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. From accounts_ce.db and "
-            "accounts_de.db. The stored password or token column is not shown. Rows come from the database rebuilt from "
-            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
-            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. A row whose Source names accounts_ce.db or "
+            "accounts_de.db is the account manager's; a row from a page of an unknown file matched by layout only. Times "
+            "are read as Unix milliseconds, UTC. The stored password or token column is not shown. Rows come from the "
+            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -2001,30 +2222,32 @@ __artifacts_v2__ = {
     "androidMemoryAccountAuthTokens": {
         "name": "Memory - Account Auth Tokens",
         "description": (
-            "Sign-in tokens the Android account manager holds for each account, and which app asked for each one: "
-            "the account, the app package, the SHA-1 of the app's signing certificate, and the token type (for "
-            "Google, the OAuth scopes, which show what the app could reach: Gmail, Drive, location, YouTube and so "
-            "on). The tokens themselves are not shown."),
+            "Sign-in tokens the Android account manager holds for each account, with the token type: the account, and "
+            "for types of the form <package>:<40 hex characters>:<type>, the app package, the 40 characters and the rest "
+            "(for Google accounts, the OAuth scopes). The tokens themselves are not shown."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. accounts_ce.db (table "
-            "authtokens, joined to accounts by account id). The token type of a token an app requested through Google "
-            "Play services is '<package>:<certificate SHA-1>:<type>'; other token types are shown whole. A token type "
-            "starting EXP: holds a Unix time in seconds (Kind 'expiry time', shown in Expires) for the token type that "
-            "follows EXP:; a listed EXP: row need not have its token listed. Rows carved from the accounts database's "
-            "pages can be earlier states of the table. The token itself is not shown, only its length. Rows come from "
-            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. accounts_ce.db (table authtokens, joined to "
+            "accounts by account id). A token type of the form <package>:<40 hex characters>:<type> is split; the 40 "
+            "characters are read as the SHA-1 of the app's signing certificate, which was not checked against an APK. "
+            "Other token types are shown whole. A token type starting EXP: held a number that reads as a Unix time in "
+            "seconds on the test dump (Kind 'expiry time', shown in Expires) for the token type that follows EXP:; a "
+            "listed EXP: row need not have its token listed. Rows carved from the accounts database's pages can be "
+            "earlier states of the table. The token itself is not shown, only its length. Rows come from the database "
+            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
+            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
+            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
+            "the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "key",
@@ -2032,27 +2255,30 @@ __artifacts_v2__ = {
     "androidMemoryTelegramFilePaths": {
         "name": "Memory - Telegram Saved Files",
         "description": (
-            "Where Telegram saved media it downloaded or sent, with the chat it came from: path, file type, "
-            "Telegram document id and data centre, chat, message id."),
+            "Where Telegram saved media it downloaded or sent, with the chat it came from: path, file type, Telegram "
+            "document id and data centre, chat, message id."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Telegram file_to_path.db "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Telegram file_to_path.db "
             "(org.telegram.messenger files/file_to_path.db: tables paths and paths_by_dialog_id, joined by path). Chat "
             "is read from the dialog id as the Telegram Android client encodes it (DialogObject.getPeerDialogId): a user "
             "is positive; a group and a channel or supergroup are both negative, so they cannot be told apart from the "
-            "id. Message Type is Telegram's number as stored. Rows come from the database rebuilt from RAM, its loose "
-            "SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older or "
-            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others. None of the three test dumps held a row for it, so it has not been run on real "
+            "id. Secret chats and folders also have positive ids and are not told apart from users here. Message Type is "
+            "Telegram's number as stored. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
+            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
+            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
+            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 "
+            "of the others. No rows were read for it from any of the three test dumps, so it has not been run on real "
             "rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
@@ -2061,25 +2287,26 @@ __artifacts_v2__ = {
     "androidMemoryAppBadges": {
         "name": "Memory - App Icon Badges",
         "description": (
-            "Badge counts Samsung's badge provider stored for app icons (unread messages, notifications); a carved "
-            "row can be an older copy."),
+            "Badge counts Samsung's badge provider stored for app icons; a carved row can be an older copy."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung badge provider "
-            "(com.sec.android.provider.badge badge.db, table apps). Badge 'dot (no number)' is a dot without a count "
-            "(-1); 0 means no badge. Activity is the app screen the badge belongs to. Rows come from the database "
-            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
-            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
-            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
-            "the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung badge provider "
+            "(com.sec.android.provider.badge badge.db, table apps). Badge is badgecount as stored, except that -1 is "
+            "shown as 'dot (no number)', which is this parser's reading and not from Samsung's code. Activity is the "
+            "stored class. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
+            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
+            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "bell-ringing",
@@ -2087,26 +2314,28 @@ __artifacts_v2__ = {
     "androidMemorySamsungWeather": {
         "name": "Memory - Samsung Weather Locations",
         "description": (
-            "Places the Samsung Weather app and widget showed weather for, with the time of the last update: place,"
-            " state, country, coordinates when stored, time zone and the weather then."),
+            "Places the Samsung Weather app and widget showed weather for, with the time of the last update: place, "
+            "state, country, coordinates when stored, time zone and the weather then."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Weather "
-            "(com.sec.android.daemonapp WeatherClock, table TABLE_WEATHER_INFO). Location Key is COL_WEATHER_KEY as "
-            "stored. Updated is COL_WEATHER_UPDATE_TIME and Observed is COL_WEATHER_TIME, as stored (Unix ms). "
-            "Temperature is shown as stored: the values -1 and 999 appear in this column and their meaning is not "
-            "documented. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
-            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Weather (com.sec.android.daemonapp "
+            "WeatherClock, table TABLE_WEATHER_INFO). Location Key is COL_WEATHER_KEY as stored. Updated is "
+            "COL_WEATHER_UPDATE_TIME and Observed is COL_WEATHER_TIME, read as Unix milliseconds, UTC. Temperature is "
+            "shown as stored, and its unit is not read. A stored latitude or longitude of 0 or -1 is left blank. Rows "
+            "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
+            "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
+            "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
+            "places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "cloud",
@@ -2114,26 +2343,29 @@ __artifacts_v2__ = {
     "androidMemoryFacebookFeed": {
         "name": "Memory - Facebook Feed Stories",
         "description": (
-            "Stories the Facebook app loaded into the news feed and Reels (fb_shorts) on the phone, when they were "
-            "fetched, Facebook's seen flag for each, with the photos of each story."),
+            "Stories in the Facebook app's news feed database: the feed each belongs to as stored, when it was fetched, "
+            "the stored seen state, and the media rows of each story."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Facebook (com.facebook.katana "
-            "ssus.<Facebook user id>.android_facebook_newsfeed_db, tables home_stories and home_stories_media joined by "
-            "dedup key). Facebook User ID is the signed-in account, from the database file name. The story text and "
-            "author are in the cache file named, not in this database. Seen is Facebook's own seen flag. Rows come from "
-            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Facebook (com.facebook.katana ssus.<Facebook "
+            "user id>.android_facebook_newsfeed_db, tables home_stories and home_stories_media joined by dedup key). "
+            "Facebook User ID is the number in the database file name, taken to be the account's user id. Story text and "
+            "author are not read; Cache File is the stored cache_tree_file_path. Seen is seen_state (1 yes, 0 no). "
+            "Fetched is read as Unix milliseconds and Ranked as Unix seconds, UTC. Rows come from the database rebuilt "
+            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
+            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
+            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
+            "Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "news",
@@ -2141,25 +2373,27 @@ __artifacts_v2__ = {
     "androidMemoryBoostMobileLines": {
         "name": "Memory - Boost Mobile Lines",
         "description": (
-            "Phone lines of the Boost Mobile account signed in on the phone: phone number, status, plan, activation"
-            " time, SIM ICCID, IMEI, eSIM, network, ZIP code and device."),
+            "Phone lines of the Boost Mobile account signed in on the phone: phone number, status, plan, activation "
+            "time, SIM ICCID, IMEI, eSIM, network, ZIP code and device."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Boost Mobile app "
-            "(com.dish.wireless.boostone infinite-database, table subscriptions). Rows come from the database rebuilt "
-            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
-            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Boost Mobile app (com.dish.wireless.boostone "
+            "infinite-database, table subscriptions). Times are ISO 8601 text. Rows come from the database rebuilt from "
+            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
+            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
             "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others. None of the three test dumps held a row for it, so it has not been run on "
-            "real rows."),
+            "Other Offsets lists up to 10 of the others. No rows were read for it from any of the three test dumps, so "
+            "it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -2167,25 +2401,27 @@ __artifacts_v2__ = {
     "androidMemoryBoostMobileOrders": {
         "name": "Memory - Boost Mobile Orders",
         "description": (
-            "Orders of the Boost Mobile account signed in on the phone: time, total, the card's type and last 4 "
-            "digits, autopay, billing name, email, phone and address, shipping name and address, and the items."),
+            "Orders of the Boost Mobile account signed in on the phone: time, total, the card's type and last 4 digits, "
+            "autopay, billing name, email, phone and address, shipping name and address, and the items."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Boost Mobile app "
-            "(com.dish.wireless.boostone infinite-database, table orders). Card Type is the app's code, as stored. Rows "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Boost Mobile app (com.dish.wireless.boostone "
+            "infinite-database, table orders). Card Type is the app's code, as stored. Times are ISO 8601 text. Rows "
             "come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: "
             "Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file "
             "a page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
-            "places in the dump the row was found; Other Offsets lists the others. None of the three test dumps held a "
-            "row for it, so it has not been run on real rows."),
+            "places in the dump the row was found; Other Offsets lists up to 10 of the others. No rows were read for it "
+            "from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "shopping-cart",
@@ -2201,22 +2437,24 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Device Care "
-            "(com.sec.android.sdhms sec_batterystats): one table per app, named by the app's UID; only tables read from "
-            "the database's own structure are used (a carved page could belong to any app). Condition and State are "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Device Care (com.sec.android.sdhms "
+            "sec_batterystats): one table per app, named by the app's UID; only tables read from the database's own "
+            "structure are used (a page or record carved by layout could belong to any app). Condition and State are "
             "Samsung's numbers as stored. Times are durations (h:mm:ss); the ms columns are as stored. App Power is "
             "Samsung's app_power value as stored; its unit is not documented. Rows come from the database rebuilt from "
             "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
             "an older or uncommitted part of the write-ahead log. Copies is the number of places in the dump the row was "
-            "found; Other Offsets lists the others. App is named from the package names the Samsung database pairs with "
-            "a UID, else from the apps running at capture (their process command lines); an app that was not running may "
-            "have no name (match the UID with Installed Apps or another extraction). User = UID / 100000 (Android's UID "
-            "range per user, AOSP UserHandle.PER_USER_RANGE). None of the three test dumps held a row for it, so it has "
-            "not been run on real rows."),
+            "found; Other Offsets lists up to 10 of the others. App is named from the process names Samsung's "
+            "thermal_log and device-care rows pair with a UID, else from the apps running at capture (their process "
+            "command lines); an app that was not running may have no name (match the UID with Installed Apps or another "
+            "extraction). User = UID / 100000 (Android's UID range per user, AOSP UserHandle.PER_USER_RANGE). No rows "
+            "were read for it from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "battery",
@@ -2224,32 +2462,35 @@ __artifacts_v2__ = {
     "androidMemorySamsungAppDaily": {
         "name": "Memory - Samsung App Daily Usage",
         "description": (
-            "Per app and day, from Samsung Device Care: screen time, foreground and background time, CPU, audio and"
-            " GPS time, and Samsung's Wi-Fi data, mobile data and power values."),
+            "Per app and day, from Samsung Device Care: screen time, foreground and background time, CPU, audio and GPS "
+            "time, and Samsung's Wi-Fi data, mobile data and power values."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Device Care "
-            "(com.sec.android.sdhms sec_batterystats_ext): one table per day, named by the day's start time; one row per "
-            "app UID. Each value is the sum over Samsung's split by app state and screen state (fg_on_, fg_off_, fg_un_, "
-            "bg_on_ ...). Wi-Fi Data, Mobile Data and Power are the sums of Samsung's columns ending _wifi_data, "
-            "_mobile_data and _on_power, as stored; their units are not documented. Day Start is the start of Samsung's "
-            "measuring day, not midnight. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
-            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
-            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the "
-            "others. App is named from the package names the Samsung database pairs with a UID, else from the apps "
-            "running at capture (their process command lines); an app that was not running may have no name (match the "
-            "UID with Installed Apps or another extraction). User = UID / 100000 (Android's UID range per user, AOSP "
-            "UserHandle.PER_USER_RANGE). None of the three test dumps held a row for it, so it has not been run on real "
-            "rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Device Care (com.sec.android.sdhms "
+            "sec_batterystats_ext): one table per day, named by the day's start time; one row per app UID. Each value is "
+            "the sum over Samsung's split by app state and screen state (fg_on_, fg_off_, fg_un_, bg_on_ ...). Wi-Fi "
+            "Data, Mobile Data and Power are the sums of Samsung's columns ending _wifi_data, _mobile_data and "
+            "_on_power, as stored; their units are not documented. A table is used only when read from the database's "
+            "own structure. Two test dumps held day tables with pages missing from RAM, which could not be read. Day "
+            "Start is the start of Samsung's measuring day, not midnight. Rows come from the database rebuilt from RAM, "
+            "its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an "
+            "older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, "
+            "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others. App is named from the process names Samsung's thermal_log and "
+            "device-care rows pair with a UID, else from the apps running at capture (their process command lines); an "
+            "app that was not running may have no name (match the UID with Installed Apps or another extraction). User = "
+            "UID / 100000 (Android's UID range per user, AOSP UserHandle.PER_USER_RANGE). No rows were read for it from "
+            "any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "battery",
@@ -2257,25 +2498,28 @@ __artifacts_v2__ = {
     "androidMemorySamsungScreenPeriods": {
         "name": "Memory - Samsung Screen On-Off Periods",
         "description": (
-            "Periods (and days) with the time the screen was on and off and the battery change Samsung stored, from"
-            " Samsung Device Care."),
+            "Periods (and days) with the time the screen was on and off and the battery change Samsung stored, from "
+            "Samsung Device Care."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Device Care "
-            "(com.sec.android.sdhms sec_batterystats, table all: short periods; sec_batterystats_ext, table "
-            "BATTERYSTATS: days). Battery Delta is Samsung's batterydelta / battery_delta value as stored; its unit is "
-            "not documented. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Device Care (com.sec.android.sdhms "
+            "sec_batterystats, table all: short periods; sec_batterystats_ext, table BATTERYSTATS: days). Battery Delta "
+            "is Samsung's batterydelta / battery_delta value as stored; its unit is not documented. Times are read as "
+            "Unix milliseconds, UTC. The test dumps gave 5 rows, all days, so short periods and Condition have not been "
+            "run on real rows. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
             "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
             "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "battery-charging",
@@ -2283,25 +2527,27 @@ __artifacts_v2__ = {
     "androidMemorySamsungProcessCPU": {
         "name": "Memory - Samsung Process CPU Log",
         "description": (
-            "CPU time of the busiest processes in each period Samsung logged (usually one minute, sometimes three "
-            "or five), with process name, UID, user and PID: which apps and processes were running at what time."),
+            "Processes in Samsung Device Care's CPU log, per logged period: process name, UID, user, PID and the stored "
+            "CPU values."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Device Care thermal "
-            "log (com.sec.android.sdhms thermal_log, table CPUSTAT). Start and End are the period as stored. CPU (ms) is "
-            "the process's CPU time in that period; All Processes is the total of the period. Rows come from the "
-            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Device Care thermal log "
+            "(com.sec.android.sdhms thermal_log, table CPUSTAT). Start and End are read as Unix milliseconds, UTC. CPU "
+            "is process_usage and All Processes CPU is cputime, as stored; their unit is not established. Rows come from "
+            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
             "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
             "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "cpu",
@@ -2317,17 +2563,21 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Device Care "
-            "(thermal_log table OVERHEAT; sec_batterystats_ext table ANOMALY). Type is Samsung's number as stored. App "
-            "for overheating lists process (share %) as Samsung recorded them. Rows come from the database rebuilt from "
-            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
-            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Device Care (thermal_log table "
+            "OVERHEAT; sec_batterystats_ext table ANOMALY). Type is Samsung's number as stored. App for overheating "
+            "lists the processes Samsung recorded, each with a number read as its share in percent. Times are read as "
+            "Unix milliseconds, UTC. The test dumps gave 2 overheating rows and no anomaly row, so the anomaly columns "
+            "and Action have not been run on real rows. Rows come from the database rebuilt from RAM, its loose SQLite "
+            "pages or records that fit the table's layout: Source says which, and marks a row from an older or "
+            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "thermometer",
@@ -2335,25 +2585,27 @@ __artifacts_v2__ = {
     "androidMemoryWhatsAppLinkPreviews": {
         "name": "Memory - WhatsApp Link Previews",
         "description": (
-            "Links sent or received in WhatsApp with the preview WhatsApp showed: URL, page title and description, "
-            "with the message, chat, direction and time."),
+            "Links sent or received in WhatsApp with the preview WhatsApp showed: URL, page title and description, with "
+            "the message, chat, direction and time."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. WhatsApp msgstore.db (table "
-            "message_text, joined to message by message row id, and to chat). Rows come from the database rebuilt from "
-            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
-            "an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others. None of the three test dumps held a row for it, so it has not been run on "
-            "real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. WhatsApp msgstore.db (table message_text, "
+            "joined to message by message row id, and to chat). Times are read as Unix milliseconds, UTC. Rows come from "
+            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others. No rows were read for it from any of "
+            "the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "link",
@@ -2361,25 +2613,27 @@ __artifacts_v2__ = {
     "androidMemoryWhatsAppChannelMessages": {
         "name": "Memory - WhatsApp Channel Messages",
         "description": (
-            "Posts of WhatsApp channels (newsletters) stored on the phone: channel, time, text, views, comments and"
-            " forwards."),
+            "Posts of WhatsApp channels (newsletters) stored on the phone: channel, time, text, views, comments and "
+            "forwards."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. WhatsApp msgstore.db (table "
-            "newsletter_message, joined to message and chat). Rows come from the database rebuilt from RAM, its loose "
-            "SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older or "
-            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others. None of the three test dumps held a row for it, so it has not been run on real "
-            "rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. WhatsApp msgstore.db (table "
+            "newsletter_message, joined to message and chat). Times are read as Unix milliseconds, UTC. Rows come from "
+            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others. No rows were read for it from any of "
+            "the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "broadcast",
@@ -2387,27 +2641,29 @@ __artifacts_v2__ = {
     "androidMemorySavedPasswordSites": {
         "name": "Memory - Google Password Manager Sites",
         "description": (
-            "Websites and apps with a password saved in Google Password Manager, and the user name; the password "
-            "itself is not in this table and is not shown."),
+            "Websites and apps in Google Play services' password index (table password_index), with the user name. No "
+            "password column is read."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Play services "
-            "(com.google.android.gms chromesync.data_store, table password_index), for each user whose database was "
-            "found. App sign-ins are stored as android://<certificate hash>@<package>/; several rows for one site are "
-            "several saved entries. Google Account ID is the account's numeric id. Rows come from the database rebuilt "
-            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
-            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others. None of the three test dumps held a row for it, so it has not been run on "
-            "real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Play services (com.google.android.gms "
+            "chromesync.data_store, table password_index), for each user whose database was found. App sign-ins are "
+            "stored as android://<certificate hash>@<package>/; several rows for one site are several saved entries. "
+            "Account is the stored account value. Rows come from the database rebuilt from RAM, its loose SQLite pages "
+            "or records that fit the table's layout: Source says which, and marks a row from an older or uncommitted "
+            "part of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
+            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 "
+            "of the others. No rows were read for it from any of the three test dumps, so it has not been run on real "
+            "rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "key",
@@ -2415,25 +2671,27 @@ __artifacts_v2__ = {
     "androidMemoryAppDigests": {
         "name": "Memory - App APK Digests",
         "description": (
-            "Installed apps with version and the SHA-256 of their APK, as Google Play services recorded them; the "
-            "same hashes are matched in Play Protect Scanned Apps."),
+            "Packages, version codes and APK SHA-256 values recorded by Google Play services; the same hashes are "
+            "matched in Play Protect Scanned Apps."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Play services "
-            "(com.google.android.gms gass.db, table app_info). One row per APK version recorded; a package can have "
-            "several rows, told apart by Version Code. Rows come from the database rebuilt from RAM, its loose SQLite "
-            "pages or records that fit the table's layout: Source says which, and marks a row from an older or "
-            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Play services (com.google.android.gms "
+            "gass.db, table app_info). One row per APK version recorded; a package can have several rows, told apart by "
+            "Version Code, so a row does not show that the version is installed. Rows come from the database rebuilt "
+            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
+            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
+            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
+            "Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "hash",
@@ -2442,28 +2700,31 @@ __artifacts_v2__ = {
         "name": "Memory - Snapchat Cached Media",
         "description": (
             "Media Snapchat stored in its own cache, by category (the cache folder name, for example story_snap, "
-            "snap_first_frame, bitmoji_avatar, chat_wallpaper_media): when each entry was last updated and last "
-            "read, its size, and its cache key."),
+            "snap_first_frame, bitmoji_avatar, chat_wallpaper_media): when each entry was last updated and last read, "
+            "its size, and its cache key."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Snapchat "
-            "(com.snapchat.android databases/journal.db: table journal_entry, with the category from table journal, "
-            "joined by journal id). Category is the name of the cache folder (files/file_manager/<category>); the cached "
-            "file is named after the key. Last Updated and Last Read are the entry's last_update_time and last_read_time "
-            "as stored. The media itself is not in this database: look for the key in Carved Media or a file system "
-            "extraction. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
-            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others. None of the three "
-            "test dumps held a row for it, so it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Snapchat (com.snapchat.android "
+            "databases/journal.db: table journal_entry, with the category from table journal, joined by journal id). "
+            "Category is the last folder of the journal's path, or the part of the key after its first dot when the "
+            "journal row was not found. Last Updated and Last Read are the entry's last_update_time and last_read_time, "
+            "read as Unix milliseconds, UTC. The media itself is not in this database: look for the key in Carved Media "
+            "or a file system extraction. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
+            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
+            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
+            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 "
+            "of the others. No rows were read for it from any of the three test dumps, so it has not been run on real "
+            "rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "image",
@@ -2471,29 +2732,34 @@ __artifacts_v2__ = {
     "androidMemoryGoogleMessages": {
         "name": "Memory - Google Messages",
         "description": (
-            "Messages in Google Messages: time received and sent, sent or received, SMS or MMS, the number, the "
-            "conversation, the text and attachments, read and seen."),
+            "Messages in Google Messages: the stored received and sent timestamps, direction, SMS or MMS, the number, "
+            "the conversation, the text and attachments, read and seen."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Messages "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Messages "
             "(com.google.android.apps.messaging databases/bugle_db: table messages, with the text and attachments from "
             "table parts joined by message id, and the conversation name and number from table conversations). "
-            "Direction: a message whose sender is the phone's own participant (sender_id equals self_id) was sent, any "
-            "other was received. Kind comes from Stored As (content://sms or content://mms); Status and Protocol are "
-            "shown as stored. Number is the message's send destination as stored. A text part whose message row was not "
-            "recovered is listed on its own, with Stored As saying so. Rows come from the database rebuilt from RAM, its "
-            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
-            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
-            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
-            "Offsets lists the others."),
+            "Direction: a message whose sender is the phone's own participant (sender_id equals self_id) was sent, one "
+            "with another sender was received, and Direction is empty when either id is missing. Sent messages can have "
+            "a Received Timestamp too. Times are read as Unix milliseconds, UTC. Kind comes from Stored As "
+            "(content://sms or content://mms); Status and Protocol are shown as stored. Number is the message's send "
+            "destination as stored. Number, Conversation and Subject were empty in all 53 rows of the test dumps, so "
+            "they have not been run on real values. A text part whose message row was not recovered is listed on its "
+            "own, with Stored As saying so. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
+            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
+            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
+            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 "
+            "of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -2509,18 +2775,20 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Messages "
-            "(com.google.android.apps.messaging databases/bugle_db, table conversations). The snippet is the text of the "
-            "conversation's latest message, so it can hold text whose message row is not in RAM. Archived is shown as "
-            "stored (0 = not archived). Rows come from the database rebuilt from RAM, its loose SQLite pages or records "
-            "that fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
-            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
-            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others. None "
-            "of the three test dumps held a row for it, so it has not been run on real rows."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Messages "
+            "(com.google.android.apps.messaging databases/bugle_db, table conversations). Snippet is snippet_text and "
+            "Archived is archive_status, as stored. Times are read as Unix milliseconds, UTC. Rows come from the "
+            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others. No rows were read for it from any of "
+            "the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -2528,31 +2796,33 @@ __artifacts_v2__ = {
     "androidMemorySamsungAppUsageLog": {
         "name": "Memory - Samsung App Usage Log",
         "description": (
-            "App events (each app's event 1 is followed by its event 2) logged by Samsung's device-data service, "
-            "with the phone's state at that moment: battery, screen, Wi-Fi, mobile data, airplane mode, ringer, and"
-            " the three apps used before."),
+            "App events logged by Samsung's device-data service, with the phone's state at that moment: battery, screen, "
+            "Wi-Fi, mobile data, airplane mode, ringer, and the three apps stored as used before."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Smart Insights device "
-            "data (com.samsung.android.app.si files/databases/DeviceData.db or DeviceData_core.db, table CUPADataTable). "
-            "Time is as stored: the database keeps it as text with no time zone, so it is not converted (text in an "
-            "unexpected form is shown unchanged). Event is shown as stored (1 or 2); their meaning is not documented. In "
-            "the rows seen, each app's 1 is followed by its 2. The previous apps are named from the app table of the "
-            "same database (AppInfoTable, by app id). Ringer uses Android's ringer modes (0 silent, 1 vibrate, 2 normal: "
-            "AudioManager.RINGER_MODE_*); Charging Type and Activity are shown as stored. Latitude and longitude are "
-            "left blank when the stored value is 0, -1 or out of range (-312 occurs; its meaning is not documented). "
-            "Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's "
-            "layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where "
-            "the file a page or record belongs to is not known, its layout and values alone decided. Copies is the "
-            "number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Smart Insights device data "
+            "(com.samsung.android.app.si files/databases/DeviceData.db, table CUPADataTable). Time is stored as "
+            "month-day-year text with no time zone; it is rewritten as year-month-day and not converted (text in another "
+            "form is shown unchanged). Event is shown as stored (1 or 2); their meaning is not documented. In the 260 "
+            "rows seen, 213 of 238 consecutive events of the same app alternated between 1 and 2. The previous apps are "
+            "named from the app table of the same database (AppInfoTable, by app id). Ringer is read with Android's "
+            "ringer modes (0 silent, 1 vibrate, 2 normal: AudioManager.RINGER_MODE_*), which is assumed for this Samsung "
+            "column; Charging Type and Activity are shown as stored. Latitude and longitude are left blank when the "
+            "stored value is 0, -1 or out of range (-312 occurs; its meaning is not documented). Rows come from the "
+            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "activity",
@@ -2560,25 +2830,28 @@ __artifacts_v2__ = {
     "androidMemorySamsungGalleryStories": {
         "name": "Memory - Samsung Gallery Stories",
         "description": (
-            "Stories (albums) in Samsung Gallery: title, the time span of the photos and videos, how many there "
-            "are, whether the user made it or the Gallery did, shared, and when it was made."),
+            "Stories (albums) in Samsung Gallery: title, the time span of the photos and videos, how many there are, the "
+            "stored made-by-user flag, shared, and when it was made."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Gallery media "
-            "database (com.samsung.cmh databases/cmh.db, table story). Start and End are the times of the first and last "
-            "photo or video in the story. Latitude and longitude are left blank when 0 is stored. Type is shown as "
-            "stored. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
-            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Gallery media database "
+            "(com.samsung.cmh databases/cmh.db, table story). Made By User is is_manual as stored (1 yes, 0 no). Start "
+            "and End are start_time and end_time. Times are read as Unix milliseconds, UTC. Latitude and longitude are "
+            "left blank when 0 is stored. Type is shown as stored. Rows come from the database rebuilt from RAM, its "
+            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
+            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "photo-video",
@@ -2586,26 +2859,28 @@ __artifacts_v2__ = {
     "androidMemoryGoogleContactIndex": {
         "name": "Memory - Google Contact Index",
         "description": (
-            "Google Play services' search index of the contacts: name, phone numbers and email addresses with their"
-            " labels, nickname, organisation, address, note, times contacted, starred."),
+            "Google Play services' search index of the contacts: name, phone numbers and email addresses with their "
+            "labels, nickname, organisation, address, note, times contacted, starred."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Play services "
-            "(com.google.android.gms databases/icing_contacts.db: table contacts, with each phone and email and its "
-            "label from tables phones and emails, joined by contact id). It is a copy of the phone's contacts made for "
-            "search, so it can hold contacts that are no longer, or not in RAM, in the contacts database. Rows come from "
-            "the database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Play services (com.google.android.gms "
+            "databases/icing_contacts.db: table contacts, with each phone and email and its label from tables phones and "
+            "emails, joined by contact id). It is a separate table kept by Google Play services, so a row here need not "
+            "have a match in the contacts read from RAM. Rows come from the database rebuilt from RAM, its loose SQLite "
+            "pages or records that fit the table's layout: Source says which, and marks a row from an older or "
+            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -2613,26 +2888,29 @@ __artifacts_v2__ = {
     "androidMemorySamsungRoutines": {
         "name": "Memory - Samsung Modes and Routines",
         "description": (
-            "Modes and routines set up in Samsung Modes and Routines: name, whether it was running, what starts it "
-            "and what it does."),
+            "Modes and routines set up in Samsung Modes and Routines: name, whether it was running, what starts it and "
+            "what it does."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Modes and Routines "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Modes and Routines "
             "(com.samsung.android.app.routines databases/routine.db: table routine, with its conditions and actions from "
             "tables condition_instance and action_instance, joined by routine id). Conditions and actions are Samsung's "
-            "own tags (for example manual_execute, LifeStyle/DND for Do Not Disturb); 'not' marks a negative condition "
-            "or action. Only rows known to come from routine.db are listed. Rows come from the database rebuilt from "
-            "RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from "
-            "an older or uncommitted part of the write-ahead log. Copies is the number of places in the dump the row was "
-            "found; Other Offsets lists the others."),
+            "own tags (for example manual_execute, LifeStyle/DND); 'not' marks a negative condition or action. Only rows "
+            "read from that database, its pages, or carved records that fit its table definition are listed; Source says "
+            "which. Times are read as Unix milliseconds, UTC. Rows come from the database rebuilt from RAM, its loose "
+            "SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older or "
+            "uncommitted part of the write-ahead log. Copies is the number of places in the dump the row was found; "
+            "Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "toggle-right",
@@ -2640,29 +2918,32 @@ __artifacts_v2__ = {
     "androidMemoryAppSearchIndex": {
         "name": "Memory - Google On-Device Search Index",
         "description": (
-            "Content apps handed to Google's on-device search index: for example messages, emails, contacts and "
-            "music, with their title or subject, text, sender, recipient, conversation, phone numbers and email "
-            "addresses, and when each was indexed."),
+            "Content apps handed to Google's on-device search index: for example messages, emails, contacts and music, "
+            "with their title or subject, text, sender, recipient, conversation, phone numbers and email addresses, and "
+            "the time in the index entry."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Google Play services search "
-            "index (com.google.android.gms files/AppDataSearch/<index>/cur/ds.docs), read from its pages cached in RAM. "
-            "Each document is a protobuf header (the item's URI and the time it was indexed) followed by a "
-            "zlib-compressed schema.org Thing (Message, EmailMessage, Person, MusicRecording ...) whose named properties "
-            "fill the columns: Name (for an email, its subject), Text, Sender, Recipient (people's names and addresses), "
-            "Conversation (isPartOf), Phone, Email and Keywords. Every other property is in Other Properties. App is the "
-            "authority of the item's URI (for example com.google.android.apps.messaging; gmail-ofls is Gmail). For "
-            "Gmail, Keywords are Gmail's own label codes. Indexed is the time stored with the index entry. Sender "
-            "'participant N' is the app's own participant number. Documents whose pages are not in RAM cannot be read. "
-            "Identical documents are listed once; Copies is the number of places in the dump they were found."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Google Play services search index "
+            "(com.google.android.gms files/AppDataSearch/<index>/cur/ds.docs), read from its pages cached in RAM. Each "
+            "document is a protobuf header (the item's URI and a time) followed by a zlib-compressed schema.org Thing "
+            "(Message, EmailMessage, Person, MusicRecording ...) whose named properties fill the columns: Name (for an "
+            "email, its subject), Text, Sender, Recipient (people's names and addresses), Conversation (isPartOf), "
+            "Phone, Email and Keywords. Every other property is in Other Properties. App is the authority of the item's "
+            "URI (for example com.google.android.apps.messaging; gmail-ofls was seen only on email documents). Indexed "
+            "is the header's field 6, read as Unix milliseconds; that it is the indexing time is this parser's reading. "
+            "Sender 'participant N' is the stored participant_id. Documents are found by searching the cached file for a "
+            "URI followed by a compressed body, so one that does not fit that shape, or whose pages are not in RAM, is "
+            "not listed. Identical documents are listed once; Copies is the number of places in the dump they were found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "search",
@@ -2670,26 +2951,29 @@ __artifacts_v2__ = {
     "androidMemoryCalendarEvents": {
         "name": "Memory - Calendar Events",
         "description": (
-            "Events in the phone calendar: start and end, title, location (address and coordinates), description, "
-            "and the calendar and account they belong to."),
+            "Events in the phone calendar: start and end, title, location (address and coordinates), description, and "
+            "the calendar and account they belong to."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Android calendar "
-            "(com.android.providers.calendar databases/calendar.db, table Events). Latitude and longitude are stored by "
-            "Samsung's calendar in millionths of a degree and shown in degrees; 0 means none. Calendar and Calendar "
-            "Account come from the Calendars table of the same database, by calendar id, and are blank when that row was "
-            "not in RAM. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
-            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Android calendar "
+            "(com.android.providers.calendar databases/calendar.db, table Events). Latitude and longitude are stored as "
+            "integers: on the 2 rows seen with a location they fit millionths of a degree, and are shown divided by "
+            "1,000,000. A stored 0 or -1 is left blank. Calendar and Calendar Account come from the Calendars table of "
+            "the same database, by calendar id, and are blank when that row was not in RAM. Rows come from the database "
+            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
+            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
+            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
+            "the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "calendar",
@@ -2697,28 +2981,30 @@ __artifacts_v2__ = {
     "androidMemoryLauncherShortcuts": {
         "name": "Memory - Home Screen Apps and Shortcuts",
         "description": (
-            "Apps and shortcuts placed by the launcher: name, app, its container (home screen, dock, a folder, or "
-            "as stored), and the screen and position."),
+            "Apps and shortcuts placed by the launcher: name, app, its container (home screen, dock, a folder, or as "
+            "stored), and the screen and position."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Launcher database (for "
-            "example com.sec.android.app.launcher databases/launcher.db, table favorites). App is the package named in "
-            "the item's intent. Placement decodes the container: -100 home screen, -101 dock (AOSP Launcher3 "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Launcher database (for example "
+            "com.sec.android.app.launcher databases/launcher.db, table favorites). App is the package named in the "
+            "item's intent. Placement decodes the container: -100 home screen, -101 dock (AOSP Launcher3 "
             "LauncherSettings CONTAINER_DESKTOP, CONTAINER_HOTSEAT), a positive number is the folder the item is in (the "
-            "folder's own row id); -102 is a Samsung value whose meaning is not documented, shown as container -102. "
-            "Screen and Cell X / Y are the page and grid position as stored (-1 = none). Rows come from the database "
-            "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
-            "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
-            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
-            "the row was found; Other Offsets lists the others."),
+            "folder's own row id). All rows seen came from Samsung's launcher, for which these labels are not confirmed; "
+            "its value -102 is shown as container -102. Screen and Cell X / Y are the page and grid position as stored. "
+            "Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's "
+            "layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Where "
+            "the file a page or record belongs to is not known, its layout and values alone decided. Copies is the "
+            "number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "grid",
@@ -2726,48 +3012,53 @@ __artifacts_v2__ = {
     "androidMemoryWhatsAppContacts": {
         "name": "Memory - WhatsApp Contacts",
         "description": (
-            "Contacts and groups known to WhatsApp and WhatsApp Business: WhatsApp ID, phone number, name in the "
-            "address book, WhatsApp name, about text and when it was set, and whether the number uses WhatsApp."),
+            "Contacts and groups known to WhatsApp and WhatsApp Business: WhatsApp ID, phone number, name in the address "
+            "book, WhatsApp name, about text and when it was set, and whether the number uses WhatsApp."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. WhatsApp contacts database "
-            "(com.whatsapp or com.whatsapp.w4b databases/wa.db, table wa_contacts). A JID ending @g.us is a group, "
-            "@broadcast a broadcast list or status. Rows come from the database rebuilt from RAM, its loose SQLite pages "
-            "or records that fit the table's layout: Source says which, and marks a row from an older or uncommitted "
-            "part of the write-ahead log. The path in Source says whether it was WhatsApp or WhatsApp Business. Where "
-            "the file a page or record belongs to is not known, its layout and values alone decided. Copies is the "
-            "number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. WhatsApp contacts database (com.whatsapp or "
+            "com.whatsapp.w4b databases/wa.db, table wa_contacts). A JID ending @g.us is a group, @broadcast a broadcast "
+            "list or status. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit "
+            "the table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
+            "log. The path in Source says whether it was WhatsApp or WhatsApp Business. Where the file a page or record "
+            "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
+            "the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "users",
     },
     "androidMemoryEvernoteNotebooks": {
         "name": "Memory - Evernote Notebooks",
-        "description": "Evernote notebooks: name, stack, number of notes, deleted.",
+        "description": (
+            "Evernote notebooks: name, stack, number of notes, deleted."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Evernote database "
-            "(com.evernote databases/user<id>-...-Evernote.db, table notebooks). Rows come from the database rebuilt "
-            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
-            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Evernote database (com.evernote "
+            "databases/user<id>-...-Evernote.db, table notebooks). Rows come from the database rebuilt from RAM, its "
+            "loose SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older "
+            "or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "book",
@@ -2783,23 +3074,26 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Contacts provider profile "
-            "database (com.samsung.android.providers.contacts or com.android.providers.contacts databases/profile.db; "
-            "Samsung phones may use profile_sa.db), tables raw_contacts and data. A row is the owner's when its contact "
-            "id is in the range Android reserves for the profile (from 9223372034707292160 up, "
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Contacts provider profile database "
+            "(com.samsung.android.providers.contacts or com.android.providers.contacts databases/profile.db; Samsung "
+            "phones may use profile_sa.db), tables raw_contacts and data. A row is the owner's when its raw contact id "
+            "is in the range Android reserves for the profile (from 9223372034707292160 up, "
             "ContactsContract.Profile.MIN_ID) or when it comes from profile.db or profile_sa.db, so it is found even "
             "when the copy kept in RAM was a loose page with no file name. Kind is the mimetype from the profile "
-            "database's own mimetypes rows, shown as a number when those rows were not in RAM; Type decodes Android's "
+            "database's own mimetypes rows; when those were not in RAM the rows of another contacts database in the dump "
+            "are used, which can number them differently, and with neither the number is shown; Type decodes Android's "
             "standard type numbers for phone, email, address and event (for example 2 = mobile, 3 = birthday), other "
             "values are shown as stored; Custom Label is free text stored with the entry. Rows come from the database "
             "rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and "
             "marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or record "
             "belongs to is not known, its layout and values alone decided. Copies is the number of places in the dump "
-            "the row was found; Other Offsets lists the others."),
+            "the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -2807,95 +3101,108 @@ __artifacts_v2__ = {
     "androidMemorySamsungCloudSync": {
         "name": "Memory - Samsung Cloud Sync Settings",
         "description": (
-            "The kinds of data the phone is set to sync to Samsung Cloud (contacts, calendar, gallery, Samsung "
-            "Notes, Samsung Pass, Internet ...) and whether automatic sync is on for each."),
+            "The kinds of data the phone is set to sync to Samsung Cloud (contacts, calendar, gallery, Samsung Notes, "
+            "Samsung Pass, Internet ...) and whether automatic sync is on for each."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Samsung Cloud "
-            "(com.samsung.android.scloud databases/sync_setting.db, table categories). Auto Sync and Syncable are as "
-            "stored (1 yes, 0 no); Network is the stored network_option value, shown as stored; its meaning is not "
-            "documented. The setting says the data type was set to sync, not that a sync happened. A data type can "
-            "appear more than once with different settings when copies of the database's pages in RAM differ; which copy "
-            "is newest is not recorded. Only rows known to come from sync_setting.db are listed. Rows come from the "
-            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Copies is the number of "
-            "places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Samsung Cloud (com.samsung.android.scloud "
+            "databases/sync_setting.db, table categories). Auto Sync and Syncable are as stored (1 yes, 0 no); Network "
+            "is the stored network_option value, shown as stored; its meaning is not documented. The setting says the "
+            "data type was set to sync, not that a sync happened. A data type can appear more than once with different "
+            "settings when copies of the database's pages in RAM differ; which copy is newest is not recorded. Only rows "
+            "read from that database, its pages, or carved records that fit its table definition are listed; Source says "
+            "which. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the table's "
+            "layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead log. Copies "
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "cloud",
     },
     "androidMemoryWifiNetworks": {
         "name": "Memory - Wi-Fi Networks",
-        "description": "Saved Wi-Fi networks (Samsung WifiConfigStore.db).",
+        "description": (
+            "Saved Wi-Fi networks (Samsung WifiConfigStore.db)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. One row per network and "
-            "security type. The network key is split into SSID and security type. Rows come from the database rebuilt "
-            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
-            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
-            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
-            "Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. One row per network and security type. The "
+            "network key is split into SSID and security type. Rows come from the database rebuilt from RAM, its loose "
+            "SQLite pages or records that fit the table's layout: Source says which, and marks a row from an older or "
+            "uncommitted part of the write-ahead log. Where the file a page or record belongs to is not known, its "
+            "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
+            "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "wifi",
     },
     "androidMemoryWifiLocations": {
         "name": "Memory - Wi-Fi Locations",
-        "description": "Locations Samsung recorded for saved Wi-Fi networks (wifigeofence.db).",
+        "description": (
+            "Locations Samsung recorded for saved Wi-Fi networks (wifigeofence.db)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Time, latitude and longitude "
-            'are the "major" (main) fix; the latest fix is shown when one is stored. A stored 0 or -1 (no location) is '
-            "left blank. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
-            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
-            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
-            "is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Time, Latitude and Longitude are the columns "
+            "time_major, latitude_major and longitude_major; the Latest columns are time, latitude and longitude. Times "
+            "are read as Unix milliseconds, UTC. A stored 0 or -1 (no location) is left blank. Rows come from the "
+            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
+            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
+            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
+            "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "map-pin",
     },
     "androidMemoryWifiToggleHistory": {
         "name": "Memory - Wi-Fi On-Off History",
-        "description": "Which app last turned Wi-Fi on or off, and how often (WifiHistory.db).",
+        "description": (
+            "Per app, the times and counts of turning Wi-Fi on and off that Samsung stored (WifiHistory.db)."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Time is the last time the "
-            "package changed the Wi-Fi state. Rows come from the database rebuilt from RAM, its loose SQLite pages or "
-            "records that fit the table's layout: Source says which, and marks a row from an older or uncommitted part "
-            "of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Time is time_stamp, read as Unix "
+            "milliseconds, UTC; what sets it is not documented. The counts are enable_number and disable_number as "
+            "stored. Rows come from the database rebuilt from RAM, its loose SQLite pages or records that fit the "
+            "table's layout: Source says which, and marks a row from an older or uncommitted part of the write-ahead "
+            "log. Where the file a page or record belongs to is not known, its layout and values alone decided. Copies "
+            "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "toggle-left",
@@ -2910,17 +3217,21 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Not the same source as "
-            "Activity Events (Android Usage Stats), which reads Android's own usage statistics files. Event codes are "
-            "Android UsageEvents codes, named as in AOSP. Package ID points to a table that may not be in memory; Class "
-            "Name names the activity when stored. Rows come from the database rebuilt from RAM, its loose SQLite pages "
-            "or records that fit the table's layout: Source says which, and marks a row from an older or uncommitted "
-            "part of the write-ahead log. Where the file a page or record belongs to is not known, its layout and values "
-            "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Not the same source as Activity Events "
+            "(Android Usage Stats), which reads Android's own usage statistics files. Event is named with Android's "
+            "UsageEvents codes, which is assumed for this Samsung table; the stored number is in brackets. Package ID is "
+            "pkgId as stored and is not looked up, so a row with no Class Name does not name its app. Times are read as "
+            "Unix milliseconds, UTC. Rows come from the database rebuilt from RAM, its loose SQLite pages or records "
+            "that fit the table's layout: Source says which, and marks a row from an older or uncommitted part of the "
+            "write-ahead log. Where the file a page or record belongs to is not known, its layout and values alone "
+            "decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 of the "
+            "others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -2935,16 +3246,18 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Times in milliseconds as "
-            "stored. All Power is Samsung's all_power value as stored; its unit is not documented. Rows come from the "
-            "database rebuilt from RAM, its loose SQLite pages or records that fit the table's layout: Source says "
-            "which, and marks a row from an older or uncommitted part of the write-ahead log. Where the file a page or "
-            "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
-            "dump the row was found; Other Offsets lists the others."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Times in milliseconds as stored. All Power "
+            "is Samsung's all_power value as stored; its unit is not documented. Rows come from the database rebuilt "
+            "from RAM, its loose SQLite pages or records that fit the table's layout: Source says which, and marks a row "
+            "from an older or uncommitted part of the write-ahead log. Where the file a page or record belongs to is not "
+            "known, its layout and values alone decided. Copies is the number of places in the dump the row was found; "
+            "Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "battery",
@@ -2961,14 +3274,17 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Each file is put back "
-            "together from the kernel's record of which of its pages were in memory (the page cache). Pages that were "
-            "not in RAM are written as zeros: Complete is 1 only when every page was found. SHA-256 is of the file as "
-            "saved. Saved As is relative to rebuilt_from_RAM, beside this report."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Each file is put back together from the "
+            "kernel's record of which of its pages were in memory (the page cache). Pages that were not in RAM are "
+            "written as zeros: Complete is 1 only when every page was found. SHA-256 is of the file as saved. Saved As "
+            "is relative to _HTML/Android Memory/rebuilt_from_RAM in the output folder. A file with no page in RAM is "
+            "listed but not saved."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "files",
@@ -2976,24 +3292,28 @@ __artifacts_v2__ = {
     "androidMemoryRebuiltDatabases": {
         "name": "Memory - Rebuilt Databases",
         "description": (
-            "A merged copy of the SQLite databases rebuilt from RAM, ready to open in a SQLite viewer, saved in the "
-            "rebuilt_from_RAM/databases folder beside this report."),
+            "A merged copy of the SQLite databases rebuilt from RAM, saved in the rebuilt_from_RAM/databases folder "
+            "beside this report."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Each copy is the rebuilt "
-            "database with its header set to rollback-journal mode so a viewer does not look for a -wal file. The "
-            "committed changes in its -wal file are applied only when every page of that log up to its end was in RAM; "
-            "WAL Applied says 'no: part of the WAL was not in RAM' otherwise, and the newest changes are then missing "
-            "from the copy. Pages not in RAM are zeros. SQLite Check is SQLite's own quick_check of the copy: 'ok', or "
-            "the first problem (usually a page that was not in RAM). The unmerged files are in Rebuilt Files."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Each copy is the rebuilt database with its "
+            "header set to rollback-journal mode, so a viewer does not look for a -wal file, and its page count set to "
+            "the pages written. The committed changes in its -wal file are applied only when every page of that log up "
+            "to its end was in RAM; otherwise WAL Applied says 'no: part of the WAL was not in RAM' and the newest "
+            "changes are missing from the copy. A plain 'no' means no log pages were applied. Pages not in RAM are "
+            "zeros. SQLite Check is SQLite's own quick_check of the copy: 'ok', or the first problem (usually a page "
+            "that was not in RAM); 303 of the 705 copies from the test dumps were ok. The unmerged files are in Rebuilt "
+            "Files."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "database",
@@ -3001,26 +3321,30 @@ __artifacts_v2__ = {
     "androidMemoryCarvedMedia": {
         "name": "Memory - Carved Media",
         "description": (
-            "Photos, images and videos carved from the dump by their file structure, with camera make and model, "
-            "date taken and GPS location from EXIF where present."),
+            "Photos, images and videos carved from the dump by their file structure, with camera make and model, date "
+            "taken and GPS location from EXIF where present."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Each file is found by its "
-            "signature and followed through its own structure (JPEG markers, PNG chunk CRCs, GIF blocks, WebP and MP4 "
-            "box sizes) to its end. RAM keeps files in 4 KB pages that are often not next to each other, so a file "
-            "larger than a page may be cut short or mixed with other data: Status says what was confirmed. On the test "
-            "phones most carved images were app icons and interface graphics; rows with EXIF camera data are the "
-            "likeliest to be photos. Files are saved in the carved_media folder beside this report; identical copies are "
-            "counted, not repeated. Images at least 96 pixels wide and high are shown in the report. Copies is the "
-            "number of places in the dump it was found."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Each file is found by its signature and "
+            "followed through its own structure (JPEG markers, PNG chunk CRCs, GIF blocks, WebP and MP4 box sizes) to "
+            "its end. RAM keeps files in 4 KB pages that are often not next to each other, so a file larger than a page "
+            "may be cut short or mixed with other data: Status says what was confirmed. On the test dumps 88% of the "
+            "carved images with a known size were 192 pixels or smaller on the longer side, and 12 of 13,897 files had "
+            "EXIF camera data. None had EXIF GPS data, so those columns have not been run on real values. Files are "
+            "saved in the carved_media folder beside this report; identical copies are counted, not repeated. JPEG, PNG "
+            "and GIF images that decode and are at least 96 pixels wide and high are shown in the report. A WebP file is "
+            "accepted on its stored size alone: 1,198 of the 4,473 found did not decode. Copies is the number of places "
+            "in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "image",
@@ -3035,17 +3359,19 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from the notes database "
-            "(sdoc.db, table sdoc) rebuilt from RAM, carved from its SQLite pages or by its table layout (Table: sdoc, "
-            "folder names from category_tree); and from records found by the note's file path (SDocData/<ms>.sdocx), "
-            "decoded as a SQLite record whose filePath column starts at that path, with column names from the table "
-            "definitions in the same dump. Several versions of one note can appear, one per saved state still in memory. "
-            "In Trash is yes when the folder is trash:/// or a recycle-bin time is set. Copies is the number of places "
-            "in the dump it was found."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from the notes database (sdoc.db, table "
+            "sdoc) rebuilt from RAM, carved from its SQLite pages or by its table layout (Table: sdoc, folder names from "
+            "category_tree); and from records found by the note's file path (SDocData/<ms>.sdocx), decoded as a SQLite "
+            "record whose filePath column starts at that path, with column names from the table definitions in the same "
+            "dump. Several versions of one note can appear, one per saved state still in memory. In Trash is yes when "
+            "the folder is a trash folder or a recycle-bin time is set. Folder is the folder's name for rows read from "
+            "sdoc.db, and the stored category id for the others. Copies is the number of places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "notes",
@@ -3053,27 +3379,30 @@ __artifacts_v2__ = {
     "androidMemoryInstagramPendingMedia": {
         "name": "Memory - Instagram Pending Media",
         "description": (
-            "Photos and videos in Instagram's list of pending uploads: the original file, Instagram's working copy,"
-            " times, caption, upload and target status, and the account."),
+            "Photos and videos in Instagram's list of pending uploads: the original file, the stored image file path, "
+            "times, caption, upload and target status, and the account."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-13",
         "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
-            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is the byte "
-            "position in the dump. A missing record is not evidence that it never existed, and a record found can be an "
-            "older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is not "
-            "found, as on one of the three test dumps, only system properties, event and log entries and carved media "
-            "are read; an artifact left empty by that reports an error instead of no rows. Read from Instagram's "
-            "files/<account id>_pending_media.json (under /data/data or /data/user/<n>), only when every page of the "
-            "file was in RAM. The run log names a file that was not read. Instagram does not document this file: each "
-            "column is the value of the key that names it (lastUserInteractionTime, time_created, mediaType, "
-            "originalImageMediaPath, imageFilePath, caption, serverStatus, targetStatus, share_type), the status words "
-            "and media type are as stored, and Draft is yes when is_draft, is_stories_draft or from_drafts is true. An "
-            "entry shows that Instagram prepared the file for upload; it does not show on its own that it was posted. No "
-            "caption or location was stored in the entries seen on the test dumps, so those columns have not been run on "
-            "real values."),
+            "Decoded from a physical RAM dump given as a single .bin file, not from a file system. Offset is a byte "
+            "position in the dump; for rows read from a file cached in RAM it is the file's first page in RAM, the same "
+            "for every row of the file. A missing record is not evidence that it never existed, and a record found can "
+            "be an older copy. Run on Samsung dumps of Android 9 and Android 13 only. When the kernel's process list is "
+            "not found, as on one of the three test dumps, app databases are searched for in loose pages only; on that "
+            "dump just System Properties, Activity Manager Events, Logcat (logd) and Carved Media had rows, and an "
+            "artifact left empty by it reports an error instead of no rows. Read from Instagram's files/<account "
+            "id>_pending_media.json (under /data/data or /data/user/<n>), only when every page of the file was in RAM. "
+            "The run log names a file that was not read. Instagram does not document this file: each column is the value "
+            "of the key that names it (lastUserInteractionTime, time_created, mediaType, originalImageMediaPath, "
+            "imageFilePath, caption, serverStatus, targetStatus, share_type), the status words and media type are as "
+            "stored, and Draft is yes when is_draft, is_stories_draft or from_drafts is true. Original File is "
+            "originalImageMediaPath, or originalVideoMediaPath when that is empty. Times are read as Unix milliseconds, "
+            "UTC, and Account ID is the number in the file name. An entry shows the file was in Instagram's pending "
+            "list, not that it was posted. The 3 entries seen, all on one test dump, had no caption or location, so "
+            "those columns have not been run on real values."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "all",
         "artifact_icon": "upload",
@@ -3206,7 +3535,8 @@ def _time(v):
     if not v:
         return ''
     try:
-        return datetime.fromisoformat(str(v).replace('Z', '')).replace(tzinfo=timezone.utc)
+        t = datetime.fromisoformat(str(v).replace('Z', ''))
+        return t.astimezone(timezone.utc) if t.tzinfo else t.replace(tzinfo=timezone.utc)
     except ValueError:
         return v
 
@@ -3270,13 +3600,16 @@ def androidMemoryProcesses(context):
     rows, src = _rows(context, 'processes', cols, times=('start_utc',), order='pid')
     return ('Offset', ('PID', 'number'), ('Parent PID', 'number'), ('UID', 'number'), 'Command',
             'Full Name (from am_proc_start)', 'Parent Command', ('Start Time', 'datetime'),
-            'Start Since Boot (s)', ('Open Files', 'number'), 'am_proc_start Seen'), rows, src
+            ('Start Since Boot (s)', 'number'), ('Open Files', 'number'), 'am_proc_start Seen'), rows, src
 
 
 @artifact_processor
 def androidMemoryOpenFiles(context):
     cols = ['pid', 'comm', 'fd', 'path', 'fs_type', 'also_open_in_pids']
     rows, src = _rows(context, 'open_files', cols, order='pid, fd')
+    for r in rows:                                           # sockets, pipes...: the walk ends at their own root
+        if r[4] == '/' and r[5] in ('sockfs', 'pipefs', 'anon_inodefs', 'dmabuf', 'nsfs'):
+            r[4] = ''
     return ('Offset', ('PID', 'number'), 'Command', ('FD', 'number'), 'Path', 'File System',
             'Also Open In PIDs'), rows, src
 
@@ -3311,7 +3644,7 @@ def androidMemoryCallLog(context):
     cols = ['time_utc', 'number', 'name', 'direction', 'duration_s', 'own_number', 'location', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'call_log', cols, times=('time_utc',), order='time_utc')
     return ('Offset', ('Time', 'datetime'), 'Number', 'Name', 'Direction', ('Duration (s)', 'number'),
-            'Own Number', 'Location', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
+            'Own Number', 'Number Location', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
@@ -3333,7 +3666,7 @@ def androidMemorySamsungMessageLog(context):
 @artifact_processor
 def androidMemoryContacts(context):
     rows, src = _rows(context, 'contact_details', ['contact', 'kind', 'value', 'label', 'device_owner', 'copies', 'other_offsets', 'source'])
-    return ('Offset', 'Contact', 'Kind', 'Value', 'Label (as stored)', 'Device Owner', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
+    return ('Offset', 'Contact', 'Kind', 'Value', 'Data2 Or Phone Label (as stored)', 'Device Owner', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
@@ -3500,7 +3833,7 @@ def androidMemoryCarvedMedia(context):
                      r.get('exif_datetime_original'), lat, lon, r.get('exif_gps_time_utc'), r.get('duration_s'),
                      r['copies'], r['sha256'], 'carved_media/' + r['file']])
     return ('Offset', ('Media', 'media'), 'Type', ('Size', 'number'), ('Width', 'number'), ('Height', 'number'),
-            'Status', 'Decodes', 'Camera Make', 'Camera Model', 'Date Taken (EXIF, local)', ('Latitude', 'latitude'),
+            'Status', 'Decodes', 'Camera Make', 'Camera Model', 'Date Taken (EXIF, no time zone)', ('Latitude', 'latitude'),
             ('Longitude', 'longitude'), 'GPS Time (UTC)', 'Duration (s)', ('Copies', 'number'), ('SHA-256', 'hash'),
             'Saved As'), rows, files[0]
 
@@ -3537,7 +3870,7 @@ def androidMemoryInstagramPendingMedia(context):
     rows, src = _rows(context, 'instagram_pending', cols, times=('last_interaction_utc', 'created_utc'),
                       order='last_interaction_utc')
     return ('Offset', ('Last User Interaction', 'datetime'), ('Created', 'datetime'), 'Media Type (as stored)', 'Original File',
-            'Instagram Copy', 'Caption', ('Latitude', 'latitude'), ('Longitude', 'longitude'), 'Server Status',
+            'Image File Path', 'Caption', ('Latitude', 'latitude'), ('Longitude', 'longitude'), 'Server Status',
             'Target Status', 'Share Type', 'Draft', 'Account ID', 'File'), rows, src
 
 
@@ -3583,7 +3916,7 @@ def androidMemoryEvernoteMessages(context):
 def androidMemoryEvernoteIdentities(context):
     cols = ['user_id', 'name', 'contact_id', 'contact_type', 'blocked', 'blocked_utc', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'evernote_identities', cols, times=('blocked_utc',), order='name')
-    return ('Offset', 'User ID', 'Name', 'Contact', 'Contact Type', 'Blocked', ('Blocked Time', 'datetime'), ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
+    return ('Offset', 'User ID', 'Name', 'Contact', 'Contact Type', 'Blocked', ('Blocked Timestamp', 'datetime'), ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
@@ -3676,9 +4009,9 @@ def androidMemoryRecentAppScreenshots(context):
     if not rows:
         dump.check('kernel', table='task_snapshots')
     return ('Offset', ('Screenshot', 'media'), ('User', 'number'), ('Task ID', 'number'), 'App', 'Activity', 'App From',
-            ('Last Used', 'datetime'), 'Image File', 'Image Kind', ('Width', 'number'), ('Height', 'number'),
+            ('Last Time Moved', 'datetime'), 'Image File', 'Image Kind', ('Width', 'number'), ('Height', 'number'),
             ('Pages', 'number'), ('Pages In RAM', 'number'), 'Orientation', 'Windowing Mode', 'Real Snapshot',
-            'Effective UID', 'Launched By', ('SHA-256', 'hash'), 'Path'), rows, files[0]
+            'Effective UID', 'Calling Package', ('SHA-256', 'hash'), 'Path'), rows, files[0]
 
 
 @artifact_processor
@@ -3713,7 +4046,7 @@ def androidMemoryInstalledApps(context):
     rows, src = _rows(context, 'installed_apps', cols, times=('first_install_utc', 'last_update_utc'), order='package')
     return ('Offset', ('User', 'number'), 'Package', ('UID', 'number'), 'Kind', 'Installed For User', 'Enabled State',
             'Stopped', 'Never Launched', 'Hidden', 'Suspended', 'Install Reason', ('First Install', 'datetime'),
-            ('Last Update', 'datetime'), 'Version', 'Installer', 'Code Path', 'Data Folder', 'Debuggable',
+            ('Last Update', 'datetime'), 'Version Code', 'Installer', 'Code Path', 'Data Folder', 'Debuggable',
             ('Target SDK', 'number'), ('Disabled Components', 'number'), 'Source'), rows, src
 
 
@@ -3722,7 +4055,7 @@ def androidMemoryDeviceUsers(context):
     cols = ['user', 'name', 'created_utc', 'last_logged_in_utc', 'last_logged_in_build', 'flags', 'serial', 'source']
     rows, src = _rows(context, 'device_users', cols, times=('created_utc', 'last_logged_in_utc'), order='user')
     return ('Offset', ('User', 'number'), 'Name', ('Created', 'datetime'), ('Last Logged In', 'datetime'),
-            'Last Logged In Build', 'Flags', 'Serial', 'Source'), rows, src
+            'Last Logged In Build', 'Flags', 'User Serial Number', 'Source'), rows, src
 
 
 @artifact_processor
@@ -3741,17 +4074,18 @@ def androidMemoryAppUsageStats(context):
 
 @artifact_processor
 def androidMemoryUsageEvents(context):
-    cols = ['user', 'interval', 'time_utc', 'event', 'package', 'class', 'task_root_package', 'standby_bucket', 'source']
+    cols = ['user', 'interval', 'time_utc', 'event', 'package', 'class', 'task_root_package', 'standby_bucket', 'standby_reason',
+            'source']
     rows, src = _rows(context, 'usage_stats_events', cols, times=('time_utc',))
     return ('Offset', ('User', 'number'), 'Interval', ('Time', 'datetime'), 'Event', 'Package', 'Class',
-            'Task Root Package', ('Standby Bucket', 'number'), 'Source'), rows, src
+            'Task Root Package', ('Standby Bucket', 'number'), ('Standby Reason', 'number'), 'Source'), rows, src
 
 
 @artifact_processor
 def androidMemoryGraphicsStats(context):
     cols = ['day_utc', 'package', 'version', 'stats_start_utc', 'stats_end_utc', 'frames', 'janky_frames', 'source']
     rows, src = _rows(context, 'graphics_stats', cols, times=('stats_start_utc', 'stats_end_utc'))
-    return ('Offset', 'Day', 'Package', 'Version', ('Stats Start', 'datetime'), ('Stats End', 'datetime'),
+    return ('Offset', 'Day', 'Package', 'Version Code', ('Stats Start', 'datetime'), ('Stats End', 'datetime'),
             ('Frames', 'number'), ('Janky Frames', 'number'), 'Source'), rows, src
 
 
@@ -3770,7 +4104,7 @@ def androidMemoryBrowserHistory(context):
 def androidMemoryBrowserVisits(context):
     cols = ['visit_utc', 'url', 'title', 'transition', 'visit_duration_s', 'from_visit', 'url_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'browser_visits', cols, times=('visit_utc',))
-    return ('Offset', ('Visit Time', 'datetime'), 'URL', 'Title', 'Transition', ('Time On Page (s)', 'number'),
+    return ('Offset', ('Visit Time', 'datetime'), 'URL', 'Title', 'Transition', ('Visit Duration (s)', 'number'),
             ('From Visit', 'number'), ('URL ID', 'number'), ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
@@ -3822,7 +4156,7 @@ def androidMemoryProcessMappedFiles(context):
     cols = ['pid', 'process', 'uid', 'path', 'mappings', 'size_kb', 'permissions', 'first_address']
     rows, src = _rows(context, 'process_mapped_files', cols)
     return ('Offset', ('PID', 'number'), 'Process', ('UID', 'number'), 'Path', ('Mappings', 'number'),
-            ('Size (KB)', 'number'), 'Permissions', 'First Address'), rows, src
+            ('Mapped Size (KB)', 'number'), 'Permissions', 'First Address'), rows, src
 
 
 @artifact_processor
@@ -3919,7 +4253,7 @@ def androidMemoryScheduledJobs(context):
     rows, src = _rows(context, 'scheduled_jobs', cols, times=('last_successful_run_utc', 'last_failed_run_utc'),
                       order='package')
     return ('Offset', 'App', 'Source Package', 'Service', 'Tag', 'Schedule', 'Constraints',
-            ('Last Successful Run', 'datetime'), ('Last Failed Run', 'datetime'), 'Priority', 'Job ID',
+            ('Last Successful Run', 'datetime'), ('Last Failed Run', 'datetime'), 'Priority (as stored)', 'Job ID',
             ('UID', 'number'), 'User', 'Extras', 'Source'), rows, src
 
 
@@ -3955,7 +4289,7 @@ def androidMemoryDownloadManager(context):
             'requested_by', 'uid', 'referer', 'description', 'deleted', 'media_uri', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'download_manager', cols, times=('last_modified_utc',))
     return ('Offset', ('Last Modified', 'datetime'), 'Title', 'URL', 'Saved To', 'MIME Type', ('Total Bytes', 'number'),
-            ('Current Bytes', 'number'), 'Status', 'Requested By', ('UID', 'number'), 'Referer', 'Description',
+            ('Current Bytes', 'number'), 'Status', 'Notification Package', ('UID', 'number'), 'Referer', 'Description',
             'Deleted', 'Media URI', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
@@ -4018,7 +4352,7 @@ def androidMemorySamsungMessages(context):
     rows, src = _rows(context, 'samsung_messages', cols, times=('time_utc', 'sent_utc', 'moved_to_bin_utc', 'delivered_utc'))
     return ('Offset', ('Time', 'datetime'), ('Sent', 'datetime'), 'Kind', 'Direction', 'Address', 'Text', 'Subject',
             'Read', 'In Recycle Bin', ('Moved To Bin', 'datetime'), ('Delivered', 'datetime'), 'Conversation',
-            ('Conversation ID', 'number'), 'Status', 'Spam', 'Locked', 'Favorite', 'Secret', 'SIM IMSI', 'Stored As',
+            ('Conversation ID', 'number'), 'Status (as stored)', 'Spam', 'Locked', 'Favorite', 'Secret', 'SIM IMSI', 'Stored As',
             ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
@@ -4037,7 +4371,8 @@ def androidMemoryPlayStoreApps(context):
     rows, src = _rows(context, 'play_store_apps', cols,
                       times=('first_download_utc', 'install_requested_utc', 'last_update_utc'))
     return ('Offset', ('First Download', 'datetime'), 'Title', 'Package', 'Account', ('Install Requested', 'datetime'),
-            ('Last Update', 'datetime'), 'Install Reason', 'Requested By', 'Referrer', 'Auto Update', 'Installer State',
+            ('Last Update', 'datetime'), 'Install Reason', 'Requested By', 'Referrer', 'Auto Update (as stored)',
+            'Installer State (as stored)',
             ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
@@ -4062,7 +4397,7 @@ def androidMemoryPlayStoreInstallRequests(context):
 def androidMemoryBluetoothBonded(context):
     cols = ['time_utc', 'date_utc', 'address', 'name', 'device_class', 'bond_state', 'link_type', 'services', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'bluetooth_bonded', cols, times=('time_utc', 'date_utc'))
-    return ('Offset', ('Time Stamp', 'datetime'), ('Date', 'datetime'), 'Address', 'Name', 'Device Class', 'Bond State',
+    return ('Offset', ('Time Stamp', 'datetime'), ('Date', 'datetime'), 'Address', 'Name', 'Device Class', 'Bond State (as stored)',
             'Link Type', 'Services', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
@@ -4168,7 +4503,7 @@ def androidMemoryFacebookFeed(context):
             'facebook_user_id', 'story_id', 'cache_file', 'dedup_key', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'facebook_feed_stories', cols, times=('fetched_utc', 'ranked_utc'))
     return ('Offset', ('Fetched', 'datetime'), ('Ranked', 'datetime'), 'Feed', 'Row Type', 'Story Type', 'Seen',
-            ('Photos', 'number'), 'Photo URLs', 'Facebook User ID', 'Story ID', 'Cache File', 'Dedup Key', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
+            ('Media Count', 'number'), 'Media ID (as stored)', 'Facebook User ID', 'Story ID', 'Cache File', 'Dedup Key', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
@@ -4233,7 +4568,7 @@ def androidMemorySamsungProcessCPU(context):
     cols = ['start_utc', 'end_utc', 'process', 'uid', 'user', 'pid', 'cpu_ms', 'all_processes_cpu_ms', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'samsung_process_cpu', cols, times=('start_utc', 'end_utc'), order='start_utc')
     return ('Offset', ('Start', 'datetime'), ('End', 'datetime'), 'Process', 'UID', ('User', 'number'), 'PID',
-            ('CPU (ms)', 'number'), ('All Processes CPU (ms)', 'number'), ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
+            ('CPU (as stored)', 'number'), ('All Processes CPU (as stored)', 'number'), ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
@@ -4264,7 +4599,7 @@ def androidMemoryWhatsAppChannelMessages(context):
 def androidMemorySavedPasswordSites(context):
     cols = ['site', 'app', 'username', 'signon_realm', 'google_account_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'saved_password_sites', cols)
-    return ('Offset', 'Website', 'App', 'User Name', 'Sign-on Realm', 'Google Account ID', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
+    return ('Offset', 'Website', 'App', 'User Name', 'Sign-on Realm', 'Account (as stored)', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
@@ -4287,7 +4622,7 @@ def androidMemoryGoogleMessages(context):
     cols = ['time_utc', 'sent_utc', 'direction', 'kind', 'number', 'conversation', 'text', 'attachments', 'subject', 'read',
             'seen', 'status', 'protocol', 'stored_as', 'conversation_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'google_messages', cols, times=('time_utc', 'sent_utc'), order='time_utc')
-    return ('Offset', ('Received', 'datetime'), ('Sent', 'datetime'), 'Direction', 'Kind', 'Number', 'Conversation', 'Text',
+    return ('Offset', ('Received Timestamp', 'datetime'), ('Sent Timestamp', 'datetime'), 'Direction', 'Kind', 'Number', 'Conversation', 'Text',
             'Attachments', 'Subject', 'Read', 'Seen', 'Status', 'Protocol', 'Stored As', ('Conversation ID', 'number'),
             ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
@@ -4308,7 +4643,7 @@ def androidMemorySamsungAppUsageLog(context):
             'screen_on', 'wifi_on', 'data_connected', 'airplane_mode', 'ringer', 'charging_type', 'activity', 'latitude',
             'longitude', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'samsung_app_usage_log', cols, times=(), order='time')
-    return ('Offset', 'Time (as stored, no time zone)', 'Event (as stored)', 'App', 'Previous App', 'Second Previous App',
+    return ('Offset', 'Time (no time zone stored)', 'Event (as stored)', 'App', 'Previous App', 'Second Previous App',
             'Third Previous App', ('Battery %', 'number'), 'Screen On', 'Wi-Fi On', 'Mobile Data Connected', 'Airplane Mode',
             'Ringer', 'Charging Type', 'Activity', ('Latitude', 'latitude'), ('Longitude', 'longitude'), ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 

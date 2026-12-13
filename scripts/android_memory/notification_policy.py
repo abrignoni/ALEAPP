@@ -29,6 +29,8 @@ IMPORTANCE = {'-1000': 'unspecified', '0': 'none (blocked)', '1': 'min', '2': 'l
 # NotificationChannel.USER_LOCKED_*: fields the user changed in Settings
 LOCKED = [(0x1, 'priority'), (0x2, 'lock screen visibility'), (0x4, 'importance'), (0x8, 'lights'),
           (0x10, 'vibration'), (0x20, 'sound'), (0x80, 'badge'), (0x100, 'bubbles')]
+# the mask of the app itself is another one (AOSP android-13.0.0_r1 PreferencesHelper.LockableAppFields)
+APP_LOCKED = ((0x1, 'importance'), (0x2, 'bubbles'))
 ZEN = {'0': 'off', '1': 'priority only', '2': 'total silence', '3': 'alarms only'}
 LISTS = {'enabled_listeners': 'Notification access (can read all notifications)',
          'enabled_assistants': 'Notification assistant',
@@ -48,13 +50,13 @@ def _imp(v):
     return IMPORTANCE.get(v, v or '')
 
 
-def _locked(v):
+def _locked(v, bits=tuple(LOCKED)):
     try:
         n = int(v or 0)
     except ValueError:
         return v
-    names = [s for bit, s in LOCKED if n & bit]
-    rest = n & ~sum(bit for bit, _s in LOCKED)
+    names = [s for bit, s in bits if n & bit]
+    rest = n & ~sum(bit for bit, _s in bits)
     return ', '.join(names + (['other (0x%x)' % rest] if rest else []))
 
 
@@ -100,7 +102,7 @@ def channels(m, cache, log=print):
         if not chans:
             rows.append(dict(base, channel_id='', channel_name='(no channels)',
                              importance=_imp(a.get('importance')), blocked='yes' if app_blocked else '',
-                             user_changed=_locked(a.get('app_user_locked_fields')), show_badge=_yes(a.get('show_badge'))))
+                             user_changed=_locked(a.get('app_user_locked_fields'), APP_LOCKED), show_badge=_yes(a.get('show_badge'))))
             continue
         for c in chans:
             ca = c.attrib

@@ -105,14 +105,14 @@ LOCK_QUALITY = {0: 'none / swipe', 0x8000: 'weak biometric', 0x10000: 'pattern',
                 0x30000: 'PIN (complex)', 0x40000: 'password (letters)', 0x50000: 'password (letters and digits)',
                 0x60000: 'password (complex)', 0x80000: 'managed'}
 LOCK_NOTES = {'lockscreen.password_type': 'lock type', 'lockscreen.password_type_alternate': 'backup lock type',
-              'lockscreen.disabled': 'lock screen turned off (swipe / none)', 'lock_pattern_autolock': 'pattern in use',
-              'lock_pattern_visible_pattern': 'pattern drawn visibly', 'lockscreen.lockoutattemptdeadline':
+              'lockscreen.disabled': 'disabling the lock screen', 'lock_pattern_autolock': 'pattern lock',
+              'lock_pattern_visible_pattern': 'making the pattern visible', 'lockscreen.lockoutattemptdeadline':
               'locked out until (ms)', 'lockscreen.password_salt': 'salt of the old password hash',
               'lockscreen.passwordhistory': 'hashes of earlier passwords', 'sp-handle': 'synthetic password handle',
-              'lockscreen.profilechallenge': 'work profile has its own lock', 'migrated': '',
-              'lockscreen.power_button_instantly_locks': 'power button locks at once',
-              'lock_screen_owner_info': 'lock screen message', 'lock_screen_owner_info_enabled': 'lock screen message shown',
-              'lockscreen.options': '', 'lockscreen.enabledtrustagents': 'trust agents (Smart Lock) turned on',
+              'lockscreen.profilechallenge': 'separate work profile lock', 'migrated': '',
+              'lockscreen.power_button_instantly_locks': 'power button locking the phone',
+              'lock_screen_owner_info': 'lock screen message', 'lock_screen_owner_info_enabled': 'showing the lock screen message',
+              'lockscreen.options': '', 'lockscreen.enabledtrustagents': 'trust agents (Smart Lock)',
               'lock_screen_lock_after_timeout': 'lock after screen off (ms)'}
 GMAIL_LABELS = {'^i': 'inbox', '^f': 'sent', '^r': 'draft', '^s': 'spam', '^k': 'trash', '^t': 'starred',
                 '^io_im': 'important', '^u': 'unread', '^b': 'chat', '^all': 'all mail', '^smartlabel_promo': 'promotions',
@@ -215,7 +215,7 @@ def gmail(part):
     return lambda v: (_gmail(v) or {}).get(part)
 
 
-MMS_BOX = {1: 'received', 2: 'sent', 3: 'draft', 4: 'outbox', 5: 'failed', 6: 'queued'}
+MMS_BOX = {1: 'received', 2: 'sent', 3: 'draft', 4: 'outbox', 5: 'failed'}
 MMS_ADDR = {137: 'from', 151: 'to', 130: 'cc', 129: 'bcc'}
 SAMSUNG_BOX = {100: 'received', 102: 'sent'}                 # checked against mmssms.db sms.type / pdu.msg_box
 SAMSUNG_MSG_TYPE = {10: 'SMS', 12: 'MMS'}
@@ -1264,15 +1264,15 @@ VALIDATORS = {
 }
 
 
-def _matches(cands, ncols):
+def _matches(cands, ncols, source=''):
     """Artifact specs that fit any candidate table of a row, best-fitting candidate first.
     Required columns must lie inside the stored record (not only in a longer, later schema)."""
     for table, cols, alias in cands:
         for spec in ARTIFACTS:
             named = table in spec['tables'] or (
                 # tables named after a value (a UID, a day): the name is the value only when the row was read from
-                # its own database's b-tree (one candidate); a row carved by layout fits every such table
-                len(cands) == 1 and any(_re.fullmatch(pat, table or '') for pat in spec.get('table_patterns', ())))
+                # its own database's b-tree; a page or record carved by layout fits every such table
+                len(cands) == 1 and str(source).startswith('rebuilt file ') and any(_re.fullmatch(pat, table or '') for pat in spec.get('table_patterns', ())))
             if named and all(c in cols[:ncols] for c in spec['need']):
                 yield spec, table, cols, alias
 
@@ -1282,7 +1282,7 @@ def parse(labelled):
     Every table a row fits is considered, so a small table that ties with look-alikes still parses."""
     out, seen, others = {}, {}, {}
     for r, _best, _cols, _alts, _alias, cands in labelled:
-        for spec, table, cols, alias in _matches(cands, r['ncols']):
+        for spec, table, cols, alias in _matches(cands, r['ncols'], r.get('source')):
             vals = dict(zip(cols, r['values']))
             vals['@table'] = table                       # a field source: the table's own name
             for name, flag in zip(cols, alias):          # INTEGER PRIMARY KEY lives in the rowid
@@ -1540,7 +1540,8 @@ def resolve(parsed):
     # Google Messages: direction, text and attachments, conversation name
     gconv = {(_db(c['source']), c['rowid']): c for c in parsed.get('google_message_conversations', []) if c['rowid'] is not None}
     for g in parsed.get('google_messages', []):
-        g['direction'] = 'sent' if g['sender_id'] == g['self_id'] and g['self_id'] is not None else 'received'
+        known = g['sender_id'] is not None and g['self_id'] is not None
+        g['direction'] = ('sent' if g['sender_id'] == g['self_id'] else 'received') if known else None
         uri = str(g.get('stored_as') or '')
         g['kind'] = 'SMS' if uri.startswith('content://sms/') else 'MMS' if uri.startswith('content://mms/') else None
     _parts_to_messages(parsed, 'google_messages', parsed.pop('google_message_parts', []), conv_key='conversation_id',
@@ -1707,7 +1708,7 @@ def resolve(parsed):
     folders = _Lookup(parsed.get('samsung_notes_folders', []), 'folder_uuid', 'name')
     for n in parsed.get('samsung_notes_db', []):
         n['folder'] = folders.get(n['source'], n['folder_uuid']) or n['folder_uuid']
-        n['in_trash'] = 'yes' if n['folder_uuid'] == 'trash:///' else 'no'
+        n['in_trash'] = 'yes' if str(n['folder_uuid']).startswith('trash') or n['moved_to_trash_utc'] else 'no'
         if not n['text']:
             n['text'] = n['content']
 

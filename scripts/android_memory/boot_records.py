@@ -76,7 +76,7 @@ def build(m, props, path=None, t_min=0, t_max=1 << 32):
         elif kind == 'shutdown' and v[:1] in '01':
             meaning = ('reboot' if v[0] == '1' else 'power off') + (', reason ' + v[1:] if v[1:] else '')
         rows.append(dict(offset=r['offset'], time_utc=t, item=item, value='%s = %s' % (r['name'], v),
-                         meaning=meaning, evidence='system property record', hits=1, other_offsets=''))
+                         meaning=meaning, evidence='system property %s' % r['name'], hits=1, other_offsets=''))
     found = {}
     for i, v, off in sorted(parscan.scan(path, m, _text, (t_min, t_max)), key=lambda h: (h[0], h[2])):
         key = (i, v)

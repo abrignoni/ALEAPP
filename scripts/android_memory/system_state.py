@@ -169,7 +169,7 @@ def app_ops(m, cache, log=print):
                     op = _op(o.get('n'))
                     base = dict(offset=off, user=_user(uid), package=pkg, uid=uid, op=op,
                                 sensitive='yes' if op in SENSITIVE else '',
-                                mode=MODES.get(o.get('m'), o.get('m', '')) if o.get('m') else 'default', source=src)
+                                mode=MODES.get(o.get('m'), o.get('m', '')) if o.get('m') else 'not stored', source=src)
                     sts = o.findall('st')
                     if not sts:                            # Android 9 and older: times on the op itself
                         rows.append(dict(base, last_access_utc=_ms(o.get('t')), last_reject_utc=_ms(o.get('r')),
@@ -351,24 +351,24 @@ SETTING_COLUMNS = ['user', 'namespace', 'name', 'value', 'value_as_time_utc', 's
                    'changed_from_default', 'id', 'note', 'source']
 NOTES = {
     'device_name': 'device name', 'bluetooth_name': 'Bluetooth name', 'bluetooth_address': 'Bluetooth address',
-    'android_id': 'Android ID', 'enabled_accessibility_services': 'accessibility services turned on',
-    'accessibility_enabled': 'accessibility turned on', 'enabled_notification_listeners': 'notification access',
-    'default_input_method': 'keyboard in use', 'enabled_input_methods': 'keyboards turned on',
+    'android_id': 'Android ID', 'enabled_accessibility_services': 'accessibility services',
+    'accessibility_enabled': 'accessibility', 'enabled_notification_listeners': 'notification access',
+    'default_input_method': 'keyboard in use', 'enabled_input_methods': 'enabled keyboards',
     'sms_default_application': 'default SMS app', 'dialer_default_application': 'default phone app',
-    'location_mode': 'location mode (0 off, 3 on)', 'location_providers_allowed': 'location providers',
-    'install_non_market_apps': 'unknown sources allowed', 'adb_enabled': 'USB debugging',
+    'location_mode': 'location mode', 'location_providers_allowed': 'location providers',
+    'install_non_market_apps': 'installing from unknown sources', 'adb_enabled': 'USB debugging',
     'development_settings_enabled': 'developer options', 'airplane_mode_on': 'airplane mode',
-    'bluetooth_on': 'Bluetooth on', 'wifi_on': 'Wi-Fi on', 'mobile_data': 'mobile data',
+    'bluetooth_on': 'Bluetooth', 'wifi_on': 'Wi-Fi', 'mobile_data': 'mobile data',
     'screen_off_timeout': 'screen timeout (ms)', 'lock_screen_owner_info': 'lock screen message',
-    'lock_screen_owner_info_enabled': 'lock screen message shown', 'time_zone': 'time zone',
+    'lock_screen_owner_info_enabled': 'showing the lock screen message', 'time_zone': 'time zone',
     'auto_time': 'automatic time', 'auto_time_zone': 'automatic time zone', 'skip_first_use_hints': '',
-    'user_setup_complete': 'setup completed', 'device_provisioned': 'device provisioned',
+    'user_setup_complete': 'setup completion', 'device_provisioned': 'device provisioned',
     'boot_count': 'boot count', 'next_alarm_formatted': 'next alarm', 'voice_interaction_service': 'assistant',
-    'assistant': 'assistant', 'mock_location': 'mock location allowed', 'stay_on_while_plugged_in': '',
+    'assistant': 'assistant', 'mock_location': 'mock locations', 'stay_on_while_plugged_in': '',
     'package_verifier_enable': 'app verification', 'verifier_verify_adb_installs': '',
     'wifi_networks_available_notification_on': '', 'data_roaming': 'data roaming',
-    'install_non_market_apps_by_user': '', 'lockscreen.disabled': 'lock screen disabled',
-    'screensaver_enabled': '', 'location_changer': '', 'zen_mode': 'Do Not Disturb (0 off)',
+    'install_non_market_apps_by_user': '', 'lockscreen.disabled': 'disabling the lock screen',
+    'screensaver_enabled': '', 'location_changer': '', 'zen_mode': 'Do Not Disturb',
     'selected_spell_checker': '', 'default_sms_app': 'default SMS app',
 }
 

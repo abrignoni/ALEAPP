@@ -31,7 +31,7 @@ APP_COLUMNS = ['user', 'interval', 'interval_begin_utc', 'package', 'last_time_a
                'app_launch_count', 'last_time_visible_utc', 'time_visible_s', 'last_time_service_used_utc',
                'time_service_used_s', 'format', 'source']
 EVENT_COLUMNS = ['user', 'interval', 'time_utc', 'event', 'package', 'class', 'task_root_package', 'standby_bucket',
-                 'source']
+                 'standby_reason', 'source']
 GRAPHICS_COLUMNS = ['day_utc', 'package', 'version', 'stats_start_utc', 'stats_end_utc', 'frames', 'janky_frames',
                     'source']
 
@@ -123,6 +123,13 @@ def _mappings(m, cache):
         except ValueError:
             pass
     return out
+
+
+def _standby(v):
+    """The stored value is bucket << 16 | reason (AOSP android-13.0.0_r1 UsageEvents.Event.mBucketAndReason)."""
+    if v is None:
+        return dict(standby_bucket='', standby_reason='')
+    return dict(standby_bucket=v >> 16 & 0xFFFF, standby_reason=v & 0xFFFF)
 
 
 def _token(tokens, pkg, sub=0):
@@ -244,7 +251,7 @@ def usage(m, cache, log=print):
             ev_rows.append(dict(offset=off, user=user, interval=interval, time_utc=_utc(e['time']),
                                 event=EVENT_TYPES.get(e['type'], e['type']), package=e['package'], **{
                                     'class': e['cls']}, task_root_package=e['root'],
-                                standby_bucket=e['bucket'] if e['bucket'] is not None else '', source=path))
+                                source=path, **_standby(e['bucket'])))
     log('    usage stats: %d interval files read (%d not complete in RAM), %d app entries, %d events'
         % (files, partial, len(app_rows), len(ev_rows)))
     return app_rows, ev_rows
