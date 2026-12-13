@@ -39,6 +39,9 @@ def _log(msg):
 setattr(_st, 'print', lambda *a, **k: _log(' '.join(str(x) for x in a)))     # stage progress goes to the run log
 
 
+DAMAGED = 0.05                   # flipped_bits() share above which a dump is called damaged
+
+
 class ReadError(RuntimeError):
     """Part of a dump could not be read, so an empty table does not mean there was nothing."""
 
@@ -54,6 +57,12 @@ class Dump:
         self.done = set()
         self.failed = {}                                # stage -> why it stopped
         self.carved = []                                # records found by the record search, if it ran
+        from .kernel_procs import flipped_bits
+        share = flipped_bits(self.m)
+        self.damage = '' if share is None or share < DAMAGED else (
+            '%.0f%% of the kernel addresses sampled in the dump have a wrong bit, so its memory is damaged' % (100 * share))
+        if self.damage:
+            _log('Android Memory: %s: %s. Text and numbers read from it can be wrong.' % (os.path.basename(path), self.damage))
 
     def _run(self, stage):
         m, db = self.m, self.db
@@ -147,7 +156,7 @@ class Dump:
                     _log('Android Memory: the %s stage stopped (%s: %s); what it had not read yet is not reported'
                          % (s, type(ex).__name__, ex))
                     self.db.commit()
-                    self.failed[s] = '%s: %s' % (type(ex).__name__, ex)
+                    self.failed[s] = '%s: %s%s' % (type(ex).__name__, ex, '; ' + self.damage if self.damage else '')
                     self.done.add(s)
         return self
 

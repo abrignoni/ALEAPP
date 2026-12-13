@@ -12,6 +12,7 @@ text value is valid UTF-8 without control characters, and at least a third of th
 
 Only tables with at least MIN_COLS columns are searched: with fewer, too many byte runs fit by chance.
 """
+import hashlib
 import re
 import struct
 
@@ -356,7 +357,8 @@ def _texty_blobs(m, p, types):
 
 
 def _group_scan(m, a, b, groups, skip=b''):
-    """Worker: (table key, offset, values) for record headers starting in [a, b).
+    """Worker: (keys of the tables it fits, offset, values, digest of its bytes) for record headers starting in
+    [a, b). The caller picks the table: it knows which file the page belongs to.
     groups: [(column count, union pattern, [(table key, signature regex)] in order of preference)]."""
     out = []
     end = len(m)
@@ -376,7 +378,7 @@ def _group_scan(m, a, b, groups, skip=b''):
                 r = decode(m, o, ncols, min(end, o + 65536))
                 if r is None:
                     continue
-                vals, _q, types = r
+                vals, q, types = r
                 if not any(t <= 9 for t in types) or _texty_blobs(m, varint(m, o)[0] + o, types):
                     continue
                 sig = ''.join(map(_sigclass, types))
@@ -384,14 +386,14 @@ def _group_scan(m, a, b, groups, skip=b''):
                 if hit is None:
                     hit = memo[sig] = [k for k, rxs in sx if rxs.fullmatch(sig)]
                 if hit and _plausible(vals, types, ncols):
-                    out.append((hit[0], o, vals))
+                    out.append((tuple(hit), o, vals, hashlib.sha256(m[o:q]).digest()))
     return out
 
 
 def _join_loose_copies(found):
-    """found: {(table, values, owning file or None): [offset, values, copy offsets, owning file]}. The same record
-    in two databases stays two records. A copy in memory that belongs to no known file is counted with the one
-    database that holds the record, and stays apart when several do."""
+    """found: {(table, record digest, owning file or None): [offset, values, copy offsets, owning file]}. The same
+    record in two databases stays two records. A copy in memory that belongs to no known file is counted with the
+    one database that holds the record, whose own offset is kept, and stays apart when several do."""
     owners = {}
     for key, sig, home in found:
         if home is not None:
@@ -399,7 +401,6 @@ def _join_loose_copies(found):
     for key, sig, home in list(found):
         if home is None and len(owners.get((key, sig), ())) == 1:
             loose, rec = found.pop((key, sig, None)), found[(key, sig, owners[(key, sig)][0])]
-            rec[0] = min(rec[0], loose[0])
             rec[2] |= loose[2]
 
 
@@ -440,12 +441,13 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
              for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
-        for key, o, vals in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
+        for keys, o, vals, digest in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
             home = owner.get(o >> 12)            # the file this page of memory belongs to, when known
-            if home is not None and all(p != home for p, _t in by_sql[key]):
+            key = keys[0] if home is None else next((q for q in keys if any(p == home for p, _t in by_sql[q])), None)
+            if key is None:
                 elsewhere += 1                   # a record of another file that happens to fit this layout
                 continue
-            rec = found.setdefault((key, tuple(str(v) for v in vals), home), [o, vals, set(), home])
+            rec = found.setdefault((key, digest, home), [o, vals, set(), home])
             rec[0] = min(rec[0], o)
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'

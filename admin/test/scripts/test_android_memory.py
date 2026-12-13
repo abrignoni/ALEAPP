@@ -16,8 +16,8 @@ sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
-from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, installed_apps, instagram_pending, java_serial, kernel_mm,
-                                    logd_records, media_carve, net_sockets, notification_policy, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
+from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, fcm_messages, installed_apps, instagram_pending, java_serial, kernel_mm,
+                                    kernel_procs, leveldb, logd_records, media_carve, net_sockets, notification_policy, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
                                     task_snapshots, usage_stats)
 from scripts.artifacts import androidMemory
 
@@ -286,6 +286,60 @@ class Values(unittest.TestCase):
             self.assertIn('cut short', status)
 
 
+class DamagedMemory(unittest.TestCase):
+    def test_table_block_with_a_wrong_bit_is_not_read(self):
+        entry = bytes([0, 9, 3]) + b'k' + struct.pack('<Q', 7 << 8 | 1) + b'val'
+        raw = entry + struct.pack('<II', 0, 1)
+        crc = leveldb.crc32c(raw + b'\0')
+        crc = (((crc >> 15) | (crc << 17)) + 0xA282EAD8) & 0xFFFFFFFF
+        block = raw + b'\0' + struct.pack('<I', crc)
+        have = lambda _a, _b: True  # pylint: disable=unnecessary-lambda-assignment
+        self.assertEqual(raw, leveldb._block(block, 0, len(raw), have))  # pylint: disable=protected-access
+        bad = bytearray(block)
+        bad[13] ^= 1
+        self.assertIsNone(leveldb._block(bytes(bad), 0, len(raw), have))  # pylint: disable=protected-access
+
+    def test_share_of_kernel_addresses_with_a_wrong_bit(self):
+        good, bad = 0xFFFFFF8012345678, 0xFFFFFF8012345678 ^ (1 << 50)
+        whole = struct.pack('<512Q', *[good] * 512) * 4
+        self.assertEqual(0, kernel_procs.flipped_bits(whole, step=1))
+        self.assertEqual(0.25, kernel_procs.flipped_bits(struct.pack('<512Q', *[good, good, good, bad] * 128) * 4, step=1))
+        self.assertIsNone(kernel_procs.flipped_bits(bytes(P) * 4, step=1))
+
+    def test_a_damaged_dump_says_so_in_the_log_and_the_error(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(android_memory, '_log') as log, \
+                mock.patch.object(kernel_procs, 'flipped_bits', return_value=0.44):
+            f = os.path.join(d, 'x.bin')
+            Path(f).write_bytes(b'\0' * P)
+            one = android_memory.Dump(f)
+            try:
+                with mock.patch.object(one, '_run', side_effect=RuntimeError('no list')):
+                    one.need('props')
+                self.assertIn('44% of the kernel addresses', log.call_args_list[0].args[0])
+                self.assertIn('memory is damaged', one.failed['props'])
+            finally:
+                one.close()
+
+
+class PushAndPolicy(unittest.TestCase):
+    def test_manual_rule_reports_its_stored_state(self):
+        xml = ('<notification-policy><zen user="0"><manual enabled="%s" zen="1" /></zen></notification-policy>')
+        for stored, shown in (('true', 'yes'), ('false', 'no')):
+            m, cache = dump({notification_policy.PATHS[0]: (xml % stored).encode()})
+            rows = [r for r in notification_policy.access(m, cache, log=quiet) if 'manual' in r['setting']]
+            self.assertEqual([('Do Not Disturb manual rule', shown)], [(r['setting'], r['enabled']) for r in rows])
+
+    def test_same_push_in_two_profiles_is_two_rows(self):
+        def field(n, v):
+            return bytes([n << 3 | 2, len(v)]) + v
+        val = field(1, b'1') + field(2, field(5, b'com.example') + field(9, b'id-1'))
+        found = [('p', s, '000003.log', 'log', o, 1, 'put', b'k', val)
+                 for s, o in (('/data/user/0/g', 1), ('/data/user/0/g', 2), ('/data/user/150/g', 3))]
+        with mock.patch.object(leveldb, 'entries', lambda *_a: found):
+            rows = fcm_messages.messages(b'', {}, log=quiet)
+        self.assertEqual([2, 1], [r['copies'] for r in rows])
+
+
 class Records(unittest.TestCase):
     def test_whole_database_with_the_same_table_is_named(self):
         main, _ = wal_database(rows=300)
@@ -319,7 +373,7 @@ class Records(unittest.TestCase):
                  ('t', 'u', 'a'): rec(7, 'a'), ('t', 'u', 'b'): rec(8, 'b'), ('t', 'u', None): rec(3, None)}
         record_carve._join_loose_copies(found)  # pylint: disable=protected-access
         self.assertEqual({('t', 's', 'a'), ('t', 'u', 'a'), ('t', 'u', 'b'), ('t', 'u', None)}, set(found))
-        self.assertEqual([2, ['x'], {2, 5}, 'a'], found[('t', 's', 'a')])
+        self.assertEqual([5, ['x'], {2, 5}, 'a'], found[('t', 's', 'a')])
 
     def test_same_row_carved_from_two_profiles_names_both(self):
         main, _ = wal_database(rows=300)
@@ -330,6 +384,40 @@ class Records(unittest.TestCase):
         by = {p: sorted(r['columns'] for r in rows if r['database'] == p) for p in (a, b)}
         self.assertTrue(by[a])
         self.assertEqual(by[a], by[b])
+
+    def carve_one(self, sql, rows, others=()):
+        """Rows found in a database with one page of records in RAM; others: (path, CREATE TABLE) of databases
+        with only their first page in RAM."""
+        files, gone = {}, set()
+        with tempfile.TemporaryDirectory() as d:
+            for i, (path, create) in enumerate([('/data/data/com.example.z/databases/z.db', sql), *others]):
+                f = os.path.join(d, '%d.db' % i)
+                con = sqlite3.connect(f)
+                con.execute('PRAGMA page_size=4096')
+                con.execute(create)
+                if not i:
+                    con.executemany('INSERT INTO %s VALUES (%s)' % (create.split()[2], ','.join('?' * len(rows[0]))), rows)
+                con.commit()
+                con.close()
+                data = Path(f).read_bytes()
+                files[path] = data.ljust(4 * P, b'\0')
+                gone |= {(path, 3)} if not i else {(path, 1), (path, 2), (path, 3)}
+        m, cache = dump(files, gone)
+        with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
+            return record_carve.from_cache(m, cache, log=quiet)[1]
+
+    def test_record_fitting_two_layouts_goes_to_the_table_of_its_file(self):
+        cols = '(_id INTEGER PRIMARY KEY, title TEXT, body TEXT, a INTEGER, b INTEGER, c INTEGER, d INTEGER, e INTEGER)'
+        rows = [(i + 1, 'title %d' % i, 'body of it', 500, 900, 5, 6, 7) for i in range(5)]
+        got = self.carve_one('CREATE TABLE zzz ' + cols, rows,
+                             [('/data/data/com.example.a/databases/a.db', 'CREATE TABLE message ' + cols)])
+        self.assertEqual({('/data/data/com.example.z/databases/z.db', 'zzz')}, {(r['database'], r['table']) for r in got})
+        self.assertEqual(5, len(got))
+
+    def test_records_that_differ_only_in_a_blob_stay_apart(self):
+        rows = [(i + 1, 'the same title', bytes([0, i]) * 20, 500, 900, 5, 6, 7) for i in range(5)]
+        got = self.carve_one('CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body BLOB, a INTEGER, b INTEGER, c INTEGER, d INTEGER, e INTEGER)', rows)
+        self.assertEqual(5, len(got))
 
     def test_page_of_another_database_does_not_fill_an_artifact(self):
         cols = ['_id', 'name', 'type']

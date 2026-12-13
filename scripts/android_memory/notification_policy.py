@@ -172,9 +172,9 @@ def access(m, cache, log=print):
                 comp = a.get('component') or a.get('configActivity', '')
                 rest = {k: v for k, v in a.items() if k not in ('ruleId', 'enabled', 'name', 'zen', 'pkg', 'component',
                                                                  'configActivity', 'creationTime', 'conditionId')}
-                add(user=user, setting='Do Not Disturb rule' if tag == 'automatic' else 'Do Not Disturb (turned on manually)',
+                add(user=user, setting='Do Not Disturb rule' if tag == 'automatic' else 'Do Not Disturb manual rule',
                     app=a.get('pkg') or comp.split('/')[0], component=comp,
-                    enabled='yes' if tag == 'manual' else _yes(a.get('enabled')),
+                    enabled=_yes(a.get('enabled')),
                     detail='; '.join(filter(None, ['name: %s' % a['name'] if a.get('name') else '',
                                                    'id: %s' % a['ruleId'] if a.get('ruleId') else '',
                                                    'mode: %s' % ZEN.get(a.get('zen'), a.get('zen')) if a.get('zen') else '',

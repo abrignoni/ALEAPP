@@ -156,10 +156,14 @@ def batch_entries(rec):
 
 # ---------------------------------------------------------------- table files
 def _block(b, off, size, have):
+    """A block of a table file, decompressed. None when part of it is not in RAM or its checksum (a masked CRC-32C
+    of the block and its compression byte, leveldb table/table_builder.cc, WriteRawBlock) does not match."""
     if not have(off, off + size + 5):
         return None
     raw = b[off:off + size]
     kind = b[off + size]
+    if _unmask(struct.unpack_from('<I', b, off + size + 1)[0]) != crc32c(b[off:off + size + 1]):
+        return None                             # not the bytes LevelDB wrote: nothing in the block can be trusted
     if kind == 1:
         raw = snappy(raw)
     elif kind != 0:

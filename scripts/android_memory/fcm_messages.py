@@ -85,7 +85,7 @@ def messages(m, cache, log=print):
                 text.extend(_json_text(v))
         sender = next((v for k, v in data if k == 'google.c.sender.id'), f.get(3, ''))
         mid = f.get(9) or (bytes(key).decode('utf-8', 'replace') if key else '')
-        k = (f.get(5), mid, top.get(1))
+        k = (store, f.get(5), mid, top.get(1))
         if k in found:
             found[k]['_offs'].add(off)                 # copies = distinct places in the dump
             found[k]['copies'] = len(found[k]['_offs'])

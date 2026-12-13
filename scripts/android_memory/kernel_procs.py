@@ -27,6 +27,26 @@ FS_NAMES = {b'sockfs', b'pipefs', b'anon_inodefs', b'ext4', b'f2fs', b'proc', b'
             b'sync_file', b'esdfs', b'ecryptfs', b'nsfs'}
 
 
+_ZERO_PAGE = bytes(4096)
+
+
+def flipped_bits(m, step=128):
+    """Share of the kernel addresses in a sample of pages that have one wrong bit among their top 24, which are all
+    set in an arm64 kernel address. Under 0.01 on two of the test dumps; 0.44 on one whose memory had decayed.
+    None when the sample holds too few addresses to tell."""
+    good = bad = 0
+    for o in range(0, len(m) - 4095, 4096 * step):
+        page = m[o:o + 4096]
+        if page == _ZERO_PAGE:
+            continue
+        for w in struct.unpack('<512Q', page):
+            if not w & 7:
+                n = bin(w >> 40).count('1')
+                good += n == 24
+                bad += n == 23
+    return bad / (good + bad) if good + bad >= 1000 else None
+
+
 class Kernel:
     def __init__(self, m, log=print):
         self.m, self.N, self.log = m, len(m), log
