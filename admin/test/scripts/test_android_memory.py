@@ -297,7 +297,9 @@ class Records(unittest.TestCase):
     def test_record_found_in_another_file_is_not_credited(self):
         main, _ = wal_database(rows=300)
         a, other = '/data/data/com.example.a/databases/a.db', '/data/data/com.example.c/databases/c.db-wal'
-        m, cache = dump({a: main, other: main[2 * P:]}, {(a, i) for i in range(2, len(main) // P)})
+        # page 2 is the table's first page of records: page 1 only points to it, and holds no records once
+        # SQLite wipes freed space (secure_delete, on by default in some builds)
+        m, cache = dump({a: main, other: main[3 * P:]}, {(a, i) for i in range(3, len(main) // P)})
         with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
             labelled, _rows = record_carve.from_cache(m, cache, log=quiet)
             size, pages = cache.pop(other)
