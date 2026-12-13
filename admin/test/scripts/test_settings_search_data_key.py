@@ -38,9 +38,10 @@ def make_google_db(path):
     db.execute('CREATE TABLE saved_queries(query VARCHAR(64) NOT NULL, timestamp INTEGER, data_key VARCHAR(64))')
     _content_insert(db, {'data_title': 'Example title', 'package': 'com.example.settings',
                          'data_key_reference': 'example_key'})
-    _content_insert(db, {'data_title': 'Shared title', 'package': 'com.example.b',
+    # Two index rows for one key, whose titles and packages sort in opposite orders.
+    _content_insert(db, {'data_title': 'First title', 'package': 'com.example.b',
                          'data_key_reference': 'shared_key'})
-    _content_insert(db, {'data_title': 'Shared title', 'package': 'com.example.a',
+    _content_insert(db, {'data_title': 'Second title', 'package': 'com.example.a',
                          'data_key_reference': 'shared_key'})
     db.executemany('INSERT INTO saved_queries VALUES (?, ?, ?)', [
         ('example one', 1700000000000, 'example_key'),
@@ -79,23 +80,24 @@ class SettingsSearchDataKey(unittest.TestCase):
                                   get_relative_path=lambda p: str(p).replace(str(self.root), ''))
         return module.get_settingsSearch.__wrapped__(context), str(path)
 
-    def test_google_schema_gives_data_key_and_package(self):
+    def test_google_schema_gives_data_key_and_title_with_its_package(self):
         (headers, rows, source), path = self.run_module(
             'data/data/com.google.android.settings.intelligence/databases/search_index.db', make_google_db)
-        self.assertEqual(headers, (('Timestamp', 'datetime'), 'Query', 'Data Key', 'Title (prefs_index)',
-                                   'Package (prefs_index)', 'Android User'))
-        self.assertEqual([row[:5] for row in rows], [
-            ('2023-11-14 22:13:20', 'example one', 'example_key', 'Example title', 'com.example.settings'),
-            ('2023-11-14 22:14:20', 'example two', 'shared_key', 'Shared title', 'com.example.a, com.example.b'),
-            ('2023-11-14 22:15:20', 'example three', 'missing_key', None, None),
-            ('2023-11-14 22:16:20', 'example four', None, None, None),
+        self.assertEqual(headers, (('Timestamp', 'datetime'), 'Query', 'Data Key',
+                                   'Title and Package (prefs_index)', 'Android User'))
+        self.assertEqual([row[:4] for row in rows], [
+            ('2023-11-14 22:13:20', 'example one', 'example_key', 'Example title [com.example.settings]'),
+            ('2023-11-14 22:14:20', 'example two', 'shared_key',
+             'First title [com.example.b] | Second title [com.example.a]'),
+            ('2023-11-14 22:15:20', 'example three', 'missing_key', None),
+            ('2023-11-14 22:16:20', 'example four', None, None),
         ])
         self.assertEqual(source, path)
 
-    def test_samsung_schema_leaves_data_key_and_package_empty(self):
+    def test_samsung_schema_leaves_data_key_title_and_package_empty(self):
         (_headers, rows, _source), _path = self.run_module(
             'data/data/com.android.settings.intelligence/databases/search_index.db', make_samsung_db)
-        self.assertEqual([row[:5] for row in rows], [('2023-11-14 22:17:20', 'example five', None, None, None)])
+        self.assertEqual([row[:4] for row in rows], [('2023-11-14 22:17:20', 'example five', None, None)])
 
     def test_content_columns_are_found_by_name_not_position(self):
         def shifted(path):
@@ -109,7 +111,7 @@ class SettingsSearchDataKey(unittest.TestCase):
             db.close()
         (_headers, rows, _source), _path = self.run_module(
             'data/data/com.google.android.settings.intelligence/databases/search_index.db', shifted)
-        self.assertEqual([row[:5] for row in rows], [('2023-11-14 22:13:20', 'q', 'k', 'Title', 'com.example.moved')])
+        self.assertEqual([row[:4] for row in rows], [('2023-11-14 22:13:20', 'q', 'k', 'Title [com.example.moved]')])
 
 
 if __name__ == '__main__':

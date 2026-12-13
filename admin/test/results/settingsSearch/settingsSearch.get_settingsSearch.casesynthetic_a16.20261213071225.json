@@ -4,29 +4,28 @@
     "artifact_name": "Android Settings Search",
     "function_name": "get_settingsSearch",
     "case_number": "casesynthetic_a16",
-    "number_of_columns": 6,
+    "number_of_columns": 5,
     "number_of_rows": 2,
-    "total_data_size_bytes": 91,
+    "total_data_size_bytes": 83,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/settingsSearch/testdata.settingsSearch.get_settingsSearch.casesynthetic_a16.zip",
-    "start_time": "2026-12-12T00:03:17.837357+00:00",
-    "end_time": "2026-12-12T00:03:17.848902+00:00",
-    "run_time_seconds": 0.0006113052368164062,
+    "start_time": "2026-12-13T07:12:25.383150+00:00",
+    "end_time": "2026-12-13T07:12:25.407590+00:00",
+    "run_time_seconds": 0.0005941390991210938,
     "last_commit": {
-      "hash": "3d77620ec7c79512f802ec60f38c54a3489b7ff9",
+      "hash": "5945e100c47abf7049f67157bdfef68fce5261e4",
       "author_name": "deagler4n6",
       "author_email": "77278574+deagler4n6@users.noreply.github.com",
-      "date": "2026-12-11T23:59:23+00:00",
-      "message": "Settings Search: record the Android 17 known-data run in notes and sample_data"
+      "date": "2026-12-12T00:03:45+00:00",
+      "message": "Settings Search: add the title the search index lists for data_key"
     }
   },
   "headers": [
     "Timestamp",
     "Query",
     "Data Key",
-    "Title (prefs_index)",
-    "Package (prefs_index)",
+    "Title and Package (prefs_index)",
     "Android User"
   ],
   "data": [
@@ -35,13 +34,11 @@
       "example wifi",
       null,
       null,
-      null,
       "0"
     ],
     [
       "2023-11-14 22:13:20",
       "example battery",
-      null,
       null,
       null,
       "0"
