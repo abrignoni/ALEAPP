@@ -2,8 +2,9 @@ __artifacts_v2__ = {
     "googleHomeInfo": {
         "name": "Google Home - Home and Account",
         "description": "Reads the home record stored by the Google Home app: home name, address, "
-                       "coordinates and time zone, with the signed-in account and refresh times "
-                       "from the app preferences.",
+                       "coordinates and time zone. Adds the account named in the home file's name and "
+                       "two times from the app preferences. A row is written only when a home record "
+                       "exists.",
         "author": "@AzkaAzkun",
         "creation_date": "2026-12-13",
         "last_update_date": "2026-12-13",
@@ -15,22 +16,30 @@ __artifacts_v2__ = {
             "com.google.android.apps.chromecast.app_preferences_no_backup.xml. The home name, "
             "address, coordinates and time zone are reported as stored in the home record. "
             "No published schema was found for the file: the fields were identified from their "
-            "content on the tested images. Home Record Time (as stored) is the millisecond value in "
-            "field 5 of the address block; what it records is not established. Home Graph Last Refreshed and "
-            "Third Party Agent Info Created come from the preference keys of those names. "
-            "Selected Home is Yes when current_home_id_<account> equals the Home ID. "
-            "Stores read but not reported: the room types and device types lists in the same "
-            "protobuf file, and files/third_party_providers_<account>.proto. They list the "
-            "room types, device types and partner services the app offers, so a row in them "
-            "does not depend on anything having been set up in the home. "
+            "content on the tested images. Home Record Time is field 5 of the address block, a "
+            "13-digit value read as Unix milliseconds and shown as UTC; what it records is not "
+            "established. Home Graph Last Refreshed is home_graph_last_refreshed_<account> and Third "
+            "Party Agent Info File Created is THIRD_PARTY_AGENT_INFO_FILE_CREATION_TIMESTAMP_<account>, "
+            "both 13-digit values on the tested images, read as Unix milliseconds and shown as UTC; "
+            "what the app does at those times is not established. "
+            "Selected Home is Yes when current_home_id_<account> equals the Home ID, No when it names "
+            "another home and blank when the key is absent. Only Yes was seen on the tested images. "
+            "Not reported: two lists in the same protobuf file (top-level fields 4 and 8), which look "
+            "like room type and device type catalogues by content and are present on kevin_pocox7_a15, "
+            "where the file holds no home record; and files/third_party_providers_<account>.proto, "
+            "which this artifact does not open. "
             "Not covered: devices and named rooms. On hickman_a13, pixel3_a11, pixel3_a12 and "
-            "russell_pixel6a_a13 the home record also holds one or two device records (field 7), which "
-            "this artifact does not report. Every tested file holds at most one home; a file that repeats field 2 gives one "
-            "row per home. Address, coordinates and time zone are blank on hickman_a13, where "
-            "the home record carries none. "
-            "Street, City, State, Postal Code and Country are blank where the record holds only the "
-            "one-line address, as on pixel3_a11 and pixel3_a12. "
-            "An extraction can carry one copy of these files per Android user, and every copy is read."
+            "russell_pixel6a_a13 the home record also holds one or two field 7 records, which look like "
+            "devices by content and are not reported. "
+            "Every tested file holds at most one home. A file that repeats field 2 gives one row per "
+            "home, which is covered by a unit test and not by any tested image. "
+            "Address, coordinates and time zone are blank on hickman_a13, where the address block is "
+            "empty. Street, City, State, Postal Code and Country are blank where the record holds only "
+            "the one-line address, as on pixel3_a11 and pixel3_a12. They are filled on "
+            "russell_pixel6a_a13 only, where Street joins fields 11 and 6 of that block. "
+            "An extraction can carry one copy of these files per Android user, and every copy is read. "
+            "On the tested images only user 0 has a home file; a second user's row is covered by a "
+            "unit test."
         ),
         "paths": (
             "*/com.google.android.apps.chromecast.app/files/home_graph_*.proto",
@@ -43,6 +52,7 @@ __artifacts_v2__ = {
             "kevin_pocox7_a15": "Android 15 | 0 rows (the file holds no home record)",
             "pixel3_a11": "Android 11 | 1 row",
             "pixel3_a12": "Android 12 | 1 row",
+            "russell_a14": "Android 14 | 0 rows (no home_graph file)",
             "russell_pixel6a_a13": "Android 13 | 1 row",
             "userb2_a13": "Android 13 | 0 rows (the file holds no home record)",
         },
@@ -155,8 +165,8 @@ def _home_fields(home):
 @artifact_processor
 def googleHomeInfo(context):
     data_headers = (
-        ("Home Graph Last Refreshed", "datetime"), ("Home Record Time (as stored)", "datetime"),
-        ("Third Party Agent Info Created", "datetime"), "Account", "Home ID", "Home Name", "Address",
+        ("Home Graph Last Refreshed", "datetime"), ("Home Record Time", "datetime"),
+        ("Third Party Agent Info File Created", "datetime"), "Account", "Home ID", "Home Name", "Address",
         "Street", "City", "State", "Postal Code", "Country",
         ("Latitude", "latitude"), ("Longitude", "longitude"), "Time Zone", "Selected Home", "Android User",
     )

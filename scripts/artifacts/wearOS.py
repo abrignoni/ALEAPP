@@ -12,19 +12,25 @@ __artifacts_v2__ = {
             "Sources: com.google.android.wearable.app shared_prefs "
             "com.google.android.wearable.app_preferences.xml, cloud_sync_settings.xml and "
             "watch_cloud_sync_status.xml. A row is written only when PREF_CURRENT_DEVICE_ADDRESS "
-            "holds a value. Values are reported as stored. Watch Name is the adb_hub_target value and "
-            "Watch Address is PREF_CURRENT_DEVICE_ADDRESS. On pixel3_a12 the phone's Bluetooth "
-            "configuration (bt_config.conf) has a device with that address and that same name. Device "
-            "Type is PREF_CURRENT_DEVICE_TYPE as an integer whose meaning is not established. An "
+            "holds a value. Watch Name is the adb_hub_target value, Watch Address is "
+            "PREF_CURRENT_DEVICE_ADDRESS and Device Type is PREF_CURRENT_DEVICE_TYPE, an integer whose "
+            "meaning is not established; all three are reported as stored. Cloud Sync Toggle Status is "
+            "cloud_sync_toggle_status and Paired Watch Supports Cloud Sync is "
+            "paired_watch_supports_cloud_sync: Yes for a stored true, No for any other stored value. "
+            "Both were Yes on the three images with a row. On pixel3_a12 the phone's Bluetooth "
+            "configuration (bt_config.conf) has a device with that address and that same name. An "
             "absent key leaves its cell blank and does not show that a setting was off. "
             "Google Play services also keeps a wearable.xml with a node id and cloud connection "
-            "times. It is not read: it holds them on images that do not have this companion "
-            "app too (samsunga53_a14, russell_pixel6a_a13), so it does not show that a watch was paired. "
-            "muted_apps.xml is not read: on the three tested images both of its sets held the same one "
-            "package, and the file does not record who or what added it. "
-            "Not covered: the newer companion app (com.google.android.apps.wear.companion) and "
-            "watch-side data, which an extraction of the phone does not hold. "
-            "An extraction can carry one copy of these files per Android user, and every copy is read."
+            "times. It is not read. It is present on samsunga53_a14 and russell_pixel6a_a13, which do "
+            "not have this companion app and do have com.google.android.apps.wear.companion. What its "
+            "values show about a paired watch is not established. "
+            "muted_apps.xml is not read. On hickman_a13, pixel3_a11 and pixel3_a12 it holds two string "
+            "sets, auto_muted_apps2 and key_muted_apps, each with the same one package. What puts a "
+            "package in either set is not established. "
+            "Not covered: the com.google.android.apps.wear.companion app and data stored on the watch "
+            "itself. "
+            "An extraction can carry one copy of these files per Android user, and every copy is read. "
+            "Only user 0 holds these files on the tested images, so a second user's row is not exercised."
         ),
         "paths": (
             "*/com.google.android.wearable.app/shared_prefs/com.google.android.wearable.app_preferences.xml",
@@ -37,8 +43,8 @@ __artifacts_v2__ = {
             "hickman_a13": "Android 13 | 1 row",
             "pixel3_a11": "Android 11 | 1 row",
             "pixel3_a12": "Android 12 | 1 row",
-            "russell_pixel6a_a13": "Android 13 | 0 rows (no com.google.android.wearable.app folder)",
-            "samsunga53_a14": "Android 14 | 0 rows (no com.google.android.wearable.app folder)",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (only com.google.android.apps.wear.companion, not read)",
+            "samsunga53_a14": "Android 14 | 0 rows (only com.google.android.apps.wear.companion, not read)",
         },
     },
 }
@@ -93,7 +99,7 @@ def _by_user(context, basenames):
 @artifact_processor
 def wearOSPairedWatch(context):
     data_headers = (
-        "Watch Name", "Watch Address", "Device Type (as stored)", "Cloud Sync Enabled",
+        "Watch Name", "Watch Address", "Device Type (as stored)", "Cloud Sync Toggle Status",
         "Paired Watch Supports Cloud Sync", "Android User",
     )
     names = ("com.google.android.wearable.app_preferences.xml", "cloud_sync_settings.xml",
