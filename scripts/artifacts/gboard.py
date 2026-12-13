@@ -25,29 +25,32 @@ __artifacts_v2__ = {
         "description": "Text decoded from the Gboard trainingcache2, trainingcache3 and trainingcachev2 databases, with the app and input field values stored beside it. The field meanings are not sourced. In trainingcachev2 a session with no decoded text is not reported.",
         "author": "@ydkhatri",
         "creation_date": "2021-01-09",
-        "last_update_date": "2026-12-09",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": ("Each protobuf payload is decoded on its own. A payload that does not decode is logged and "
-                  "the rows after it are still read. In trainingcache2.db and trainingcache3.db the text of a "
-                  "payload is read by walking its fields (7, then 2, then 1) without guessing the types of "
-                  "the others; the protobuf decoder is used only when that walk finds no text, and a row for "
-                  "which neither finds text is reported with blank text and keeps its other columns. On the "
-                  "Magnet 2022 CTF Android-001 image, trainingcache2.db holds 173 payloads: for 170 the walk "
-                  "and the decoder give the same text, for 2 the decoder returned fewer items than the "
-                  "payload holds (7 of 10 and 10 of 12) and the walk gives the longer text, and for 1 the "
-                  "decoder rejected the payload (Invalid Message Length) and the walk read it. Other payload "
-                  "shapes are covered by unit tests on built payloads only. "
-                  "On Android-001 the Source column held one value (trainingcache2.db) on every row, because "
-                  "trainingcache3.db and trainingcachev3.db hold no training_input_events_table; the column "
-                  "stays because the artifact reads more than one database. "
-                  "In trainingcachev2.db a row is a session built from several "
-                  "payloads: an input payload that does not decode adds no text to its session, a session "
-                  "payload that does not decode leaves App and Input Name blank, and a session left with no "
-                  "text is not reported. The report row does not mark the failure; the log names the table and "
-                  "row. On pixel3_a11 the decoder did not decode 4 of the 207 payloads in trainingcache2.db; the "
-                  "walk was not run on that image. No run image had a trainingcachev2 payload that did not "
-                  "decode; that path is covered by the unit test only."),
+        "notes": ("The text of a payload in training_input_events_table (looked for in trainingcache2.db and "
+                  "trainingcache3.db; on pixel3_a11 and pixel3_a12 it was in trainingcache2.db only) is read from "
+                  "field 7, then 2, then 1, by wire type, without guessing what the other fields hold. When that "
+                  "finds no text the earlier decoder is tried; no row on those two images needed it. The protobuf "
+                  "decoder used before guessed those types: it rejected some payloads, and on others part of the "
+                  "text was left out of the report with no message. On pixel3_a11 reading by wire type changed "
+                  "the text of 13 of the 207 rows (4 had been blank, 9 had been missing words or characters), and "
+                  "on pixel3_a12 the text of 38 of the 451 rows. No other column changed. The contributor of this "
+                  "reading measured 3 of 173 rows on the Magnet 2022 CTF Android-001 image. A payload that gave "
+                  "text and whose outer fields do not parse to its end is logged with its table and row, and the "
+                  "rows after it are still read. Damage inside field 7 is not logged. Text stored before the "
+                  "damage is reported; the report row does not mark it. A row with no readable text is reported "
+                  "with blank text and keeps its other columns. No payload of this table on pixel3_a11 or "
+                  "pixel3_a12 was damaged; that path is covered by unit tests only. The 86 trainingcache3.db rows "
+                  "on pixel3_a11 come from the text columns of tf_table and are not decoded. In "
+                  "trainingcachev2.db a row is a session built from several payloads, and these are still read "
+                  "with the guessing decoder: an input payload that does not decode adds no text to its session, "
+                  "a session payload that does not decode leaves App and Input Name blank, and a session left "
+                  "with no text is not reported. The report row does not mark the failure; the log names the "
+                  "table and row. A value the decoder takes for a nested message, or files under a second key, is "
+                  "left out with no log line. On pixel3_a11 that left App blank on 4 of the 173 reported sessions "
+                  "and Input Name on 7, left 2 sessions short of text, and 2 more sessions were not reported at "
+                  "all."),
         "paths": ('*/com.google.android.inputmethod.latin/databases/trainingcache*.db*',),
         "output_types": "standard",
         "artifact_icon": "brand-chrome",
@@ -55,6 +58,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.inputmethod.latin vc 175827782 | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.inputmethod.latin vc 175401514 | 0 rows",
             "pixel3_a11": "Android 11 | 466 rows",
+            "pixel3_a12": "Android 12 | 451 rows",
             "pixel7a_a14": "Android 14 | com.google.android.inputmethod.latin vc 128278094 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.inputmethod.latin vc 114763994 | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.inputmethod.latin vc 155404870 | 0 rows",
@@ -188,10 +192,11 @@ def _children(buf, number):
 def _recover_trainingcache2(blob):
     '''Text items of a training_input_events_table payload, read by walking field 7 > 2 > 1.
 
-    The protobuf decoder guesses what the fields it has no type for hold. On Android-001 a guess
-    that failed made it reject a payload, and on two others it returned fewer items than the
-    payload holds. This walk skips those fields by wire type instead. The result has the shape
-    the decoder returns for the same payload, or is {} when the walk finds no text item.
+    The protobuf decoder guesses what the fields it has no type for hold. A guess that failed made
+    it reject some payloads. On others, items whose unnamed fields did not fit the types guessed
+    from an earlier item came back under the key '2-1', not '2', so reading '2' missed their text.
+    This walk skips those fields by wire type instead. The result has the shape the decoder
+    returns for the same payload, or is {} when the walk finds no text item.
     '''
     if not isinstance(blob, (bytes, bytearray)):
         return {}
@@ -200,6 +205,16 @@ def _recover_trainingcache2(blob):
         for field2 in _children(field7, 2):
             items.extend({'1': text} for text in _children(field2, 1))
     return {'7': {'2': items}} if items else {}
+
+
+def _log_if_damaged(blob, file_found, table, row_id):
+    '''A log line when text was read from a payload whose outer fields do not parse to its end.'''
+    try:
+        for _ in _wire_fields(blob):
+            pass
+    except ValueError as ex:
+        logfunc(f'gboard: payload of {table} row {row_id} in {file_found} is damaged ({ex}); '
+                f'only what could be read before the damage is reported')
 
 
 def _decode(blob, typedef, file_found, table, row_id):
@@ -240,7 +255,9 @@ def _events_trainingcache2(file_found):
                                      {'1': {'name': '', 'type': 'bytes'}}}}}}
             for row in cursor.fetchall():
                 data = _recover_trainingcache2(row['_payload'])
-                if not data:
+                if data:
+                    _log_if_damaged(row['_payload'], file_found, 'training_input_events_table', row['_id'])
+                else:
                     data = _decode(row['_payload'], pb_types, file_found, 'training_input_events_table',
                                    row['_id'])
                 field7 = data.get('7')

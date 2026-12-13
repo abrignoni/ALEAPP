@@ -2,8 +2,9 @@
 
 The decoder in scripts/blackboxprotobuf guesses what a field it has no type for holds. On
 Magnet 2022 CTF Android-001 a failed guess made it raise DecodeError("Invalid Message Length")
-on a well-formed payload, and on two other payloads it returned fewer items than the payload
-holds. The walk reads field 7 > 2 > 1 by wire type and skips the rest.
+on a well-formed payload. On others it filed part of the repeated field 2 under a second key,
+'2-1', because their unnamed fields did not fit the types it had guessed, so reading '2' returned
+fewer items than the payload holds. The walk reads field 7 > 2 > 1 by wire type and skips the rest.
 
 These tests use built payloads, none of them taken from an image.
 """
@@ -14,6 +15,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
@@ -49,17 +51,15 @@ def _text_payload(*texts):
     return _field(7, 2, items)
 
 
-# Items shaped like the Android-001 rows the decoder under-reads: word items carry extra fields
-# (3, 3, 3, 4) that the space items between them do not. The decoder returns this payload with
-# words replaced by spaces; the payload holds ten items: "wanna", "scared", "are", "are", "wanna",
-# each followed by a space.
+# Word items carry extra fields (3, 3, 3, 4) that the space items between them do not. The decoder
+# returns some of the word items under the key '2-1' instead of '2'. The words are made up. The
+# payload holds ten items: "paper", "window", "sky", "sky", "paper", each followed by a space.
 DROPPED_WORDS = bytes.fromhex(
-    '3ae80112260a0577616e6e6110011a036161611a0262621a0463636363220c6dce2e55b2ddff3f12a504f81205'
-    '0a0120100112270a0673636172656410011a036161611a0262621a0463636363220c134ce0cee08d4b00d09701'
-    '6012050a0120100112240a0361726510011a036161611a0262621a0463636363220c2a111acd5db206efa1215d'
-    '5c12050a0120100112240a0361726510011a036161611a0262621a0463636363220c56939658f720f35e176e3e'
-    '7e12050a0120100112260a0577616e6e6110011a036161611a0262621a0463636363220ccf71566b6480b9aff0'
-    '3f6b7b12050a01201001')
+    '3ae80112260a05706170657210011a036161611a0262621a0463636363220c6dce2e55b2ddff3f12a504f812050a01'
+    '20100112270a0677696e646f7710011a036161611a0262621a0463636363220c134ce0cee08d4b00d097016012050a'
+    '0120100112240a03736b7910011a036161611a0262621a0463636363220c2a111acd5db206efa1215d5c12050a0120'
+    '100112240a03736b7910011a036161611a0262621a0463636363220c56939658f720f35e176e3e7e12050a01201001'
+    '12260a05706170657210011a036161611a0262621a0463636363220ccf71566b6480b9aff03f6b7b12050a01201001')
 
 # Well-formed protobuf: unrelated fields (one an empty field 10, one a field 10 of random bytes)
 # before a text payload for "hello". On the vendored decoder this raises
@@ -96,7 +96,7 @@ class TestRecover(unittest.TestCase):
     def test_recovers_every_item_of_a_payload_the_decoder_under_reads(self):
         data = _recover_trainingcache2(DROPPED_WORDS)
         self.assertEqual(len(data['7']['2']), 10)
-        self.assertEqual(b''.join(item['1'] for item in data['7']['2']), b'wanna scared are are wanna ')
+        self.assertEqual(b''.join(item['1'] for item in data['7']['2']), b'paper window sky sky paper ')
 
     def test_items_keep_their_order(self):
         data = _recover_trainingcache2(_text_payload(b'one', b'two', b'three'))
@@ -169,11 +169,19 @@ class TestEventsTrainingcache2(unittest.TestCase):
 
     def test_a_payload_the_decoder_under_reads_is_reported_in_full(self):
         events = _events_trainingcache2(self._cache2([DROPPED_WORDS]))
-        self.assertEqual(events[0].text, 'wanna scared are are wanna ')
+        self.assertEqual(events[0].text, 'paper window sky sky paper ')
 
     def test_a_payload_with_no_recoverable_text_is_still_reported_blank(self):
         events = _events_trainingcache2(self._cache2([b'\x3a\x10\x12\x02\x0a', _text_payload(b'after')]))
         self.assertEqual([(event.id, event.text) for event in events], [(1, ''), (2, 'after')])
+
+    def test_text_read_before_damage_is_kept_and_logged(self):
+        with mock.patch('scripts.artifacts.gboard.logfunc') as log:
+            events = _events_trainingcache2(self._cache2([_text_payload(b'kept') + b'\x12\x40short',
+                                                          _text_payload(b'whole')]))
+        self.assertEqual([event.text for event in events], ['kept', 'whole'])
+        self.assertEqual(log.call_count, 1)
+        self.assertIn('row 1 ', log.call_args.args[0])
 
 
 if __name__ == '__main__':
