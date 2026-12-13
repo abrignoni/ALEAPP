@@ -316,6 +316,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | citymapper |
 | cmh |
 | cmhTags |
+| colorOSGallery |
 | contacts |
 | deviceHealthServices_Battery |
 | discordApiCache |
