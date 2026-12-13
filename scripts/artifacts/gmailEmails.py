@@ -69,15 +69,18 @@ __artifacts_v2__ = {
                  "To is not stored as text; Thread Sender Name is filled on 268 rows whose Reply To "
                  "Name is blank. The three are blank when the summary has no entry for the message "
                  "(1 row of the 909). The thread summary layout was also seen on a private sample.\n"
-                 "Message ID is field 8 and In Reply To ID is field 9, both as stored. On "
-                 "samsunga53_a14 (108 messages) field 8 was filled on every message, in the "
-                 "<id@domain> form of an email Message-ID header, and was different on each. "
-                 "Field 9 was filled on 10 messages: on 6 it equals the field 8 of another "
-                 "stored message of the same thread, and on 4 no stored message has that id. "
-                 "Field 10 held the same value as field 9 on all 10, so it is not reported and "
-                 "which email header each of the two copies is not established. The two columns "
-                 "were checked on that image only. Android User was uniform there, 0 on every row, "
-                 "because the image holds Gmail data for one Android user.",
+                 "Message ID is field 8 and In Reply To ID is field 9, both read as text; "
+                 "both headers are the module's own names. On the "
+                 "17 images in this artifact's sample_data (2,601 messages) field 8 held one value "
+                 "in the <id@domain> form of an email Message-ID header on 2,594 messages. The "
+                 "other 7 (6 on pixel3_a11, 1 on s20fe_a13) have no field 8 and Message ID is "
+                 "blank. On userb2_a13 two stored messages hold the same value. "
+                 "Field 9 was filled on 33 messages of 9 images, with one id each: on 14 it equals "
+                 "the field 8 of a stored message of the same thread whose field 17 time is "
+                 "earlier, and on 19 no message in the same store has that id. Field 10 held the same value as field 9 on all 33, so it is "
+                 "not reported, and which email header each of the two copies is not established. "
+                 "Android User was uniform on 15 of the 17 images, 0 on every row; russell_a14 and "
+                 "russell_pixel6a_a13 have rows for users 0 and 10.",
         "paths": ('*/com.google.android.gm/databases/bigTopDataDB.*','*/com.google.android.gm/files/downloads/*/attachments/*/*.*','*/com.google.android.gm/shared_prefs/Gmail.xml'),
         "output_types": "standard",
         "multiline_columns": ["Message", "Links", "Field 2 Addresses", "Field 4 Addresses"],
@@ -114,38 +117,70 @@ __artifacts_v2__ = {
         "notes": "One row per attachment entry (field 14) of each message in "
                  "item_messages.zipped_message_proto. Within an entry, Attachment Name is 1.4.3, "
                  "MIME Type 1.4.4, Size 1.4.5 in bytes and SHA-256 (as stored) 1.4.6.4. Field "
-                 "positions are not documented and were assigned from the values seen on "
-                 "samsunga53_a14, the only image this artifact was run on (7 entries in 3 "
-                 "messages). There the same 7 attachments are listed in "
-                 "item_message_attachments, which holds a name and a key but no type, size or "
-                 "SHA-256. Field 1.4.6.2 equals that table's attachment_hash on all 7; it is also "
+                 "positions are not documented and were assigned from the values seen on the "
+                 "images in sample_data, where 10 of 17 hold entries (74 entries, all of this "
+                 "layout). The same 74 attachments are listed in "
+                 "item_message_attachments, which has a file name, URL, cache key and "
+                 "attachment_hash but no type or size column. What attachment_hash is computed "
+                 "from is not established; it was not the SHA-256 of any linked file. Field 1.4.6.2 equals that table's attachment_hash on all 74; it is also "
                  "the end of the name of the folder under files/downloads/<id>/attachments that "
                  "holds the app's files for the attachment, which is how files are linked to a "
                  "row. Only files of the same app instance are linked.\n"
-                 "Each linked file is hashed. Stored Attachment shows a file whose SHA-256 equals "
-                 "the stored value. Other Stored File shows a file kept for the attachment whose "
-                 "SHA-256 differs, or that has no usable stored value to compare with, so it is "
-                 "not the attachment as recorded. On samsunga53_a14, 4 entries had a matching "
-                 "file, 2 had only another file, a PNG picture of a page of the document, and 1 "
-                 "had no file. A row without a file shows that no file was found in that folder "
-                 "in the extraction; it does not show whether the attachment was opened. A stored "
+                 "SHA-256 (as stored) is blank when the entry has no 1.4.6.4: all 22 entries of "
+                 "pixel3_a11, all 4 of galaxys10_a10 and the 4 named 'noname' on pixel3_a12. The "
+                 "other 44 entries have one.\n"
+                 "A linked file is hashed when its entry has a stored SHA-256. Stored Attachment shows a file whose SHA-256 equals "
+                 "the stored value. Other Stored File shows a file in the attachment's folder whose "
+                 "SHA-256 differs from the stored value. Stored File Not Compared shows a file "
+                 "kept for an attachment with no usable stored SHA-256, or a file that could not "
+                 "be read to hash it, so whether it is the attachment as recorded was not "
+                 "checked. On these images 35 of the 44 entries with a SHA-256 had a matching "
+                 "file. Other Stored File held 6 files: 3 pictures of document pages "
+                 "named .png (samsunga53_a14 and sharon_a14) and 3 smaller JPEG files with the attachment's "
+                 "own name (pixel7a_a14). Stored File Not Compared held 26 files, all on "
+                 "pixel3_a11 and galaxys10_a10, each with the recorded name and size. Stored "
+                 "Attachment was empty on every row of those two images. A row "
+                 "without a file shows that the extraction held no file under a folder ending in "
+                 "that key for the same app instance; it does not show whether the attachment was opened. A stored "
                  "file does not show that a person opened it. Stored File Paths lists every "
                  "linked file.\n"
-                 "Timestamp is the message's field 17 and Sender its thread summary sender, both "
+                 "A file in those folders that no entry names is not reported: 15 on pixel3_a11 "
+                 "and 14 on each of hc_pixel8pro_a16 and hc_pixel8pro_a17. Check the folders "
+                 "themselves for such files.\n"
+                 "Timestamp is the message's field 17 and Thread Sender its thread summary sender, both "
                  "as described in Gmail - App Emails, where Account, Account ID and Android User "
-                 "are described too; Android User was uniform on samsunga53_a14, 0 on every "
+                 "are described too. Email ID is server_perm_id and Subject Line is field 5. "
+                 "Android User was uniform on these images, 0 on every "
                  "row. Entries can include pictures placed in a message's body. A "
                  "message that cannot be decompressed or decoded, and an attachment entry of an "
-                 "unexpected type, is logged and not reported. Files sent as links, such as "
-                 "Google Drive shares, were not seen as field 14 entries and are not covered; "
-                 "the item_message_doc_attachments and pending_attachments tables were empty on "
-                 "samsunga53_a14 and are not read.",
+                 "unexpected type, is logged and not reported; neither was seen on these images. Files sent as links, such as "
+                 "Google Drive shares, are not covered. "
+                 "The item_message_doc_attachments and pending_attachments tables, empty or absent "
+                 "on these images, are not read, nor is the attachment_metadata table of the "
+                 "app's metadata.<id>.db, which holds file paths with received_time_ms and "
+                 "last_access_time_ms values.",
         "paths": ('*/com.google.android.gm/databases/bigTopDataDB.*','*/com.google.android.gm/files/downloads/*/attachments/*/*','*/com.google.android.gm/shared_prefs/Gmail.xml'),
         "output_types": "standard",
         "multiline_columns": ["Stored File Paths"],
         "artifact_icon": "paperclip",
         "sample_data": {
+            "anne_a15": "Android 15 | com.google.android.gm vc 65346694 | 0 rows (no message has an entry)",
+            "cookbook_a11": "Android 11 | com.google.android.gm vc 64291995 | 0 rows (no message has an entry)",
+            "galaxys10_a10": "Android 10 | com.google.android.gm vc 62632206 | 4 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.google.android.gm vc 65800239 | 0 rows (no message has an entry)",
+            "hc_pixel8pro_a17": "Android 17 | com.google.android.gm vc 65854395 | 0 rows (no message has an entry)",
+            "kevin_pocox7_a15": "Android 15 | com.google.android.gm vc 65346694 | 0 rows (no message has an entry)",
+            "pixel3_a11": "Android 11 | com.google.android.gm vc 62324124 | 22 rows",
+            "pixel3_a12": "Android 12 | com.google.android.gm vc 62900470 | 15 rows",
+            "pixel7a_a14": "Android 14 | com.google.android.gm vc 64361093 | 4 rows",
+            "russell_a14": "Android 14 | com.google.android.gm vc 64738650 | 8 rows",
+            "russell_pixel6a_a13": "Android 13 | com.google.android.gm vc 63927733 | 0 rows (no message has an entry)",
+            "s20fe_a13": "Android 13 | com.google.android.gm vc 65854395 | 0 rows (no message has an entry)",
             "samsunga53_a14": "Android 14 | com.google.android.gm vc 65429598 | 7 rows across 2 account stores",
+            "samsungs20_a13": "Android 13 | com.google.android.gm vc 65465122 | 4 rows",
+            "sharon_a13": "Android 13 | com.google.android.gm vc 63927777 | 6 rows",
+            "sharon_a14": "Android 14 | com.google.android.gm vc 64719072 | 3 rows",
+            "userb2_a13": "Android 13 | com.google.android.gm vc 64855928 | 1 row",
         },
     },
     "gmailLabels": {
@@ -246,15 +281,15 @@ _BLOCK_TAGS = ('address', 'article', 'aside', 'blockquote', 'center', 'dd', 'det
 # An address entry: address 2 and name 3 are text. Without a type the decoder can read a short
 # text, such as a name, as a nested message
 _ADDRESS = {'type': 'message', 'message_typedef': {'2': {'type': 'bytes'}, '3': {'type': 'bytes'}}}
-# A message record's address fields 2 and 4
-_MESSAGE_TYPEDEF = {'2': _ADDRESS, '4': _ADDRESS}
+# A message record's address fields 2 and 4, and its own id 8 and the id 9 it answers
+_MESSAGE_TYPEDEF = {'2': _ADDRESS, '4': _ADDRESS, '8': {'type': 'bytes'}, '9': {'type': 'bytes'}}
 # A thread summary's per-message entry: id 1, sender 2 and label ids 4
 _SUMMARY_TYPEDEF = {'2': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes'}, '2': _ADDRESS,
                                                                  '4': {'type': 'bytes'}}}}
 
-# A message record's attachment entry 14. The name, type and hash texts are given a type for the
-# same reason as an address
-_ATTACHMENT_TYPEDEF = {'14': {'type': 'message', 'message_typedef': {'1': {
+# A message record's subject 5 and attachment entry 14. The subject, name, type and hash texts are
+# given a type for the same reason as an address
+_ATTACHMENT_TYPEDEF = {'5': {'type': 'bytes'}, '14': {'type': 'message', 'message_typedef': {'1': {
     'type': 'message', 'message_typedef': {'4': {'type': 'message', 'message_typedef': {
         '3': {'type': 'bytes'}, '4': {'type': 'bytes'}, '6': {'type': 'message', 'message_typedef': {
             '2': {'type': 'bytes'}, '4': {'type': 'bytes'}}}}}}}}}}
@@ -727,23 +762,25 @@ def gmailAttachments(context):
             sender = _text(sender.get('2')) if isinstance(sender, dict) else ''
 
             for name, mime_type, size, sha256, file_key in entries:
-                originals, others, paths = [], [], []
+                originals, others, not_compared, paths = [], [], [], []
                 for folder, path in stored_files.get(container, []) if file_key else []:
                     if folder != file_key and not folder.endswith('_' + file_key):
                         continue
-                    same = bool(_SHA256.fullmatch(sha256.lower())) and _sha256_of(path) == sha256.lower()
+                    # Without both hashes nothing shows that the file is, or is not, the attachment
+                    computed = _sha256_of(path) if _SHA256.fullmatch(sha256.lower()) else ''
+                    group = not_compared if not computed else originals if computed == sha256.lower() else others
                     media = check_in_media(path, name=os.path.basename(path))
                     if media:
-                        (originals if same else others).append(media)
+                        group.append(media)
                     paths.append(_sort_key(path))
                 data_list.append((timestamp, account, account_id, server_id, sender, _text(message.get('5')),
                                   name, mime_type, size, sha256, originals or '', others or '',
-                                  '\n'.join(paths), android_user(source_file)))
+                                  not_compared or '', '\n'.join(paths), android_user(source_file)))
 
-    data_headers = (('Timestamp', 'datetime'), 'Account', 'Account ID', 'Email ID', 'Sender', 'Subject Line',
+    data_headers = (('Timestamp', 'datetime'), 'Account', 'Account ID', 'Email ID', 'Thread Sender', 'Subject Line',
                     'Attachment Name', 'MIME Type', ('Size', 'number'), ('SHA-256 (as stored)', 'hash'),
-                    ('Stored Attachment', 'media'), ('Other Stored File', 'media'), 'Stored File Paths',
-                    'Android User')
+                    ('Stored Attachment', 'media'), ('Other Stored File', 'media'), ('Stored File Not Compared', 'media'),
+                    'Stored File Paths', 'Android User')
     return data_headers, data_list, '\n'.join(sorted(source_paths))
 
 @artifact_processor

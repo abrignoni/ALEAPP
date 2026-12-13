@@ -118,11 +118,12 @@ class GmailAttachmentsTest(unittest.TestCase):
         self.assertEqual(rows[0]['SHA-256 (as stored)'], hashlib.sha256(b'gif bytes').hexdigest())
         self.assertEqual([row['Stored Attachment'] for row in rows], [['ref:a.gif'], '', ''])
         self.assertEqual([row['Other Stored File'] for row in rows], ['', ['ref:b_docx.png'], ''])
+        self.assertEqual([row['Stored File Not Compared'] for row in rows], ['', '', ''])
         self.assertEqual(rows[1]['Stored File Paths'],
                          f'data/data/{GMAIL}/files/downloads/f00d/attachments/d_720_480_{KEY_B}/b_docx.png')
         self.assertEqual(rows[2]['Stored File Paths'], '')
         # the thread summary names m-1 only
-        self.assertEqual([row['Sender'] for row in rows], ['from@example.org', 'from@example.org', ''])
+        self.assertEqual([row['Thread Sender'] for row in rows], ['from@example.org', 'from@example.org', ''])
         self.assertEqual(rows[0]['Timestamp'].isoformat(), '2023-11-14T22:13:20.123000+00:00')
 
     def test_the_original_and_a_picture_of_it_share_a_row(self):
@@ -151,8 +152,27 @@ class GmailAttachmentsTest(unittest.TestCase):
         kept = [keep_file(self.root, f'd_0_0_{KEY_A}', 'a.gif', b'x'),
                 keep_file(self.root, f'd_0_0_{KEY_B}', 'b.gif', b'x')]
         rows, _, _ = self.parse([store, *kept])
-        self.assertEqual([(row['Stored Attachment'], row['Other Stored File']) for row in rows],
-                         [('', ''), ('', ['ref:b.gif'])])
+        # a file with no stored hash to compare with is not reported as a different file
+        self.assertEqual([(row['Stored Attachment'], row['Other Stored File'], row['Stored File Not Compared'])
+                          for row in rows], [('', '', ''), ('', '', ['ref:b.gif'])])
+
+    def test_a_file_that_cannot_be_hashed_is_not_compared(self):
+        store = make_store(self.root, [message(attachment('a.gif', 'image/gif', b'x', KEY_A))])
+        kept = keep_file(self.root, f'd_0_0_{KEY_A}', 'a.gif', b'x')
+        with patch('scripts.artifacts.gmailEmails._sha256_of', return_value=''):
+            rows, _, _ = self.parse([store, kept])
+        self.assertEqual([(row['Stored Attachment'], row['Other Stored File'], row['Stored File Not Compared'])
+                          for row in rows], [('', '', ['ref:a.gif'])])
+
+    def test_texts_that_read_as_nested_messages_are_kept(self):
+        text = b'\x0a\x03abc'  # also a valid message: field 1 holding three bytes
+        blob = b'\0' + zlib.compress(integer(17, 1700000000123) + binary(5, text) + binary(8, text) + binary(9, text)
+                                     + attachment('a.gif', 'image/gif', b'x', KEY_A))
+        store = make_store(self.root, [blob])
+        rows, _, _ = self.parse([store])
+        self.assertEqual([row['Subject Line'] for row in rows], [text.decode()])
+        rows, _, _ = self.parse([store], gmailEmails)
+        self.assertEqual([(row['Message ID'], row['In Reply To ID']) for row in rows], [(text.decode(), text.decode())])
 
     def test_unreadable_records_are_logged_and_the_rest_kept(self):
         good = attachment('a.gif', 'image/gif', b'x', KEY_A)
