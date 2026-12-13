@@ -1,0 +1,307 @@
+__artifacts_v2__ = {
+    "samsungWifiConnectionLog": {
+        "name": "Samsung Wi-Fi - Connection Log",
+        "description": "Wi-Fi connections, disconnections and Wi-Fi being turned off, as logged by a Samsung "
+                      "device with the time of each, the access point (BSSID) and, where logged, the app that "
+                      "turned Wi-Fi off.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-12",
+        "last_update_date": "2026-12-12",
+        "requirements": "none",
+        "category": "Network & Connectivity",
+        "notes": "Read from data/log/wifi/iwc/iwc_dump.txt, a text log of the Samsung Wi-Fi service that "
+                "decides when to switch between Wi-Fi and mobile data. One row per entry of the seven kinds "
+                "below, in log order.\n"
+                "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
+                "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar, classes IWCMonitor and IWCLogFile), "
+                "G781USQSJHXJ1 (Android 13) and G991BXXU9FWK3 (Android 14) (both semwifi-service.jar, "
+                "classes SemIWCMonitor and SemIWCLogFile). Android 11, 15 and 16 builds were not read.\n"
+                "Timestamp is the time in milliseconds written inside the entry, shown in UTC. The local "
+                "time at the start of each line has no year and is not used here.\n"
+                "Connecting: the device began connecting to the access point. Not every attempt ends in a "
+                "Connected row. Connected: it connected. Moving to another access point can give a new "
+                "Connected row with no Disconnected row between.\n"
+                "Disconnected: the entry names no access point. It is the one in the last Connected row "
+                "before it. Foreground Process is the process the service had last recorded as in the "
+                "foreground, logged right after the disconnection. It can be a system process such as "
+                "com.android.bluetooth, so it does not prove which app was on the screen.\n"
+                "Auto Disconnection: follows some Disconnected rows and names the access point. In the "
+                "Android 13 and 14 code it is logged when the disconnection did not start on the device and "
+                "Wi-Fi was not turned off by the user.\n"
+                "Wi-Fi Off: Wi-Fi was turned off. BSSID is the last access point the service had recorded, "
+                "so the device may have left it earlier. Package is the app that had reported turning Wi-Fi "
+                "off. Blank means no app was recorded, not that the system did it. In some cases the code "
+                "logs the entry 3 seconds after the fact. Mobile Data Off: the mobile data setting went "
+                "from on to off.\n"
+                "On the Android 13 and 14 images the log hides the first four bytes of each BSSID as ##. "
+                "The last two can be compared with the full addresses in Samsung Wi-Fi - Access Points "
+                "Used, but two access points can share them.\n"
+                "RSSI is the signal strength value as logged. 0 and -127 occur and may not be real "
+                "readings.\n"
+                "The log is not a full history. At 4 MiB the service renames it to iwc_dump_old.txt, "
+                "replacing the one before. In the Android 14 build it writes to the file only when a "
+                "development build check (Debug.semIsProductDev) passes. On sharon_a14 the last firmware "
+                "version the log names is not the one the image runs, and on anne_a15 the file is empty. No "
+                "entry for a period does not mean Wi-Fi was not used.\n"
+                "Not reported: link quality, score and learning entries, service starts, and the manual "
+                "switch, manual reconnect, manual disconnect and switched too short entries, whose stored "
+                "time is that of the connection or disconnection before them.",
+        "paths": ('*/log/wifi/iwc/iwc_dump*.txt',),
+        "output_types": "standard",
+        "artifact_icon": "wifi",
+        "sample_data": {},
+    },
+    "samsungWifiNetworksChosen": {
+        "name": "Samsung Wi-Fi - Networks Chosen or Removed",
+        "description": "Wi-Fi networks an app asked a Samsung device to connect to or remove, as logged by the "
+                      "device, with the network name where logged.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-12",
+        "last_update_date": "2026-12-12",
+        "requirements": "none",
+        "category": "Network & Connectivity",
+        "notes": "Read from data/log/wifi/iwc/iwc_dump.txt, a text log of the Samsung Wi-Fi service that "
+                "decides when to switch between Wi-Fi and mobile data. One row per entry that names a "
+                "network to connect to or remove, in log order.\n"
+                "The meanings come from Samsung's own Wi-Fi service, decompiled with jadx 1.5.6 from three "
+                "builds: G973FXXS9DTK9 (Android 10, wifi-service.jar, classes IWCMonitor and IWCLogFile), "
+                "G781USQSJHXJ1 (Android 13) and G991BXXU9FWK3 (Android 14) (both semwifi-service.jar, "
+                "classes SemIWCMonitor and SemIWCLogFile). Android 11, 15 and 16 builds were not read.\n"
+                "These entries store no full time. Log Time is the local time at the start of the line, as "
+                "stored: month, day and time, with no year. Calculated Time is worked out from it in UTC. "
+                "The service writes all its lines with the time zone it had when it started, so the nearest "
+                "lines before and after that hold a full time give the difference and the year. It is blank "
+                "when those lines disagree or leave more than one year possible.\n"
+                "The calculation was checked on 6,090 entries of 6 images that do hold a full time, with "
+                "that time left out: 6,071 came within 3 seconds of it, 19 gave a blank and none was wrong. "
+                "sharon_a13 and sharon_a14 share much of the same log, so some entries count twice.\n"
+                "Connection Requested: an app asked the device to connect to the network. It does not show "
+                "the connection was made. Samsung Wi-Fi - Connection Log shows what followed. By User is "
+                "the value the asking app passed. It was true on every row that had one.\n"
+                "On the Android 10 image the entries hold a Network ID and no network name. Removal "
+                "Requested is the Android 10 entry for an app asking to remove a network. Network Removed "
+                "is the entry of the Android 13 and 14 builds, where Foreground Process is the process last "
+                "recorded as in the foreground. No test image has one, so it is not confirmed on data.\n"
+                "SSID and Security are the two parts of the logged network key, and are blank where the key "
+                "was not logged. Network ID is the number the device uses for a saved network, as logged. "
+                "-1 is logged for a request with no saved network number.\n"
+                "The log is not a full history. At 4 MiB the service renames it to iwc_dump_old.txt, "
+                "replacing the one before. In the Android 14 build it writes to the file only when a "
+                "development build check (Debug.semIsProductDev) passes. On sharon_a14 the last firmware "
+                "version the log names is not the one the image runs, and on anne_a15 the file is empty. No "
+                "entry for a period does not mean Wi-Fi was not used.",
+        "paths": ('*/log/wifi/iwc/iwc_dump*.txt',),
+        "output_types": "standard",
+        "artifact_icon": "wifi",
+        "sample_data": {},
+    },
+}
+
+import os
+import re
+from datetime import datetime, timedelta, timezone
+
+from scripts.ilapfuncs import artifact_processor, logfunc
+
+_EPOCH = datetime(1970, 1, 1)
+# [MM-dd HH:mm:ss.SSS] text
+_LINE = re.compile(r'\[((\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)\.(\d{3}))\] (.*)')
+_STARTED = 'SW Version : '
+# Start of the text, and the event shown. Each of these stores the time it was written.
+_EVENTS = (
+    ('Connecting event', 'Connecting'),
+    ('Network connected event(intermediate)', 'Connected'),
+    ('Disconnecting event', 'Disconnecting'),
+    ('Network disconnected event(intermediate)', 'Disconnected'),
+    ('Auto Disconnection Event', 'Auto Disconnection'),
+    ('WIFI OFF event', 'Wi-Fi Off'),
+    ('Mobile Data Off', 'Mobile Data Off'),
+)
+_STORED_TIME = re.compile(r'timestamp ?=:? ?(\d+)')
+_BSSID = re.compile(r'\bAP ?[=:] ?((?:[0-9A-Fa-f#]{2}:){5}[0-9A-Fa-f]{2})')
+_RSSI = re.compile(r'\bRSSI ?[=:] ?(-?\d+)')
+_OFF_PACKAGE = re.compile(r'\bPN ?[=:] ?([^\s,]*)')
+_FOREGROUND = re.compile(r'Foreground package,: +(.*)\(-?\d+\)$')
+_REQUESTED = re.compile(r'setConnectionAttemptInfo: nid=(-?\d+) byUser=(\w+) (?:configKey=(.*) )?'
+                        r'callingUid=-?\d+\((.*)\) cNid=-?\d+$')
+_STARTED_10 = re.compile(r'EVENT_(CONNECT|REMOVE)_NETWORK_START: , nid: (-?\d+), uid: -?\d+, pName: ([^\s,]*)')
+_REMOVED = re.compile(r'CHANGE_REASON_REMOVED: , nid: (-?\d+), pName: (.*?) ConfigKey: (.*)$')
+_QUARTER = 900
+
+
+def _shown(value):
+    '''A logged value; blank where the service logged the word null for none.'''
+    return '' if value in (None, 'null') else value
+
+
+def _network(key):
+    '''(SSID, security) of a network key such as "name"WPA_PSK; the key as stored when not in that form.'''
+    key = _shown(key)
+    ssid, quote, security = key.rpartition('"')
+    if quote and len(ssid) > 1 and ssid.startswith('"'):
+        return ssid[1:], security
+    return key, ''
+
+
+class _Line:
+    '''One log line: its local time without a year, its text, the time stored in it and its event.'''
+
+    def __init__(self, match, run, repeated):
+        self.local = match[1]
+        self.parts = [int(part) for part in match.groups()[1:7]]
+        self.text = match[8]
+        self.run = run
+        self.repeated = repeated
+        self.event = next((shown for start, shown in _EVENTS if self.text.startswith(start)), '')
+        stored = _STORED_TIME.search(self.text) if self.event else None
+        self.time = None
+        if stored and int(stored[1]) > 0:
+            try:
+                self.time = _EPOCH + timedelta(milliseconds=int(stored[1]))
+            except OverflowError:
+                pass
+
+    def in_year(self, year):
+        *rest, millisecond = self.parts
+        try:
+            return datetime(year, *rest, millisecond * 1000)
+        except ValueError:
+            return None
+
+    def offset(self):
+        '''How far the line's local time is from the time stored in it; None unless it is a whole
+        number of quarter hours, as a time zone is.'''
+        gaps = [(local - self.time).total_seconds() for local in
+                (self.in_year(self.time.year + step) for step in (-1, 0, 1)) if local]
+        if not gaps:
+            return None
+        gap = min(gaps, key=abs)
+        whole = round(gap / _QUARTER) * _QUARTER
+        return whole if abs(gap - whole) <= 5 else None
+
+
+def _calculated(lines, index):
+    '''The UTC time of a line that stores none. The service writes every line's local time with one
+    formatter from its start to its next start, so the nearest lines that store a time give the offset
+    and the year. None when they disagree or leave more than one year possible.'''
+    line = lines[index]
+
+    def nearest(steps):
+        for step in steps:
+            if lines[step].run != line.run:
+                return None
+            if lines[step].time:
+                return lines[step]
+        return None
+
+    before = nearest(range(index - 1, -1, -1))
+    after = nearest(range(index + 1, len(lines)))
+    near = [found for found in (before, after) if found]
+    offsets = {found.offset() for found in near}
+    if len(offsets) != 1 or None in offsets:
+        return None
+    shift = timedelta(seconds=offsets.pop())
+    slack = timedelta(seconds=5)
+    earliest = before.time if before else after.time - timedelta(days=180)
+    latest = after.time if after else before.time + timedelta(days=180)
+    found = [local - shift for local in (line.in_year(year) for year in
+                                         range(earliest.year - 1, latest.year + 2)) if local]
+    found = [time for time in found if earliest - slack <= time <= latest + slack]
+    return found[0] if len(found) == 1 else None
+
+
+def _logs(context, label):
+    '''(staged paths, lines) of each folder's log: the older file first, then the current one. A line
+    also present in another folder's copy is given once.'''
+    folders = {}
+    for file_found in context.get_files_found():
+        file_found = str(file_found)
+        if os.path.isfile(file_found):
+            folders.setdefault(os.path.dirname(file_found), []).append(file_found)
+    seen = set()
+    for folder in sorted(folders):
+        files = sorted(folders[folder], key=lambda name: (os.path.basename(name) == 'iwc_dump.txt', name))
+        lines = []
+        texts = set()
+        run = 0
+        for file_found in files:
+            try:
+                with open(file_found, 'r', encoding='utf-8', errors='replace') as handle:
+                    for text in handle:
+                        match = _LINE.match(text.rstrip('\r\n'))
+                        if not match:
+                            continue
+                        if _STARTED in match[8]:
+                            run += 1
+                        texts.add(match[0])
+                        lines.append(_Line(match, run, match[0] in seen))
+            except OSError as error:
+                logfunc(f'{label}: could not read {context.get_relative_path(file_found)} '
+                        f'({type(error).__name__})')
+        seen |= texts
+        yield files, lines
+
+
+def _utc(time):
+    return time.replace(tzinfo=timezone.utc) if time else ''
+
+
+def _first(pattern, text):
+    match = pattern.search(text)
+    return _shown(match[1]) if match else ''
+
+
+@artifact_processor
+def samsungWifiConnectionLog(context):
+    data_headers = (('Timestamp', 'datetime'), 'Event', 'BSSID', 'Wi-Fi Off By (Package)',
+                    ('RSSI', 'number'), 'Foreground Process')
+    data_list = []
+    sources = []
+    for files, lines in _logs(context, 'Samsung Wi-Fi Connection Log'):
+        sources.extend(files)
+        for index, line in enumerate(lines):
+            if not line.event or line.repeated:
+                continue
+            event = line.event
+            package = foreground = ''
+            if event == 'Wi-Fi Off':
+                package = _first(_OFF_PACKAGE, line.text)
+                for mode, shown in (('Airplain mode', 'airplane mode'), ('Emergency mode', 'emergency mode')):
+                    if f', {mode}' in line.text:
+                        event = f'Wi-Fi Off ({shown})'
+            elif event == 'Disconnected' and index + 1 < len(lines):
+                foreground = _first(_FOREGROUND, lines[index + 1].text)
+            rssi = _RSSI.search(line.text)
+            data_list.append((_utc(line.time), event, _first(_BSSID, line.text), package,
+                              int(rssi[1]) if rssi else '', foreground))
+    return data_headers, data_list, '\n'.join(sources)
+
+
+def _choice(text):
+    '''(event, SSID, security, by user, package, network ID, foreground process) or None.'''
+    match = _REQUESTED.match(text)
+    if match:
+        return ('Connection Requested', *_network(match[3]), match[2], _shown(match[4]), int(match[1]), '')
+    match = _STARTED_10.match(text)
+    if match:
+        event = 'Connection Requested' if match[1] == 'CONNECT' else 'Removal Requested'
+        return event, '', '', '', _shown(match[3]), int(match[2]), ''
+    match = _REMOVED.match(text)
+    if match:
+        return ('Network Removed', *_network(match[3]), '', '', int(match[1]), _shown(match[2]))
+    return None
+
+
+@artifact_processor
+def samsungWifiNetworksChosen(context):
+    data_headers = (('Calculated Time', 'datetime'), 'Log Time (as stored)', 'Event', 'SSID', 'Security',
+                    'By User (as stored)', 'Requesting Package', ('Network ID', 'number'), 'Foreground Process')
+    data_list = []
+    sources = []
+    for files, lines in _logs(context, 'Samsung Wi-Fi Networks Chosen or Removed'):
+        sources.extend(files)
+        for index, line in enumerate(lines):
+            choice = None if line.repeated else _choice(line.text)
+            if choice:
+                data_list.append((_utc(_calculated(lines, index)), line.local, *choice))
+    return data_headers, data_list, '\n'.join(sources)
