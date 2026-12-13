@@ -59,6 +59,36 @@ class SimplexKeys(unittest.TestCase):
     def test_wrong_key_refused(self):
         self.assertEqual(self._databases([(0, 'wrong')], 'right'), [])
 
+    def test_wrong_key_copy_deleted(self):
+        self._databases([(0, 'wrong')], 'right')
+        self.assertEqual(self.tried, ['wrong'])
+        self.assertEqual(list((self.root / 'aleapp_simplex').iterdir()), [])
+
+    def test_unreadable_copy_deleted(self):
+        def unreadable(_source, _key, output, **_kwargs):
+            pathlib.Path(output).write_bytes(b'not a database' * 400)
+            return 4, 4
+        with patch.object(self, '_fake', lambda _right: unreadable):
+            self.assertEqual(self._databases([(0, 'k0')], 'k0'), [])
+        self.assertEqual(list((self.root / 'aleapp_simplex').iterdir()), [])
+
+    def test_failed_decryption_copy_deleted(self):
+        def failing(_source, _key, output, **_kwargs):
+            pathlib.Path(output).write_bytes(bytes(4096))
+            raise ValueError('made up')
+        with patch.object(self, '_fake', lambda _right: failing):
+            self.assertEqual(self._databases([(0, 'k0')], 'k0'), [])
+        self.assertEqual(list((self.root / 'aleapp_simplex').iterdir()), [])
+
+    def test_script_output_not_a_list_skipped(self):
+        secrets = self.root / 'secrets.json'
+        secrets.write_text(json.dumps([
+            {'app': sx._PACKAGE, 'user_id': 0,  # pylint: disable=protected-access
+             'script_output': [{'payload': {sx._PAYLOAD_KEY: 'k0'}}]},  # pylint: disable=protected-access
+            {'app': sx._PACKAGE, 'user_id': 10, 'script_output': 5}]),  # pylint: disable=protected-access
+            encoding='utf-8')
+        self.assertEqual(sx._passphrases([str(secrets)]), [('0', 'k0')])  # pylint: disable=protected-access
+
     def test_own_key_first(self):
         self.assertEqual(len(self._databases([(10, 'k10'), (0, 'k0')], 'k0')), 1)
         self.assertEqual(self.tried, ['k0'])

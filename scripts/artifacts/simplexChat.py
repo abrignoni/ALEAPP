@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "database, with the direction, the contact and the message text.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per chat item. The app keeps its database encrypted with SQLCipher, and "
@@ -14,12 +14,14 @@ __artifacts_v2__ = {
                  "during acquisition, and without that file nothing is reported. A passphrase that "
                  "authenticates no page is refused, and with several Android users the key of the "
                  "database's own user is tried first, the others only when it does not open the "
-                 "database. Verifying that key handling needs an extraction that holds SimpleX Chat "
-                 "with its secrets.json, and none is available at the moment. Decryption uses "
+                 "database. The two public images in sample_data each hold one files_chat.db, of "
+                 "Android user 0, and one SimpleX entry, also of user 0, whose key opens it. Opening "
+                 "a database with another Android user's key is unexercised on a real extraction. "
+                 "Decryption uses "
                  "the SQLCipher 4 defaults, a 4096 byte page with 256,000 PBKDF2 iterations and "
                  "HMAC-SHA512, and the reader verifies the HMAC of every page, so the decryption "
-                 "is checked rather than assumed: on one of the two tested samples all 531 pages "
-                 "verified, and no page count is recorded here for the other. Direction comes from "
+                 "is checked rather than assumed: all 531 pages verified on anne_a15 and all 421 on "
+                 "kevin_pocox7_a15. Direction comes from "
                  "the item_sent column, which the app writes from the item's message direction "
                  "(simplex-chat, Store/Messages.hs, createNewChatItem_, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Messages.hs#L538-L561; "
@@ -39,6 +41,10 @@ __artifacts_v2__ = {
                  "because a row with no text can still be a call, a file or a member event. Field "
                  "mapping was done against two private samples provided by Mattia; no sample data "
                  "is recorded for them.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 512 rows",
+            "kevin_pocox7_a15": "Android 15 | 158 rows",
+        },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
             '*/Secrets/secrets.json',
@@ -63,7 +69,7 @@ __artifacts_v2__ = {
                        "database, with the display name and the last chat time.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per contact. Read from the same encrypted database as the "
@@ -77,6 +83,10 @@ __artifacts_v2__ = {
                  "Link is the connection address the record holds, as stored. Field mapping "
                  "was done against two private samples provided by Mattia; no sample data is "
                  "recorded for them.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 4 rows",
+            "kevin_pocox7_a15": "Android 15 | 6 rows",
+        },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
             '*/Secrets/secrets.json',
@@ -90,7 +100,7 @@ __artifacts_v2__ = {
                        "encrypted database, and whether the stored file is present.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per file record. File Present states whether a file of that name is in "
@@ -110,6 +120,10 @@ __artifacts_v2__ = {
                  "belonged to one contact on one device and to two on the other. Field mapping "
                  "was done against two private samples provided by Mattia; no sample data is "
                  "recorded for them.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 20 rows",
+            "kevin_pocox7_a15": "Android 15 | 21 rows",
+        },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
             '*/chat.simplex.app/files/app_files/*',
@@ -124,19 +138,22 @@ __artifacts_v2__ = {
                        "record what a message said before it was changed.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per stored version of a message. The app keeps the previous "
                  "content of an edited message, so these rows are what a message said "
-                 "before it was changed and are reported alongside the message they belong "
-                 "Created and Updated were identical on every row of the tested device, so no stored "
-                 "version was itself revised after it was written. "
-                 "to. Version Time is when that version was current. Content is the stored "
+                 "before it was changed and are reported alongside the message they belong to. "
+                 "Created and Updated were identical on every row of the tested device. "
+                 "Version Time is when that version was current. Content is the stored "
                  "structured content, as stored. Direction is the item_sent value of the message "
                  "the version belongs to, 1 shown as Sent and 0 as Received, and is blank where "
                  "no chat_items row matches the version. Field mapping was done against two private "
                  "samples provided by Mattia; no sample data is recorded for them.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 9 rows",
+            "kevin_pocox7_a15": "Android 15 | 9 rows",
+        },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
             '*/Secrets/secrets.json',
@@ -150,7 +167,7 @@ __artifacts_v2__ = {
                        "direction.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per reaction. Sent is the flag the record carries and separates a "
@@ -161,6 +178,10 @@ __artifacts_v2__ = {
                  "writes as a structured value rather than a bare character. Field mapping was "
                  "done against two private samples provided by Mattia; no sample data is recorded "
                  "for them.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 10 rows",
+            "kevin_pocox7_a15": "Android 15 | 11 rows",
+        },
         "paths": (
             '*/chat.simplex.app/files_chat.db',
             '*/Secrets/secrets.json',
@@ -248,13 +269,22 @@ def _passphrases(files_found):
             if not isinstance(entry, dict) or entry.get('app') != _PACKAGE:
                 continue
             user = '' if entry.get('user_id') is None else str(entry.get('user_id'))
-            for item in entry.get('script_output') or []:
+            outputs = entry.get('script_output')
+            if not isinstance(outputs, list):
+                continue
+            for item in outputs:
                 payload = item.get('payload') if isinstance(item, dict) else None
                 if isinstance(payload, dict) and payload.get(_PAYLOAD_KEY):
                     key_set = (user, str(payload[_PAYLOAD_KEY]))
                     if key_set not in found:
                         found.append(key_set)
     return found
+
+
+def _discard(output):
+    '''Delete this module's own decrypted copy when it is refused.'''
+    if os.path.exists(output):
+        os.remove(output)
 
 
 def _open_decrypted(database_path, passphrase):
@@ -264,6 +294,7 @@ def _open_decrypted(database_path, passphrase):
     directory, so two databases in one extraction cannot overwrite each other. A
     passphrase that authenticates no page is a wrong one and gives None, and the copy is
     read once before it is returned, so a database that does not open is never reported.
+    A copy that is refused is deleted.
     '''
     digest = hashlib.sha1(str(database_path).encode()).hexdigest()[:16]
     folder = os.path.join(tempfile.gettempdir(), 'aleapp_simplex')
@@ -275,8 +306,10 @@ def _open_decrypted(database_path, passphrase):
             kdf_iterations=_KDF_ITERATIONS, hmac_algorithm=_HMAC, kdf_algorithm=_HMAC)
     except Exception as error:                   # pylint: disable=broad-except
         logfunc(f'SimpleX Chat: decryption failed for {os.path.basename(database_path)}: {error}')
+        _discard(output)
         return None
     if not pages or not verified:
+        _discard(output)
         return None
     if verified < pages:
         logfunc(f'SimpleX Chat: {pages - verified} of {pages} pages did not verify their '
@@ -289,6 +322,7 @@ def _open_decrypted(database_path, passphrase):
     except sqlite3.Error as error:
         if connection is not None:
             connection.close()  # an open handle would block rewriting the same output file on Windows
+        _discard(output)
         logfunc(f'SimpleX Chat: could not open the decrypted database: {error}')
         return None
 
