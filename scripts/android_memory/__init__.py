@@ -58,18 +58,10 @@ class Dump:
         if stage == 'props':
             # only decoded property records: text that merely looks like name=value is not reported
             props = [r for r in _st.scan_props(m) if r['source'] == 'prop_info']
-            _st.write_table(db, None, 'system_properties', props, ['source', 'name', 'value'])
-            summary = {}
+            seen = {}                                   # one row per name and value, with the number of records
             for r in props:
-                if r['name'] in _st.KEY_PROPS:
-                    e = summary.setdefault((r['name'], r['value']), dict(r, hits=0, _offs=set()))
-                    e['_offs'].add(r['offset'])          # copies = distinct places in the dump
-                    e['hits'] = len(e['_offs'])
-            for e in summary.values():
-                e.pop('_offs', None)
-            _st.write_table(db, None, 'key_properties',
-                            sorted(summary.values(), key=lambda r: (_st.KEY_PROPS.index(r['name']), -r['hits'])),
-                            ['name', 'value', 'source', 'hits'])
+                seen.setdefault((r['name'], r['value']), dict(r, copies=0))['copies'] += 1
+            _st.write_table(db, None, 'system_properties', list(seen.values()), ['name', 'value', 'copies'])
             from . import boot_records
             _st.write_table(db, None, 'boot_shutdown',
                             boot_records.build(m, props, self.abspath, _st.T_MIN, _st.T_MAX), boot_records.COLUMNS)

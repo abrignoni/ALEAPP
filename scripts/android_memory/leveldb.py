@@ -14,19 +14,6 @@ from . import page_cache
 from . import pbuf
 
 FILE = re.compile(r'^(.*)/(\d{6})\.(log|ldb|sst)$')
-APP = re.compile(r'^/data/(?:data|user(?:_de)?/\d+)/([^/]+)/')
-COLUMNS = ['app', 'store', 'store_note', 'file', 'kind', 'sequence', 'state', 'key', 'value', 'value_format',
-           'value_size']
-# known stores: (path ending, note, catalog-entry key pattern or None). Catalog entries are reference data
-# downloaded to the phone, not user activity: they are counted in one summary row per file, not listed.
-KNOWN = [
-    ('/app_instantapps/domainFilterInfoDb', 'Google Play Instant: catalog of web domains and apps that can open as '
-     'instant apps, downloaded from Google (not apps the user used); LastUpdate holds the account and sync time',
-     re.compile(r'^(?:pkgMetadata:.*|[A-Za-z0-9_*-]+(?:\.[A-Za-z0-9_*-]+)+)$', re.S)),
-    ('/files/fcm_queued_messages.ldb', 'push messages waiting for their app; decoded in Push Messages', None),
-    ('/files/fcm_package_info.ldb', 'apps registered for push messages', None),
-]
-MAX_VALUE = 20000
 MAGIC = 0xdb4775248b80fb57
 
 
@@ -226,33 +213,6 @@ def table_entries(b, have, with_pos=False):
             yield (off,) + e if with_pos else e
 
 
-# ---------------------------------------------------------------- display
-def show(v):
-    """(text, format) of a key or value."""
-    if v is None:
-        return '', ''
-    v = bytes(v)
-    t = pbuf.text(v)
-    if t is not None:
-        return t, 'text'
-    if v[:1] == b'\x00' and len(v) % 2 == 1:                       # Chromium local storage: UTF-16
-        try:
-            t = v[1:].decode('utf-16-le')
-            if all(c >= ' ' or c in '\t\r\n' for c in t):
-                return t, 'text (UTF-16)'
-        except UnicodeDecodeError:
-            pass
-    if v[:1] == b'\x01' and pbuf.text(v[1:]) is not None:          # Chromium local storage: Latin-1
-        return v[1:].decode('latin-1'), 'text'
-    s = pbuf.to_text(v) if len(v) > 1 else None
-    if s is not None:
-        return s, 'protobuf'
-    # mixed key: printable parts joined, bytes shown as \xNN
-    if sum(32 <= c < 127 for c in v) >= 0.7 * len(v):
-        return ''.join(chr(c) if 32 <= c < 127 else '\\x%02x' % c for c in v), 'text with bytes'
-    return '0x' + v[:256].hex() + ('...' if len(v) > 256 else ''), 'hex'
-
-
 def entries(m, cache, match=None):
     """(path, store, file name, kind, offset, sequence, state, key, value) of every LevelDB file in RAM."""
     for path in sorted(cache):
@@ -280,38 +240,3 @@ def entries(m, cache, match=None):
             pg = pages.get(pos // 4096)
             off = pg + pos % 4096 if pg is not None else first
             yield path, x.group(1), x.group(2) + '.' + x.group(3), kind, off, seq, state, key, val
-
-
-def _known(store):
-    for end, note, catalog in KNOWN:
-        if store.endswith(end):
-            return note, catalog
-    return '', None
-
-
-def stores(m, cache, log=print):
-    rows, files, skipped = [], set(), {}
-    for path, store, fname, kind, off, seq, state, key, val in entries(m, cache):
-        files.add(path)
-        app = APP.match(path)
-        note, catalog = _known(store)
-        k, _ = show(key)
-        if catalog is not None and catalog.match(k):
-            sk = (store, fname)
-            n = skipped.setdefault(sk, dict(offset=off, app=app.group(1) if app else 'system', store=store,
-                                            store_note=note, file=fname, kind=kind, n=0, puts=0))
-            n['n'] += 1
-            n['puts'] += state == 'put'
-            continue
-        v, fmt = show(val)
-        rows.append(dict(offset=off, app=app.group(1) if app else 'system', store=store, store_note=note,
-                         file=fname, kind=kind, sequence=seq, state=state, key=k[:2000], value=v[:MAX_VALUE],
-                         value_format=fmt, value_size=len(val) if val is not None else ''))
-    for (store, fname), n in sorted(skipped.items()):
-        rows.append(dict(offset=n['offset'], app=n['app'], store=store, store_note=n['store_note'], file=fname,
-                         kind=n['kind'], state='summary',
-                         key='(%d catalog entries not listed: %d puts, %d deletes)'
-                             % (n['n'], n['puts'], n['n'] - n['puts'])))
-    log('    LevelDB: %d records from %d files of %d stores (%d catalog entries summarized)'
-        % (len(rows), len(files), len({r['store'] for r in rows}), sum(n['n'] for n in skipped.values())))
-    return rows

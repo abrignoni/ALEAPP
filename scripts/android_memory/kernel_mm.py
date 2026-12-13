@@ -1,4 +1,4 @@
-"""Process command lines, memory-mapped files (loaded libraries) and mounts from the kernel, without symbols.
+"""Process command lines, memory-mapped files and removable storage from the kernel, without symbols.
 
 Builds on a calibrated kernel_procs.Kernel. Offsets are found from the dump itself:
   task_struct -> mm        the pointer that equals the next one (mm == active_mm) for user tasks and leads to a
@@ -21,8 +21,11 @@ PHYS_BASES = (0x80000000, 0x40000000, 0x0, 0x880000000, 0x100000000, 0x808000000
 SYSTEM = re.compile(r'^/(system|system_ext|vendor|product|odm|apex|dev|proc|sys|data/dalvik-cache|data/misc/apexdata|'
                     r'data/resource-cache|data/misc/shared_relro|linkerconfig|memfd:|anon_inode:|bionic|'
                     r'data/system/package_cache)(/|$)')
+# where Android's volume daemon mounts an SD card or a USB drive (AOSP android-14.0.0_r1, system/vold commit
+# ab623c5088f8c55eaccf44ae9cf0cde7b96c44ca, model/PublicVolume.cpp and model/PrivateVolume.cpp)
+REMOVABLE = re.compile(r'^/(mnt/media_rw|mnt/expand|mnt/runtime/\w+|storage)/(?!emulated(/|$)|self(/|$))[^/]+')
+VOLD = re.compile(r'^/dev/block/vold/public:')
 DEVNAME = re.compile(rb'^(/dev/[\w./:-]+|[a-z][\w-]{1,30}|/[\w./:-]+|[\w-]+:[\w./:-]+)$')
-LIB_COLUMNS = ['path', 'kind', 'processes', 'process_count', 'mappings', 'executable']
 MAP_COLUMNS = ['pid', 'process', 'uid', 'path', 'mappings', 'size_kb', 'permissions', 'first_address']
 CMD_COLUMNS = ['pid', 'ppid', 'uid', 'comm', 'command_line', 'arguments_read']
 MOUNT_COLUMNS = ['mount_point', 'device', 'fs_type', 'mount_namespaces', 'files_seen']
@@ -208,7 +211,7 @@ class MM:
 
     # ------------------------------------------------------------------ outputs
     def collect(self):
-        """(command line rows, library rows, mapped file rows, mount rows)."""
+        """(command line rows, mapped file rows, removable storage rows)."""
         k = self.k
         procs = {r['task_struct'] + k.COMM: r for r in k.processes()}
         cmd_rows, maps, files_by_mnt = [], collections.defaultdict(dict), collections.Counter()
@@ -253,31 +256,20 @@ class MM:
                 d[0] += 1
                 d[1] += (e - s) // 1024
                 d[2].add(perm)
-        libs = collections.defaultdict(lambda: [set(), 0, False, None])
         map_rows = []
         for (pid, name, uid), files in maps.items():
             for p, (n, kb, perms, first, vma) in files.items():
-                lib = libs[p]
-                lib[0].add('%s (%d)' % (name, pid))
-                lib[1] += n
-                lib[2] = lib[2] or any('x' in x for x in perms)
-                lib[3] = vma if lib[3] is None else min(lib[3], vma)
                 if not SYSTEM.match(p):
                     map_rows.append(dict(offset=vma, pid=pid, process=name, uid=uid, path=p, mappings=n, size_kb=kb,
                                          permissions=' '.join(sorted(perms)), first_address='0x%x' % first))
-        lib_rows = []
-        for p, (pr, n, x, vma) in sorted(libs.items()):
-            kind = 'library' if re.search(r'\.so(\.\d+)*$', p) else 'app package' if p.endswith('.apk') else \
-                'compiled code' if re.search(r'\.(odex|vdex|oat|art|dex)$', p) else 'device' if p.startswith('/dev/') \
-                else 'font' if '/fonts/' in p else 'file'
-            lib_rows.append(dict(offset=vma, path=p, kind=kind, processes=', '.join(sorted(pr))[:20000],
-                                 process_count=len(pr), mappings=n, executable='yes' if x else ''))
         mounts = self._mounts(files_by_mnt)
+        storage = [r for r in mounts if REMOVABLE.match(r['mount_point'] or '') or VOLD.match(r['device'])]
         map_rows.sort(key=lambda r: (r['process'], r['pid'], r['path']))
-        self.log('    process memory: %d command lines (%d read), %d mapped files in %d processes, %d mounts'
-                 % (len(cmd_rows), sum(1 for r in cmd_rows if r['arguments_read'] == 'yes'), len(lib_rows),
-                    len(maps), len(mounts)))
-        return cmd_rows, lib_rows, map_rows, mounts
+        self.log('    process memory: %d command lines (%d read), %d mapped files in %d processes, '
+                 '%d mounts, %d of them removable storage'
+                 % (len(cmd_rows), sum(1 for r in cmd_rows if r['arguments_read'] == 'yes'), len(map_rows),
+                    len(maps), len(mounts), len(storage)))
+        return cmd_rows, map_rows, storage
 
     def _mount_base(self, vm_va):
         k = self.k

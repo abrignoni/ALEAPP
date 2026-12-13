@@ -10,7 +10,7 @@ so it can be checked in a hex viewer (go to offset).
 """
 import collections, csv, datetime, os, re, struct
 
-from . import inode_cache, kernel_log, kernel_procs, logd_records, net_sockets, page_cache, prefs_xml, parscan, task_snapshots, clipboard, installed_apps, usage_stats, json_files, leveldb, fcm_messages, protobuf_files, kernel_mm, dentry_names, notification_history, notification_policy, system_state, app_search_index, browser_memory
+from . import inode_cache, kernel_log, kernel_procs, logd_records, net_sockets, page_cache, prefs_xml, parscan, task_snapshots, clipboard, installed_apps, usage_stats, instagram_pending, fcm_messages, kernel_mm, dentry_names, notification_history, notification_policy, system_state, app_search_index, browser_memory
 
 UTC = datetime.timezone.utc
 DUMP_PATH = None                                    # the dump file, for scans run in parallel processes
@@ -33,13 +33,6 @@ PROP_NAME = re.compile(rb'[a-z][a-z0-9_\-]{0,40}(?:\.[A-Za-z0-9_\-]{1,60}){1,12}
 # "name=value" lines (kernel log, build.prop / default.prop copies). Standard Android namespaces only.
 PROP_TEXT = re.compile(rb'((?:ro|persist|sys|gsm|vendor|init|dalvik|net|wifi|ril|security|telephony)'
                        rb'\.[A-Za-z0-9_.\-]{2,90})=([\x20-\x7e]{1,92}?)(?=[\n\x00\r])')
-
-KEY_PROPS = ('ro.product.brand', 'ro.product.manufacturer', 'ro.product.model', 'ro.product.device',
-             'ro.product.name', 'ro.build.fingerprint', 'ro.build.id', 'ro.build.display.id',
-             'ro.build.version.release', 'ro.build.version.sdk', 'ro.build.version.security_patch',
-             'ro.boot.bootloader', 'ro.bootloader', 'ro.serialno', 'ro.boot.serialno',
-             'persist.sys.timezone', 'persist.sys.locale', 'gsm.sim.operator.alpha',
-             'gsm.operator.alpha', 'gsm.sim.operator.iso-country', 'ro.crypto.state', 'ro.crypto.type')
 
 
 def _slice_start(m, a, seps=b'\x00\n'):
@@ -294,9 +287,8 @@ def run_kernel_stage(m, db, outdir):
     am = []
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='events'").fetchone():
         am = db.execute("SELECT offset, time_utc, event, f_pid, f_uid, f_process FROM events "
-                        "WHERE event IN ('am_proc_start','am_kill','am_proc_died') AND f_pid IS NOT NULL").fetchall()
-    starts = [r for r in am if r[2] == 'am_proc_start']
-    ended = {r[3] for r in am if r[2] in ('am_kill', 'am_proc_died')}
+                        "WHERE event = 'am_proc_start' AND f_pid IS NOT NULL").fetchall()
+    starts = am
     bypid = {p['pid']: p for p in procs}
 
     # wall-clock anchors: timed am_proc_start events, else logd "Start proc <pid>:<name>/<uid>" lines
@@ -349,27 +341,6 @@ def run_kernel_stage(m, db, outdir):
         f['also_open_in_pids'] = ' '.join(map(str, others[:50]))
         f['process_offset_hex'] = '0x%X' % f['process_offset']
 
-    # cross-check: AM process starts vs kernel list (both directions)
-    checks = []
-    for off, t, _ev, pid, uid, name in starts:
-        p = bypid.get(pid)
-        if p and p['uid'] == uid:
-            status = 'running (in kernel list)'
-        elif pid in ended:
-            status = 'not in kernel list - killed/died per later AM event'
-        elif p:
-            status = 'PID reused: kernel has %s uid %s' % (p['comm'], p['uid'])
-        else:
-            status = 'NOT in kernel list and no kill/death event'
-        checks.append(dict(offset=off, direction='am_proc_start -> kernel', time_utc=t, pid=pid, uid=uid,
-                           name=name, status=status))
-    for p in procs:
-        if p['uid'] is not None and p['uid'] >= 10000 and p['pid'] == p['tgid']:
-            checks.append(dict(offset=p['offset'], direction='kernel app process -> am_proc_start',
-                               time_utc=p['start_utc'], pid=p['pid'], uid=p['uid'], name=p['comm'],
-                               status='am_proc_start found' if p['am_proc_start_seen']
-                               else 'no am_proc_start in memory (log entry overwritten or not kept)'))
-
     write_table(db, outdir, 'processes', procs,
                 ['pid', 'ppid', 'uid', 'comm', 'full_name_from_am_proc_start', 'parent_comm', 'start_utc',
                  'start_since_boot_s', 'real_start_since_boot_s', 'open_fd_count', 'am_proc_start_seen',
@@ -377,12 +348,12 @@ def run_kernel_stage(m, db, outdir):
     write_table(db, outdir, 'open_files', files,
                 ['pid', 'comm', 'fd', 'path', 'fs_type', 'also_open_in_pids', 'process_offset_hex', 'struct_file'])
     mm = None
-    try:                                                     # command lines, mapped files, mounts
+    try:                                                     # command lines, mapped files, removable storage
         mm = kernel_mm.MM(k, log=lambda s: print(s, flush=True))
-        cmd, libs, maps, mounts = mm.collect()
+        cmd, maps, storage = mm.collect()
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
         print('    process memory: failed (%s)' % ex, flush=True)
-        cmd, libs, maps, mounts = [], [], [], []
+        cmd, maps, storage = [], [], []
     try:                                                     # searches in the memory of browser processes
         searches = browser_memory.scan(k, mm, log=lambda s: print(s, flush=True)) if mm is not None else []
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
@@ -390,10 +361,8 @@ def run_kernel_stage(m, db, outdir):
         searches = []
     write_table(db, outdir, 'browser_memory_searches', searches, browser_memory.COLUMNS)
     write_table(db, outdir, 'process_command_lines', cmd, kernel_mm.CMD_COLUMNS)
-    write_table(db, outdir, 'loaded_libraries', libs, kernel_mm.LIB_COLUMNS)
     write_table(db, outdir, 'process_mapped_files', maps, kernel_mm.MAP_COLUMNS)
-    write_table(db, outdir, 'mounts', mounts, kernel_mm.MOUNT_COLUMNS)
-    write_table(db, outdir, 'process_checks', checks, ['direction', 'time_utc', 'pid', 'uid', 'name', 'status'])
+    write_table(db, outdir, 'removable_storage', storage, kernel_mm.MOUNT_COLUMNS)
     # kernel log lines (Samsung text buffer), from this boot and earlier ones still in RAM
     read_table(db, outdir, 'kernel_log', lambda: kernel_log.read(k.m, DUMP_PATH, log=lambda s: print(s, flush=True)),
                 kernel_log.COLUMNS)
@@ -450,14 +419,10 @@ def run_kernel_stage(m, db, outdir):
     write_table(db, outdir, 'usage_stats_events', ue, usage_stats.EVENT_COLUMNS)
     read_table(db, outdir, 'graphics_stats', lambda: usage_stats.graphics(k.m, cache, log=lambda s: print(s, flush=True)),
                 usage_stats.GRAPHICS_COLUMNS)
-    read_table(db, outdir, 'json_files', lambda: json_files.files(k.m, cache, log=lambda s: print(s, flush=True)),
-                json_files.COLUMNS)
-    read_table(db, outdir, 'leveldb_records', lambda: leveldb.stores(k.m, cache, log=lambda s: print(s, flush=True)),
-                leveldb.COLUMNS)
+    read_table(db, outdir, 'instagram_pending',
+                lambda: instagram_pending.uploads(k.m, cache, log=lambda s: print(s, flush=True)), instagram_pending.COLUMNS)
     read_table(db, outdir, 'fcm_messages', lambda: fcm_messages.messages(k.m, cache, log=lambda s: print(s, flush=True)),
                 fcm_messages.COLUMNS)
-    read_table(db, outdir, 'protobuf_files', lambda: protobuf_files.files(k.m, cache, log=lambda s: print(s, flush=True)),
-                protobuf_files.COLUMNS)
     read_table(db, outdir, 'notification_history',
                 lambda: notification_history.history(k.m, cache, log=lambda s: print(s, flush=True)), notification_history.COLUMNS)
     read_table(db, outdir, 'notification_channels',

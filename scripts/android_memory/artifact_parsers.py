@@ -135,6 +135,17 @@ def _from_db(source, pattern):
     return _re.fullmatch(pattern, name) is not None
 
 
+def _known_db(source):
+    path = _db(source)
+    return path if isinstance(path, str) and path.startswith('/') and '<inode' not in path else None
+
+
+def _may_be_same_db(a, b):
+    """False when two rows come from two known databases: the same row in two users' databases is two rows."""
+    a, b = _known_db(a), _known_db(b)
+    return a is None or b is None or a == b
+
+
 def _db(source):
     """Database path of a row's source ('rebuilt file <path>', 'carved SQLite page of <path>', 'carved WAL frame of <path>' or
     'record carved ... layout of <path> ...'). A database's -wal or -journal file counts as the database itself, so
@@ -262,8 +273,21 @@ def photo_kind(v):
     return {1: 'photo', 2: 'video', 3: 'animation'}.get(int(v) if isinstance(v, str) and v.isdigit() else v, v)
 
 
-def lat_lon(v):
-    return v if isinstance(v, (int, float)) and v not in (0, 0.0) and -180 <= v <= 180 else None
+def install_request(*where):
+    """A value of a Play Store install request (protobuf) by field numbers. The app's title (2.7) and the account
+    (2.6) were compared with the title and account columns of the Play Store's localappstate.db; what the two
+    times (1 and 2.20, Unix ms) mark is not established."""
+    def f(v):
+        b = _raw(v)
+        try:
+            for n in where:
+                b = next(x for k, _w, x in pbuf.fields(b) if k == n)
+        except (StopIteration, TypeError, ValueError):
+            return None
+        if isinstance(b, int):
+            return ms(b) if _ms_ok(b) else None
+        return pbuf.text(b) or None
+    return f
 
 
 def play_protect(part):
@@ -399,7 +423,7 @@ def icing_list(v):
 
 def coord(limit, scale=1):
     """A latitude (limit 90) or longitude (limit 180) in degrees; scale: the stored unit (1e6 = millionths of a
-    degree). 0 and -1 mean none in most apps."""
+    degree). None when it is 0 or -1 (no location stored) or out of range, so nothing false reaches the map."""
     def conv(v):
         try:
             x = float(v)
@@ -506,7 +530,8 @@ ARTIFACTS = [
          tables=('message',), need=('chat_row_id', 'from_me', 'timestamp'),
          fields=[('time_utc', 'timestamp', ms), ('chat_row_id', 'chat_row_id', None),
                  ('chat_jid', None, None), ('chat_subject', None, None),
-                 ('direction', 'from_me', coded(FROM_ME)), ('text', 'text_data', None), ('status', 'status', None)]),
+                 ('direction', 'from_me', coded(FROM_ME)), ('text', 'text_data', None), ('status', 'status', None),
+                 ('edited_utc', None, None)]),
     dict(name='viber_contacts', db=r'viber_messages',
          tables=('participants_info',), need=('number',),
          fields=[('number', 'number', None), ('display_name', 'display_name', None),
@@ -537,7 +562,7 @@ ARTIFACTS = [
          fields=[('created_utc', 'created', ms), ('updated_utc', 'updated', ms), ('title', 'title', None),
                  ('note_guid', 'guid', None), ('notebook_guid', 'notebook_guid', None), ('deleted', 'deleted', None),
                  ('author', 'author', None), ('note_source', 'source', None), ('source_url', 'source_url', None),
-                 ('place_name', 'place_name', None), ('latitude', 'latitude', None), ('longitude', 'longitude', None),
+                 ('place_name', 'place_name', None), ('latitude', 'latitude', coord(90)), ('longitude', 'longitude', coord(180)),
                  ('content_length', 'content_length', None)]),
     dict(name='evernote_notebooks', db=r'user.*Evernote\.db',
          tables=('notebooks',), need=('guid', 'name', 'note_count', 'stack'),
@@ -548,7 +573,7 @@ ARTIFACTS = [
          fields=[('note_guid', 'note_guid', None), ('filename', 'filename', None), ('mime', 'mime', None),
                  ('length', 'length', None), ('width', 'width', None), ('height', 'height', None),
                  ('camera_make', 'camera_make', None), ('camera_model', 'camera_model', None),
-                 ('timestamp_utc', 'timestamp', ms), ('latitude', 'latitude', None), ('longitude', 'longitude', None),
+                 ('timestamp_utc', 'timestamp', ms), ('latitude', 'latitude', coord(90)), ('longitude', 'longitude', coord(180)),
                  ('source_url', 'source_url', None), ('attachment_guid', 'guid', None)]),
     dict(name='evernote_messages', db=r'user.*Evernote\.db',
          tables=('messages',), need=('message_thread_id', 'sender_id', 'sent_at', 'message_body'),
@@ -716,25 +741,23 @@ ARTIFACTS = [
                  ('preordered', 'preordered', None), ('shared_by_me', 'shared_by_me', None)]),
     dict(name='play_store_install_requests', db=r'install_queue\.db',
          tables=('install_requests',), need=('reason', 'pk', 'state', 'data'),
-         fields=[('package', 'pk', None), ('reason', 'reason', None), ('state', 'state', None)]),
+         fields=[('time_1_utc', 'data', install_request(1)), ('time_2_utc', 'data', install_request(2, 20)),
+                 ('package', 'pk', None), ('title', 'data', install_request(2, 7)), ('reason', 'reason', None),
+                 ('account', 'data', install_request(2, 6)), ('state', 'state', None)]),
     # Bluetooth devices the phone bonded with (Samsung: com.android.bluetooth bonddevice.db)
     dict(name='bluetooth_bonded', db=r'bonddevice\.db',
          tables=('bonddevice',), need=('address', 'name', 'bond_state', 'timestamp'),
          fields=[('time_utc', 'timestamp', ms), ('date_utc', 'date', ms), ('address', 'address', None), ('name', 'name', None),
                  ('device_class', 'cod', bt_class), ('bond_state', 'bond_state', None), ('link_type', 'linktype', None),
                  ('services', 'uuids', None)]),
-    # Samsung digital car key (com.samsung.android.carkey ccc_database): secure element command log
-    dict(name='car_key_commands', db=r'ccc_database',
-         tables=('secommand_history',), need=('time', 'message'),
-         fields=[('time_utc', 'time', ms), ('message', 'message', None)]),
     # Google Photos (com.google.android.apps.photos gphotos0.db): photos and videos on the phone, and those backed up
     dict(name='google_photos_local', db=r'gphotos-?\d*\.db',
          tables=('local_media',), need=('dedup_key', 'content_uri', 'utc_timestamp', 'filepath'),
          fields=[('taken_utc', 'utc_timestamp', ms), ('timezone_offset_h', 'timezone_offset', lambda v: v / 3600000 if isinstance(v, int) else v),
                  ('filename', 'filename', None), ('path', 'filepath', None), ('folder', 'folder_name', None),
                  ('kind', 'type', photo_kind), ('mime_type', 'mime_type', None), ('size', 'size_bytes', None),
-                 ('width', 'width', None), ('height', 'height', None), ('latitude', 'latitude', lat_lon),
-                 ('longitude', 'longitude', lat_lon), ('saved_by', 'owner_package_name', None),
+                 ('width', 'width', None), ('height', 'height', None), ('latitude', 'latitude', coord(90)),
+                 ('longitude', 'longitude', coord(180)), ('saved_by', 'owner_package_name', None),
                  ('in_camera_folder', 'in_camera_folder', yes_no), ('screenshot', 'is_screen_capture', yes_no),
                  ('hidden', 'is_hidden', yes_no), ('favorite', 'is_favorite', yes_no), ('edited', 'is_edited', yes_no),
                  ('trashed_utc', 'trash_timestamp', ms), ('purged_utc', 'purge_timestamp', ms),
@@ -745,8 +768,8 @@ ARTIFACTS = [
          fields=[('taken_utc', 'utc_timestamp', ms), ('timezone_offset_h', 'timezone_offset', lambda v: v / 3600000 if isinstance(v, int) else v),
                  ('filename', 'filename', None), ('kind', 'type', photo_kind), ('mime_type', 'mime_type', None),
                  ('size', 'size_bytes', None), ('width', 'width', None), ('height', 'height', None),
-                 ('latitude', 'latitude', lat_lon), ('longitude', 'longitude', lat_lon),
-                 ('inferred_latitude', 'inferred_latitude', lat_lon), ('inferred_longitude', 'inferred_longitude', lat_lon),
+                 ('latitude', 'latitude', coord(90)), ('longitude', 'longitude', coord(180)),
+                 ('inferred_latitude', 'inferred_latitude', coord(90)), ('inferred_longitude', 'inferred_longitude', coord(180)),
                  ('caption', 'caption', None), ('faces', 'face_count_value', lambda v: v if isinstance(v, int) and v >= 0 else None),
                  ('saved_by', 'owner_package_name', None), ('uploaded_utc', 'server_creation_timestamp', ms),
                  ('hidden', 'is_hidden', yes_no), ('favorite', 'is_favorite', yes_no), ('shared', 'is_shared', yes_no),
@@ -782,8 +805,8 @@ ARTIFACTS = [
          need=('COL_WEATHER_KEY', 'COL_WEATHER_NAME', 'COL_WEATHER_UPDATE_TIME'),
          fields=[('updated_utc', 'COL_WEATHER_UPDATE_TIME', ms), ('observed_utc', 'COL_WEATHER_TIME', ms),
                  ('place', 'COL_WEATHER_NAME', None), ('state', 'COL_WEATHER_STATE', None),
-                 ('country', 'COL_WEATHER_COUNTRY', None), ('latitude', 'COL_WEATHER_LATITUDE', lat_lon),
-                 ('longitude', 'COL_WEATHER_LONGITUDE', lat_lon), ('time_zone', 'COL_WEATHER_TIMEZONE', None),
+                 ('country', 'COL_WEATHER_COUNTRY', None), ('latitude', 'COL_WEATHER_LATITUDE', coord(90)),
+                 ('longitude', 'COL_WEATHER_LONGITUDE', coord(180)), ('time_zone', 'COL_WEATHER_TIMEZONE', None),
                  ('location_key', 'COL_WEATHER_KEY', None), ('weather', 'COL_WEATHER_WEATHER_TEXT', None),
                  ('temperature', 'COL_WEATHER_CURRENT_TEMP', None), ('forecast', 'COL_WEATHER_FORECAST_TEXT', None),
                  ('provider', 'COL_WEATHER_PROVIDER_NAME', None), ('order', 'COL_WEATHER_ORDER', None)]),
@@ -883,8 +906,8 @@ ARTIFACTS = [
                  ('message_id', 'message_row_id', None)]),
     dict(name='whatsapp_edits', db=r'msgstore\.db',
          tables=('message_edit_info',), need=('message_row_id', 'original_key_id', 'edited_timestamp'),
-         fields=[('edited_utc', 'edited_timestamp', ms), ('sent_utc', 'sender_timestamp', ms), ('chat', None, None),
-                 ('direction', None, None), ('text_now', None, None), ('original_key_id', 'original_key_id', None),
+         fields=[('edited_utc', 'edited_timestamp', ms),
+                 ('original_key_id', 'original_key_id', None),
                  ('message_id', 'message_row_id', None)]),
     dict(name='whatsapp_channel_messages', db=r'msgstore\.db',
          tables=('newsletter_message',), need=('message_row_id', 'chat_row_id', 'server_message_id'),
@@ -898,11 +921,6 @@ ARTIFACTS = [
          tables=('password_index',), need=('account', 'idx_origin', 'idx_signon_realm', 'idx_username'),
          fields=[('site', 'idx_origin', password_site), ('app', 'idx_origin', password_app), ('username', 'idx_username', None),
                  ('signon_realm', 'idx_signon_realm', None), ('google_account_id', 'account', None)]),
-    # Gmail (com.google.android.gm bigTopDataDB.<account hash>): unread and total per label
-    dict(name='gmail_label_counts', db=r'bigTopDataDB\.-?\d+',
-         tables=('label_counts',), need=('label_server_perm_id', 'unread_count', 'total_count'),
-         fields=[('label', 'label_server_perm_id', lambda v: GMAIL_LABELS.get(v, v)), ('label_id', 'label_server_perm_id', None),
-                 ('unread', 'unread_count', None), ('total', 'total_count', None), ('unseen', 'unseen_count', None)]),
     # Google Play services app attestation (com.google.android.gms gass.db): installed APKs' SHA-256
     dict(name='app_digests', db=r'gass\.db',
          tables=('app_info',), need=('package_name', 'version_code', 'digest_sha256'),
@@ -958,23 +976,20 @@ ARTIFACTS = [
                  ('wifi_on', 'connectivity_mIsWifiON', yes_no), ('data_connected', 'connectivity_mIsDataConnected', yes_no),
                  ('airplane_mode', 'connectivity_mIsAirplaneMode', yes_no), ('ringer', 'device_mRingerMode', coded(RINGER_MODE)),
                  ('charging_type', 'device_mChargingType', None), ('activity', 'misc_mActivity', None),
-                 ('latitude', 'location_mLatitude', None), ('longitude', 'location_mLongitude', None),
+                 ('latitude', 'location_mLatitude', coord(90)), ('longitude', 'location_mLongitude', coord(180)),
                  ('last_app_id', 'app_lastApp', _int), ('second_last_app_id', 'app_secondLastApp', _int),
                  ('third_last_app_id', 'app_thirdLastApp', _int)]),
     dict(name='samsung_si_apps', db_only=True, db=r'DeviceData(_core)?\.db',
          tables=('AppInfoTable',), need=('col_app_name', 'col_app_uid'),
          fields=[('app', 'col_app_name', None)]),
-    # Samsung Gallery (com.samsung.cmh cmh.db): stories (albums the Gallery made or the user made) and image content tags
+    # Samsung Gallery (com.samsung.cmh cmh.db): stories (albums the Gallery made or the user made) 
     dict(name='samsung_gallery_stories', db=r'cmh\.db',
          tables=('story',),
          need=('title', 'start_time', 'end_time', 'media_count', 'is_manual'),
          fields=[('start_utc', 'start_time', ms), ('end_utc', 'end_time', ms), ('title', 'title', None),
                  ('photos_and_videos', 'media_count', None), ('made_by_user', 'is_manual', yes_no), ('shared', 'is_shared', yes_no),
                  ('created_utc', 'creation_time', ms), ('modified_utc', 'modification_time', ms),
-                 ('latitude', 'story_latitude', None), ('longitude', 'story_longitude', None), ('type', 'type', None)]),
-    dict(name='samsung_gallery_tags', db_only=True, db=r'cmh\.db',
-         tables=('tags',), need=('tag_type', 'tag_display_name', 'tag_data'),
-         fields=[('tag_kind', 'tag_display_name', None), ('tag', 'tag_data', None), ('tag_type', 'tag_type', None)]),
+                 ('latitude', 'story_latitude', coord(90)), ('longitude', 'story_longitude', coord(180)), ('type', 'type', None)]),
     # Google contact search index (com.google.android.gms databases/icing_contacts.db): a copy of the contacts
     dict(name='google_contact_index', db=r'icing_contacts\.db',
          tables=('contacts',),
@@ -1006,10 +1021,11 @@ ARTIFACTS = [
          fields=[('data', 'name', None), ('auto_sync', 'auto_sync', yes_no), ('syncable', 'is_syncable', yes_no),
                  ('app', 'package_name', None), ('authority', 'authority', None), ('network', 'network_option', None)]),
     dict(name='calendar_events', db=r'calendar\.db',
-         tables=('Events',), need=('title', 'dtstart'),
+         tables=('Events',), need=('title', 'dtstart'),   # calendar: filled from the Calendars table
          fields=[('start_utc', 'dtstart', ms), ('end_utc', 'dtend', ms), ('title', 'title', None),
                  ('location', 'eventLocation', None), ('latitude', 'latitude', coord(90, 1e6)), ('longitude', 'longitude', coord(180, 1e6)),
-                 ('description', 'description', None)]),
+                 ('description', 'description', None), ('calendar', None, None), ('calendar_account', None, None),
+                 ('calendar_id', 'calendar_id', None)]),
     dict(name='launcher_shortcuts', db=r'launcher.*\.db',
          tables=('favorites',), need=('title', 'intent'),
          fields=[('title', 'title', None), ('app', 'intent', intent_app), ('placement', 'container', launcher_place),
@@ -1026,8 +1042,6 @@ ARTIFACTS = [
                  ('kind', 'type', lambda v: 'expiry time' if isinstance(v, str) and v.startswith('EXP:') else 'token'),
                  ('expires_utc', '@row', lambda d: sec(int(d['authtoken'])) if str(d.get('type')).startswith('EXP:')
                   and str(d.get('authtoken')).isdigit() else None),
-                 ('token_start', '@row', lambda d: None if str(d.get('type')).startswith('EXP:') else
-                  (d['authtoken'][:12] + '…' if isinstance(d.get('authtoken'), str) else None)),
                  ('token_length', 'authtoken', lambda v: len(v) if isinstance(v, str) else None),
                  ('account_id', 'accounts_id', None)]),
     # Telegram (org.telegram.messenger files/file_to_path.db): where downloaded media were saved, and the chat
@@ -1049,9 +1063,9 @@ ARTIFACTS = [
     dict(name='wifi_locations', db=r'wifigeofence\.db',
          tables=('geofence_wifi',), need=('config_key', 'latitude_major', 'longitude_major'),
          fields=[('time_utc', 'time_major', ms), ('ssid', 'config_key', wifi_ssid), ('bssid', 'bssid', None),
-                 ('latitude', 'latitude_major', None), ('longitude', 'longitude_major', None),
-                 ('latest_time_utc', 'time', ms), ('latest_latitude', 'latitude', None),
-                 ('latest_longitude', 'longitude', None)]),
+                 ('latitude', 'latitude_major', coord(90)), ('longitude', 'longitude_major', coord(180)),
+                 ('latest_time_utc', 'time', ms), ('latest_latitude', 'latitude', coord(90)),
+                 ('latest_longitude', 'longitude', coord(180))]),
     dict(name='wifi_toggle_history', db=r'WifiHistory\.db',
          tables=('WifiHistory',), need=('package_name', 'enable_number'),
          fields=[('time_utc', 'time_stamp', ms), ('package', 'package_name', None),
@@ -1061,10 +1075,6 @@ ARTIFACTS = [
          tables=('usageEvents',), need=('timeStamp', 'eventType'),
          fields=[('time_utc', 'timeStamp', ms), ('event', 'eventType', usage_event), ('package_id', 'pkgId', None),
                  ('class_name', 'className', None)]),
-    dict(name='battery_events', db=r'sec_batterystats_history',
-         tables=('BATTERY_EVENT_HISTORY',), need=('update_time', 'event_type', 'event_value'),
-         fields=[('time_utc', 'update_time', ms), ('event_type', 'event_type', None),
-                 ('event_value', 'event_value', None)]),
     dict(name='device_power_history', db=r'sec_batterystats_history',
          tables=('DEVICE_HISTORY',), need=('start_time', 'end_time', 'screen_on_time'),
          fields=[('start_utc', 'start_time', ms), ('end_utc', 'end_time', ms),
@@ -1081,7 +1091,7 @@ ARTIFACTS = [
          tables=('files',), need=('_data', 'date_added'),
          fields=[('added_utc', 'date_added', sec), ('modified_utc', 'date_modified', sec),
                  ('taken_utc', 'datetaken', ms), ('path', '_data', None), ('mime_type', 'mime_type', None),
-                 ('size', '_size', None), ('latitude', 'latitude', None), ('longitude', 'longitude', None)]),
+                 ('size', '_size', None), ('latitude', 'latitude', coord(90)), ('longitude', 'longitude', coord(180))]),
 ]
 
 
@@ -1136,7 +1146,6 @@ VALIDATORS = {
                                              and isinstance(d.get('data'), str) and d['data'].startswith('<blob ')
                                              and (d.get('reason') is None or _re.match(r'^[a-z_]*$', str(d['reason'])) is not None),
     'bluetooth_bonded': lambda d: isinstance(d.get('address'), str) and _re.match(r'^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$', d['address']) is not None,
-    'car_key_commands': lambda d: _ms_ok(d.get('time')) and _str(d.get('message')),
     'google_photos_local': lambda d: isinstance(d.get('content_uri'), str) and d['content_uri'].startswith('content://')
                                      and (d.get('utc_timestamp') in (None, 0) or _ms_ok(d['utc_timestamp'])),
     'google_photos_remote': lambda d: _str(d.get('dedup_key')) and (_str(d.get('remote_media_key')) or _str(d.get('media_key')))
@@ -1176,9 +1185,6 @@ VALIDATORS = {
     'whatsapp_channel_messages': lambda d: isinstance(d.get('message_row_id'), int) and isinstance(d.get('chat_row_id'), int)
                                            and isinstance(d.get('server_message_id'), int),
     'saved_password_sites': lambda d: _str(d.get('idx_origin')) and isinstance(d.get('idx_username'), str),
-    'gmail_label_counts': lambda d: _str(d.get('label_server_perm_id')) and not d['label_server_perm_id'].startswith('/')
-                                    and isinstance(d.get('unread_count'), int) and isinstance(d.get('total_count'), int)
-                                    and 0 <= d['unread_count'] <= d['total_count'],
     'app_digests': lambda d: isinstance(d.get('package_name'), str) and _re.match(r'^[A-Za-z]\w*(\.\w+)+$', d['package_name']) is not None
                              and isinstance(d.get('digest_sha256'), str) and _re.fullmatch(r'[0-9a-f]{64}', d['digest_sha256']) is not None,
     'snapchat_cache_entries': lambda d: isinstance(d.get('journal_id'), int) and _str(d.get('key'))
@@ -1196,7 +1202,6 @@ VALIDATORS = {
     'samsung_si_apps': lambda d: _str(d.get('col_app_name')) and str(d.get('col_app_uid')).isdigit(),
     'samsung_gallery_stories': lambda d: _str(d.get('title')) and _ms_ok(d.get('start_time'))
                                          and isinstance(d.get('media_count'), int),
-    'samsung_gallery_tags': lambda d: _str(d.get('tag_display_name')) and _str(d.get('tag_data')),
     'google_contact_index': lambda d: isinstance(d.get('contact_id'), int) and _str(d.get('display_name')),
     'google_contact_index_values': lambda d: isinstance(d.get('contact_id'), int) and (
         _str(d.get('email')) and '@' in d['email'] if d.get('@table') == 'emails' else _str(d.get('phone')) and '@' not in d['phone']),
@@ -1254,9 +1259,9 @@ VALIDATORS = {
                                 and isinstance(d.get('longitude_major'), (int, float)),
     'wifi_toggle_history': lambda d: _ms_ok(d.get('time_stamp')) and _str(d.get('package_name')),
     'app_usage_events': lambda d: _ms_ok(d.get('timeStamp')) and isinstance(d.get('eventType'), int) and 0 <= d['eventType'] < 256,
-    'battery_events': lambda d: _ms_ok(d.get('update_time')) and isinstance(d.get('event_type'), int) and 0 <= d['event_type'] < 256,
     'device_power_history': lambda d: _ms_ok(d.get('start_time')) and _ms_ok(d.get('end_time')),
-    'samsung_routines_history': lambda d: _ms_ok(d.get('timestamp')) and _str(d.get('name')),
+    'samsung_routines_history': lambda d: _ms_ok(d.get('timestamp')) and _str(d.get('name'))
+                                          and '[ACTION_BOOT_COMPLETED]' in d['name'],
     'calendars': lambda d: _str(d.get('calendar_displayName')),
     'media_files': lambda d: isinstance(d.get('_data'), str) and d['_data'].startswith('/') and _s_ok(d.get('date_added')),
 }
@@ -1305,8 +1310,8 @@ def parse(labelled):
                                    {n for n, f in zip(cols, alias) if f}}
             key = (spec['name'],) + tuple((k, str(v)) for k, v in row.items()
                                           if k not in ('offset', 'other_possible_tables', 'source') and k not in byrowid)
-            same = next((x for x in seen.get(key, ()) if x['rowid'] is None or row['rowid'] is None
-                         or x['rowid'] == row['rowid']), None)
+            same = next((x for x in seen.get(key, ()) if _may_be_same_db(x['source'], row['source'])
+                         and (x['rowid'] is None or row['rowid'] is None or x['rowid'] == row['rowid'])), None)
             if same is not None:                         # same record found again in another copy
                 same['copies'] += 1
                 if row['offset'] != same['offset']:
@@ -1421,43 +1426,6 @@ def _parts_to_messages(parsed, table, parts, conv_key, make):  # pylint: disable
                                                          for x in ps if not str(x['content_type']).startswith('text/'))) or None
         if row['text'] or row.get('attachments'):
             parsed.setdefault(table, []).append(row)
-
-# Locations: the coordinates the other artifacts found, one row each, by time
-LOCATION_SOURCES = [
-    # (artifact, time field, latitude, longitude, what it is, description fields)
-    ('media_files', ('taken_utc', 'added_utc'), 'latitude', 'longitude', 'photo or video GPS', ('path',)),
-    ('google_photos_local', ('taken_utc',), 'latitude', 'longitude', 'photo or video GPS', ('filename', 'path')),
-    ('google_photos_remote', ('taken_utc',), 'latitude', 'longitude', 'photo or video GPS', ('filename',)),
-    ('google_photos_remote', ('taken_utc',), 'inferred_latitude', 'inferred_longitude', 'photo or video, location inferred by Google', ('filename',)),
-    ('wifi_locations', ('time_utc',), 'latitude', 'longitude', 'Wi-Fi network location', ('ssid', 'bssid')),
-    ('wifi_locations', ('latest_time_utc',), 'latest_latitude', 'latest_longitude', 'Wi-Fi network location (latest)', ('ssid', 'bssid')),
-    ('samsung_weather_locations', ('updated_utc', 'observed_utc'), 'latitude', 'longitude', 'weather location', ('place', 'state', 'country')),
-    ('samsung_app_usage_log', (), 'latitude', 'longitude', 'phone location when an app was used', ('app', 'time')),
-    ('samsung_gallery_stories', ('start_utc',), 'latitude', 'longitude', 'Gallery story location', ('title',)),
-    ('evernote_notes', ('created_utc',), 'latitude', 'longitude', 'Evernote note location', ('title', 'place_name')),
-    ('evernote_attachments', ('timestamp_utc',), 'latitude', 'longitude', 'Evernote attachment location', ('filename',)),
-    ('calendar_events', ('start_utc',), 'latitude', 'longitude', 'calendar event location', ('title', 'location')),
-]
-LOCATION_COLUMNS = ['time_utc', 'latitude', 'longitude', 'kind', 'description', 'from_artifact', 'source', 'copies',
-                    'other_offsets']
-
-
-def all_locations(parsed):
-    out = []
-    for name, times, la, lo, kind, desc in LOCATION_SOURCES:
-        for r in parsed.get(name, []):
-            lat, lon = coord(90)(r.get(la)), coord(180)(r.get(lo))
-            if lat is None or lon is None or (abs(lat) < 0.01 and abs(lon) < 0.01):
-                continue
-            t = next((r[f] for f in times if r.get(f)), None)
-            d = ', '.join(str(r[f]) for f in desc if r.get(f) not in (None, ''))
-            if name == 'samsung_app_usage_log' and r.get('time'):
-                d = d.replace(str(r['time']), 'at %s (as stored, no time zone)' % r['time'])
-            out.append(dict(offset=r.get('offset'), time_utc=t, latitude=round(lat, 7), longitude=round(lon, 7), kind=kind,
-                            description=d or None, from_artifact=name, source=r.get('source'), copies=r.get('copies'),
-                            other_offsets=r.get('other_offsets')))
-    out.sort(key=lambda x: (x['time_utc'] is None, x['time_utc'] or ''))
-    return out
 
 # Device owner's profile ("Me" card): contacts provider keeps it in profile.db (Samsung: profile_sa.db), with
 # raw contact ids from ContactsContract.Profile.MIN_ID = Long.MAX_VALUE - Integer.MAX_VALUE upwards
@@ -1616,6 +1584,26 @@ def resolve(parsed):
         if kk['owner'] == 'app' and isinstance(kk['uid_or_namespace'], int):
             kk['user'], kk['app_uid'] = divmod(kk['uid_or_namespace'], 100000)
 
+    # Calendar events: the calendar each belongs to (Calendars._id of the same database)
+    cals = {(_db(c['source']), c['rowid']): c for c in parsed.get('calendars', []) if c['rowid'] is not None}
+    for e in parsed.get('calendar_events', []):
+        c = cals.get((_db(e['source']), e['calendar_id']))
+        if c:
+            e['calendar'], e['calendar_account'] = c['name'], c['account']
+
+    # Samsung Routines logs Android's boot-completed broadcast, once per component: one row per restart
+    boots = []
+    for r in sorted(parsed.get('samsung_routines_history', []), key=lambda r: r['time_utc']):
+        if boots and _seconds_apart(boots[-1]['time_utc'], r['time_utc']) <= 60:
+            boots[-1]['hits'] += 1
+            boots[-1]['other_offsets'] = ' '.join(x for x in (boots[-1]['other_offsets'], '0x%X' % r['offset']) if x)
+        else:
+            boots.append(dict(offset=r['offset'], time_utc=r['time_utc'], item='Android finished starting',
+                              value='ACTION_BOOT_COMPLETED', meaning='boot-completed broadcast received by Samsung Routines',
+                              evidence='Samsung Routines log (routine.db, routine_history), %s' % r['source'],
+                              hits=1, other_offsets=r.get('other_offsets') or ''))
+    parsed['boot_history'] = boots
+
     # auth tokens: the account each belongs to (accounts._id of the same database)
     accs = {(_db(a['source']), a['rowid']): a for a in parsed.get('android_accounts', []) if a['rowid'] is not None}
     for t in parsed.get('account_authtokens', []):
@@ -1767,7 +1755,13 @@ def resolve(parsed):
     for x in parsed.get('whatsapp_edits', []):
         m = one(x)
         if m:
-            x.update(chat=m.get('chat_subject') or m.get('chat_jid'), direction=m['direction'], text_now=m['text'])
+            for same in msgs[(_db(x['source']), x['message_id'])]:
+                same['edited_utc'] = max(x['edited_utc'], same.get('edited_utc') or '')
+        else:                                    # the message row was not in RAM, or two versions of it differ
+            row = {k: None for k in field_names('whatsapp_messages')}
+            row.update(edited_utc=x['edited_utc'], offset=x['offset'], source=x['source'], copies=x['copies'],
+                       other_offsets=x['other_offsets'], rowid=x['message_id'])
+            parsed.setdefault('whatsapp_messages', []).append(row)
     for x in parsed.get('whatsapp_channel_messages', []):
         m = one(x)
         c = chats.get(x['source'], x['chat_row_id'])
@@ -1786,8 +1780,12 @@ def resolve(parsed):
 
     # Samsung Device Care: name the app of each UID from the package names these databases hold themselves
     name_uids(parsed, uid_names_from(parsed))
-    parsed['all_locations'] = all_locations(parsed)
     return parsed
+
+
+def _seconds_apart(a, b):
+    """Seconds between two of the 'YYYY-MM-DD HH:MM:SS[.mmm]' times this module writes."""
+    return abs((datetime.datetime.fromisoformat(b) - datetime.datetime.fromisoformat(a)).total_seconds())
 
 
 def uid_names_from(parsed):
@@ -1842,7 +1840,7 @@ def name_uids(parsed, names):
                 r['app'] = app_for_uid(names, r['uid'])
 
 
-EXTRA_TABLES = {'contact_details': ['contact', 'raw_contact_id', 'kind', 'value', 'label', 'device_owner', 'source', 'copies',
+EXTRA_TABLES = {'boot_history': ['time_utc', 'item', 'value', 'meaning', 'evidence', 'hits', 'other_offsets'],
+                'contact_details': ['contact', 'raw_contact_id', 'kind', 'value', 'label', 'device_owner', 'source', 'copies',
                                     'other_offsets'],
-                'device_owner_profile': ['name', 'kind', 'value', 'type', 'custom_label', 'raw_contact_id', 'source', 'copies', 'other_offsets'],
-                'all_locations': LOCATION_COLUMNS}
+                'device_owner_profile': ['name', 'kind', 'value', 'type', 'custom_label', 'raw_contact_id', 'source', 'copies', 'other_offsets']}

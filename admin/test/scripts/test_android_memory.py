@@ -15,8 +15,8 @@ sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
-from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, media_carve, net_sockets,
-                                    page_cache, prefs_xml, record_carve, sqlite_pages, stages)
+from scripts.android_memory import (artifact_parsers, clipboard, installed_apps, instagram_pending, kernel_mm, media_carve,
+                                    net_sockets, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages)
 from scripts.artifacts import androidMemory
 
 P = 4096
@@ -247,6 +247,119 @@ class Records(unittest.TestCase):
 
     def test_every_table_names_its_database(self):
         self.assertEqual([], [s['name'] for s in artifact_parsers.ARTIFACTS if not s.get('db')])
+
+
+def proto(*fields):
+    """A protobuf message from (number, int | str | bytes) pairs."""
+    def varint(v):
+        out = b''
+        while v > 0x7f:
+            out, v = out + bytes([v & 0x7f | 0x80]), v >> 7
+        return out + bytes([v])
+    out = b''
+    for n, v in fields:
+        if isinstance(v, int):
+            out += varint(n << 3) + varint(v)
+        else:
+            v = v.encode() if isinstance(v, str) else v
+            out += varint(n << 3 | 2) + varint(len(v)) + v
+    return out
+
+
+class Joins(unittest.TestCase):
+    """Rows of one table completed from another of the same database."""
+
+    @staticmethod
+    def parsed(*rows):
+        """rows: (database path, table, columns, rowid, values)."""
+        labelled = []
+        for n, (db, table, cols, rowid, values) in enumerate(rows):
+            alias = [False] * len(cols)
+            row = dict(offset=P * (n + 1), rowid=rowid, ncols=len(cols), values=values, source='rebuilt file ' + db)
+            labelled.append((row, table, cols, [], alias, [(table, cols, alias)]))
+        out = artifact_parsers.parse(labelled)
+        artifact_parsers.resolve(out)
+        return out
+
+    def test_install_request_data_is_decoded(self):
+        blob = sqlite_carve.Blob(proto((1, 1700000005000), (2, proto((2, 'com.example.app'), (6, 'me@example.com'),
+                                                                     (7, 'Example App'), (20, 1700000000000)))), True)
+        cols = ['pk', 'data', 'state', 'reason']
+        db = '/data/data/com.android.vending/databases/install_queue.db'
+        whole, cut = self.parsed((db, 'install_requests', cols, 1, ['com.example.app', blob, 2, 'single_install']),
+                                 (db, 'install_requests', cols, 2, ['com.example.b', '<blob 9 bytes>', 2, 'auto_update'])
+                                 )['play_store_install_requests']
+        self.assertEqual(('Example App', 'me@example.com'), (whole['title'], whole['account']))
+        self.assertTrue(whole['time_1_utc'].startswith('2023-11-14 22:13:25'))
+        self.assertTrue(whole['time_2_utc'].startswith('2023-11-14 22:13:20'))
+        self.assertEqual([None] * 4, [cut[c] for c in ('title', 'account', 'time_1_utc', 'time_2_utc')])
+
+    def test_event_names_its_own_databases_calendar(self):
+        dbs = ['/data/user/%d/com.android.providers.calendar/databases/calendar.db' % n for n in (0, 10)]
+        ev = ['title', 'dtstart', 'calendar_id']
+        cal = ['name', 'account_name', 'account_type', 'ownerAccount', 'calendar_displayName']
+        rows = [(d, 'Calendars', cal, 1, [n, n + '@example.com', 'LOCAL', n, n]) for d, n in zip(dbs, ('one', 'two'))]
+        rows += [(d, 'Events', ev, 5, ['lunch', 1700000000000, c]) for d, c in ((dbs[0], 1), (dbs[1], 1), (dbs[1], 9))]
+        self.assertEqual([('one', 'one@example.com'), ('two', 'two@example.com'), (None, None)],
+                         [(e['calendar'], e['calendar_account']) for e in self.parsed(*rows)['calendar_events']])
+
+    def test_whatsapp_edit_time_is_on_its_message(self):
+        db = '/data/data/com.whatsapp/databases/msgstore.db'
+        msg = ['chat_row_id', 'from_me', 'timestamp', 'text_data', 'status']
+        edit = ['message_row_id', 'original_key_id', 'edited_timestamp', 'sender_timestamp']
+        rows = self.parsed((db, 'message', msg, 7, [1, 0, 1700000000000, 'hello', 0]),
+                           (db, 'message', msg, 8, [1, 0, 1700000001000, 'other', 0]),
+                           (db, 'message_edit_info', edit, 7, [7, 'A' * 20, 1700000060000, 1700000000000]),
+                           (db, 'message_edit_info', edit, 9, [9, 'B' * 20, 1700000120000, 1700000000000]),
+                           )['whatsapp_messages']
+        got = {r['rowid']: (r['text'], (r['edited_utc'] or '')[:19]) for r in rows}
+        self.assertEqual({7: ('hello', '2023-11-14 22:14:20'), 8: ('other', ''), 9: (None, '2023-11-14 22:15:20')}, got)
+
+    def test_routines_log_gives_one_row_per_restart(self):
+        db = '/data/data/com.samsung.android.app.routines/databases/routine.db'
+        cols = ['name', 'timestamp']
+        boot, t = 'x [ACTION_BOOT_COMPLETED] y', 1700000000000
+        out = self.parsed(*[(db, 'routine_history', cols, i, [text, when]) for i, (text, when) in enumerate(
+            [(boot, t), ('other entry', t + 10), (boot, t + 900), (boot, t + 86400000)])])
+        self.assertEqual([2, 1], [r['hits'] for r in out['boot_history']])
+        self.assertEqual('0x3000', out['boot_history'][0]['other_offsets'])
+
+
+class InstagramPending(unittest.TestCase):
+    PATH = '/data/data/com.instagram.android/files/123_pending_media.json'
+
+    def test_entries_and_missing_page(self):
+        entry = {'mediaType': 'PHOTO', 'lastUserInteractionTime': 1700000000000, 'time_created': 1699999999000,
+                 'originalImageMediaPath': '/storage/emulated/0/DCIM/a.jpg', 'latitude': 0.0, 'longitude': 0.0,
+                 'serverStatus': 'UPLOADED', 'is_draft': False, 'other': 'x' * P}
+        data = json.dumps([entry, dict(entry, is_draft=True, latitude=1.5, longitude=-2.5)]).encode()
+        rows = instagram_pending.uploads(*dump({self.PATH: data}), log=quiet)
+        self.assertEqual([('no', None, None), ('yes', 1.5, -2.5)],
+                         [(r['draft'], r['latitude'], r['longitude']) for r in rows])
+        self.assertEqual(('2023-11-14 22:13:20.000', '123'), (rows[0]['last_interaction_utc'], rows[0]['account_id']))
+        said = []
+        self.assertEqual([], instagram_pending.uploads(*dump({self.PATH: data}, {(self.PATH, 1)}), log=said.append))
+        self.assertIn('not read', said[0])
+
+
+class RemovableStorage(unittest.TestCase):
+    def test_only_cards_and_drives(self):
+        for path in ('/storage/1A2B-3C4D', '/mnt/media_rw/1A2B-3C4D', '/mnt/runtime/write/1A2B-3C4D', '/mnt/expand/uuid'):
+            self.assertTrue(kernel_mm.REMOVABLE.match(path), path)
+        for path in ('/storage/emulated', '/storage/emulated/0', '/storage/self/primary', '/mnt/runtime/default/emulated',
+                     '/data', '/mnt/vendor/efs'):
+            self.assertFalse(kernel_mm.REMOVABLE.match(path), path)
+
+
+class Artifacts(unittest.TestCase):
+    def test_every_artifact_has_a_stage_and_a_function(self):
+        names = set(androidMemory.__artifacts_v2__)
+        self.assertEqual(names, set(androidMemory._STAGE))  # pylint: disable=protected-access
+        self.assertEqual(names, {n for n in dir(androidMemory) if n.startswith('androidMemory')})
+
+    def test_coordinates_that_mean_no_location_are_blank(self):
+        lat = artifact_parsers.coord(90)
+        self.assertEqual([None, None, None, None, 45.5], [lat(v) for v in (0, -1, -312, None, 45.5)])
 
 
 class Clipboard(unittest.TestCase):

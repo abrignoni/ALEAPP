@@ -108,36 +108,3 @@ def _better_as_message(v, t):
         return False
     letters = sum(c.isalnum() or c in ' .,:/-_@' for c in t)
     return letters < 0.8 * len(t)
-
-
-def render(tree, indent=''):
-    lines = []
-    for num, v in tree:
-        if isinstance(v, list):
-            lines.append('%s%d {' % (indent, num))
-            lines.extend(render(v, indent + '  '))
-            lines.append(indent + '}')
-        elif isinstance(v, str) and not v.startswith('0x') and not v.lstrip('-').replace('.', '', 1).isdigit():
-            lines.append('%s%d: "%s"' % (indent, num, v.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')))
-        else:
-            lines.append('%s%d: %s' % (indent, num, v))
-    return lines
-
-
-def to_text(b, limit=20000):
-    """Readable text of a protobuf message, or None if b is not one."""
-    try:
-        tree = decode(bytes(b))
-    except (ValueError, struct.error):
-        return None
-    s = '\n'.join(render(tree))
-    return s[:limit] + ('\n...' if len(s) > limit else '')
-
-
-def strings(tree):
-    """All text values of a decoded tree, in order."""
-    for _n, v in tree:
-        if isinstance(v, list):
-            yield from strings(v)
-        elif isinstance(v, str) and not v.startswith('0x') and not v.lstrip('-').replace('.', '', 1).isdigit():
-            yield v
