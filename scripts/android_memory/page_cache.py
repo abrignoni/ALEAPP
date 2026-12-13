@@ -1,0 +1,338 @@
+"""Files rebuilt from the kernel page cache, and the SQLite tables read from them.
+
+The kernel stage finds every open file. Each one leads to its page cache: the file's 4 KiB pages in RAM,
+each tagged with its page number in the file (Kernel.calibrate_page_cache / Kernel.file_pages). Putting
+those pages back at their own positions rebuilds the file; pages not in RAM are zero-filled holes and are
+counted. A rebuilt database is read with sqlite_pages, which applies its -wal and skips holes, so its rows
+come with the table and column names of the database itself.
+"""
+import hashlib
+import os
+import re
+import struct
+
+from . import sqlite_carve
+from . import sqlite_pages
+
+REGULAR_FS = ('ext4', 'f2fs', 'vfat', 'exfat', 'sdcardfs', 'fuse', 'esdfs')
+
+
+_EXT = '\\\\?\\'
+
+
+def _plain(p):
+    """The path without an extended-length prefix (ALEAPP hands paths over with one)."""
+    p = str(p)
+    return p[len(_EXT):] if p.startswith(_EXT) else p
+
+
+def _long(p):
+    """Windows refuses paths over 260 characters unless written in their extended form."""
+    return _EXT + os.path.abspath(_plain(p)) if os.name == 'nt' else p
+
+
+def rebuild(k, open_files, outdir=None, log=print):
+    """open_files: rows of the open_files table (struct_file, path, fs_type).
+    Returns (manifest rows, {path: (size, {page index: dump offset})}). Writes files under outdir/files
+    when outdir is given; the dump is only read."""
+    objs = [f['struct_file'] for f in open_files if f.get('struct_file') and f.get('fs_type') in REGULAR_FS]
+    if not objs or not k.calibrate_page_cache(objs):
+        return [], {}
+    seen, rows, cache = set(), [], {}
+    for f in open_files:
+        fo = f.get('struct_file')
+        if not fo or f.get('fs_type') not in REGULAR_FS or not f.get('path'):
+            continue
+        iva, size, pages = k.file_pages(fo)
+        if iva in seen or size is None:
+            continue
+        seen.add(iva)
+        n = (size + 4095) // 4096
+        row = dict(offset=fo, path=f['path'], size=size, pages=n, pages_in_ram=len(pages),
+                   holes=n - len(pages), complete=int(n > 0 and len(pages) == n), saved_as='', sha256='', found_via='open file',
+                   first_page_offset_hex='0x%X' % pages[min(pages)] if pages else '')
+        if pages:
+            prev = cache.get(f['path'])
+            if prev is None or len(pages) > len(prev[1]):
+                cache[f['path']] = (size, pages)
+            if outdir:
+                rel = os.path.join('files', f['path'].lstrip('/').replace(':', '_'))
+                dst = os.path.join(outdir, rel)
+                try:
+                    os.makedirs(_long(os.path.dirname(dst)), exist_ok=True)
+                    if os.path.isdir(_long(dst)):
+                        raise OSError('a folder has this name')
+                    fh = open(_long(dst), 'wb')
+                except OSError:              # a file and a folder with one name, or a name Windows refuses
+                    rel = os.path.join('files', '_renamed', '%X_%s' % (iva & 0xFFFFFFFFFF,
+                                                                       os.path.basename(f['path']).replace(':', '_')))
+                    dst = os.path.join(outdir, rel)
+                    os.makedirs(_long(os.path.dirname(dst)), exist_ok=True)
+                    fh = open(_long(dst), 'wb')
+                h = hashlib.sha256()
+                with fh:
+                    for chunk in file_bytes(k.m, size, pages, chunks=True):
+                        fh.write(chunk)
+                        h.update(chunk)
+                row['saved_as'], row['sha256'] = rel.replace('\\', '/'), h.hexdigest()
+        rows.append(row)
+    log('    page cache: %d distinct open files, %d with pages in RAM, %d complete'
+        % (len(rows), sum(1 for r in rows if r['pages_in_ram']), sum(r['complete'] for r in rows)))
+    return rows, cache
+
+
+def file_bytes(m, size, pages, chunks=False):
+    n = (size + 4095) // 4096
+    parts = []
+    for i in range(n):
+        c = m[pages[i]:pages[i] + 4096] if i in pages else b'\0' * 4096
+        if i == n - 1:
+            c = c[:size - i * 4096]
+        parts.append(c)
+    return parts if chunks else b''.join(parts)
+
+
+WAL_MAGIC = (b'\x37\x7f\x06\x82', b'\x37\x7f\x06\x83')
+
+
+def _wal_committed(b, frames, ps, pages):
+    """Frame offsets whose transaction's commit frame was seen: walking forward from the frame, every frame up to
+    and including a commit frame (header bytes 4-7, the database size after commit, not 0) is wholly in RAM and
+    carries the same salts (header bytes 8-15) as the WAL header, or, when the WAL header is not in RAM, as the
+    frame itself. A missing frame, a different salt or the end of the log before a commit leaves the frame unproven."""
+    def in_ram(o):
+        return all(i // 4096 in pages for i in range(o - o % 4096, o + 24 + ps, 4096))
+    head = b[16:24] if 0 in pages and b[:4] in WAL_MAGIC else None
+    out, run, salt = set(), [], None
+    for o in frames:
+        s = b[o + 8:o + 16]
+        if not in_ram(o) or (head and s != head) or (run and s != salt):
+            run, salt = [], None
+            if not in_ram(o) or (head and s != head):
+                continue
+        salt = s
+        run.append(o)
+        if struct.unpack_from('>I', b, o + 4)[0]:
+            out.update(run)
+            run = []
+    return out
+
+
+def wal_rows(m, cache, log=print):
+    """Rows carved from the frames of write-ahead logs (-wal) whose database is not complete in RAM.
+
+    A WAL frame is a 24-byte header and one database page, so its pages do not line up with memory pages
+    and the page carver misses them; when the database file is complete, read_databases applies the WAL
+    instead. Rows come back in the form sqlite_carve.carve gives (offset = dump offset), with source
+    'carved WAL frame of <database path>' when the frame's commit was seen (see _wal_committed), else
+    'carved WAL frame (commit not seen) of <database path>', for schema_match.label_rows."""
+    out, nwal = [], 0
+    for path, (size, pages) in cache.items():
+        if not path.endswith('-wal') or '<inode' in path or not pages:
+            continue
+        main = cache.get(path[:-4])
+        if main and len(main[1]) == (main[0] + 4095) // 4096:
+            continue
+        b = file_bytes(m, size, pages)
+        ps = struct.unpack_from('>I', b, 8)[0] if b[:4] in WAL_MAGIC else 0
+        if ps not in (512, 1024, 2048, 4096, 8192, 16384, 32768, 65536):
+            mb = file_bytes(m, main[0], main[1]) if main and 0 in main[1] else b''
+            ps = struct.unpack_from('>H', mb, 16)[0] if mb[:15] == b'SQLite format 3' else 4096
+            ps = 65536 if ps == 1 else ps
+        n0 = len(out)
+        frames = list(range(32, len(b) - 24 - ps + 1, 24 + ps))
+        committed = _wal_committed(b, frames, ps, pages)
+        for o in frames:
+            a = o + 24
+            if not any((a + i) // 4096 in pages for i in range(0, ps, 4096)):
+                continue
+            label = 'carved WAL frame of ' if o in committed else 'carved WAL frame (commit not seen) of '
+            for r in sqlite_carve.carve(b, a, a + ps):
+                fo = r['offset']
+                d = pages.get(fo // 4096)
+                if d is None:
+                    continue
+                r['offset'] = d + fo % 4096
+                r['source'] = label + path[:-4]
+                out.append(r)
+        nwal += len(out) > n0
+    log('    WAL frames: %d rows from %d write-ahead logs whose database is not complete in RAM' % (len(out), nwal))
+    return out
+
+
+def name_carved(rows, cache):
+    """Name the file a loose carved row's page belonged to, when the page cache knows it (for example a
+    database whose table list was not in RAM): its source becomes 'carved SQLite page of <path>'."""
+    owner = {}
+    for path, (_size, pages) in cache.items():
+        if '<inode' in path:
+            continue
+        for fo in pages.values():
+            owner[fo >> 12] = path
+    n = 0
+    for r in rows:
+        p = owner.get(r['offset'] >> 12) if isinstance(r.get('offset'), int) else None
+        if p and not r.get('source'):
+            r['source'] = 'carved SQLite page of %s' % p
+            n += 1
+    return n
+
+
+def read_databases(m, cache, log=print):
+    """(labelled rows for artifact_parsers.parse, per-table summary rows) for every rebuilt SQLite file."""
+    labelled, summary = [], []
+    for path, (size, pages) in sorted(cache.items()):
+        if 0 not in pages or m[pages[0]:pages[0] + 16] != b'SQLite format 3\x00':
+            continue
+        main = file_bytes(m, size, pages)
+        wal, wal_map = None, None
+        if path + '-wal' in cache:
+            wsize, wal_map = cache[path + '-wal']
+            wal = file_bytes(m, wsize, wal_map)
+        try:
+            tables, pg = sqlite_pages.read_database(main, wal, pages, wal_map)
+        except Exception as ex:                               # noqa: BLE001  one bad file must not stop the run  # pylint: disable=broad-exception-caught
+            log('    page cache: could not read %s (%s)' % (path, ex))
+            continue
+        src = 'rebuilt file %s' % path
+        for table, cols, alias, rows, stats in tables:
+            summary.append(dict(offset=pages[0], path=path, table=table, rows=len(rows),
+                                pages_read=stats['pages_read'], pages_missing=stats['pages_missing'],
+                                pages_from_wal=len(pg.from_wal)))
+            for rowid, vals, _complete, off in rows:
+                r = dict(offset=off if off is not None else pages[0], rowid=rowid, ncols=len(vals),
+                         values=vals, source=src)
+                labelled.append((r, table, cols, [], alias, [(table, cols, alias)]))
+    log('    page cache: %d rows from %d tables of %d rebuilt databases'
+        % (len(labelled), len(summary), len({s['path'] for s in summary})))
+    return labelled, summary
+
+
+# ---------------------------------------------------------------- saving rebuilt files and database copies
+def _makedirs(path):
+    """Create a folder and its parents, also past Windows' 260-character limit. os.makedirs on an
+    extended (\\\\?\\) path walks up to the bare prefix and fails there, so long paths are created one
+    level at a time from the first folder that exists."""
+    path = os.path.abspath(_plain(path))
+    if os.name != 'nt' or len(path) < 240:
+        os.makedirs(path, exist_ok=True)
+        return
+    todo = []
+    while not os.path.isdir(_long(path)):
+        todo.append(path)
+        parent = os.path.dirname(path)
+        if parent == path:
+            break
+        path = parent
+    for p in reversed(todo):
+        os.mkdir(_long(p))
+
+
+_BAD = re.compile(r'[<>:"|?*\x00-\x1f]')
+
+
+def _open_out(outdir, rel, tag):
+    """Open outdir/rel for writing, falling back to a name under _renamed when the path cannot be used.
+    Returns (file, relative path written)."""
+    dst = os.path.join(outdir, rel)
+    try:
+        _makedirs(os.path.dirname(dst))
+        if os.path.isdir(_long(dst)):
+            raise OSError('a folder has this name')
+        return open(_long(dst), 'wb'), rel
+    except OSError:                  # a file and a folder with one name, or a name Windows refuses
+        top = rel.replace('\\', '/').split('/')[0]
+        rel = os.path.join(top, '_renamed', '%s_%s' % (tag, _BAD.sub('_', os.path.basename(rel))[:150]))
+        dst = os.path.join(outdir, rel)
+        _makedirs(os.path.dirname(dst))
+        return open(_long(dst), 'wb'), rel
+
+
+def save_files(m, cache, outdir, folder='files'):
+    """Write every rebuilt file under outdir/folder/<original path>. Pages not in RAM are zero-filled.
+    Returns {path: (relative path written, sha256)}."""
+    out, outdir = {}, _plain(outdir)
+    for n, (path, (size, pages)) in enumerate(sorted(cache.items())):
+        rel = os.path.join(folder, *(_BAD.sub('_', x).rstrip(' .') or '_' for x in path.strip('/').split('/')))
+        fh, rel = _open_out(outdir, rel, '%05d' % n)
+        h = hashlib.sha256()
+        with fh:
+            for chunk in file_bytes(m, size, pages, chunks=True):
+                fh.write(chunk)
+                h.update(chunk)
+        out[path] = (rel.replace('\\', '/'), h.hexdigest())
+    return out
+
+
+def merged_database(m, cache, path):
+    """One SQLite file for a rebuilt database: its pages, with the committed pages of its -wal file
+    applied, in page order. Pages not in RAM stay zero-filled. The header is set to rollback-journal
+    mode so a viewer does not look for a -wal file next to the copy.
+    Returns (bytes, details) or (None, reason)."""
+    size, pages = cache[path]
+    if 0 not in pages or m[pages[0]:pages[0] + 16] != b'SQLite format 3\x00':
+        return None, 'first page not in RAM' if 0 not in pages else 'not a SQLite database'
+    main = file_bytes(m, size, pages)
+    wal, wal_map = None, None
+    if path + '-wal' in cache:
+        wsize, wal_map = cache[path + '-wal']
+        wal = file_bytes(m, wsize, wal_map)
+    pg = sqlite_pages.Pages(main, wal, pages, wal_map)
+    P = pg.page_size
+    first = pg.pages.get(1) or main[:P]
+    n_header = struct.unpack_from('>I', first, 28)[0]
+    n = max([n_header] + list(pg.pages))
+    missing = [i for i in range(1, n + 1) if pg.get(i) is None]
+    body = bytearray()
+    for i in range(1, n + 1):
+        d = pg.pages.get(i)
+        body += d if d is not None and len(d) == P else b'\0' * P
+    body[18:20] = b'\x01\x01'                       # file format: legacy (no WAL)
+    struct.pack_into('>I', body, 28, n)              # database size in pages
+    return bytes(body), dict(pages=n, pages_missing=len(missing), pages_from_wal=len(pg.from_wal),
+                             missing_pages=' '.join(map(str, missing[:50])) + (' ...' if len(missing) > 50 else ''))
+
+
+def _check(fpath):
+    """What SQLite itself says about a copy: 'ok', or its first complaint."""
+    import sqlite3
+    try:
+        con = sqlite3.connect('file:%s?mode=ro' % fpath.replace('\\', '/'), uri=True)
+        try:
+            res = con.execute('PRAGMA quick_check(1)').fetchone()[0]
+            res = ' '.join(res.replace('*** in database main ***', '').split())
+            con.execute('SELECT count(*) FROM sqlite_master').fetchone()
+        finally:
+            con.close()
+        return res
+    except Exception as ex:                          # noqa: BLE001  a damaged copy is reported, not fatal  # pylint: disable=broad-exception-caught
+        return 'error: %s' % ex
+
+
+def save_databases(m, cache, outdir, folder='databases', log=print):
+    """Write a merged copy of every rebuilt SQLite database under outdir/folder/<original path>.
+    Returns manifest rows."""
+    rows, outdir = [], _plain(outdir)
+    for n, path in enumerate(sorted(cache)):
+        if path.endswith(('-wal', '-shm', '-journal')):
+            continue
+        data, info = merged_database(m, cache, path)
+        if data is None:
+            continue
+        rel = os.path.join(folder, path.lstrip('/').replace(':', '_'))
+        fh, rel = _open_out(outdir, rel, '%05d' % n)
+        with fh:
+            fh.write(data)
+        full = os.path.join(outdir, rel)
+        rows.append(dict(offset=cache[path][1][0], path=path, saved_as=rel.replace('\\', '/'),
+                         sha256=hashlib.sha256(data).hexdigest(), wal_applied=int(path + '-wal' in cache),
+                         sqlite_check=_check(os.path.abspath(full)), **info))
+    log('    page cache: %d database copies written, %d pass SQLite\'s check'
+        % (len(rows), sum(1 for r in rows if r['sqlite_check'] == 'ok')))
+    return rows
+
+
+FILE_COLUMNS = ['path', 'size', 'pages', 'pages_in_ram', 'holes', 'complete', 'saved_as', 'sha256',
+                'first_page_offset_hex']
+DATABASE_COLUMNS = ['path', 'pages', 'pages_missing', 'pages_from_wal', 'wal_applied', 'sqlite_check',
+                    'missing_pages', 'saved_as', 'sha256']

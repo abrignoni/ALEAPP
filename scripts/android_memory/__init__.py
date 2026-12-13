@@ -1,0 +1,177 @@
+"""Android RAM dump reader shared by the Android Memory artifacts.
+
+A RAM dump has no file system, so every artifact in the category reads the same .bin. The work is
+split into stages (system properties, event log, logd, kernel process list, record search, SQLite pages); each stage
+runs at most once per dump in a run and its tables are kept in an in-memory SQLite database that the
+artifacts query. Every row carries the byte offset in the dump it was decoded from.
+
+Stage dependencies: the kernel stage uses the event-log and logd stages' process starts to place
+process start times on the wall clock, so asking for `kernel` runs those first.
+"""
+import datetime
+import mmap
+import os
+import re
+import sqlite3
+import threading
+
+from . import stages as _st
+
+ORDER = ('props', 'events', 'logd', 'kernel', 'records', 'records_app', 'sqlite')
+NEEDS = {'kernel': ('events', 'logd'),
+         'records': ('kernel',),     # full record search (Carved App Records): every table, from the page cache
+         'records_app': ('kernel',), # targeted record search: only tables that artifacts read
+         'sqlite': ('kernel', 'records_app')}       # databases rebuilt from the page cache need the kernel's open files
+YEARS = (2010, 2035)              # plausible timestamp range for decoded records
+
+_cache = {}
+_lock = threading.Lock()
+
+
+def _log(msg):
+    try:
+        from scripts.ilapfuncs import logfunc
+        logfunc(msg)
+    except ImportError:            # used outside ALEAPP
+        print(msg, flush=True)
+
+
+setattr(_st, 'print', lambda *a, **k: _log(' '.join(str(x) for x in a)))     # stage progress goes to the run log
+
+
+class Dump:
+    def __init__(self, path):
+        self.path = path
+        self.fh = open(path, 'rb')                      # read-only; the dump is never written
+        self.m = mmap.mmap(self.fh.fileno(), 0, access=mmap.ACCESS_READ)
+        self.db = sqlite3.connect(':memory:', check_same_thread=False)
+        _st.DUMP_PATH = os.path.abspath(path)           # worker processes open the dump themselves
+        self.done = set()
+        self.carved = []                                # records found by the record search, if it ran
+
+    def _run(self, stage):
+        m, db = self.m, self.db
+        _log('Android Memory: %s stage on %s' % (stage, self.path))
+        if stage == 'props':
+            props = _st.scan_props(m)
+            _st.write_table(db, None, 'system_properties', props, ['source', 'name', 'value'])
+            summary = {}
+            for r in props:
+                if r['name'] in _st.KEY_PROPS:
+                    e = summary.setdefault((r['name'], r['value']), dict(r, hits=0, _offs=set()))
+                    e['_offs'].add(r['offset'])          # copies = distinct places in the dump
+                    e['hits'] = len(e['_offs'])
+            for e in summary.values():
+                e.pop('_offs', None)
+            _st.write_table(db, None, 'key_properties',
+                            sorted(summary.values(), key=lambda r: (_st.KEY_PROPS.index(r['name']), -r['hits'])),
+                            ['name', 'value', 'source', 'hits'])
+            from . import boot_records
+            _st.write_table(db, None, 'boot_shutdown',
+                            boot_records.build(m, props, _st.DUMP_PATH, _st.T_MIN, _st.T_MAX), boot_records.COLUMNS)
+        elif stage == 'events':
+            tags = _st.load_event_tags(m)
+            ev = _st.scan_events(m, tags, ('am_',))
+            ev.sort(key=lambda r: (r.get('_sort') is None, r.get('_sort') or 0, r['offset']))
+            _st.write_table(db, None, 'events', ev,
+                            ['time_utc', 'event', 'tag', 'header', 'writer_pid', 'writer_tid', 'writer_uid',
+                             'f_user', 'f_pid', 'f_uid', 'f_process', 'f_package', 'f_type', 'f_component',
+                             'f_task_id', 'f_reason', 'fields', 'values'])
+        elif stage == 'logd':
+            _st.run_logd_stage(m, db, None, YEARS)
+        elif stage == 'kernel':
+            _st.run_kernel_stage(m, db, None)
+        elif stage in ('records', 'records_app'):
+            # records: every table (only for Carved App Records, which runs before the other database artifacts);
+            # records_app: only the tables some artifact reads, run before every database artifact
+            from . import artifact_parsers, record_carve
+            if stage == 'records_app' and 'records' in self.done:
+                self.done.add(stage)
+                return
+            only = None if stage == 'records' else {t for spec in artifact_parsers.ARTIFACTS for t in spec['tables']}
+            self.carved, crow = (record_carve.from_cache(m, _st.PAGE_CACHE, self.path, log=_log, only=only)
+                                 if _st.PAGE_CACHE else ([], []))
+            _st.write_table(db, None, 'carved_records', crow, record_carve.CARVED_COLUMNS)
+            if 'sqlite' in self.done:
+                _log('Android Memory: record search ran after the database artifacts; its records are listed only '
+                     'in Carved App Records')
+        elif stage == 'sqlite':
+            from . import artifact_parsers, notes_records, schema_match, sqlite_carve
+            rows = list(sqlite_carve.carve(m))
+            schemas = schema_match.collect_schemas(rows)
+            _st.write_table(db, None, 'samsung_notes', notes_records.scan(m, schemas, progress=_log),
+                            notes_records.COLUMNS)
+            schema_match.text_schemas(m, schemas, log=_log)
+            if _st.PAGE_CACHE:
+                from . import page_cache
+                page_cache.name_carved(rows, _st.PAGE_CACHE)
+                rows += page_cache.wal_rows(m, _st.PAGE_CACHE, log=_log)
+            labelled = list(schema_match.label_rows(rows, schemas))
+            if _st.PAGE_CACHE:
+                from . import page_cache
+                rebuilt, summary = page_cache.read_databases(m, _st.PAGE_CACHE, log=_log)
+                _st.write_table(db, None, 'cached_db_tables', summary,
+                                ['path', 'table', 'rows', 'pages_read', 'pages_missing', 'pages_from_wal'])
+                labelled = rebuilt + self.carved + labelled   # rebuilt rows first: a carved copy of one counts as a copy
+            parsed = artifact_parsers.resolve(artifact_parsers.parse(labelled))
+            for name in dict.fromkeys(s['name'] for s in artifact_parsers.ARTIFACTS):
+                _st.write_table(db, None, name, parsed.get(name, []), artifact_parsers.field_names(name))
+            for name, cols in artifact_parsers.EXTRA_TABLES.items():
+                _st.write_table(db, None, name, parsed.get(name, []), cols)
+        db.commit()
+        self.done.add(stage)
+
+    def need(self, *wanted):
+        todo = set()
+        stack = list(wanted)
+        while stack:
+            s = stack.pop()
+            if s not in todo:
+                todo.add(s)
+                stack.extend(NEEDS.get(s, ()))
+        for s in ORDER:
+            if s in todo and s not in self.done:
+                _st.T_MIN = int(datetime.datetime(YEARS[0], 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+                _st.T_MAX = int(datetime.datetime(YEARS[1] + 1, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+                self._run(s)
+        return self
+
+    def rows(self, table, cols, order=None):
+        """Rows of a stage table as lists, in the order of cols. Empty if the table was not written."""
+        if not self.db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+            return []
+        sql = 'SELECT %s FROM "%s"' % (', '.join('"%s"' % c for c in cols), table)
+        if order:
+            sql += ' ORDER BY ' + order
+        return [list(r) for r in self.db.execute(sql)]
+
+
+MIN_SIZE = 512 << 20             # a RAM dump of a phone is at least this large
+KERNEL_BANNER = re.compile(rb'Linux version \d+\.\d+\.\d+')
+BANNER_WINDOW = 1 << 30           # the kernel banner was in the first 1 GiB of every dump tested
+_checked = {}
+
+
+def looks_like_ram(path):
+    """Cheap test before any scan: large enough and the Linux kernel banner in the first 1 GiB.
+    Other .bin files of an extraction are skipped in well under a second."""
+    if path in _checked:
+        return _checked[path]
+    ok = False
+    try:
+        if os.path.getsize(path) >= MIN_SIZE:
+            with open(path, 'rb') as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as m:
+                ok = KERNEL_BANNER.search(m, 0, min(len(m), BANNER_WINDOW)) is not None
+    except (OSError, ValueError):
+        ok = False
+    _checked[path] = ok
+    return ok
+
+
+def get(path, *stages):
+    """The Dump for path with the given stages run (each runs once per path per process)."""
+    with _lock:
+        d = _cache.get(path)
+        if d is None:
+            d = _cache[path] = Dump(path)
+        return d.need(*stages)
