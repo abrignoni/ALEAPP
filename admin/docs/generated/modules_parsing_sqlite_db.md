@@ -318,6 +318,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | cmhTags |
 | colorOSGallery |
 | contacts |
+| coverMe |
 | deviceHealthServices_Battery |
 | discordApiCache |
 | discordChats |
