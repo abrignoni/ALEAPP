@@ -16,7 +16,8 @@ __artifacts_v2__ = {
             "PREF_CURRENT_DEVICE_ADDRESS and Device Type is PREF_CURRENT_DEVICE_TYPE, an integer whose "
             "meaning is not established; all three are reported as stored. Cloud Sync Toggle Status is "
             "cloud_sync_toggle_status and Paired Watch Supports Cloud Sync is "
-            "paired_watch_supports_cloud_sync: Yes for a stored true, No for any other stored value. "
+            "paired_watch_supports_cloud_sync: Yes for a stored true, No for a stored false, and any "
+            "other value as stored. "
             "Both were Yes on the three images with a row. On pixel3_a12 the phone's Bluetooth "
             "configuration (bt_config.conf) has a device with that address and that same name. An "
             "absent key leaves its cell blank and does not show that a setting was off. "
@@ -76,9 +77,10 @@ def _read_prefs(path):
 
 
 def _yes_no(value):
+    """Yes for a stored true, No for a stored false; any other value is kept as stored."""
     if value is None:
         return ""
-    return "Yes" if value == "true" else "No"
+    return {"true": "Yes", "false": "No"}.get(value, value)
 
 
 def _by_user(context, basenames):

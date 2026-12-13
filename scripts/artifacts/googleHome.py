@@ -23,10 +23,11 @@ __artifacts_v2__ = {
             "both 13-digit values on the tested images, read as Unix milliseconds and shown as UTC; "
             "what the app does at those times is not established. "
             "Account comes from the file name only, and is blank with Home Graph Last Refreshed, Third Party "
-            "Agent Info File Created and Selected Home when the name does not decode. Every file name on "
-            "the tested images decoded. "
+            "Agent Info File Created and Selected Home when the name is not strict unpadded base64url "
+            "or does not decode as UTF-8. Every file name on the tested images decoded. "
             "Selected Home is Yes when current_home_id_<account> equals the Home ID, No when it names "
-            "another home and blank when the key is absent. Only Yes was seen on the tested images. "
+            "another home, and blank when the key is absent or either identifier is empty. Only Yes "
+            "was seen on the tested images. "
             "Not reported: two lists in the same protobuf file (top-level fields 4 and 8), which look "
             "like room type and device type catalogues by content and are present on kevin_pocox7_a15, "
             "where the file holds no home record; and files/third_party_providers_<account>.proto, "
@@ -64,6 +65,7 @@ __artifacts_v2__ = {
 
 import base64
 import os
+import re
 import xml.etree.ElementTree as ET
 
 from google.protobuf.message import DecodeError
@@ -86,6 +88,7 @@ _HOME_TYPEDEF = {
 }
 
 _HOME_GRAPH_PREFIX = "home_graph_"
+_BASE64URL = re.compile(r"[A-Za-z0-9_-]+")
 _PREF_FILES = (
     "com.google.android.apps.chromecast.app_preferences.xml",
     "com.google.android.apps.chromecast.app_preferences_no_backup.xml",
@@ -101,8 +104,12 @@ def _text(value):
 def _account_from_filename(path):
     """The account encoded in home_graph_<unpadded base64url>.proto, or ''."""
     stem = os.path.basename(path)[len(_HOME_GRAPH_PREFIX):-len(".proto")]
+    # urlsafe_b64decode drops characters outside the alphabet, so a malformed name could decode
+    # to a real account; only names made wholly of base64url characters are decoded.
+    if not _BASE64URL.fullmatch(stem):
+        return ""
     try:
-        return base64.urlsafe_b64decode(stem + "=" * (-len(stem) % 4)).decode("utf-8")
+        return base64.b64decode(stem + "=" * (-len(stem) % 4), altchars=b"-_", validate=True).decode("utf-8")
     except (ValueError, UnicodeDecodeError):
         return ""
 
@@ -163,6 +170,13 @@ def _home_fields(home):
     }
 
 
+def _selected(selected_id, home_id):
+    """Yes or No only when both identifiers are present; otherwise blank."""
+    if not selected_id or not home_id:
+        return ""
+    return "Yes" if selected_id == home_id else "No"
+
+
 @artifact_processor
 def googleHomeInfo(context):
     data_headers = (
@@ -198,7 +212,7 @@ def googleHomeInfo(context):
                 account, home["home_id"], home["name"], home["address"],
                 home["street"], home["city"], home["state"], home["postal"], home["country"],
                 home["lat"], home["lon"], home["tz"],
-                "" if selected is None else ("Yes" if selected == home["home_id"] else "No"),
+                _selected(selected, home["home_id"]),
                 user,
             ))
 
