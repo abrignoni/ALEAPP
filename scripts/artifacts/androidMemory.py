@@ -19,9 +19,11 @@ _COMMON_NOTES = (
     "Decoded from a physical RAM dump of an Android device, not from a file system. Each row's "
     "Offset is the byte position in the dump the record was read from. Memory holds whatever was "
     "resident at acquisition: a missing record is not evidence that it never existed, and a record "
-    "present may be a stale copy of an earlier state. Tested on three Samsung dumps (Android 9 and "
-    "Android 13); other vendors and versions are code-present but unexercised. A .bin file is read "
-    "only if it is at least 512 MiB and holds a Linux kernel banner in its first 1 GiB.")
+    "present may be a stale copy of an earlier state. A record carved outside its database can be partly "
+    "overwritten. Run on Samsung dumps (Android 9 and Android 13) only. Give the dump as a single .bin file: "
+    "a .bin inside an extraction is not read, nor is one under 512 MiB or with no Linux kernel in it, and "
+    "the run log says so. On one Android 13 dump the kernel's process list was not found, and only system "
+    "properties, event and log entries and carved media were read.")
 
 
 def _meta(name, description, notes):
