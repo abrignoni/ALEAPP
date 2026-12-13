@@ -20,6 +20,8 @@ __artifacts_v2__ = {
             "Google Play services also keeps a wearable.xml with a node id and cloud connection "
             "times. It is not read: it holds them on images that do not have this companion "
             "app too (samsunga53_a14, russell_pixel6a_a13), so it does not show that a watch was paired. "
+            "muted_apps.xml is not read: on the three tested images both of its sets held the same one "
+            "package, and the file does not record who or what added it. "
             "Not covered: the newer companion app (com.google.android.apps.wear.companion) and "
             "watch-side data, which an extraction of the phone does not hold. "
             "An extraction can carry one copy of these files per Android user, and every copy is read."
@@ -35,37 +37,8 @@ __artifacts_v2__ = {
             "hickman_a13": "Android 13 | 1 row",
             "pixel3_a11": "Android 11 | 1 row",
             "pixel3_a12": "Android 12 | 1 row",
-            "russell_pixel6a_a13": "Android 13 | 0 rows (companion app not installed)",
-            "samsunga53_a14": "Android 14 | 0 rows (companion app not installed)",
-        },
-    },
-    "wearOSMutedApps": {
-        "name": "Wear OS - Muted Notification Apps",
-        "description": "Lists the app identifiers in the muted-app sets of the Wear OS companion app.",
-        "author": "@AzkaAzkun",
-        "creation_date": "2026-12-13",
-        "last_update_date": "2026-12-13",
-        "requirements": "none",
-        "category": "Smart Home & Connected Devices",
-        "notes": (
-            "Source: com.google.android.wearable.app shared_prefs/muted_apps.xml. One row per "
-            "entry of each set. Set is the name of the set in the file (key_muted_apps or "
-            "auto_muted_apps2). The file does not record who or what added an entry or when, so "
-            "an entry's presence does not establish that a user muted it. Package names from "
-            "other platforms can appear. shared_prefs/auto_muted_apps.xml repeats the automatic "
-            "set and is not read. friendly_app_names.xml, which maps identifiers to display names, "
-            "is not read. "
-            "On hickman_a13, pixel3_a11 and pixel3_a12 the one entry of each set is the same package in both sets. "
-            "Android User is 0 on every row of the tested images. "
-            "An extraction can carry one copy of this file per Android user, and every copy is read."
-        ),
-        "paths": ("*/com.google.android.wearable.app/shared_prefs/muted_apps.xml",),
-        "output_types": "standard",
-        "artifact_icon": "bell-off",
-        "sample_data": {
-            "hickman_a13": "Android 13 | 2 rows",
-            "pixel3_a11": "Android 11 | 2 rows",
-            "pixel3_a12": "Android 12 | 2 rows",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (no com.google.android.wearable.app folder)",
+            "samsunga53_a14": "Android 14 | 0 rows (no com.google.android.wearable.app folder)",
         },
     },
 }
@@ -76,8 +49,9 @@ import xml.etree.ElementTree as ET
 from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
+
 def _read_prefs(path):
-    """name -> value text for plain entries, name -> list for <set> entries."""
+    """name -> value text; <set> entries are skipped."""
     values = {}
     try:
         root = ET.parse(path).getroot()
@@ -86,11 +60,9 @@ def _read_prefs(path):
         return values
     for elem in root:
         name = elem.get("name")
-        if not name:
+        if not name or elem.tag == "set":
             continue
-        if elem.tag == "set":
-            values[name] = [child.text or "" for child in elem]
-        elif elem.get("value") is not None:
+        if elem.get("value") is not None:
             values[name] = elem.get("value")
         else:
             values[name] = elem.text or ""
@@ -140,19 +112,4 @@ def wearOSPairedWatch(context):
             _yes_no(prefs.get("watch_cloud_sync_status.xml", {}).get("paired_watch_supports_cloud_sync")),
             user,
         ))
-    return data_headers, data_list, "\n".join(sources)
-
-
-@artifact_processor
-def wearOSMutedApps(context):
-    data_headers = ("Set", "App Identifier", "Android User")
-    data_list = []
-    sources = []
-    for user, (prefs, paths) in sorted(_by_user(context, ("muted_apps.xml",)).items()):
-        muted = prefs.get("muted_apps.xml", {})
-        for set_name in sorted(muted):
-            if isinstance(muted[set_name], list):
-                for app_id in muted[set_name]:
-                    data_list.append((set_name, app_id, user))
-        sources.extend(paths)
     return data_headers, data_list, "\n".join(sources)

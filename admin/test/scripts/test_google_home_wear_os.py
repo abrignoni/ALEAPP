@@ -80,11 +80,6 @@ class GoogleHomeWearOsTest(unittest.TestCase):
                 b'<string name="PREF_CURRENT_DEVICE_ADDRESS">00:00:00:00:00:01</string></map>'})
         self.assertEqual([(r["Watch Name"], r["Watch Address"]) for r in rows], [("Test Watch", "00:00:00:00:00:01")])
 
-    def test_muted_apps(self):
-        rows = self._run(wearOS.wearOSMutedApps, {
-            WEAR + "muted_apps.xml": b'<map><set name="key_muted_apps"><string>org.example</string></set></map>'})
-        self.assertEqual([(r["Set"], r["App Identifier"]) for r in rows], [("key_muted_apps", "org.example")])
-
 
 if __name__ == "__main__":
     unittest.main()
