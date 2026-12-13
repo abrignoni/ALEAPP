@@ -1,6 +1,6 @@
 {
   "case1": {
-    "description": "MSAB CTF 2026 Samsung S20. Report one BTU row per distinct EFS source path.",
+    "description": "samsungs20_a13. One row per source file.",
     "maker": "@Sh3nm",
     "make_data": {
       "input_data_path": "SamsungS20FFS.zip",
