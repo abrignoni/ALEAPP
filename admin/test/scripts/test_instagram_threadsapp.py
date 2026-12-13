@@ -14,6 +14,7 @@ import sqlite3
 import tempfile
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 from scripts.artifacts import instagram as module
 
@@ -86,6 +87,80 @@ class InstagramThreadsAppTests(unittest.TestCase):
         path = self._db('com.instagram.android', '100', '200', 'hello', under='export/com.instagram.threadsapp')
         headers, rows, _ = self._run(module.instagramDirectMessages, [path])
         self.assertEqual([row[headers.index('App')] for row in rows], ['com.instagram.android'])
+
+    def _prefs(self, app, username, root='data/data'):
+        path = self.root / root / app / 'shared_prefs' / f'{app}_preferences.xml'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        current = json.dumps({'pk': '100', 'username': username})
+        saved = json.dumps([{'user_info': {'id': '200', 'username': username + '_saved'}}])
+        path.write_text(f'<map><string name="current">{current}</string>'
+                        f'<string name="user_access_map">{saved}</string></map>', encoding='utf-8')
+        return str(path)
+
+    def test_matching_preferences_only_and_separate_conversations(self):
+        apps = ('com.instagram.android', 'com.instagram.threadsapp')
+        paths = []
+        for app in apps:
+            db = self._db(app, '100', '200', 'hello')
+            with sqlite3.connect(db) as conn:
+                conn.execute('UPDATE threads SET thread_info = ?', (json.dumps({'thread_title': 'Same title'}),))
+            conn.close()
+            paths.extend([db, self._prefs(app, app)])
+        for artifact in (module.instagramDirectMessages, module.instagramDirectCalls):
+            headers, rows, sources = self._run(artifact, paths)
+            self.assertEqual(set(sources.splitlines()), set(paths))
+            for row in rows:
+                app = row[headers.index('App')]
+                suffix = '_saved' if artifact == module.instagramDirectMessages else ''
+                self.assertEqual(row[headers.index('Sender Username')], app + suffix)
+                if artifact == module.instagramDirectMessages:
+                    self.assertEqual(row[headers.index('Thread')], 'Same title')
+                    self.assertEqual(row[headers.index('Conversation Key')], f'{app}/t1')
+        headers, rows, sources = self._run(module.instagramAccounts, paths)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(set(sources.splitlines()), set(paths[1::2]))
+        self.assertEqual({r[headers.index('App')] for r in rows}, set(apps))
+
+    def test_threads_never_borrows_a_name_from_instagram_or_another_profile(self):
+        app = 'com.instagram.threadsapp'
+        db = self._db(app, '100', '200', 'hi')
+        wrong = [self._prefs('com.instagram.android', 'wrong'), self._prefs(app, 'other', 'data/user/10')]
+        headers, rows, sources = self._run(module.instagramDirectCalls, [db] + wrong)
+        self.assertEqual(rows[0][headers.index('Sender Username')], '')
+        self.assertEqual(sources, db)
+        right = self._prefs(app, 'right', 'data/user/0')
+        headers, rows, sources = self._run(module.instagramDirectCalls, [db, right] + wrong)
+        self.assertEqual(rows[0][headers.index('Sender Username')], 'right')
+        self.assertEqual(set(sources.splitlines()), {db, right})
+        headers, rows, sources = self._run(module.instagramDirectMessages, [db, right] + wrong)
+        self.assertEqual(rows[0][headers.index('Sender Username')], 'user200')
+        self.assertEqual(sources, db)
+
+    def test_unknown_package_stays_blank(self):
+        db = self._db('com.instagram.threadsapp.decoy', '100', '200', 'hi')
+        for artifact in (module.instagramDirectMessages, module.instagramDirectCalls, module.instagramDirectThreads):
+            headers, rows, _ = self._run(artifact, [db])
+            self.assertEqual(rows[0][headers.index('App')], '')
+
+    def test_preferences_paths_and_conversation_settings(self):
+        for name in ('instagramDirectMessages', 'instagramDirectCalls', 'instagramAccounts'):
+            patterns = module.__artifacts_v2__[name]['paths']
+            for app in ('com.instagram.android', 'com.instagram.threadsapp'):
+                candidate = f'root/data/data/{app}/shared_prefs/{app}_preferences.xml'
+                self.assertTrue(any(fnmatch.fnmatch(candidate, p) for p in patterns))
+        view = module.__artifacts_v2__['instagramDirectMessages']['data_views']['conversation']
+        self.assertEqual(view['conversationDiscriminatorColumn'], 'Conversation Key')
+        self.assertEqual(view['conversationLabelColumn'], 'Thread')
+
+    def test_unreadable_preferences_do_not_lose_a_database(self):
+        app = 'com.instagram.threadsapp'
+        db = self._db(app, '100', '200', 'hi')
+        missing = self._prefs(app, 'missing')
+        pathlib.Path(missing).unlink()
+        with mock.patch.object(module, 'logfunc') as logged:
+            _, rows, _ = self._run(module.instagramDirectCalls, [db, missing])
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(logged.called)
 
 
 if __name__ == '__main__':
