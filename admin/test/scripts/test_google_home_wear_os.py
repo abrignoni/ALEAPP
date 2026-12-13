@@ -1,0 +1,90 @@
+"""googleHome reads every home record, and wearOS names a paired watch only from the companion app."""
+
+import os
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+# pylint: disable=wrong-import-position
+from scripts.artifacts import googleHome, wearOS
+
+HOME = "data/data/com.google.android.apps.chromecast.app/files/home_graph_dGVzdA.proto"
+WEAR = "data/data/com.google.android.wearable.app/shared_prefs/"
+GMS = "data/data/com.google.android.gms/shared_prefs/wearable.xml"
+
+
+def _field(number, payload):
+    """One length-delimited protobuf field; the constructed values stay under 128 bytes."""
+    return bytes([number << 3 | 2, len(payload)]) + payload
+
+
+def _home(home_id, name):
+    coordinates = b"\x09" + struct.pack("<d", 1.5) + b"\x11" + struct.pack("<d", -2.5)
+    return _field(2, _field(1, home_id) + _field(2, name) + _field(3, _field(1, b"1 Test St") + _field(2, coordinates)))
+
+
+class _Context:
+    def __init__(self, root):
+        self.root = root
+
+    def get_files_found(self):
+        return [str(p) for p in sorted(Path(self.root).rglob("*")) if p.is_file()]
+
+    def get_relative_path(self, path):
+        return os.path.relpath(path, self.root).replace("\\", "/")
+
+
+class GoogleHomeWearOsTest(unittest.TestCase):
+
+    def _run(self, function, files):
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(googleHome, "logfunc"), \
+                mock.patch.object(wearOS, "logfunc"):
+            for name, content in files.items():
+                path = Path(root, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            headers, rows, _ = getattr(function, "__wrapped__", function)(_Context(root))
+            names = [h[0] if isinstance(h, tuple) else h for h in headers]
+            self.assertNotIn(root, repr(rows))
+            return [dict(zip(names, row, strict=True)) for row in rows]
+
+    def test_one_home(self):
+        rows = self._run(googleHome.googleHomeInfo, {HOME: _home(b"id-1", b"First")})
+        self.assertEqual([(r["Account"], r["Home Name"], r["Latitude"], r["Longitude"]) for r in rows],
+                         [("test", "First", 1.5, -2.5)])
+
+    def test_two_homes_give_two_rows(self):
+        rows = self._run(googleHome.googleHomeInfo, {HOME: _home(b"id-1", b"First") + _home(b"id-2", b"Second")})
+        self.assertEqual([r["Home Name"] for r in rows], ["First", "Second"])
+
+    def test_second_android_user_adds_a_row_and_a_storage_view_does_not(self):
+        content = _home(b"id-1", b"First")
+        rows = self._run(googleHome.googleHomeInfo, {
+            HOME: content, HOME.replace("data/data", "data/user/0"): content,
+            HOME.replace("data/data", "data/user/10"): _home(b"id-2", b"Second")})
+        self.assertEqual([(r["Home Name"], r["Android User"]) for r in rows], [("First", "0"), ("Second", "10")])
+
+    def test_play_services_alone_is_not_a_paired_watch(self):
+        rows = self._run(wearOS.wearOSPairedWatch, {GMS: b'<map><int name="node_is_enrolled:abcd" value="2" /></map>'})
+        self.assertEqual(rows, [])
+
+    def test_companion_app_names_the_watch(self):
+        rows = self._run(wearOS.wearOSPairedWatch, {
+            WEAR + "com.google.android.wearable.app_preferences.xml":
+                b'<map><string name="adb_hub_target">Test Watch</string>'
+                b'<string name="PREF_CURRENT_DEVICE_ADDRESS">00:00:00:00:00:01</string></map>'})
+        self.assertEqual([(r["Watch Name"], r["Watch Address"]) for r in rows], [("Test Watch", "00:00:00:00:00:01")])
+
+    def test_muted_apps(self):
+        rows = self._run(wearOS.wearOSMutedApps, {
+            WEAR + "muted_apps.xml": b'<map><set name="key_muted_apps"><string>org.example</string></set></map>'})
+        self.assertEqual([(r["Set"], r["App Identifier"]) for r in rows], [("key_muted_apps", "org.example")])
+
+
+if __name__ == "__main__":
+    unittest.main()

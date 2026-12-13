@@ -11,20 +11,25 @@ __artifacts_v2__ = {
         "category": "Smart Home & Connected Devices",
         "notes": (
             "Sources: files/home_graph_<base64 account>.proto (the home record, field 2 of the "
-            "message) and shared_prefs/com.google.android.apps.chromecast.app_preferences.xml and "
+            "message; a file without that field gives no row) and shared_prefs/com.google.android.apps.chromecast.app_preferences.xml and "
             "com.google.android.apps.chromecast.app_preferences_no_backup.xml. The home name, "
             "address, coordinates and time zone are reported as stored in the home record. "
-            "Home Record Time is the millisecond value in field 5 of the address block; its "
-            "meaning is not documented and it is shown as stored. Home Graph Last Refreshed and "
+            "No published schema was found for the file: the fields were identified from their "
+            "content on the tested images. Home Record Time (as stored) is the millisecond value in "
+            "field 5 of the address block; what it records is not established. Home Graph Last Refreshed and "
             "Third Party Agent Info Created come from the preference keys of those names. "
             "Selected Home is Yes when current_home_id_<account> equals the Home ID. "
             "Stores read but not reported: the room types and device types lists in the same "
             "protobuf file, and files/third_party_providers_<account>.proto. They list the "
             "room types, device types and partner services the app offers, so a row in them "
             "does not depend on anything having been set up in the home. "
-            "Not covered: individual devices, named rooms and homes other than "
-            "the selected one. The tested image holds one home and no device records. "
-            "Tested on one extraction (Android 9, 2022); other app versions are unverified. "
+            "Not covered: devices and named rooms. On hickman_a13, pixel3_a11, pixel3_a12 and "
+            "russell_pixel6a_a13 the home record also holds one or two device records (field 7), which "
+            "this artifact does not report. Every tested file holds at most one home; a file that repeats field 2 gives one "
+            "row per home. Address, coordinates and time zone are blank on hickman_a13, where "
+            "the home record carries none. "
+            "Street, City, State, Postal Code and Country are blank where the record holds only the "
+            "one-line address, as on pixel3_a11 and pixel3_a12. "
             "An extraction can carry one copy of these files per Android user, and every copy is read."
         ),
         "paths": (
@@ -34,8 +39,12 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "home",
         "sample_data": {
-            "2022 CTF - Android-001": "Android 9 | 1 row | home record with name, address, "
-                                      "coordinates, time zone and account; no device records",
+            "hickman_a13": "Android 13 | 1 row (no address)",
+            "kevin_pocox7_a15": "Android 15 | 0 rows (the file holds no home record)",
+            "pixel3_a11": "Android 11 | 1 row",
+            "pixel3_a12": "Android 12 | 1 row",
+            "russell_pixel6a_a13": "Android 13 | 1 row",
+            "userb2_a13": "Android 13 | 0 rows (the file holds no home record)",
         },
     }
 }
@@ -90,7 +99,7 @@ def _read_prefs(path):
     try:
         root = ET.parse(path).getroot()
     except (ET.ParseError, OSError) as err:
-        logfunc(f"Google Home - could not read {os.path.basename(path)}: {err}")
+        logfunc(f"Google Home - could not read {os.path.basename(path)}: {type(err).__name__}")
         return values
     for elem in root:
         name = elem.get("name")
@@ -106,17 +115,21 @@ def _ts(value):
         return ""
 
 
-def _read_home(path):
-    """The fields of the home record in a home_graph proto, or None when there is none."""
+def _read_homes(path):
+    """The fields of each home record in a home_graph proto; empty when there is none."""
     try:
         with open(path, "rb") as handle:
             message, _ = blackboxprotobuf.decode_message(handle.read(), _HOME_TYPEDEF)
     except (OSError, LookupError, ValueError, TypeError, DecodeError) as err:
-        logfunc(f"Google Home - could not decode {os.path.basename(path)}: {err}")
-        return None
-    home = message.get("2")
-    if not isinstance(home, dict):
-        return None
+        logfunc(f"Google Home - could not decode {os.path.basename(path)}: {type(err).__name__}")
+        return []
+    homes = message.get("2")
+    if not isinstance(homes, list):
+        homes = [homes]
+    return [_home_fields(home) for home in homes if isinstance(home, dict)]
+
+
+def _home_fields(home):
     location = home.get("3") if isinstance(home.get("3"), dict) else {}
     coords = location.get("2") if isinstance(location.get("2"), dict) else {}
     parts = location.get("7") if isinstance(location.get("7"), dict) else {}
@@ -142,10 +155,10 @@ def _read_home(path):
 @artifact_processor
 def googleHomeInfo(context):
     data_headers = (
-        ("Home Record Time", "datetime"), "Account", "Home ID", "Home Name", "Address",
-        "Street", "City", "State", "Postal Code", "Country", "Latitude", "Longitude",
-        "Time Zone", "Selected Home", ("Home Graph Last Refreshed", "datetime"),
-        ("Third Party Agent Info Created", "datetime"), "Android User", "Source File",
+        ("Home Graph Last Refreshed", "datetime"), ("Home Record Time (as stored)", "datetime"),
+        ("Third Party Agent Info Created", "datetime"), "Account", "Home ID", "Home Name", "Address",
+        "Street", "City", "State", "Postal Code", "Country",
+        ("Latitude", "latitude"), ("Longitude", "longitude"), "Time Zone", "Selected Home", "Android User",
     )
     data_list = []
     sources = []
@@ -162,22 +175,23 @@ def googleHomeInfo(context):
         name = os.path.basename(path)
         if not (name.startswith(_HOME_GRAPH_PREFIX) and name.endswith(".proto")):
             continue
-        home = _read_home(path)
-        if home is None:
+        homes = _read_homes(path)
+        if not homes:
             continue
         sources.append(path)
         user = android_user(context.get_relative_path(path))
         prefs = prefs_by_user.get(user, {})
-        account = _account_from_filename(path) or home["owner"]
-        selected = prefs.get(f"current_home_id_{account}")
-        data_list.append((
-            _ts(home["record_ts"]), account, home["home_id"], home["name"], home["address"],
-            home["street"], home["city"], home["state"], home["postal"], home["country"],
-            home["lat"], home["lon"], home["tz"],
-            "" if selected is None else ("Yes" if selected == home["home_id"] else "No"),
-            _ts(prefs.get(f"home_graph_last_refreshed_{account}")),
-            _ts(prefs.get(f"THIRD_PARTY_AGENT_INFO_FILE_CREATION_TIMESTAMP_{account}")),
-            user, path,
-        ))
+        for home in homes:
+            account = _account_from_filename(path) or home["owner"]
+            selected = prefs.get(f"current_home_id_{account}")
+            data_list.append((
+                _ts(prefs.get(f"home_graph_last_refreshed_{account}")), _ts(home["record_ts"]),
+                _ts(prefs.get(f"THIRD_PARTY_AGENT_INFO_FILE_CREATION_TIMESTAMP_{account}")),
+                account, home["home_id"], home["name"], home["address"],
+                home["street"], home["city"], home["state"], home["postal"], home["country"],
+                home["lat"], home["lon"], home["tz"],
+                "" if selected is None else ("Yes" if selected == home["home_id"] else "No"),
+                user,
+            ))
 
     return data_headers, data_list, "\n".join(sources)
