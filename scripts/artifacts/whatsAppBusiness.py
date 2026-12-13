@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "status@broadcast jids, read the same way as WhatsApp - Contacts",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Runs the same reader as WhatsApp - Contacts on com.whatsapp.w4b files only, so "
@@ -71,9 +71,9 @@ __artifacts_v2__ = {
         "name": "WhatsApp Business - One To One Messages",
         "description": "WhatsApp Business messages in chats that are not groups or channels, read the same "
                        "way as WhatsApp - One To One Messages",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Runs the same reader as WhatsApp - One To One Messages on com.whatsapp.w4b files "
@@ -88,7 +88,8 @@ __artifacts_v2__ = {
                  "file shows in Media, 2 outgoing replies, and on the last key one more outgoing text "
                  "sent as a quick reply. Each key also gave 1 Incoming text that is not in the action "
                  "log and 2 Outgoing system messages. 3 Outgoing rows stored message_type 90 (2) or "
-                 "124 (1), which are shown as stored because their meaning was not established. "
+                 "124 (1): 90 is shown as Call, the third-party label WhatsApp - One To One Messages "
+                 "describes, and 124 as stored, its meaning not established. "
                  "Location messages, static or live, were not exercised. Final Location Timestamp, "
                  "Shared Latitude/Starting Latitude (Live Location), Shared Longitude/Starting "
                  "Longitude (Live Location), Duration Live Location Shared (Seconds), Final Live "
@@ -306,14 +307,15 @@ __artifacts_v2__ = {
         "name": "WhatsApp Business - User Profile",
         "description": "Values of five keys in WhatsApp Business's shared_prefs XML files, one row per "
                        "shared_prefs folder",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-06",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Runs the same reader as WhatsApp - User Profile on com.whatsapp.w4b files only, so "
                  "WhatsApp and WhatsApp Business are never read together. The columns are those of "
-                 "WhatsApp - User Profile. Its notes describe the columns it documents. Those notes "
+                 "WhatsApp - User Profile less its three Registration Screen columns, as no WhatsApp "
+                 "Business register_phone_prefs.xml was examined. Its notes describe the columns it documents. Those notes "
                  "were measured on WhatsApp images, not on WhatsApp Business. Tested on the WhatsApp "
                  "Business 2.26.45.80 known-data keys in sample_data (emu_a16_w4b_kd), against actions "
                  "logged while the data was made. On the tested version WhatsApp Business names its "
@@ -327,7 +329,7 @@ __artifacts_v2__ = {
                  "Credit to both. Both PRs were closed without merging.",
         "paths": ('*/com.whatsapp.w4b/shared_prefs/com.whatsapp.w4b_preferences_light.xml',
                   '*/com.whatsapp.w4b/shared_prefs/startup_prefs.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "emu_a16_w4b_kd_w1_channel_followed": "Android 16 | com.whatsapp.w4b 2.26.45.80 | 1 row",
@@ -413,7 +415,9 @@ def get_whatsapp_business_channel_messages(context):
 
 @artifact_processor
 def get_whatsapp_business_user_profile(context):
-    return WhatsApp.get_whatsapp_user_profile.__wrapped__(context)
+    headers, rows, source = WhatsApp.get_whatsapp_user_profile.__wrapped__(context)
+    keep = [i for i, header in enumerate(headers) if not header.startswith('Registration Screen')]
+    return tuple(headers[i] for i in keep), [tuple(row[i] for i in keep) for row in rows], source
 
 
 @artifact_processor

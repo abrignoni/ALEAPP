@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Bluetooth accessories the device holds a Fast Pair record for, with the accessory's address and, where the record carries them, its device name, the name shown for it and the times it was first and last observed.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-04",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": "Read from the Play services LevelDB store "
@@ -23,8 +23,9 @@ __artifacts_v2__ = {
                  "two timestamps are Unix milliseconds and, where both are present, the last "
                  "observation is the later of the two. Their presence varies by image: on four of "
                  "the seven tested images every record carried both, while on the other three "
-                 "they were on 1 of 7, 1 of 11 and 0 of 15 records, so the table leads with the "
-                 "address rather than a time and Last Observed and First Observed can be blank.\n"
+                 "they were on 1 of 7, 1 of 11 and 0 of 15 records, so Last Observed and First "
+                 "Observed can be blank. Last Observed leads the table; a record without it has "
+                 "a blank first column and an empty time on the timeline.\n"
                  "Device Name is field 6, which the cited proto describes as the Bluetooth device "
                  "name from the advertisement, and was blank on three of the "
                  "seven tested images; Title is the name shown for the accessory, which on the "
@@ -233,13 +234,13 @@ def _decode(record):
 @artifact_processor
 def nearby_fast_pair(context):
     data_headers = (
+        ('Last Observed', 'datetime'),
+        ('First Observed', 'datetime'),
         'MAC Address',
         'Device Name',
         'Title',
         'Manufacturer',
         'Item ID',
-        ('Last Observed', 'datetime'),
-        ('First Observed', 'datetime'),
         'Description',
         'State (as stored)',
         'Image Bytes',
@@ -268,13 +269,13 @@ def nearby_fast_pair(context):
                 manufacturer = _text(manufacturer_group.get(_MANUFACTURER))
             image = item.get(_IMAGE)
             data_list.append((
+                _ms(item.get(_LAST_SEEN)),
+                _ms(item.get(_FIRST_SEEN)),
                 _text(item.get(_MAC)) or _text(message.get(_ID)),
                 _text(item.get(_DEVICE_NAME)),
                 _text(item.get(_TITLE)),
                 manufacturer,
                 _text(item.get(_ID)),
-                _ms(item.get(_LAST_SEEN)),
-                _ms(item.get(_FIRST_SEEN)),
                 _text(item.get(_DESCRIPTION)),
                 item.get(_STATE, ''),
                 len(image) if isinstance(image, (bytes, bytearray)) else 0,

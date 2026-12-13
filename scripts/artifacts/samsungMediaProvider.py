@@ -66,7 +66,7 @@ __artifacts_v2__ = {
                  "and the report's located-at line lists every database read, including any "
                  "that returned no rows.",
         "paths": ('*/com.samsung.android.providers.media/databases/media.db*',),
-        "output_types": "all",
+        "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
         "sample_data": {
             "adams_ss135dl_a13": "Android 13 | com.samsung.android.providers.media | 119 rows",

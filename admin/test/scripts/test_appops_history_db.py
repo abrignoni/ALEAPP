@@ -79,7 +79,8 @@ class ArtifactTests(unittest.TestCase):
         self.assertNotIn(1, long_ids)
         self.assertNotIn(2, long_ids)
         self.assertEqual(long_ids[3][index('Access Count')], 7)
-        self.assertEqual(rows[0][len(headers) - 1].count('app_op_history'), 1)
+        # One file per Interval: Interval names the file, so there is no Source File column.
+        self.assertNotIn('Source File', headers)
 
     def test_file_only_rows_are_the_log_difference(self):
         headers, rows, _ = self.run_artifact(module.appops_history_db_file_only)

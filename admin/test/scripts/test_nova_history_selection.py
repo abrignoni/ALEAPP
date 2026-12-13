@@ -65,11 +65,9 @@ class TestNovaHistorySelection(unittest.TestCase):
                 ident = row['Conv ID']
                 self.assertEqual((row['Selected User Message ID'], row['Message Count']),
                                  expected[ident])
-                source = row['Source File']
-                self.assertFalse(Path(source).is_absolute())
-                self.assertTrue((Path(directory)/source).is_file())
+                self.assertIn(row['Android User'], ('0', '10'))
                 if ident == 1:
-                    user = 10 if '/10/' in source else 0
+                    user = row['Android User']
                     self.assertEqual(row['Selected User Message'], f'z earlier user{user}')
                     self.assertEqual(row['Last Message At'], datetime.datetime.fromtimestamp(1700000002, datetime.timezone.utc))
                 if ident == 2:
@@ -86,10 +84,11 @@ class TestNovaHistorySelection(unittest.TestCase):
                 if ident in [6, 7]:
                     self.assertEqual(row['Selected User Message'], '')
                     self.assertNotEqual(row['Selected User Message At'], '')
-            self.assertEqual(len({row['Source File'] for row in rows}), 2)
+            self.assertEqual({row['Android User'] for row in rows}, {'0', '10'})
+            self.assertNotIn('Source File', labels)
 
     def test_no_database_returns_empty_without_error(self):
         headers, rows, sources = nova.nova_chatbot_history.__wrapped__(Context('.', []))
         self.assertEqual(rows, [])
         self.assertEqual(sources, '')
-        self.assertEqual(headers[-1], 'Source File')
+        self.assertEqual(headers[-1], 'Android User')

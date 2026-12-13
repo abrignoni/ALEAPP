@@ -139,6 +139,40 @@ class FreenetMailTest(unittest.TestCase):
         self.assertEqual((row['Seen'], row['Body Format']), ('Yes', 'HTML'))
         self.assertEqual((row['Answered'], row['Forwarded']), ('Yes', 'No'))
 
+    def test_messages_read_the_older_emaildb_layout(self):
+        path = self.root / 'data' / 'data' / PKG / 'databases' / 'emaildb.db'
+        path.unlink()
+        db = sqlite3.connect(path)
+        db.execute('''CREATE TABLE messages (account_email TEXT NOT NULL, bcc TEXT NOT NULL,
+            body TEXT, cc TEXT NOT NULL, date INTEGER NOT NULL, folder_id TEXT NOT NULL,
+            has_attachments INTEGER NOT NULL, is_html INTEGER NOT NULL, preview TEXT,
+            folder_name TEXT NOT NULL, status TEXT NOT NULL, subject TEXT, "to" TEXT NOT NULL,
+            type_id TEXT NOT NULL, uid INTEGER NOT NULL, flag_answered INTEGER NOT NULL,
+            flag_forwarded INTEGER NOT NULL, flag_seen INTEGER NOT NULL,
+            from_email TEXT NOT NULL, from_name TEXT)''')
+        db.execute('''CREATE TABLE folders (account_email TEXT NOT NULL, display_name TEXT NOT NULL,
+            id TEXT NOT NULL, meta_type TEXT NOT NULL)''')
+        db.execute('CREATE TABLE accounts (email TEXT NOT NULL, account_id INTEGER NOT NULL)')
+        db.executemany('INSERT INTO folders VALUES (?, ?, ?, ?)', [
+            ('me@example.com', 'Posteingang', 'INBOX', 'inbox'),
+            ('other@example.com', 'Eingang', 'INBOX', 'inbox')])
+        to = json.dumps([{'email': 'to@example.com', 'imageUrl': None, 'name': 'To Name'}])
+        db.execute('''INSERT INTO messages VALUES ('me@example.com', '[]', 'Plain body', '[]', ?,
+            'INBOX', 0, 0, 'Plain', 'INBOX', 'DOWNLOADED', 'Old subject', ?, 'unknown', 7, 0, 1, 1,
+            'from@example.com', 'From')''', (MS, to))
+        db.commit()
+        db.close()
+        rows = self.run_artifact(fm.freenet_mail_messages)
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row['Date'], datetime(2026, 1, 1, tzinfo=timezone.utc))
+        self.assertEqual((row['Folder'], row['Folder Type'], row['Account Email']),
+                         ('Posteingang', 'inbox', 'me@example.com'))
+        self.assertEqual(row['To'], 'To Name <to@example.com>')
+        self.assertEqual((row['Seen'], row['Answered'], row['Forwarded']), ('Yes', 'No', 'Yes'))
+        self.assertEqual((row['Body Text'], row['Body Format']), ('Plain body', 'Plain'))
+        self.assertEqual((row['Message Type (as stored)'], row['Message UID']), ('unknown', 7))
+
     def test_legacy_messages_read_seconds_and_keep_unmatched_bodies(self):
         rows = self.run_artifact(fm.freenet_mail_legacy_messages)
         self.assertEqual(len(rows), 3)

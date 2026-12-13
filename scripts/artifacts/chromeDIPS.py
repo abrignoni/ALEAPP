@@ -4,10 +4,12 @@ __artifacts_v2__ = {
         "description": "Parses the bounces table of the Chromium DIPS (Detect Incidental Party State) database. Column names differ between Chromium versions; each header names the stored columns it can hold. The User Interaction or Activation headers hold first_user_interaction_time and last_user_interaction_time, or first_user_activation_time and last_user_activation_time when the former are absent. The Stateless Bounce or Bounce headers hold first_stateless_bounce_time and last_stateless_bounce_time, or first_bounce_time and last_bounce_time when the former are absent. Whether the two column names in a pair record the same event is not established here.",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2023-04-07",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
+        "notes": "The time columns are the stored values read as microseconds since 1601-01-01 UTC and"
+                 " shown in UTC, with 0 or an empty value left blank; no source for that reading is "
+                 "recorded here.",
         "paths": ('*/app_chrome/Default/DIPS*', '*/app_sbrowser/Default/DIPS*', '*/app_opera/DIPS*', '*/app_webview/Default/DIPS*'),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -54,20 +56,20 @@ def get_chromeDIPS(context):
     all_data = []
 
     data_headers = [
-        'Site',
+        'Last User Interaction or Activation Timestamp',
         'First Site Storage Timestamp',
         'Last Site Storage Timestamp',
         'First User Interaction or Activation Timestamp',
-        'Last User Interaction or Activation Timestamp',
         'First Stateful Bounce Timestamp',
         'Last Stateful Bounce Timestamp',
         'First Stateless Bounce or Bounce Timestamp',
         'Last Stateless Bounce or Bounce Timestamp',
+        'Site',
     ]
 
-    lava_data_headers = data_headers.copy()
-    for i in range(1, 9):
-        lava_data_headers[i] = (lava_data_headers[i], 'datetime')
+    # Every column except Site is a time.
+    lava_data_headers = [header if header == 'Site' else (header, 'datetime')
+                         for header in data_headers]
 
     all_data_headers = lava_data_headers + ['Browser Name']
 
@@ -128,9 +130,9 @@ def get_chromeDIPS(context):
 
         data_list = []
         for row in all_rows:
-            data_list.append((row[0], _webkit_to_utc(row[1]), _webkit_to_utc(row[2]), _webkit_to_utc(row[3]),
-                              _webkit_to_utc(row[4]), _webkit_to_utc(row[5]), _webkit_to_utc(row[6]),
-                              _webkit_to_utc(row[7]), _webkit_to_utc(row[8])))
+            data_list.append((_webkit_to_utc(row[4]), _webkit_to_utc(row[1]), _webkit_to_utc(row[2]),
+                              _webkit_to_utc(row[3]), _webkit_to_utc(row[5]), _webkit_to_utc(row[6]),
+                              _webkit_to_utc(row[7]), _webkit_to_utc(row[8]), row[0]))
 
         if len(data_list) > 0:
             data_list = [row + (browser_name,) for row in data_list]

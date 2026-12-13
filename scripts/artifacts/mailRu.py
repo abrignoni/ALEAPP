@@ -174,7 +174,7 @@ __artifacts_v2__ = {
             "each database, so neither case was exercised. Android User is read from the database's "
             "path; a path that names no user shows 0, and in the test data every row shows 0 that way."),
         "paths": ('*/ru.mail.mailapp/databases/mail_contacts_v2.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
     },
 }

@@ -105,14 +105,39 @@ class Siminfo(unittest.TestCase):
         headers, rows, source = self.run_artifact([real, real + '-wal', without, fallback, mirror])
 
         self.assertEqual(headers[-3:], ('ICC ID', 'MCC', 'MNC'))
-        self.assertEqual(len(headers), 10)
+        self.assertEqual(len(headers), 13)
         self.assertEqual(rows, [
-            ('0', '+15550100', '001010000000001', 'SIM 1', 'Carrier', 'us', 1, '8901', '001', '01'),
-            ('0', '', '', 'SIM 2', 'Carrier', 'us', 1, '8902', '001', '01'),
-            ('10', '+15550102', '001010000000003', 'SIM 3', 'Carrier', 'us', 3, '8903', '', ''),
-            ('12', '+15550103', '', 'SIM 4', 'Old', '', '', '8904', '', ''),
+            ('0', -1, '+15550100', '', '', '001010000000001', 'SIM 1', 'Carrier', 'us', 1, '8901', '001', '01'),
+            ('0', -1, '', '', '', '', 'SIM 2', 'Carrier', 'us', 1, '8902', '001', '01'),
+            ('10', '', '+15550102', '', '', '001010000000003', 'SIM 3', 'Carrier', 'us', 3, '8903', '', ''),
+            ('12', '', '+15550103', '', '', '', 'SIM 4', 'Old', '', '', '8904', '', ''),
         ])
         self.assertEqual(source.split('\n'), [pathlib.Path(p).as_posix() for p in (real, without, fallback)])
+
+    def test_number_sources_and_slot(self):
+        path = self.path('data', '0')
+        con = sqlite3.connect(path)
+        con.execute(REAL)
+        con.execute('INSERT INTO siminfo (icc_id, sim_id, display_name, carrier_name, number, card_id, '
+                    'iso_country_code, carrier_id, imsi, phone_number_source_carrier, '
+                    'phone_number_source_ims) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                    ('8901', 0, 'SIM 1', 'Carrier', '', '8901', 'us', 1, '001010000000001',
+                     '+15550110', '+15550111'))
+        # carrier_name equal to iso_country_code once blanked IMSI, ISO Code and Carrier ID on any row.
+        con.execute('INSERT INTO siminfo (icc_id, sim_id, display_name, carrier_name, card_id, '
+                    'iso_country_code, carrier_id, imsi) VALUES (?,?,?,?,?,?,?,?)',
+                    ('8902', -1, 'SIM 2', '', '8902', '', 2, '001010000000002'))
+        con.commit()
+        con.close()
+
+        headers, rows, _ = self.run_artifact([str(path)])
+
+        self.assertEqual(headers[1:5], ('SIM Slot (sim_id)', ('Number', 'phonenumber'),
+                                        ('Number From Carrier', 'phonenumber'),
+                                        ('Number From IMS', 'phonenumber')))
+        self.assertEqual(rows[0][:6], ('0', 0, '', '+15550110', '+15550111', '001010000000001'))
+        self.assertEqual(rows[1][:6], ('0', -1, None, '', '', '001010000000002'))
+        self.assertEqual(rows[1][8:10], ('', 2))
 
 
 if __name__ == '__main__':

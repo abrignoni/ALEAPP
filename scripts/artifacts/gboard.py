@@ -25,7 +25,7 @@ __artifacts_v2__ = {
         "description": "Text decoded from the Gboard trainingcache2, trainingcache3 and trainingcachev2 databases, with the app and input field values stored beside it. The field meanings are not sourced. In trainingcachev2 a session with no decoded text is not reported.",
         "author": "@ydkhatri",
         "creation_date": "2021-01-09",
-        "last_update_date": "2026-11-26",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Device Activity",
         "notes": ("Each protobuf payload is decoded on its own. A payload that does not decode is logged and "
@@ -287,10 +287,10 @@ def get_gboardCache_keystrokes(context):
         source_paths.append(file_found)
         name = os.path.basename(file_found)
         for ke in events:
-            data_list.append((name, _str_to_utc(ke.event_date), ke.id, ke.text, ke.app,
+            data_list.append((_str_to_utc(ke.event_date), name, ke.id, ke.text, ke.app,
                               ke.textbox_name, ke.textbox_id))
 
-    data_headers = ('Source', ('Event Timestamp', 'datetime'), 'ID', 'Text', 'App', 'Input Name', 'Input ID')
+    data_headers = (('Event Timestamp', 'datetime'), 'Source', 'ID', 'Text', 'App', 'Input Name', 'Input ID')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

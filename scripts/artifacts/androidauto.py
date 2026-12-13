@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Rows of the allowedcars table in Android Auto's carservicedata.db: car and head unit details, with the connectiontime column read as a Unix millisecond time",
         "author": "its5Q, @AlexisBrignoni, Codex",
         "creation_date": "2025-07-28",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Travel & Vehicles",
         "notes": "One row per row of the allowedcars table. On every copy examined the same database also has a rejectedcars "
@@ -12,7 +12,7 @@ __artifacts_v2__ = {
                  "a car in allowedcars, or what event the connectiontime column marks, is not established; a row is "
                  "not by itself shown to be a completed connection. The connectiontime column is declared INTEGER and "
                  "held a 13-digit value on all 15 rows found in 8 of the 11 corpus images that hold the database, and on all 8 rows of one further Android 16 image, read here as Unix milliseconds and shown "
-                 "in UTC to the second. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one, and Source File names the copy a row came from.",
+                 "in UTC to the second. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one. Android User is the Android user number taken from the path of the copy a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot.",
         "paths": ('*/com.google.android.projection.gearhead/databases/carservicedata.db*'),
         "output_types": "standard",
         "artifact_icon": "truck",
@@ -31,7 +31,7 @@ __artifacts_v2__ = {
         "description": "Rows of the rejectedcars table in Android Auto's carservicedata.db: car and head unit details, with the connectiontime column read as a Unix millisecond time",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Travel & Vehicles",
         "notes": "One row per row of the rejectedcars table, which has the same columns as allowedcars and is read "
@@ -43,7 +43,7 @@ __artifacts_v2__ = {
                  "table was present with the same columns as allowedcars and held no rows, so the stored values of a rejectedcars "
                  "row (including whether connectiontime and the Wi-Fi columns are filled the way allowedcars rows "
                  "are) have not been decoded from real data, and the row handling was exercised on a constructed "
-                 "database only. An empty table is not evidence that no car was ever rejected. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one, and Source File names the copy a row came from.",
+                 "database only. An empty table is not evidence that no car was ever rejected. Each carservicedata.db is read once per Android user; duplicate storage views of one copy are collapsed to one. Android User is the Android user number taken from the path of the copy a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot.",
         "paths": ('*/com.google.android.projection.gearhead/databases/carservicedata.db*',),
         "output_types": "standard",
         "artifact_icon": "truck",
@@ -60,7 +60,7 @@ __artifacts_v2__ = {
 import os
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, null_absent_columns, convert_unix_ts_to_utc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 _CARS_QUERY = '''
     SELECT
@@ -105,16 +105,16 @@ def _car_rows(context, table):
         sources.append(source_path)
         if not _has_table(source_path, table):
             continue
-        relative = context.get_relative_path(source_path)
+        user = android_user(context.get_relative_path(source_path))
         for record in get_sqlite_db_records(source_path, null_absent_columns(source_path, query)):
             connectiontime = convert_unix_ts_to_utc(record[0])
-            data_list.append((connectiontime, record[1], record[2], record[3], record[4], record[5], record[6], record[7], record[8], record[9], record[10], record[11], relative))
+            data_list.append((connectiontime, record[1], record[2], record[3], record[4], record[5], record[6], record[7], record[8], record[9], record[10], record[11], user))
     return data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def extract_android_auto(context):
-    data_headers = (('connectiontime', 'datetime'), 'Manufacturer', 'Model', 'Year', 'Bluetooth MAC', 'Wi-Fi SSID', 'Wi-Fi BSSID', 'Wi-Fi Password', 'Head Unit Make', 'Head Unit Model', 'Head Unit Software Version', 'Vehicle Client ID', 'Source File')
+    data_headers = (('connectiontime', 'datetime'), 'Manufacturer', 'Model', 'Year', 'Bluetooth MAC', 'Wi-Fi SSID', 'Wi-Fi BSSID', 'Wi-Fi Password', 'Head Unit Make', 'Head Unit Model', 'Head Unit Software Version', 'Vehicle Client ID', 'Android User')
     data_list, source_path = _car_rows(context, 'allowedcars')
 
     return data_headers, data_list, source_path
@@ -122,7 +122,7 @@ def extract_android_auto(context):
 
 @artifact_processor
 def extract_android_auto_rejected(context):
-    data_headers = (('connectiontime', 'datetime'), 'Manufacturer', 'Model', 'Year', 'Bluetooth MAC', 'Wi-Fi SSID', 'Wi-Fi BSSID', 'Wi-Fi Password', 'Head Unit Make', 'Head Unit Model', 'Head Unit Software Version', 'Vehicle Client ID', 'Source File')
+    data_headers = (('connectiontime', 'datetime'), 'Manufacturer', 'Model', 'Year', 'Bluetooth MAC', 'Wi-Fi SSID', 'Wi-Fi BSSID', 'Wi-Fi Password', 'Head Unit Make', 'Head Unit Model', 'Head Unit Software Version', 'Vehicle Client ID', 'Android User')
     data_list, source_path = _car_rows(context, 'rejectedcars')
 
     return data_headers, data_list, source_path

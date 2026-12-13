@@ -112,7 +112,7 @@ __artifacts_v2__ = {
                  "\nOn the corpus the run gave s20fe_a13 48,176 rows (30,248 from the dumpState text, 8,794 from an automatically generated dump, 9,134 from an automatically generated dump), samsungs20_a13 18,345 rows and sharon_a14 18,701 rows; userb2_a13 gave none. An independent count of the raw text gave the same numbers. On s20fe_a13 (Android 13) the LAST KMSG lines with a stamp carry a level, and 1,825 of its 21,072 LAST KMSG rows have no stamp.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "cpu",
         "sample_data": {
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 48,176 rows",

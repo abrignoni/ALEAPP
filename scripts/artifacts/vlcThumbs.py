@@ -16,7 +16,7 @@ __artifacts_v2__ = {
                  "media id (id_media.jpg). The VLC Thumbnail Data artifact joins these images to "
                  "the media-library rows they belong to.",
         "paths": ('*/org.videolan.vlc/files/medialib/*.jpg',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
     },
     "get_vlcThumbs_data": {

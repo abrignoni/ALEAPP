@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Get Information related to the sync process stored in the sync_cache database file",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2023-02-24",
+        "last_update_date": "2026-12-07",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "",
@@ -47,14 +47,14 @@ def get_garmin_sync(context):
     all_rows = cursor.fetchall()
     data_list = []
     for row in all_rows:
-        data_list.append((row[0], row[1], row[2], convert_human_ts_to_utc(row[3])))
+        data_list.append((convert_human_ts_to_utc(row[3]), row[0], row[1], row[2]))
 
     db.close()
 
     data_headers = (
+        ('Created Timestamp', 'datetime'),
         'Device Info',
         'Audit Text',
         'App Version',
-        ('Created Timestamp', 'datetime'),
     )
     return data_headers, data_list, source_path

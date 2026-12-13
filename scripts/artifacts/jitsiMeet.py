@@ -66,7 +66,7 @@ __artifacts_v2__ = {
                  "retains list structure. Duplicate table keys still follow the existing last-key "
                  "dictionary behavior. These settings do not establish meeting use or ownership.",
         "paths": ('*/org.jitsi.meet/databases/RKStorage*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "emu_a15_oss_v2": "Android 15 | org.jitsi.meet vc 26000002 | 4 rows",

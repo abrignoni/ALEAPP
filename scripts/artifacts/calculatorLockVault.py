@@ -180,7 +180,7 @@ __artifacts_v2__ = {
                  "for one Android user only, so reading a second user's database was checked on a "
                  "constructed extraction, with rows added to a copy of the database.",
         "paths": ('*/com.calculator.lock.hide.photo.video/databases/note_contact.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.calculator.lock.hide.photo.video | 0 rows",
@@ -319,7 +319,7 @@ __artifacts_v2__ = {
                  "com.google.android.gms.",
         "paths": ('*/com.calculator.lock.hide.photo.video/shared_prefs/'
                   'com.calculator.lock.hide.photo.video_preferences.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.calculator.lock.hide.photo.video | 10 rows",
@@ -369,7 +369,7 @@ __artifacts_v2__ = {
                  "pixel7a_a14 carries "
                  "the app, and it holds no HISTORY.DB.",
         "paths": ('*/com.calculator.lock.hide.photo.video/databases/HISTORY.DB*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "hash",
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.calculator.lock.hide.photo.video | 0 rows",

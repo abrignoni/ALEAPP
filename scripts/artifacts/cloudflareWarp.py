@@ -41,7 +41,7 @@ __artifacts_v2__ = {
                  "restarted, should read those files; this artifact does not.",
         "paths": ('*/com.cloudflare.onedotonedotonedotone/shared_prefs/'
                   'com.cloudflare.onedotonedotonedotone_preferences.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield",
     },
 }

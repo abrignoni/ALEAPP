@@ -278,6 +278,51 @@ __artifacts_v2__ = {
             "kevin_pocox7_a15": "Android 15 | com.spotify.music | 0 rows",
         },
     },
+    "spotify_search_history": {
+        "name": "Spotify - Search History",
+        "description": "Items Spotify saved to the history list of its search database (artists, "
+                       "albums, tracks, playlists, profiles and other types), each with the time "
+                       "the app last saved it.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-11",
+        "last_update_date": "2026-12-11",
+        "requirements": "none",
+        "category": "Music, Video & News",
+        "notes": "Read from the history table of databases/main-search-database. In the app's "
+                 "code, decompiled from the APK on kevin_pocox7_a15, the Search feature's "
+                 "AddToHistory and AddToHistoryAndNavigate effects and an AddItemToRecents effect "
+                 "write a row with INSERT OR REPLACE keyed on the item's URI, so an item has one "
+                 "row and saving it again replaces that row and its time. A row is an item the app "
+                 "saved, not text that was typed: the table holds no query text. Saved Time is the "
+                 "timestamp column, which that code sets from the phone's clock "
+                 "(System.currentTimeMillis) when it writes the row, read here as Unix "
+                 "milliseconds. The same code deletes all but the newest rows before an insert so "
+                 "the list holds at most 30 items, and has statements that delete one item by URI and "
+                 "that delete every row, so items pushed out, removed or cleared are not in the "
+                 "live table this artifact reads. Older app versions were not read, so these "
+                 "behaviours are sourced only for the version on that image. Type is the app's own type name as "
+                 "stored. Explicit and Verified are the explicit and is_verified columns as "
+                 "stored. The older table layout (user_version 2, on russell_a14 and "
+                 "russell_pixel6a_a13) has no artist_uris or is_verified column, so Artist URIs "
+                 "and Verified are blank for those rows; Explicit held no value on any row of "
+                 "either russell image. Android User held 0 on every row of the four images in "
+                 "sample_data; the search pattern matched no copy under a second user on any of "
+                 "them. Not reported: image_uri and video_image_uri (image addresses by column "
+                 "name; video_image_uri held no value on any row), has_video, preview_id, mogef19 and "
+                 "disabled, whose meanings were not sourced. Also considered: "
+                 "DevicePickerSortingDatabase (DeviceLastConnection) was empty on the four images "
+                 "in sample_data and is not reported; main-locations-database (recent_locations) "
+                 "and messages.db are not reported.",
+        "paths": ('*/com.spotify.music/databases/main-search-database*',),
+        "output_types": ["standard"],
+        "artifact_icon": "search",
+        "sample_data": {
+            "russell_pixel6a_a13": "Android 13 | com.spotify.music | 8 rows",
+            "russell_a14": "Android 14 | com.spotify.music | 8 rows",
+            "kevin_pocox7_a15": "Android 15 | com.spotify.music | 30 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.spotify.music | 0 rows, history table empty",
+        },
+    },
 }
 
 import gzip
@@ -287,9 +332,10 @@ import sqlite3
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
-from scripts.artifacts.storagePathViews import union_view_rows, unique_files
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files, user_files
 from scripts.blackboxprotobuf import decode_message
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
+from scripts.ilapfuncs import (artifact_processor, get_sqlite_db_records, logfunc,
+                               open_sqlite_db_readonly)
 
 _URI_RE = re.compile(r'^spotify:(track|playlist|album|artist|show|episode):[A-Za-z0-9]+$')
 _HEX_ID_RE = re.compile(r'^[0-9a-f]{32,44}$')
@@ -780,4 +826,50 @@ def spotify_artist_profile_views(context):
     data_list = [(row[2], row[0], row[1]) for row in data_list]
     logfunc(f"Spotify Cached Artist Responses: {len(data_list)} response(s) recovered "
             f"from cached artist-identity-view responses.")
+    return data_headers, data_list, '\n'.join(sorted(source_paths))
+
+_SEARCH_HISTORY_COLUMNS = (
+    'timestamp', 'title', 'subtitle', 'type', 'uri', 'artist_uris', 'explicit', 'is_verified',
+)
+
+
+@artifact_processor
+def spotify_search_history(context):
+    data_headers = (
+        ("Saved Time", "datetime"), "Title", "Subtitle", "Type", "Spotify URI", "Artist URIs",
+        "Explicit", "Verified", "Android User",
+    )
+
+    file_rows = []
+    source_paths = set()
+    for db_path, user in user_files(context, 'main-search-database', keep_differing_views=True):
+        data_list = []
+        file_rows.append((db_path, data_list))
+        db = open_sqlite_db_readonly(db_path)
+        if db is None:
+            logfunc(f"Spotify: could not open {context.get_relative_path(db_path)}")
+            continue
+        try:
+            present = {row[1] for row in db.execute("PRAGMA table_info(history)")}
+            if 'uri' not in present or 'timestamp' not in present:
+                logfunc(f"Spotify: no history table in {context.get_relative_path(db_path)}")
+                continue
+            # Columns the older layout lacks are selected as NULL; names come from a fixed tuple.
+            select = ', '.join(c if c in present else 'NULL' for c in _SEARCH_HISTORY_COLUMNS)
+            rows = db.execute(f"SELECT {select} FROM history ORDER BY timestamp DESC").fetchall()
+        except sqlite3.Error as ex:
+            logfunc(f"Spotify: could not read {context.get_relative_path(db_path)}: {ex}")
+            continue
+        finally:
+            db.close()
+        source_paths.add(db_path)
+        for ts, title, subtitle, kind, uri, artist_uris, explicit, verified in rows:
+            data_list.append((_epoch_ms_to_utc(ts), title, subtitle, kind, uri, artist_uris,
+                              explicit, verified, user))
+
+    data_list = union_view_rows(context, file_rows)
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    data_list.sort(key=lambda row: (row[0] is not None, row[0] or oldest), reverse=True)
+    logfunc(f"Spotify Search History: {len(data_list)} item(s) from "
+            f"{len(source_paths)} main-search-database file(s).")
     return data_headers, data_list, '\n'.join(sorted(source_paths))

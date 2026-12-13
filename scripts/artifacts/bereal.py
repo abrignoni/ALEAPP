@@ -20,7 +20,7 @@ __artifacts_v2__ = {
                         "*/com.bereal.ft/shared_prefs/*.xml",
                         "*/com.bereal.ft/files/*",
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel7a_a14": "4 rows",
@@ -46,7 +46,7 @@ __artifacts_v2__ = {
                         "*/com.bereal.ft/cache/network/*",
                         "*/com.bereal.ft/files/*",
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "pixel7a_a14": "1 row",
@@ -88,7 +88,7 @@ __artifacts_v2__ = {
                         "*/com.bereal.ft/cache/profile_picture_friends_cache/*",
                         "*/com.bereal.ft/cache/network/*",
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
         "sample_data": {
             "pixel7a_a14": "2 rows",

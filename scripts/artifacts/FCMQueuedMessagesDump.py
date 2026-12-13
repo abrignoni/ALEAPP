@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "One row per payload key of each value record read from the fcm_queued_messages.ldb table files (com.google.android.gms). Records are read without resolving the store's current state, so a record that a later deletion marker removed is still listed.",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
         "notes": "",
@@ -180,8 +180,8 @@ def get_fcm_dump(context):
     data_list = []
     for package, rows in package_tables.items():
         for row in rows:
-            data_list.append((package, _to_utc(row[0]), row[1], row[2], row[3], row[4]))
-    data_headers = ('Package', ('Timestamp', 'datetime'), 'Originating File', 'Record ID', 'Key', 'Value')
+            data_list.append((_to_utc(row[0]), package, row[1], row[2], row[3], row[4]))
+    data_headers = (('Timestamp', 'datetime'), 'Package', 'Originating File', 'Record ID', 'Key', 'Value')
     return data_headers, data_list, source
 
 

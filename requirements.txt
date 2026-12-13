@@ -26,6 +26,9 @@ whl_files/zstd-1.5.7.2-cp315-cp315-win_arm64.whl; python_version == "3.15" and p
 bcrypt==5.0.0
 beautifulsoup4==4.8.2
 bencoding
+# The zip seeker reads Deflate64 members (KAPE triage zips) with it. PyPI has no
+# 3.15 wheel yet; without it those members are skipped and logged.
+inflate64>=1.0.4; python_version < "3.15"
 fitdecode==0.10.0
 # dulwich reads the git repositories Jami keeps for each conversation (jami.py).
 dulwich==1.2.21

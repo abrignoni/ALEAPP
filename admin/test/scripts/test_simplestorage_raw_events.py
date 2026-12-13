@@ -52,8 +52,7 @@ class SimpleStorageRawTest(unittest.TestCase):
             self.assertIsNone(rows[4][4])
             self.assertEqual(headers[0], ('App Launched Timestamp', 'datetime'))
             self.assertEqual(source, str(main))
-            self.assertTrue(all(row[-2:] == ('data/data/com.google.android.as/databases/SimpleStorage', '0')
-                                for row in rows))
+            self.assertTrue(all(len(row) == len(headers) and row[-1] == '0' for row in rows))
             self.assertEqual(headers[-1], 'Android User')
 
     def test_valid_empty_table(self):
@@ -75,9 +74,9 @@ class SimpleStorageRawTest(unittest.TestCase):
                     patch.object(module, 'does_table_exist_in_db', wraps=module.does_table_exist_in_db) as opened:
                 _, rows, source = SimpleStorage_applaunch.__wrapped__(make_context([owner, sidecar, owner_view, second], folder))
             self.assertNotIn(str(sidecar), [str(call.args[0]) for call in opened.call_args_list])
-            self.assertEqual([(row[1], row[2], row[4], row[5], row[6]) for row in rows],
-                             [(1700000000000, 'com.example.owner', 'Home Screen', str(owner), '0'),
-                              (1700000001000, 'com.example.second', 'App Drawer', str(second), '10')])
+            self.assertEqual([(row[1], row[2], row[4], row[5]) for row in rows],
+                             [(1700000000000, 'com.example.owner', 'Home Screen', '0'),
+                              (1700000001000, 'com.example.second', 'App Drawer', '10')])
             self.assertEqual(source, f'{owner}\n{second}')
 
     def test_database_without_the_table_adds_no_rows(self):

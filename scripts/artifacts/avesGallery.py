@@ -67,7 +67,7 @@ __artifacts_v2__ = {
         "description": "Parses the trash and vaults tables of the Aves Gallery Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-09-03",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -172,16 +172,16 @@ def aves_trash_vaults(context):
         seen = False
         for r in get_sqlite_db_records(db_path, trash_query):
             seen = True
-            data_list.append(('Trash', _ms(r[0]), r[1] or '', '', '', '', r[2],
+            data_list.append((_ms(r[0]), 'Trash', r[1] or '', '', '', '', r[2],
                               context.get_relative_path(db_path)))
         for r in get_sqlite_db_records(db_path, vault_query):
             seen = True
-            data_list.append(('Vault', '', '', r[0] or '', r[1] or '', r[2], '',
+            data_list.append(('', 'Vault', '', r[0] or '', r[1] or '', r[2], '',
                               context.get_relative_path(db_path)))
         if seen and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
-        'Kind', ('Date', 'datetime'), 'Path', 'Vault Name', 'Lock Type (as stored)',
+        ('Date', 'datetime'), 'Kind', 'Path', 'Vault Name', 'Lock Type (as stored)',
         'Auto Lock', 'Entry ID', 'Source File')
     return data_headers, data_list, '\n'.join(sources)

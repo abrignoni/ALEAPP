@@ -49,7 +49,7 @@ __artifacts_v2__ = {
                  "preferences used. Timestamp preferences retain the existing Unix milliseconds "
                  "conversion to UTC; direct preferences have no raw candidate cell.",
         "paths": ('*/com.dropbox.android/databases/*-prefs.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "hc_pixel8pro_a17": "Android 17 | com.dropbox.android | 11 rows",
@@ -68,7 +68,7 @@ __artifacts_v2__ = {
                  "does not locate or show any image file, and whether a cached image exists for "
                  "a row was not checked.",
         "paths": ('*/com.dropbox.android/databases/*-db.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
         "sample_data": {
             "hc_pixel8pro_a17": "Android 17 | com.dropbox.android | 23 rows",

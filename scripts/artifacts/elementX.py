@@ -57,7 +57,7 @@ __artifacts_v2__ = {
             '*/io.element.android.x/files/sessions/*/matrix-sdk-*.sqlite3*',
             '*/io.element.android.x/cache/*/matrix-sdk-*.sqlite3*',
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "database",
         "sample_data": {
             "emu_a15_oss_v3": "Android 15 | io.element.android.x vc 202608042 | 17 rows; table row counts for one signed-in session",

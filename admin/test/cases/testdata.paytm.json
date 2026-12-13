@@ -1,0 +1,64 @@
+{
+  "case1": {
+    "description": "Synthetic fixture: hand-built databases with the app's real table schemas and invented values; some rows are left only in the -wal so the WAL read is exercised. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by hand, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-04T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-04T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_paytm_passbook": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/passbook.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_chat_channels": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_chat_messages": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_signal_events": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/bank_signal*",
+          "*/net.one97.paytm/databases/pai_signal*",
+          "*/net.one97.paytm/databases/pai_push_signal*"
+        ],
+        "file_count": 6,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

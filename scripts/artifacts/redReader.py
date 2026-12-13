@@ -85,7 +85,7 @@ __artifacts_v2__ = {
         "description": "Parses the account list and subreddit subscription list from the RedReader Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Social Media",
         "sample_data": {
@@ -237,7 +237,7 @@ def redreader_accounts(context):
         records = get_sqlite_db_records(
             db_path, 'SELECT username, priority, uses_new_client_id FROM accounts_oauth2')
         for r in records:
-            data_list.append(('Account', '', r[0] or '', _account_hash(r[0]), r[1],
+            data_list.append(('', 'Account', r[0] or '', _account_hash(r[0]), r[1],
                               _yesno(r[2]), '', context.get_relative_path(db_path)))
         if records and db_path not in sources:
             sources.append(db_path)
@@ -245,12 +245,12 @@ def redreader_accounts(context):
         records = get_sqlite_db_records(
             db_path, 'SELECT RawObjectDB_id, RawObjectDB_timestamp, serialised FROM objects')
         for r in records:
-            data_list.append(('Subscriptions', _ms(r[1]), r[0] or '', _account_hash(r[0]),
+            data_list.append((_ms(r[1]), 'Subscriptions', r[0] or '', _account_hash(r[0]),
                               '', '', r[2] or '', context.get_relative_path(db_path)))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
-        'Kind', ('Updated', 'datetime'), 'Username', 'Account Hash', 'Priority',
+        ('Updated', 'datetime'), 'Kind', 'Username', 'Account Hash', 'Priority',
         'New Client ID', 'Subreddits', 'Source File')
     return data_headers, data_list, '\n'.join(sources)

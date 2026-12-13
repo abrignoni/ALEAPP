@@ -54,7 +54,7 @@ __artifacts_v2__ = {
                  "(bitwarden2john), are what such a tool consumes; recovering plaintext still requires "
                  "the master password or a successful attack against that material.",
         "paths": ('*/com.x8bit.bitwarden/shared_prefs/com.x8bit.bitwarden_preferences.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "emu_a15_oss_v3": "Android 15 | com.x8bit.bitwarden vc 21819 | 14 rows; settings for one signed-in account",

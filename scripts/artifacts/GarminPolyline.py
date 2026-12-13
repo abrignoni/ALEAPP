@@ -5,14 +5,16 @@ __artifacts_v2__ = {
         "description": "GPS activities decoded from the Garmin Connect cache (activity_polyline)",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2023-02-24",
+        "last_update_date": "2026-12-08",
         "requirements": "polyline",
         "category": "Health & Fitness",
         "notes": "The route is decoded from activity_polyline.encodedSamples and rendered offline "
                  "as an image and a KML file; no online lookup is made. Only activities with a "
                  "polyline row are reported. Latitude and Longitude are the first decoded point "
                  "and End Latitude and End Longitude the last. Duration (min) is the stored "
-                 "duration divided by 60 and rounded. No tested image held a row.",
+                 "duration divided by 60 and rounded. No tested image held a row."
+                 " Last Updated is the lastUpdated value read as Unix milliseconds and shown in UTC; "
+                 "no source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "all",
         "artifact_icon": "activity",
@@ -92,10 +94,10 @@ def get_garmin_polyline(context):
                 route_kml = check_in_embedded_media(source_path, kml, f'{r[0]}_route.kml',
                                                     force_type='application/vnd.google-earth.kml+xml',
                                                     force_extension='kml') or ''
-            data_list.append((r[0], r[3], _ms_to_utc(r[1]), r[2], r[4], r[5], r[6], r[7],
+            data_list.append((r[3], _ms_to_utc(r[1]), r[0], r[2], r[4], r[5], r[6], r[7],
                               start_lat, start_lon, end_lat, end_lon, route_map, route_kml))
 
-    data_headers = ('Activity ID', 'Start Time GMT', ('Last Updated', 'datetime'), 'Activity Name',
+    data_headers = ('Start Time GMT', ('Last Updated', 'datetime'), 'Activity ID', 'Activity Name',
                     'Activity Type', 'Distance', 'Duration (min)', 'Steps', 'Latitude', 'Longitude',
                     'End Latitude', 'End Longitude', ('Route Map', 'media'), ('Route KML', 'media'))
     return data_headers, data_list, source_path

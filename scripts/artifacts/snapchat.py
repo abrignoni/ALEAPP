@@ -384,7 +384,7 @@ __artifacts_v2__ = {
         "requirements": "none", "category": "Messaging",
         "notes": "Passcode recovery brute-forces the 4-digit MEO code (bcrypt); can be slow.",
         "paths": ('*/com.snapchat.android/databases/memories.db*',),
-        "output_types": "standard", "artifact_icon": "eye-off",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "eye-off",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | com.snapchat.android vc 295722 | 1 row",
             "pixel7a_a14": "Android 14 | com.snapchat.android vc 147872 | 1 row",
@@ -412,7 +412,7 @@ __artifacts_v2__ = {
         "author": "@A-725-K", "creation_date": "2021-11-10", "last_update_date": "2021-11-10",
         "requirements": "none", "category": "Messaging", "notes": "",
         "paths": ('*/com.snapchat.android/shared_prefs/identity_persistent_store.xml',),
-        "output_types": "standard", "artifact_icon": "user",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "user",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | com.snapchat.android vc 295722 | 12 rows",
             "kevin_pocox7_a15": "Android 15 | com.snapchat.android vc 238022 | 10 rows",
@@ -428,7 +428,7 @@ __artifacts_v2__ = {
         "author": "@A-725-K", "creation_date": "2021-11-10", "last_update_date": "2021-11-10",
         "requirements": "none", "category": "Messaging", "notes": "",
         "paths": ('*/com.snapchat.android/shared_prefs/LoginSignupStore.xml',),
-        "output_types": "standard", "artifact_icon": "login-2",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "login-2",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | com.snapchat.android vc 295722 | 2 rows",
             "kevin_pocox7_a15": "Android 15 | com.snapchat.android vc 238022 | 2 rows",
@@ -452,7 +452,7 @@ __artifacts_v2__ = {
                  "Keys ending _TIMESTAMP_SEC are converted from Unix seconds; other "
                  "values are reported as stored.",
         "paths": ('*/com.snapchat.android/shared_prefs/user_session_shared_pref.xml',),
-        "output_types": "standard", "artifact_icon": "user-check",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "user-check",
         "sample_data": {
             "hc_pixel8pro_a17": "Android 17 | com.snapchat.android vc 302522 | 8 rows",
             "hc_pixel8pro_a16": "Android 16 | com.snapchat.android vc 295722 | 8 rows",
@@ -478,7 +478,7 @@ __artifacts_v2__ = {
                  "with the column's name. Keys are the app's own; what a setting means is "
                  "not established here.",
         "paths": ('*/com.snapchat.android/databases/core.db*',),
-        "output_types": "standard", "artifact_icon": "settings",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "settings",
         "sample_data": {
             "hc_pixel8pro_a17": "Android 17 | com.snapchat.android vc 302522 | 255 rows",
             "hc_pixel8pro_a16": "Android 16 | com.snapchat.android vc 295722 | 247 rows",
@@ -512,7 +512,7 @@ __artifacts_v2__ = {
                  "The SnapchatUserProperties table is not parsed: its rows are keyed by "
                  "bare numeric property ids with no name source in the file.",
         "paths": ('*/com.snapchat.android/databases/core.db*',),
-        "output_types": "standard", "artifact_icon": "database",
+        "output_types": ['html', 'tsv', 'lava'], "artifact_icon": "database",
         "sample_data": {
             "hc_pixel8pro_a17": "Android 17 | com.snapchat.android vc 302522 | 32 rows",
             "hc_pixel8pro_a16": "Android 16 | com.snapchat.android vc 295722 | 32 rows",

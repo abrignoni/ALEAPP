@@ -58,7 +58,7 @@ class AndroidUserIndexesTest(unittest.TestCase):
             paths = make_fixture(folder)
             with patch('scripts.artifacts.androidUsers.logfunc') as log:
                 headers, rows, sources = android_users.__wrapped__(context(folder, paths))
-            self.assertEqual(headers[-2:], ('Record Status','Source File'))
+            self.assertEqual(headers[-2:], ('Record Status','Users Folder'))
             records = [r for r in rows if r[-2]=='User record']
             self.assertEqual([r[3] for r in records], ['0','1','02','0','0'])
             self.assertEqual([r[9] for r in records], [True,False,True,False,False])
@@ -70,7 +70,7 @@ class AndroidUserIndexesTest(unittest.TestCase):
                 self.assertTrue(row[9])
                 self.assertEqual(row[10], '')
                 self.assertIn('Index entry without returned user record', row[-2])
-                self.assertTrue(row[-1].endswith('userlist.xml'))
+                self.assertTrue(row[-1].endswith('users'))
             self.assertTrue(any('unreadable' in row[-2] for row in index))
             self.assertTrue(any('not user' in row[-2] for row in index))
             self.assertEqual(len(sources.splitlines()), 7)
@@ -87,6 +87,9 @@ class AndroidUserIndexesTest(unittest.TestCase):
             with patch('scripts.artifacts.androidUsers.logfunc'):
                 _headers,rows,_sources=android_users.__wrapped__(ctx)
             self.assertEqual([r[9] for r in rows],[False,True])
+            # Two users folders: each row names its own.
+            self.assertEqual(_headers[-1],'Users Folder')
+            self.assertEqual([r[-1] for r in rows],['RootB/system/users','RootA/system/users'])
             record2=write_xml(root/'B/system/users/0.xml','<user id="0"/>')
             mapping[str(record2)]='RootA/system/users/0.xml'
             ctx=SimpleNamespace(get_files_found=lambda:[index,record2],get_relative_path=lambda p:mapping[str(p)])

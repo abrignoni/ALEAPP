@@ -70,7 +70,7 @@ __artifacts_v2__ = {
                  "The app's shared_prefs hold only theme and battery optimisation prompt state.",
         "paths": ('*/de.tutao.tutanota/databases/tuta-db*',
                   '*/de.tutao.tutanota/app_webview/Default/Local Storage/leveldb/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel7a_a14": "Android 14 | de.tutao.tutanota vc 396351 | 1 rows",
@@ -157,7 +157,7 @@ __artifacts_v2__ = {
                  "the repeat rule flag have not been run against real rows and are sourced from the "
                  "app's code rather than proven from data.",
         "paths": ('*/de.tutao.tutanota/databases/tuta-db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "bell",
         "sample_data": {
             "pixel7a_a14": "Android 14 | de.tutao.tutanota vc 396351 | 0 rows; AlarmNotification "

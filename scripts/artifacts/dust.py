@@ -56,7 +56,7 @@ __artifacts_v2__ = {
                  "interpret them and recovering message content from them was not attempted and "
                  "is not implied. One row was present on each of the three corpora below.",
         "paths": ('*/com.radicalapps.cyberdust/databases/room-db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
             "pixel3_a12": "Android 12 | com.radicalapps.cyberdust | 1 row",

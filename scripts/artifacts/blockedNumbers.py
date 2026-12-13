@@ -33,7 +33,7 @@ __artifacts_v2__ = {
                  "exercised on constructed databases only. A database without an e164_number column is read with "
                  "that column blank.",
         "paths": ('*/com.android.providers.blockednumber/databases/blockednumbers.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "phone-off",
         "sample_data": {
             "cookbook_a11": "Android 11 | com.android.providers.blockednumber | 1 row",

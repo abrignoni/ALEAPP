@@ -191,7 +191,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.zing.zalo/databases/[0-9]*',
                   '*/com.zing.zalo/databases/zalo',
                   '*/com.zing.zalo/databases/zalo-*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
     },
     "zalo_media": {
@@ -225,7 +225,7 @@ __artifacts_v2__ = {
                   '*/Android/data/com.zing.zalo/files/zalo/video/*',
                   '*/Android/data/com.zing.zalo/files/zalo/paint/*',
                   '*/Android/data/com.zing.zalo/files/zalo/recommend_link/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
     },
 }

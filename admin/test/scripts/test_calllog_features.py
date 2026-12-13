@@ -9,6 +9,14 @@ from types import SimpleNamespace
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts.artifacts.calllog import get_calllog, decode_features  # pylint: disable=wrong-import-position
 
+
+def without_user(result):
+    """The artifact's headers and rows with the Android User column taken out, and that column."""
+    headers, rows, source = result
+    index = headers.index('Android User')
+    drop = lambda seq: tuple(seq[:index]) + tuple(seq[index + 1:])
+    return drop(headers), [drop(row) for row in rows], source, [row[index] for row in rows]
+
 CASES = [
     (0, 'None set'), (1, 'Video'), (2, 'Pulled Externally'), (4, 'HD'), (8, 'Wi-Fi'),
     (16, 'Assisted Dialing'), (32, 'RTT'), (64, 'VoLTE'), (12, 'HD, Wi-Fi'), (68, 'HD, VoLTE'),
@@ -40,7 +48,7 @@ class CalllogFeaturesTest(unittest.TestCase):
             con.close()
             context = SimpleNamespace(get_files_found=lambda: [str(path)],
                                       get_relative_path=lambda p: str(pathlib.Path(p).relative_to(root)))
-            headers, rows, _source = get_calllog.__wrapped__(context)
+            headers, rows, _source, _users = without_user(get_calllog.__wrapped__(context))
             self.assertEqual(headers[7:9], ('Raw Call Features (as stored)', 'Call Features'))
             self.assertEqual(len(rows), len(CASES))
             self.assertEqual([row[7] for row in rows], stored)

@@ -52,11 +52,11 @@ class UsageStatsModernizationTests(unittest.TestCase):
 
             rows = usagestats.process_usagestats(folder, '0', 1)
 
-        package_row = next(row for row in rows if row[2] == 'packages')
-        event_row = next(row for row in rows if row[2] == 'event-log')
-        self.assertEqual(package_row[6], 3000)
-        self.assertEqual(package_row[8], 3500)
-        self.assertTrue(package_row[9])
+        package_row = next(row for row in rows if row[5] == 'packages')
+        event_row = next(row for row in rows if row[5] == 'event-log')
+        self.assertEqual(package_row[8], 3000)
+        self.assertEqual(package_row[9], 3500)
+        self.assertTrue(package_row[3])
         self.assertEqual(event_row[12], 'APP_COMPONENT_USED')
         # The 'flags' bitmask is carried through as stored, not decoded to a flag name.
         self.assertEqual(event_row[14], '1')
@@ -100,7 +100,7 @@ class UsageStatsModernizationTests(unittest.TestCase):
 
             rows = usagestats.process_usagestats(folder, '0', 2)
 
-        event_row = next(row for row in rows if row[2] == 'event-log')
+        event_row = next(row for row in rows if row[5] == 'event-log')
         self.assertEqual(event_row[12], 'APP_COMPONENT_USED')
         self.assertEqual(event_row[15], 'shortcut')
         self.assertEqual(event_row[18:23], ('channel', 42, 'com.root', 'RootActivity', 'locus'))
@@ -129,7 +129,7 @@ class UsageStatsModernizationTests(unittest.TestCase):
 
             rows = usagestats.process_usagestats(folder, '0', 2)
 
-        event_row = next(row for row in rows if row[2] == 'event-log')
+        event_row = next(row for row in rows if row[5] == 'event-log')
         self.assertEqual(event_row[11:14], ('com.example', 'ACTIVITY_RESUMED', 'MainActivity'))
         self.assertEqual(event_row[15:25], ('', '', '', '', '', '', '', '', '', ''))
 

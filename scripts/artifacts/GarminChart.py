@@ -4,12 +4,14 @@ __artifacts_v2__ = {
         "description": "Reads the activity_details and activity_chart_data tables of the Garmin Connect cache-database. Only activities with a chart row are reported. Distance is rounded to a whole number and Duration is the stored duration divided by 60 and rounded.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-07-10",
+        "last_update_date": "2026-12-08",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts.",
+                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts."
+                 " Activity Last Updated and Chart Last Updated are read as Unix milliseconds and "
+                 "shown in UTC; no source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -69,10 +71,10 @@ def get_garmin_chart(context):
 
     data_list = []
     for row in all_rows:
-        data_list.append((row[0], row[3], _ms_to_utc(row[1]), row[2], row[4], row[5], row[6], row[7],
-                          _ms_to_utc(row[8]), row[9], row[10], row[11]))
+        data_list.append((row[3], _ms_to_utc(row[1]), _ms_to_utc(row[8]), row[0], row[2], row[4], row[5], row[6],
+                          row[7], row[9], row[10], row[11]))
 
-    data_headers = ('Activity ID', 'Start Time GMT', ('Activity Last Updated', 'datetime'), 'Activity Name',
-                    'Activity Type Key', 'Distance', 'Duration', 'Steps', ('Chart Last Updated', 'datetime'),
+    data_headers = ('Start Time GMT', ('Activity Last Updated', 'datetime'), ('Chart Last Updated', 'datetime'), 'Activity ID',
+                    'Activity Name', 'Activity Type Key', 'Distance', 'Duration', 'Steps',
                     'Chart Type', 'Chart X List', 'Chart Y List')
     return data_headers, data_list, source_path

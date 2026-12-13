@@ -147,7 +147,7 @@ __artifacts_v2__ = {
                  "(the site's article list; the article is on that page under its "
                  "title)",
         "paths": ('*/com.reddit.frontpage/databases/matrix_session_*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "pixel7a_a14": "Android 14 | 2 rows",

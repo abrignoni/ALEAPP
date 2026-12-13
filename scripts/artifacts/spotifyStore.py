@@ -47,7 +47,7 @@ __artifacts_v2__ = {
                  "listed the item under one of these keys; it does not establish who played "
                  "it or that it was played on this device.",
         "paths": ('*/com.spotify.music/files/spotifycache/Users/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "play-circle",
         "sample_data": {
             "anne_a15": "Android 15 | com.spotify.music | 8 rows",
@@ -94,7 +94,7 @@ __artifacts_v2__ = {
                  " held one value per image. No !xmeta#offlkeys# key was present on any of "
                  "the 12, so that branch is unexercised on Android.",
         "paths": ('*/com.spotify.music/files/spotifycache/Users/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "download",
         "sample_data": {
             "anne_a15": "Android 15 | com.spotify.music | 2 rows",

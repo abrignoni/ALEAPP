@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses details about the user profile for Wire Messenger",
         "author": "@cf-eglendye",
         "creation_date": "2024-04-24",
-        "last_update_date": "2026-08-15",
+        "last_update_date": "2026-12-07",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -36,7 +36,7 @@ __artifacts_v2__ = {
         "description": "Parses user contacts for Wire Messenger",
         "author": "@cf-eglendye",
         "creation_date": "2024-04-24",
-        "last_update_date": "2026-08-15",
+        "last_update_date": "2026-12-07",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -145,7 +145,7 @@ __artifacts_v2__ = {
         ),
         "paths": ('*/com.wire/files/wire.com/*/*',
                   '*/com.wire/cache/wire.com/*/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
         "sample_data": {
             "pixel3_a11": "Android 11 | com.wire | 0 rows, no wire.com file directories",
@@ -182,7 +182,7 @@ __artifacts_v2__ = {
         ),
         "paths": ('*/com.wire/app_accounts/*/*/proteus/sessions/*',
                   '*/com.wire/files/otr/*/sessions/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
             "pixel3_a11": "Android 11 | com.wire | 7 rows, legacy otr store, no domain in the "
@@ -403,7 +403,7 @@ __artifacts_v2__ = {
                  "three images, including the account's own user row; both are shown as stored. Account Deleted is User.deleted."
         ),
         "paths": ('*/com.wire/**', '*/Secrets/secrets.json'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "samsung_a166u_a16_known_20261116": "Android 16 | com.wire | 2 rows",
@@ -529,7 +529,7 @@ __artifacts_v2__ = {
                  'tested image; what an empty value means is not established here.'
         ),
         "paths": ('*/com.wire/**', '*/Secrets/secrets.json'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
             "samsung_a166u_a16_known_20261116": "Android 16 | com.wire | 1 row",
@@ -695,11 +695,11 @@ def get_wire_profile(context):
             match = next((str(f) for f in files_found if picture_id in str(f) and not isdir(str(f))), None)
             if match:
                 thumb = check_in_media(match, basename(match))
-        data_list.append((row[0], row[1], row[2], row[3], row[4], row[5], row[6], _str_to_utc(row[7]),
+        data_list.append((_str_to_utc(row[7]), row[0], row[1], row[2], row[3], row[4], row[5], row[6],
                           row[8], thumb))
 
-    data_headers = ('User ID', 'Display Name', 'Email Address', 'Phone Number', 'Verification Status',
-                    'First Client Label', 'Device Model', ('Date Registered', 'datetime'),
+    data_headers = (('Date Registered', 'datetime'), 'User ID', 'Display Name', 'Email Address',
+                    'Phone Number', 'Verification Status', 'First Client Label', 'Device Model',
                     'Profile Picture ID', ('Profile Picture', 'media'))
     return data_headers, data_list, source_path
 
@@ -713,9 +713,9 @@ def get_wire_contacts(context):
         datetime(Users.conn_timestamp/1000,'unixepoch'), Users.picture
         FROM Users WHERE Users.connection != 'self'
     ''')
-    data_list = [(r[0], r[1], r[2], r[3], _str_to_utc(r[4]), r[5]) for r in rows]
-    data_headers = ('User ID', 'Display Name', 'Handle ID', 'Connection Status',
-                    ('Connection Time', 'datetime'), 'Profile Picture ID')
+    data_list = [(_str_to_utc(r[4]), r[0], r[1], r[2], r[3], r[5]) for r in rows]
+    data_headers = (('Connection Time', 'datetime'), 'User ID', 'Display Name', 'Handle ID',
+                    'Connection Status', 'Profile Picture ID')
     return data_headers, data_list, source_path
 
 

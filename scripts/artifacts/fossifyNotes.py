@@ -31,7 +31,7 @@ __artifacts_v2__ = {
             '*/org.fossify.notes/databases/notes.db*',
             '*/com.simplemobiletools.notes.pro/databases/notes.db*',
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "file-text",
         "sample_data": {
             "emu_a15_oss_v2": "Android 15 | org.fossify.notes vc 13 | 1 rows",

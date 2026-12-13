@@ -1,12 +1,12 @@
 __artifacts_v2__ = {
     "instagramDirectMessages": {
         "name": "Instagram - Direct Messages",
-        "description": "Direct messages from the messages table of the Instagram database "
+        "description": "Direct messages from the messages table of the Instagram (or Threads from Instagram) database "
                        "direct.db, with the direction, the sender's username and the media URL "
                        "for media messages",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Each messages row holds a JSON copy of the message; the sender, content type "
@@ -18,11 +18,11 @@ __artifacts_v2__ = {
                  "which this artifact takes as the account's own id; no "
                  "source for that reading is cited. A message whose JSON user_id equals it is "
                  "reported as Outgoing, otherwise Incoming. Where the session table holds no "
-                 "user_id, or more than one distinct user_id, Direction is left blank. Sender Username resolves the JSON "
-                 "user_id against the participant list in the thread's thread_info JSON, and for "
-                 "the account the session table names against the preferences file named in the "
-                 "paths; "
-                 "it is blank when neither source carries the id.\n"
+                 "user_id, or more than one distinct user_id, Direction is left blank. Sender Username uses the "
+                 "participant list in the thread's thread_info JSON first. If the sender has no name there, "
+                 "the reader checks the account preferences of the same app and Android profile. It leaves "
+                 "the name blank when neither source resolves the id. Conversation Key joins App and Thread ID. "
+                 "Thread is the display label.\n"
                  "Item Type is reported as stored. Rows typed video_call_event are reported by "
                  "the Instagram - Direct Call Events artifact, not here. Rows typed media "
                  "carried no text on the tested images; their Media URL column holds the first "
@@ -32,15 +32,21 @@ __artifacts_v2__ = {
                  "tested images by media id or URL file name, so no media is rendered; absence "
                  "of a cached copy is a property of these extractions, not proof the media never "
                  "existed on the device.\nOn some tested images this database held no messages; a "
-                 "zero-row result is not evidence no messages existed.",
+                 "zero-row result is not evidence no messages existed. The direct.db of Threads from Instagram "
+                 "(com.instagram.threadsapp) holds the same messages, threads and session tables and is read the same "
+                 "way; App names the package each row comes from. On pixel3_a11 and pixel3_a12 the Threads "
+                 "store held all the Instagram message IDs and thread IDs. On pixel3_a12 it held ten additional "
+                 "message IDs. A message held by both stores is reported once per app.",
         "paths": ('*/com.instagram.android/databases/direct.db*',
-                  '*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml'),
+                  '*/com.instagram.threadsapp/databases/direct.db*',
+                  '*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml',
+                  '*/com.instagram.threadsapp/shared_prefs/com.instagram.threadsapp_preferences.xml'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
-            "pixel3_a11": "Android 11 | 20 rows",
-            "pixel3_a12": "Android 12 | 22 rows",
+            "pixel3_a11": "Android 11 | 40 rows (both apps)",
+            "pixel3_a12": "Android 12 | 54 rows (both apps)",
             "samsungs20_a13": "Android 13 | 11 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "pixel7a_a14": "Android 14 | 2 rows",
@@ -53,7 +59,8 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Thread",
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Thread",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
@@ -64,11 +71,11 @@ __artifacts_v2__ = {
     },
     "instagramDirectCalls": {
         "name": "Instagram - Direct Call Events",
-        "description": "Video call events from the messages table of the Instagram database "
-                       "direct.db, with the stored action, description and joined flag",
-        "author": "@AlexisBrignoni, Claude",
+        "description": "Video call events from the messages table of the Instagram (or Threads from Instagram) "
+                       "database direct.db, with the stored action, description and joined flag",
+        "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Rows of the messages table whose type is video_call_event. Action, "
@@ -78,15 +85,20 @@ __artifacts_v2__ = {
                  "chat'). Timestamps are epoch microseconds. Direction follows the same "
                  "session-table derivation as the Instagram - Direct Messages artifact. An "
                  "event row is not a call log; start and end appear as separate rows where "
-                 "the app recorded both.",
+                 "the app recorded both. The direct.db of Threads from Instagram (com.instagram.threadsapp) holds the "
+                 "same messages, threads and session tables and is read the same way; App names the package each row "
+                 "comes from. Sender Username uses the thread participants first, then the account preferences "
+                 "of the same app and Android profile.",
         "paths": ('*/com.instagram.android/databases/direct.db*',
-                  '*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml'),
+                  '*/com.instagram.threadsapp/databases/direct.db*',
+                  '*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml',
+                  '*/com.instagram.threadsapp/shared_prefs/com.instagram.threadsapp_preferences.xml'),
         "output_types": "standard",
         "artifact_icon": "phone",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
-            "pixel3_a11": "Android 11 | 8 rows",
-            "pixel3_a12": "Android 12 | 6 rows",
+            "pixel3_a11": "Android 11 | 16 rows (both apps)",
+            "pixel3_a12": "Android 12 | 12 rows (both apps)",
             "samsungs20_a13": "Android 13 | 0 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "pixel7a_a14": "Android 14 | 4 rows",
@@ -100,12 +112,12 @@ __artifacts_v2__ = {
     },
     "instagramDirectThreads": {
         "name": "Instagram - Direct Threads",
-        "description": "Conversation threads from the threads table of the Instagram database "
-                       "direct.db, with the participants, the inviter and the last activity "
-                       "time",
-        "author": "@AlexisBrignoni, Claude",
+        "description": "Conversation threads from the threads table of the Instagram (or Threads from "
+                       "Instagram) database direct.db, with the participants, the inviter and the last "
+                       "activity time",
+        "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Social Media",
         "notes": "One row per threads table entry. Participants and the inviter are read from "
@@ -114,14 +126,17 @@ __artifacts_v2__ = {
                  "where that list holds it, and is also shown in Inviter Username. Last "
                  "Activity Time is "
                  "the table's own column, stored as epoch microseconds. Thread Title is the "
-                 "stored title, reported as stored.",
-        "paths": ('*/com.instagram.android/databases/direct.db*',),
+                 "stored title, reported as stored. The direct.db of Threads from Instagram (com.instagram.threadsapp)"
+                 " holds the same messages, threads and session tables and is read the same way; App names the package"
+                 " each row comes from.",
+        "paths": ('*/com.instagram.android/databases/direct.db*',
+                  '*/com.instagram.threadsapp/databases/direct.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
-            "pixel3_a11": "Android 11 | 2 rows",
-            "pixel3_a12": "Android 12 | 3 rows",
+            "pixel3_a11": "Android 11 | 4 rows (both apps)",
+            "pixel3_a12": "Android 12 | 6 rows (both apps)",
             "samsungs20_a13": "Android 13 | 2 rows",
             "sharon_a13": "Android 13 | 0 rows",
             "pixel7a_a14": "Android 14 | 1 row",
@@ -136,12 +151,11 @@ __artifacts_v2__ = {
     "instagramAccounts": {
         "name": "Instagram - Accounts",
         "description": "Account profiles from the 'current' and 'user_access_map' keys of "
-                       "the Instagram shared preferences file "
-                       "com.instagram.android_preferences.xml, with the username, user id and "
-                       "profile fields",
-        "author": "@AlexisBrignoni, Claude",
+                       "the shared preferences of Instagram and Threads from Instagram, with the source app, "
+                       "username, user id and profile fields",
+        "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-12",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Parses the account JSON the app keeps in the 'current' and 'user_access_map' "
@@ -153,14 +167,16 @@ __artifacts_v2__ = {
                  "images was some user_access_map entries; a blank is absence from the file, not "
                  "a "
                  "zero. Account Type is reported as stored; nothing in the extraction maps "
-                 "its values.",
-        "paths": ('*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml',),
-        "output_types": "standard",
+                 "its values. App names the package containing the preferences file. The same account can appear "
+                 "in both apps.",
+        "paths": ('*/com.instagram.android/shared_prefs/com.instagram.android_preferences.xml',
+                  '*/com.instagram.threadsapp/shared_prefs/com.instagram.threadsapp_preferences.xml'),
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 2 rows",
-            "pixel3_a11": "Android 11 | 2 rows",
-            "pixel3_a12": "Android 12 | 2 rows",
+            "pixel3_a11": "Android 11 | 4 rows (both apps)",
+            "pixel3_a12": "Android 12 | 4 rows (both apps)",
             "samsungs20_a13": "Android 13 | 4 rows",
             "sharon_a13": "Android 13 | 2 rows",
             "pixel7a_a14": "Android 14 | 2 rows",
@@ -179,7 +195,7 @@ __artifacts_v2__ = {
                        "addresses and block state as stored",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Social Media",
         "notes": "The per-account ig_msys_database_<number> is plain SQLite in the tested "
@@ -256,7 +272,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
 
 _EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
@@ -320,12 +336,32 @@ def _direct_dbs(context):
     return _files_ending(context, '/direct.db')
 
 
+_DIRECT_APPS = ('com.instagram.android', 'com.instagram.threadsapp')
+
+
+def _container(context, path):
+    """Match the database and preferences across aliases of the same app directory."""
+    relative = context.get_relative_path(path).replace('\\', '/')
+    return canonical_path(relative)[0].rsplit('/', 2)[0]
+
+
+def _app(context, source_path):
+    """The package directly above databases or shared_prefs."""
+    package = _container(context, source_path).rsplit('/', 1)[-1]
+    return package if package in _DIRECT_APPS else ''
+
+
+def _preferences(context):
+    endings = tuple(f'/{app}/shared_prefs/{app}_preferences.xml' for app in _DIRECT_APPS)
+    return _files_ending(context, *endings)
+
+
 def _account_entries(file_found):
-    '''(source key, account dict) pairs from a com.instagram.android_preferences.xml.'''
+    '''(source key, account dict) pairs from the app preferences.'''
     try:
         root = ET.parse(file_found).getroot()
-    except ET.ParseError as ex:
-        logfunc(f'Instagram: unparseable preferences XML {file_found}: {ex}')
+    except (ET.ParseError, OSError, LookupError, ValueError) as ex:
+        logfunc(f'Instagram: could not read preferences XML {file_found}: {type(ex).__name__}')
         return []
     entries = []
     for item in root:
@@ -346,16 +382,25 @@ def _account_entries(file_found):
 
 
 def _account_username_map(context):
-    '''user id -> username for every signed-in account found in the preferences.'''
+    """Index account names by app container and user id, with their source file."""
     usernames = {}
-    for file_found in _files_ending(context,
-                                    'com.instagram.android_preferences.xml'):
-        for _key, user in _account_entries(file_found):
-            user_id = str(user.get('id') or user.get('instagram_pk')
-                          or user.get('pk') or '')
+    for path in _preferences(context):
+        container = _container(context, path)
+        for _key, user in _account_entries(path):
+            user_id = str(user.get('id') or user.get('instagram_pk') or user.get('pk') or '')
             if user_id and user.get('username'):
-                usernames.setdefault(user_id, user['username'])
+                usernames.setdefault((container, user_id), (user['username'], path))
     return usernames
+
+
+def _sender_name(members, accounts, container, sender_id, sources):
+    name = members.get(sender_id)
+    if name:
+        return name
+    name, path = accounts.get((container, sender_id), ('', ''))
+    if path and path not in sources:
+        sources.append(path)
+    return name
 
 
 def _session_user_id(source_path):
@@ -432,6 +477,8 @@ def instagramDirectMessages(context):
 
     account_usernames = _account_username_map(context)
     for source_path in _direct_dbs(context):
+        app = _app(context, source_path)
+        container = _container(context, source_path)
         own_id = _session_user_id(source_path)
         titles, users = _thread_maps(source_path)
         rows = _rows(source_path, '''
@@ -453,10 +500,10 @@ def instagramDirectMessages(context):
                 _us_to_utc(timestamp),
                 media_taken_at,
                 direction,
-                users.get(thread_id, {}).get(sender_id)
-                or account_usernames.get(sender_id, ''),
-                text or '',
+                _sender_name(users.get(thread_id, {}), account_usernames, container, sender_id, sources),
                 titles.get(thread_id, ''),
+                text or '',
+                app,
                 message_type,
                 message.get('content_type', ''),
                 media_url,
@@ -464,6 +511,7 @@ def instagramDirectMessages(context):
                 sender_id,
                 thread_id,
                 str(message.get('item_id') or ''),
+                f'{app}/{thread_id}',
             ))
 
     data_headers = (
@@ -471,8 +519,9 @@ def instagramDirectMessages(context):
         ('Media Taken At', 'datetime'),
         'Direction',
         'Sender Username',
-        'Message',
         'Thread',
+        'Message',
+        'App',
         'Item Type (as stored)',
         'Content Type (as stored)',
         'Media URL',
@@ -480,6 +529,7 @@ def instagramDirectMessages(context):
         'Sender ID',
         'Thread ID',
         'Item ID',
+        'Conversation Key',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -491,6 +541,8 @@ def instagramDirectCalls(context):
 
     account_usernames = _account_username_map(context)
     for source_path in _direct_dbs(context):
+        app = _app(context, source_path)
+        container = _container(context, source_path)
         own_id = _session_user_id(source_path)
         titles, users = _thread_maps(source_path)
         rows = _rows(source_path, '''
@@ -511,10 +563,10 @@ def instagramDirectCalls(context):
             thread_id = str(thread_id)
             data_list.append((
                 _us_to_utc(timestamp),
+                app,
                 direction,
                 titles.get(thread_id, ''),
-                users.get(thread_id, {}).get(sender_id)
-                or account_usernames.get(sender_id, ''),
+                _sender_name(users.get(thread_id, {}), account_usernames, container, sender_id, sources),
                 event.get('action', ''),
                 event.get('description', ''),
                 event.get('did_join', ''),
@@ -525,6 +577,7 @@ def instagramDirectCalls(context):
 
     data_headers = (
         ('Timestamp', 'datetime'),
+        'App',
         'Direction',
         'Thread',
         'Sender Username',
@@ -544,6 +597,7 @@ def instagramDirectThreads(context):
     sources = []
 
     for source_path in _direct_dbs(context):
+        app = _app(context, source_path)
         rows = _rows(source_path, '''
             SELECT last_activity_time, thread_id, thread_info FROM threads
             ORDER BY last_activity_time
@@ -572,6 +626,7 @@ def instagramDirectThreads(context):
                                     else username)
             data_list.append((
                 _us_to_utc(last_activity),
+                app,
                 info.get('thread_title', ''),
                 '; '.join(participants),
                 inviter.get('username', ''),
@@ -581,6 +636,7 @@ def instagramDirectThreads(context):
 
     data_headers = (
         ('Last Activity Time', 'datetime'),
+        'App',
         'Thread Title',
         'Participants',
         'Inviter Username',
@@ -595,13 +651,14 @@ def instagramAccounts(context):
     data_list = []
     sources = []
 
-    for file_found in _files_ending(context,
-                                    'com.instagram.android_preferences.xml'):
+    for file_found in _preferences(context):
+        app = _app(context, file_found)
         entries = _account_entries(file_found)
         if entries:
             sources.append(file_found)
         for key, user in entries:
             data_list.append((
+                app,
                 user.get('username', ''),
                 user.get('full_name', ''),
                 str(user.get('id') or user.get('instagram_pk') or user.get('pk') or ''),
@@ -617,6 +674,7 @@ def instagramAccounts(context):
             ))
 
     data_headers = (
+        'App',
         'Username',
         'Full Name',
         'User ID',
@@ -654,6 +712,7 @@ def instagramContacts(context):
              is_messenger_user, contact_type, blocked_status, blocked_since,
              company, job_title, picture_url) in rows:
             data_list.append((
+                _ms_to_utc(blocked_since),
                 name or '',
                 username or '',
                 str(contact_id),
@@ -664,13 +723,13 @@ def instagramContacts(context):
                 is_messenger_user,
                 contact_type,
                 blocked_status,
-                _ms_to_utc(blocked_since),
                 company or '',
                 job_title or '',
                 picture_url or '',
             ))
 
     data_headers = (
+        ('Blocked Since', 'datetime'),
         'Name',
         'Username',
         'Contact ID',
@@ -681,7 +740,6 @@ def instagramContacts(context):
         'Is Messenger User (as stored)',
         'Contact Type (as stored)',
         'Blocked By Viewer Status (as stored)',
-        ('Blocked Since', 'datetime'),
         'Work Company Name',
         'Work Job Title',
         'Profile Picture URL',

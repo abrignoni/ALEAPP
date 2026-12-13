@@ -1,14 +1,14 @@
 __artifacts_v2__ = {
     "get_chromeCookies": {
         "name": "Chromium - Cookies",
-        "description": "Parses Cookies from Chromium Based Browsers",
+        "description": "Cookies from Chromium based browsers and from the embedded WebView of other apps",
         "author": "@abrignoni",
         "creation_date": "2020-03-21",
-        "last_update_date": "2020-03-21",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
-        "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/Cookies*', '*/app_webview/Default/Cookies*'),
+        "notes": "On pixel3_a12 and pixel7a_a14, Opera for Android keeps its cookie database at app_opera/cookies, in lowercase. The artifact reads that name as well as Cookies. Browser Name is the browser for Chrome, Brave, Edge and Opera, Browser for Samsung Internet, the package name for any other Chromium build (Unknown when the path has no package folder), and for an app's embedded WebView (app_webview) the package name of that app. Encrypted Value Bytes is the length of the cookie's encrypted_value column, which this artifact does not decrypt. Chromium's cookie store writes an encrypted cookie with an empty value and the ciphertext in encrypted_value (https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/net/extras/sqlite/sqlite_persistent_cookie_store.cc#L1363-L1379), so a row with a blank Value and a filled Encrypted Value Bytes has its value only in that column; Brave and Edge, which also wrote such rows, were not read at source. Every row with a blank Value and a filled Encrypted Value Bytes came from Chrome on anne_a15 and samsunga53_a14, and from Brave and Edge on pixel7a_a14, where Chrome kept its values in Value. On those three images no WebView row, no Opera row (pixel7a_a14) and no Samsung Internet row (anne_a15) had a filled Encrypted Value Bytes, and a few rows had both columns blank. Encrypted Value Bytes is blank when encrypted_value is empty and when the database has no encrypted_value column; no database on those three images lacked the column.",
+        "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/[Cc]ookies*', '*/app_webview/Default/Cookies*'),
         "output_types": "standard",
         "artifact_icon": "globe",
         "sample_data": {
@@ -16,12 +16,16 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 800 rows",
             "hc_pixel8pro_a16": "Android 16 | 474 rows",
             "kevin_pocox7_a15": "Android 15 | 4170 rows",
-            "pixel7a_a14": "Android 14 | 1554 rows",
+            "pixel7a_a14": "Android 14 | 1687 rows",
             "samsunga53_a14": "Android 14 | 497 rows",
             "samsungs20_a13": "Android 13 | 670 rows",
             "sharon_a14": "Android 14 | 1842 rows",
             "russell_pixel6a_a13": "Android 13 | 1420 rows",
             "userb2_a13": "Android 13 | 316 rows",
+            "pixel3_a12": "Android 12 | 1052 rows",
+            "cookbook_a11": "Android 11 | 1462 rows",
+            "sharon_a13": "Android 13 | 1541 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 289 rows",
         },
     }
 }
@@ -39,18 +43,21 @@ def get_chromeCookies(context):
     files_found = unique_files(context)
     all_data = []
 
-    data_headers = ['Last Access Date', 'Host', 'Name', 'Value', 'Created Date', 'Expiration Date', 'Path']
+    data_headers = ['Last Access Date', 'Host', 'Name', 'Value', 'Encrypted Value Bytes', 'Created Date',
+                    'Expiration Date', 'Path']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
-    lava_data_headers[4] = (lava_data_headers[4], 'datetime')
+    lava_data_headers[4] = (lava_data_headers[4], 'number')
     lava_data_headers[5] = (lava_data_headers[5], 'datetime')
+    lava_data_headers[6] = (lava_data_headers[6], 'datetime')
     all_data_headers = lava_data_headers + ['Browser Name']
 
     report_files = []
 
     for file_found in files_found:
         file_found = str(file_found)
-        if not os.path.basename(file_found) == 'Cookies':  # skip -journal and other files
+        # Opera names its file 'cookies' in lowercase; -journal and other files are skipped
+        if os.path.basename(file_found) not in ('Cookies', 'cookies'):
             continue
         browser_name = get_browser_name(file_found)
         if file_found.find('app_sbrowser') >= 0:
@@ -67,7 +74,10 @@ def get_chromeCookies(context):
         # handle, because SQLite has to write to replay and clear the journal.
         try:
             cursor = db.cursor()
-            cursor.execute('''
+            columns = {row[1] for row in cursor.execute('PRAGMA table_info(cookies)')}
+            # Older schemas have no encrypted_value column
+            encrypted = 'length(CAST(encrypted_value AS BLOB))' if 'encrypted_value' in columns else 'NULL'
+            cursor.execute(f'''
         SELECT
         CASE
             last_access_utc
@@ -81,6 +91,7 @@ def get_chromeCookies(context):
         host_key,
         name,
         value,
+        {encrypted},
         CASE
             creation_utc
             WHEN
@@ -115,7 +126,8 @@ def get_chromeCookies(context):
 
             data_list = []
             for row in all_rows:
-                data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3],convert_human_ts_to_utc(row[4]),convert_human_ts_to_utc(row[5]),row[6]))
+                data_list.append((convert_human_ts_to_utc(row[0]), row[1], row[2], row[3], row[4] or '',
+                                  convert_human_ts_to_utc(row[5]), convert_human_ts_to_utc(row[6]), row[7]))
 
             data_list = [row + (browser_name,) for row in data_list]
             all_data.extend(data_list)

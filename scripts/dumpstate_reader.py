@@ -29,6 +29,7 @@ with the zone the report itself records (``persist.sys.timezone``) and are left 
 UTC value when the report does not record one.
 """
 import collections
+import copy
 import io
 import hashlib
 import os
@@ -433,7 +434,7 @@ def _path_tail(path, parts=4):
     return '/'.join(str(path).replace('\\', '/').split('/')[-parts:])
 
 
-def _drop_identical_copies(sources, notes):
+def _drop_identical_copies(sources, notes, copies=None):
     """``sources`` with byte-identical copies of one file kept once, in their first position.
 
     An extraction can hold the same report at two paths (for example data/log and data/media/0/log),
@@ -456,6 +457,9 @@ def _drop_identical_copies(sources, notes):
             except OSError:
                 continue
             if digest in first_by_digest:
+                if copies is not None:
+                    copies[source] = first_by_digest[digest]
+                    continue
                 skip.add(id(source))
                 notes.append('%s is byte-identical to %s and was read once' % (
                     _path_tail(source.path), _path_tail(first_by_digest[digest].path)))
@@ -1250,7 +1254,7 @@ def readers_by_section():
 # ---------------------------------------------------------------------------------------------
 # The pass
 # ---------------------------------------------------------------------------------------------
-def scan_lines(raw_lines, report):
+def scan_lines(raw_lines, report, bare_section=None):
     """Feed every line of a report text to the section readers (one pass, nothing is stored but the tables)."""
     table = readers_by_section()
     state = {'cmd': None, 'svc': None, 'active': []}
@@ -1283,8 +1287,12 @@ def scan_lines(raw_lines, report):
         end_active()
         state['cmd'] = None
 
-    # the preamble is open from the first line to the first command header
-    state['cmd'] = open_section('preamble', 'preamble', 1)
+    if bare_section:
+        kind, name = bare_section
+        # No marker was printed. Line one belongs to the first evidence record.
+        state['svc' if kind == 'service' else 'cmd'] = open_section(kind, name, 0)
+    else:
+        state['cmd'] = open_section('preamble', 'preamble', 1)
 
     line_no = 0
     for raw in raw_lines:
@@ -1292,7 +1300,7 @@ def scan_lines(raw_lines, report):
         report.total_lines = line_no
         if line_no == 1 and raw.startswith(b'\xef\xbb\xbf'):
             raw = raw[3:]
-        if raw and raw[0] in _BOUNDARY_FIRST:
+        if not bare_section and raw and raw[0] in _BOUNDARY_FIRST:
             text = _line_text(raw)
             if text.startswith('------ ') and text.endswith(' ------'):
                 inner = text[7:-7]
@@ -1367,7 +1375,7 @@ _CACHE = collections.OrderedDict()
 _LOGGED = set()
 
 
-def read_report(source):
+def read_report(source, bare_section=None):
     """The :class:`Report` of a source, read once per run and kept for the artifacts that follow."""
     path = source.path
     try:
@@ -1375,6 +1383,8 @@ def read_report(source):
         key = (os.path.realpath(path), source.member, stat.st_size, stat.st_mtime_ns)
     except OSError:
         key = (path, source.member, 0, 0)
+    if bare_section:
+        key += bare_section
     report = _CACHE.get(key)
     if report is not None:
         _CACHE.move_to_end(key)
@@ -1383,8 +1393,13 @@ def read_report(source):
     stream = close = None
     try:
         stream, close = _open_binary(source)
-        scan_lines(iter_lines(stream), report)
+        if bare_section:
+            scan_lines(iter_lines(stream), report, bare_section)
+        else:
+            scan_lines(iter_lines(stream), report)
     except READ_ERRORS as error:
+        if bare_section:
+            raise
         report.warn('reading stopped at line %d: %s' % (report.total_lines, error))
     finally:
         if close is not None:
@@ -1423,6 +1438,32 @@ def load_reports(paths, relative_path, log):
         loaded.append((label, report))
     for message in messages:
         say_once(log, message)
+    return loaded
+
+
+def load_section_files(paths, relative_path, log, section):
+    """Read standalone section files, reusing a successful parse without losing distinct source labels."""
+    sources = list(dict.fromkeys(Source(str(path), '') for path in sorted(map(str, paths))))
+    copies = {}
+    _drop_identical_copies(sources, [], copies)
+    parsed = {}
+    loaded = []
+    for source in sources:
+        label = relative_path(source.path)
+        original = copies.get(source, source)
+        if original in parsed:
+            report = copy.copy(parsed[original])
+            report.source = source
+        else:
+            try:
+                report = read_report(source, section)
+            except READ_ERRORS as error:
+                say_once(log, f'Pre-reboot {label} could not be read ({type(error).__name__})')
+                continue
+            parsed[original] = report
+        for warning in report.warnings:
+            say_once(log, f'Pre-reboot {label}: {warning}')
+        loaded.append((label, report))
     return loaded
 
 

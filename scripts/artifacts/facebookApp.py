@@ -54,7 +54,7 @@ __artifacts_v2__ = {
                  "own rows.",
         "paths": ('*/com.facebook.katana/databases/*android_facebook_contacts_db*',
                   '*/com.facebook.orca/databases/*android_facebook_contacts_db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
@@ -207,7 +207,7 @@ __artifacts_v2__ = {
                  "sharon_a13 the bootstrap_db_properties table held only an api version, so no "
                  "fetch time for this list was found there.",
         "paths": ('*/com.facebook.katana/databases/*search_bootstrap_db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "at",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 0 rows",
@@ -306,7 +306,7 @@ __artifacts_v2__ = {
                  "row on sharon_a13 held one.",
         "paths": ('*/com.facebook.katana/databases/prefs_db*',
                   '*/com.facebook.orca/databases/prefs_db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "galaxys10_a10": "Android 10 | 203 rows",

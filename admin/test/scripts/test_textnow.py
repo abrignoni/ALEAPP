@@ -114,6 +114,8 @@ class TextNow(unittest.TestCase):
         self.assertEqual(headers[-1], 'Contact Name')
         self.assertEqual([(row[4], row[5], row[-1]) for row in messages],
                          [('Incoming', 'hello', 'Contact A'), ('Outgoing', 'reply', '')])
+        self.assertEqual(headers[-3:-1], ('Message Type (as stored)', 'Message ID'))
+        self.assertEqual([row[-3:-1] for row in messages], [(1, 1001), (1, 1002)])
 
     def test_a_messages_table_without_contact_name_keeps_its_rows(self):
         con = sqlite3.connect(self.db)
@@ -127,7 +129,7 @@ class TextNow(unittest.TestCase):
 
     def test_conversation_files(self):
         headers, rows, source = self.run_artifact(module.textnow_conversation_files, [self.prefs, self.broken])
-        self.assertEqual(headers, (('Contact', 'phonenumber'), 'Earliest Message ID (as stored)'))
+        self.assertEqual(headers, ('Contact', 'Earliest Message ID (as stored)'))
         self.assertEqual(rows, [('+15550100', '1001')])
         self.assertEqual(source, str(self.prefs))
 

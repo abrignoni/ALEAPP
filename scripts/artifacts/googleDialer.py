@@ -75,10 +75,13 @@ __artifacts_v2__ = {
                        "(dialer.db, smartdial_table).",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "",
+        "notes": "Last Time Used and Last Update Time are the last_time_used and "
+                 "last_smartdial_update_time values read as Unix milliseconds and shown in UTC; no "
+                 "source for that unit is recorded here. Last Time Used was empty on every row of the "
+                 "tested images, so that reading was not exercised.",
         "paths": ('*/com.google.android.dialer/databases/dialer.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -299,23 +302,23 @@ def googleDialerSmartdial(context):
         for row in db_records:
             source_path = file_found
             data_list.append((
+                _ms_to_utc(row[5]),
+                _ms_to_utc(row[4]),
                 row[0],
                 row[1],
                 row[2],
                 row[3],
-                _ms_to_utc(row[4]),
-                _ms_to_utc(row[5]),
                 row[6],
                 row[7],
             ))
 
     data_headers = (
+        ('Last Time Used', 'datetime'),
+        ('Last Update Time', 'datetime'),
         'Display Name',
         ('Phone Number', 'phonenumber'),
         ('Normalized Number', 'phonenumber'),
         'Contact ID',
-        ('Last Update Time', 'datetime'),
-        ('Last Time Used', 'datetime'),
         'Times Used',
         'Starred',
     )

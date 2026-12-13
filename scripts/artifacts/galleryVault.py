@@ -148,7 +148,7 @@ __artifacts_v2__ = {
         "category": "Photos & Media",
         "notes": "Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user.",
         "paths": ('*/com.thinkyeah.galleryvault/databases/AppLock.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield",
         "sample_data": {
             "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows",
@@ -343,7 +343,7 @@ __artifacts_v2__ = {
         "paths": (
             '*/com.thinkyeah.galleryvault/shared_prefs/Kidd.xml*',
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
     },
     "galleryvault_account_profile": {
@@ -384,7 +384,7 @@ __artifacts_v2__ = {
             '*/com.thinkyeah.galleryvault/shared_prefs/AccountProfile.xml*',
             '*/com.thinkyeah.galleryvault/shared_prefs/Kidd.xml*',
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 8 rows",
@@ -417,7 +417,7 @@ __artifacts_v2__ = {
                  " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user."
         ),
         "paths": ('*/com.thinkyeah.galleryvault/databases/cloud_cache.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "cloud",
     },
     "galleryvault_cloud_folders": {

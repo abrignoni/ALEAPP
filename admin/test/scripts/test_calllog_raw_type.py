@@ -12,6 +12,14 @@ from types import SimpleNamespace
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts.artifacts.calllog import get_calllog, CALL_TYPE_ICONS, __artifacts_v2__  # pylint: disable=wrong-import-position
 
+
+def without_user(result):
+    """The artifact's headers and rows with the Android User column taken out, and that column."""
+    headers, rows, source = result
+    index = headers.index('Android User')
+    drop = lambda seq: tuple(seq[:index]) + tuple(seq[index + 1:])
+    return drop(headers), [drop(row) for row in rows], source, [row[index] for row in rows]
+
 TYPES = [1,2,3,4,5,6,7,0,8,None,-1,'1','unknown',1.5,1.0,0.0,'<b>unknown</b>']
 
 
@@ -50,7 +58,7 @@ class CalllogRawTypeTest(unittest.TestCase):
             path, inputs = make_database(root)
             context = SimpleNamespace(get_files_found=lambda:[str(path)],
                                       get_relative_path=lambda p:str(pathlib.Path(p).relative_to(root)))
-            headers, rows, source = get_calllog.__wrapped__(context)
+            headers, rows, source, _users = without_user(get_calllog.__wrapped__(context))
             con = sqlite3.connect(path)
             selected = con.execute(query_text()).fetchall()
             con.close()
@@ -84,8 +92,9 @@ class CalllogRawTypeTest(unittest.TestCase):
                 paths.append(target)
             context = SimpleNamespace(get_files_found=lambda:list(map(str,paths)),
                                       get_relative_path=lambda p:str(pathlib.Path(p).relative_to(root)))
-            headers, rows, sources = get_calllog.__wrapped__(context)
+            headers, rows, sources, users = without_user(get_calllog.__wrapped__(context))
             self.assertEqual(len(rows),len(inputs)*2)
             self.assertEqual(rows[:len(inputs)],rows[len(inputs):])
+            self.assertEqual(set(users[:len(inputs)]) | set(users[len(inputs):]),{'0','10'})
             self.assertEqual(sources.splitlines(),list(map(str,[main,paths[-1]])))
             self.assertNotIn('Source File',headers)

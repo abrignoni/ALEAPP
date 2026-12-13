@@ -90,7 +90,7 @@ __artifacts_v2__ = {
                  "both a normal_source and a media_source element, and is reported once. A row "
                  "records what the project referred to, not that the media was exported or shared.",
         "paths": ('*/com.quvideo.xiaoying/files/XiaoYing/.public/.projects/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
     },
     "vivavideo_export_attempts": {

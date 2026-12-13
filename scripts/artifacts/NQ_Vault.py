@@ -16,7 +16,7 @@ __artifacts_v2__ = {
                  "registered positive encrypted sample is recorded. Unknown-identifier search "
                  "cost and global database/media association remain unvalidated.",
         "paths": ('*/SystemAndroid/Data/**',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
     },
     "get_NQVault_media": {

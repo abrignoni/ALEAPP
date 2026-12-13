@@ -130,7 +130,7 @@ __artifacts_v2__ = {
                  "a row once its retry count reaches ten, so a queue that failed repeatedly "
                  "leaves nothing behind. On the device tested the table held one row.",
         "paths": ('*/com.shazam.android/databases/guaranteed_requests.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "clock",
     },
     "shazam_app_state": {

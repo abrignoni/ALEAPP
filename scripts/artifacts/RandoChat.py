@@ -51,7 +51,7 @@ __artifacts_v2__ = {
         'paths': (
             '*/com.random.chat.app/databases/ramdochatV2.db*'
             ),
-        'output_types': 'standard',
+        'output_types': ['html', 'tsv', 'lava'],
         'artifact_icon': 'user'
     },
     'randochat_contacts': {
@@ -70,7 +70,7 @@ __artifacts_v2__ = {
         'paths': (
             '*/com.random.chat.app/databases/ramdochatV2.db*'
             ),
-        'output_types': 'standard',
+        'output_types': ['html', 'tsv', 'lava'],
         'artifact_icon': 'user'
     }
 }

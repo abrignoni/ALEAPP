@@ -4,12 +4,15 @@ __artifacts_v2__ = {
         "description": "Reads the activity_details and activity_summaries tables of the Garmin Connect cache-database, one row per activityId. Where a summary JSON exists its values are used, otherwise the activity_details columns. No tested image produced a row.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-07-10",
+        "last_update_date": "2026-12-08",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts.",
+                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts."
+                 " Last Updated is the lastUpdate value when the activity has a summary JSON and the "
+                 "lastUpdated value otherwise. It is read as Unix milliseconds and shown in UTC; no "
+                 "source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -118,12 +121,12 @@ def get_garmin_activities(context):
             steps = row[24]
             vO2MaxValue = None
 
-        data_list.append((activityId, startTimeGMT, lastUpdated, activityName, activityTypeKey, distance, duration,
+        data_list.append((startTimeGMT, lastUpdated, activityId, activityName, activityTypeKey, distance, duration,
                           movingDuration, elevationGain, elevationLoss, averageSpeed, maxSpeed, startLatitude,
                           startLongitude, ownerId, ownerProfileImageURLLarge, calories, averageHR, maxHR,
                           averageRunningCadenceInStepsPerMinute, maxRunningCadenceInStepsPerMinute, steps, vO2MaxValue))
 
-    data_headers = ('Activity ID', 'Start Time GMT', ('Last Updated', 'datetime'), 'Activity Name', 'Activity Type Key',
+    data_headers = ('Start Time GMT', ('Last Updated', 'datetime'), 'Activity ID', 'Activity Name', 'Activity Type Key',
                     'Distance', 'Duration', 'Moving Duration', 'Elevation Gain', 'Elevation Loss', 'Average Speed',
                     'Max Speed', 'Start Latitude', 'Start Longitude', 'Owner ID', 'Owner Profile Image URL Large',
                     'Calories', 'Average HR', 'Max HR', 'Average Running Cadence In Steps Per Minute',

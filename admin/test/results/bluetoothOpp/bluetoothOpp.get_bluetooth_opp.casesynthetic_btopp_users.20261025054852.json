@@ -25,7 +25,7 @@
     "Timestamp",
     "ID",
     "Direction (as stored)",
-    "Destination",
+    "Remote Device Address",
     "Device Name",
     "File Path",
     "Hint",

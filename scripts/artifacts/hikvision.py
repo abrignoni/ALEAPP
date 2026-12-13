@@ -11,7 +11,7 @@ __artifacts_v2__ = {
                   "nEnable is reported as returned by SQLite. Its meaning and the actions "
                   "that set it have not been established."),
         "paths": ('*/com.connect.enduser/databases/database.hik*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "video",
     },
     "get_hikvision_info": {
@@ -24,7 +24,7 @@ __artifacts_v2__ = {
         "category": "Smart Home & Connected Devices",
         "notes": "",
         "paths": ('*/com.connect.enduser/databases/database.hik*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "video",
     },
     "get_hikvision_activity": {

@@ -62,7 +62,7 @@ __artifacts_v2__ = {
                  "otherwise. Only entries whose "
                  "Status line reports the package as installed are included.",
         "paths": ('*/com.termux/files/usr/var/lib/dpkg/status',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "box",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | com.termux vc 1002 | 76 rows",
@@ -89,7 +89,7 @@ __artifacts_v2__ = {
                  "no row.",
         "paths": ('*/com.termux/shared_prefs/com.termux_preferences.xml',
                   '*/com.termux/files/home/.termux/termux.properties'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "emu_a15_oss_v1": "Android 15 | com.termux vc 1002 | 2 rows",

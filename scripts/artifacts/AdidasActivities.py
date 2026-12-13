@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Adidas Running (Runtastic) activities with GPS routes",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-08",
         "requirements": "polyline",
         "category": "Health & Fitness",
         "notes": "The route image and the route KML are built by this parser from the decoded "
@@ -17,7 +17,9 @@ __artifacts_v2__ = {
                  "Longitude columns are the first point of the decoded encodedTrace polyline and End "
                  "Latitude/End Longitude the last point; they are reported as start and end on the "
                  "assumption that the polyline is stored in chronological order, which the data does "
-                 "not itself establish.",
+                 "not itself establish."
+                 " Start Time and End Time are the startTime and endTime values read as Unix "
+                 "milliseconds and shown in UTC; no source for that unit is recorded here.",
         "paths": ('*/com.runtastic.android/databases/db*',),
         "output_types": "all",
         "artifact_icon": "activity",
@@ -100,12 +102,12 @@ def get_adidas_activities(context):
                 route_kml = check_in_embedded_media(source_path, kml, f'{r[0]}_route.kml',
                                                     force_type='application/vnd.google-earth.kml+xml',
                                                     force_extension='kml') or ''
-            data_list.append((r[0], r[1], r[2], start_t, _ms_to_utc(r[4]), runtime, max_speed, r[7],
+            data_list.append((start_t, _ms_to_utc(r[4]), r[0], r[1], r[2], runtime, max_speed, r[7],
                               temperature, r[9], r[10], r[11], max_elev, min_elev, humidity,
                               start_lat, start_lon, end_lat, end_lon, route_map, route_kml))
 
-    data_headers = ('Sample ID', 'User ID', 'Distance', ('Start Time', 'datetime'),
-                    ('End Time', 'datetime'), 'Run Time (min)', 'Max Speed', 'Calories', 'Temperature',
+    data_headers = (('Start Time', 'datetime'), ('End Time', 'datetime'), 'Sample ID', 'User ID',
+                    'Distance', 'Run Time (min)', 'Max Speed', 'Calories', 'Temperature',
                     'Note', 'Max Pulse', 'Avg Pulse', 'Max Elevation', 'Min Elevation', 'Humidity',
                     'Latitude', 'Longitude', 'End Latitude', 'End Longitude', ('Route Map', 'media'),
                     ('Route KML', 'media'))

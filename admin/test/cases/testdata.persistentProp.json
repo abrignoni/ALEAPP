@@ -24,6 +24,16 @@
           "headers": [],
           "data": []
         }
+      },
+      "persistentPropertiesAll": {
+        "search_patterns": [
+          "*/property/persistent_properties"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
       }
     }
   },
@@ -44,6 +54,16 @@
     },
     "artifacts": {
       "get_persistentProp": {
+        "search_patterns": [
+          "*/property/persistent_properties"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "persistentPropertiesAll": {
         "search_patterns": [
           "*/property/persistent_properties"
         ],
@@ -80,6 +100,16 @@
           "headers": [],
           "data": []
         }
+      },
+      "persistentPropertiesAll": {
+        "search_patterns": [
+          "*/property/persistent_properties"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
       }
     }
   },
@@ -100,6 +130,16 @@
     },
     "artifacts": {
       "get_persistentProp": {
+        "search_patterns": [
+          "*/property/persistent_properties"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "persistentPropertiesAll": {
         "search_patterns": [
           "*/property/persistent_properties"
         ],
@@ -136,6 +176,16 @@
           "headers": [],
           "data": []
         }
+      },
+      "persistentPropertiesAll": {
+        "search_patterns": [
+          "*/property/persistent_properties"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
       }
     }
   },
@@ -164,6 +214,16 @@
           "headers": [],
           "data": []
         }
+      },
+      "persistentPropertiesAll": {
+        "search_patterns": [
+          "*/property/persistent_properties"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
       }
     }
   },
@@ -184,6 +244,16 @@
     },
     "artifacts": {
       "get_persistentProp": {
+        "search_patterns": [
+          "*/property/persistent_properties"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "persistentPropertiesAll": {
         "search_patterns": [
           "*/property/persistent_properties"
         ],

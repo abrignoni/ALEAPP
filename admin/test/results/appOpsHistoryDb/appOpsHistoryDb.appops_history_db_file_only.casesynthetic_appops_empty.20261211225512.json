@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "module_name": "appOpsHistoryDb",
+    "artifact_name": "App Ops Access History (Database File Only)",
+    "function_name": "appops_history_db_file_only",
+    "case_number": "casesynthetic_appops_empty",
+    "number_of_columns": 20,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/appOpsHistoryDb/testdata.appOpsHistoryDb.appops_history_db_file_only.casesynthetic_appops_empty.zip",
+    "start_time": "2026-12-11T22:55:12.095749+00:00",
+    "end_time": "2026-12-11T22:55:12.131874+00:00",
+    "run_time_seconds": 0.0001239776611328125,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Access Time",
+    "Access Time (ms As Stored)",
+    "Package Name",
+    "UID",
+    "Android User",
+    "Permission",
+    "Op Code",
+    "Attribution Tag",
+    "App State At Access",
+    "Access Flag",
+    "Attribution Flags",
+    "Attribution Chain ID",
+    "Access Duration (ms)",
+    "Total Duration (ms)",
+    "Access Count",
+    "Reject Count",
+    "Device ID",
+    "Interval",
+    "Row ID",
+    "Row Status"
+  ],
+  "data": []
+}

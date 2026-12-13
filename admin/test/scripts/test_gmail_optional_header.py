@@ -17,7 +17,7 @@ from unittest.mock import patch
 import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from scripts.artifacts.gmailEmails import gmailEmails  # pylint: disable=wrong-import-position
+from scripts.artifacts.gmailEmails import gmailDownloadRequests, gmailEmails, gmailLabels  # pylint: disable=wrong-import-position
 from scripts.context import Context  # pylint: disable=wrong-import-position
 from scripts.ilapfuncs import decode_protobuf  # pylint: disable=wrong-import-position
 
@@ -70,8 +70,8 @@ def wire(header='valid'):
     return b'\0' + zlib.compress(data)
 
 
-def make_database(root, edge=True, suffix='123'):
-    path = Path(root) / ('data/data/com.google.android.gm/databases/bigTopDataDB.' + suffix)
+def make_database(root, edge=True, suffix='123', storage='data/data'):
+    path = Path(root) / (storage + '/com.google.android.gm/databases/bigTopDataDB.' + suffix)
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path)
     con.execute(MESSAGE_SCHEMA)
@@ -92,8 +92,8 @@ def make_database(root, edge=True, suffix='123'):
     return path, variants
 
 
-def parse(paths, root):
-    return gmailEmails.__wrapped__(SimpleNamespace(
+def parse(paths, root, artifact=gmailEmails):
+    return artifact.__wrapped__(SimpleNamespace(
         get_files_found=lambda: list(map(str, paths)),
         get_relative_path=lambda p: str(Path(p).relative_to(root))))
 
@@ -115,7 +115,7 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             self.assertEqual(headers[0], ('Timestamp', 'datetime'))
             self.assertEqual(headers[15:20], ('Field 2 Addresses', 'Field 4 Addresses', 'Thread Sender',
                                               'Thread Sender Name', 'Labels'))
-            self.assertEqual(headers[-1], 'Source File')
+            self.assertEqual(headers[-1], 'Android User')
             self.assertEqual(source, str(path))
             self.assertEqual(len(rows), 8)
             self.assertEqual([r[3] for r in rows[:4]], ['1', '1', 'duplicate', 'duplicate'])
@@ -126,7 +126,7 @@ class GmailOptionalHeaderTest(unittest.TestCase):
             self.assertTrue(all(r[12] == 'Subject' for r in rows))
             # No thread summary table in this store: the new columns stay blank
             self.assertTrue(all(r[15:20] == ('',) * 5 for r in rows))
-            self.assertTrue(all(r[-1] == str(path.relative_to(root)) for r in rows))
+            self.assertTrue(all(r[-1] == '0' for r in rows))
             for row in [rows[0], rows[1], rows[-1]]:
                 self.assertEqual(row[10:12] + row[13:15],
                                  ('reply@example.org', 'Reply Name', 'mailer', 'signer'))
@@ -249,6 +249,35 @@ class GmailOptionalHeaderTest(unittest.TestCase):
                 _, rows, _ = parse([path], root)
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0][15:20], ('', '', '', '', ''))
+
+    def test_one_account_under_two_android_users_is_told_apart(self):
+        with tempfile.TemporaryDirectory() as root:
+            Context.set_data_folder(root)
+            stores = [make_database(root, edge=False, storage=storage)[0]
+                      for storage in ('data/data', 'data/user/10')]
+            downloaders = []
+            for store in stores:
+                con = sqlite3.connect(store)
+                con.execute('CREATE TABLE label_counts(label_server_perm_id TEXT, unread_count INTEGER, '
+                            'total_count INTEGER, unseen_count INTEGER)')
+                con.execute("INSERT INTO label_counts VALUES('^i', 0, 2, 0)")
+                con.commit()
+                con.close()
+                downloader = store.with_name('downloader.db')
+                con = sqlite3.connect(downloader)
+                con.execute('CREATE TABLE download_requests(request_time_ms INTEGER, account_name TEXT, type TEXT, '
+                            'caller_id TEXT, url TEXT, target_file_path TEXT, target_file_size INTEGER, priority INTEGER)')
+                con.execute("INSERT INTO download_requests VALUES(1700000000000, 'a', 't', 'c', 'u', 'p', 1, 0)")
+                con.commit()
+                con.close()
+                downloaders.append(downloader)
+            for artifact, paths, per_store in ((gmailEmails, stores, 3), (gmailLabels, stores, 1),
+                                               (gmailDownloadRequests, downloaders, 1)):
+                with patch('scripts.artifacts.gmailEmails.logfunc'):
+                    headers, rows, _ = parse(paths, root, artifact)
+                self.assertEqual(headers[-1], 'Android User')
+                self.assertTrue(all(len(row) == len(headers) for row in rows))
+                self.assertEqual(sorted(row[-1] for row in rows), ['0'] * per_store + ['10'] * per_store)
 
 if __name__ == '__main__':
     unittest.main()

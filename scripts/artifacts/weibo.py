@@ -66,7 +66,7 @@ __artifacts_v2__ = {
                  "topic titles. Is Paid shows Yes where _is_paid holds 1, No where it holds 0, "
                  "is blank where the column is empty, and shows any other value as stored.",
         "paths": ('*/com.sina.weibo/databases/ArticleDb.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "file-text",
         "sample_data": {
             "kevin_pocox7_a15": "Android 15 | Weibo | 5 rows",
@@ -112,7 +112,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.sina.weibo/databases/sina_weibo*',
                   '*/com.sina.weibo/databases/feed_database*',
                   '*/com.sina.weibo/databases/ArticleDb.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
         "sample_data": {
             "kevin_pocox7_a15": "Android 15 | Weibo | 37 rows",

@@ -65,7 +65,7 @@ __artifacts_v2__ = {
                  "when a setting is initialised (L1436-1437 at tag android-14.0.0_r1).",
         "paths": ('*/system/users/*/settings_ssaid.xml',
                   '*/system/users/*/settings_ssaid.xml.fallback'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "fingerprint",
         "sample_data": {
             "adams_ss134dl_a03s_logical": "0 rows",

@@ -10,7 +10,7 @@ __artifacts_v2__ = {
         "category": "Shopping & Marketplaces",
         "notes": "Raw contents of the ReceiptEntity table, one column per header.",
         "paths": ("*/dk.rema1000.app/databases/receipts.db*",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "shopping-cart"
     },
     "rema1000_receipt_prettified": {

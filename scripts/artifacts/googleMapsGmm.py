@@ -30,7 +30,7 @@ __artifacts_v2__ = {
                  "the URL, which may belong to another waypoint. Type is _key_pri as stored. Whether the "
                  "route was followed is not established by this record.",
         "paths": ('*/com.google.android.apps.maps/databases/gmm_storage.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "map-pin",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.apps.maps vc 1068243484 | 13 rows",

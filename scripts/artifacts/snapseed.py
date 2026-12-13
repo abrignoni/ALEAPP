@@ -128,7 +128,7 @@ __artifacts_v2__ = {
                  "sourced here. So the copy is not always byte for byte the source file.",
         "paths": ('*/com.niksoftware.snapseed/files/imported_images/*',
                   '*/com.niksoftware.snapseed/cache/edits_cache/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
     },
     "snapseed_settings": {
@@ -174,7 +174,7 @@ __artifacts_v2__ = {
                  "device were primes.battery.snapshot, a base64 telemetry payload, and "
                  "primes.packageMetric.lastSendTime, whose value is not a Unix time.",
         "paths": ('*/com.niksoftware.snapseed/shared_prefs/*.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
     },
 }

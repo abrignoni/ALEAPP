@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "the access and rejection times, the duration, and the process state the app was in.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-11",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Read from system/appops_accesses.xml, one row per <st> element. The pattern is not "
@@ -72,8 +72,8 @@ __artifacts_v2__ = {
                  "was not established. Reference: AOSP, AppOpsService, WRITE_DELAY, "
                  "https://android.googlesource.com/platform/frameworks/base/+/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/services/core/java/com/android/server/appop/AppOpsService.java#233\nThe "
                  "path pattern is tolerant, so a second copy of this file in an extraction would add its "
-                 "rows again. None of the 39 corpora carried more than one, and the Source File column "
-                 "names the file each row came from.",
+                 "rows again. None of the 39 corpora carried more than one. A Source File column naming "
+                 "the file each row came from is added only when rows come from more than one file.",
         "paths": ('*/system/appops_accesses.xml',),
         "output_types": "standard",
         "artifact_icon": "shield",
@@ -330,4 +330,8 @@ def appops_accesses(context):
         if rows:
             sources.append(file_found)
 
+    # With one file the path repeats the report's source; name it only for two or more.
+    if len(sources) < 2:
+        data_headers = data_headers[:-1]
+        data_list = [row[:-1] for row in data_list]
     return data_headers, data_list, '\n'.join(sources)

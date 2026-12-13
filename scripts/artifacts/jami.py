@@ -215,7 +215,7 @@ __artifacts_v2__ = {
             '*/cx.ring/files/*/profiles/*.vcf',
             '*/cx.ring/files/*/profile.vcf',
         ),
-        "output_types": ["standard"],
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "dragna_pixel9a_a16": "Android 16 | Jami versionCode 505 | 1 row",
