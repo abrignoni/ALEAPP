@@ -1,4 +1,5 @@
-"""abxread decodes the strings Android writes, and damaged text does not lose the file."""
+"""abxread decodes the strings Android writes, at any stored length, and damaged text does not lose the file."""
+import base64
 from pathlib import Path
 import struct
 import sys
@@ -96,6 +97,31 @@ class AbxStrings(unittest.TestCase):
         self.assertEqual(root.attrib, {'a': 'x\U0001F600', 'b': 'x\U0001F600'})
         self.assertEqual(root.text, 'n\x00\U0001F600')
         self.assertEqual(log, [])
+
+    def test_strings_up_to_the_16_bit_limit(self):
+        for size in (32767, 32768, 65535):
+            with self.subTest(size=size):
+                self.assert_clean(b'x' * size, 'x' * size)
+
+    def test_byte_values_up_to_the_16_bit_limit(self):
+        for size in (32767, 32768, 65535):
+            data = bytes(i % 251 for i in range(size))
+            with self.subTest(size=size):
+                root, _log = self.read(abx((b'\x4f', b'hex', string(data)), (b'\x5f', b'b64', string(data)),
+                                           (TEXT, b'after', string(b'kept'))))
+                self.assertEqual(bytes.fromhex(root.get('hex')), data)
+                self.assertEqual(base64.b64decode(root.get('b64')), data)
+                self.assertEqual(root.get('after'), 'kept')
+
+    def test_interned_references_above_32767(self):
+        # 'r' is reference 0, so attribute n is reference n. Later values point back by reference.
+        names = [f'n{n}'.encode() for n in range(1, 40001)]
+        body = b''.join(b'\xcf' + interned(name) for name in names)
+        for reference in (5, 32767, 32768, 40000):
+            body += TEXT_INTERNED + interned(f'r{reference}'.encode()) + struct.pack('>H', reference)
+        root, _log = self.read(b'ABX\x00\x10\x32' + interned(b'r') + body + b'\x33\x00\x00\x11')
+        for reference in (5, 32767, 32768, 40000):
+            self.assertEqual(root.get(f'r{reference}'), f'n{reference}')
 
 
 if __name__ == '__main__':

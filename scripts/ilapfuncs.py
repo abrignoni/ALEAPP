@@ -1972,9 +1972,11 @@ def abxread(in_path,
             buff = self._read_raw(1)
             return buff[0]
 
-        def _read_short(self):
+        def _read_unsigned_short(self):
+            # Lengths and interned references are unsigned: FastDataInput.java in frameworks/base at
+            # cebf5c06997b64f4e47a1611edb5f97044509d76 (Android 12), lines 131 and 156.
             buff = self._read_raw(2)
-            return struct.unpack(">h", buff)[0]
+            return struct.unpack(">H", buff)[0]
 
         def _read_int(self):
             buff = self._read_raw(4)
@@ -1993,9 +1995,7 @@ def abxread(in_path,
             return struct.unpack(">d", buff)[0]
 
         def _read_string_raw(self):
-            length = self._read_short()
-            if length < 0:
-                raise ValueError(f"Negative string length at offset {self._stream.tell() - 2}")
+            length = self._read_unsigned_short()
             return self._decode_string(self._read_raw(length))
 
         @staticmethod
@@ -2025,8 +2025,8 @@ def abxread(in_path,
                 return self.SURROGATE.sub("\ufffd".encode("utf-8"), buff).decode("utf-8", "replace")
 
         def _read_interned_string(self):
-            reference = self._read_short()
-            if reference == -1:
+            reference = self._read_unsigned_short()
+            if reference == 0xffff:
                 value = self._read_string_raw()
                 self._interned_strings.append(value)
             else:
@@ -2173,11 +2173,11 @@ def abxread(in_path,
                     elif data_type == DataType.TYPE_STRING_INTERNED:
                         value = self._read_interned_string()
                     elif data_type == DataType.TYPE_BYTES_HEX:
-                        length = self._read_short()  # is this safe?
+                        length = self._read_unsigned_short()
                         value = self._read_raw(length)
                         value = value.hex()  # skip this step for dict
                     elif data_type == DataType.TYPE_BYTES_BASE64:
-                        length = self._read_short()  # is this safe?
+                        length = self._read_unsigned_short()
                         value = self._read_raw(length)
                         value = base64.encodebytes(value).decode().strip()
                     else:
