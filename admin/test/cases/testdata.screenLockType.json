@@ -1,0 +1,33 @@
+{
+  "case1": {
+    "description": "samsungs20_a13: users 0 and 150, each with a PIN that uses Weaver",
+    "maker": "",
+    "make_data": {
+      "input_data_path": "SamsungS20FFS.zip",
+      "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "timestamp": "2026-12-13T23:54:37.471437",
+      "last_commit": {
+        "hash": "590c67534107c5cc8e3c5dee5dfcc308bf904eff",
+        "author_name": "Brigs",
+        "author_email": "abrignoni@gmail.com",
+        "date": "2026-12-13T23:54:11-05:00",
+        "message": "Screen Lock Type: report only the current protector, for any Android phone"
+      }
+    },
+    "artifacts": {
+      "screenLockType": {
+        "search_patterns": [
+          "*/system/locksettings.db*",
+          "*/system_de/*/spblob/*.spblob",
+          "*/system_de/*/spblob/*.pwd",
+          "*/system_de/*/spblob/*.weaver"
+        ],
+        "file_count": 10,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
