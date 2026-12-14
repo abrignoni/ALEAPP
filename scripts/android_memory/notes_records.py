@@ -124,7 +124,7 @@ def scan(m, schemas, progress=print, order=None):
                    text=_text(d.get('strippedContent')) or _text(d.get('content')),
                    folder=cat if isinstance(cat, str) else None,
                    in_trash=('yes' if (isinstance(cat, str) and cat.startswith('trash'))
-                             or (d.get('recycle_bin_time_moved') or 0) > 0 else
+                             or _ms(d.get('recycle_bin_time_moved')) else
                              ('no' if isinstance(cat, str) else None)),
                    deleted_flag=d.get('isDeleted'),
                    created_utc=_ms(d.get('createdAt')),

@@ -209,15 +209,18 @@ def mp4(m, o, end):
             cut = '%s longer than the dump or the size limit' % typ.decode()
             break
         if typ == b'moov':
-            q = m.find(b'mvhd', p, min(p + sz, p + 4096))
-            if q > 0:
-                v = m[q + 4]
-                if v == 0:
-                    ct, _, ts, dur = struct.unpack_from('>IIII', m, q + 8)
+            q, stop = p + 8, p + sz                # the movie header is one of the boxes inside, whole
+            while q + 28 <= stop and 8 <= (size := struct.unpack_from('>I', m, q)[0]) <= stop - q:
+                if m[q + 4:q + 8] != b'mvhd':
+                    q += size
+                    continue
+                if size >= 28 and m[q + 8] == 0:
+                    ct, _, ts, dur = struct.unpack_from('>IIII', m, q + 12)
                     if ts:
                         w['duration_s'] = round(dur / ts, 2)
                     if ct > 2082844800:
                         w['created_epoch'] = ct - 2082844800
+                break
         boxes.append(typ.decode())
         p += sz
     if not boxes or boxes[0] != 'ftyp' or len(boxes) < 2:

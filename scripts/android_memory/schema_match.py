@@ -37,6 +37,13 @@ def split_top(s):
     return out
 
 
+def table_key(part):
+    """The column of a one-column PRIMARY KEY(...) written apart from the columns, as Room does, in lower case. Such a
+    key on a column declared INTEGER is the rowid, stored outside the record (sqlite.org/lang_createtable.html)."""
+    x = re.match(r'(?:CONSTRAINT\s+\S+\s+)?PRIMARY\s+KEY\s*\(\s*[`"\[]?([^`"\]\s,)]+)[`"\]]?(?:\s+(?:ASC|DESC))?\s*\)', part, re.I)
+    return x.group(1).lower() if x else None
+
+
 def parse_create(sql):
     """Return (table, [(col, decltype, is_rowid_alias)]) or None."""
     mt = re.match(r'\s*CREATE\s+(?:TEMP\w*\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"\[]?([\w.$]+)[`"\]]?\s*\((.*)\)',
@@ -46,9 +53,10 @@ def parse_create(sql):
     table, body = mt.group(1), mt.group(2)
     if re.search(r'\)\s*WITHOUT\s+ROWID', sql, re.I):
         return None                                           # different page format, not carved here
-    cols = []
+    cols, key = [], None
     for part in split_top(body):
         if not part or CONSTRAINT_START.match(part):
+            key = key or table_key(part)
             continue
         mc = re.match(r'[`"\[]?([^`"\]\s]+)[`"\]]?\s*(.*)', part, re.S)
         if not mc:
@@ -59,7 +67,7 @@ def parse_create(sql):
         decl = (decl.group(1) if decl else '').strip().upper()
         alias = bool(re.match(r'INTEGER$', decl) and re.search(r'PRIMARY\s+KEY', rest, re.I))
         cols.append((name, decl, alias))
-    return (table, cols) if cols else None
+    return (table, [(n, d, a or d == 'INTEGER' and n.lower() == key) for n, d, a in cols]) if cols else None
 
 
 def affinity(decl):

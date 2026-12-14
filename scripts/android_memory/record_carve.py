@@ -18,6 +18,7 @@ import struct
 
 from . import parscan
 from .page_cache import file_bytes
+from .schema_match import table_key
 from .sqlite_carve import carve as page_carve, col_len, decode_col, parse_cell, varint
 
 MIN_COLS = 8
@@ -73,8 +74,9 @@ def columns(sql):
     s = sql.find('(')
     if s < 0 or not sql.rstrip().endswith(')') or re.search(r'\)\s*WITHOUT\s+ROWID\s*$', sql, re.I):
         return None
-    out = []
-    for c in _split_cols(sql[s + 1:sql.rstrip().rfind(')')]):
+    parts = _split_cols(sql[s + 1:sql.rstrip().rfind(')')])
+    out, key = [], next(filter(None, (table_key(c.strip()) for c in parts if _CONSTRAINT.match(c))), None)
+    for c in parts:
         if _CONSTRAINT.match(c):
             continue
         x = re.match(r'\s*(`[^`]+`|"[^"]+"|\[[^\]]+\]|\S+)\s*(.*)', c, re.S)
@@ -92,7 +94,7 @@ def columns(sql):
             aff = 'real'
         else:
             aff = 'any'
-        rowid = bool(re.match(r'\s*INTEGER\s+PRIMARY\s+KEY', rest))
+        rowid = bool(re.match(r'\s*INTEGER\s+PRIMARY\s+KEY', rest)) or t.strip() == 'INTEGER' and name.lower() == key
         out.append((name, aff, rowid, 'NOT NULL' in rest and not rowid))
     return out
 

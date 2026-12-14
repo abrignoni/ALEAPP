@@ -316,6 +316,16 @@ class Values(unittest.TestCase):
             raw = net_sockets.ipaddress.IPv6Address(text).packed
             self.assertEqual(want, net_sockets._plausible_v6(raw), text)  # pylint: disable=protected-access
 
+    def test_video_header_is_read_from_its_own_box_only(self):
+        box = lambda kind, data: struct.pack('>I', 8 + len(data)) + kind + data
+        head = struct.pack('>IIIII', 0, 2082844800 + 1000, 0, 10, 50) + bytes(80)
+        ftyp = box(b'ftyp', b'isomisom')
+        for moov, after, want in ((box(b'udta', b'mvhd' * 9) + box(b'mvhd', head), b'', (5.0, 1000)),
+                                  (box(b'udta', b'mvhd' + head), b'', (None, None)), (box(b'mvhd', b''), head, (None, None))):
+            m = ftyp + box(b'moov', moov) + box(b'mdat', after + bytes(40))
+            info = media_carve.mp4(m, 0, len(m))[2]
+            self.assertEqual(want, (info.get('duration_s'), info.get('created_epoch')))
+
     def test_video_box_larger_than_the_dump(self):
         def box(kind, body, size=None):
             return struct.pack('>I4s', size or len(body) + 8, kind) + body
@@ -616,6 +626,69 @@ class Joins(unittest.TestCase):
         out = artifact_parsers.parse(labelled)
         artifact_parsers.resolve(out)
         return out
+
+    def rows(self, *rows):
+        """rows: (table, source, rowid, {column: value})."""
+        labelled = []
+        for n, (table, source, rowid, v) in enumerate(rows):
+            alias = [False] * len(v)
+            labelled.append((dict(offset=P * (n + 1), rowid=rowid, ncols=len(v), values=list(v.values()), source=source),
+                             table, list(v), [], alias, [(table, list(v), alias)]))
+        return artifact_parsers.resolve(artifact_parsers.parse(labelled))
+
+    def test_a_visit_in_the_log_gets_its_link_from_the_same_database_only(self):
+        when = 13344473600000000
+        url = lambda src, u: ('urls', src, 7, dict(url=u, last_visit_time=when, title='t'))
+        a, b = ('/data/data/com.android.chrome/app_chrome/%s/History' % x for x in ('Default', 'Profile 1'))
+        seen = ('visits', 'carved WAL frame of %s-wal' % a, 1, dict(url=7, visit_time=when))
+        for found, want in (([url('rebuilt file ' + a, 'https://a/')], 'https://a/'), ([url('rebuilt file ' + b, 'https://b/')], None),
+                            ([url('rebuilt file ' + a, 'https://a/'), url('carved WAL frame of %s-wal' % a, 'https://old/')], 'https://a/'),
+                            ([url('carved WAL frame of %s-wal' % a, 'https://%s/' % x) for x in 'xy'], None)):
+            self.assertEqual([want], [v['url'] for v in self.rows(*found, seen)['browser_visits']])
+
+    def test_sms_text_is_of_the_same_user(self):
+        t = 1700000000000
+        sms = [('sms', 'rebuilt file /data/user_de/%d/com.android.providers.telephony/databases/mmssms.db' % u, 5,
+                dict(address='1', date=t, body='user %d' % u)) for u in (0, 10)]
+        row = dict(conversation_id=1, message_type=1, message_box_type=1, created_timestamp=t, message_uri='content://sms/5')
+        row.update({src: 'content://sms/5' for s in artifact_parsers.ARTIFACTS if s['name'] == 'samsung_messages'
+                    for out, src, _c in s['fields'] if out == 'stored_as'})
+        for where, want in (('/data/user/10', 'user 10'), ('/data/data', 'user 0'), (None, None)):
+            src = 'rebuilt file %s/com.samsung.android.messaging/databases/message_content.db' % where if where else 'carved SQLite page'
+            self.assertEqual([want], [m['text'] for m in self.rows(*sms, ('messages', src, 1, row))['samsung_messages']])
+
+    def test_telegram_chat_is_of_the_same_account(self):
+        db = 'rebuilt file /data/data/org.telegram.messenger/files/%sfile_to_path.db'
+        doc = ('paths', db % '', 1, dict(document_id=1, dc_id=2, type=3, path='/storage/emulated/0/x.jpg'))
+        chat = dict(path='/storage/emulated/0/x.jpg', dialog_id=9, message_id=4, message_type=0)
+        for folder, want in (('', [(1, 9)]), ('account1/', [(1, None), (None, 9)])):
+            out = self.rows(doc, ('paths_by_dialog_id', db % folder, 1, chat))['telegram_file_paths']
+            self.assertEqual(want, [(r['document_id'], r['dialog_id']) for r in out])
+
+    def test_message_without_a_sender_and_times_less_than_a_second_apart_are_kept(self):
+        row = dict(conversation_id=1, sender_id=None, sent_timestamp=0, received_timestamp=1700000000100, message_protocol=0, self_id=1)
+        src = 'carved SQLite page of /data/data/com.google.android.apps.messaging/databases/bugle_db'
+        out = self.rows(*[('messages', src, None, dict(row, received_timestamp=1700000000100 + n)) for n in (0, 0, 5)])
+        self.assertEqual([2, 1], [r['copies'] for r in out['google_messages']])
+
+    def test_note_text_in_a_blob_is_read(self):
+        note = dict(UUID='u', title='t', filePath='/data/data/com.samsung.android.app.notes/x', createdAt=1700000000000)
+        src = 'rebuilt file /data/data/com.samsung.android.app.notes/databases/sdoc.db'
+        for raw in ('some text'.encode(), 'some text'.encode('utf-16-le')):
+            out = self.rows(('sdoc', src, 1, dict(note, strippedContent=sqlite_carve.Blob(raw, True))))
+            self.assertEqual(['some text'], [r['text'] for r in out['samsung_notes_db']])
+
+    def test_a_key_written_apart_from_the_columns_is_the_rowid(self):
+        for sql, want in (('`id` INTEGER NOT NULL, `n` TEXT, PRIMARY KEY(`id`)', True), ('id INT, n TEXT, PRIMARY KEY(id)', False),
+                          ('id INTEGER, n TEXT, PRIMARY KEY(id, n)', False), ('id INTEGER, n TEXT, CONSTRAINT k PRIMARY KEY ("ID" DESC)', True)):
+            sql = 'CREATE TABLE t (%s)' % sql
+            con = sqlite3.connect(':memory:')                  # what SQLite itself does
+            con.execute(sql)
+            con.execute("INSERT INTO t VALUES (7, 'a')")
+            self.assertEqual(want, con.execute('SELECT rowid FROM t').fetchone()[0] == 7)
+            con.close()
+            self.assertEqual([want, False], [c[2] for c in schema_match.parse_create(sql)[1]])  # pylint: disable=unsubscriptable-object
+            self.assertEqual([want, False], [c[2] for c in record_carve.columns(sql)])
 
     def test_install_request_data_is_decoded(self):
         blob = sqlite_carve.Blob(proto((1, 1700000005000), (2, proto((2, 'com.example.app'), (6, 'me@example.com'),
@@ -997,9 +1070,10 @@ class Notes(unittest.TestCase):
         uuid = b'01234567-89ab-cdef-0123-456789abcdef'
         size = 13 + 2 * len(path)
         types = bytes([0, 13 + 2 * len(uuid), 0, 0x80 | size >> 7, size & 127])
-        record = bytes([len(types) + 1]) + types + uuid + path
+        record = bytes([len(types) + 2]) + types + b'\x0f' + uuid + path + b'x'      # text where a time belongs
         m = b'\xff' * 64 + record + b'\xff' * 64
-        cols = [('_id', 'INTEGER', True), ('UUID', 'TEXT', False), ('title', 'TEXT', False), ('filePath', 'TEXT', False)]
+        cols = [('_id', 'INTEGER', True), ('UUID', 'TEXT', False), ('title', 'TEXT', False), ('filePath', 'TEXT', False),
+                ('recycle_bin_time_moved', 'INTEGER', False)]
         rows = notes_records.scan(m, {'sdoc': [dict(table='sdoc', cols=cols)]}, progress=quiet)
         self.assertEqual([uuid.decode()], [r['note_uuid'] for r in rows])
 

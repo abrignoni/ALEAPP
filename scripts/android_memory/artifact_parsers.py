@@ -9,6 +9,8 @@ import datetime, json, zlib
 from . import pbuf
 from .system_state import OPS as APPOP_NAMES
 
+from .notes_records import _text as _blob_text
+
 UTC = datetime.timezone.utc
 
 
@@ -85,9 +87,10 @@ def chromium_transition(v):
 
 
 def _text(v):
-    """Text stored as TEXT or as a BLOB of UTF-8 (Samsung Notes keeps note text in BLOB columns)."""
+    """Text stored as TEXT or as a BLOB of text (Samsung Notes keeps note text in BLOB columns)."""
+    v = _raw(v) or v
     if isinstance(v, (bytes, bytearray)):
-        return bytes(v).decode('utf-8', 'replace')
+        return _blob_text(bytes(v))
     if isinstance(v, str) and v.startswith('<blob '):
         return None
     return v
@@ -1187,7 +1190,8 @@ VALIDATORS = {
     'snapchat_cache_entries': lambda d: isinstance(d.get('journal_id'), int) and _str(d.get('key'))
                                         and _ms_ok(d.get('last_update_time')) and isinstance(d.get('total_size'), int),
     'snapchat_cache_journals': lambda d: isinstance(d.get('path'), str) and '/file_manager/' in d['path'],
-    'google_messages': lambda d: isinstance(d.get('conversation_id'), int) and isinstance(d.get('sender_id'), int)
+    'google_messages': lambda d: isinstance(d.get('conversation_id'), int)      # sender_id is NULL once its contact entry is deleted
+                                 and isinstance(d['self_id'] if d.get('sender_id') is None else d['sender_id'], int)
                                  and (_ms_ok(d.get('received_timestamp')) or _ms_ok(d.get('sent_timestamp'))),
     'google_message_parts': lambda d: isinstance(d.get('message_id'), int) and _str(d.get('content_type'))
                                       and '/' in d['content_type'],
@@ -1307,6 +1311,8 @@ def parse(labelled):
                                    {n for n, f in zip(cols, alias) if f}}
             key = (spec['name'],) + tuple((k, str(v)) for k, v in row.items()
                                           if k not in ('offset', 'other_possible_tables', 'source') and k not in byrowid)
+            # times are shown to the second; rows less than a second apart are still different rows
+            key += tuple(str(vals.get(src)) for _o, src, conv in spec['fields'] if conv in (ms, sec, webkit))
             same = next((x for x in seen.get(key, ()) if _may_be_same_db(x['source'], row['source'])
                          and (x['rowid'] is None or row['rowid'] is None or x['rowid'] == row['rowid'])), None)
             if same is not None:                         # same record found again in another copy
@@ -1357,24 +1363,32 @@ def field_names(name):
 
 class _Lookup:
     """Join values by key, scoped to the database the row came from. For a row from a known database, the rows
-    considered are those of the same database and those whose database is not known; for a row whose database
-    is not known, all rows. A value is given only when the rows considered all agree on it; otherwise None."""
+    considered are those of the same database or, when it has none and no other known database has any, those whose
+    database is not known; for a row whose database is not known, all rows. same_db: only rows whose source names the
+    same database, or like this one none. A database's rebuilt rows go before older versions of them from its log. A
+    value is given only when the rows considered all agree on it; otherwise None."""
 
-    def __init__(self, rows, key, val):
-        self.by = {}
+    def __init__(self, rows, key, val, same_db=False):
+        self.by, self.dbs, self.name = {}, set(), _db if same_db else _known_db
         for r in rows:
             k = r.get(key)
             v = val(r) if callable(val) else r.get(val)
             if k is None or v is None:
                 continue
-            self.by.setdefault(k, {}).setdefault(_known_db(r.get('source')), set()).add(v)
+            db = self.name(r.get('source'))
+            self.dbs.add(db)
+            self.by.setdefault(k, {}).setdefault(db, {}).setdefault(str(r.get('source')).startswith('rebuilt file '), set()).add(v)
 
     def get(self, source, k):
         per = self.by.get(k)
         if not per:
             return None
-        db = _known_db(source)
-        vals = set().union(*per.values()) if db is None else per.get(db, set()) | per.get(None, set())
+        db = self.name(source)
+        best = {d: v.get(True) or v[False] for d, v in per.items()}
+        if db is None:
+            vals = set().union(*best.values())
+        else:
+            vals = best.get(db) or (best.get(None) if self.dbs <= {db, None} else None) or ()
         return next(iter(vals)) if len(vals) == 1 else None
 
 
@@ -1382,6 +1396,12 @@ def _known_db(source):
     """The database path of a source when it names one, else None."""
     p = _db(source)
     return _re.sub(r'(-wal|-journal)$', '', p) if isinstance(p, str) and p.startswith('/') else None
+
+
+def _db_user(source):
+    """The Android user whose storage holds the database a source names, or None."""
+    x = _re.match(r'/data/(?:data|user(?:_de)?/(\d+))/', _known_db(source) or '')
+    return int(x.group(1) or 0) if x else None
 
 
 def known_db(source):
@@ -1489,18 +1509,19 @@ def resolve(parsed):
             m['sender_number'], m['sender_name'] = pi
 
     # Chromium: visits.url -> urls.id, downloads.id -> first URL of its chain, within the same database
-    urls = {(u['source'], u['rowid']): u for u in parsed.get('browser_history', []) if u['rowid'] is not None}
+    urls = _Lookup(parsed.get('browser_history', []), 'rowid', lambda u: (u['url'], u['title']), same_db=True)
     for v in parsed.get('browser_visits', []):
-        u = urls.get((v['source'], v['url_id']))
-        if u:
-            v['url'], v['title'] = u['url'], u['title']
+        v['url'], v['title'] = urls.get(v['source'], v['url_id']) or (None, None)
         if isinstance(v['visit_duration_s'], int):
             v['visit_duration_s'] = round(v['visit_duration_s'] / 1e6, 1)
-    chain = {}
-    for c in sorted(parsed.get('browser_download_urls', []), key=lambda c: c['chain_index'] or 0):
-        chain.setdefault((c['source'], c['download_id']), c['url'])
+    first = {}
+    for c in parsed.get('browser_download_urls', []):
+        k = _db(c['source']), c['download_id']
+        first[k] = min(first.get(k, c['chain_index'] or 0), c['chain_index'] or 0)
+    chain = _Lookup([c for c in parsed.get('browser_download_urls', [])
+                     if (c['chain_index'] or 0) == first[_db(c['source']), c['download_id']]], 'download_id', 'url', same_db=True)
     for d in parsed.get('browser_downloads', []):
-        d['url'] = chain.get((d['source'], d['rowid']))
+        d['url'] = chain.get(d['source'], d['rowid'])
 
     # MMS: addr.msg_id -> pdu._id (same database)
     who = {}
@@ -1514,31 +1535,31 @@ def resolve(parsed):
         mm['from'] = '; '.join(w.get('from', [])) or None
         mm['to'] = '; '.join(w.get('to', []) + w.get('cc', []) + w.get('bcc', [])) or None
 
-    # Samsung Messages: text from the SMS row it points to (content://sms/<id>); conversation name or snippet
+    # Samsung Messages: text from the SMS row it points to (content://sms/<id>) in the same Android user's mmssms.db;
+    # conversation name or snippet
     sms_by_id = {}
     for r in parsed.get('sms', []):
-        if r['rowid'] is not None and 'mmssms.db' in str(_db(r['source'])):
-            sms_by_id.setdefault(r['rowid'], r)
-    conv = {(_db(c['source']), c['rowid']): c for c in parsed.get('samsung_conversations', []) if c['rowid'] is not None}
+        if 'mmssms.db' in str(_db(r['source'])):
+            sms_by_id.setdefault(_db_user(r['source']), []).append(r)
+    sms_by_id = {u: _Lookup(rows, 'rowid', lambda r: (r.get('body'),)) for u, rows in sms_by_id.items()}
+    conv = _Lookup(parsed.get('samsung_conversations', []), 'rowid', lambda c: c['name'] or c['snippet'], same_db=True)
     for mm in parsed.get('samsung_messages', []):
         uri = mm.get('stored_as') or ''
         if isinstance(uri, str) and uri.startswith('content://sms/') and uri[14:].isdigit():
-            r = sms_by_id.get(int(uri[14:]))
-            if r:
-                mm['text'] = r.get('body')
-        c = conv.get((_db(mm['source']), mm['conversation_id']))
-        if c:
-            mm['conversation'] = c['name'] or c['snippet']
+            user = _db_user(mm['source'])
+            found = {x.get(None, int(uri[14:])) for u, x in sms_by_id.items() if user in (None, u)} - {None}
+            if len(found) == 1:
+                mm['text'] = found.pop()[0]
+        mm['conversation'] = conv.get(mm['source'], mm['conversation_id']) or mm.get('conversation')
     # Samsung Messages: text and attachments from Samsung's own parts table (message_content.db), for messages with no
     # SMS row; parts whose message row was not recovered are listed on their own
     _parts_to_messages(parsed, 'samsung_messages', parsed.pop('samsung_message_parts', []), conv_key='conversation_id',
                        make=lambda p: dict(conversation_id=p['conversation_id'], kind=None,
-                                           conversation=(lambda c: c and (c['name'] or c['snippet']))(
-                                               conv.get((_db(p['source']), p['conversation_id']))),
+                                           conversation=conv.get(p['source'], p['conversation_id']),
                                            stored_as='part of message %s (message row not recovered)' % p['message_id']))
 
     # Google Messages: direction, text and attachments, conversation name
-    gconv = {(_db(c['source']), c['rowid']): c for c in parsed.get('google_message_conversations', []) if c['rowid'] is not None}
+    gconv = _Lookup(parsed.get('google_message_conversations', []), 'rowid', lambda c: (c['name'], c['number']), same_db=True)
     for g in parsed.get('google_messages', []):
         known = g['sender_id'] is not None and g['self_id'] is not None
         g['direction'] = ('sent' if g['sender_id'] == g['self_id'] else 'received') if known else None
@@ -1548,16 +1569,17 @@ def resolve(parsed):
                        make=lambda p: dict(time_utc=p['time_utc'], conversation_id=p['conversation_id'],
                                            stored_as='part of message %s (message row not recovered)' % p['message_id']))
     for g in parsed.get('google_messages', []):
-        c = gconv.get((_db(g['source']), g.get('conversation_id')))
+        c = gconv.get(g['source'], g.get('conversation_id'))
         if c:
-            g['conversation'] = ' '.join(x for x in (c['name'], '(%s)' % c['number'] if c['number'] and c['number'] != c['name'] else '') if x)
+            name, number = c
+            g['conversation'] = ' '.join(x for x in (name, '(%s)' % number if number and number != name else '') if x)
 
     # Keystore: key properties from KeyMint tags; creation date; owner user and app number
     params = {}
     for r in parsed.get('keystore_parameters', []):
         params.setdefault((_db(r['source']), r['key_id']), []).append((r['tag'], r['value']))
-    meta = {(_db(r['source']), r['key_id']): r['value'] for r in parsed.get('keystore_metadata', [])
-            if r['tag'] == KS_CREATION_META and isinstance(r['value'], int)}
+    meta = _Lookup([r for r in parsed.get('keystore_metadata', []) if r['tag'] == KS_CREATION_META and isinstance(r['value'], int)],
+                   'key_id', 'value', same_db=True)
     for kk in parsed.get('keystore_keys', []):
         ps = params.get((_db(kk['source']), kk['key_id']), [])
         get = lambda t, ps=ps: [v for tg, v in ps if tg == t]
@@ -1576,18 +1598,16 @@ def resolve(parsed):
         org = get(KM_ORIGIN_TAG)
         kk['origin'] = KM_ORIGIN.get(org[0], org[0]) if org else None
         # two creation dates: Keystore's own (keymetadata) and the key's KeyMint CREATION_DATETIME tag; they can differ
-        kk['created_utc'] = ms(meta.get((_db(kk['source']), kk['key_id'])))
+        kk['created_utc'] = ms(meta.get(kk['source'], kk['key_id']))
         tag = get(KM_CREATION_TAG)
         kk['creation_tag_utc'] = ms(tag[0]) if tag else None
         if kk['owner'] == 'app' and isinstance(kk['uid_or_namespace'], int):
             kk['user'], kk['app_uid'] = divmod(kk['uid_or_namespace'], 100000)
 
     # Calendar events: the calendar each belongs to (Calendars._id of the same database)
-    cals = {(_db(c['source']), c['rowid']): c for c in parsed.get('calendars', []) if c['rowid'] is not None}
+    cals = _Lookup(parsed.get('calendars', []), 'rowid', lambda c: (c['name'], c['account']), same_db=True)
     for e in parsed.get('calendar_events', []):
-        c = cals.get((_db(e['source']), e['calendar_id']))
-        if c:
-            e['calendar'], e['calendar_account'] = c['name'], c['account']
+        e['calendar'], e['calendar_account'] = cals.get(e['source'], e['calendar_id']) or (None, None)
 
     # Samsung Routines logs Android's boot-completed broadcast, once per component: one row per restart
     boots = []
@@ -1603,24 +1623,23 @@ def resolve(parsed):
     parsed['boot_history'] = boots
 
     # auth tokens: the account each belongs to (accounts._id of the same database)
-    accs = {(_db(a['source']), a['rowid']): a for a in parsed.get('android_accounts', []) if a['rowid'] is not None}
+    accs = _Lookup(parsed.get('android_accounts', []), 'rowid', lambda a: (a['account'], a['account_type']), same_db=True)
     for t in parsed.get('account_authtokens', []):
-        a = accs.get((_db(t['source']), t['account_id']))
-        if a:
-            t['account'], t['account_type'] = a['account'], a['account_type']
+        t['account'], t['account_type'] = accs.get(t['source'], t['account_id']) or (None, None)
 
-    # Telegram: one row per saved file, with the chat and message it came from where file_to_path.db records it
+    # Telegram: one row per saved file, with the chat and message it came from where the same file_to_path.db (there is
+    # one for each account) records it
     tg_files = parsed.get('telegram_file_paths', [])
     by_path = {}
     for f in tg_files:
-        by_path.setdefault(f['path'], f)
+        by_path.setdefault((_db(f['source']), f['path']), f)
     for d in parsed.pop('telegram_file_dialogs', []):
-        f = by_path.get(d['path'])
+        f = by_path.get((_db(d['source']), d['path']))
         if f is not None and f['dialog_id'] is None:
             f.update(dialog_id=d['dialog_id'], chat=d['chat'], message_id=d['message_id'], message_type=d['message_type'])
         elif f is None or f['dialog_id'] != d['dialog_id'] or f['message_id'] != d['message_id']:
             tg_files.append(d)
-            by_path.setdefault(d['path'], d)
+            by_path.setdefault((_db(d['source']), d['path']), d)
     parsed['telegram_file_paths'] = tg_files
 
     # Facebook feed: the photos of each story (home_stories_media, by dedup key); the account from the file name
@@ -1635,18 +1654,18 @@ def resolve(parsed):
         st['facebook_user_id'] = u.group(1) if u else None
 
     # Snapchat cache: the category of each entry from its journal (journal.path names the cache folder)
-    folders = {(_db(j['source']), j['rowid']): j['path'] for j in parsed.pop('snapchat_cache_journals', []) if j['rowid'] is not None}
+    folders = _Lookup(parsed.pop('snapchat_cache_journals', []), 'rowid', 'path', same_db=True)
     for e in parsed.get('snapchat_cache_entries', []):
-        f = folders.get((_db(e['source']), e['journal_id']))
+        f = folders.get(e['source'], e['journal_id'])
         e['cache_folder'] = f
         e['category'] = f.rsplit('/', 1)[-1] if f else (e['key'].split('.', 1)[1] if '.' in str(e['key']) else None)
 
     # Samsung Smart Insights: the previous apps' names from the app table of the same database
-    si = {(_db(a['source']), a['rowid']): a['app'] for a in parsed.pop('samsung_si_apps', []) if a['rowid'] is not None}
+    si = _Lookup(parsed.pop('samsung_si_apps', []), 'rowid', 'app', same_db=True)
     for u in parsed.get('samsung_app_usage_log', []):
         for out, src in (('previous_app', 'last_app_id'), ('second_previous_app', 'second_last_app_id'),
                          ('third_previous_app', 'third_last_app_id')):
-            u[out] = si.get((_db(u['source']), u.get(src)))
+            u[out] = si.get(u['source'], u.get(src))
 
     # Google contact index: each phone and email with its label, from the phones and emails tables
     vals = {}
@@ -1682,15 +1701,12 @@ def resolve(parsed):
         r['meaning'] = note
 
     # Gmail: attachment -> item_messages row -> message id; items row -> thread subject (same database)
-    gm_msgs = {(_db(m['source']), m['rowid']): m for m in parsed.get('gmail_messages', []) if m['rowid'] is not None}
-    threads = {(_db(t['source']), t['rowid']): t for t in parsed.get('gmail_threads', []) if t['rowid'] is not None}
+    gm_msgs = _Lookup(parsed.get('gmail_messages', []), 'rowid', lambda m: (m['message_id'], m['items_row_id']), same_db=True)
+    threads = _Lookup(parsed.get('gmail_threads', []), 'rowid', 'subject', same_db=True)
     for a in parsed.get('gmail_attachments', []):
-        msg = gm_msgs.get((_db(a['source']), a['message_row_id']))
+        msg = gm_msgs.get(a['source'], a['message_row_id'])
         if msg:
-            a['message_id'] = msg['message_id']
-            th = threads.get((_db(a['source']), msg['items_row_id']))
-            if th:
-                a['subject'] = th['subject']
+            a['message_id'], a['subject'] = msg[0], threads.get(a['source'], msg[1])
 
     # Chromium autofill: names, e-mails and phones of a saved address share its guid
     for kind, col in (('browser_autofill_names', 'name'), ('browser_autofill_emails', 'email'),
@@ -1700,9 +1716,9 @@ def resolve(parsed):
             v = r.get('full_name') or ' '.join(x for x in (r.get('first_name'), r.get('last_name')) if x) \
                 if kind == 'browser_autofill_names' else r.get('email') if col == 'email' else r.get('number')
             if v:
-                by.setdefault((r['source'], r['guid']), []).append(v)
+                by.setdefault((_db(r['source']), r['guid']), []).append(v)
         for p in parsed.get('browser_autofill_profiles', []):
-            p[col] = '; '.join(dict.fromkeys(by.get((p['source'], p['guid']), []))) or None
+            p[col] = '; '.join(dict.fromkeys(by.get((_db(p['source']), p['guid']), []))) or None
 
     # Samsung Notes: sdoc.categoryUUID -> category_tree.UUID; trash folder or a recycle-bin time = in trash
     folders = _Lookup(parsed.get('samsung_notes_folders', []), 'folder_uuid', 'name')
