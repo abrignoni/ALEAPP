@@ -80,7 +80,7 @@ def build(m, props, path=None, t_min=0, t_max=1 << 32, order=None):
     found = {}
     hits = parscan.scan(path, m, _text, (t_min, t_max))
     if order is not None:
-        hits = order.sift(hits, lambda h: (h[2], h[3]), lambda h: h[:2], 'boot or shutdown text', 'Boot and Shutdown Records',
+        hits = order.sift(hits, lambda h: (h[2], h[3]), lambda h: h[:2], 'boot or shutdown text', 'Boot and Shutdown',
                           lambda h: TEXT[h[0]][0])
     for i, v, off, _end in sorted(hits, key=lambda h: (h[0], h[2])):
         key = (i, v)

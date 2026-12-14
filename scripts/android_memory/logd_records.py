@@ -210,9 +210,10 @@ def _serialized(m, start, end, years):
     return out
 
 
-def find_serialized(m, years=(2010, 2035), path=None):
+def find_serialized(m, years=(2010, 2035), path=None, order=None):
     """Yield chained Android 11+ log entries with their message bytes. Candidates are found in parallel
-    when the dump path is given; runs are then walked forward here."""
+    when the dump path is given; runs are then walked forward here. order (page_order): an entry whose chain is long
+    enough only by going on across an unproven page edge is marked 'weak'."""
     _rx, (t0, t1) = _sec_regex(*years)
     done = set()
     for o in sorted(parscan.scan(path, m, _serialized, (years,))):
@@ -228,6 +229,14 @@ def find_serialized(m, years=(2010, 2035), path=None):
             prev_seq = cur['seq']
             cur = _ser_at(m, cur['offset'] + 30 + cur['length'], t0, t1)
         if len(run) >= MIN_RUN:                            # short runs are chance matches
+            part = []
+            for e in run:
+                part.append(e)
+                after = e['offset'] + 30 + e['length']
+                if e is run[-1] or (order is not None and order.gaps(e['offset'], after + 1)):
+                    for x in part:
+                        x['weak'] = len(part) < MIN_RUN
+                    part = []
             yield from run
 
 

@@ -504,9 +504,15 @@ def run_logd_stage(m, db, outdir, years, order=None):
         k = None
     decoded = []
     print('    Android 11+ log chunks (entries with inline text) ...', flush=True)
-    ser = [dict(logd_records.decode_serialized(e), _span=(e['offset'], e['offset'] + 30 + e['length']))
-           for e in logd_records.find_serialized(m, years, DUMP_PATH)]
-    print('    %d chained entries' % len(ser), flush=True)
+    ser, weak = [], 0
+    for e in logd_records.find_serialized(m, years, DUMP_PATH, order):
+        span = (e['offset'], e['offset'] + 30 + e['length'])
+        if e['weak'] and not order.gaps(*span):
+            weak += 1                                        # not on an edge, but only a chain across one vouches for it
+            continue
+        ser.append(dict(logd_records.decode_serialized(e), _span=span))
+    print('    %d chained entries%s' % (len(ser), '; %d left out, chained only across an unproven page edge' % weak if weak else ''),
+          flush=True)
     for r in ser:
         r['format'] = 'Android 11+ chunk'
         decoded.append(r)

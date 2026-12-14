@@ -8,8 +8,9 @@ written). The buffer survives a warm restart, so lines from earlier boots can st
 Lines are read in that exact format, and a line is kept only when it is part of a run: lines that
 follow each other with no gap, as they do in the buffer. A run whose first line is at uptime 0 is the
 start of a boot; runs are reported with their dump offset so lines from different boots can be told
-apart. Where a run goes on in another memory page nothing but the lines themselves shows that the pages follow
-each other; a line that lies on such an edge is kept apart (page_order). The same line found again (another copy of the buffer) is counted, not repeated.
+apart. A run is cut where it goes on in a memory page that is not shown to follow (page_order), so a reported run
+can be shorter, and a line that lies on such an edge is kept apart. The same line found again (another copy of the
+buffer) is counted, not repeated.
 Other vendors keep binary printk records instead; those are not read here.
 """
 import re
@@ -33,6 +34,20 @@ def _lines(m, a, b):
     return out
 
 
+def _cut(run, order):
+    """The parts of a run that lie on memory pages shown to follow each other; a line on an unproven edge is in none."""
+    part = []
+    for h in run:
+        alone = order.gaps(h[0], h[1])
+        if part and (alone or order.gaps(h[0] - 1, h[0] + 1)):
+            yield part
+            part = []
+        if not alone:
+            part.append(h)
+    if part:
+        yield part
+
+
 def read(m, path=None, log=print, order=None):
     hits = sorted(parscan.scan(path, m, _lines))
     runs, cur = [], []
@@ -44,10 +59,14 @@ def read(m, path=None, log=print, order=None):
     if cur:
         runs.append(cur)
     runs = [r for r in runs if len(r) >= MIN_RUN]
-    lines = [(run[0][0], len(run)) + line for run in runs for line in run]
+    parts = runs
     if order is not None:
-        lines = order.sift(lines, lambda x: (x[2], x[3]), lambda x: x[4][1:], 'kernel log line', 'Kernel Log')
-        lines.sort(key=lambda x: x[2])
+        whole = order.sift([h for r in runs for h in r], lambda h: h[:2], lambda h: h[2][1:], 'kernel log line',
+                           'Kernel Log (dmesg)')
+        parts = [p for r in runs for p in _cut(r, order)]
+        found = {h[0] for p in parts for h in p}
+        parts += [[h] for h in whole if h[0] not in found]      # copies, on an edge, of lines found whole
+    lines = sorted(((p[0][0], len(p)) + h for p in parts for h in p), key=lambda x: x[2])
     rows, seen = [], {}
     if lines:
         for start, length, o, _end, (lv, sec, usec, cpu, comm, pid, msg) in lines:

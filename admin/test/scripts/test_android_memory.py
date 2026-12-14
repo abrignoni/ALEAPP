@@ -16,7 +16,7 @@ sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
-from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, fcm_messages, installed_apps, instagram_pending, java_serial, kernel_mm,
+from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, fcm_messages, installed_apps, instagram_pending, java_serial, kernel_log, kernel_mm,
                                     kernel_procs, leveldb, logd_records, media_carve, net_sockets, notes_records, notification_policy, page_cache, page_order, prefs_xml, record_carve, schema_match, sqlite_carve, sqlite_pages, stages,
                                     task_snapshots, usage_stats)
 from scripts.artifacts import androidMemory
@@ -819,6 +819,35 @@ class PageOrder(unittest.TestCase):
             with mock.patch.object(media_carve.parscan, 'scan', lambda _p, mm, fn: fn(mm, 0, len(mm))):
                 good, apart = media_carve.candidates(m, None, page_order.PageOrder(m))
             self.assertEqual((int(whole), int(not whole)), (len(good), len(apart)))
+
+    def test_kernel_log_run_is_cut_at_an_unproven_edge(self):
+        line = b'<6>[    1.%06d]  [0:  init:    1] message %s\n'
+        mem, at, n = bytearray(4 * P), P - 600, 0
+        while at < P + 600:
+            s = line % (n, b'x' * 20)
+            mem[at:at + len(s)] = s
+            at, n = at + len(s), n + 1
+        m = bytes(mem)
+        with mock.patch.object(kernel_log.parscan, 'scan', lambda _p, mm, fn: fn(mm, 0, len(mm))):
+            whole = kernel_log.read(m, log=quiet)
+            order = page_order.PageOrder(m)
+            rows = kernel_log.read(m, log=quiet, order=order)
+        self.assertEqual((n, {n}), (len(whole), {r['run_lines'] for r in whole}))
+        self.assertEqual((n - 1, 1), (len(rows), len(order.joins)))
+        self.assertEqual(2, len({r['run_offset_hex'] for r in rows}))
+        self.assertEqual(n - 1, sum(r['run_lines'] for r in {r['run_offset_hex']: r for r in rows}.values()))
+
+    def test_log_entry_chained_only_across_an_edge_is_marked(self):
+        size = 30 + 8
+        entry = lambda i: logd_records.SER.pack(1000, 5, 5, i, 1700000000, 0, 8) + b'\x04tag\0abc'  # pylint: disable=unnecessary-lambda-assignment
+        for before, weak in ((1, [True, False, False, False]), (2, [True, True, False, False, False])):
+            mem = bytearray(3 * P)
+            for i in range(before + 3):
+                mem[P + (i - before) * size:P + (i + 1 - before) * size] = entry(i + 1)
+            m = bytes(mem)
+            got = list(logd_records.find_serialized(m, order=page_order.PageOrder(m)))
+            self.assertEqual(weak, [e['weak'] for e in got])
+            self.assertFalse(any(e['weak'] for e in logd_records.find_serialized(m)))
 
     def test_table_definition_across_an_edge_is_not_used(self):
         sql = b'CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT)\0'
