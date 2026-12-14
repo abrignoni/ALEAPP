@@ -3813,7 +3813,7 @@ __artifacts_v2__ = {
             "to belong together, when the same bytes were also found that way, or, for a complete PNG, when every "
             "unproven edge lies inside a chunk whose CRC matches. It can still be cut short: Status says what was "
             "confirmed. On the test dumps 88% of the carved images with a known size were 192 pixels or smaller on the "
-            "longer side, and 9 of 12,779 files had EXIF camera data. None had EXIF GPS data, so those columns have not "
+            "longer side, and 9 of 12,766 files had EXIF camera data. None had EXIF GPS data, so those columns have not "
             "been run on real values. Files are saved in the carved_media folder beside this report; identical copies "
             "are counted, not repeated. JPEG, PNG and GIF images that decode and are at least 96 pixels wide and high "
             "are shown in the report. A WebP file is accepted on its stored size alone: 2 of the 3,094 listed from two "
