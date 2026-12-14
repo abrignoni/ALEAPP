@@ -358,5 +358,6 @@
   "*/system/procexitstore/procexitinfo": "shared or system location: no app data container in the path; the activity manager's AppExitInfoTracker store, checked 2026-12-12 on pixel3_a11, pixel3_a12, hickman_a13, userb2_a13, samsunga53_a14 and pixel7a_a14; absent on galaxys10_a10",
   "*/efs/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
   "*/efs/imei/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
-  "*/sec_efs/imei/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance."
+  "*/sec_efs/imei/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
+  "*/system_de/*/spblob/*": "shared or system location: no app data container in the path; Android/Samsung SyntheticPasswordManager per-user credential blobs under system_de/<user>/spblob/, measured 2026-12-14 on samsungs20_a13"
 }

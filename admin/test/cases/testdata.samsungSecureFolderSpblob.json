@@ -1,0 +1,31 @@
+{
+  "case1": {
+    "description": "",
+    "maker": "",
+    "make_data": {
+      "input_data_path": "samsungs20_a13_spblob.zip",
+      "os": "macOS-27.2.1-arm64-arm-64bit",
+      "timestamp": "2026-12-14T11:11:07.728217",
+      "last_commit": {
+        "hash": "0065d800d510c5b496ec7845d96f227e0867ad5a",
+        "author_name": "Muhammad Farhan Nugroho",
+        "author_email": "farhan@Muhammads-MacBook-Pro.local",
+        "date": "2026-12-13T01:43:28+07:00",
+        "message": "Add custom parser for Samsung Secure Folder spblob artifacts"
+      }
+    },
+    "artifacts": {
+      "samsungSecureFolderSpblob": {
+        "search_patterns": [
+          "*/system_de/*/spblob/*",
+          "*/system/locksettings.db*"
+        ],
+        "file_count": 21,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
