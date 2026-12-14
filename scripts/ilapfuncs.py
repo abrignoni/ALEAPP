@@ -1958,6 +1958,9 @@ def abxread(in_path,
 
     class AbxReader:
         MAGIC = b"ABX\x00"
+        # Two 3-byte surrogates that stand for one character above U+FFFF, and any single surrogate.
+        SURROGATE_PAIR = re.compile(rb"\xed[\xa0-\xaf][\x80-\xbf]\xed[\xb0-\xbf][\x80-\xbf]")
+        SURROGATE = re.compile(rb"\xed[\xa0-\xbf][\x80-\xbf]")
 
         def _read_raw(self, length):
             buff = self._stream.read(length)
@@ -1969,9 +1972,11 @@ def abxread(in_path,
             buff = self._read_raw(1)
             return buff[0]
 
-        def _read_short(self):
+        def _read_unsigned_short(self):
+            # Lengths and interned references are unsigned: FastDataInput.java in frameworks/base at
+            # cebf5c06997b64f4e47a1611edb5f97044509d76 (Android 12), lines 131 and 156.
             buff = self._read_raw(2)
-            return struct.unpack(">h", buff)[0]
+            return struct.unpack(">H", buff)[0]
 
         def _read_int(self):
             buff = self._read_raw(4)
@@ -1990,15 +1995,38 @@ def abxread(in_path,
             return struct.unpack(">d", buff)[0]
 
         def _read_string_raw(self):
-            length = self._read_short()
-            if length < 0:
-                raise ValueError(f"Negative string length at offset {self._stream.tell() - 2}")
-            buff = self._read_raw(length)
-            return buff.decode("utf-8")
+            length = self._read_unsigned_short()
+            return self._decode_string(self._read_raw(length))
+
+        @staticmethod
+        def _join_surrogates(match):
+            text = match.group().decode("utf-8", "surrogatepass")
+            return text.encode("utf-16-le", "surrogatepass").decode("utf-16-le").encode("utf-8")
+
+        def _decode_string(self, buff):
+            """
+            Decode a string as Android writes it: UTF-8, except that a NUL is C0 80 and half of a surrogate
+            pair on its own is 3 bytes (ConvertUtf16ToModifiedUtf8 in ART, libdexfile/dex/utf.cc at
+            8d44c3d61d4bde412f06190cd4acc4afc2ea469c, Android 12). Java's own modified UTF-8 also writes a
+            character above U+FFFF as two 3-byte surrogates, so a pair is joined.
+
+            Whatever is still not a character becomes U+FFFD and the string is counted in replaced_strings.
+            """
+            try:
+                return buff.decode("utf-8")
+            except UnicodeDecodeError:
+                pass
+            buff = self.SURROGATE_PAIR.sub(self._join_surrogates, buff.replace(b"\xc0\x80", b"\x00"))
+            try:
+                return buff.decode("utf-8")
+            except UnicodeDecodeError:
+                self.replaced_strings += 1
+                # Python cannot write a lone surrogate to a report or a database.
+                return self.SURROGATE.sub("\ufffd".encode("utf-8"), buff).decode("utf-8", "replace")
 
         def _read_interned_string(self):
-            reference = self._read_short()
-            if reference == -1:
+            reference = self._read_unsigned_short()
+            if reference == 0xffff:
                 value = self._read_string_raw()
                 self._interned_strings.append(value)
             else:
@@ -2008,6 +2036,7 @@ def abxread(in_path,
         def __init__(self, stream: typing.BinaryIO):
             self._interned_strings = []
             self._stream = stream
+            self.replaced_strings = 0
 
         def read(self, *, is_multi_root=False):
             """
@@ -2144,11 +2173,11 @@ def abxread(in_path,
                     elif data_type == DataType.TYPE_STRING_INTERNED:
                         value = self._read_interned_string()
                     elif data_type == DataType.TYPE_BYTES_HEX:
-                        length = self._read_short()  # is this safe?
+                        length = self._read_unsigned_short()
                         value = self._read_raw(length)
                         value = value.hex()  # skip this step for dict
                     elif data_type == DataType.TYPE_BYTES_BASE64:
-                        length = self._read_short()  # is this safe?
+                        length = self._read_unsigned_short()
                         value = self._read_raw(length)
                         value = base64.encodebytes(value).decode().strip()
                     else:
@@ -2171,6 +2200,9 @@ def abxread(in_path,
     with open(in_path, "rb") as f:
         reader = AbxReader(f)
         doc = reader.read(is_multi_root=multi_root)
+        if reader.replaced_strings:
+            logfunc(f'{Context.get_relative_path(str(in_path))}: {reader.replaced_strings} stored string(s) held bytes '
+                    'that are not readable text. Each unreadable part is shown as U+FFFD.')
         # print(etree.tostring(doc.getroot()).decode())
     return doc
 
