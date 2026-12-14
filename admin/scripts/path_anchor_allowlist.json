@@ -360,6 +360,6 @@
   "*/efs/imei/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
   "*/sec_efs/imei/mps_code.dat": "Samsung MPS code is a device-level EFS artifact outside an app package container; each reported value retains its exact source path for provenance.",
   "*/system_de/*/spblob/*.spblob": "shared or system location: no app data container in the path; Android's per-user lock screen protector files, checked 2026-12-13 on samsungs20_a13, galaxys10_a10, hc_pixel8pro_a16 and russell_a14",
-  "*/system_de/*/spblob/*.pwd": "shared or system location: no app data container in the path; Android's per-user lock screen protector files, checked 2026-12-13 on samsungs20_a13, galaxys10_a10, hc_pixel8pro_a16 and russell_a14",
-  "*/system_de/*/spblob/*.weaver": "shared or system location: no app data container in the path; Android's per-user lock screen protector files, checked 2026-12-13 on samsungs20_a13, galaxys10_a10, hc_pixel8pro_a16 and russell_a14"
+  "*/system_de/*/spblob/*.pwd": "shared or system location: no app data container in the path; Android's per-user lock screen protector files, checked 2026-12-13 on samsungs20_a13, galaxys10_a10 and russell_a14; absent on hc_pixel8pro_a16",
+  "*/system_de/*/spblob/*.weaver": "shared or system location: no app data container in the path; Android's per-user lock screen protector files, checked 2026-12-13 on samsungs20_a13, hc_pixel8pro_a16 and russell_a14; absent on galaxys10_a10"
 }

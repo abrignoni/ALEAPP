@@ -1,9 +1,10 @@
 __artifacts_v2__ = {
     "screenLockType": {
         "name": "Screen Lock Type",
-        "description": "Kind of screen lock (none, pattern, PIN or password) recorded for each Android "
-                       "user, and whether that lock uses Weaver, read from the user's current lock "
-                       "screen protector.",
+        "description": "Kind of screen lock (none, pattern, PIN or password) recorded in each Android "
+                       "user's current lock screen protector, and whether that protector has a valid "
+                       "Weaver slot file. A user whose current protector is not in the extraction gets "
+                       "no row.",
         "author": "@farhannurgh",
         "creation_date": "2026-12-13",
         "last_update_date": "2026-12-13",
@@ -11,7 +12,7 @@ __artifacts_v2__ = {
         "category": "Accounts & Credentials",
         "notes": "One row per Android user whose current protector is in the extraction. The current "
                  "protector is the one named by the sp-handle value in system/locksettings.db; its files "
-                 "are in system_de/<user>/spblob/. Older protectors in the same folder are not read. Lock "
+                 "are in system_de/<user>/spblob/. Other protectors in the same folder are not read. Lock "
                  "Type is the credential type at the start of the protector's .pwd file: -1 None, "
                  "1 Pattern, 2 Password or PIN, 3 PIN, 4 Password. Android 14 does the same, and also "
                  "reads None when the protector has no .pwd file "
@@ -19,14 +20,19 @@ __artifacts_v2__ = {
                  "values at "
                  "https://android.googlesource.com/platform/frameworks/base/+/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/core/java/com/android/internal/widget/LockPatternUtils.java#110). "
                  "None can therefore also mean that the .pwd file is missing from the extraction. Any "
-                 "other value is shown as a number. Uses Weaver is Yes when the protector has a valid "
-                 ".weaver file: Android 14 then checks the lock with Weaver, and with Gatekeeper "
-                 "otherwise (line 1269 of the first file). Android versions other than 14 and "
-                 "manufacturers' own changes, Samsung's included, were not sourced. The lock itself is "
-                 "not recovered, and this does not say when it was set or used: Lock Settings lists "
-                 "sp-handle-ts, the last change. A user with no sp-handle, or whose protector is not in "
-                 "system_de, is named in the log and gets no row. Some Samsung images also hold spblob "
-                 "folders under system/users/<id>/ or a copy under sec_backup_de; those are not read.",
+                 "other value is shown as a number, and a .pwd file shorter than 4 bytes reads Not "
+                 "readable. Uses Weaver is Yes when the protector has a valid .weaver file: Android 14 "
+                 "then checks the lock with Weaver. Without one it uses Gatekeeper, and may use neither "
+                 "when no lock is set (line 1269 of the first file). No can also mean that the .weaver "
+                 "file is missing from the extraction. A row can read None with Uses Weaver Yes: "
+                 "Android 14 can give a protector a Weaver slot when no lock is set (line 934). Android "
+                 "versions other than 14 and manufacturers' own changes, Samsung's included, were not "
+                 "sourced. The lock itself is not recovered, and this does not say when it was set or "
+                 "used. The Lock Settings artifact shows sp-handle-ts where the database has it, which "
+                 "Android 14 writes when it sets the current protector. A user whose sp-handle names a "
+                 "protector that is not in system_de, or who has protector files in system_de but no "
+                 "sp-handle, is named in the log and gets no row. Some Samsung images also hold spblob "
+                 "folders under system/users/<id>/ or sec_backup_de/<id>/; those are not read.",
         "paths": (
             '*/system/locksettings.db*',
             '*/system_de/*/spblob/*.spblob',
@@ -36,7 +42,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "lock",
         "sample_data": {
+            "cookbook_a11": "Android 11 | 2 rows",
+            "galaxys10_a10": "Android 10 | 1 row",
+            "hc_pixel8pro_a16": "Android 16 | 1 row",
+            "russell_a14": "Android 14 | 2 rows",
             "samsungs20_a13": "Android 13 | 2 rows",
+            "sharon_a13": "Android 13 | 1 row",
         },
     }
 }

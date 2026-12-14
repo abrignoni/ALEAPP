@@ -1,6 +1,6 @@
 """Screen Lock Type reads each user's current protector, the one sp-handle names.
 
-The file layout and byte order are those of Android 14's SyntheticPasswordManager; every
+The byte order and file extensions are those of Android 14's SyntheticPasswordManager; every
 protector ID and value is invented.
 """
 import sqlite3
