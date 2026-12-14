@@ -446,6 +446,24 @@ class Records(unittest.TestCase):
         self.assertGreater(len(loose), len(labelled))
         self.assertEqual(len(loose), len(own))
 
+    def test_one_place_read_two_ways_is_one_copy(self):
+        main, _ = wal_database(rows=2)
+        db = '/data/data/com.example.a/databases/a.db'
+        m, cache = dump({db: main})
+        page = [r for r in sqlite_carve.carve(m) if r['ncols'] == 8]
+        rebuilt = [r for r, *_x in page_cache.read_databases(m, cache, quiet)[0]]
+        self.assertEqual([r['offset'] + r['lead'] for r in page], [r['offset'] + r['lead'] for r in rebuilt])
+        spec = dict(name='notes', db='a.db', tables=('note',), need=('title',), fields=[('title', 'title', None)])
+        cols = ['_id', 'title', 'body', 'a', 'b', 'c', 'd', 'e']
+        at = page[0]['offset'] + page[0]['lead']
+        found = [dict(page[0], offset=o, lead=0, rowid=None) for o in (at, at + 5 * P)]
+        with mock.patch.object(artifact_parsers, 'ARTIFACTS', [spec]):
+            for rows in (rebuilt[:1] + found + page[:1], found + page[:1]):
+                src = 'rebuilt file ' + db
+                out = artifact_parsers.parse([(dict(r, source=src), 'note', cols, [], [False] * 8, [('note', cols, [False] * 8)]) for r in rows])
+                self.assertEqual([2], [r['copies'] for r in out['notes']])
+                self.assertEqual('0x%X' % (at + 5 * P), out['notes'][0]['other_offsets'])
+
     def test_text_kept_as_a_blob_is_found(self):
         db, other = '/data/data/com.example.a/databases/a.db', '/data/data/com.example.c/databases/c.db'
         for table, loose_wanted in (('sdoc', True), ('note', False)):

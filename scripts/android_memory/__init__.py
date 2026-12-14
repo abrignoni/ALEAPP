@@ -134,9 +134,9 @@ class Dump:
             from . import artifact_parsers, notes_records, page_cache, schema_match, sqlite_carve
             rows, split = self._page_rows(sqlite_carve)
             schemas = schema_match.collect_schemas(rows)
+            schema_match.text_schemas(m, schemas, log=_log, order=self.order)
             _st.write_table(db, None, 'samsung_notes', notes_records.scan(m, schemas, progress=_log, order=self.order),
                             notes_records.COLUMNS)
-            schema_match.text_schemas(m, schemas, log=_log, order=self.order)
             if self.page_cache:
                 rows = page_cache.add_wal_rows(rows, m, self.page_cache, log=_log)
             labelled = list(schema_match.label_rows(rows, schemas))

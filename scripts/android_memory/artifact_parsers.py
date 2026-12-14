@@ -1314,33 +1314,27 @@ def parse(labelled):
                                           if k not in ('offset', 'other_possible_tables', 'source') and k not in byrowid)
             # Chromium keeps microseconds and times are shown to the millisecond: compare them as stored
             key += tuple(str(vals.get(src)) for _o, src, conv in spec['fields'] if conv in (ms, sec, webkit))
+            # where the record's header is: a search by table layout gives that, a page gives the cell's start before it
+            place = r['offset'] + r.get('lead', 0) if isinstance(r['offset'], int) else None
+            if r['rowid'] is None and any(place in others[id(x)][1] for x in seen.get(key, ())):
+                break                                    # the same bytes, already read from their page
             same = next((x for x in seen.get(key, ()) if _may_be_same_db(x['source'], row['source'])
                          and (x['rowid'] is None or row['rowid'] is None or x['rowid'] == row['rowid'])), None)
             if same is not None:                         # same record found again in another copy
-                same['copies'] += 1
-                if row['offset'] != same['offset']:
-                    others.setdefault(id(same), (same, set()))[1].add(row['offset'])
+                others[id(same)][1].setdefault(place, row['offset'])
                 if same['rowid'] is None and row['rowid'] is not None:
                     for k in byrowid:
                         same[k] = row[k]
                 break
-            row['copies'] = 1
+            others[id(row)] = (row, {place: row['offset']})
             row['all_columns'] = json.dumps({k: v for k, v in vals.items() if v not in (None, '') and k != '@table'},
                                             ensure_ascii=False, default=str)[:4000]
             seen.setdefault(key, []).append(row)
             out.setdefault(spec['name'], []).append(row)
             break
-    for rows in out.values():
-        for row in rows:
-            row['other_offsets'] = None
-    for row, offs in others.values():
-        row['other_offsets'] = _offsets_text(offs)
-    for rows in out.values():                    # Copies = distinct places in the dump the row was found
-        for row in rows:
-            offs = {o for o in others.get(id(row), (None, set()))[1] if isinstance(o, int)}
-            if isinstance(row['offset'], int):
-                offs.add(row['offset'])
-            row['copies'] = max(len(offs), 1)
+    for row, places in others.values():          # Copies = distinct places in the dump the row was found
+        row['other_offsets'] = _offsets_text({o for o in places.values() if o != row['offset']})
+        row['copies'] = len(places)
     return out
 
 

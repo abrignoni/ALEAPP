@@ -100,6 +100,11 @@ def parse_cell(m, cell, page_end):
     return rowid, types, vals
 
 
+def cell_lead(m, cell):
+    """Bytes of the cell before its record's header: the record's length and the rowid."""
+    return varint(m, varint(m, cell)[1])[1] - cell
+
+
 def cell_end(m, cell):
     """Offset just past the cell at cell, when its record is stored whole in the page."""
     plen, p = varint(m, cell)
@@ -156,5 +161,5 @@ def carve(m, start=0, end=None, min_cells=1, page_size=None):
             continue
         last_page = base + best
         for cell, rowid, types, vals in rows:
-            yield dict(offset=cell, page_offset=base, page_size=best, rowid=rowid, ncols=len(types),
+            yield dict(offset=cell, lead=cell_lead(m, cell), page_offset=base, page_size=best, rowid=rowid, ncols=len(types),
                        overflow=vals is None, values=vals)

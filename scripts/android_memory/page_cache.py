@@ -242,6 +242,11 @@ def read_databases(m, cache, log=print):
             for rowid, vals, whole, off in rows:
                 r = dict(offset=off if off is not None else pages[0], rowid=rowid, ncols=len(vals),
                          values=vals, source=src)
+                if off is not None:
+                    try:
+                        r['lead'] = sqlite_carve.cell_lead(m, off)
+                    except IndexError:                        # the dump ends inside it
+                        pass
                 if not whole:
                     r['cut'] = True
                 labelled.append((r, table, cols, [], alias, [(table, cols, alias)]))
