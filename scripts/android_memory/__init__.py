@@ -113,8 +113,7 @@ class Dump:
                             notes_records.COLUMNS)
             schema_match.text_schemas(m, schemas, log=_log)
             if self.page_cache:
-                page_cache.name_carved(rows, self.page_cache)
-                rows += page_cache.wal_rows(m, self.page_cache, log=_log)
+                rows = page_cache.add_wal_rows(rows, m, self.page_cache, log=_log)
             labelled = list(schema_match.label_rows(rows, schemas))
             if self.page_cache:
                 rebuilt, summary = page_cache.read_databases(m, self.page_cache, log=_log)

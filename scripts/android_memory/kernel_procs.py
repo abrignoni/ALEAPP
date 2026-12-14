@@ -433,6 +433,8 @@ class Kernel:
         hv = collections.Counter()
         for fo in files:
             a = self.deref(fo, FM)
+            if a is None:                                  # a pointer that leads nowhere: one bad file, not the end
+                continue
             for ho in range(8, 40, 8):
                 h = q(a, ho)
                 if h and h & 3 in (1, 2):
@@ -445,7 +447,7 @@ class Kernel:
         HEAD, TAG = hv.most_common(1)[0][0]
         sv = collections.Counter()
         for fo in files:
-            h = q(self.deref(fo, FM), HEAD)
+            h = self._tree_head(fo, FM, HEAD)
             n = self.v2f(h & ~3) if h & 3 == TAG else None
             if n is None or m[n] % 6 or m[n] > 36 or not m[n + 2]:
                 continue
@@ -461,7 +463,7 @@ class Kernel:
         bv = collections.Counter()
         p0s = []
         for fo in file_objs:
-            p0 = dict(self._tree(q(self.deref(fo, FM), HEAD))).get(0)
+            p0 = dict(self._tree(self._tree_head(fo, FM, HEAD))).get(0)
             if p0 and p0 not in p0s:
                 p0s.append(p0)
         for p0 in p0s[:400]:
@@ -476,12 +478,14 @@ class Kernel:
         (self.PC['SZ'], self.PC['B']), nb = bv.most_common(1)[0]
         iv = collections.Counter()
         for fo in file_objs:
-            pf = self.page_offset(dict(self._tree(q(self.deref(fo, FM), HEAD))).get(0))
+            pf = self.page_offset(dict(self._tree(self._tree_head(fo, FM, HEAD))).get(0))
             if pf is None or m[pf:pf + 16] != b'SQLite format 3\x00':
                 continue
             ps = struct.unpack_from('>H', m, pf + 16)[0]
             size = (65536 if ps == 1 else ps) * struct.unpack_from('>I', m, pf + 28)[0]
             ino = self.deref(fo, FI)
+            if ino is None:
+                continue
             for o in range(0, 512, 8):
                 if q(ino, o) == size:
                     iv[o] += 1
@@ -494,6 +498,11 @@ class Kernel:
                  'struct page %(SZ)d bytes, i_size +%(ISIZE)d' % self.PC
                  + ' (%d SQLite page-0 matches)' % nb)
         return self.PC
+
+    def _tree_head(self, f, mapping, head):
+        """The page tree's root pointer of an open file, 0 (no pages) when its address_space is not in the dump."""
+        a = self.deref(f, mapping)
+        return 0 if a is None else self.q(a, head)
 
     def _tree(self, head, base=0, depth=0, acc=None):
         """(page index, struct page VA) for every page entry of an xarray / radix tree."""

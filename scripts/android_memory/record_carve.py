@@ -155,6 +155,12 @@ def _runs(m, a, b, skip):
     return runs
 
 
+def _reach(m, rb, b, skip):
+    """Where a header starting before rb may end: a run that stops only because its slice does goes on in the next
+    slice, so the end of a header (its length is one byte, so 127 at most) is looked for there."""
+    return min(rb + 127, len(m)) if rb == b < len(m) and _runs(m, b, b + 1, skip) else rb
+
+
 _PRINTABLE = bytes([9, 10, 13] + list(range(32, 127)))
 _WORD = re.compile(r'[^\W_]{3}')
 
@@ -183,8 +189,8 @@ def _scan(m, a, b, tables, skip=b''):
         for ra, rb in runs:
             pos = ra
             while True:
-                x = rx.search(m, pos, rb)
-                if x is None:
+                x = rx.search(m, pos, _reach(m, rb, b, skip))
+                if x is None or x.start() >= rb:
                     break
                 o = x.start()
                 pos = o + 1                       # a header that does not decode must not hide one inside it
@@ -256,7 +262,8 @@ def schema_rows(b):
                 _rowid, _types, vals = parse_cell(b, c, ps)
             except (ValueError, IndexError, struct.error):
                 continue
-            out.append(vals)
+            if vals is not None:                         # None: the record goes on in another page
+                out.append(vals)
     for r in page_carve(b):
         v = r.get('values') or []
         if v not in out:
@@ -370,8 +377,8 @@ def _group_scan(m, a, b, groups, skip=b''):
         for ra, rb in runs:
             pos = ra
             while True:
-                x = rx.search(m, pos, rb)
-                if x is None:
+                x = rx.search(m, pos, _reach(m, rb, b, skip))
+                if x is None or x.start() >= rb:
                     break
                 o = x.start()
                 pos = o + 1                       # a header that does not decode must not hide one inside it

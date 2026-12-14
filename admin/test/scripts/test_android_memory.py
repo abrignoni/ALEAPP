@@ -93,6 +93,17 @@ class Wal(unittest.TestCase):
         self.assertEqual({'carved WAL frame (page replaced later in the log) of ' + self.DB}, {r['source'] for r in old})
         self.assertEqual(self.DB, artifact_parsers._db(old[0]['source']))  # pylint: disable=protected-access
 
+    def test_record_from_the_log_keeps_what_the_log_says(self):
+        main, wal = wal_database(rows=5, later=3)
+        for missing in (set(), {(self.DB, 1)}):               # frames applied, or not for want of a page of the file
+            m, cache = dump({self.DB: main, self.DB + '-wal': wal}, missing)
+            found = list(sqlite_carve.carve(m))
+            logged = {r['offset']: r['source'] for r in page_cache.wal_rows(m, cache, quiet)}
+            self.assertTrue(logged and set(logged) & {r['offset'] for r in found})
+            rows = page_cache.add_wal_rows(found, m, cache, quiet)
+            self.assertEqual(len(rows), len({r['offset'] for r in rows}))
+            self.assertEqual(logged, {r['offset']: r['source'] for r in rows if r['offset'] in logged})
+
     def test_log_shorter_than_its_header_is_skipped(self):
         main, wal = wal_database(rows=5)
         for size in (4, 8, 20, 31):
@@ -482,6 +493,29 @@ class Records(unittest.TestCase):
         del have[max(have)]
         self.assertFalse(row(have)[2])
 
+    def test_table_definition_longer_than_a_page_is_left_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'a.db')
+            con = sqlite3.connect(f)
+            con.execute('PRAGMA page_size=4096')
+            con.execute('CREATE TABLE a (b TEXT)')
+            con.execute('CREATE TABLE wide (%s)' % ', '.join('column_number_%d TEXT' % i for i in range(400)))
+            con.commit()
+            con.close()
+            rows = record_carve.schema_rows(Path(f).read_bytes())
+        self.assertNotIn(None, rows)
+        self.assertIn('a', [r[1] for r in rows if r])
+
+    def test_header_across_two_slices_is_found_once(self):
+        record = bytes([6, 1, 1, 1, 33, 33, 5, 6, 7]) + b'some wordsother text'
+        for at in range(P - 12, P + 4):
+            m = (b'\xff' * at + record).ljust(2 * P, b'\xff')
+            tables = [(5, rb'\x06\x01\x01\x01!!', [('t', '.*')])]
+            whole = record_carve._group_scan(m, 0, 2 * P, tables)  # pylint: disable=protected-access
+            halves = [h for s in (0, P) for h in record_carve._group_scan(m, s, s + P, tables)]  # pylint: disable=protected-access
+            self.assertEqual(whole, halves)
+            self.assertEqual([at], [h[1] for h in whole])
+
     def test_records_that_differ_only_in_a_blob_stay_apart(self):
         rows = [(i + 1, 'the same title', bytes([0, i]) * 20, 500, 900, 5, 6, 7) for i in range(5)]
         got = self.carve_one('CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body BLOB, a INTEGER, b INTEGER, c INTEGER, d INTEGER, e INTEGER)', rows)
@@ -660,6 +694,15 @@ class Log(unittest.TestCase):
         self.assertEqual('running, uid not read', stages._pid_check({'uid': None}, 10))
         self.assertEqual('running, same uid', stages._pid_check({'uid': 10}, 10))
         self.assertEqual('running, different uid (PID reused)', stages._pid_check({'uid': 11}, 10))
+
+
+class PageCache(unittest.TestCase):
+    def test_open_file_with_a_lost_mapping_has_no_pages(self):
+        k = object.__new__(kernel_procs.Kernel)
+        k.PC = dict(TAG=2, SLOTS=40)
+        with mock.patch.object(kernel_procs.Kernel, 'deref', return_value=None):
+            head = k._tree_head(0, 216, 8)  # pylint: disable=protected-access
+        self.assertEqual([], k._tree(head))  # pylint: disable=protected-access
 
 
 class Stages(unittest.TestCase):

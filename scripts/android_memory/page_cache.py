@@ -194,6 +194,17 @@ def name_carved(rows, cache):
     return n
 
 
+def add_wal_rows(rows, m, cache, log=print):
+    """rows (from the page carver) with their files named, plus the rows of write-ahead log frames. The page carver
+    also reads the frames that lie whole in memory: where both found a record, the one from the log is kept, since
+    only its source says that the frame is older than the database or that its commit was not seen."""
+    logged = wal_rows(m, cache, log=log)
+    again = {r['offset'] for r in logged}
+    rows = [r for r in rows if r['offset'] not in again]
+    name_carved(rows, cache)
+    return rows + logged
+
+
 CUT = ' (row cut short: its last values were not in RAM)'
 
 
