@@ -316,7 +316,9 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | citymapper |
 | cmh |
 | cmhTags |
+| colorOSGallery |
 | contacts |
+| coverMe |
 | deviceHealthServices_Battery |
 | discordApiCache |
 | discordChats |
@@ -359,6 +361,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | googleQuickSearchboxRecent |
 | googleTasks |
 | googleVoice |
+| googleWalletTapAndPay |
 | googlemaplocation |
 | healthConnect |
 | hikvision |
@@ -383,6 +386,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | likee |
 | line |
 | lockSettings |
+| magiskDaemon |
 | mastodon |
 | meetme |
 | mega |
@@ -392,6 +396,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | newpipe |
 | nordVpn |
 | novaMediaCandidates |
+| oplusDocumentsReader |
 | pSettings |
 | payPal |
 | photoPickerSyntheticFiles |
@@ -404,14 +409,18 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | playServicesSmsIndex |
 | primeVideo |
 | privateNotepad |
+| privateSmsBox |
 | protonVPN |
 | protonmail |
+| qcrilRadio |
+| recoveryApps |
 | reddit |
 | revolut |
 | ryanair |
 | sChats |
 | samsungHealthCache |
 | samsungInternet |
+| samsungMediaProvider |
 | samsungMessageLogs |
 | samsungMessages |
 | samsungSmartThings |
@@ -419,6 +428,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | samsung_honeyboard_clipboard |
 | sconeCallDataLogs |
 | scontextLog |
+| settingsSearch |
 | shareit |
 | siminfo |
 | skout |
@@ -453,6 +463,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | tutanota |
 | usageapps |
 | vaulty_files |
+| venmo |
 | vinted |
 | vlcMedia |
 | vlcThumbs |

@@ -3,9 +3,9 @@ __artifacts_v2__ = {
         "name": "Kik Messages",
         "description": "Messages from the Kik messagesTable, with the conversation partner, the "
                        "body, and the attachment metadata held against the message content id",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "The code reads a database file whose name ends in kikDatabase.db, so a name "
@@ -64,9 +64,9 @@ __artifacts_v2__ = {
         "name": "Kik Attachments",
         "description": "Attachment properties from the Kik content table, pivoted so each content "
                        "id gives one row with its file name, size, source app and URLs",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "KIKContentTable stores one row per property, keyed by content id; this artifact "
@@ -233,7 +233,8 @@ def _media_index(files_found):
             continue
         if not os.path.isfile(file_found):
             continue
-        lowered = file_found.lower()
+        # A Windows seeker stages backslash paths; the folders below are written with slashes
+        lowered = file_found.replace('\\', '/').lower()
         if not ('/dcim/kik/' in lowered or '/cache/chatpics' in lowered
                 or '/kik.android/cache/temp/' in lowered):
             continue
