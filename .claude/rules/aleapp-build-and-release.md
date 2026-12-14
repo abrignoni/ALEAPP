@@ -92,16 +92,15 @@ phase 2, or the installer ships an unsigned executable inside a signed wrapper. 
 refuses `--sign-tool` for exactly that reason. `verify` is the last step before anything is
 uploaded.
 
-On Windows, `release.yml` signs with SignPath through its GitHub action, not with
-`--sign-tool`: SignPath signs only what a workflow stored as an artifact of its own run,
-which is how it checks the binary was built from this repository on GitHub's runners, so
-nothing on the build machine can sign. Windows releases ship only the single-file
-`dist/aleapp.exe`, so it is the one file sent, in one request, as `aleapp.exe`. The
-artifact configuration SignPath applies, `aleapp-portable`, is kept in
-`packaging/signpath/` and must be edited there and in SignPath together. Signing appends
-to the executable and the single file finds its archive by reading from its end, so it is
-smoke-tested again once signed. `build.py installer --sign-tool` still works on Windows for a local build;
-releases do not use it.
+On Windows, `release.yml` signs with Azure Artifact Signing, not with `--sign-tool`, in a
+job of its own: Azure's signing action does not run on Windows on ARM, so one x64 job signs
+the executables of both architectures. Windows releases ship only the single-file
+`dist/aleapp.exe`, so that is the one file signed for each.
+Signing appends to the executable and the single file finds its archive by reading from its
+end, so `check-windows` runs each signed file on its own architecture: `--version` and
+`--selfcheck` have to answer as they did unsigned, and a run over an empty extraction has
+to write a report. The whole `smoke` runs before signing only. `build.py installer
+--sign-tool` still works on Windows for a local build; releases do not use it.
 
 ## What the driver guarantees
 
@@ -184,31 +183,25 @@ and stapled, using the `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDEN
 secrets. A tag refuses to publish without them, checked before building; a dispatched
 rehearsal builds unsigned.
 
-Windows is signed by SignPath when the `SIGNPATH_API_TOKEN` repository secret is set. The
-job carries `actions: read` so SignPath can download the uploaded artifact, and the SignPath
-GitHub App (github.com/apps/signpath) must be installed on the repository: SignPath's
-documentation calls it optional, but without it every request fails with "Failed to
-retrieve GitHub App token" (seen on iLEAPP, 2026-10-10). Only the owner of this
-personal-account repository can install it. Repository variables:
-`SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY`
-(`test-signing` or `release-signing`), `SIGNPATH_CERT_SUBJECT` (optional, passed to
-`verify --subject`) and, under `test-signing`, `SIGNPATH_TEST_CERT_B64`, the root of the
-test certificate's chain as a base64 `.cer`, which only the runner is told to trust so
-`verify` still checks a chain. A test-signed binary is trusted by no Windows, so a tag
-signs only under `release-signing`; under any other policy, or without the token, a tag
-builds unsigned and says so in a warning, as releases did before signing was wired. A
-rehearsal signs under whichever policy is set. When `release-signing` is in place, change
-the footer's "not signed yet" paragraph and the README's code signing policy, and make a
-tag refuse an unsigned Windows build the way macOS does, since the footer will then
-promise a signature.
+Windows is signed with the owner's Azure account: signing account `leappsigning`,
+certificate profile `leapps-public`, publisher Alexis Brignoni. `sign-windows` signs in with
+GitHub's own OpenID Connect token, so there is no stored key. Azure accepts only the subject
+`repo:abrignoni/ALEAPP:environment:signing`, so renaming the repository or the environment
+stops signing. The `signing` environment admits `main` and `v*` tags, and holds
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. `AZURE_SIGNING_ACCOUNT`,
+`AZURE_SIGNING_ENDPOINT` and `AZURE_SIGNING_PROFILE` are repository variables, because a
+job's `if` is read before its environment. A tag refuses to build without
+`AZURE_SIGNING_ACCOUNT`, since the footer says Windows is signed. A rehearsal without it
+leaves the zips as `unsigned-*`, and the release takes `assets-*` only. The release also needs
+`check-windows` to have passed, so a failed signing never leaves a draft without Windows. To rehearse from
+another branch, add the branch to the environment first and remove it afterwards.
 
-A repository secret is usable by a workflow on any branch of this repository, though
-never by a pull request from a fork. Before `release-signing`, SignPath should require a
-manual approval of each request, which shows the branch and commit it came from. The
-owner can go further: rulesets requiring a pull request on `main` and restricting who
-creates `v*` tags, and a `release` environment admitting only those refs, holding the
-token, with `environment: release` on the build job. Only the owner can create
-environments and rulesets on this personal-account repository.
+Certificates last three days and Azure renews them by itself, so the timestamp is what
+keeps a signature good, and `check-windows` fails a signature without one. The identity
+behind them has to be renewed in the Azure portal before 13 December 2027.
+
+Anyone with write access can push a `v*` tag, and so sign. The owner can restrict who
+creates those tags with a ruleset, or require a reviewer on the `signing` environment.
 
 These names replaced the per-program downloads (`aleappGUI-v*-Windows_x86_64.zip` and the
 like). Tools that run `aleapp` from a release are told in the footer what changed for them:
