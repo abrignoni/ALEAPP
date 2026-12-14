@@ -19,6 +19,7 @@ import struct
 import xml.etree.ElementTree as ET
 
 from . import page_cache
+from .java_serial import mutf8
 
 COLUMNS = ['app', 'file', 'name', 'type', 'value', 'value_as_time_utc', 'file_complete', 'path']
 _PKG = re.compile(r'^/data/(?:data|user/\d+|user_de/\d+)/([^/]+)/')
@@ -70,8 +71,8 @@ def _abx(b):
         o += n
         return b[o - n:o]
 
-    def s16():
-        return take(struct.unpack('>H', take(2))[0]).decode('utf-8', 'replace')
+    def s16():                                               # written as Java's modified UTF-8 (FastDataOutput.writeUTF)
+        return mutf8(take(struct.unpack('>H', take(2))[0]))
 
     def interned():
         i = struct.unpack('>h', take(2))[0]

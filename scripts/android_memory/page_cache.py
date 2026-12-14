@@ -373,7 +373,7 @@ def merged_database(m, cache, path):
         n_header = n_file
     # the size the last valid WAL commit records (its checksums verified); without one, the header's size
     n = pg.db_size or n_header
-    missing = [i for i in range(1, n + 1) if pg.get(i) is None]
+    missing = [i for i in range(1, n + 1) if len(pg.pages.get(i) or b'') != P or not pg.resident(i)]    # zeros in RAM are not missing
     body = bytearray()
     for i in range(1, n + 1):
         d = pg.pages.get(i)

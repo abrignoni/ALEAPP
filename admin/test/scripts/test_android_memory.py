@@ -129,6 +129,14 @@ class Wal(unittest.TestCase):
         self.assertTrue(info['wal_cut'])
         self.assertEqual(0, info['pages_from_wal'])
 
+    def test_page_of_zeros_in_ram_is_not_counted_as_missing(self):
+        main, _ = wal_database(rows=300)
+        main = main[:2 * P] + bytes(P) + main[3 * P:]
+        for missing, want in ((set(), ''), ({(self.DB, 2)}, '3'), ({(self.DB, 3)}, '4')):
+            m, cache = dump({self.DB: main}, missing)
+            info = page_cache.merged_database(m, cache, self.DB)[1]
+            self.assertEqual((len(missing), want), (info['pages_missing'], info['missing_pages']))
+
     def test_saved_copy_says_why_the_wal_was_not_applied(self):
         main, wal = wal_database()
         for missing, want in ((set(), 'yes'), ({(self.DB + '-wal', 20)}, 'no: part of the WAL was not in RAM')):
@@ -195,6 +203,12 @@ class Xml(unittest.TestCase):
 
     def test_binary_xml(self):
         self.check(abx(self.ENTRIES))
+
+    def test_binary_xml_text_is_java_s_utf_8(self):
+        java = b'a\xed\xa0\xbd\xed\xb8\x80b\xc0\x80c\xc3\xa9'                 # U+1F600 as two surrogates, NUL as two bytes
+        data = abx([('k', 'x' * len(java))]).replace(b'x' * len(java), java)
+        m, cache = dump({self.PATH: data})
+        self.assertEqual(['a\U0001F600b\0c\xe9'], [r['value'] for r in prefs_xml.settings(m, cache, log=quiet)])
 
     def test_text_xml(self):
         self.check(('<map>%s</map>' % ''.join('<string name="%s">%s</string>\n' % e for e in self.ENTRIES)).encode())
