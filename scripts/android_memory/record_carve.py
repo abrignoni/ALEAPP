@@ -493,7 +493,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         others = sorted({'%s (%s)' % (t, p) for p, t in places[1:]})
         paths = list(dict.fromkeys(p for p, _t in places))
         if len(paths) == 1:
-            src = 'record carved from RAM (table layout of %s)' % dbp
+            src = 'record carved from RAM (%s, table layout of %s)' % ('its file is not known' if home is None else 'in a page of its file', dbp)
         else:                                    # which of these databases the record came from is not known
             src = 'record carved from RAM (table layout of %d databases: %s%s)' % (
                 len(paths), '; '.join(paths[:3]), '; and %d more' % (len(paths) - 3) if len(paths) > 3 else '')

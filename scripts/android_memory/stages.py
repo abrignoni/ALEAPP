@@ -282,6 +282,34 @@ def enrich_carved(r):
 
 
 # ================================================================ kernel processes and open files
+def _boot_times(anchors, bypid):
+    """Wall-clock time minus time since boot, for each process start in anchors whose process is still running."""
+    deltas = []
+    for _off, t, _ev, pid, uid, _name in anchors:
+        p = bypid.get(pid)
+        if t and p and p['real_start_since_boot_s'] and p['uid'] == uid:
+            wall = datetime.datetime.strptime(t, '%Y-%m-%d %H:%M:%S.%f').replace(tzinfo=UTC).timestamp()
+            deltas.append(wall - p['real_start_since_boot_s'])
+    return deltas
+
+
+def _boot_anchors(db, starts, bypid):
+    """(estimates of the boot time, where they are from). Boot time = the wall-clock time a process started minus its start
+    time since boot: from timed am_proc_start events or, when none is of a process still running, from logd
+    "Start proc <pid>:<name>/<uid>" lines."""
+    deltas = _boot_times(starts, bypid)
+    if deltas or not db.execute("SELECT 1 FROM sqlite_master WHERE name='logd'").fetchone():
+        return deltas, 'am_proc_start events'
+    anchors = []
+    for off, t, msg in db.execute("SELECT offset, time_utc, message FROM logd WHERE tag='ActivityManager' "
+                                  "AND message LIKE 'Start proc %'"):
+        x = re.match(r'Start proc (\d+):([^/ ]+)/(u(\d+)a(\d+)|\d+)', msg or '')
+        if x:
+            uid = (int(x.group(4)) * 100000 + 10000 + int(x.group(5))) if x.group(4) else int(x.group(3))
+            anchors.append((off, t, 'logd', int(x.group(1)), uid, x.group(2)))
+    return _boot_times(anchors, bypid), 'logd "Start proc" lines'
+
+
 def run_kernel_stage(m, db, outdir, order=None):
     k = kernel_procs.calibrated(m, log=lambda s: print(s, flush=True))
     procs = k.processes()
@@ -292,34 +320,15 @@ def run_kernel_stage(m, db, outdir, order=None):
         am = db.execute("SELECT offset, time_utc, event, f_pid, f_uid, f_process FROM events "
                         "WHERE event = 'am_proc_start' AND f_pid IS NOT NULL").fetchall()
     starts = am
-    bypid = {p['pid']: p for p in procs}
 
-    # wall-clock anchors: timed am_proc_start events, else logd "Start proc <pid>:<name>/<uid>" lines
-    anchors = [r for r in starts if r[1]]
-    anchor_src = 'am_proc_start events'
-    if not anchors and db.execute("SELECT 1 FROM sqlite_master WHERE name='logd'").fetchone():
-        for off, t, msg in db.execute("SELECT offset, time_utc, message FROM logd WHERE tag='ActivityManager' "
-                                      "AND message LIKE 'Start proc %'"):
-            x = re.match(r'Start proc (\d+):([^/ ]+)/(u(\d+)a(\d+)|\d+)', msg or '')
-            if x:
-                uid = (int(x.group(4)) * 100000 + 10000 + int(x.group(5))) if x.group(4) else int(x.group(3))
-                anchors.append((off, t, 'logd', int(x.group(1)), uid, x.group(2)))
-        anchor_src = 'logd "Start proc" lines'
-
-    # boot time = am_proc_start wall time - the same process's start time since boot (median of matches)
-    deltas = []
-    for off, t, _ev, pid, uid, name in anchors:
-        p = bypid.get(pid)
-        if t and p and p['real_start_since_boot_s'] and p['uid'] == uid:
-            wall = datetime.datetime.strptime(t, '%Y-%m-%d %H:%M:%S.%f').replace(tzinfo=UTC).timestamp()
-            deltas.append(wall - p['real_start_since_boot_s'])
+    deltas, anchor_src = _boot_anchors(db, starts, {p['pid']: p for p in procs})
     boot = sorted(deltas)[len(deltas) // 2] if deltas else None
     if boot:
         print('    boot time (from %d process starts in %s): %s UTC, spread %.3f s'
               % (len(deltas), anchor_src, iso(int(boot), int((boot % 1) * 1e9)), max(deltas) - min(deltas)), flush=True)
 
     full_name = {}
-    for off, t, _ev, pid, uid, name in starts:
+    for _off, _t, _ev, pid, uid, name in starts:
         full_name[(pid, uid)] = name
     for p in procs:
         p['start_utc'] = (iso(int(boot + p['real_start_since_boot_s']),

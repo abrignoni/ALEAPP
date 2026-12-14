@@ -456,7 +456,17 @@ class Records(unittest.TestCase):
                     mock.patch.object(record_carve, 'tables_from_cache', return_value=(by, {'q': [('t', 'text', False, False)]}, b'\0' * 4)):
                 _labelled, rows = record_carve.from_cache(m, cache, order, log=quiet)
             self.assertEqual([(a, copies)], [(r['database'], r['copies']) for r in rows])
+            self.assertEqual(['record carved from RAM (in a page of its file, table layout of %s)' % a], [x[0]['source'] for x in _labelled])
+            self.assertEqual('/data/data/com.example.a/databases/a.db', artifact_parsers._db(_labelled[0][0]['source']))  # pylint: disable=protected-access
             self.assertEqual(['fits table note of ' + p for p in joins], [r['details'] for r in order.joins.values()])
+
+    def test_record_of_no_known_file_says_so(self):
+        a, m = '/data/user/0/com.example.a/databases/a.db', bytearray(2 * P)
+        with mock.patch.object(record_carve.parscan, 'scan', return_value=[(('q',), 100, 120, ['x'], b's')]), \
+                mock.patch.object(record_carve, 'tables_from_cache',
+                                  return_value=({'q': [(a, 'note')]}, {'q': [('t', 'text', False, False)]}, b'\0' * 2)):
+            labelled, _rows = record_carve.from_cache(m, {a: (P, {0: P})}, page_order.PageOrder(m), log=quiet)
+        self.assertEqual(['record carved from RAM (its file is not known, table layout of %s)' % a], [x[0]['source'] for x in labelled])
 
     def test_same_row_carved_from_two_profiles_names_both(self):
         main, _ = wal_database(rows=300)
@@ -729,6 +739,21 @@ class Log(unittest.TestCase):
     def test_pid_is_compared_only_with_what_was_read(self):
         # pylint: disable=protected-access
         self.assertEqual('not running at acquisition', stages._pid_check(None, 10))
+
+    def test_boot_time_comes_from_the_log_when_no_event_is_of_a_running_process(self):
+        # pylint: disable=protected-access
+        con = sqlite3.connect(':memory:')
+        running = {7: dict(real_start_since_boot_s=5.0, uid=10003)}
+        gone, here = [(0, '2024-01-01 00:00:09.000', 'am_proc_start', pid, 10003, 'a') for pid in (9, 7)]
+        self.assertEqual([], stages._boot_anchors(con, [gone], running)[0])
+        con.execute('CREATE TABLE logd (offset, time_utc, tag, message)')
+        con.execute("INSERT INTO logd VALUES (1, '2024-01-01 00:00:08.000', 'ActivityManager', 'Start proc 7:a/u0a3 for x')")
+        self.assertEqual(([1704067203.0], 'logd "Start proc" lines'), stages._boot_anchors(con, [gone], running))
+        self.assertEqual(([1704067204.0], 'am_proc_start events'), stages._boot_anchors(con, [gone, here], running))
+        con.close()
+
+    def test_process_of_an_entry_is_checked(self):
+        # pylint: disable=protected-access
         self.assertEqual('running, uid not read', stages._pid_check({'uid': None}, 10))
         self.assertEqual('running, same uid', stages._pid_check({'uid': 10}, 10))
         self.assertEqual('running, different uid (PID reused)', stages._pid_check({'uid': 11}, 10))
@@ -841,6 +866,13 @@ class PageOrder(unittest.TestCase):
         self.assertFalse(any(order.edges))
         self.assertIn('not found', said[0])
 
+    def test_what_was_proven_before_the_search_stopped_is_said(self):
+        said, order = [], page_order.PageOrder(b'\0' * (4 * P))
+        order.edges[1] = page_order.PROVEN
+        with mock.patch.object(page_order.kernel_procs, 'calibrated', side_effect=ValueError('x')):
+            order.read(log=said.append)
+        self.assertEqual(['    page order: stopped (x); only the 1 page edges proven before that are used'], said)
+
     def test_what_crosses_an_edge_is_kept_apart_with_both_sides(self):
         mem = bytearray(4 * P)
         mem[P - 5:P + 5] = b'left\0right'
@@ -867,7 +899,7 @@ class PageOrder(unittest.TestCase):
         ihdr = chunk(b'IHDR', struct.pack('>IIBBBBB', 5, 5, 8, 0, 0, 0, 0))
         image = b'\x89PNG\r\n\x1a\n' + ihdr + chunk(b'IDAT', bytes(range(256)) * 8) + chunk(b'IEND', b'')
         second = P - 8 - len(ihdr)                                # a chunk starts right on the edge
-        for at, whole in ((P - 500, True), (second, False), (second - 2, False), (second - 4, True),
+        for at, whole in ((P - 500, True), (second, False), (second - 2, False), (second - 4, False), (second - 5, True),
                           (P - 8 - len(ihdr) - 8 - 2048, True), (P - 8 - len(ihdr) - 8 - 2048 - 1, False)):
             mem = bytearray(4 * P)
             mem[at:at + len(image)] = image

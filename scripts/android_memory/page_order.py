@@ -98,7 +98,9 @@ class PageOrder:
             log('    page order: %d page edges proven by cached files and the memory of %d processes'
                 % (self.edges.count(PROVEN), n))
         except Exception as ex:                                  # noqa: BLE001  never stop the run  # pylint: disable=broad-exception-caught
-            log('    page order: not found (%s); nothing that crosses a page edge is kept' % ex)
+            n = self.edges.count(PROVEN)                         # what was proven before it stopped stays proven
+            log('    page order: %s (%s); %s' % (('stopped', ex, 'only the %d page edges proven before that are used' % n) if n else
+                                                 ('not found', ex, 'nothing that crosses a page edge is kept')))
         return self
 
     def gaps(self, start, end):
