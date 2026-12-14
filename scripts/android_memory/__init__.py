@@ -135,8 +135,8 @@ class Dump:
             rows, split = self._page_rows(sqlite_carve)
             schemas = schema_match.collect_schemas(rows)
             schema_match.text_schemas(m, schemas, log=_log, order=self.order)
-            _st.write_table(db, None, 'samsung_notes', notes_records.scan(m, schemas, progress=_log, order=self.order),
-                            notes_records.COLUMNS)
+            notes = notes_records.scan(m, schemas, progress=_log, order=self.order)
+            _st.write_table(db, None, 'samsung_notes', notes, notes_records.COLUMNS)
             if self.page_cache:
                 rows = page_cache.add_wal_rows(rows, m, self.page_cache, log=_log)
             labelled = list(schema_match.label_rows(rows, schemas))
@@ -146,6 +146,8 @@ class Dump:
                                 ['path', 'table', 'rows', 'pages_read', 'pages_missing', 'pages_from_wal'])
                 labelled = rebuilt + self.carved + labelled   # rebuilt rows first: a carved copy of one counts as a copy
             parsed = artifact_parsers.parse(labelled)
+            _st.write_table(db, None, 'samsung_notes', notes_records.not_in(notes, parsed.get('samsung_notes_db', [])),
+                            notes_records.COLUMNS)
             self._split_rows(split, schemas, parsed)
             parsed = artifact_parsers.resolve(parsed)
             page_cache.mark_cut(parsed.values(), labelled)
@@ -176,7 +178,7 @@ class Dump:
 
         def same(row):
             return tuple((k, str(v)) for k, v in row.items() if k not in ('offset', 'source', 'copies', 'other_offsets',
-                                                                         'other_possible_tables', 'rowid'))
+                                                                         'other_possible_tables', 'rowid', '_places'))
         rows = [r for r, _end in split.values()]
         page_cache.name_carved(rows, self.page_cache)
         for name, found in artifact_parsers.parse(list(schema_match.label_rows(rows, schemas))).items():

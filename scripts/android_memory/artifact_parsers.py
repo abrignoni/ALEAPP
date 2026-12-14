@@ -1334,7 +1334,7 @@ def parse(labelled):
             break
     for row, places in others.values():          # Copies = distinct places in the dump the row was found
         row['other_offsets'] = _offsets_text({o for o in places.values() if o != row['offset']})
-        row['copies'] = len(places)
+        row['copies'], row['_places'] = len(places), set(places)
     return out
 
 

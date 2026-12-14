@@ -464,6 +464,11 @@ class Records(unittest.TestCase):
                 self.assertEqual([2], [r['copies'] for r in out['notes']])
                 self.assertEqual('0x%X' % (at + 5 * P), out['notes'][0]['other_offsets'])
 
+    def test_note_read_from_its_database_is_listed_once(self):
+        found = [dict(offset=5, copies=1, _offs={5}), dict(offset=5, copies=3, _offs={5, 9, 12}), dict(offset=7, copies=1, _offs={7})]
+        self.assertEqual([(9, 2), (7, 1)], [(r['offset'], r['copies']) for r in notes_records.not_in(found, [{'_places': {5}}])])
+        self.assertEqual(3, len(notes_records.not_in(found, [])))
+
     def test_text_kept_as_a_blob_is_found(self):
         db, other = '/data/data/com.example.a/databases/a.db', '/data/data/com.example.c/databases/c.db'
         for table, loose_wanted in (('sdoc', True), ('note', False)):

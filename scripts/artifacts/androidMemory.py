@@ -3005,7 +3005,7 @@ __artifacts_v2__ = {
             "(SDocData/<ms>.sdocx), decoded as a SQLite record whose filePath column starts at that path, with column names from the table "
             "definitions in the same dump. Several versions of one note can appear, one per saved state still in memory. In Trash is yes "
             "when the folder is a trash folder or a recycle-bin time is set. Folder is the folder's name for rows read from sdoc.db, and "
-            "the stored category id for the others. Copies is the number of places in the dump it was found."),
+            "the stored category id for the others. A record read both ways is listed once. Copies is the number of places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "notes",

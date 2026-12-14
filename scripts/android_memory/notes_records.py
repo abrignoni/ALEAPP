@@ -148,10 +148,19 @@ def scan(m, schemas, progress=print, order=None):
         row['_offs'] = {row.get('offset')}
         found[key] = row
     rows = list(found.values())
-    for r in rows:
-        r.pop('_offs', None)
     rows.sort(key=lambda r: (r['file_name_time_utc'] or '', r['source_table'], r['modified_utc'] or ''))
     return rows
+
+
+def not_in(rows, database_rows):
+    """rows without the places already read as rows of the notes database: one record is listed once."""
+    read = set().union(*(r['_places'] for r in database_rows))
+    out = []
+    for r in rows:
+        left = r['_offs'] - read
+        if left:
+            out.append(dict(r, offset=r['offset'] if r['offset'] in left else min(left), copies=len(left), _offs=left))
+    return out
 
 
 COLUMNS = ['source_table', 'note_uuid', 'title', 'text', 'folder', 'in_trash', 'deleted_flag', 'created_utc',
