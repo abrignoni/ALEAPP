@@ -287,8 +287,8 @@ def permissions(m, cache, log=print):
 MAC = re.compile(r'^[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}$')
 DEV_TYPE = {'1': 'classic (BR/EDR)', '2': 'low energy', '3': 'dual mode'}
 BT_COLUMNS = ['kind', 'address', 'name', 'device_type', 'device_class', 'paired', 'timestamp_utc', 'manufacturer',
-              'services', 'other', 'in_files', 'source']
-SECRET = re.compile(r'(?:Key|KEY|IRK|_IR$|_ER$|_DHK$|Salt)', )
+              'services', 'keys', 'other', 'in_files', 'source']
+KEY_FIELD = re.compile(r'(?:Key|KEY|IRK|_IR$|_ER$|_DHK$|Salt)')     # link keys, LE keys and their key material
 
 
 def _ini(text):
@@ -324,13 +324,15 @@ def bluetooth(m, cache, log=print):
                 continue
             paired = any(k in kv for k in ('LinkKey', 'LE_KEY_PENC', 'LE_KEY_PID', 'LE_KEY_LENC'))
             ts = kv.get('Timestamp', '')
-            other = {k: v for k, v in kv.items() if not SECRET.search(k) and k not in (
+            keys = {k: v for k, v in kv.items() if KEY_FIELD.search(k)}
+            other = {k: v for k, v in kv.items() if k not in keys and k not in (
                 'Name', 'DevType', 'DevClass', 'Timestamp', 'Manufacturer', 'Service', 'Address')}
             row = dict(offset=pages.get(0, 0), kind=kind, address=addr, name=kv.get('Name', ''),
                        device_type=DEV_TYPE.get(kv.get('DevType'), kv.get('DevType', '')),
                        device_class=kv.get('DevClass', ''), paired='yes' if paired else ('' if kind != 'device' else 'no'),
                        timestamp_utc=_ms(int(ts) * 1000) if ts.isdigit() else '',
                        manufacturer=kv.get('Manufacturer', ''), services=kv.get('Service', '')[:1000],
+                       keys='; '.join('%s=%s' % i for i in sorted(keys.items())),
                        other='; '.join('%s=%s' % i for i in sorted(other.items()))[:2000], source=src)
             key = (kind, addr)
             if key in found:
