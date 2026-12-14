@@ -56,12 +56,13 @@ def _cut(v):
 
 
 def items(m, cache, log=print):
-    order = {}
+    order, listed = {}, set()                           # listed: the clipboard folders whose history list was read
     for path, (size, pages) in cache.items():
         if INDEX.match(path) and pages:
             try:
                 for i, d in enumerate(_paths(java_serial.loads(page_cache.file_bytes(m, size, pages)), []), 1):
                     order.setdefault(d, i)
+                    listed.add(path.rsplit('/', 1)[0])
             except java_serial.Error:
                 pass
     rows = []
@@ -90,7 +91,8 @@ def items(m, cache, log=print):
                                        if img in cache else 'no') if img else '',
                          caller_uid=o.get('mCallerUid'), protected=o.get('mIsProtected'), clip_id=o.get('mClipId'),
                          label=o.get('mLabel') if isinstance(o.get('mLabel'), str) else '',
-                         in_history='yes' if folder in order else ('no' if order else 'unknown (history list not in RAM)'),
+                         in_history='yes' if folder in order else ('no' if folder.rsplit('/', 1)[0] in listed else
+                                                                   'unknown (history list not in RAM)'),
                          other_fields=str(rest)[:2000] if other else '',
                          clip_file=path))
     rows.sort(key=lambda r: (r['history_position'] is None, r['history_position'] or 0, r['copied_utc']))

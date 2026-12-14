@@ -523,8 +523,8 @@ __artifacts_v2__ = {
             "test dumps, most artifacts (113 of 118 there) report an error instead of rows. Read from files cached in RAM: "
             "/data/clipboard/<id>/clip (or /data/semclipboard/ on newer phones), one serialized Java object per item, and clips.info, the "
             "history list (position 1 = newest). Copied is the item's mTimestamp. In History 'no' means the item's file was in RAM but the "
-            "copy of the history list in RAM does not name it. The items on the test dumps were all images with the system UID as caller, "
-            "so the other kinds have not been run on real rows. Caller UID 1000 is Android's system UID (AOSP Process.SYSTEM_UID)."),
+            "history list of the same clipboard folder, also in RAM, does not name it. The items on the test dumps were all "
+            "images with the system UID as caller, so the other kinds have not been run on real rows. Caller UID 1000 is Android's system UID (AOSP Process.SYSTEM_UID)."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "clipboard",

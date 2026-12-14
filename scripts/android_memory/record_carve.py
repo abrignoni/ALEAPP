@@ -163,6 +163,8 @@ def _reach(m, rb, b, skip):
     return min(rb + 127, len(m)) if rb == b < len(m) and _runs(m, b, b + 1, skip) else rb
 
 
+# Tables that store text as BLOBs: Samsung Notes keeps a note's text that way
+TEXT_BLOB_TABLES = {'sdoc'}
 _PRINTABLE = bytes([9, 10, 13] + list(range(32, 127)))
 _WORD = re.compile(r'[^\W_]{3}')
 
@@ -356,7 +358,7 @@ def union_pattern(colsets):
 
 def _texty_blobs(m, p, types):
     """True if a blob value of 8 bytes or more is plain printable text: the record is then a run of
-    text cut into fields by chance (real blobs are binary)."""
+    text cut into fields by chance (most real blobs are binary), unless its page or its table says otherwise."""
     for t in types:
         n = col_len(t)
         if t >= 12 and t % 2 == 0 and n >= 8 and not bytes(m[p:p + n]).translate(None, _PRINTABLE):
@@ -366,8 +368,8 @@ def _texty_blobs(m, p, types):
 
 
 def _group_scan(m, a, b, groups, skip=b''):
-    """Worker: (keys of the tables it fits, offset, end, values, digest of its bytes) for record headers starting in
-    [a, b). The caller picks the table: it knows which file the page belongs to.
+    """Worker: (keys of the tables it fits, offset, end, values, digest of its bytes, _texty_blobs) for record headers
+    starting in [a, b). The caller picks the table: it knows which file the page belongs to.
     groups: [(column count, union pattern, [(table key, signature regex)] in order of preference)]."""
     out = []
     end = len(m)
@@ -388,14 +390,15 @@ def _group_scan(m, a, b, groups, skip=b''):
                 if r is None:
                     continue
                 vals, q, types = r
-                if not any(t <= 9 for t in types) or _texty_blobs(m, varint(m, o)[0] + o, types):
+                if not any(t <= 9 for t in types):
                     continue
                 sig = ''.join(map(_sigclass, types))
                 hit = memo.get(sig)
                 if hit is None:
                     hit = memo[sig] = [k for k, rxs in sx if rxs.fullmatch(sig)]
                 if hit and _plausible(vals, types, ncols):
-                    out.append((tuple(hit), o, q, vals, hashlib.sha256(m[o:q]).digest()))
+                    out.append((tuple(hit), o, q, vals, hashlib.sha256(m[o:q]).digest(),
+                                _texty_blobs(m, varint(m, o)[0] + o, types)))
     return out
 
 
@@ -451,8 +454,12 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
              for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
-        for keys, o, q, vals, digest in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
+        for keys, o, q, vals, digest, texty in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
             home = owner.get(o >> 12)            # the file this page of memory belongs to, when known
+            if texty and home is None:           # only a table known to hold such values can claim it
+                keys = [k for k in keys if any(t in TEXT_BLOB_TABLES for _p, t in by_sql[k])]
+                if not keys:
+                    continue
             key = keys[0] if home is None else next((k for k in keys if any(p == home for p, _t in by_sql[k])), None)
             if key is None:
                 elsewhere += 1                   # a record of another file that happens to fit this layout

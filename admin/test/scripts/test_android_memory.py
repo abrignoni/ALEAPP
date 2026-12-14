@@ -446,6 +446,28 @@ class Records(unittest.TestCase):
         self.assertGreater(len(loose), len(labelled))
         self.assertEqual(len(loose), len(own))
 
+    def test_text_kept_as_a_blob_is_found(self):
+        db, other = '/data/data/com.example.a/databases/a.db', '/data/data/com.example.c/databases/c.db'
+        for table, loose_wanted in (('sdoc', True), ('note', False)):
+            with tempfile.TemporaryDirectory() as d:
+                con = sqlite3.connect(os.path.join(d, 'a.db'), isolation_level=None)
+                try:
+                    con.execute('PRAGMA page_size=4096')
+                    con.execute('CREATE TABLE %s (_id INTEGER PRIMARY KEY, title TEXT, body BLOB, a TEXT, b INTEGER, c INTEGER, '
+                                'd TEXT, e INTEGER)' % table)
+                    for i in range(300):
+                        con.execute('INSERT INTO %s (title, body, b, c) VALUES (?, ?, 5, 9)' % table, ('title %d' % i, b'plain words ' * 8))
+                finally:
+                    con.close()
+                main = Path(d, 'a.db').read_bytes()
+            m, cache = dump({db: main, other: main[3 * P:]}, {(db, i) for i in range(3, len(main) // P)})
+            del cache[other]                                     # pages of no known file
+            with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
+                rows, _carved = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
+            own = {o >> 12 for o in cache[db][1].values()}
+            self.assertTrue([r for r in rows if r[0]['offset'] >> 12 in own], table)
+            self.assertEqual(loose_wanted, any(r[0]['offset'] >> 12 not in own for r in rows), table)
+
     def test_same_record_in_two_databases_is_two_records(self):
         rec = lambda o, home: [o, ['x'], {o}, home]  # pylint: disable=unnecessary-lambda-assignment
         found = {('t', 's', 'a'): rec(5, 'a'), ('t', 's', None): rec(2, None),
@@ -459,7 +481,7 @@ class Records(unittest.TestCase):
         by = {'q': [(a, 'note'), (b, 'note')]}
         for pages, copies, joins in (({a: 0, b: P}, 1, [b]), ({a: 0}, 2, [])):     # the one on the edge: of b, of no known file
             m = bytearray(4 * P)
-            found = [(('q',), 100, 120, ['x'], b's'), (('q',), 2 * P - 10, 2 * P + 10, ['x'], b's')]
+            found = [(('q',), 100, 120, ['x'], b's', False), (('q',), 2 * P - 10, 2 * P + 10, ['x'], b's', False)]
             cache = {p: (P, {0: fo}) for p, fo in pages.items()}
             order = page_order.PageOrder(m)
             with mock.patch.object(record_carve.parscan, 'scan', return_value=found), \
@@ -472,7 +494,7 @@ class Records(unittest.TestCase):
 
     def test_record_of_no_known_file_says_so(self):
         a, m = '/data/user/0/com.example.a/databases/a.db', bytearray(2 * P)
-        with mock.patch.object(record_carve.parscan, 'scan', return_value=[(('q',), 100, 120, ['x'], b's')]), \
+        with mock.patch.object(record_carve.parscan, 'scan', return_value=[(('q',), 100, 120, ['x'], b's', False)]), \
                 mock.patch.object(record_carve, 'tables_from_cache',
                                   return_value=({'q': [(a, 'note')]}, {'q': [('t', 'text', False, False)]}, b'\0' * 2)):
             labelled, _rows = record_carve.from_cache(m, {a: (P, {0: P})}, page_order.PageOrder(m), log=quiet)
@@ -808,6 +830,16 @@ class Clipboard(unittest.TestCase):
             row = clipboard.items(m, cache, quiet)[0]
         self.assertTrue(row['content'].startswith('a' * 10 + ' (cut'))
         self.assertNotIn('\0', row['content'] + row['other_fields'])
+
+    def test_not_in_history_needs_the_list_of_the_same_folder(self):
+        old, new = '/data/clipboard', '/data/semclipboard'
+        files = {old + '/clips.info': b'L', old + '/1/clip': b'C', old + '/2/clip': b'C', new + '/3/clip': b'C'}
+        m, cache = dump(files)
+        item = {'@class': 'SemTextClipData', 'mText': 'a', 'mTimestamp': 1600000000000}
+        loads = lambda b: [{'mDir': {'path': old + '/1'}}] if b[:1] == b'L' else [item]
+        with mock.patch.object(clipboard.java_serial, 'loads', loads):
+            rows = {r['clip_file']: r['in_history'] for r in clipboard.items(m, cache, quiet)}
+        self.assertEqual({old + '/1/clip': 'yes', old + '/2/clip': 'no', new + '/3/clip': 'unknown (history list not in RAM)'}, rows)
 
 
     def test_damaged_stream_is_refused(self):
