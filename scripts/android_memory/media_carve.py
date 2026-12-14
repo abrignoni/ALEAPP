@@ -266,13 +266,14 @@ def _candidates(m, a, b):
 
 
 def png_whole(m, start, gaps):
-    """True when every page edge in gaps lies inside a chunk: the chunk's CRC then covers both sides of it. An edge
-    right between two chunks could join two pictures."""
-    p, starts = start + 8, set()
-    while p + 12 <= len(m) and p <= max(gaps):
-        starts.add(p)
-        p += 12 + struct.unpack_from('>I', m, p)[0]
-    return not starts & set(gaps)
+    """True when every page edge in gaps lies inside what a chunk's CRC covers, so that the CRC vouches for both sides of
+    it. Not enough: an edge between two chunks, or one that cuts through a chunk's length or the CRC itself."""
+    p, left = start + 8, set(gaps)
+    while left and p + 12 <= len(m) and p <= max(left):
+        size = struct.unpack_from('>I', m, p)[0]
+        left -= {g for g in left if p + 4 <= g <= p + 8 + size}
+        p += 12 + size
+    return not left
 
 
 def candidates(m, path, order):

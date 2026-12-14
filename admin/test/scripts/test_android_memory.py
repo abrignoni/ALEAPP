@@ -812,7 +812,9 @@ class PageOrder(unittest.TestCase):
             return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
         ihdr = chunk(b'IHDR', struct.pack('>IIBBBBB', 5, 5, 8, 0, 0, 0, 0))
         image = b'\x89PNG\r\n\x1a\n' + ihdr + chunk(b'IDAT', bytes(range(256)) * 8) + chunk(b'IEND', b'')
-        for at, whole in ((P - 500, True), (P - 8 - len(ihdr), False)):      # the second has a chunk starting on the edge
+        second = P - 8 - len(ihdr)                                # a chunk starts right on the edge
+        for at, whole in ((P - 500, True), (second, False), (second - 2, False), (second - 4, True),
+                          (P - 8 - len(ihdr) - 8 - 2048, True), (P - 8 - len(ihdr) - 8 - 2048 - 1, False)):
             mem = bytearray(4 * P)
             mem[at:at + len(image)] = image
             m = bytes(mem)

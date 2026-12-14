@@ -63,7 +63,7 @@ URL8 = re.compile(rb'https?://[A-Za-z0-9.-]{3,253}(?::\d{1,5})?[/?#][^\s"\'<>\\^
 URL16 = re.compile(rb'h\x00t\x00t\x00p\x00(?:s\x00)?:\x00/\x00/\x00(?:[\x21-\x7e]\x00){3,4000}')
 HOST = re.compile(r'^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$')
 
-CUT = ' (cut short: the rest of its URL was not in RAM)'
+CUT = ' (may be cut short: its URL runs up to a page that is not in RAM)'
 COLUMNS = ['browser', 'package', 'user', 'engine', 'kind', 'query', 'typed_on_the_way_to', 'url', 'copies',
            'processes', 'in_history']
 
