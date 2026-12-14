@@ -696,6 +696,63 @@ class Log(unittest.TestCase):
         self.assertEqual('running, different uid (PID reused)', stages._pid_check({'uid': 11}, 10))
 
 
+class Swap(unittest.TestCase):
+    """A process with four pages at 0x1000: two in RAM, one swapped out, one in RAM."""
+    # pylint: disable=protected-access
+    VA = 0x1000
+
+    def setUp(self):
+        mem = bytearray(8 * P)                                 # pages 1-3: the three levels of tables, 4-6: data
+        for table, entry in ((1, 2), (2, 3)):
+            struct.pack_into('<Q', mem, table * P, entry * P | 3)
+        for i, e in enumerate((4 * P | 3, 5 * P | 3, 7 << 8, 6 * P | 3)):
+            struct.pack_into('<Q', mem, 3 * P + 8 * (1 + i), e)
+        self.mem = mem
+        k = mock.Mock(m=mem, base=0, **{'v2f.side_effect': lambda va: va if va < len(mem) else None,
+                                        'q.return_value': P})
+        self.mm = mm = object.__new__(kernel_mm.MM)
+        mm.k, mm.m, mm.phys, mm.levels, mm.PGD, mm.MM, mm.tasks = k, mem, 0, 3, 0, 0, [0]
+
+    def args(self, start, end):
+        with mock.patch.object(self.mm, '_argblock', return_value=(0,) * 7 + (start, end, end, end), create=True):
+            return self.mm.arguments(0)
+
+    def test_pages_swapped_out_are_counted(self):
+        self.assertEqual((1, 3, 1), self.mm.swapped_pages())
+        self.assertEqual([False, False, True, False, False],
+                         [kernel_mm.swapped_out(self.mem, P, self.VA + i * P, 3, self.mm._p2f) for i in range(5)])
+
+    def test_command_line_that_runs_into_a_missing_page_says_so(self):
+        self.mem[6 * P - 8:6 * P] = b'app --va'
+        self.assertEqual(('app --va', True), self.args(self.VA + 2 * P - 8, self.VA + 2 * P))
+        self.assertEqual(('app --va', False), self.args(self.VA + 2 * P - 8, self.VA + 2 * P + 4))
+        self.assertEqual((None, False), self.args(self.VA + 2 * P, self.VA + 2 * P + 4))
+
+    def test_log_message_says_it_was_swapped_out(self):
+        us = logd_records.UserSpace(self.mm.k, P, 0, 3)
+        e = dict(offset=0, sec=1, nsec=0, uid=0, pid=1, tid=1, log_id=0, dropped=0, length=20)
+        self.assertEqual(['message swapped out, not read', 'message page not in dump'],
+                         [logd_records.decode(us, dict(e, ptr=p))['status'] for p in (self.VA + 2 * P - 8, self.VA + 4 * P)])
+
+    def test_search_that_runs_into_a_missing_page_says_so(self):
+        url = b'https://www.google.com/search?q=some+words'
+        self.mem[6 * P - len(url):6 * P] = url
+        ends = [(len(b), cut) for b, _o, cut in browser_memory._runs(self.mm, P, [(self.VA, self.VA + 4 * P)])]
+        self.assertEqual([(2 * P, True), (P, False)], ends)
+        k = self.mm.k
+        k.COMM, k.processes.return_value = 0, [dict(task_struct=0, pid=1, tgid=1, uid=10001, comm='c')]
+        self.mm.ok, self.mm.VFILE, self.mm.VFLAGS = True, 8, None
+        struct.pack_into('<QQ', self.mem, 0, self.VA, self.VA + 4 * P)
+        k.q.side_effect = lambda _a, off: 0 if off == 8 else P
+        for at, want in ((6 * P - len(url), True), (7 * P - 200, False)):
+            self.mem[4 * P:7 * P] = bytes(3 * P)
+            self.mem[at:at + len(url)] = url
+            with mock.patch.object(self.mm, '_vmas_of', return_value=[0]), \
+                    mock.patch.object(self.mm, 'cmdline', return_value='com.android.chrome'):
+                rows = browser_memory.scan(k, self.mm, log=quiet)
+            self.assertEqual([('some words', want)], [(r['query'], r['kind'].endswith(browser_memory.CUT)) for r in rows])
+
+
 class PageCache(unittest.TestCase):
     def test_open_file_with_a_lost_mapping_has_no_pages(self):
         k = object.__new__(kernel_procs.Kernel)

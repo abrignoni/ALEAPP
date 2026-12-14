@@ -63,6 +63,7 @@ URL8 = re.compile(rb'https?://[A-Za-z0-9.-]{3,253}(?::\d{1,5})?[/?#][^\s"\'<>\\^
 URL16 = re.compile(rb'h\x00t\x00t\x00p\x00(?:s\x00)?:\x00/\x00/\x00(?:[\x21-\x7e]\x00){3,4000}')
 HOST = re.compile(r'^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$')
 
+CUT = ' (cut short: the rest of its URL was not in RAM)'
 COLUMNS = ['browser', 'package', 'user', 'engine', 'kind', 'query', 'typed_on_the_way_to', 'url', 'copies',
            'processes', 'in_history']
 
@@ -127,7 +128,8 @@ def browser_of(cmdline):
 
 
 def _runs(mm, pgd, vma_ranges):
-    """Yield (bytes, [file offset of each 4 KiB page]) for each run of resident pages of a process's memory."""
+    """Yield (bytes, [file offset of each 4 KiB page], cut) for each run of resident pages of a process's memory. cut:
+    the run stops at a page that is not in RAM, so what is at its end may go on there."""
     m = mm.m
     for s, e in vma_ranges:
         buf, offs = bytearray(), []
@@ -135,13 +137,13 @@ def _runs(mm, pgd, vma_ranges):
             f = mm.u2f(pgd, va)
             if f is None or f + 4096 > len(m):
                 if buf:
-                    yield bytes(buf), offs
+                    yield bytes(buf), offs, True
                 buf, offs = bytearray(), []
                 continue
             buf += m[f:f + 4096]
             offs.append(f)
         if buf:
-            yield bytes(buf), offs
+            yield bytes(buf), offs, False
 
 
 def _plainest(*copies):
@@ -183,11 +185,11 @@ def scan(k, mm, log=print):
         nproc += 1
         user = r['uid'] // 100000 if isinstance(r['uid'], int) else ''     # '' when the process's UID was not found
         pname = '%s (%d)' % (cl.split(' ')[0], r['pid'])
-        for buf, offs in _runs(mm, pgd, ranges):
+        for buf, offs, cut in _runs(mm, pgd, ranges):
             npages += len(offs)
-            hits = [(x.start(), x.group(0).decode('latin-1')) for x in URL8.finditer(buf)]
-            hits += [(x.start(), x.group(0).decode('utf-16-le')) for x in URL16.finditer(buf)]
-            for o, url in hits:
+            hits = [(x.start(), x.end(), x.group(0).decode('latin-1')) for x in URL8.finditer(buf)]
+            hits += [(x.start(), x.end(), x.group(0).decode('utf-16-le')) for x in URL16.finditer(buf)]
+            for o, end, url in hits:
                 s = parse_search(url)
                 if s is None:
                     continue
@@ -197,7 +199,8 @@ def scan(k, mm, log=print):
                 if rec is None:
                     found[key] = rec = dict(offset=fo, browser=b[1], package=b[0], user=user, engine=s[0], kind=s[1],
                                             query=s[2], url=url[:1000], copies=0, processes=set(), in_history=None,
-                                            _offs=set())
+                                            _offs=set(), _cut=True)
+                rec['_cut'] = rec['_cut'] and cut and end >= len(buf) - 1     # one whole copy is enough
                 rec['_offs'].add(fo)                               # copies = distinct places in the dump
                 rec['copies'] = len(rec['_offs'])
                 rec['processes'].add(pname)
@@ -205,6 +208,8 @@ def scan(k, mm, log=print):
     rows = list(found.values())
     for r in rows:
         r.pop('_offs', None)
+        if r.pop('_cut'):
+            r['kind'] += CUT
     # a query that the same user typed further in the same browser: a step on the way to the longer one
     by = collections.defaultdict(list)
     for r in rows:

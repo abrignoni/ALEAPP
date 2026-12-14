@@ -10,7 +10,9 @@ Builds on a calibrated kernel_procs.Kernel. Offsets are found from the dump itse
   mm_struct -> mmap        first vm_area_struct (vm_start, vm_end, vm_next) at offset 0 (kernels before 6.1)
   vm_area_struct           vm_mm (back pointer), vm_flags (VM_MAYREAD set), vm_file (a struct file with a path)
   struct mount -> devname  pointer to a device name ("/dev/block/...", "tmpfs", "proc"...)
-Pages of a process that were swapped out (zram) or not in the dump cannot be read.
+Pages of a process that were swapped out (zram) or not in the dump cannot be read. A page table entry that is not
+empty and has no valid bit and no bits above 57 is a swap entry (arm64, Linux arch/arm64/include/asm/pgtable.h); how
+many there are is logged.
 """
 import collections
 import re
@@ -34,6 +36,27 @@ MOUNT_COLUMNS = ['mount_point', 'device', 'fs_type', 'mount_namespaces', 'files_
 def _permissions(flags):
     """r, w, x and s (shared) or p (private) from vm_flags: VM_READ 1, VM_WRITE 2, VM_EXEC 4, VM_SHARED 8."""
     return ''.join((('-', 'r')[flags & 1], ('-', 'w')[flags >> 1 & 1], ('-', 'x')[flags >> 2 & 1], ('p', 's')[flags >> 3 & 1]))
+
+
+SHIFTS = (39, 30, 21, 12)
+
+
+def swap_entry(e):
+    """True for a page table entry of a page that was swapped out."""
+    return e != 0 and not e & 1 and e >> 58 == 0
+
+
+def swapped_out(m, pgd, va, levels, p2f):
+    """True when the page tables at pgd say that the page of user address va was swapped out."""
+    t = pgd
+    for s in SHIFTS[4 - levels:]:
+        e, = struct.unpack_from('<Q', m, t + ((va >> s) & 511) * 8)
+        if s == 12:
+            return swap_entry(e)
+        t = p2f(e & MASK) if e & 3 == 3 else None             # else no table below: not mapped, or one large block
+        if t is None:
+            return False
+    return False
 
 
 class MM:
@@ -167,7 +190,7 @@ class MM:
         return t + (va & 0xfff)
 
     def read(self, pgd, va, n):
-        """Bytes va..va+n of a process; None for pages not readable."""
+        """Bytes va..va+n of a process, up to the first page that cannot be read; None when that is the first."""
         out = bytearray()
         while n > 0:
             f = self.u2f(pgd, va)
@@ -182,22 +205,53 @@ class MM:
     def mm_of(self, c):
         return self.k.v2f(self.k.q(c, self.MM))
 
+    def swapped_pages(self):
+        """(entries of swapped-out pages, entries of pages in RAM, processes) over every process's page tables. A page
+        that several processes share counts once for each."""
+        out = pages = 0
+        done = set()
+
+        def walk(t, level):
+            nonlocal out, pages
+            es = struct.unpack_from('<512Q', self.m, t)
+            if level == 1:
+                live = sum(1 for e in es if e & 1)
+                pages += live
+                if live + es.count(0) < 512:
+                    out += sum(1 for e in es if swap_entry(e))
+                return
+            for e in es:
+                low = self._p2f(e & MASK) if e & 3 == 3 else None
+                if low is not None and low + 4096 <= len(self.m):
+                    walk(low, level - 1)
+        for c in self.tasks:
+            mm = self.mm_of(c)
+            pgd = self.k.v2f(self.k.q(mm, self.PGD)) if mm is not None and mm not in done else None
+            if pgd is not None and pgd + 4096 <= len(self.m):
+                done.add(mm)
+                walk(pgd, self.levels)
+        return out, pages, len(done)
+
     def cmdline(self, c, limit=4096):
+        return self.arguments(c, limit)[0]
+
+    def arguments(self, c, limit=4096):
+        """(command line or None, True when all of it was read)."""
         mm = self.mm_of(c)
         if mm is None:
-            return None
+            return None, False
         v = self._argblock(mm)
         pgd = self.k.v2f(self.k.q(mm, self.PGD))
         if v is None or pgd is None:
-            return None
+            return None, False
         b = self.read(pgd, v[7], min(v[8] - v[7], limit))
         if not b:
-            return None
+            return None, False
         parts = [p for p in b.split(b'\0')]
         while parts and not parts[-1].strip(b' '):
             parts.pop()
         s = ' '.join(p.decode('utf-8', 'replace').rstrip(' ') for p in parts)
-        return s if s.isprintable() else None
+        return (s, len(b) == v[8] - v[7]) if s.isprintable() else (None, False)
 
     def _vmas_of(self, mm, limit=20000):
         k = self.k
@@ -229,9 +283,9 @@ class MM:
             mm = self.mm_of(c)
             if mm is None or r['pid'] != r['tgid']:
                 continue
-            cl = self.cmdline(c)
+            cl, whole = self.arguments(c)
             cmd_rows.append(dict(offset=c, pid=r['pid'], ppid=r['ppid'], uid=r['uid'], comm=r['comm'],
-                                 command_line=cl or '', arguments_read='yes' if cl is not None else 'no'))
+                                 command_line=cl or '', arguments_read='no' if cl is None else 'yes' if whole else 'in part'))
             if mm in seen_mm or self.VFILE is None:
                 continue
             seen_mm.add(mm)

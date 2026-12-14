@@ -9,7 +9,7 @@ The events buffer (2) holds binary event records; their tag number is reported.
 """
 import re, struct
 
-from . import parscan
+from . import kernel_mm, parscan
 
 LOG_IDS = {0: 'main', 1: 'radio', 2: 'events', 3: 'system', 4: 'crash', 5: 'stats', 6: 'security', 7: 'kernel'}
 PRIO = {2: 'V', 3: 'D', 4: 'I', 5: 'W', 6: 'E', 7: 'F'}
@@ -82,6 +82,11 @@ class UserSpace:
                 return None
         return None
 
+    def swapped(self, va, n):
+        """True when a page of va..va+n was swapped out."""
+        return any(kernel_mm.swapped_out(self.m, self.pgd, a, self.levels, self.pa2f)
+                   for a in range(va & ~4095, va + max(n, 1), 4096))
+
     def read(self, va, n):
         out = b''
         while n > 0:
@@ -147,7 +152,8 @@ def decode(us, e):
     fo = us.v2f(e['ptr'])
     body = us.read(e['ptr'], e['length']) if fo is not None else None
     if body is None:
-        r['status'] = 'message page not in dump'
+        r['status'] = ('message swapped out, not read' if us.swapped(e['ptr'], e['length'])
+                       else 'message page not in dump')
         return r
     r['message_offset'] = fo
     if e['log_id'] == 2 or e['log_id'] == 6:

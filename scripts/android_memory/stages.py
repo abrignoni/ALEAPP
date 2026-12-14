@@ -349,6 +349,10 @@ def run_kernel_stage(m, db, outdir):
     try:                                                     # command lines, mapped files, removable storage
         mm = kernel_mm.MM(k, log=lambda s: print(s, flush=True))
         cmd, maps, storage = mm.collect()
+        if mm.ok:
+            gone, live, n = mm.swapped_pages()
+            print('    process memory: %d of %d page entries of %d processes are of pages swapped out of RAM, which cannot '
+                  'be read' % (gone, gone + live, n), flush=True)
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
         _reader_failed(db, 'process memory', ex, 'process_command_lines', 'process_mapped_files', 'removable_storage',
                        'browser_memory_searches')

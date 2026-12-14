@@ -959,7 +959,9 @@ __artifacts_v2__ = {
             "the dump itself, without symbols. task_struct -> mm_struct; arg_start..arg_end is read through the "
             "process's page tables (arm64, 4 KiB pages; the RAM physical base is chosen as the one under which command "
             "lines read as text). Arguments Read 'no' = the arguments could not be read (for example swapped out to "
-            "zram, or not in the dump) or did not read as text. Comm is the kernel's 15-character name."),
+            "zram, or not in the dump) or did not read as text; 'in part' = the end of them could not be read, or they "
+            "are longer than the 4,096 bytes read. The run log says how many pages of the processes were swapped out. "
+            "Comm is the kernel's 15-character name."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "terminal",
@@ -1931,7 +1933,8 @@ __artifacts_v2__ = {
             "query of the same browser and user that begins with this one (the text was typed further, or a suggestion "
             "was offered). In History: yes/no against the history rows of the same browser and user read from RAM; empty "
             "when no history of that browser and user was in RAM, so 'no' is meaningful only when the history was read. "
-            "Pages of a process that were swapped out (zram) are not read. Memory holds no time for a search: use the "
+            "Pages of a process that were swapped out (zram) are not read, and Kind says when a URL runs into a page "
+            "that is not in RAM, since its search may then be cut short. Memory holds no time for a search: use the "
             "history, Activity Events and the process start times for when. Copies is the number of places in the dump "
             "it was found. No rows were read for it from any of the three test dumps, so it has not been run on real "
             "rows."),
@@ -1967,7 +1970,7 @@ __artifacts_v2__ = {
             "(users 0 and 1 when the process list was not found). PID Check and Process Now compare the entry's PID with "
             "the kernel process list; PID Check says not checked when that list was not found. Status is ok when the "
             "message was read; otherwise it says why not (a binary event, of which only am_ events are decoded, in "
-            "Activity Manager Events; a message whose page was not in the dump; a logd notice that entries were "
+            "Activity Manager Events; a message swapped out of RAM, or whose page was not in the dump; a logd notice that entries were "
             "dropped). Copies is the number of places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
