@@ -16,14 +16,15 @@ UTC = datetime.timezone.utc
 
 def _iso(seconds):
     try:
-        return datetime.datetime.fromtimestamp(seconds, UTC).strftime('%Y-%m-%d %H:%M:%S')
+        t = datetime.datetime.fromtimestamp(seconds, UTC)
+        return t.strftime('%Y-%m-%d %H:%M:%S') + ('.%03d' % (t.microsecond // 1000) if t.microsecond >= 1000 else '')
     except (OverflowError, OSError, ValueError):
         return None
 
 
 def ms(v):      return _iso(v / 1000) if isinstance(v, (int, float)) and v > 0 else None
 def sec(v):     return _iso(v) if isinstance(v, (int, float)) and v > 0 else None
-def webkit(v):  return _iso(v / 1e6 - 11644473600) if isinstance(v, (int, float)) and v > 0 else None
+def webkit(v):  return _iso((v - 11644473600000000) / 1e6) if isinstance(v, (int, float)) and v > 0 else None
 
 
 def coded(table):
@@ -1311,7 +1312,7 @@ def parse(labelled):
                                    {n for n, f in zip(cols, alias) if f}}
             key = (spec['name'],) + tuple((k, str(v)) for k, v in row.items()
                                           if k not in ('offset', 'other_possible_tables', 'source') and k not in byrowid)
-            # times are shown to the second; rows less than a second apart are still different rows
+            # Chromium keeps microseconds and times are shown to the millisecond: compare them as stored
             key += tuple(str(vals.get(src)) for _o, src, conv in spec['fields'] if conv in (ms, sec, webkit))
             same = next((x for x in seen.get(key, ()) if _may_be_same_db(x['source'], row['source'])
                          and (x['rowid'] is None or row['rowid'] is None or x['rowid'] == row['rowid'])), None)

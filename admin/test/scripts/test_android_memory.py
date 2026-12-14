@@ -670,6 +670,9 @@ class Joins(unittest.TestCase):
         src = 'carved SQLite page of /data/data/com.google.android.apps.messaging/databases/bugle_db'
         out = self.rows(*[('messages', src, None, dict(row, received_timestamp=1700000000100 + n)) for n in (0, 0, 5)])
         self.assertEqual([2, 1], [r['copies'] for r in out['google_messages']])
+        self.assertEqual(['2023-11-14 22:13:20.100', '2023-11-14 22:13:20.105'], [r['time_utc'] for r in out['google_messages']])
+        self.assertEqual(('2023-11-14 22:13:20.123', '2023-11-14 22:13:20'),
+                         (artifact_parsers.webkit(13344473600123000), artifact_parsers.sec(1700000000)))
 
     def test_note_text_in_a_blob_is_read(self):
         note = dict(UUID='u', title='t', filePath='/data/data/com.samsung.android.app.notes/x', createdAt=1700000000000)
