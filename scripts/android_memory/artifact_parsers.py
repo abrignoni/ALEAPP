@@ -1039,7 +1039,7 @@ ARTIFACTS = [
                  ('kind', 'type', lambda v: 'expiry time' if isinstance(v, str) and v.startswith('EXP:') else 'token'),
                  ('expires_utc', '@row', lambda d: sec(int(d['authtoken'])) if str(d.get('type')).startswith('EXP:')
                   and str(d.get('authtoken')).isdigit() else None),
-                 ('token_length', 'authtoken', lambda v: len(v) if isinstance(v, str) else None),
+                 ('token', 'authtoken', None),
                  ('account_id', 'accounts_id', None)]),
     # Telegram (org.telegram.messenger files/file_to_path.db): where downloaded media were saved, and the chat
     dict(name='telegram_file_paths', db=r'file_to_path\.db',

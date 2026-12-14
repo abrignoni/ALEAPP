@@ -1088,10 +1088,10 @@ __artifacts_v2__ = {
         "name": "Memory - Bluetooth Devices",
         "description": (
             "The phone's Bluetooth adapter (name, address) and the devices it knows: name, address, type, device class, "
-            "paired, time stamp, services."),
+            "paired, time stamp, services, and the pairing keys as stored."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1100,7 +1100,8 @@ __artifacts_v2__ = {
             "older copy. Run on Samsung dumps of Android 9 and 13 only. When the kernel's process list is not found, as on one of the three "
             "test dumps, most artifacts (113 of 118 there) report an error instead of rows. Read from /data/misc/bluedroid/bt_config.conf "
             "and its backup bt_config.bak cached in RAM (text, one section per device address). Paired = the section holds a link key or an "
-            "LE key; keys are not shown. Time Stamp is the stored Timestamp value, read as Unix seconds. In Files says which of the two "
+            "LE key. Keys lists every key field of the section as stored (for example LinkKey and LE_KEY_*); treat them as secrets "
+            "that let a device reconnect. Time Stamp is the stored Timestamp value, read as Unix seconds. In Files says which of the two "
             "files held the device: a device only in bt_config.bak was not in the bt_config.conf found in RAM. For a device in both files, "
             "the values shown are those of bt_config.conf. No test dump held a device section (only the adapter's), so device rows have not "
             "been run on real data."),
@@ -1981,10 +1982,10 @@ __artifacts_v2__ = {
         "description": (
             "Sign-in tokens the Android account manager holds for each account, with the token type: the account, and "
             "for types of the form <package>:<40 hex characters>:<type>, the app package, the 40 characters and the rest "
-            "(for Google accounts, the OAuth scopes). The tokens themselves are not shown."),
+            "(for Google accounts, the OAuth scopes), and the token as stored."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1997,8 +1998,8 @@ __artifacts_v2__ = {
             "hex characters>:<type> is split; the 40 characters are read as the SHA-1 of the app's signing certificate, which was not "
             "checked against an APK. Other token types are shown whole. A token type starting EXP: held a number that reads as a Unix time "
             "in seconds on the test dump (Kind 'expiry time', shown in Expires) for the token type that follows EXP:; a listed EXP: row "
-            "need not have its token listed. Rows carved from the accounts database's pages can be earlier states of the table. The token "
-            "itself is not shown, only its length. Source says whether a row is from the rebuilt database, a loose SQLite page or a record "
+            "need not have its token listed. Rows carved from the accounts database's pages can be earlier states of the table. Token is "
+            "the stored authtoken value; treat it as a credential for the account. Source says whether a row is from the rebuilt database, a loose SQLite page or a record "
             "that fits the table's layout, and marks an older or uncommitted part of the write-ahead log. Where its file is not known, "
             "layout and values alone decided. Copies is the number of places the row was found; Other Offsets lists up to 10 others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
@@ -3958,10 +3959,10 @@ def androidMemoryRuntimePermissions(context):
 @_time_first
 def androidMemoryBluetooth(context):
     cols = ['kind', 'address', 'name', 'device_type', 'device_class', 'paired', 'timestamp_utc', 'manufacturer',
-            'services', 'other', 'in_files', 'source']
+            'services', 'keys', 'other', 'in_files', 'source']
     rows, src = _rows(context, 'bluetooth_devices', cols, times=('timestamp_utc',))
     return ('Offset', 'Kind', 'Address', 'Name', 'Device Type', 'Device Class', 'Paired', ('Time Stamp', 'datetime'),
-            'Manufacturer', 'Services', 'Other', 'In Files', 'Source'), rows, src
+            'Manufacturer', 'Services', 'Keys', 'Other', 'In Files', 'Source'), rows, src
 
 
 @artifact_processor
@@ -4210,10 +4211,10 @@ def androidMemoryPlayProtect(context):
 
 @artifact_processor
 def androidMemoryAccountAuthTokens(context):
-    cols = ['account', 'account_type', 'app', 'kind', 'expires_utc', 'app_certificate_sha1', 'token_type', 'token_length', 'account_id', 'copies', 'other_offsets', 'source']
+    cols = ['account', 'account_type', 'app', 'kind', 'expires_utc', 'app_certificate_sha1', 'token_type', 'token', 'account_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'account_authtokens', cols, times=('expires_utc',))
     return ('Offset', 'Account', 'Account Type', 'App', 'Kind', ('Expires', 'datetime'), 'App Certificate SHA-1',
-            'Token Type', ('Token Length', 'number'), 'Account ID', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
+            'Token Type', 'Token', 'Account ID', ('Copies', 'number'), 'Other Offsets', 'Source'), rows, src
 
 
 @artifact_processor
