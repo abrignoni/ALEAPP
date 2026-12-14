@@ -27,7 +27,7 @@ __artifacts_v2__ = {
 }
 
 import scripts.artifacts.artGlobals as aG
-from scripts.artifacts.storagePathViews import android_user
+from scripts.artifacts.storagePathViews import user_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 DECODE_DIC = {'a': 'b', 'b': 'a', 'c': 'c', 'd': 'd', 'e': 'f', 'f': 'e', 'g': 'g', 'h': 'p', 'i': 'r', 'j': 'q',
@@ -69,23 +69,17 @@ def get_db_data(file_found):
 
 @artifact_processor
 def get_smyfiles_OpHistory(context):
-    files_found = context.get_files_found()
     data_list = []
-    source_path = ''
+    sources = []
     Androidversion = aG.versionf
 
     if not 9 < int(Androidversion) < 13:
         logfunc(f'Android artifact My Files Operation History is not compatible with Android version {Androidversion}')
         data_headers = ('Account', 'Item Path', 'Operation Date (timezone unverified)', 'Operation Type', 'Item Count', 'Folder Count', 'Page Type')
-        return data_headers, data_list, source_path
+        return data_headers, data_list, ''
 
-    for file_found in files_found:
-        file_found = str(file_found)
-        if not file_found.lower().endswith('.db'):
-            continue
-
-        user = android_user(context.get_relative_path(file_found))
-        source_path = file_found
+    for file_found, user in user_files(context, 'OperationHistory.db'):
+        sources.append(file_found)
         all_rows = get_db_data(file_found)
         if all_rows == 0:
             continue
@@ -101,4 +95,4 @@ def get_smyfiles_OpHistory(context):
             data_list.append((user, clear_path, entry[2], entry[3], entry[4], entry[5], entry[6]))
 
     data_headers = ('Account', 'Item Path', 'Operation Date (timezone unverified)', 'Operation Type', 'Item Count', 'Folder Count', 'Page Type')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
