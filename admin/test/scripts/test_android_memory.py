@@ -972,6 +972,15 @@ class Stages(unittest.TestCase):
             self.assertIs(second, android_memory.get(files[1]))
             second.close()
 
+    def test_timeline_rows_start_with_their_time(self):
+        table = ('Offset', 'Name', ('Seen', 'datetime'), ('Left', 'datetime')), [['0x1', 'n', 's', 'l']], 'src'
+        self.assertEqual(((('Seen', 'datetime'), 'Offset', 'Name', ('Left', 'datetime')), [['s', '0x1', 'n', 'l']], 'src'),
+                         androidMemory._time_first(lambda _c: table)(None))
+        source = Path(androidMemory.__file__).read_text(encoding='utf-8')
+        for func, info in androidMemory.__artifacts_v2__.items():
+            dated = '@_time_first\ndef %s(' % func in source
+            self.assertEqual(dated, info['output_types'] in ('standard', 'all'), func)
+
     def test_full_record_search_is_the_first_to_read_the_databases(self):
         def wants(func):
             s = androidMemory._STAGE.get(func, ())

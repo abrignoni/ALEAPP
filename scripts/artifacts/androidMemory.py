@@ -6,6 +6,7 @@ in the dump it was decoded from, so each value can be checked in a hex viewer.
 """
 
 from datetime import datetime, timezone
+from functools import wraps
 
 from scripts import android_memory
 from scripts.ilapfuncs import artifact_processor, logfunc
@@ -43,7 +44,7 @@ __artifacts_v2__ = {
             "property can have more than one value when an older record is still in memory. Copies is the number of "
             "records with that name and value; Offset is the first."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "settings",
     },
     "androidMemoryAmEvents": {
@@ -132,7 +133,7 @@ __artifacts_v2__ = {
             "directory entry is not in the dump, the path is empty. Sockets, pipes and other descriptors with no file "
             "name have no path."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "folder",
     },
     "androidMemoryDeviceTimeline": {
@@ -195,7 +196,7 @@ __artifacts_v2__ = {
             "that fit an artifact (messages, calls, notes...) also appear there. Copies is the number of places in the "
             "dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "database",
     },
     "androidMemoryBootShutdown": {
@@ -259,7 +260,7 @@ __artifacts_v2__ = {
             "An IPv6 socket's addresses are empty when where this kernel keeps them was not found; its family and ports "
             "are still read."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "network",
     },
     "androidMemoryKernelLog": {
@@ -292,7 +293,7 @@ __artifacts_v2__ = {
             "Run Offset; Copies is the number of places in the dump it was found. Kernel logs in any other format are "
             "not read."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "terminal",
     },
     "androidMemoryAppSettings": {
@@ -323,7 +324,7 @@ __artifacts_v2__ = {
             "the value is a time. File Complete is 0 when pages of the file were missing; only entries before the gap "
             "are listed. No settings file read on the test dumps had a page missing."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "sliders",
     },
     "androidMemoryPhotoVaultMedia": {
@@ -357,7 +358,7 @@ __artifacts_v2__ = {
             "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
             "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "lock",
     },
     "androidMemoryPhotoVaultAlbums": {
@@ -388,7 +389,7 @@ __artifacts_v2__ = {
             "layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
             "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "lock",
     },
     "androidMemoryInstagramTimeInApp": {
@@ -965,7 +966,7 @@ __artifacts_v2__ = {
             "of the others. No rows were read for it from any of the three test dumps, so it has not been run on real "
             "rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "search",
     },
     "androidMemoryBrowserDownloads": {
@@ -1099,7 +1100,7 @@ __artifacts_v2__ = {
             "processes are of swapped-out pages (a page shared by several processes counts once for each). Comm is the "
             "kernel's 15-character name."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "terminal",
     },
     "androidMemoryProcessMappedFiles": {
@@ -1133,7 +1134,7 @@ __artifacts_v2__ = {
             "was not found in the dump; First Address is the lowest mapping address. Offset is the first vm_area_struct "
             "found for the file in that process."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "file",
     },
     "androidMemoryRemovableStorage": {
@@ -1164,7 +1165,7 @@ __artifacts_v2__ = {
             "the dump itself, without symbols. No rows were read for it from any of the three test dumps, so it has not "
             "been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "hard-drive",
     },
     "androidMemoryCachedNames": {
@@ -1194,7 +1195,7 @@ __artifacts_v2__ = {
             "deleted and no file exists under it now. Size is the inode size of regular files. In Page Cache = the "
             "file's contents are among Rebuilt Files. File System is the mount point of the partition walked."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "folder",
     },
     "androidMemoryNotificationHistory": {
@@ -1394,7 +1395,7 @@ __artifacts_v2__ = {
             "name in App. Rows were produced on the Android 13 test dump only, so the older path has not been run on "
             "real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "shield-check",
     },
     "androidMemoryBluetooth": {
@@ -1459,7 +1460,7 @@ __artifacts_v2__ = {
             "comparable. Value As Time is a reading of numeric values that fall in a plausible date range, not proof "
             "that the value is a time."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "settings",
     },
     "androidMemoryScheduledJobs": {
@@ -1517,7 +1518,7 @@ __artifacts_v2__ = {
             "USES_POLICY_* bits). No test dump held a device or profile owner, so those rows have not been run on real "
             "data."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "shield-lock",
     },
     "androidMemoryWifiConfig": {
@@ -1548,7 +1549,7 @@ __artifacts_v2__ = {
             "Other. Rows were produced on the Android 13 test dump only. For networks saved in Samsung's own database "
             "see Wi-Fi Networks."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "wifi",
     },
     "androidMemorySimInfo": {
@@ -1580,7 +1581,7 @@ __artifacts_v2__ = {
             "not known, its layout and values alone decided. Copies is the number of places in the dump the row was "
             "found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "smartphone",
     },
     "androidMemoryDownloadManager": {
@@ -1649,7 +1650,7 @@ __artifacts_v2__ = {
             "is not known, its layout and values alone decided. Copies is the number of places in the dump the row was "
             "found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "lock",
     },
     "androidMemoryGmailThreads": {
@@ -2204,7 +2205,7 @@ __artifacts_v2__ = {
             "Activity Events and the process start times for when. Copies is the number of places in the dump it was "
             "found. No rows were read for it from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "search",
     },
     "androidMemoryLogd": {
@@ -2376,7 +2377,7 @@ __artifacts_v2__ = {
             "file a page or record belongs to is not known, its layout and values alone decided. Copies is the number "
             "of places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "users",
     },
     "androidMemoryWhatsAppMessages": {
@@ -2574,7 +2575,7 @@ __artifacts_v2__ = {
             "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
             "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "key",
     },
     "androidMemoryTelegramFilePaths": {
@@ -2609,7 +2610,7 @@ __artifacts_v2__ = {
             "is the number of places in the dump the row was found; Other Offsets lists up to 10 of the others. No rows "
             "were read for it from any of the three test dumps, so it has not been run on real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "send",
     },
     "androidMemoryAppBadges": {
@@ -2640,7 +2641,7 @@ __artifacts_v2__ = {
             "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
             "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "bell-ringing",
     },
     "androidMemorySamsungWeather": {
@@ -3045,7 +3046,7 @@ __artifacts_v2__ = {
             "to 10 of the others. No rows were read for it from any of the three test dumps, so it has not been run on "
             "real rows."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "key",
     },
     "androidMemoryAppDigests": {
@@ -3077,7 +3078,7 @@ __artifacts_v2__ = {
             "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
             "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "hash",
     },
     "androidMemorySnapchatCache": {
@@ -3222,7 +3223,7 @@ __artifacts_v2__ = {
             "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
             "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "all",
+        "output_types": ["html", "tsv", "lava", "kml"],
         "artifact_icon": "activity",
     },
     "androidMemorySamsungGalleryStories": {
@@ -3428,7 +3429,7 @@ __artifacts_v2__ = {
             "record belongs to is not known, its layout and values alone decided. Copies is the number of places in the "
             "dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "grid",
     },
     "androidMemoryWhatsAppContacts": {
@@ -3490,7 +3491,7 @@ __artifacts_v2__ = {
             "its layout and values alone decided. Copies is the number of places in the dump the row was found; Other "
             "Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "book",
     },
     "androidMemoryDeviceOwnerProfile": {
@@ -3529,7 +3530,7 @@ __artifacts_v2__ = {
             "page or record belongs to is not known, its layout and values alone decided. Copies is the number of "
             "places in the dump the row was found; Other Offsets lists up to 10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "user",
     },
     "androidMemorySamsungCloudSync": {
@@ -3564,7 +3565,7 @@ __artifacts_v2__ = {
             "write-ahead log. Copies is the number of places in the dump the row was found; Other Offsets lists up to "
             "10 of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cloud",
     },
     "androidMemoryWifiNetworks": {
@@ -3594,7 +3595,7 @@ __artifacts_v2__ = {
             "alone decided. Copies is the number of places in the dump the row was found; Other Offsets lists up to 10 "
             "of the others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "wifi",
     },
     "androidMemoryWifiLocations": {
@@ -3748,7 +3749,7 @@ __artifacts_v2__ = {
             "_HTML/Android Memory/rebuilt_from_RAM in the output folder. A file with no page in RAM is listed but not "
             "saved."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "files",
     },
     "androidMemoryRebuiltDatabases": {
@@ -3780,7 +3781,7 @@ __artifacts_v2__ = {
             "Check is SQLite's own quick_check of the copy: 'ok', or the first problem (usually a page that was not in "
             "RAM); 303 of the 705 copies from the test dumps were ok. The unmerged files are in Rebuilt Files."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "database",
     },
     "androidMemoryCarvedMedia": {
@@ -3819,7 +3820,7 @@ __artifacts_v2__ = {
             "test dumps did not decode, and 377 of the 379 from the damaged one. Copies is the number of places in the "
             "dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "image",
     },
     "androidMemorySamsungNotes": {
@@ -4062,6 +4063,20 @@ _STAGE = {
 }
 
 
+def _time_first(func):
+    """The timeline dates a row by its first column, so the first time column goes ahead of the offset. Artifacts
+    without a time of their own are not in the timeline."""
+    @wraps(func)
+    def reordered(context):
+        headers, rows, src = func(context)
+        at = next((i for i, h in enumerate(headers) if isinstance(h, tuple) and h[1] == 'datetime'), 0)
+        if at:
+            headers = (headers[at],) + tuple(headers[:at]) + tuple(headers[at + 1:])
+            rows = [[r[at], *r[:at], *r[at + 1:]] for r in rows]
+        return headers, rows, src
+    return reordered
+
+
 def _time(v):
     if not v:
         return ''
@@ -4116,6 +4131,7 @@ def androidMemorySystemProperties(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryAmEvents(context):
     cols = ['time_utc', 'event', 'f_user', 'f_pid', 'f_uid', 'f_process', 'f_package', 'f_component',
             'f_reason', 'writer_pid', 'writer_uid', 'values']
@@ -4125,6 +4141,7 @@ def androidMemoryAmEvents(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryProcesses(context):
     cols = ['pid', 'ppid', 'uid', 'comm', 'full_name_from_am_proc_start', 'parent_comm', 'start_utc',
             'start_since_boot_s', 'open_fd_count', 'am_proc_start_seen']
@@ -4146,12 +4163,14 @@ def androidMemoryOpenFiles(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryDeviceTimeline(context):
     rows, src = _rows(context, 'device_timeline', ['time_utc', 'item', 'source'], times=('time_utc',))
     return ('Offset', ('Time', 'datetime'), 'Item', 'Source'), rows, src
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBootShutdown(context):
     cols = ['time_utc', 'item', 'value', 'meaning', 'evidence', 'hits', 'other_offsets']
     rows, src = _rows(context, 'boot_shutdown', cols, times=('time_utc',))
@@ -4161,6 +4180,7 @@ def androidMemoryBootShutdown(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryLogd(context):
     cols = ['time_utc', 'buffer', 'priority', 'tag', 'message', 'pid', 'tid', 'uid', 'process_now',
             'pid_check', 'status', 'format', 'copies']
@@ -4171,6 +4191,7 @@ def androidMemoryLogd(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryCallLog(context):
     cols = ['time_utc', 'number', 'name', 'direction', 'duration_s', 'own_number', 'location', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'call_log', cols, times=('time_utc',), order='time_utc')
@@ -4179,6 +4200,7 @@ def androidMemoryCallLog(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySms(context):
     cols = ['time_utc', 'sent_utc', 'address', 'direction', 'body', 'read', 'thread_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'sms', cols, times=('time_utc', 'sent_utc'), order='time_utc')
@@ -4187,6 +4209,7 @@ def androidMemorySms(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungMessageLog(context):
     cols = ['time_utc', 'number', 'name', 'direction', 'text_first_50_chars', 'samsung_logtype', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'samsung_message_log', cols, times=('time_utc',), order='time_utc')
@@ -4201,6 +4224,7 @@ def androidMemoryContacts(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryWhatsAppMessages(context):
     cols = ['time_utc', 'edited_utc', 'chat_jid', 'chat_subject', 'direction', 'text', 'media_caption', 'status', 'rowid', 'copies',
             'other_offsets', 'source']
@@ -4210,6 +4234,7 @@ def androidMemoryWhatsAppMessages(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryWhatsAppChats(context):
     cols = ['chat_jid', 'subject', 'created_utc', 'hidden', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'whatsapp_chats', cols, times=('created_utc',))
@@ -4218,6 +4243,7 @@ def androidMemoryWhatsAppChats(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryViberMessages(context):
     cols = ['time_utc', 'conversation_id', 'direction', 'sender_number', 'sender_name', 'body',
             'description', 'deleted', 'copies', 'other_offsets', 'source']
@@ -4227,6 +4253,7 @@ def androidMemoryViberMessages(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryMediaStore(context):
     cols = ['added_utc', 'modified_utc', 'taken_utc', 'path', 'mime_type', 'size', 'latitude', 'longitude',
             'copies', 'other_offsets', 'source']
@@ -4237,6 +4264,7 @@ def androidMemoryMediaStore(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungNotes(context):
     cols = ['note_uuid', 'source_table', 'title', 'text', 'folder', 'in_trash', 'deleted_flag', 'created_utc',
             'modified_utc', 'moved_to_trash_utc', 'file_path', 'copies']
@@ -4251,6 +4279,7 @@ def androidMemorySamsungNotes(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryAccounts(context):
     cols = ['account', 'account_type', 'last_password_entry_utc', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'android_accounts', cols, times=('last_password_entry_utc',), order=None)
@@ -4265,6 +4294,7 @@ def androidMemoryWifiNetworks(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryWifiLocations(context):
     cols = ['time_utc', 'ssid', 'bssid', 'latitude', 'longitude', 'latest_time_utc', 'latest_latitude', 'latest_longitude', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'wifi_locations', cols, times=('time_utc', 'latest_time_utc'), order='time_utc')
@@ -4272,6 +4302,7 @@ def androidMemoryWifiLocations(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryWifiToggleHistory(context):
     cols = ['time_utc', 'package', 'times_enabled', 'times_disabled', 'first_control_utc', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'wifi_toggle_history', cols, times=('time_utc', 'first_control_utc'), order='time_utc')
@@ -4279,6 +4310,7 @@ def androidMemoryWifiToggleHistory(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryAppUsageEvents(context):
     cols = ['time_utc', 'event', 'package_id', 'class_name', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'app_usage_events', cols, times=('time_utc',), order='time_utc')
@@ -4286,6 +4318,7 @@ def androidMemoryAppUsageEvents(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryDevicePowerHistory(context):
     cols = ['start_utc', 'end_utc', 'screen_on_ms', 'screen_off_ms', 'screen_on_count', 'all_power', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'device_power_history', cols, times=('start_utc', 'end_utc'), order='start_utc')
@@ -4395,6 +4428,7 @@ def androidMemoryAppSettings(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryInstagramPendingMedia(context):
     cols = ['last_interaction_utc', 'created_utc', 'media_type', 'original_path', 'pending_path', 'caption', 'latitude',
             'longitude', 'server_status', 'target_status', 'share_type', 'draft', 'account_id', 'path']
@@ -4406,6 +4440,7 @@ def androidMemoryInstagramPendingMedia(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryInstagramTimeInApp(context):
     cols = ['start_utc', 'end_utc', 'start_event', 'end_event', 'start_uptime_s', 'end_uptime_s', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'instagram_time_in_app', cols, times=('start_utc', 'end_utc'), order='start_utc')
@@ -4416,6 +4451,7 @@ def androidMemoryInstagramTimeInApp(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryZelloHistory(context):
     cols = ['time_utc', 'direction', 'type', 'contact_name', 'author', 'author_full_name', 'duration_ms', 'codec', 'text', 'read', 'message_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'zello_history', cols, times=('time_utc',), order='time_utc')
@@ -4423,6 +4459,7 @@ def androidMemoryZelloHistory(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryEvernoteNotes(context):
     cols = ['created_utc', 'updated_utc', 'title', 'notebook_guid', 'deleted', 'author', 'note_source', 'source_url', 'place_name', 'latitude', 'longitude', 'content_length', 'note_guid', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'evernote_notes', cols, times=('created_utc', 'updated_utc'), order='created_utc')
@@ -4430,6 +4467,7 @@ def androidMemoryEvernoteNotes(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryEvernoteAttachments(context):
     cols = ['note_guid', 'filename', 'mime', 'length', 'width', 'height', 'camera_make', 'camera_model', 'timestamp_utc', 'latitude', 'longitude', 'source_url', 'attachment_guid', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'evernote_attachments', cols, times=('timestamp_utc',), order='note_guid')
@@ -4437,6 +4475,7 @@ def androidMemoryEvernoteAttachments(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryEvernoteMessages(context):
     cols = ['sent_utc', 'received_utc', 'thread_id', 'sender_id', 'sender', 'body', 'message_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'evernote_messages', cols, times=('sent_utc', 'received_utc'), order='sent_utc')
@@ -4444,6 +4483,7 @@ def androidMemoryEvernoteMessages(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryEvernoteIdentities(context):
     cols = ['user_id', 'name', 'contact_id', 'contact_type', 'blocked', 'blocked_utc', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'evernote_identities', cols, times=('blocked_utc',), order='name')
@@ -4470,6 +4510,7 @@ def androidMemoryPhotoVaultAlbums(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryPhotoVaultImports(context):
     import re as _re
     files = [str(f) for f in context.get_files_found() if android_memory.looks_like_ram(str(f))]
@@ -4502,6 +4543,7 @@ def androidMemoryCarvedRecords(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryRecentAppScreenshots(context):
     from scripts.android_memory import page_cache
     from scripts.ilapfuncs import check_in_embedded_media
@@ -4546,6 +4588,7 @@ def androidMemoryRecentAppScreenshots(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryClipboard(context):
     cols = ['history_position', 'copied_utc', 'kind', 'content', 'image_path', 'image_in_ram', 'caller_uid',
             'protected', 'clip_id', 'label', 'in_history', 'other_fields', 'clip_file']
@@ -4556,6 +4599,7 @@ def androidMemoryClipboard(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryNotificationLog(context):
     cols = ['time_utc', 'event', 'app', 'user', 'notification_id', 'tag', 'category', 'since_posted_ms',
             'notification_when_utc', 'shown_ms', 'expanded_count', 'expanded_shown_ms', 'first_expanded_ms',
@@ -4570,6 +4614,7 @@ def androidMemoryNotificationLog(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryInstalledApps(context):
     cols = ['user', 'package', 'uid', 'kind', 'installed_for_user', 'enabled_state', 'stopped', 'never_launched',
             'hidden', 'suspended', 'install_reason', 'first_install_utc', 'last_update_utc', 'version', 'installer',
@@ -4582,6 +4627,7 @@ def androidMemoryInstalledApps(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryDeviceUsers(context):
     cols = ['user', 'name', 'created_utc', 'last_logged_in_utc', 'last_logged_in_build', 'flags', 'serial', 'source']
     rows, src = _rows(context, 'device_users', cols, times=('created_utc', 'last_logged_in_utc'), order='user')
@@ -4590,6 +4636,7 @@ def androidMemoryDeviceUsers(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryAppUsageStats(context):
     cols = ['user', 'interval', 'interval_begin_utc', 'package', 'last_time_active_utc', 'time_active_s',
             'app_launch_count', 'last_time_visible_utc', 'time_visible_s', 'last_time_service_used_utc',
@@ -4604,6 +4651,7 @@ def androidMemoryAppUsageStats(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryUsageEvents(context):
     cols = ['user', 'interval', 'time_utc', 'event', 'package', 'class', 'task_root_package', 'standby_bucket', 'standby_reason',
             'source']
@@ -4613,6 +4661,7 @@ def androidMemoryUsageEvents(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGraphicsStats(context):
     cols = ['day_utc', 'package', 'version', 'stats_start_utc', 'stats_end_utc', 'frames', 'janky_frames', 'source']
     rows, src = _rows(context, 'graphics_stats', cols, times=('stats_start_utc', 'stats_end_utc'))
@@ -4621,6 +4670,7 @@ def androidMemoryGraphicsStats(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBrowserHistory(context):
     cols = ['last_visit_utc', 'url', 'title', 'visit_count', 'typed_count', 'source_table', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'browser_history', cols, times=('last_visit_utc',))
@@ -4632,6 +4682,7 @@ def androidMemoryBrowserHistory(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBrowserVisits(context):
     cols = ['visit_utc', 'url', 'title', 'transition', 'visit_duration_s', 'from_visit', 'url_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'browser_visits', cols, times=('visit_utc',))
@@ -4647,6 +4698,7 @@ def androidMemoryBrowserSearches(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBrowserDownloads(context):
     cols = ['start_utc', 'end_utc', 'target_path', 'url', 'tab_url', 'referrer', 'mime_type', 'received_bytes',
             'total_bytes', 'state', 'opened', 'last_access_utc', 'copies', 'other_offsets', 'source']
@@ -4657,6 +4709,7 @@ def androidMemoryBrowserDownloads(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBrowserCookies(context):
     cols = ['created_utc', 'host', 'name', 'value', 'path', 'last_access_utc', 'expires_utc', 'secure', 'http_only',
             'copies', 'other_offsets', 'source']
@@ -4666,6 +4719,7 @@ def androidMemoryBrowserCookies(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryPushMessages(context):
     cols = ['queued_utc', 'sent_utc', 'app', 'text', 'data', 'collapse_key', 'message_id', 'sender_id', 'ttl_s',
             'copies', 'store_file']
@@ -4706,6 +4760,7 @@ def androidMemoryCachedNames(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryNotificationHistory(context):
     cols = ['posted_utc', 'app', 'title', 'text', 'channel_name', 'channel_id', 'conversation_id', 'uid', 'user',
             'file_started_utc', 'source']
@@ -4715,6 +4770,7 @@ def androidMemoryNotificationHistory(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryNotificationChannels(context):
     cols = ['user', 'package', 'uid', 'channel_id', 'channel_name', 'description', 'channel_group', 'importance',
             'importance_set_by_app', 'blocked', 'user_changed', 'deleted', 'deleted_utc', 'sound', 'vibration',
@@ -4726,6 +4782,7 @@ def androidMemoryNotificationChannels(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryNotificationAccess(context):
     cols = ['user', 'setting', 'app', 'component', 'enabled', 'device_default', 'detail', 'time_utc', 'source']
     rows, src = _rows(context, 'notification_access', cols, times=('time_utc',))
@@ -4734,6 +4791,7 @@ def androidMemoryNotificationAccess(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryAppOps(context):
     cols = ['last_access_utc', 'package', 'op', 'sensitive', 'mode', 'last_reject_utc', 'duration_s', 'uid_state',
             'access_via', 'proxy_package', 'attribution_tag', 'uid', 'user', 'source']
@@ -4744,6 +4802,7 @@ def androidMemoryAppOps(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryAppOpEvents(context):
     cols = ['time_utc', 'duration_s', 'package', 'op', 'sensitive', 'uid_state', 'access_via', 'proxy_package',
             'proxy_uid', 'attribution_tag', 'uid', 'user', 'source']
@@ -4760,6 +4819,7 @@ def androidMemoryRuntimePermissions(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBluetooth(context):
     cols = ['kind', 'address', 'name', 'device_type', 'device_class', 'paired', 'timestamp_utc', 'manufacturer',
             'services', 'other', 'in_files', 'source']
@@ -4778,6 +4838,7 @@ def androidMemoryAndroidSettings(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryScheduledJobs(context):
     cols = ['package', 'source_package', 'service', 'tag', 'schedule', 'constraints', 'last_successful_run_utc',
             'last_failed_run_utc', 'priority', 'job_id', 'uid', 'user', 'extras', 'source']
@@ -4815,6 +4876,7 @@ def androidMemorySimInfo(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryDownloadManager(context):
     cols = ['last_modified_utc', 'title', 'url', 'file_path', 'mime_type', 'total_bytes', 'current_bytes', 'status',
             'requested_by', 'uid', 'referer', 'description', 'deleted', 'media_uri', 'copies', 'other_offsets', 'source']
@@ -4832,6 +4894,7 @@ def androidMemoryLockSettings(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGmailThreads(context):
     cols = ['time_utc', 'subject', 'senders', 'snippet', 'labels', 'messages', 'thread_id', 'message_ids', 'hidden',
             'copies', 'other_offsets', 'source']
@@ -4841,6 +4904,7 @@ def androidMemoryGmailThreads(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGmailAttachments(context):
     cols = ['synced_utc', 'file_name', 'subject', 'message_id', 'url', 'message_row_id', 'synced', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'gmail_attachments', cols, times=('synced_utc',))
@@ -4849,6 +4913,7 @@ def androidMemoryGmailAttachments(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBrowserAutofill(context):
     cols = ['last_used_utc', 'created_utc', 'field', 'value', 'times_used', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'browser_autofill', cols, times=('last_used_utc', 'created_utc'))
@@ -4857,6 +4922,7 @@ def androidMemoryBrowserAutofill(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBrowserAutofillProfiles(context):
     cols = ['modified_utc', 'last_used_utc', 'name', 'email', 'phone', 'company', 'street_address', 'city', 'state',
             'zip', 'country', 'times_used', 'guid', 'copies', 'other_offsets', 'source']
@@ -4866,6 +4932,7 @@ def androidMemoryBrowserAutofillProfiles(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryMms(context):
     cols = ['time_utc', 'sent_utc', 'direction', 'from', 'to', 'subject', 'content_type', 'size', 'read', 'thread_id',
             'message_id', 'sim_imsi', 'created_by', 'content_location', 'copies', 'other_offsets', 'source']
@@ -4876,6 +4943,7 @@ def androidMemoryMms(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungMessages(context):
     cols = ['time_utc', 'sent_utc', 'kind', 'direction', 'address', 'text', 'subject', 'read', 'in_recycle_bin',
             'moved_to_bin_utc', 'delivered_utc', 'conversation', 'conversation_id', 'status', 'spam', 'locked', 'favorite',
@@ -4888,6 +4956,7 @@ def androidMemorySamsungMessages(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryPrivacyDashboard(context):
     cols = ['time_utc', 'app', 'permission_group', 'op', 'background', 'proxy_app', 'attribution_tag', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'privacy_dashboard', cols, times=('time_utc',))
@@ -4896,6 +4965,7 @@ def androidMemoryPrivacyDashboard(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryPlayStoreApps(context):
     cols = ['first_download_utc', 'title', 'package', 'account', 'install_requested_utc', 'last_update_utc',
             'install_reason', 'requested_by', 'referrer', 'auto_update', 'installer_state', 'copies', 'other_offsets', 'source']
@@ -4908,6 +4978,7 @@ def androidMemoryPlayStoreApps(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryPlayStoreLibrary(context):
     cols = ['account', 'item', 'doc_type', 'purchase_utc', 'library_id', 'offer_type', 'subscription_valid_until_utc',
             'auto_renewing', 'preordered', 'shared_by_me', 'copies', 'other_offsets', 'source']
@@ -4917,6 +4988,7 @@ def androidMemoryPlayStoreLibrary(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryPlayStoreInstallRequests(context):
     cols = ['time_1_utc', 'time_2_utc', 'title', 'package', 'reason', 'account', 'state', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'play_store_install_requests', cols, times=('time_1_utc', 'time_2_utc'), order='time_1_utc')
@@ -4925,6 +4997,7 @@ def androidMemoryPlayStoreInstallRequests(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBluetoothBonded(context):
     cols = ['time_utc', 'date_utc', 'address', 'name', 'device_class', 'bond_state', 'link_type', 'services', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'bluetooth_bonded', cols, times=('time_utc', 'date_utc'))
@@ -4954,6 +5027,7 @@ def androidMemoryBrowserMemorySearches(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGooglePhotosLocal(context):
     cols = ['taken_utc', 'timezone_offset_h', 'filename', 'path', 'folder', 'kind', 'mime_type', 'size', 'width', 'height',
             'latitude', 'longitude', 'saved_by', 'in_camera_folder', 'screenshot', 'hidden', 'favorite', 'edited',
@@ -4967,6 +5041,7 @@ def androidMemoryGooglePhotosLocal(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGooglePhotosRemote(context):
     cols = ['taken_utc', 'timezone_offset_h', 'filename', 'kind', 'mime_type', 'size', 'width', 'height', 'latitude',
             'longitude', 'inferred_latitude', 'inferred_longitude', 'caption', 'faces', 'saved_by', 'uploaded_utc',
@@ -4979,6 +5054,7 @@ def androidMemoryGooglePhotosRemote(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryKeystoreKeys(context):
     cols = ['created_utc', 'creation_tag_utc', 'alias', 'owner', 'uid_or_namespace', 'user', 'app_uid', 'algorithm', 'key_size', 'purposes',
             'needs_user_auth', 'origin', 'key_type', 'state', 'key_id', 'copies', 'other_offsets', 'source']
@@ -4989,6 +5065,7 @@ def androidMemoryKeystoreKeys(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryPlayProtect(context):
     cols = ['checked_utc', 'apk_sha256', 'app', 'other_fields', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'play_protect', cols, times=('checked_utc',))
@@ -5020,6 +5097,7 @@ def androidMemoryAppBadges(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungWeather(context):
     cols = ['updated_utc', 'observed_utc', 'place', 'state', 'country', 'latitude', 'longitude', 'time_zone',
             'location_key', 'weather', 'temperature', 'forecast', 'provider', 'copies', 'other_offsets', 'source']
@@ -5029,6 +5107,7 @@ def androidMemorySamsungWeather(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryFacebookFeed(context):
     cols = ['fetched_utc', 'ranked_utc', 'feed', 'row_type', 'story_type', 'seen', 'media_count', 'media_urls',
             'facebook_user_id', 'story_id', 'cache_file', 'dedup_key', 'copies', 'other_offsets', 'source']
@@ -5038,6 +5117,7 @@ def androidMemoryFacebookFeed(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBoostMobileLines(context):
     cols = ['activated_utc', 'phone_number', 'status', 'state', 'plan', 'plan_price', 'iccid', 'imei', 'esim', 'network',
             'zip_code', 'device', 'own_device', 'disconnect_date', 'order_id', 'line_number', 'subscription_id',
@@ -5049,6 +5129,7 @@ def androidMemoryBoostMobileLines(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryBoostMobileOrders(context):
     cols = ['requested_utc', 'order_id', 'status', 'channel', 'total', 'card_type', 'card_last_4', 'autopay',
             'bill_to_first', 'bill_to_last', 'bill_to_email', 'bill_to_phone', 'bill_to_address', 'bill_to_city',
@@ -5062,6 +5143,7 @@ def androidMemoryBoostMobileOrders(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungAppBattery(context):
     cols = ['period_start_utc', 'period_end_utc', 'app', 'uid', 'user', 'foreground', 'background', 'cpu', 'audio',
             'camera', 'gps', 'wifi_packets', 'mobile_packets', 'killed', 'app_power', 'condition', 'state',
@@ -5074,6 +5156,7 @@ def androidMemorySamsungAppBattery(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungAppDaily(context):
     cols = ['day_start_utc', 'app', 'uid', 'user', 'screen_time', 'foreground', 'background', 'cpu', 'audio', 'gps',
             'wifi_data', 'mobile_data', 'power', 'screen_time_ms', 'copies', 'other_offsets', 'source']
@@ -5085,6 +5168,7 @@ def androidMemorySamsungAppDaily(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungScreenPeriods(context):
     cols = ['period_start_utc', 'period_end_utc', 'kind', 'screen_on', 'screen_off', 'battery_delta', 'condition',
             'copies', 'other_offsets', 'source']
@@ -5095,6 +5179,7 @@ def androidMemorySamsungScreenPeriods(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungProcessCPU(context):
     cols = ['start_utc', 'end_utc', 'process', 'uid', 'user', 'pid', 'cpu_ms', 'all_processes_cpu_ms', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'samsung_process_cpu', cols, times=('start_utc', 'end_utc'), order='start_utc')
@@ -5103,6 +5188,7 @@ def androidMemorySamsungProcessCPU(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungDeviceCareEvents(context):
     cols = ['start_utc', 'end_utc', 'event', 'type', 'uid', 'app', 'action', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'samsung_device_care_events', cols, times=('start_utc', 'end_utc'), order='start_utc')
@@ -5110,6 +5196,7 @@ def androidMemorySamsungDeviceCareEvents(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryWhatsAppLinkPreviews(context):
     cols = ['time_utc', 'chat', 'direction', 'url', 'page_title', 'description', 'message', 'message_id', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'whatsapp_link_previews', cols, times=('time_utc',), order='time_utc')
@@ -5118,6 +5205,7 @@ def androidMemoryWhatsAppLinkPreviews(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryWhatsAppChannelMessages(context):
     cols = ['time_utc', 'channel', 'text', 'views', 'comments', 'forwards', 'server_message_id', 'chat_row_id',
             'message_id', 'copies', 'other_offsets', 'source']
@@ -5141,6 +5229,7 @@ def androidMemoryAppDigests(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySnapchatCache(context):
     cols = ['last_updated_utc', 'last_read_utc', 'category', 'key', 'size', 'files', 'status', 'cache_folder', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'snapchat_cache_entries', cols, times=('last_updated_utc', 'last_read_utc'), order='last_updated_utc')
@@ -5149,6 +5238,7 @@ def androidMemorySnapchatCache(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGoogleMessages(context):
     cols = ['time_utc', 'sent_utc', 'direction', 'kind', 'number', 'conversation', 'text', 'attachments', 'subject', 'read',
             'seen', 'status', 'protocol', 'stored_as', 'conversation_id', 'copies', 'other_offsets', 'source']
@@ -5159,6 +5249,7 @@ def androidMemoryGoogleMessages(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGoogleMessagesConversations(context):
     cols = ['last_message_utc', 'name', 'number', 'snippet', 'last_read_utc', 'participants', 'archived', 'thread_id',
             'copies', 'other_offsets', 'source']
@@ -5180,6 +5271,7 @@ def androidMemorySamsungAppUsageLog(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungGalleryStories(context):
     cols = ['start_utc', 'end_utc', 'title', 'photos_and_videos', 'made_by_user', 'shared', 'created_utc', 'modified_utc',
             'latitude', 'longitude', 'type', 'copies', 'other_offsets', 'source']
@@ -5190,6 +5282,7 @@ def androidMemorySamsungGalleryStories(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryGoogleContactIndex(context):
     cols = ['name', 'phone_numbers', 'emails', 'nickname', 'organization', 'address', 'note', 'times_contacted', 'starred',
             'updated_utc', 'contact_id', 'copies', 'other_offsets', 'source']
@@ -5199,6 +5292,7 @@ def androidMemoryGoogleContactIndex(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemorySamsungRoutines(context):
     cols = ['name', 'running', 'kind', 'conditions', 'actions', 'manual', 'favorite', 'switched_utc', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'samsung_routines', cols, times=('switched_utc',), order='name')
@@ -5207,6 +5301,7 @@ def androidMemorySamsungRoutines(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryAppSearchIndex(context):
     cols = ['indexed_utc', 'app', 'type', 'name', 'text', 'sender', 'recipient', 'conversation', 'phone', 'email',
             'keywords', 'other_properties', 'uri', 'user', 'copies', 'index_file']
@@ -5216,6 +5311,7 @@ def androidMemoryAppSearchIndex(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryCalendarEvents(context):
     cols = ['start_utc', 'end_utc', 'title', 'location', 'latitude', 'longitude', 'description', 'calendar',
             'calendar_account', 'copies', 'other_offsets', 'source']
@@ -5232,6 +5328,7 @@ def androidMemoryLauncherShortcuts(context):
 
 
 @artifact_processor
+@_time_first
 def androidMemoryWhatsAppContacts(context):
     cols = ['jid', 'number', 'display_name', 'wa_name', 'status', 'status_utc', 'is_whatsapp_user', 'copies', 'other_offsets', 'source']
     rows, src = _rows(context, 'whatsapp_contacts', cols, times=('status_utc',), order='display_name')
