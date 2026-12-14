@@ -456,26 +456,29 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
                 elsewhere += 1                   # a record of another file that happens to fit this layout
                 continue
             if order.gaps(o, q):
-                split.append((key, digest, o, q))     # pages side by side in RAM: not shown to be one record
+                split.append((key, digest, home, o, q))     # pages side by side in RAM: not shown to be one record
                 continue
             rec = found.setdefault((key, digest, home), [o, vals, set(), home])
             rec[0] = min(rec[0], o)
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'
             % (part[0][0], part[-1][0], min(i + per_call, len(groups)), len(groups), len(found), time.time() - t0))
+    _join_loose_copies(found)
     whole = {}
-    for (key, digest, _home), rec in found.items():
-        whole.setdefault((key, digest), []).append(rec)
+    for (key, digest, home), rec in found.items():
+        whole.setdefault((key, digest), {})[home] = rec
     apart = 0
-    for key, digest, o, q in split:
-        if (key, digest) in whole:
-            if len(whole[key, digest]) == 1:     # the same bytes were found whole: one more copy of that record
-                whole[key, digest][0][2].add(o)
+    for key, digest, home, o, q in split:
+        recs = whole.get((key, digest), {})          # the same bytes found whole, by the file that holds them
+        rec = recs.get(home) or recs.get(None)
+        if rec is None and home is None and len(recs) == 1:
+            rec = next(iter(recs.values()))
+        if rec is not None:                          # one more copy of that record, never of another file's
+            rec[2].add(o)
             continue
         apart += 1
-        dbp, table = by_sql[key][0]
-        order.add((o, q), 'app record', 'Carved App Records', 'fits table %s of %s' % (table, dbp))
-    _join_loose_copies(found)
+        dbp, table = next((x for x in by_sql[key] if x[0] == home), by_sql[key][0])
+        order.add((o, q), 'app record', 'Carved App Records', 'fits table %s of %s' % (table, dbp), home=home)
     if elsewhere:
         log('    record carving: %d matches left out, found in a file that does not have the table' % elsewhere)
     if apart:

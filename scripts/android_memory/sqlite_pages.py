@@ -149,7 +149,7 @@ def _payload(pages, page, p, total):
     U = pages.page_size
     X = U - 35
     if total <= X:
-        return page[p:p + total], True
+        return page[p:p + total], p + total <= len(page)      # past the page's end: a damaged cell, cut short
     M = ((U - 12) * 32 // 255) - 23
     K = M + ((total - M) % (U - 4))
     local = K if K <= X else M

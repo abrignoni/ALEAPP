@@ -417,6 +417,20 @@ class Records(unittest.TestCase):
         self.assertEqual({('t', 's', 'a'), ('t', 'u', 'a'), ('t', 'u', 'b'), ('t', 'u', None)}, set(found))
         self.assertEqual([5, ['x'], {2, 5}, 'a'], found[('t', 's', 'a')])
 
+    def test_record_on_an_unproven_edge_counts_only_for_its_own_file(self):
+        a, b = '/data/user/0/com.example.a/databases/a.db', '/data/user/150/com.example.a/databases/a.db'
+        by = {'q': [(a, 'note'), (b, 'note')]}
+        for pages, copies, joins in (({a: 0, b: P}, 1, [b]), ({a: 0}, 2, [])):     # the one on the edge: of b, of no known file
+            m = bytearray(4 * P)
+            found = [(('q',), 100, 120, ['x'], b's'), (('q',), 2 * P - 10, 2 * P + 10, ['x'], b's')]
+            cache = {p: (P, {0: fo}) for p, fo in pages.items()}
+            order = page_order.PageOrder(m)
+            with mock.patch.object(record_carve.parscan, 'scan', return_value=found), \
+                    mock.patch.object(record_carve, 'tables_from_cache', return_value=(by, {'q': [('t', 'text', False, False)]}, b'\0' * 4)):
+                _labelled, rows = record_carve.from_cache(m, cache, order, log=quiet)
+            self.assertEqual([(a, copies)], [(r['database'], r['copies']) for r in rows])
+            self.assertEqual(['fits table note of ' + p for p in joins], [r['details'] for r in order.joins.values()])
+
     def test_same_row_carved_from_two_profiles_names_both(self):
         main, _ = wal_database(rows=300)
         a, b = '/data/user/0/com.example.a/databases/a.db', '/data/user/150/com.example.a/databases/a.db'
@@ -750,6 +764,13 @@ class Swap(unittest.TestCase):
             self.assertEqual([('some words', want)], [(r['query'], r['kind'].endswith(browser_memory.CUT)) for r in rows])
 
 
+class DamagedPages(unittest.TestCase):
+    def test_record_past_the_end_of_its_page_is_not_whole(self):
+        pages = mock.Mock(page_size=P)
+        self.assertEqual((b'ab', True), sqlite_pages._payload(pages, b'\0' * 10 + b'ab', 10, 2))      # pylint: disable=protected-access
+        self.assertEqual((b'ab', False), sqlite_pages._payload(pages, b'\0' * 10 + b'ab', 10, 5))     # pylint: disable=protected-access
+
+
 class PageOrder(unittest.TestCase):
     """What crosses a page edge is one piece only when the pages are shown to follow each other."""
 
@@ -768,12 +789,14 @@ class PageOrder(unittest.TestCase):
         self.assertEqual([], order.gaps(P, 4 * P))                # ends with its last page: no edge is crossed
 
     def test_edges_of_a_process_stop_at_the_start_of_a_memory_area(self):
-        order = page_order.PageOrder(bytearray(12 * P))
+        order = page_order.PageOrder(bytearray(14 * P))
         mm = mock.Mock(tasks=[0, 0], m=order.m, **{
-            'mm_of.return_value': 1, '_vmas_of.return_value': [0, 8],
+            'mm_of.return_value': 1, '_vmas_of.return_value': [0, 16],
             'mapped.return_value': [(0x10000, 4 * P, P), (0x11000, 5 * P, P), (0x12000, 6 * P, P), (0x13000, 7 * P, P),
-                                    (0x15000, 8 * P, P), (0x16000, 10 * P, P)]})
-        struct.pack_into('<QQ', order.m, 0, 0x10000, 0x12000)     # the two areas start at pages 4 and 6
+                                    (0x15000, 8 * P, P), (0x16000, 10 * P, P),
+                                    (0x18000, 11 * P, P), (0x19000, 12 * P, P)]})
+        # the two areas start at pages 4 and 6; pages 11 and 12 are in no area that could be read
+        struct.pack_into('<4Q', order.m, 0, 0x10000, 0x18000, 0x12000, 0x17000)
         self.assertEqual(1, page_order.process_edges(order.edges, {8}, mm))
         self.assertEqual([4, 6], [n for n, e in enumerate(order.edges) if e])
         mm._vmas_of.return_value = []                             # pylint: disable=protected-access

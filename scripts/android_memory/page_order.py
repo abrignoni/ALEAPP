@@ -9,6 +9,7 @@ page follows the first:
 What crosses any other page edge is kept apart from the artifacts (Memory - Unproven Page Joins). When the kernel's
 process list is not found nothing can be shown to follow, so nothing that crosses a page edge is kept.
 """
+import bisect
 import hashlib
 import re
 import struct
@@ -36,6 +37,13 @@ def file_edges(edges, cache):
     return at
 
 
+def _areas(m, vmas):
+    """(starts, ends) of a process's memory areas in address order; an area ends where the next one starts at the latest."""
+    spans = sorted({struct.unpack_from('<QQ', m, v) for v in vmas})
+    starts = [a for a, _b in spans]
+    return starts, [min([b] + starts[i + 1:i + 2]) for i, (_a, b) in enumerate(spans)]
+
+
 def process_edges(edges, owned, mm):
     """Mark the edges between pages that a process has one after the other in one memory area."""
     k, m, done = mm.k, mm.m, set()
@@ -45,18 +53,23 @@ def process_edges(edges, owned, mm):
             continue
         done.add(x)
         pgd = k.v2f(k.q(x, mm.PGD))
-        starts = {struct.unpack_from('<Q', m, v)[0] for v in mm._vmas_of(x)}  # pylint: disable=protected-access
+        starts, ends = _areas(m, mm._vmas_of(x))                  # pylint: disable=protected-access
         if pgd is None or not starts:
             continue
+
+        def one_area(a, b, starts=starts, ends=ends):
+            """True when the pages at a and b, a before b, are both inside the same known area."""
+            i = bisect.bisect_right(starts, a) - 1
+            return i >= 0 and b + PAGE <= ends[i]
         last = [None, None]                                      # address and page of the page before
         for va, fo, size in mm.mapped(pgd):
             n = fo >> 12
-            if last[0] == va and last[1] == n and va not in starts and n - 1 not in owned and n not in owned:
+            if last[0] == va and last[1] == n and n - 1 not in owned and n not in owned and one_area(va - PAGE, va):
                 edges[n - 1] = PROVEN
-            if size > PAGE and not any(a in starts for a in range(va + PAGE, va + size, PAGE)):
-                for j in range(n, n + (size >> 12) - 1):         # one large block is one piece of memory
-                    if j < len(edges) and j not in owned and j + 1 not in owned:
-                        edges[j] = PROVEN
+            for j in range(n, min(n + (size >> 12) - 1, len(edges))):    # the pages inside one large block
+                a = va + (j - n) * PAGE
+                if j not in owned and j + 1 not in owned and one_area(a, a + PAGE):
+                    edges[j] = PROVEN
             last = [va + size, n + (size >> 12)]
     return len(done)
 
@@ -108,12 +121,13 @@ class PageOrder:
                 self.add(span(h), kind, artifact, details(h))
         return good
 
-    def add(self, span, kind, artifact, details='', text=True, saved_as=''):
-        """Keep something that crosses an unproven page edge, once per content. text: show the text on both sides."""
+    def add(self, span, kind, artifact, details='', text=True, saved_as='', home=None):
+        """Keep something that crosses an unproven page edge, once per content and home, the file its first page belongs
+        to. text: show the text on both sides."""
         start, end = span
         gaps = self.gaps(start, end)
         raw = self.m[start:end]
-        key = (kind, artifact, hashlib.sha256(raw).digest())
+        key = (kind, artifact, home, hashlib.sha256(raw).digest())
         row = self.joins.get(key)
         if row is None:
             first, after = gaps[0], gaps[1] if len(gaps) > 1 else end

@@ -3061,13 +3061,14 @@ __artifacts_v2__ = {
             "only the link between them is in doubt. Reason says when the kernel's page cache places the pages on either side of an "
             "unproven edge in different files, or in parts of one file that do not follow each other: what is after that edge then belongs "
             "to something else. Size is the item's length in bytes, and Copies is the number of places in the dump the same bytes were "
-            "found. Would Be In names the artifact, or the kind of app record; records left out of the record search say Carved App Records "
-            "even when that artifact was not selected or another one would also have shown them. Pictures and videos are saved in the "
-            "unproven_page_joins folder beside this report and are not shown here. Times are in Details as text, so these rows are not in "
-            "the timeline. Records of tables that no artifact reads are included only when Carved App Records is also selected. When the "
-            "process list is not found, no two pages can be shown to follow each other, so what crosses a page edge is here unless it was "
-            "also found in one piece or is a complete PNG held by its CRCs. One test dump's memory is damaged (a large share of the kernel "
-            "addresses sampled have a wrong bit), so what these rows hold can be wrong there; the run log says when a dump is damaged."),
+            "found (app records that start in different known files are separate rows). Would Be In names the artifact, or the kind of app "
+            "record; records left out of the record search say Carved App Records even when that artifact was not selected or another one "
+            "would also have shown them. Pictures and videos are saved in the unproven_page_joins folder beside this report and are not "
+            "shown here. Times are in Details as text, so these rows are not in the timeline. Records of tables that no artifact reads are "
+            "included only when Carved App Records is also selected. When the process list is not found, no two pages can be shown to "
+            "follow each other, so what crosses a page edge is here unless it was also found in one piece or is a complete PNG held by its "
+            "CRCs. One test dump's memory is damaged (a large share of the kernel addresses sampled have a wrong bit), so what these rows "
+            "hold can be wrong there; the run log says when a dump is damaged."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "link",
