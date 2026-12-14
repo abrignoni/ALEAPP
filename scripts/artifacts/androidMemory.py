@@ -3572,7 +3572,7 @@ __artifacts_v2__ = {
             "artifact reads are included only when Carved App Records is also selected. When the process list is not "
             "found, nothing can be shown to belong together, so everything that crosses a page edge is here."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
-        "output_types": "standard",
+        "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "link",
     },
 }

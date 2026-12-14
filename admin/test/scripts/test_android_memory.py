@@ -849,6 +849,9 @@ class PageOrder(unittest.TestCase):
             self.assertEqual(weak, [e['weak'] for e in got])
             self.assertFalse(any(e['weak'] for e in logd_records.find_serialized(m)))
 
+    def test_unproven_joins_stay_out_of_the_timeline(self):
+        self.assertEqual(['html', 'tsv', 'lava'], androidMemory.__artifacts_v2__['androidMemoryUnprovenPageJoins']['output_types'])
+
     def test_table_definition_across_an_edge_is_not_used(self):
         sql = b'CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT)\0'
         for at, want in ((100, 1), (P - 20, 0)):
