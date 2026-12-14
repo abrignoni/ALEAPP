@@ -674,6 +674,24 @@ class Joins(unittest.TestCase):
         self.assertEqual(('2023-11-14 22:13:20.123', '2023-11-14 22:13:20'),
                          (artifact_parsers.webkit(13344473600123000), artifact_parsers.sec(1700000000)))
 
+    def test_profile_name_is_kept_when_another_user_has_the_same_id(self):
+        rid = artifact_parsers.PROFILE_MIN_ID
+        db = 'rebuilt file /data/%s/com.samsung.android.providers.contacts/databases/profile_sa.db'
+        blank = dict.fromkeys(('offset', 'copies', 'other_offsets', 'data2', 'data3'))
+        row = lambda where, **more: dict(blank, source=db % where, **more)
+        parsed = {'contacts': [row(w, rowid=rid, display_name=n) for w, n in (('data', 'a'), ('user/10', 'b'))],
+                  'contact_data': [row('data', raw_contact_id=rid, mimetype_id=5, data1='1')]}
+        artifact_parsers.resolve(parsed)
+        self.assertEqual([('a', '1'), ('b', 'b')], [(r['name'], r['value']) for r in parsed['device_owner_profile']])
+
+    def test_vault_is_the_albums(self):
+        src = 'rebuilt file /data/data/com.enchantedcloud.photovault/databases/ppv.db'
+        for uid, own, want in (('x', None, 'decoy vault'), ('x', 'albums', 'decoy vault'), ('y', 'albums', 'main vault'), ('y', None, None)):
+            parsed = {'vault_albums': [dict(source=src, uid='x', name='n', bucket_id='albums_decoy')],
+                      'vault_media': [dict(source=src, album_id=uid, bucket_id=own)]}
+            artifact_parsers.resolve(parsed)
+            self.assertEqual(want, parsed['vault_media'][0]['vault_kind'])
+
     def test_note_text_in_a_blob_is_read(self):
         note = dict(UUID='u', title='t', filePath='/data/data/com.samsung.android.app.notes/x', createdAt=1700000000000)
         src = 'rebuilt file /data/data/com.samsung.android.app.notes/databases/sdoc.db'
@@ -1272,6 +1290,7 @@ class Readers(unittest.TestCase):
                                    (3, proto((1, 'name'), (4, os.urandom(300).hex())))))
         path = '/data/data/com.google.android.gms/files/AppDataSearch/main/cur/ds.docs'
         self.assertTrue(app_search_index.DOCS.search(path))
+        self.assertFalse(app_search_index.DOCS.search(path.replace('com.google.android.gms', 'com.example')))
         head = b'\0' * 8 + b'\x12' + bytes([len(uri)]) + uri.encode()
         for data, want in ((head + body, 1), (head + body[:-40], 0)):
             m, cache = dump({path: data})

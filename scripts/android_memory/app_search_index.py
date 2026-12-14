@@ -16,7 +16,7 @@ import zlib
 
 from . import page_cache
 
-DOCS = re.compile(r'/AppDataSearch/[^/]+/(?:[^/]+/)?ds\.docs$')
+DOCS = re.compile(r'/com\.google\.android\.gms/files/AppDataSearch/[^/]+/(?:[^/]+/)?ds\.docs$')
 URI = re.compile(rb'\x12([\x01-\x7f]|[\x80-\xff][\x01-\x7f])((?:content|android-app|https?|[a-z][a-z0-9+.\-]{1,30})://[\x21-\x7e]{3,})')
 COLUMNS = ['indexed_utc', 'app', 'type', 'name', 'text', 'sender', 'recipient', 'conversation', 'phone', 'email',
            'keywords', 'other_properties', 'uri', 'user', 'copies', 'index_file']

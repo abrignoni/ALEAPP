@@ -1492,7 +1492,9 @@ def resolve(parsed):
                               raw_contact_id=d['raw_contact_id'], source=d['source'], copies=d['copies'],
                               other_offsets=d['other_offsets']))
     for c in parsed.get('contacts', []):
-        if _owner_row(c, c['rowid']) and not any(o['raw_contact_id'] == c['rowid'] for o in owner):
+        # another user's profile can use the same id: only this database's rows show the name is already listed
+        if _owner_row(c, c['rowid']) and not any(o['raw_contact_id'] == c['rowid'] and
+                                                 _known_db(o['source']) == _known_db(c['source']) for o in owner):
             owner.append(dict(offset=c['offset'], name=c['display_name'], kind='name', value=c['display_name'], type=None,
                               custom_label=None, raw_contact_id=c['rowid'], source=c['source'], copies=c['copies'],
                               other_offsets=c['other_offsets']))
@@ -1732,11 +1734,12 @@ def resolve(parsed):
     # Photo vault: MediaFile.album_id -> Album.uid; bucket 'albums_decoy' is the decoy (fake PIN) vault
     kind = lambda b: 'decoy vault' if b and 'decoy' in b else 'main vault' if b else None
     albums = _Lookup(parsed.get('vault_albums', []), 'uid', 'name')
+    buckets = _Lookup(parsed.get('vault_albums', []), 'uid', 'bucket_id')
     for a in parsed.get('vault_albums', []):
         a['vault_kind'] = kind(a.get('bucket_id'))
     for v in parsed.get('vault_media', []):
         v['album_name'] = albums.get(v['source'], v['album_id'])
-        v['vault_kind'] = kind(v.get('bucket_id'))
+        v['vault_kind'] = kind(buckets.get(v['source'], v['album_id']) or v.get('bucket_id'))
 
     # Evernote: messages.sender_id -> identities.user_id
     who = _Lookup(parsed.get('evernote_identities', []), 'user_id', 'name')
