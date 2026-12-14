@@ -27,6 +27,7 @@ __artifacts_v2__ = {
 }
 
 import scripts.artifacts.artGlobals as aG
+from scripts.artifacts.storagePathViews import android_user
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 DECODE_DIC = {'a': 'b', 'b': 'a', 'c': 'c', 'd': 'd', 'e': 'f', 'f': 'e', 'g': 'g', 'h': 'p', 'i': 'r', 'j': 'q',
@@ -66,15 +67,6 @@ def get_db_data(file_found):
     return all_rows
 
 
-def get_user(file_found):
-    """If record located within secure folder path, retrieve user value (usually 150)"""
-    file_found = file_found.replace('\\', '/')  # a Windows seeker stages backslash paths
-    if '/user/1' in file_found:
-        start = file_found.find('/user/') + 6
-        return file_found[start:start + 3]
-    return 0
-
-
 @artifact_processor
 def get_smyfiles_OpHistory(context):
     files_found = context.get_files_found()
@@ -92,7 +84,7 @@ def get_smyfiles_OpHistory(context):
         if not file_found.lower().endswith('.db'):
             continue
 
-        user = get_user(file_found)
+        user = android_user(context.get_relative_path(file_found))
         source_path = file_found
         all_rows = get_db_data(file_found)
         if all_rows == 0:
