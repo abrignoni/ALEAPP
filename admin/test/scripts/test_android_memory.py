@@ -225,6 +225,19 @@ class Apps(unittest.TestCase):
         rows = installed_apps.apps(m, cache, quiet)
         self.assertEqual([('com.example.a', 10123, '7', P)], [(r['package'], r['uid'], r['version'], r['offset']) for r in rows])
 
+    def test_data_folder_is_the_one_of_the_row_s_user(self):
+        listed = ''.join('%s 10123 0 %s default:targetSdkVersion=30 none 0 1 1 @null\n' % x for x in (
+            ('com.example.a', '/data/user/0/com.example.a'), ('com.example.b', '/data/user_de/0/com.example.b'),
+            ('com.example.c', '/data/data/com.example.c'), ('com.example.d', '/data/system'),
+            ('com.example.e', '/mnt/expand/11-22/user/0/com.example.e')))
+        state = b'<package-restrictions>' + b''.join(b'<pkg name="com.example.%c"/>' % c for c in b'abcde') + b'</package-restrictions>'
+        m, cache = dump({'/data/system/packages.list': listed.encode(), '/data/system/users/0/package-restrictions.xml': state,
+                         '/data/system/users/150/package-restrictions.xml': state})
+        got = {(r['user'], r['package'][-1]): r['data_dir'] for r in installed_apps.apps(m, cache, quiet)}
+        self.assertEqual([x.split(' ')[3] for x in listed.splitlines()], [got[0, c] for c in 'abcde'])
+        self.assertEqual(['/data/user/150/com.example.a', '/data/user_de/150/com.example.b', '/data/user/150/com.example.c', '',
+                          '/mnt/expand/11-22/user/150/com.example.e'], [got[150, c] for c in 'abcde'])
+
     def test_task_with_only_a_snapshot_record_keeps_its_offset(self):
         m, cache = dump({'/data/system_ce/0/snapshots/7.proto': proto((1, 1))})
         self.assertEqual([P], [r['offset'] for r in task_snapshots.tasks(m, cache, quiet)])
@@ -770,6 +783,10 @@ class DamagedPages(unittest.TestCase):
         self.assertEqual((b'ab', True), sqlite_pages._payload(pages, b'\0' * 10 + b'ab', 10, 2))      # pylint: disable=protected-access
         self.assertEqual((b'ab', False), sqlite_pages._payload(pages, b'\0' * 10 + b'ab', 10, 5))     # pylint: disable=protected-access
 
+    def test_record_whose_sizes_do_not_add_up_is_not_whole(self):
+        for head, want in ((b'\x03\x0f\x0f', True), (b'\x03\x0f\x13', False), (b'\x03\x0f\x00', False)):   # a 1, b 1 / 3 / 0 bytes
+            self.assertEqual(want, sqlite_pages._record(head + b'ab', 5)[1])       # pylint: disable=protected-access
+
 
 class PageOrder(unittest.TestCase):
     """What crosses a page edge is one piece only when the pages are shown to follow each other."""
@@ -902,6 +919,18 @@ class PageOrder(unittest.TestCase):
         self.assertEqual((7, 1), (sum(r['ncols'] == 2 for r in rows), len(split)))
         row, end = next(iter(split.values()))
         self.assertTrue(row['offset'] < 3 * P < end)
+
+    def test_row_across_an_edge_is_dropped_only_for_a_copy_of_its_own_database(self):
+        a, b = 'rebuilt file /data/user/0/x/a.db', 'rebuilt file /data/user/150/x/a.db'
+        for mine, whole, kept in ((b, [a], 1), (b, [a, b], 0), (b, [a, 'carved'], 0), ('carved', [a], 0), ('carved', [a, b], 1)):
+            one = object.__new__(android_memory.Dump)
+            one.m = bytes(2 * P)
+            one._order, one.page_cache = page_order.PageOrder(one.m), {}     # pylint: disable=protected-access
+            row = dict(offset=P - 9, source_table='t', body='x')
+            with mock.patch('scripts.android_memory.artifact_parsers.parse', return_value={'notes': [dict(row, source=mine)]}), \
+                    mock.patch('scripts.android_memory.schema_match.label_rows', return_value=[]):
+                one._split_rows({P - 9: ({}, P + 9)}, None, {'notes': [dict(row, source=s) for s in whole]})   # pylint: disable=protected-access
+            self.assertEqual(kept, len(one.order.joins), (mine, whole))
 
 
 class Damaged(unittest.TestCase):
@@ -1126,10 +1155,11 @@ class Readers(unittest.TestCase):
             self.assertEqual(want, len(app_search_index.scan(m, cache, log=quiet)))
 
     def test_search_offset_is_where_its_url_is(self):
-        long, short = ('https://example.com/search?q=a&x=1', 10), ('https://example.com/search?q=a', 99)
+        long, short = ('https://example.com/search?q=a&x=1', 10, False), ('https://example.com/search?q=a', 99, False)
         for pair in ((long, short), (short, long)):
             self.assertEqual(short, browser_memory._plainest(*pair))  # pylint: disable=protected-access
-        self.assertEqual((short[0], 7), browser_memory._plainest(short, (short[0], 7)))  # pylint: disable=protected-access
+        self.assertEqual((short[0], 7, False), browser_memory._plainest(short, (short[0], 7, False)))  # pylint: disable=protected-access
+        self.assertEqual(long, browser_memory._plainest((short[0], 7, True), long))      # pylint: disable=protected-access
 
 
 if __name__ == '__main__':

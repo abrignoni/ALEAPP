@@ -170,7 +170,8 @@ class Dump:
         return rows, split
 
     def _split_rows(self, split, schemas, parsed):
-        """Keep apart the rows of split that an artifact would have shown and that were not also found whole."""
+        """Keep apart the rows of split that an artifact would have shown and that were not also found whole in the same
+        database, in one that is not known, or (when the row's own is not known) in a single database."""
         from . import artifact_parsers, page_cache, schema_match
 
         def same(row):
@@ -179,11 +180,14 @@ class Dump:
         rows = [r for r, _end in split.values()]
         page_cache.name_carved(rows, self.page_cache)
         for name, found in artifact_parsers.parse(list(schema_match.label_rows(rows, schemas))).items():
-            have = {same(r) for r in parsed.get(name, ())}
+            have = {}
+            for r in parsed.get(name, ()):
+                have.setdefault(same(r), set()).add(artifact_parsers.known_db(r['source']))
             for r in found:
-                if same(r) not in have:
+                home, homes = artifact_parsers.known_db(r['source']), have.get(same(r), ())
+                if not (home in homes or None in homes or home is None and len(homes) == 1):
                     self.order.add((r['offset'], split[r['offset']][1]), 'app record', name.replace('_', ' '),
-                                   'fits table %s; %s' % (r['source_table'], r['source']))
+                                   'fits table %s; %s' % (r['source_table'], r['source']), home=home)
 
     def close(self):
         from .kernel_procs import forget

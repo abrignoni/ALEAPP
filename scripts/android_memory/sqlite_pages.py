@@ -166,7 +166,9 @@ def _payload(pages, page, p, total):
     return bytes(data), len(data) >= total
 
 
-def _record(buf):
+def _record(buf, total):
+    """(values, whole). whole: the sizes in the record's header add up to total, its own size. SQLite takes a record
+    where they do not for a damaged one (OP_Column in vdbe.c)."""
     hl, p = varint(buf, 0)
     types = []
     while p < hl:
@@ -186,7 +188,7 @@ def _record(buf):
             except ValueError:
                 vals.append(raw.decode('utf-8', 'replace'))
         q += n
-    return vals
+    return vals, p == hl and q == total
 
 
 def table_rows(pages, root):
@@ -222,7 +224,8 @@ def table_rows(pages, root):
                 if rowid >= 1 << 63:                      # varints are unsigned; a rowid is a signed 64-bit integer
                     rowid -= 1 << 64
                 buf, complete = _payload(pages, page, p, total)
-                out.append((rowid, _record(buf), complete, pages.dump_offset(n, c)))
+                vals, whole = _record(buf, total)
+                out.append((rowid, vals, complete and whole, pages.dump_offset(n, c)))
             except (IndexError, ValueError, struct.error):
                 stats['bad_cells'] = stats.get('bad_cells', 0) + 1
     out.sort(key=lambda r: r[0])

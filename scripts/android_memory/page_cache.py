@@ -205,11 +205,11 @@ def add_wal_rows(rows, m, cache, log=print):
     return rows + logged
 
 
-CUT = ' (row cut short: its last values were not in RAM)'
+CUT = ' (row cut short or damaged: some of its values may be missing or wrong)'
 
 
 def mark_cut(tables, labelled):
-    """Say so in the source of every row of tables read from a record with part of it missing. Done once the
+    """Say so in the source of every row of tables read from a record with part of it missing or damaged. Done once the
     tables have been joined, because the joins compare sources."""
     cut = {(x[0]['offset'], x[0]['source']) for x in labelled if x[0].get('cut')}
     for rows in tables:

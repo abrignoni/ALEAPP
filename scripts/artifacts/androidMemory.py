@@ -578,7 +578,8 @@ __artifacts_v2__ = {
             "/data/system/users/<user>/package-restrictions.xml (per-user state; Never Launched is the stored nl attribute; Install Reason "
             "'user' is PackageManager.INSTALL_REASON_USER) and, when in RAM, /data/system/packages.xml (version code, first install and "
             "last update times, installer). User is empty for a package whose per-user file was not in RAM. Those files hold the app id; "
-            "for a user other than 0, UID is user * 100000 + app id."),
+            "for a user other than 0, UID is user * 100000 + app id. packages.list holds user 0's data folder; for another user, Data Folder is "
+            "that path with the user's number in place of 0, worked out rather than read."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
         "artifact_icon": "package",

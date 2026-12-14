@@ -18,6 +18,7 @@ from . import prefs_xml
 
 RESTRICT = re.compile(r'^/data/system/users/(\d+)/package-restrictions\.xml$')
 USERFILE = re.compile(r'^/data/system/users/(\d+)\.xml$')
+DATA_DIR = re.compile(r'^(/data|/mnt/expand/[^/]+)/(data|user/0|user_de/0)/([^/]+)$')
 ENABLED = {'0': 'default', '1': 'enabled', '2': 'disabled', '3': 'disabled by user', '4': 'disabled until used'}
 INSTALL_REASON = {'0': 'unknown', '1': 'device policy', '2': 'device restore', '3': 'device setup', '4': 'user'}
 COLUMNS = ['user', 'package', 'uid', 'kind', 'installed_for_user', 'enabled_state', 'stopped', 'never_launched',
@@ -128,6 +129,16 @@ def apps(m, cache, log=print):
     return rows
 
 
+def _data_dir(path, user):
+    """The app's data folder for user. packages.list holds the folder of user 0 (Settings.writePackageListLPrInternal);
+    the one of another user has that user's number in its place (Environment.getDataUserCePackageDirectory and
+    getDataUserDePackageDirectory). Empty when the path has another shape."""
+    if not user:
+        return path
+    x = DATA_DIR.match(path)
+    return '%s/%s/%d/%s' % (x.group(1), 'user_de' if x.group(2) == 'user_de/0' else 'user', user, x.group(3)) if x else ''
+
+
 def _row(user, name, a, info, px, disabled, off, source):
     def flag(k):
         return 'yes' if a.get(k) == 'true' else ''
@@ -144,7 +155,7 @@ def _row(user, name, a, info, px, disabled, off, source):
                 last_update_utc=px.get('last_update_utc', ''),
                 version=px.get('version') or info.get('version', ''),
                 installer=px.get('installer') or info.get('installer', ''), code_path=px.get('code_path', ''),
-                data_dir=info.get('data_dir', ''), debuggable='yes' if info.get('debuggable') else '',
+                data_dir=_data_dir(info.get('data_dir', ''), user), debuggable='yes' if info.get('debuggable') else '',
                 target_sdk=info.get('target_sdk'), disabled_components=len(disabled) or '', source=source)
 
 

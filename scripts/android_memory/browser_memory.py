@@ -147,8 +147,9 @@ def _runs(mm, pgd, vma_ranges):
 
 
 def _plainest(*copies):
-    """Of (URL, offset) pairs, the shortest URL with its own offset, the lowest when several are as short."""
-    return min(copies, key=lambda c: (len(c[0]), c[1]))
+    """Of (URL, offset, cut) copies, the shortest URL that is not cut, with its own offset, the lowest when several are
+    as short. A cut one only when every copy is."""
+    return min(copies, key=lambda c: (c[2], len(c[0]), c[1]))
 
 
 def scan(k, mm, log=print):
@@ -196,15 +197,15 @@ def scan(k, mm, log=print):
                 key = (b[0], user, s[0], s[2], s[1])
                 rec = found.get(key)
                 fo = offs[o >> 12] + (o & 0xfff)
+                copy = (url[:1000], fo, cut and end >= len(buf) - 1)
                 if rec is None:
                     found[key] = rec = dict(offset=fo, browser=b[1], package=b[0], user=user, engine=s[0], kind=s[1],
-                                            query=s[2], url=url[:1000], copies=0, processes=set(), in_history=None,
-                                            _offs=set(), _cut=True)
-                rec['_cut'] = rec['_cut'] and cut and end >= len(buf) - 1     # one whole copy is enough
+                                            query=s[2], url=copy[0], copies=0, processes=set(), in_history=None,
+                                            _offs=set(), _cut=copy[2])
                 rec['_offs'].add(fo)                               # copies = distinct places in the dump
                 rec['copies'] = len(rec['_offs'])
                 rec['processes'].add(pname)
-                rec['url'], rec['offset'] = _plainest((rec['url'], rec['offset']), (url[:1000], fo))
+                rec['url'], rec['offset'], rec['_cut'] = _plainest((rec['url'], rec['offset'], rec['_cut']), copy)
     rows = list(found.values())
     for r in rows:
         r.pop('_offs', None)
