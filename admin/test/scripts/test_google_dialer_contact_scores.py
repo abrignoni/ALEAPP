@@ -1,5 +1,7 @@
 import csv
 import json
+import os
+import site
 import sqlite3
 import subprocess
 import sys
@@ -29,10 +31,18 @@ class TestGoogleDialerContactScores(unittest.TestCase):
             profile = root / 'scores.alprofile'
             profile.write_text(json.dumps({'leapp': 'aleapp', 'format_version': 1,
                                            'plugins': ['googleDialerContactScores']}), encoding='utf-8')
+            # The home and settings folders are private so the run cannot touch the examiner's
+            # history; the user site folder is pinned first, since it is found from them.
+            home = root / 'home'
+            home.mkdir()
+            environment = dict(os.environ, HOME=str(home), USERPROFILE=str(home),
+                               APPDATA=str(home), XDG_CONFIG_HOME=str(home),
+                               PYTHONUSERBASE=site.getuserbase())
             run = subprocess.run(
                 [sys.executable, str(repo / 'aleapp.py'), '-t', 'fs', '-i', str(evidence),
                  '-m', str(profile), '-o', str(root), '--custom_output_folder', 'report'],
-                cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+                cwd=repo, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, check=False)
             self.assertEqual(run.returncode, 0, run.stdout)
             report = root / 'report'
             with closing(sqlite3.connect(report / '_lava_artifacts.db')) as db:
