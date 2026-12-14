@@ -205,6 +205,25 @@ class MM:
     def mm_of(self, c):
         return self.k.v2f(self.k.q(c, self.MM))
 
+    def mapped(self, pgd):
+        """(address, dump offset, size) of the pages and blocks a process has in RAM, in address order."""
+        def walk(t, level, base):
+            s = SHIFTS[4 - level]
+            for i, e in enumerate(struct.unpack_from('<512Q', self.m, t)):
+                if not e & 1:
+                    continue
+                va = base + (i << s)
+                if level > 1 and e & 2:
+                    low = self._p2f(e & MASK)
+                    if low is not None and low + 4096 <= len(self.m):
+                        yield from walk(low, level - 1, va)
+                    continue
+                f = self._p2f(e & MASK & ~((1 << s) - 1)) if e & 2 or level > 1 else None
+                if f is not None and f + (1 << s) <= len(self.m):
+                    yield va, f, 1 << s
+        if pgd is not None and pgd + 4096 <= len(self.m):
+            yield from walk(pgd, self.levels, 0)
+
     def swapped_pages(self):
         """(entries of swapped-out pages, entries of pages in RAM, processes) over every process's page tables. A page
         that several processes share counts once for each."""

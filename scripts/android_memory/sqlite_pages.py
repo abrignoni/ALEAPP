@@ -204,13 +204,16 @@ def table_rows(pages, root):
         if page is None or page[hdr] not in (0x05, 0x0D):
             stats['pages_missing'] += 1
             continue
-        stats['pages_read'] += 1
         kind = page[hdr]
-        cells = _cells(page, hdr)
-        if kind == 0x05:
-            stack.append(struct.unpack_from('>I', page, hdr + 8)[0])          # right-most child
-            for c in cells:
-                stack.append(struct.unpack_from('>I', page, c)[0])
+        try:
+            cells = _cells(page, hdr)
+            below = [struct.unpack_from('>I', page, c)[0] for c in [hdr + 8] + list(cells)] if kind == 0x05 else []
+        except struct.error:                              # damaged: its cells do not fit in the page
+            stats['pages_missing'] += 1
+            continue
+        stats['pages_read'] += 1
+        if kind == 0x05:                                  # the right-most child is in the page header
+            stack.extend(below)
             continue
         for c in cells:
             try:

@@ -104,12 +104,13 @@ def collect_schemas(rows):
 SQL_TEXT = re.compile(rb'CREATE TABLE (?:IF NOT EXISTS )?["`\[]?([A-Za-z_][A-Za-z0-9_]*)["`\]]?\s*\(')
 
 
-def text_schemas(m, schemas, log=print):
+def text_schemas(m, schemas, log=print, order=None):
     """Table definitions from CREATE TABLE text anywhere in memory (the SQL an app's SQLite keeps after opening
     a database), for tables with no definition with the same columns in `schemas` (sqlite_master records).
     Adds them to `schemas` in place: rows of a database whose table list was not in RAM can then still be
-    labelled, even when another app has a table of the same name."""
-    n = 0
+    labelled, even when another app has a table of the same name. order: text that crosses an unproven page edge is
+    not used, since column names from two places would label rows wrongly."""
+    n = split = 0
     seen = {(t, tuple(c[0] for c in s['cols'])) for t, lst in schemas.items() for s in lst}
     for x in SQL_TEXT.finditer(m):
         table = x.group(1).decode('ascii')
@@ -124,11 +125,16 @@ def text_schemas(m, schemas, log=print):
         key = (table, tuple(c[0] for c in p[1]))  # pylint: disable=unsubscriptable-object
         if key in seen:
             continue
+        if order is not None and order.gaps(x.start(), x.start() + raw.rfind(b')') + 1):
+            split += 1
+            continue
         seen.add(key)
         schemas.setdefault(table, []).append(dict(table=table, cols=p[1], sql=sql, offset=x.start(), from_text=True,  # pylint: disable=unsubscriptable-object
                                                   affs=[affinity(c[1]) for c in p[1]]))  # pylint: disable=unsubscriptable-object
         n += 1
     log('    table definitions from SQL text in memory: %d (not in a sqlite_master record in RAM)' % n)
+    if split:
+        log('    table definitions not used, they cross an unproven page edge: %d' % split)
     return n
 
 MAX_ADDED_COLUMNS = 40     # rows written before ALTER TABLE ADD COLUMN carry fewer columns

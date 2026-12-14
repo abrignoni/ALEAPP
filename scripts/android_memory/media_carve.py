@@ -265,15 +265,37 @@ def _candidates(m, a, b):
     return out
 
 
-def carve(m, outdir, progress=print, path=None):
+def png_whole(m, start, gaps):
+    """True when every page edge in gaps lies inside a chunk: the chunk's CRC then covers both sides of it. An edge
+    right between two chunks could join two pictures."""
+    p, starts = start + 8, set()
+    while p + 12 <= len(m) and p <= max(gaps):
+        starts.add(p)
+        p += 12 + struct.unpack_from('>I', m, p)[0]
+    return not starts & set(gaps)
+
+
+def candidates(m, path, order):
+    """(files that are one piece, files that cross an unproven page edge), as carve takes them."""
+    hits = sorted(parscan.scan(path, m, _candidates))
+    good, rest = [], []
+    for h in hits:
+        gaps = order.gaps(h[0], h[1])
+        sure = not gaps or (h[2] == 'png' and h[3].startswith('complete') and png_whole(m, h[0], gaps))
+        (good if sure else rest).append(h)
+    have = {h[5] for h in good}
+    return sorted(good + [h for h in rest if h[5] in have]), [h for h in rest if h[5] not in have]
+
+
+def carve(m, outdir, hits, progress=print):
     """Return one row per distinct carved file (by SHA-256); files are written to outdir.
-    With the dump path, candidates are found in parallel."""
+    hits: one of the lists of candidates()."""
     outdir = str(outdir)
     if outdir.startswith('\\\\?\\'):                # ALEAPP passes extended-length paths
         outdir = outdir[4:]
     os.makedirs(outdir, exist_ok=True)
     found = {}
-    for o, stop, ext, status, info, h in sorted(parscan.scan(path, m, _candidates)):
+    for o, stop, ext, status, info, h in hits:
         if h in found:
             found[h]['_offs'].add(o)                   # copies = distinct places in the dump
             found[h]['copies'] = len(found[h]['_offs'])

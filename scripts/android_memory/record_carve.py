@@ -397,13 +397,6 @@ def _group_scan(m, a, b, groups, skip=b''):
     return out
 
 
-def _one_piece(at, first, last):
-    """True when the memory pages first..last can hold one record: none belongs to a known file, or all are
-    consecutive pages of the same file. at: {memory page: (path, page of the file)}."""
-    start = at.get(first)
-    return all(at.get(n) == (start and (start[0], start[1] + n - first)) for n in range(first + 1, last + 1))
-
-
 def _join_loose_copies(found):
     """found: {(table, record digest, owning file or None): [offset, values, copy offsets, owning file]}. The same
     record in two databases stays two records. A copy in memory that belongs to no known file is counted with the
@@ -418,7 +411,7 @@ def _join_loose_copies(found):
             rec[2] |= loose[2]
 
 
-def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
+def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
     """Carve records of every table whose database was only partly in RAM.
 
     cache: {path: (size, {page index: dump offset})} from the page cache. Tables are taken from each
@@ -426,6 +419,7 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
     Every table is searched, in one pass per column count, so the result does not depend on machine speed.
     A record that fits more than one table is given to the first in a fixed order (likely user content
     first: table name, then number of text columns). Pages that cannot hold these records are not searched.
+    order: page_order.PageOrder; a record that crosses an unproven page edge goes to its joins.
     only: a set of table names to limit the search to (None: every table).
     Returns (labelled rows in the form page_cache.read_databases gives, rows for the carved_records table)."""
     import collections
@@ -441,40 +435,51 @@ def from_cache(m, cache, path=None, log=print, per_call=6, only=None):
         names = ' '.join(t for _p, t in by_sql[sql])
         texts = sum(1 for c in info[sql] if c[1] == 'text')
         return (not USER_WORDS.search(names), -texts, -len(info[sql]), sql)
-    order = sorted(by_sql, key=score)
+    ranked = sorted(by_sql, key=score)
     byn = collections.defaultdict(list)
-    for sql in order:
+    for sql in ranked:
         byn[len(info[sql])].append(sql)
     groups = [(n, union_pattern([info[q] for q in byn[n]]), [(q, signature(info[q])) for q in byn[n]])
               for n in sorted(byn)]
     ndb = len({p for v in by_sql.values() for p, _t in v})
     log('    record carving%s: %d tables of %d incomplete databases, %d column counts; %.0f%% of memory to search'
-        % (' (tables read by artifacts)' if only is not None else '', len(order), ndb, len(groups), 100.0 * (len(skip) - sum(1 for x in skip if x)) / max(1, len(skip))))
-    t0, found, elsewhere, split = time.time(), {}, 0, 0
-    at = {fo >> 12: (p, i) for p, (_size, pages) in cache.items() if '<inode' not in p for i, fo in pages.items()}
+        % (' (tables read by artifacts)' if only is not None else '', len(ranked), ndb, len(groups), 100.0 * (len(skip) - sum(1 for x in skip if x)) / max(1, len(skip))))
+    t0, found, elsewhere, split = time.time(), {}, 0, []
     owner = {fo >> 12: re.sub(r'-(wal|journal)$', '', p)
              for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
         for keys, o, q, vals, digest in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
-            if not _one_piece(at, o >> 12, (q - 1) >> 12):
-                split += 1                       # pages side by side in RAM but not in a file: not one record
-                continue
             home = owner.get(o >> 12)            # the file this page of memory belongs to, when known
             key = keys[0] if home is None else next((k for k in keys if any(p == home for p, _t in by_sql[k])), None)
             if key is None:
                 elsewhere += 1                   # a record of another file that happens to fit this layout
+                continue
+            if order.gaps(o, q):
+                split.append((key, digest, o, q))     # pages side by side in RAM: not shown to be one record
                 continue
             rec = found.setdefault((key, digest, home), [o, vals, set(), home])
             rec[0] = min(rec[0], o)
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'
             % (part[0][0], part[-1][0], min(i + per_call, len(groups)), len(groups), len(found), time.time() - t0))
+    whole = {}
+    for (key, digest, _home), rec in found.items():
+        whole.setdefault((key, digest), []).append(rec)
+    apart = 0
+    for key, digest, o, q in split:
+        if (key, digest) in whole:
+            if len(whole[key, digest]) == 1:     # the same bytes were found whole: one more copy of that record
+                whole[key, digest][0][2].add(o)
+            continue
+        apart += 1
+        dbp, table = by_sql[key][0]
+        order.add((o, q), 'app record', 'Carved App Records', 'fits table %s of %s' % (table, dbp))
     _join_loose_copies(found)
     if elsewhere:
         log('    record carving: %d matches left out, found in a file that does not have the table' % elsewhere)
-    if split:
-        log('    record carving: %d matches left out, they run into memory of another file' % split)
+    if apart:
+        log('    record carving: %d matches kept apart, they cross an unproven page edge' % apart)
     labelled, rows = [], []
     for (sql, _sig, _home), (o, vals, copies, home) in sorted(found.items(), key=lambda kv: kv[1][0]):
         cols = info[sql]

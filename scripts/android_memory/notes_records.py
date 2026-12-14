@@ -39,7 +39,7 @@ def _text(v):
 
 
 def _record(m, h, path_at):
-    """Decode a record whose header starts at h. Returns (values, column offsets) or None."""
+    """Decode a record whose header starts at h. Returns (values, column offsets and the record's end) or None."""
     try:
         hl, p = varint(m, h)
         if not 2 <= hl <= MAX_HEADER:
@@ -67,7 +67,7 @@ def _record(m, h, path_at):
             q += n
         if path_at not in offs:
             return None
-        return vals, offs
+        return vals, offs + [q]
     except (ValueError, IndexError):
         return None
 
@@ -83,12 +83,12 @@ def _note_tables(schemas):
     return out
 
 
-def scan(m, schemas, progress=print):
+def scan(m, schemas, progress=print, order=None):
     tables = _note_tables(schemas)
     if not tables:
         progress('  no Samsung Notes table definitions in the dump; skipped')
         return []
-    found = {}
+    found, hits = {}, []
     for x in PATH.finditer(m):
         path_at = x.start()
         best = None
@@ -97,9 +97,11 @@ def scan(m, schemas, progress=print):
             if not r:
                 continue
             vals, offs = r
-            col = offs.index(path_at)
             for table, names, alias in tables:
-                if len(vals) > len(names) or len(names) - len(vals) > 40 or names[col] != 'filePath':
+                if len(vals) > len(names) or len(names) - len(vals) > 40:
+                    continue
+                col = names.index('filePath')             # a NULL, 0 or 1 before it starts at the same byte
+                if col >= len(vals) or offs[col] != path_at or not isinstance(vals[col], str):
                     continue
                 d = dict(zip(names, vals))
                 for n, a in zip(names, alias):
@@ -108,13 +110,13 @@ def scan(m, schemas, progress=print):
                 uuid = d.get('UUID') or d.get('sdocUUID')
                 if not (isinstance(uuid, str) and re.fullmatch(r'[0-9a-f-]{36}', uuid)):
                     continue
-                best = (h, table, d)
+                best = (h, table, d, offs[-1])
                 break
             if best:
                 break
         if not best:
             continue
-        h, table, d = best
+        h, table, d, end = best
         cat = d.get('categoryUUID')
         row = dict(offset=h, source_table=table,
                    note_uuid=d.get('UUID') or d.get('sdocUUID'),
@@ -130,7 +132,14 @@ def scan(m, schemas, progress=print):
                    moved_to_trash_utc=_ms(d.get('recycle_bin_time_moved')),
                    file_path=d.get('filePath'),
                    file_name_time_utc=_ms(int(x.group(1))))
-        key = tuple((k, str(v)) for k, v in row.items() if k != 'offset')
+        hits.append((row, (h, end)))
+
+    def same(hit):
+        return tuple((k, str(v)) for k, v in hit[0].items() if k != 'offset')
+    if order is not None:
+        hits = order.sift(hits, lambda hit: hit[1], same, 'note', 'Samsung Notes', lambda hit: 'table %s' % hit[0]['source_table'])
+    for hit in hits:
+        row, key = hit[0], same(hit)
         if key in found:
             found[key]['_offs'].add(row.get('offset'))     # copies = distinct places in the dump
             found[key]['copies'] = len(found[key]['_offs'])

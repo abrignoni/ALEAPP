@@ -556,3 +556,33 @@ class Kernel:
             if fo is not None and idx < n:
                 pages[idx] = fo
         return iva, size, pages
+
+
+_ready = {}                      # the last dump's calibrated kernel, or why it could not be calibrated
+
+
+def calibrated(m, log=print):
+    """Kernel(m), calibrated once per dump: finding the process list, or that there is none, takes a while. The
+    messages of the calibration go to each caller's log."""
+    if _ready.get('dump') is not m:
+        forget()
+        lines = []
+        k = Kernel(m, log=lines.append)
+        why = None
+        try:
+            k.calibrate()
+        except Exception as ex:  # pylint: disable=broad-exception-caught
+            why = ex
+        _ready.update(dump=m, kernel=k, lines=list(lines), why=why)
+    for s in _ready['lines']:
+        log(s)
+    if _ready['why'] is not None:
+        raise RuntimeError(str(_ready['why'])) from _ready['why']
+    k = _ready['kernel']
+    k.log = log
+    return k
+
+
+def forget():
+    """Let go of the dump kept by calibrated()."""
+    _ready.clear()

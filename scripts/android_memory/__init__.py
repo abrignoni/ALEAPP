@@ -57,12 +57,33 @@ class Dump:
         self.done = set()
         self.failed = {}                                # stage -> why it stopped
         self.carved = []                                # records found by the record search, if it ran
+        self._order = self._media = None
         from .kernel_procs import flipped_bits
         share = flipped_bits(self.m)
         self.damage = '' if share is None or share < DAMAGED else (
             '%.0f%% of the kernel addresses sampled in the dump have a wrong bit, so its memory is damaged' % (100 * share))
         if self.damage:
             _log('Android Memory: %s: %s. Text and numbers read from it can be wrong.' % (os.path.basename(path), self.damage))
+
+    @property
+    def order(self):
+        """Which pages of the dump are known to follow each other (page_order), and what crossed the other edges."""
+        if self._order is None:
+            from . import page_order
+            self._order = page_order.PageOrder(self.m).read(log=_log)
+        return self._order
+
+    def _say_apart(self, n):
+        if n:
+            _log('    %d items cross an unproven page edge: left out of their artifacts, listed in Unproven Page Joins' % n)
+
+    def media(self):
+        """(pictures and videos that are one piece, those that cross an unproven page edge)."""
+        if self._media is None:
+            from . import media_carve
+            self._media = media_carve.candidates(self.m, self.abspath, self.order)
+            self._say_apart(len({h[5] for h in self._media[1]}))
+        return self._media
 
     def _run(self, stage):
         m, db = self.m, self.db
@@ -71,26 +92,30 @@ class Dump:
         _log('Android Memory: %s stage on %s' % (stage, self.path))
         if stage == 'props':
             # only decoded property records: text that merely looks like name=value is not reported
-            props = [r for r in _st.scan_props(m) if r['source'] == 'prop_info']
+            props = self.order.sift([r for r in _st.scan_props(m) if r['source'] == 'prop_info'], lambda r: r['_span'],
+                                    lambda r: (r['name'], r['value']), 'system property', 'System Properties',
+                                    lambda r: '%s = %s' % (r['name'], r['value']))
             seen = {}                                   # one row per name and value, with the number of records
             for r in props:
                 seen.setdefault((r['name'], r['value']), dict(r, copies=0))['copies'] += 1
             _st.write_table(db, None, 'system_properties', list(seen.values()), ['name', 'value', 'copies'])
             from . import boot_records
             _st.write_table(db, None, 'boot_shutdown',
-                            boot_records.build(m, props, self.abspath, _st.T_MIN, _st.T_MAX), boot_records.COLUMNS)
+                            boot_records.build(m, props, self.abspath, _st.T_MIN, _st.T_MAX, self.order), boot_records.COLUMNS)
         elif stage == 'events':
-            tags = _st.load_event_tags(m)
-            ev = _st.scan_events(m, tags, ('am_',))
+            tags = _st.load_event_tags(m, self.order)
+            ev = self.order.sift(_st.scan_events(m, tags, ('am_',)), lambda r: r['_span'], lambda r: r['offset'],
+                                 'event', 'Activity Manager Events',
+                                 lambda r: '%s %s: %s' % (r.get('time_utc') or 'no time', r['event'], r['values']))
             ev.sort(key=lambda r: (r.get('_sort') is None, r.get('_sort') or 0, r['offset']))
             _st.write_table(db, None, 'events', ev,
                             ['time_utc', 'event', 'tag', 'header', 'writer_pid', 'writer_tid', 'writer_uid',
                              'f_user', 'f_pid', 'f_uid', 'f_process', 'f_package', 'f_type', 'f_component',
                              'f_task_id', 'f_reason', 'fields', 'values'])
         elif stage == 'logd':
-            _st.run_logd_stage(m, db, None, YEARS)
+            _st.run_logd_stage(m, db, None, YEARS, self.order)
         elif stage == 'kernel':
-            _st.run_kernel_stage(m, db, None)
+            _st.run_kernel_stage(m, db, None, self.order)
         elif stage in ('records', 'records_app'):
             # records: every table (only for Carved App Records, which runs before the other database artifacts);
             # records_app: only the tables some artifact reads, run before every database artifact
@@ -99,7 +124,7 @@ class Dump:
                 self.done.add(stage)
                 return
             only = None if stage == 'records' else {t for spec in artifact_parsers.ARTIFACTS for t in spec['tables']}
-            self.carved, crow = (record_carve.from_cache(m, self.page_cache, self.path, log=_log, only=only)
+            self.carved, crow = (record_carve.from_cache(m, self.page_cache, self.order, self.path, log=_log, only=only)
                                  if self.page_cache else ([], []))
             _st.write_table(db, None, 'carved_records', crow, record_carve.CARVED_COLUMNS)
             if 'sqlite' in self.done:
@@ -107,11 +132,11 @@ class Dump:
                      'in Carved App Records')
         elif stage == 'sqlite':
             from . import artifact_parsers, notes_records, page_cache, schema_match, sqlite_carve
-            rows = list(sqlite_carve.carve(m))
+            rows, split = self._page_rows(sqlite_carve)
             schemas = schema_match.collect_schemas(rows)
-            _st.write_table(db, None, 'samsung_notes', notes_records.scan(m, schemas, progress=_log),
+            _st.write_table(db, None, 'samsung_notes', notes_records.scan(m, schemas, progress=_log, order=self.order),
                             notes_records.COLUMNS)
-            schema_match.text_schemas(m, schemas, log=_log)
+            schema_match.text_schemas(m, schemas, log=_log, order=self.order)
             if self.page_cache:
                 rows = page_cache.add_wal_rows(rows, m, self.page_cache, log=_log)
             labelled = list(schema_match.label_rows(rows, schemas))
@@ -120,7 +145,9 @@ class Dump:
                 _st.write_table(db, None, 'cached_db_tables', summary,
                                 ['path', 'table', 'rows', 'pages_read', 'pages_missing', 'pages_from_wal'])
                 labelled = rebuilt + self.carved + labelled   # rebuilt rows first: a carved copy of one counts as a copy
-            parsed = artifact_parsers.resolve(artifact_parsers.parse(labelled))
+            parsed = artifact_parsers.parse(labelled)
+            self._split_rows(split, schemas, parsed)
+            parsed = artifact_parsers.resolve(parsed)
             page_cache.mark_cut(parsed.values(), labelled)
             for name in dict.fromkeys(s['name'] for s in artifact_parsers.ARTIFACTS):
                 _st.write_table(db, None, name, parsed.get(name, []), artifact_parsers.field_names(name))
@@ -129,7 +156,38 @@ class Dump:
         db.commit()
         self.done.add(stage)
 
+    def _page_rows(self, sqlite_carve):
+        """(rows of SQLite pages found in memory, {first byte: (row, end)} of those that cross an unproven page edge:
+        a 4 KiB database page is one page of memory, a larger one or one in a write-ahead log is not)."""
+        rows, split = [], {}
+        for r in sqlite_carve.carve(self.m):
+            if r['values'] is not None and (r['page_offset'] % 4096 or r['page_size'] > 4096):
+                end = sqlite_carve.cell_end(self.m, r['offset'])
+                if self.order.gaps(r['offset'], end):
+                    split[r['offset']] = (r, end)
+                    continue
+            rows.append(r)
+        return rows, split
+
+    def _split_rows(self, split, schemas, parsed):
+        """Keep apart the rows of split that an artifact would have shown and that were not also found whole."""
+        from . import artifact_parsers, page_cache, schema_match
+
+        def same(row):
+            return tuple((k, str(v)) for k, v in row.items() if k not in ('offset', 'source', 'copies', 'other_offsets',
+                                                                         'other_possible_tables', 'rowid'))
+        rows = [r for r, _end in split.values()]
+        page_cache.name_carved(rows, self.page_cache)
+        for name, found in artifact_parsers.parse(list(schema_match.label_rows(rows, schemas))).items():
+            have = {same(r) for r in parsed.get(name, ())}
+            for r in found:
+                if same(r) not in have:
+                    self.order.add((r['offset'], split[r['offset']][1]), 'app record', name.replace('_', ' '),
+                                   'fits table %s; %s' % (r['source_table'], r['source']))
+
     def close(self):
+        from .kernel_procs import forget
+        forget()
         self.db.close()
         self.m.close()
         self.fh.close()
@@ -146,8 +204,10 @@ class Dump:
             if s in todo and s not in self.done:
                 _st.T_MIN = int(datetime.datetime(YEARS[0], 1, 1, tzinfo=datetime.timezone.utc).timestamp())
                 _st.T_MAX = int(datetime.datetime(YEARS[1] + 1, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+                before = len(self.order.joins)
                 try:
                     self._run(s)
+                    self._say_apart(len(self.order.joins) - before)
                 except Exception as ex:  # pylint: disable=broad-exception-caught
                     # for example the kernel's process list was not found: the stages after it read what does
                     # not need it, and this stage is not tried again for every artifact

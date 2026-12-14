@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO))
 # pylint: disable=wrong-import-position
 from scripts import android_memory, search_files
 from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, fcm_messages, installed_apps, instagram_pending, java_serial, kernel_mm,
-                                    kernel_procs, leveldb, logd_records, media_carve, net_sockets, notification_policy, page_cache, prefs_xml, record_carve, sqlite_carve, sqlite_pages, stages,
+                                    kernel_procs, leveldb, logd_records, media_carve, net_sockets, notes_records, notification_policy, page_cache, page_order, prefs_xml, record_carve, schema_match, sqlite_carve, sqlite_pages, stages,
                                     task_snapshots, usage_stats)
 from scripts.artifacts import androidMemory
 
@@ -40,6 +40,13 @@ def dump(files, missing=()):
             mem += data[i * P:(i + 1) * P].ljust(P, b'\0')
         cache[path] = (len(data), pages)
     return bytes(mem), cache
+
+
+def pages_of(m, cache=None):
+    """The page order of a dump whose only known pages are those of cached files."""
+    order = page_order.PageOrder(m)
+    page_order.file_edges(order.edges, cache or {})
+    return order
 
 
 def wal_database(rows=300, later=40):
@@ -391,11 +398,11 @@ class Records(unittest.TestCase):
         # SQLite wipes freed space (secure_delete, on by default in some builds)
         m, cache = dump({a: main, other: main[3 * P:]}, {(a, i) for i in range(3, len(main) // P)})
         with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
-            labelled, _rows = record_carve.from_cache(m, cache, log=quiet)
+            labelled, _rows = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
             size, pages = cache.pop(other)
-            loose, _rows = record_carve.from_cache(m, cache, log=quiet)
+            loose, _rows = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
             cache[a + '-wal'] = (size, pages)
-            own, _rows = record_carve.from_cache(m, cache, log=quiet)
+            own, _rows = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
         inside = {o >> 12 for o in cache[a][1].values()}
         self.assertTrue(labelled)
         self.assertTrue(all(r[0]['offset'] >> 12 in inside for r in labelled))
@@ -415,7 +422,7 @@ class Records(unittest.TestCase):
         a, b = '/data/user/0/com.example.a/databases/a.db', '/data/user/150/com.example.a/databases/a.db'
         m, cache = dump({a: main, b: main}, {(p, i) for p in (a, b) for i in range(3, len(main) // P)})
         with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
-            _labelled, rows = record_carve.from_cache(m, cache, log=quiet)
+            _labelled, rows = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
         by = {p: sorted(r['columns'] for r in rows if r['database'] == p) for p in (a, b)}
         self.assertTrue(by[a])
         self.assertEqual(by[a], by[b])
@@ -439,7 +446,7 @@ class Records(unittest.TestCase):
                 gone |= {(path, 3)} if not i else {(path, 1), (path, 2), (path, 3)}
         m, cache = dump(files, gone)
         with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
-            return record_carve.from_cache(m, cache, log=quiet)[1]
+            return record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)[1]
 
     def test_record_fitting_two_layouts_goes_to_the_table_of_its_file(self):
         cols = '(_id INTEGER PRIMARY KEY, title TEXT, body TEXT, a INTEGER, b INTEGER, c INTEGER, d INTEGER, e INTEGER)'
@@ -448,16 +455,6 @@ class Records(unittest.TestCase):
                              [('/data/data/com.example.a/databases/a.db', 'CREATE TABLE message ' + cols)])
         self.assertEqual({('/data/data/com.example.z/databases/z.db', 'zzz')}, {(r['database'], r['table']) for r in got})
         self.assertEqual(5, len(got))
-
-    def test_record_running_into_another_file_is_left_out(self):
-        at = {10: ('a', 4), 11: ('a', 5), 12: ('b', 6), 14: ('b', 9), 15: ('a', 2)}
-        one = record_carve._one_piece  # pylint: disable=protected-access
-        self.assertTrue(one(at, 10, 10))
-        self.assertTrue(one(at, 10, 11))                  # pages 4 and 5 of one file
-        self.assertFalse(one(at, 11, 12))                 # another file
-        self.assertFalse(one(at, 12, 13))                 # memory of no known file
-        self.assertFalse(one(at, 13, 14))                 # out of it into a file
-        self.assertTrue(one(at, 20, 22))                  # none of it belongs to a file
 
     def test_row_with_part_of_it_missing_says_so(self):
         with tempfile.TemporaryDirectory() as d:
@@ -751,6 +748,128 @@ class Swap(unittest.TestCase):
                     mock.patch.object(self.mm, 'cmdline', return_value='com.android.chrome'):
                 rows = browser_memory.scan(k, self.mm, log=quiet)
             self.assertEqual([('some words', want)], [(r['query'], r['kind'].endswith(browser_memory.CUT)) for r in rows])
+
+
+class PageOrder(unittest.TestCase):
+    """What crosses a page edge is one piece only when the pages are shown to follow each other."""
+
+    def sift(self, order, spans, key=None):
+        m = order.m
+        return order.sift(spans, lambda s: s, key or (lambda s: m[s[0]:s[1]]), 'thing', 'Things', lambda s: 'at %d' % s[0])
+
+    def test_edges_of_cached_files(self):
+        a, b = b'a' * (3 * P), b'b' * P
+        m, cache = dump({'/a': a, '/b': b}, {('/a', 1)})          # pages 1, 2: pages 0 and 2 of /a; 3: /b
+        self.assertEqual([0, 2, 2, 0], list(pages_of(m, cache).edges))
+        m, cache = dump({'/a': a, '/b': b})
+        order = pages_of(m, cache)
+        self.assertEqual([0, 1, 1, 2, 0], list(order.edges))
+        self.assertEqual([P, 4 * P], order.gaps(P - 1, 4 * P + 1))
+        self.assertEqual([], order.gaps(P, 4 * P))                # ends with its last page: no edge is crossed
+
+    def test_edges_of_a_process_stop_at_the_start_of_a_memory_area(self):
+        order = page_order.PageOrder(bytearray(12 * P))
+        mm = mock.Mock(tasks=[0, 0], m=order.m, **{
+            'mm_of.return_value': 1, '_vmas_of.return_value': [0, 8],
+            'mapped.return_value': [(0x10000, 4 * P, P), (0x11000, 5 * P, P), (0x12000, 6 * P, P), (0x13000, 7 * P, P),
+                                    (0x15000, 8 * P, P), (0x16000, 10 * P, P)]})
+        struct.pack_into('<QQ', order.m, 0, 0x10000, 0x12000)     # the two areas start at pages 4 and 6
+        self.assertEqual(1, page_order.process_edges(order.edges, {8}, mm))
+        self.assertEqual([4, 6], [n for n, e in enumerate(order.edges) if e])
+        mm._vmas_of.return_value = []                             # pylint: disable=protected-access
+        empty = page_order.PageOrder(order.m)
+        page_order.process_edges(empty.edges, set(), mm)
+        self.assertFalse(any(empty.edges))
+
+    def test_without_a_process_list_nothing_is_proven(self):
+        said = []
+        order = page_order.PageOrder(b'\0' * (4 * P)).read(log=said.append)
+        self.assertFalse(any(order.edges))
+        self.assertIn('not found', said[0])
+
+    def test_what_crosses_an_edge_is_kept_apart_with_both_sides(self):
+        mem = bytearray(4 * P)
+        mem[P - 5:P + 5] = b'left\0right'
+        order = page_order.PageOrder(bytes(mem))
+        self.assertEqual([(10, 20)], self.sift(order, [(10, 20), (P - 5, P + 5)]))
+        row = next(iter(order.joins.values()))
+        self.assertEqual(('left', 'right', '0x1000', 1, 1, 'at %d' % (P - 5)),
+                         tuple(row[c] for c in ('before', 'after', 'edge_hex', 'edges', 'copies', 'details')))
+
+    def test_a_copy_found_whole_takes_the_one_on_the_edge_with_it(self):
+        mem = bytearray(4 * P)
+        for at in (100, P - 4, 2 * P - 4):
+            mem[at:at + 8] = b'same one'
+        order = page_order.PageOrder(bytes(mem))
+        spans = [(100, 108), (P - 4, P + 4), (2 * P - 4, 2 * P + 4)]
+        self.assertEqual(spans, self.sift(order, spans))
+        self.assertEqual({}, order.joins)
+        self.assertEqual([], self.sift(order, spans[1:]))
+        self.assertEqual([2], [r['copies'] for r in order.joins.values()])
+
+    def test_png_is_one_piece_when_a_chunk_holds_the_edge(self):
+        def chunk(kind, data):
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+        ihdr = chunk(b'IHDR', struct.pack('>IIBBBBB', 5, 5, 8, 0, 0, 0, 0))
+        image = b'\x89PNG\r\n\x1a\n' + ihdr + chunk(b'IDAT', bytes(range(256)) * 8) + chunk(b'IEND', b'')
+        for at, whole in ((P - 500, True), (P - 8 - len(ihdr), False)):      # the second has a chunk starting on the edge
+            mem = bytearray(4 * P)
+            mem[at:at + len(image)] = image
+            m = bytes(mem)
+            with mock.patch.object(media_carve.parscan, 'scan', lambda _p, mm, fn: fn(mm, 0, len(mm))):
+                good, apart = media_carve.candidates(m, None, page_order.PageOrder(m))
+            self.assertEqual((int(whole), int(not whole)), (len(good), len(apart)))
+
+    def test_table_definition_across_an_edge_is_not_used(self):
+        sql = b'CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT)\0'
+        for at, want in ((100, 1), (P - 20, 0)):
+            mem = bytearray(2 * P)
+            mem[at:at + len(sql)] = sql
+            found = {}
+            schema_match.text_schemas(bytes(mem), found, log=quiet, order=page_order.PageOrder(bytes(mem)))
+            self.assertEqual(want, len(found.get('note', [])))
+
+    def test_row_across_an_edge_inside_a_large_database_page_is_kept_apart(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'a.db')
+            con = sqlite3.connect(f)
+            con.execute('PRAGMA page_size=8192')
+            con.execute('CREATE TABLE t (_id INTEGER PRIMARY KEY, body TEXT)')
+            con.executemany('INSERT INTO t VALUES (?, ?)', [(i, 'row %d ' % i + 'x' * 700) for i in range(8)])
+            con.commit()
+            con.close()
+            data = Path(f).read_bytes()
+        one = object.__new__(android_memory.Dump)
+        one.m, one._order = data, page_order.PageOrder(data)      # pylint: disable=protected-access
+        rows, split = one._page_rows(sqlite_carve)                # pylint: disable=protected-access
+        self.assertEqual((7, 1), (sum(r['ncols'] == 2 for r in rows), len(split)))
+        row, end = next(iter(split.values()))
+        self.assertTrue(row['offset'] < 3 * P < end)
+
+
+class Damaged(unittest.TestCase):
+    def test_page_whose_cells_do_not_fit_is_left_out(self):
+        main, _ = wal_database(rows=300)
+        pages = [bytearray(main[i:i + P]) for i in range(0, len(main), P)]
+        leaf = next(i for i, p in enumerate(pages) if i and p[0] == 0x0D)
+        whole = sqlite_pages.read_database(main)[0][0][3]
+        struct.pack_into('>H', pages[leaf], 3, 60000)             # a cell count that runs past the page
+        rows, stats = sqlite_pages.read_database(b''.join(pages))[0][0][3:]
+        self.assertEqual(1, stats['pages_missing'])
+        self.assertTrue(0 < len(rows) < len(whole))
+
+
+class Notes(unittest.TestCase):
+    def test_path_after_an_empty_column(self):
+        path = b'/data/user/0/com.samsung.android.app.notes/SDocData/1600000000000.sdocx'
+        uuid = b'01234567-89ab-cdef-0123-456789abcdef'
+        size = 13 + 2 * len(path)
+        types = bytes([0, 13 + 2 * len(uuid), 0, 0x80 | size >> 7, size & 127])
+        record = bytes([len(types) + 1]) + types + uuid + path
+        m = b'\xff' * 64 + record + b'\xff' * 64
+        cols = [('_id', 'INTEGER', True), ('UUID', 'TEXT', False), ('title', 'TEXT', False), ('filePath', 'TEXT', False)]
+        rows = notes_records.scan(m, {'sdoc': [dict(table='sdoc', cols=cols)]}, progress=quiet)
+        self.assertEqual([uuid.decode()], [r['note_uuid'] for r in rows])
 
 
 class PageCache(unittest.TestCase):

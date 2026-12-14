@@ -100,7 +100,7 @@ def parse_cell(m, cell, page_end):
     return rowid, types, vals
 
 
-def _cell_end(m, cell):
+def cell_end(m, cell):
     """Offset just past the cell at cell, when its record is stored whole in the page."""
     plen, p = varint(m, cell)
     return varint(m, p)[1] + plen
@@ -137,7 +137,7 @@ def carve(m, start=0, end=None, min_cells=1, page_size=None):
                 # cells fill a page from its end, so the size at which the last one ends is the page's;
                 # when no size does (its record continues on another page), 4096 is tried first
                 try:
-                    last = _cell_end(m, o + max(struct.unpack_from('>%dH' % n, m, o + 8))) - base
+                    last = cell_end(m, o + max(struct.unpack_from('>%dH' % n, m, o + 8))) - base
                 except (IndexError, struct.error):
                     continue
                 fits = [ps for ps in fits if ps == last] or fits

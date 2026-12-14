@@ -8,7 +8,8 @@ written). The buffer survives a warm restart, so lines from earlier boots can st
 Lines are read in that exact format, and a line is kept only when it is part of a run: lines that
 follow each other with no gap, as they do in the buffer. A run whose first line is at uptime 0 is the
 start of a boot; runs are reported with their dump offset so lines from different boots can be told
-apart. The same line found again (another copy of the buffer) is counted, not repeated.
+apart. Where a run goes on in another memory page nothing but the lines themselves shows that the pages follow
+each other; a line that lies on such an edge is kept apart (page_order). The same line found again (another copy of the buffer) is counted, not repeated.
 Other vendors keep binary printk records instead; those are not read here.
 """
 import re
@@ -32,7 +33,7 @@ def _lines(m, a, b):
     return out
 
 
-def read(m, path=None, log=print):
+def read(m, path=None, log=print, order=None):
     hits = sorted(parscan.scan(path, m, _lines))
     runs, cur = [], []
     for h in hits:
@@ -43,17 +44,20 @@ def read(m, path=None, log=print):
     if cur:
         runs.append(cur)
     runs = [r for r in runs if len(r) >= MIN_RUN]
+    lines = [(run[0][0], len(run)) + line for run in runs for line in run]
+    if order is not None:
+        lines = order.sift(lines, lambda x: (x[2], x[3]), lambda x: x[4][1:], 'kernel log line', 'Kernel Log')
+        lines.sort(key=lambda x: x[2])
     rows, seen = [], {}
-    for run in runs:
-        start = run[0][0]
-        for o, _end, (lv, sec, usec, cpu, comm, pid, msg) in run:
+    if lines:
+        for start, length, o, _end, (lv, sec, usec, cpu, comm, pid, msg) in lines:
             key = (sec, usec, cpu, comm, pid, msg)
             r = seen.get(key)
             if r is not None:
                 r['_offs'].add(o)                          # copies = distinct places in the dump
                 r['copies'] = len(r['_offs'])
                 continue
-            r = dict(offset=o, run_offset_hex='0x%X' % start, run_lines=len(run),
+            r = dict(offset=o, run_offset_hex='0x%X' % start, run_lines=length,
                      uptime_s=float('%s.%s' % (int(sec), usec.decode())), level=LEVEL[int(lv)],
                      cpu=int(cpu), process=comm.decode('latin-1').strip(), pid=int(pid),
                      message=msg.decode('utf-8', 'replace').rstrip(), copies=1, _offs={o})

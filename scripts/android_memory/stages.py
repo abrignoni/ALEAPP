@@ -61,7 +61,7 @@ def _props(m, a, b):
         if raw[vlen:].count(0) != 92 - vlen:            # bionic zero-fills the rest of the value field
             continue
         rows.append(dict(source='prop_info', name=x.group(0)[:-1].decode(), value=val.decode(),
-                         offset=h - 96))
+                         offset=h - 96, _span=(h - 96, x.end())))
     for x in PROP_TEXT.finditer(m, s0, min(len(m), b + 4096)):
         if x.start() >= b:
             break
@@ -98,22 +98,25 @@ AOSP_TAGS = {
 
 
 def _taglines(m, a, b):
-    """Worker: (offset, number, name, fields) for tag-list lines starting in [a, b)."""
+    """Worker: (offset, number, name, fields, end) for tag-list lines starting in [a, b)."""
     out = []
     for x in TAGLINE.finditer(m, _slice_start(m, a, b'\n'), min(len(m), b + 4096)):
         if x.start() >= b:
             break
         if x.start() >= a:
             fields = tuple(re.findall(r'\(([^|)]+)\|', '(' + (x.group(3) or b'').decode('latin1')))
-            out.append((x.start(), int(x.group(1)), x.group(2).decode(), fields))
+            out.append((x.start(), int(x.group(1)), x.group(2).decode(), fields, x.end()))
     return out
 
 
-def load_event_tags(m):
-    """Read event-log-tags text found in memory; majority vote per tag number."""
+def load_event_tags(m, order=None):
+    """Read event-log-tags text found in memory; majority vote per tag number. order: lines that cross an unproven
+    page edge are left out."""
     votes = collections.defaultdict(collections.Counter)
     first = {}
-    for off, num, name, fields in parscan.scan(DUMP_PATH, m, _taglines):
+    for off, num, name, fields, end in parscan.scan(DUMP_PATH, m, _taglines):
+        if order is not None and order.gaps(off, end):
+            continue
         votes[num][(name, fields)] += 1
         first.setdefault((num, name, fields), off)
     tags = {}
@@ -161,6 +164,9 @@ def decode_payload(m, p, end):
 
 def ok_time(sec, nsec):
     return T_MIN < sec < T_MAX and nsec < 1_000_000_000
+
+
+HEADER_SIZE = {'logger_entry_v4': 28, 'logger_entry_v3': 24, 'compact': 20}
 
 
 def find_header(m, h):
@@ -214,7 +220,7 @@ def _events(m, a, b, wanted, t_min, t_max):
             break
         tag = struct.unpack_from('<I', m, h)[0]
         try:
-            val, _endp = decode_payload(m, h + 4, h + 4 + 4096)
+            val, endp = decode_payload(m, h + 4, h + 4 + 4096)
         except (ValueError, struct.error, IndexError):
             continue
         if not isinstance(val, list):
@@ -226,7 +232,7 @@ def _events(m, a, b, wanted, t_min, t_max):
         hd = find_header(m, h)
         if not hd and not any(isinstance(v, str) for v in val) and len(val) < 3:
             continue           # a short, numbers-only record with no record header is too weak to trust
-        row = dict(offset=h, tag=tag, event=t['name'], header='none',
+        row = dict(offset=h, _span=(h - HEADER_SIZE[hd['header']] if hd else h, endp), tag=tag, event=t['name'], header='none',
                    fields=' | '.join(fields), values=' | '.join(map(str, val)))
         if hd:
             row.update(time_utc=iso(hd['sec'], hd['nsec']), writer_pid=hd['pid'], writer_tid=hd['tid'],
@@ -276,9 +282,8 @@ def enrich_carved(r):
 
 
 # ================================================================ kernel processes and open files
-def run_kernel_stage(m, db, outdir):
-    k = kernel_procs.Kernel(m, log=lambda s: print(s, flush=True))
-    k.calibrate()
+def run_kernel_stage(m, db, outdir, order=None):
+    k = kernel_procs.calibrated(m, log=lambda s: print(s, flush=True))
     procs = k.processes()
 
     # Activity Manager events (if the events stage ran) give full process names and wall-clock anchors
@@ -367,7 +372,7 @@ def run_kernel_stage(m, db, outdir):
     write_table(db, outdir, 'process_mapped_files', maps, kernel_mm.MAP_COLUMNS)
     write_table(db, outdir, 'removable_storage', storage, kernel_mm.MOUNT_COLUMNS)
     # kernel log lines (Samsung text buffer), from this boot and earlier ones still in RAM
-    read_table(db, outdir, 'kernel_log', lambda: kernel_log.read(k.m, DUMP_PATH, log=lambda s: print(s, flush=True)),
+    read_table(db, outdir, 'kernel_log', lambda: kernel_log.read(k.m, DUMP_PATH, log=lambda s: print(s, flush=True), order=order),
                 kernel_log.COLUMNS)
     # network connections: the sockets among the open files
     uids = {p['pid']: p.get('uid') for p in procs}
@@ -489,17 +494,18 @@ def _pid_check(p, uid):
     return 'running, same uid' if p['uid'] == uid else 'running, different uid (PID reused)'
 
 
-def run_logd_stage(m, db, outdir, years):
-    k, procs = kernel_procs.Kernel(m, log=lambda s: None), []
+def run_logd_stage(m, db, outdir, years, order=None):
+    k, procs = None, []
     try:
-        k.calibrate()
+        k = kernel_procs.calibrated(m, log=lambda s: None)
         procs = k.processes()
     except Exception as ex:                                  # noqa: BLE001  # pylint: disable=broad-exception-caught
         print('    kernel calibration failed (%s): only Android 11+ inline log entries can be read' % ex, flush=True)
         k = None
     decoded = []
     print('    Android 11+ log chunks (entries with inline text) ...', flush=True)
-    ser = [logd_records.decode_serialized(e) for e in logd_records.find_serialized(m, years, DUMP_PATH)]
+    ser = [dict(logd_records.decode_serialized(e), _span=(e['offset'], e['offset'] + 30 + e['length']))
+           for e in logd_records.find_serialized(m, years, DUMP_PATH)]
     print('    %d chained entries' % len(ser), flush=True)
     for r in ser:
         r['format'] = 'Android 11+ chunk'
@@ -515,6 +521,7 @@ def run_logd_stage(m, db, outdir, years):
             for e in elems:
                 r = logd_records.decode(us, e)
                 r['format'] = 'Android 7-10 record'
+                r['_span'] = (e['offset'], e['offset'] + 32)     # its message was read through logd's page tables
                 decoded.append(r)
     # A record whose text could not be read has only its header to go on, and a header-shaped run of
     # bytes occurs by chance. logd holds one ring of recent entries, so keep such a record only when its
@@ -533,14 +540,23 @@ def run_logd_stage(m, db, outdir, years):
     byproc = {p['pid']: p for p in procs}
     # Android users (uid // 100000) that have a process in the dump; without a process list, users 0 and 1
     users = {p['uid'] // 100000 for p in procs if isinstance(p.get('uid'), int)} | {0} if procs else {0, 1}
-    rows, seen, set_aside = [], {}, 0
+    usable, set_aside = [], 0
     for r in decoded:
         if r['status'] in ('message did not decode (page reused?)', 'message did not decode'):
             continue                                         # most likely a false match on the header pattern
         if r['status'] != 'ok' and isinstance(r.get('uid'), int) and r['uid'] // 100000 not in users:
             set_aside += 1                                   # no text, and a uid of no Android user seen: a chance match
             continue
-        key = (r['sec'], r['nsec'], r['pid'], r['tid'], r['tag'], r['message'])
+        usable.append(r)
+
+    def same(r):
+        return r['sec'], r['nsec'], r['pid'], r['tid'], r['tag'], r['message']
+    if order is not None:
+        usable = order.sift(usable, lambda r: r['_span'], same, 'log entry', 'Logcat (logd) Entries', lambda r: (
+            '%s UTC, PID %s, %s' % (iso(r['sec'], r['nsec']), r['pid'], r['status'])))
+    rows, seen = [], {}
+    for r in usable:
+        key = same(r)
         if key in seen:
             seen[key]['_offs'].add(r['offset'])           # copies = distinct places in the dump
             continue
