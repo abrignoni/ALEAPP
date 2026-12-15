@@ -831,6 +831,16 @@ class Joins(unittest.TestCase):
             out = self.rows(('chat', db, 1, chat), ('jid', db, 2, jid), ('message', src, 9, msg))
             self.assertEqual([want], [m['chat_subject'] for m in out['whatsapp_messages']])
 
+    def test_record_whose_file_is_not_known_is_not_joined_as_its_layout_database(self):
+        db = 'rebuilt file /data/data/com.whatsapp/databases/msgstore.db'
+        chat = dict(jid_row_id=2, subject='s', created_timestamp=1700000000000)
+        jid = dict(user='1', server='s.whatsapp.net', raw_string='1@s.whatsapp.net')
+        msg = dict(chat_row_id=1, from_me=0, timestamp=1700000000000, text_data='hi')
+        layout = 'record carved from RAM (%s, table layout of /data/data/com.whatsapp/databases/msgstore.db)'
+        for where, want in (('in a page of its file', 's'), ('its file is not known', None)):
+            out = self.rows(('chat', db, 1, chat), ('jid', db, 2, jid), ('message', layout % where, 9, msg))
+            self.assertEqual([want], [m['chat_subject'] for m in out['whatsapp_messages']])
+
     def test_contact_keeps_the_numbers_its_details_lack(self):
         db = 'rebuilt file /data/data/com.google.android.gms/databases/icing_contacts.db'
         c = dict(contact_id=4, lookup_key='k', display_name='n', phone_numbers='111', score=1)

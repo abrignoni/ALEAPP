@@ -1400,7 +1400,10 @@ class _Lookup:
 
 
 def _known_db(source):
-    """The database path of a source when it names one, else None."""
+    """The database path of a source when it names one, else None. A record found by its table's layout in memory whose
+    file is not known names only the database whose layout it fits, which is not where it was found: None."""
+    if isinstance(source, str) and 'its file is not known' in source:
+        return None
     p = _db(source)
     return _re.sub(r'(-wal|-journal)$', '', p) if isinstance(p, str) and p.startswith('/') else None
 
