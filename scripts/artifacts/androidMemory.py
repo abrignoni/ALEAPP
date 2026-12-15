@@ -3068,7 +3068,7 @@ __artifacts_v2__ = {
             "edge of a complete file lies inside a chunk whose CRC matches. The others that the artifacts would have shown are here; log "
             "entries on one page that only a chain across such an edge vouches for are left out and counted in the run log. Page Edge is "
             "the offset of the first edge that is not proven, and Unproven Edges how many the item crosses (for a SQLite row, counted from "
-            "its page header, so Page Edge can be before the row's Offset). Text Before Edge and Text After "
+            "its page header, so Page Edge can be before the row's Offset and then is not the edge the two Text columns are around). Text Before Edge and Text After "
             "Edge are the item's bytes on each side of the first edge inside it, up to 1,000 each and up to its next edge, with each run of "
             "bytes that is not text shown as one dot (for a SQLite row whose only edges are between its page header and its cell, Text "
             "Before Edge is empty and Text After Edge is the row), and both are empty for pictures and videos: each side comes from one place in memory or from pages proven to belong together, and "
