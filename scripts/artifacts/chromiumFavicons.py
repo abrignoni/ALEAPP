@@ -1,20 +1,16 @@
 import datetime
-import filecmp
 import os
-import shutil
 import sqlite3
-import tempfile
 
 from scripts.artifacts.chrome import _app_folder, get_browser_name
 from scripts.artifacts.storagePathViews import union_view_rows, user_files
-from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc, \
-    open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc
+from scripts.sqlite_journal import read_sqlite_with_rollback
 
 # favicons.icon_type holds 1 << (IconType - 1) (see notes), so these are the IconType
 # names of the persisted values.
 _ICON_TYPES = {1: 'kFavicon', 2: 'kTouchIcon', 4: 'kTouchPrecomposedIcon', 8: 'kWebManifestIcon'}
 _PAGE_URL_TYPES = {0: 'kRegular', 1: 'kRedirect'}
-_SQLITE_READONLY_ROLLBACK = 776
 
 _CC = 'https://github.com/chromium/chromium/blob/33f34ef179f55596f6c2fc8a55878b7ccf6276e4'
 
@@ -159,85 +155,6 @@ def _columns(db, table):
     return {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
 
 
-def _needs_rollback(error, journal):
-    '''True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database.'''
-    code = getattr(error, 'sqlite_errorcode', None)
-    matches = code == _SQLITE_READONLY_ROLLBACK if code is not None else 'readonly' in str(error)
-    return matches and os.path.isfile(journal) and os.path.getsize(journal) > 0
-
-
-def _integrity_ok(db):
-    '''True when SQLite's integrity check passes on an open database.'''
-    try:
-        row = db.execute('PRAGMA integrity_check(1)').fetchone()
-    except sqlite3.DatabaseError:
-        return False
-    return bool(row) and row[0] == 'ok'
-
-
-def _read_rolled_back(copy, path, reader):
-    '''(True, reader(db)) when SQLite restored pages to the copy and the result is sound.
-
-    SQLite can delete a journal it decides not to play back, so a rollback is established by
-    the copy's bytes differing from the evidence file after the read.
-    '''
-    db = sqlite3.connect(copy)
-    try:
-        if not _integrity_ok(db):
-            return False, None
-        result = reader(db)
-    except sqlite3.DatabaseError:
-        return False, None
-    finally:
-        db.close()
-    return not filecmp.cmp(copy, path, shallow=False), result
-
-
-def _read_database(path, reader, label):
-    '''(reader(db), the journal path if one was rolled back) for the database at path.
-
-    SQLite must roll a hot journal back before it can read, which a read-only open
-    cannot do. In that case the database and its journal are copied to a temporary
-    folder and read there, so SQLite rolls back the copy and the evidence is not changed.
-    A stale journal can damage a sound database, so the rolled-back copy is used only if
-    it passes SQLite's integrity check. Otherwise the file as found is used if it passes,
-    and the read is refused if neither does.
-    '''
-    db = open_sqlite_db_readonly(path)
-    if db is None:
-        return None, None
-    journal = f'{path}-journal'
-    try:
-        return reader(db), None
-    except sqlite3.OperationalError as ex:
-        if not _needs_rollback(ex, journal):
-            raise
-    finally:
-        db.close()
-    with tempfile.TemporaryDirectory() as folder:
-        copy = os.path.join(folder, 'database')
-        shutil.copyfile(path, copy)
-        shutil.copyfile(journal, f'{copy}-journal')
-        rolled_back, result = _read_rolled_back(copy, path, reader)
-        if rolled_back:
-            logfunc(f'Chromium Favicons: {label} had a pending rollback journal; read from a '
-                    'temporary copy after SQLite rolled it back')
-            return result, journal
-        as_found = os.path.join(folder, 'as_found')
-        shutil.copyfile(path, as_found)
-        db = sqlite3.connect(as_found)
-        try:
-            if not _integrity_ok(db):
-                raise sqlite3.DatabaseError('neither the rolled-back copy nor the file as found '
-                                            'passed the integrity check')
-            result = reader(db)
-        finally:
-            db.close()
-    logfunc(f'Chromium Favicons: {label} had a pending rollback journal that did not give a sound '
-            'database; read as found, with the journal ignored')
-    return result, None
-
-
 def _read_urls(db):
     if 'urls' not in {row[0] for row in db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}:
@@ -248,7 +165,7 @@ def _read_urls(db):
 def _history_urls(history_file, label):
     '''(url set or None when it cannot be read, the journal path if one was rolled back).'''
     try:
-        return _read_database(history_file, _read_urls, label)
+        return read_sqlite_with_rollback(history_file, _read_urls, f'Chromium Favicons: {label}')
     except (sqlite3.Error, OSError) as ex:
         logfunc(f'Chromium Favicons: could not read {history_file}: {ex}')
         return None, None
@@ -303,8 +220,8 @@ def chromiumFavicons(context):
     sources = []
     for file_found, user in favicons:
         try:
-            result, journal = _read_database(file_found, _read_favicons,
-                                             context.get_relative_path(file_found))
+            result, journal = read_sqlite_with_rollback(
+                file_found, _read_favicons, f'Chromium Favicons: {context.get_relative_path(file_found)}')
         except (sqlite3.Error, OSError) as ex:
             logfunc(f'Chromium Favicons: could not read {file_found}: {ex}')
             continue

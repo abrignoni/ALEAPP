@@ -54,12 +54,10 @@ __artifacts_v2__ = {
 import datetime
 import os
 import re
-import shutil
-import sqlite3
-import tempfile
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc
+from scripts.sqlite_journal import UnsoundDatabaseError, read_sqlite_with_rollback
 
 #: The state codes, each named by what the card shows beside it on the live cases.
 STATES = {
@@ -198,32 +196,19 @@ def _utc(ms):
 def _committed_rows(path, query):
     """The rows of ``query`` as the app last committed them.
 
-    A read-only connection cannot roll back a hot journal - one left by a write
-    the app was part-way through when the phone was imaged - and then refuses
-    to read at all ("attempt to write a readonly database"). The database and its
-    journal are copied aside and opened there, which rolls the unfinished write
-    back: the state the app itself would read on its next start.
+    A database with a hot journal, left by a write the app was part-way through
+    when the phone was imaged, is read through scripts/sqlite_journal.py, which
+    rolls the unfinished write back on a temporary copy: the state the app itself
+    would read on its next start. A database neither SQLite's rollback nor the
+    file as found makes sound gives no rows, and the run log says so.
     """
-    db = open_sqlite_db_readonly(path)
-    if db is None:
-        return []
     try:
-        return db.execute(query).fetchall()
-    except sqlite3.OperationalError as exc:
-        journal = path + '-journal'
-        if 'readonly' not in str(exc).lower() or not os.path.exists(journal):
-            raise
-    finally:
-        db.close()
-    with tempfile.TemporaryDirectory() as scratch:
-        copy = os.path.join(scratch, os.path.basename(path))
-        shutil.copyfile(path, copy)
-        shutil.copyfile(journal, copy + '-journal')
-        db = sqlite3.connect(copy)
-        try:
-            return db.execute(query).fetchall()
-        finally:
-            db.close()
+        rows, _journal = read_sqlite_with_rollback(
+            path, lambda db: db.execute(query).fetchall(), f'Google Pay: {path}')
+    except UnsoundDatabaseError as exc:
+        logfunc(f'Google Pay: {path} not read: {exc}')
+        return []
+    return rows if rows is not None else []
 
 
 def _tables(path):
