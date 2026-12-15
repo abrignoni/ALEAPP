@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "episode record stored inside it, including that episode's duration.",
         "author": "@oceanite, @nabilasyalwani",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from files/podcasts/local_proto_storage/<account>_favorites in the Google app's data folder "
@@ -13,7 +13,7 @@ __artifacts_v2__ = {
                  'this file was found, so the field numbers were read off the file itself with protoc --decode_raw '
                  'and are taken here directly from the protobuf wire format. The file holds one show per repeated '
                  'field 3. Show, Feed URL, Author and Website are fields 1, 4, 9 and 10 of the show. Each show on the '
-                 'tested image held one episode record in field 15; Episode Title, Audio URL and Episode ID are its '
+                 'Magnet CTF 2022 Android image held one episode record in field 15; Episode Title, Audio URL and Episode ID are its '
                  'fields 1, 3 and 11; its field 27 held the same feed address as field 4 of the show on every show '
                  'read and is not reported. Published is its field 7 read as seconds since 1970 and '
                  'shown in UTC; field 21 of the show held the same value on every show read. Duration is field 5 of '
@@ -28,17 +28,19 @@ __artifacts_v2__ = {
                  'podcasts.google.com address), 12 (the show description) and the base64 notification keys in field '
                  '18 are not reported; neither are the small integers in fields 13, 16 and 17 of the show and 9 and '
                  '10 of the episode, whose meaning was not established. Account is the part of the file name before '
-                 '_favorites. Android User is the user in the path (0 for data/data, blank when the path names none). On the tested image Account and Android User held one value on every row, because the image holds one '
+                 '_favorites. Android User is the user in the path (0 for data/data, blank when the path names none). On the Magnet CTF 2022 Android image Account and Android User held one value on every row, because that image holds one '
                  'Google account and one Android user; they are kept so that the rows of several accounts or users '
                  'can be told apart. '
                  'A file that cannot be read as protobuf is named in the run log and gives no row. The other podcast '
                  'stores of the app are described in the notes of Google Quick Search Box - Podcast Downloads and '
                  'Google Quick Search Box - Podcast Episode Queue.',
         "paths": ('*/com.google.android.googlequicksearchbox/files/podcasts/local_proto_storage/*_favorites',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "headphones",
         "sample_data": {
-            "magnet_ctf2022_a9": "Android 9 | 2 rows",
+            "pixel3_a11": "Android 11 | 7 rows",
+            "pixel3_a12": "Android 12 | 7 rows",
+            "russell_pixel6a_a13": "Android 13 | 2 rows",
         },
     },
     "quicksearch_podcast_downloads": {
@@ -47,7 +49,7 @@ __artifacts_v2__ = {
                        "duration and the local file each names.",
         "author": "@oceanite, @nabilasyalwani",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from files/velour/feature_data/wernicke_player/download_info in the Google app's data folder "
@@ -71,7 +73,7 @@ __artifacts_v2__ = {
                  'and 4 of the record and 1 and 13 of the item hold small integers whose meaning was not established '
                  'and are not reported; fields 2, 8 and 2, 12 are image addresses. Android User is the user in the '
                  'path (0 for data/data, blank when the path names none); the file name carries no account. On the '
-                 'tested image Android User held one value on every row, because the image holds one Android user; '
+                 'Magnet CTF 2022 Android image Android User held one value on every row, because that image holds one Android user; '
                  'it is kept so that the rows of several users can be told apart. The '
                  'sibling file <account>progress in the same folder is reported by Google Quick Search Box - Podcast '
                  'Playback Progress. A file that cannot '
@@ -80,7 +82,9 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "download",
         "sample_data": {
-            "magnet_ctf2022_a9": "Android 9 | 2 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "russell_pixel6a_a13": "Android 13 | 2 rows",
         },
     },
     "quicksearch_podcast_queue": {
@@ -89,7 +93,7 @@ __artifacts_v2__ = {
                        "the episode title and duration where another podcast file of the app holds that episode.",
         "author": "@oceanite, @nabilasyalwani",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from files/podcasts/local_proto_storage/<account>_episode-queue in the Google app's data folder "
@@ -98,7 +102,7 @@ __artifacts_v2__ = {
                  'and are taken here directly from the protobuf wire format. The file holds one entry per repeated '
                  'field 1, and an entry stores only the feed address (field 2), a cluster identifier (field 3) and '
                  'the episode ID (field 4). Position is the entry\'s place among the entries of its file, counted '
-                 'from 1. Field 2 of the file held the number of entries on the tested image; it is logged when it '
+                 'from 1. Field 2 of the file held the number of entries on the Magnet CTF 2022 Android image; it is logged when it '
                  'differs from the entries read, and field 3 of the file is not reported. Episode Title, Duration and '
                  'Show are filled by matching the episode ID to field 11 of an episode record in another podcast '
                  'file of the same app data folder: the episode in field 15 of a show in <account>_favorites, the '
@@ -113,19 +117,21 @@ __artifacts_v2__ = {
                  'episode in it was not tested. Whether the app plays the queue in the stored order was not tested, '
                  'and an entry does not show that the episode was played. Account is the part of the file name '
                  'before _episode-queue. Android User is the user in the path (0 for data/data, blank when the path '
-                 'names none). On the tested image Account and Android User held one value on every row, because the image holds one '
+                 'names none). On the Magnet CTF 2022 Android image Account and Android User held one value on every row, because that image holds one '
                  'Google account and one Android user; they are kept so that the rows of several accounts or users '
                  'can be told apart. A file that cannot be read as protobuf is named in the run log '
-                 'and gives no row. The Google Podcasts app (com.google.android.apps.podcasts) on the tested image held notification, '
+                 'and gives no row. The Google Podcasts app (com.google.android.apps.podcasts) on the Magnet CTF 2022 Android image held notification, '
                  'work-manager and configuration files and no episode or show record, and is not read.',
         "paths": ('*/com.google.android.googlequicksearchbox/files/podcasts/local_proto_storage/*',
                   '*/com.google.android.googlequicksearchbox/files/velour/feature_data/wernicke_player/download_info',
                   '*/com.google.android.googlequicksearchbox/cache/accounts/*/SqliteKeyValueCache*.db*',
                   '*/com.google.android.googlequicksearchbox/files/AccountData.pb'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "list-numbers",
         "sample_data": {
-            "magnet_ctf2022_a9": "Android 9 | 4 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "russell_pixel6a_a13": "Android 13 | 1 row",
         },
     },
     "quicksearch_podcast_progress": {
@@ -135,7 +141,7 @@ __artifacts_v2__ = {
                        "the app holds that episode.",
         "author": "@oceanite, @nabilasyalwani",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "Read from files/velour/feature_data/wernicke_player/<account>progress in the Google app's data "
@@ -145,8 +151,8 @@ __artifacts_v2__ = {
                  'repeated field 1, one per show: field 4 of a group is a show message whose field 1 is the show '
                  'title, and its repeated field 2 holds the entries. An entry stores the episode ID in field 1, a '
                  'whole number in field 2, a time in milliseconds since 1970 in field 5 and a 32-bit float in field '
-                 '6. Entry Time is field 5 shown in UTC. Position (ms) is field 2 as stored and Position is the same '
-                 'value read as milliseconds and shown as h:mm:ss. Stored Fraction is field 6, rounded to 4 places. '
+                 '6. Entry Time is field 5 shown in UTC. Position is field 2 read as milliseconds and shown as '
+                 'h:mm:ss.mmm, so no part of the stored value is dropped. Stored Fraction is field 6, rounded to 4 places. '
                  'The reading of field 2 as a position in the episode rests on one check: for the one entry whose '
                  'episode duration is held by another podcast file, field 2 divided by that duration in milliseconds '
                  'differed from Stored Fraction by less than 0.001. The other entry stored a fraction of 1 and its '
@@ -160,7 +166,8 @@ __artifacts_v2__ = {
                  'way Google Quick Search Box - Podcast Episode Queue describes; Show falls back to the title in the '
                  'group when no file holds the episode. Account is the part of the file name before progress. '
                  'Android User is the user in the path (0 for data/data, blank when the path names none). On the '
-                 'tested image Account and Android User held one value on every row, because the image holds one '
+                 'Magnet CTF 2022 Android image Account and Android User held one value on every row, because that '
+                 'image holds one '
                  'Google account and one Android user; they are kept so that the rows of several accounts or users '
                  'can be told apart. A file that cannot be read as protobuf is named in the run log and gives no '
                  'row.',
@@ -171,22 +178,21 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "player-play",
         "sample_data": {
-            "magnet_ctf2022_a9": "Android 9 | 2 rows",
+            "pixel3_a11": "Android 11 | 125 rows",
+            "pixel3_a12": "Android 12 | 18 rows",
+            "russell_pixel6a_a13": "Android 13 | 4 rows",
         },
     },
 }
 
 import os
 import struct
-from datetime import datetime, timezone
 
-from scripts.artifacts.googleQuickSearchboxKeyValueCache import _EPISODES, _at, _rows, _text_at
+from scripts.artifacts.googleQuickSearchboxKeyValueCache import _EPISODES, _at, _rows, _seconds, _text_at
 from scripts.artifacts.googleQuickSearchboxZeroPrefix import (
-    _first, _locate, _message, _ms, _read, _text, _wire_fields)
+    _by_time, _first, _locate, _message, _ms, _read, _text, _wire_fields)
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
-
-_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 _STORE = 'files/podcasts/local_proto_storage/'
 _FAVORITES_SUFFIX = '_favorites'
@@ -227,15 +233,6 @@ _GROUP_FIELDS = {2, 4}
 _PROGRESS_ENTRY_FIELDS = {1, 2, 5, 6}
 
 
-def _seconds(value):
-    if not isinstance(value, int) or not value:
-        return ''
-    try:
-        return datetime.fromtimestamp(value, timezone.utc)
-    except (ValueError, OverflowError, OSError):
-        return ''
-
-
 def _int(value):
     return value if isinstance(value, int) else ''
 
@@ -249,11 +246,12 @@ def _clock(value):
     return f'{hours}:{minutes:02d}:{seconds:02d}'
 
 
-def _by_time(row):
-    """Newest first, a row with no readable time last, stored order kept otherwise."""
-    if row[0] == '':
-        return (1, 0)
-    return (0, -(row[0] - _EPOCH).total_seconds())
+def _clock_ms(value):
+    """h:mm:ss.mmm for a whole number of milliseconds, blank otherwise."""
+    if not isinstance(value, int) or value < 0:
+        return ''
+    seconds, milliseconds = divmod(value, 1000)
+    return f'{_clock(seconds)}.{milliseconds:03d}'
 
 
 def _episode(raw):
@@ -335,8 +333,7 @@ def _progress(data):
             position = _first(entry, 2)
             out.append({
                 'id': _text(_first(entry, 1)),
-                'position': _int(position),
-                'clock': _clock(position // 1000) if isinstance(position, int) else '',
+                'clock': _clock_ms(position),
                 'time': _ms(_first(entry, 5)),
                 'fraction': _float(_first(entry, 6)),
                 'show': show,
@@ -589,7 +586,6 @@ def quicksearch_podcast_progress(context):
         'Episode Title',
         'Show',
         'Position',
-        'Position (ms)',
         'Episode Duration',
         'Stored Fraction',
         'Episode ID',
@@ -615,7 +611,6 @@ def quicksearch_podcast_progress(context):
                 episode.get('title', ''),
                 episode.get('show', '') or entry['show'],
                 entry['clock'],
-                entry['position'],
                 episode.get('clock', ''),
                 entry['fraction'],
                 entry['id'],
