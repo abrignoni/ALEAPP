@@ -1,5 +1,6 @@
 """Actual downloads tables retain storage types, repeats and effective WAL rows."""
 import datetime
+import email.utils
 import pathlib
 import shutil
 import sqlite3
@@ -37,6 +38,12 @@ def timestamp(value):
     return '' if value in (None,0,'') else datetime.datetime(1601,1,1,tzinfo=datetime.timezone.utc)+datetime.timedelta(microseconds=int(value))
 
 
+def http_date(value):
+    if not isinstance(value,str) or not value.endswith(' GMT'):return ''
+    try:return email.utils.parsedate_to_datetime(value).astimezone(datetime.timezone.utc)
+    except ValueError:return ''
+
+
 def oracle(path):
     db=sqlite3.connect('file:'+str(path)+'?mode=ro',uri=True)
     columns={r[1] for r in db.execute('pragma table_info(downloads)')}
@@ -45,7 +52,7 @@ def oracle(path):
     etag='etag' if 'etag' in columns else "''"
     modified='last_modified' if 'last_modified' in columns else "''"
     rows=db.execute(f"select start_time,end_time,{last},{tab},target_path,state,danger_type,interrupt_reason,CASE opened WHEN 0 THEN '' WHEN 1 THEN 'Yes' END,received_bytes,total_bytes,{etag},{modified} from downloads").fetchall();db.close()
-    return [(timestamp(r[0]),timestamp(r[1]),timestamp(r[2]))+r[3:11]+(r[11] or '',r[12] or '','Chrome') for r in rows]
+    return [(timestamp(r[0]),timestamp(r[1]),timestamp(r[2]),http_date(r[12]))+r[3:11]+(r[11] or '',r[12] or '','Chrome') for r in rows]
 
 
 class DownloadStoredFlagsTest(unittest.TestCase):
@@ -57,9 +64,9 @@ class DownloadStoredFlagsTest(unittest.TestCase):
                 _,rows,source=chrome.get_chromeDownloads.__wrapped__(context(root,[path]))
                 expected=oracle(path);self.assertEqual(rows,expected);self.assertEqual(len(rows),20);self.assertEqual(source,str(path))
                 self.assertEqual([[type(v) for v in r] for r in rows],[[type(v) for v in r] for r in expected])
-                self.assertEqual(rows[0][5:8],(None,None,None));self.assertEqual(rows[1][5:8],(0,0,0));self.assertEqual(rows[-1],rows[3])
-                if not optional:self.assertEqual(rows[0][2:4],('',''));self.assertEqual({r[11:13] for r in rows},{('','')})
-                else:self.assertEqual(rows[1][11:13],('"etag-1"','Mon, 01 Jan 2024 00:00:00 GMT'));self.assertEqual(rows[0][11:13],('',''))
+                self.assertEqual(rows[0][6:9],(None,None,None));self.assertEqual(rows[1][6:9],(0,0,0));self.assertEqual(rows[-1],rows[3])
+                if not optional:self.assertEqual(rows[0][2:5],('','',''));self.assertEqual({r[12:14] for r in rows},{('','')})
+                else:self.assertEqual(rows[1][12:14],('"etag-1"','Mon, 01 Jan 2024 00:00:00 GMT'));self.assertEqual(rows[1][3],datetime.datetime(2024,1,1,tzinfo=datetime.timezone.utc));self.assertEqual(rows[0][12:14],('',''));self.assertEqual(rows[0][3],'')
 
     def test_actual_wal_effective_state_from_separate_copies(self):
         with tempfile.TemporaryDirectory() as directory:

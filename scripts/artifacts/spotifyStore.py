@@ -7,7 +7,7 @@ __artifacts_v2__ = {
                        "beside the address.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-17",
-        "last_update_date": "2026-11-17",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "Ported from iLEAPP's spotify.py, which reads the same store and key "
@@ -22,9 +22,14 @@ __artifacts_v2__ = {
                  "recently played comes from the key names; no source for them is cited. "
                  "'Candidate Time Integer (as stored)' is the first top-level integer field "
                  "of the record that falls in the range of Unix seconds from 2008 to 2036, "
-                 "found by value and not by field number, and reported without conversion "
-                 "because what it records is not established; on the tested images it was "
-                 "field 2 in every record that had one. On dragna_pixel9a_a16 it was compared"
+                 "found by value and not by field number, and reported as stored. Candidate "
+                 "Time reads it as seconds since 1970 (UTC). This reading is not sourced. It is "
+                 "consistent with the store file times: on "
+                 "the 9 tested images with rows whose store files carry a UTC modification "
+                 "time, the newest value read that way is earlier than the newest modification "
+                 "time among the store files (by 0.4 hours to 10.8 days), and read as seconds since 2001 the values "
+                 "would fall in 2051 to 2057. What the app records in it is not established. On the "
+                 "tested images it was field 2 in every record that had one. On dragna_pixel9a_a16 it was compared"
                  " with the Played At times in Spotify - Recently Played (the app's cached "
                  "copy of a server response): its 11 entries are 8 distinct track and time "
                  "pairs, 6 of those name a track this store lists, and read as Unix seconds "
@@ -71,7 +76,7 @@ __artifacts_v2__ = {
                        "prefix as stored.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-17",
-        "last_update_date": "2026-11-17",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "Ported from iLEAPP's spotify.py. One row per key beginning !col# or "
@@ -85,8 +90,13 @@ __artifacts_v2__ = {
                  "kevin_pocox7_a15 that adds 66 col.albtrk rows, and on the other images the "
                  "dotted keys named no new address. Reading the keys as a saved collection "
                  "and as offline items comes from the key names; no source for them is cited."
-                 " 'Candidate Time Integer (as stored)' is found as in that artifact, and is "
-                 "blank on !xmeta#offlkeys# rows, which the module reads no integer from. "
+                 " 'Candidate Time Integer (as stored)' is found as in that artifact, Candidate "
+                 "Time reads it as that artifact does (on the 9 tested images with collection rows "
+                 "whose store files carry a UTC modification time, the "
+                 "newest value falls 23 to 674 days before the newest store file, and read as "
+                 "seconds since 2001 the values would fall in 2041 to 2057), and both are blank "
+                 "on !xmeta#offlkeys# rows, "
+                 "which the module reads no integer from. "
                  "'Item Type' comes from the address and is blank when the address names the "
                  "collection itself. Copies of the store under several storage paths are "
                  "combined, the record with the highest sequence number winning. On the 11 "
@@ -430,8 +440,8 @@ def _sources(context, paths):
 
 @artifact_processor
 def spotify_store_recently_played(context):
-    data_headers = ('Candidate Time Integer (as stored)', 'Item Type', 'Item URI',
-                    'Key Prefix (as stored)', 'Record State', 'Account')
+    data_headers = (('Candidate Time', 'datetime'), 'Candidate Time Integer (as stored)', 'Item Type',
+                    'Item URI', 'Key Prefix (as stored)', 'Record State', 'Account')
     data_list, sources = [], []
     for store in _stores(context).values():
         if not store['ldb']:
@@ -446,7 +456,7 @@ def spotify_store_recently_played(context):
             if (key, stamp, state) in seen:
                 continue
             seen.add((key, stamp, state))
-            data_list.append((_text(stamp), _item_type(uri), uri, key[:8].decode(),
+            data_list.append((_unix_to_utc(stamp), _text(stamp), _item_type(uri), uri, key[:8].decode(),
                               state, store['account']))
     sources = [p for p in sources if os.path.exists(p)]
     return data_headers, data_list, _sources(context, sources)
@@ -454,8 +464,8 @@ def spotify_store_recently_played(context):
 
 @artifact_processor
 def spotify_store_saved_items(context):
-    data_headers = ('Candidate Time Integer (as stored)', 'Key Prefix (as stored)', 'Item Type',
-                    'Item URI', 'Record State', 'Account')
+    data_headers = (('Candidate Time', 'datetime'), 'Candidate Time Integer (as stored)',
+                    'Key Prefix (as stored)', 'Item Type', 'Item URI', 'Record State', 'Account')
     data_list, sources = [], []
     for store in _stores(context).values():
         if not store['ldb']:
@@ -480,7 +490,8 @@ def spotify_store_saved_items(context):
             if not uri:
                 continue
             listed.add(uri)
-            data_list.append((_text(stamp), kind, _item_type(uri), uri, state, store['account']))
+            data_list.append((_unix_to_utc(stamp), _text(stamp), kind, _item_type(uri), uri, state,
+                              store['account']))
     sources = [p for p in sources if os.path.exists(p)]
     return data_headers, data_list, _sources(context, sources)
 
