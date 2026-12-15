@@ -99,10 +99,12 @@ class UserSpace:
         return out
 
 
+# a text entry is priority, tag, NUL, message, NUL; with no NUL after the tag the entry may be cut
+NO_NUL = 'no NUL after the tag (the entry may be cut)'
+
+
 def _looks_text(b):
     if not b or b[0] not in PRIO:
-        return False
-    if b'\0' not in b[1:]:                              # the tag ends with a NUL; without one the entry is cut
         return False
     tag = b[1:].split(b'\0', 1)[0]
     return 0 < len(tag) < 64 and all(32 <= c < 127 for c in tag)
@@ -168,10 +170,10 @@ def decode(us, e):
         r['status'] = 'message did not decode (page reused?)'
         return r
     r['priority'] = PRIO[body[0]]
-    tag, _, msg = body[1:].partition(b'\0')
+    tag, nul, msg = body[1:].partition(b'\0')
     r['tag'] = tag.decode('utf-8', 'replace')
-    r['message'] = msg.rstrip(b'\0').decode('utf-8', 'replace')
-    r['status'] = 'ok'
+    r['message'] = msg.rstrip(b'\0').decode('utf-8', 'replace') if nul else None
+    r['status'] = 'ok' if nul else NO_NUL
     return r
 
 
@@ -247,9 +249,9 @@ def decode_serialized(e):
     r = dict(offset=e['offset'], sec=e['sec'], nsec=e['nsec'], uid=e['uid'], pid=e['pid'], tid=e['tid'],
              sequence=e['seq'], priority=None, tag=None, message=None, message_offset=e['offset'] + 30)
     if _looks_text(b):
-        tag, _, msg = b[1:].partition(b'\0')
+        tag, nul, msg = b[1:].partition(b'\0')
         r.update(buffer='text', priority=PRIO[b[0]], tag=tag.decode('utf-8', 'replace'),
-                 message=msg.rstrip(b'\0').decode('utf-8', 'replace'), status='ok')
+                 message=msg.rstrip(b'\0').decode('utf-8', 'replace') if nul else None, status='ok' if nul else NO_NUL)
     elif len(b) >= 5 and b[4] <= 4:
         r.update(buffer='events', tag='event %d' % struct.unpack_from('<I', b)[0], message=b[4:].hex(),
                  status='binary event (only am_ events are decoded)')

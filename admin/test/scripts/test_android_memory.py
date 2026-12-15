@@ -457,8 +457,10 @@ class Records(unittest.TestCase):
     def test_damaged_input_is_refused(self):
         m = b'\x03\x01' * 3000
         self.assertRaises(ValueError, stages.decode_payload, m, 0, len(m))
-        self.assertFalse(logd_records._looks_text(b'\x04tag cut here'))   # pylint: disable=protected-access
-        self.assertTrue(logd_records._looks_text(b'\x04tag\0msg'))        # pylint: disable=protected-access
+        e = dict(offset=0, sec=1, nsec=0, uid=0, pid=1, tid=1, seq=1)
+        for body, want in ((b'\x04tag cut here', (None, logd_records.NO_NUL)), (b'\x04tag\0msg\0', ('msg', 'ok'))):
+            r = logd_records.decode_serialized(dict(e, body=body))
+            self.assertEqual(('tag cut here' if want[0] is None else 'tag',) + want, (r['tag'], r['message'], r['status']))
         for cut in (b'\x09\x01\x02', b'\x0d\x01'):
             self.assertRaises(ValueError, usage_stats.fields, cut)
 
