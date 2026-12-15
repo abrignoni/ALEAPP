@@ -501,7 +501,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
     owner_file = {fo >> 12: p for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
     owner = {k: re.sub(r'-(wal|journal)$', '', p) for k, p in owner_file.items()}
     place = {fo >> 12: (p, i) for p, (_size, pages) in cache.items() if '<inode' not in p for i, fo in pages.items()}
-    in_order = set()                                 # records read across a page edge from their file's own next page
+    in_order = {}                                    # record: the places it was read across a page edge, from its file's next page
     layouts = {p: _db_layout(m, p, pages) for p, (_size, pages) in cache.items() if '<inode' not in p}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
@@ -549,7 +549,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
                 got = found.setdefault((key, digest, home), [o, vals, set(), home, set()])
                 got[0] = min(got[0], o)
                 got[2].add(o)
-                in_order.add((key, digest, home))
+                in_order.setdefault((key, digest, home), set()).add(o)
         log('    record carving: %d page ends of files searched again with the next page of the same file, %d records, '
             '%.0f s' % (len(pairs), len(in_order) - before, time.time() - t1))
     _join_loose_copies(found)
@@ -573,7 +573,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
             got = found.setdefault((key, r[3], home), [o, r[0], set(), home, set()])
             got[0] = min(got[0], o)
             got[2].add(o)
-            in_order.add((key, r[3], home))
+            in_order.setdefault((key, r[3], home), set()).add(o)
             continue
         apart += 1
         dbp, table = next((x for x in by_sql[key] if x[0] == home), by_sql[key][0])
@@ -587,7 +587,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         log('    record carving: %d matches kept apart, they cross an unproven page edge' % apart)
     labelled, rows = [], []
     for (sql, _sig, _home), (o, vals, copies, home, fits) in sorted(found.items(), key=lambda kv: kv[1][0]):
-        across = (sql, _sig, _home) in in_order
+        across = copies <= in_order.get((sql, _sig, _home), set())     # not also found whole
         cols = info[sql]
         names = [c[0] for c in cols]
         flags = [c[2] for c in cols]
