@@ -125,9 +125,9 @@ __artifacts_v2__ = {
     "get_chromeDownloads": {
         "name": "Chromium - Downloads",
         "description": "Parses Downloads from Chromium based browsers",
-        "author": "@abrignoni, @AlexisBrignoni, Codex",
+        "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2020-03-19",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Tab URL is the downloads.tab_url column, the page the download was started from. The "
@@ -142,7 +142,7 @@ __artifacts_v2__ = {
                  "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/components/download/public/common/download_interrupt_reason_values.h"
                  "; 'download_row.h', "
                  "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/components/history/core/browser/download_row.h#L58-L60"
-                 '. ETag (as stored) and Last-Modified (as stored) are downloads.etag and downloads.last_modified, which DownloadRow describes as the contents of the most recently seen ETag and Last-Modified headers (https://github.com/chromium/chromium/blob/030bb0851e6c8c0fdd53d2270d5ae905a9dbce07/components/history/core/browser/download_row.h#L82-L86). The history schema migration from version 27 to 28 adds both columns as NOT NULL with an empty default (https://github.com/chromium/chromium/blob/030bb0851e6c8c0fdd53d2270d5ae905a9dbce07/components/history/core/browser/history_database.cc#L847-L850; https://github.com/chromium/chromium/blob/030bb0851e6c8c0fdd53d2270d5ae905a9dbce07/components/history/core/browser/download_database.cc#L206-L208), so on a History database from before that migration both are blank because the columns do not exist (no registered image carries a database that old, so that path is not exercised), and a blank on a later database means the column holds an empty string. The values are reported as stored; nothing is parsed from them. On the tested images an ETag was filled on 3 of 3 rows on adams_ss135dl_a13, 12 of 17 on cookbook_a11, 1 of 1 on hickman_a13, 2 of 4 on pixel7a_a14, 0 of 1 on russell_a14, 1 of 4 on s20fe_a13, 3 of 90 on sharon_a13, 4 of 108 on sharon_a14 and 1 of 1 on userb2_a13, and Last-Modified on 3, 15, 1, 4, 0, 2, 89, 107 and 1 of those rows.',
+                 '. ETag (as stored) and Last-Modified (as stored) are downloads.etag and downloads.last_modified, which DownloadRow describes as the contents of the most recently seen ETag and Last-Modified headers (https://github.com/chromium/chromium/blob/030bb0851e6c8c0fdd53d2270d5ae905a9dbce07/components/history/core/browser/download_row.h#L82-L86). The history schema migration from version 27 to 28 adds both columns as NOT NULL with an empty default (https://github.com/chromium/chromium/blob/030bb0851e6c8c0fdd53d2270d5ae905a9dbce07/components/history/core/browser/history_database.cc#L847-L850; https://github.com/chromium/chromium/blob/030bb0851e6c8c0fdd53d2270d5ae905a9dbce07/components/history/core/browser/download_database.cc#L206-L208), so on a History database from before that migration both are blank because the columns do not exist (no registered image carries a database that old, so that path is not exercised), and a blank on a later database means the column holds an empty string. The two as-stored columns are reported as stored. Last-Modified reads the stored Last-Modified text as UTC when it has the IMF-fixdate form, which RFC 9110 section 5.6.7 defines as UTC, marked by the letters GMT (https://www.rfc-editor.org/rfc/rfc9110#section-5.6.7); text in another form leaves it blank, and so does IMF-fixdate text with a second of 60 or a date that does not exist. Every filled value on the tested images had that form. It is the time the server reported for the file, not a time recorded by the device. On the tested images an ETag was filled on 3 of 3 rows on adams_ss135dl_a13, 12 of 17 on cookbook_a11, 1 of 1 on hickman_a13, 2 of 4 on pixel7a_a14, 0 of 1 on russell_a14, 1 of 4 on s20fe_a13, 3 of 90 on sharon_a13, 4 of 108 on sharon_a14 and 1 of 1 on userb2_a13, and Last-Modified on 3, 15, 1, 4, 0, 2, 89, 107 and 1 of those rows.',
         "paths": ('*/app_chrome/Default/History*', '*/app_sbrowser/Default/History*', '*/app_opera/History*', '*/app_webview/Default/History*'),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -441,6 +441,24 @@ def _webkit_to_utc(value):
         return ''
     return datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(microseconds=int(value))
 
+_HTTP_DATE = re.compile(r'^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{2}) '
+                        r'(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}) '
+                        r'(\d{2}):(\d{2}):(\d{2}) GMT$')
+_MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+
+def _http_date_to_utc(value):
+    '''An HTTP date in the RFC 9110 IMF-fixdate form, which is always GMT, as UTC; else blank.'''
+    match = _HTTP_DATE.match(value) if isinstance(value, str) else None
+    if not match:
+        return ''
+    day, month, year, hour, minute, second = match.groups()
+    try:
+        return datetime.datetime(int(year), _MONTHS.index(month) + 1, int(day), int(hour), int(minute),
+                                 int(second), tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return ''
+
 
 def _history_files(files_found):
     '''Yield (file_found, browser_name) for the real History DBs, skipping journals/mirrors.'''
@@ -645,11 +663,12 @@ def get_chromeSearchTerms(context):
 def get_chromeDownloads(context):
     files_found = unique_files(context)
     all_data = []
-    data_headers = ['Start Time', 'End Time', 'Last Access Time', 'Tab URL', 'Target Path', 'State (as stored)',
+    data_headers = ['Start Time', 'End Time', 'Last Access Time', 'Last-Modified', 'Tab URL', 'Target Path',
+                    'State (as stored)',
                     'Danger Type (as stored)', 'Interrupt Reason (as stored)', 'Opened?', 'Received Bytes', 'Total Bytes',
                     'ETag (as stored)', 'Last-Modified (as stored)']
     lava_data_headers = data_headers.copy()
-    for i in (0, 1, 2):
+    for i in (0, 1, 2, 3):
         lava_data_headers[i] = (lava_data_headers[i], 'datetime')
     all_data_headers = lava_data_headers + ['Browser Name']
     report_files = []
@@ -687,7 +706,7 @@ def get_chromeDownloads(context):
         data_list = []
         for r in rows:
             data_list.append((_webkit_to_utc(r[0]), _webkit_to_utc(r[1]), _webkit_to_utc(r[2]),
-                              r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11] or '', r[12] or ''))
+                              _http_date_to_utc(r[12]), r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11] or '', r[12] or ''))
 
         if data_list:
             all_data.extend([row + (browser_name,) for row in data_list])
