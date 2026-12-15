@@ -1399,6 +1399,12 @@ class PageOrder(unittest.TestCase):
         self.assertTrue(all(any(e for e in (row['page_offset'] < k * P <= row['offset'] or row['offset'] < k * P < end
                                             for k in range(1, len(data) // P))) for row, end in split.values()))
 
+    def test_text_of_a_row_is_shown_around_the_edge_inside_it(self):
+        m = bytes(b'h' * P + b'a' * P + b'b' * P)
+        order = page_order.PageOrder(m)
+        row = order.add((P + 100, 2 * P + 50), 'app record', 'x', link_from=10)
+        self.assertEqual((P + 100, 2, 'a' * 1000, 'b' * 50), (row['offset'], row['edges'], row['before'], row['after']))
+
     def test_row_across_an_edge_is_dropped_only_for_a_copy_of_its_own_database(self):
         a, b = 'rebuilt file /data/user/0/x/a.db', 'rebuilt file /data/user/150/x/a.db'
         for mine, whole, kept in ((b, [a], 1), (b, [a, b], 0), (b, [a, 'carved'], 0), ('carved', [a], 0), ('carved', [a, b], 1)):

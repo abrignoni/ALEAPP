@@ -134,12 +134,13 @@ class PageOrder:
         row = self.joins.get(key)
         if row is None:
             first = gaps[0]
-            after = next((g for g in gaps if g > max(first, start)), end)   # the item's bytes up to its next edge
+            cut = next((g for g in gaps if g > start), start)       # the text is shown around the first edge inside the item
+            after = next((g for g in gaps if g > cut), end)
             reason = DIFFERENT if any(self.edges[g // PAGE - 1] == DIFFERENT for g in gaps) else UNPROVEN
             row = self.joins[key] = dict(offset=start, kind=kind, artifact=artifact, edge_hex='0x%X' % first,
                                          reason=WHY[reason], edges=len(gaps), size=end - start,
-                                         before=_shown(self.m[start:max(first, start)][-TEXT_MAX:]) if text else '',
-                                         after=_shown(self.m[max(first, start):after][:TEXT_MAX]) if text else '',
+                                         before=_shown(self.m[start:cut][-TEXT_MAX:]) if text else '',
+                                         after=_shown(self.m[cut:after][:TEXT_MAX]) if text else '',
                                          details=details, saved_as=saved_as, _offs=set())
         row['_offs'].add(start)
         row['copies'] = len(row['_offs'])
