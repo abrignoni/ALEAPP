@@ -614,8 +614,9 @@ class SidecarTests(TelethonTestBase):
 
     def test_without_the_journal_the_uncommitted_rows_would_show(self):
         db, journal = fixture.journal_session_bytes()
-        image, restored = telethonSessions.rollback_journal(db, journal)
+        image, restored, complete = telethonSessions.rollback_journal(db, journal)
         self.assertGreater(restored, 0)
+        self.assertTrue(complete)
         self.assertNotEqual(image, db)
         self.add('a/nojournal.session', db)  # the same database, its journal missing
         self.assertEqual([r['Entity Name'] for r in self.entities()[0]], ['Uncommitted Rename'])
@@ -644,7 +645,7 @@ class SidecarTests(TelethonTestBase):
         self.add('a/x.session', db)
         self.add('a/x.session-journal', bytes(512))  # zeroed header, as journal_mode=PERSIST leaves it
         self.assertEqual(len(self.entities()[0]), 4)
-        self.assertEqual(telethonSessions.rollback_journal(db, bytes(512)), (db, 0))
+        self.assertEqual(telethonSessions.rollback_journal(db, bytes(512)), (db, 0, True))
 
     def test_journal_record_with_a_bad_checksum_ends_playback(self):
         db, journal = fixture.journal_session_bytes()
@@ -652,8 +653,9 @@ class SidecarTests(TelethonTestBase):
         damaged = bytearray(journal)
         page_size = struct.unpack('>I', journal[24:28])[0]
         damaged[sector + 4 + page_size - 200] ^= 0xFF  # a byte the record checksum covers
-        image, restored = telethonSessions.rollback_journal(db, bytes(damaged))
+        image, restored, complete = telethonSessions.rollback_journal(db, bytes(damaged))
         self.assertEqual(restored, 0)
+        self.assertFalse(complete)
         original_pages = struct.unpack('>I', journal[16:20])[0]
         self.assertEqual(len(image), original_pages * page_size)  # truncated as SQLite truncates
 
@@ -769,8 +771,9 @@ class ReviewFindingTests(TelethonTestBase):
         # check, while the file as found is sound, so that is read, as scripts/sqlite_journal does.
         _db, journal = fixture.journal_session_bytes()
         sound = fixture.session_bytes(8, entities=(fixture.USER,))
-        rolled, restored = telethonSessions.rollback_journal(sound, journal)
+        rolled, restored, complete = telethonSessions.rollback_journal(sound, journal)
         self.assertGreater(restored, 0)
+        self.assertTrue(complete)
         self.assertFalse(telethonSessions._image_sound(rolled))  # pylint: disable=protected-access
         self.add_zip(f'{TELEGRAM_FILES}/stale.zip', [('s.session', sound), ('s.session-journal', journal)])
         self.assertEqual([r['Entity ID'] for r in self.entities()[0]], [fixture.USER[0]])
@@ -854,11 +857,12 @@ class ReviewFindingTests(TelethonTestBase):
         rows, _ = self.sessions()
         self.assertEqual([(r['Session Name'], r['Entities Cached'], r['Auth Key Status']) for r in rows],
                          [('utf', 2, 'present (256 bytes)')])
-        self.assertEqual(self.entities()[0], [])
-        line = [entry for entry in self.logs if 'entities of a/utf.session could not be read' in entry]
-        # Once per artifact; SQLite's own message would quote the undecodable text.
-        self.assertEqual(set(line), {'Telethon: the entities of a/utf.session could not be read: '
-                                     'a stored text value is not valid UTF-8'})
+        self.assertEqual(sorted((r['Entity ID'], r['Entity Name']) for r in self.entities()[0]),
+                         [(fixture.USER[0], 'Test User One'), (5550100005, '\ufffd(AB')])
+        line = [entry for entry in self.logs if 'not valid UTF-8' in entry]
+        # Counted, never quoted.
+        self.assertEqual(set(line), {'Telethon: a/utf.session: 1 entities value(s) not valid UTF-8, '
+                                     'shown with U+FFFD in place of the bytes that do not decode'})
 
     def test_damaged_server_address_keeps_the_entities(self):
         full = self.path('a/srv.session')
@@ -870,10 +874,70 @@ class ReviewFindingTests(TelethonTestBase):
         self.files.append(full)
         rows, _ = self.sessions()
         self.assertEqual([(r['Session Name'], r['Auth Key Status'], r['Entities Cached'], r['Schema Version'])
-                          for r in rows], [('srv', 'sessions table could not be read', 2, 8)])
+                          for r in rows], [('srv', 'present (256 bytes)', 2, 8)])
+        self.assertEqual([r['Server Address'] for r in rows], ['\ufffd('])
         self.assertEqual(sorted(r['Entity ID'] for r in self.entities()[0]), sorted([fixture.USER[0], fixture.CHANNEL[0]]))
-        self.assertIn('Telethon: the sessions table of a/srv.session could not be read: '
-                      'a stored text value is not valid UTF-8', self.logs)
+        self.assertIn('Telethon: a/srv.session: 1 sessions value(s) not valid UTF-8, '
+                      'shown with U+FFFD in place of the bytes that do not decode', self.logs)
+
+    def test_blob_values_are_not_decoded_as_text(self):
+        full = self.path('a/blob.session')
+        fixture.make_session(full, 8, entities=(fixture.USER,))
+        con = sqlite3.connect(full)
+        con.execute("INSERT INTO entities VALUES (5550100006, 1, NULL, NULL, x'c328', 1)")
+        con.commit()
+        con.close()
+        self.files.append(full)
+        names = {r['Entity ID']: r['Entity Name'] for r in self.entities()[0]}
+        self.assertNotIsInstance(names[5550100006], str)
+        self.assertFalse(any('not valid UTF-8' in line for line in self.logs), self.logs)
+
+    def test_journal_with_a_damaged_record_is_not_read(self):
+        db, journal = fixture.journal_session_bytes()
+        sector = struct.unpack('>I', journal[20:24])[0]
+        page_size = struct.unpack('>I', journal[24:28])[0]
+        records = struct.unpack('>I', journal[8:12])[0]
+        damaged = bytearray(journal)
+        last = sector + (page_size + 8) * (records - 1)
+        damaged[last + 4 + page_size - 200] ^= 0xFF  # the last record fails its checksum
+        partial, restored, complete = telethonSessions.rollback_journal(db, bytes(damaged))
+        self.assertEqual((restored, complete), (records - 1, False))
+        # Before, the integrity check alone decided: this partial rollback passes it, so it was
+        # read and logged as rolled back, with one page left as the unfinished write had it.
+        self.assertTrue(telethonSessions._image_sound(partial))  # pylint: disable=protected-access
+        self.add('a/mid.session', db)
+        self.add('a/mid.session-journal', bytes(damaged))
+        self.add_zip(f'{TELEGRAM_FILES}/j.zip', [('j.session', db), ('j.session-journal', bytes(damaged))])
+        self.assertEqual(self.sessions()[0], [])
+        self.assertEqual(self.entities()[0], [])
+        self.assertEqual(sum('could not be played back in full' in line for line in self.logs), 4, self.logs)
+
+    def test_journal_missing_a_declared_record_is_not_read(self):
+        db, journal = fixture.journal_session_bytes()
+        records = struct.unpack('>I', journal[8:12])[0]
+        self.assertNotEqual(records, 0xFFFFFFFF)
+        sector = struct.unpack('>I', journal[20:24])[0]
+        page_size = struct.unpack('>I', journal[24:28])[0]
+        cut = journal[:sector + (page_size + 8) * (records - 1) + 10]  # last declared record cut short
+        self.assertFalse(telethonSessions.rollback_journal(db, cut)[2])
+        self.add_zip(f'{TELEGRAM_FILES}/j.zip', [('j.session', db), ('j.session-journal', cut)])
+        self.assertEqual(self.sessions()[0], [])
+
+    def test_version_table_without_a_version_column_gives_no_schema_version(self):
+        full = self.path('a/nover.session')
+        fixture.make_session(full, 8, entities=(fixture.USER,))
+        con = sqlite3.connect(full)
+        con.execute('DROP TABLE version')
+        con.execute('CREATE TABLE version (other INTEGER)')
+        con.execute('INSERT INTO version VALUES (99)')
+        con.execute('DROP TABLE update_state')
+        con.execute('CREATE TABLE update_state (other INTEGER)')
+        con.execute('INSERT INTO update_state VALUES (0)')
+        con.commit()
+        con.close()
+        self.files.append(full)
+        rows, _ = self.sessions()
+        self.assertEqual([(r['Schema Version'], r['Update State Date']) for r in rows], [('', '')])
 
     def test_wal_with_an_unsupported_format_version_is_not_replayed(self):
         db, wal = fixture.wal_session_bytes()

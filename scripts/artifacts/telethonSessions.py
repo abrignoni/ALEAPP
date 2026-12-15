@@ -39,6 +39,8 @@ reads a staged file's ``-wal`` and ``-shm`` through the database. A hot
 rollback journal makes a read-only open fail, so a session with one, staged
 or in a zip, is read in memory with the journal rolled back the way SQLite
 would roll it back (https://www.sqlite.org/fileformat2.html#the_rollback_journal).
+A journal with a record that is missing or fails its checksum is not played
+back in part: that session is logged and not read.
 A zip's ``-shm`` member is not needed to apply its ``-wal`` and is not read.
 """
 
@@ -72,8 +74,10 @@ __artifacts_v2__ = {
                  "which writes schema 7. "
                  "Entities Cached counts the rows of the entities table. A session file whose sessions "
                  "table is empty gives one row with Auth Key Status 'no row in sessions table', and one whose sessions "
-                 "table cannot be read (a server address that is not valid UTF-8, say) one row with 'sessions table "
-                 "could not be read', its entities still listed. A -wal whose format version is not 3007000 is "
+                 "table cannot be read one row with 'sessions table "
+                 "could not be read', its entities still listed. A stored text value that is not valid UTF-8 "
+                 "is shown with U+FFFD in place of the bytes that do not decode, and the run log counts such values "
+                 "without quoting them; the other values of its row and session are unaffected. A -wal whose format version is not 3007000 is "
                  "not replayed and its session is not read. A session is "
                  "logged and not read when its -wal or journal would make it larger than 64 MiB, when its -wal "
                  "or journal exists but cannot be read, when it has both a non-empty -wal and a hot rollback journal "
@@ -91,7 +95,10 @@ __artifacts_v2__ = {
                  "none is read on its own, and one without its database is logged and passed over. A hot "
                  "rollback journal (staged or in a zip) is rolled back in memory as SQLite would roll it back, and, "
                  "as in scripts/sqlite_journal.py, the result is read only if it passes SQLite's integrity check, "
-                 "otherwise the file as found if that passes, and otherwise the session is not read; the run "
+                 "otherwise the file as found if that passes, and otherwise the session is not read. A journal "
+                 "with a record that is missing, names page 0 or fails its checksum is not played back in part: "
+                 "the session is logged and not read, as the pages after that record may hold an uncommitted "
+                 "change. The run "
                  "log says which state was read, and a rolled-back read is the state before the unfinished "
                  "write only when the journal belongs to that write. A -wal in a zip is applied in memory. Validation boundary: built from "
                  "Telethon's source; run on synthetic databases (schemas 4, 6, 7 and 8) and on two real "
@@ -116,8 +123,9 @@ __artifacts_v2__ = {
         "notes": "One row per row of the entities table of each Telethon session found, read from the same "
                  "files as Telethon - Sessions. An entity cached by several sessions is listed once per "
                  "session, and Session Name and Source File say which. A session whose entity rows cannot be "
-                 "read (a stored name that is not valid UTF-8, say) is logged and its entities are left out; its "
-                 "Telethon - Sessions row is kept. Rows are entities the client "
+                 "read is logged and its entities are left out; its "
+                 "Telethon - Sessions row is kept. A stored text value that is not valid UTF-8 is shown with "
+                 "U+FFFD in place of the bytes that do not decode; the row and the session's other rows are kept. Rows are entities the client "
                  "resolved, not a contact list. The access hash column is not read. Entity ID is the marked id "
                  "as stored; Entity Kind is derived from it as Telethon's utils.resolve_id does (commit "
                  "dab6bc4d4fc0c7815f6f19c6f643d9f75d2d930c): zero or more is a user, below -1000000000000 a "
@@ -192,10 +200,10 @@ _WAL_FRAME_HEADER = 24
 # Column -> SQL that reads it, per table. A credential column is only ever selected
 # through typeof() and length(), so no query returns its value.
 _SESSION_COLUMNS = (
-    ('dc_id', '"dc_id"'),
-    ('server_address', '"server_address"'),
-    ('port', '"port"'),
-    ('takeout_id', '"takeout_id"'),
+    ('dc_id', '"dc_id", typeof("dc_id")'),
+    ('server_address', '"server_address", typeof("server_address")'),
+    ('port', '"port", typeof("port")'),
+    ('takeout_id', '"takeout_id", typeof("takeout_id")'),
     ('auth_key', 'typeof("auth_key"), length(CAST("auth_key" AS BLOB))'),
     ('tmp_auth_key', 'typeof("tmp_auth_key"), length(CAST("tmp_auth_key" AS BLOB))'),
 )
@@ -266,8 +274,8 @@ def _read_session(db, where):
         return None
     finally:
         cursor.close()
-    # The session fields, the summary values and the entity rows are each read apart, so a
-    # damaged value in one (text that is not valid UTF-8, say) cannot take the others with it.
+    # The session fields, the summary values and the entity rows are each read apart, so an
+    # error in one cannot take the others with it; text is decoded value by value.
     # A part that could not be read is None.
     sessions = None
     cursor = db.cursor()
@@ -277,10 +285,18 @@ def _read_session(db, where):
             if name in session_columns:
                 select.append(sql)
             else:
-                select.append('NULL, NULL' if name.endswith('auth_key') else 'NULL')
+                select.append('NULL, NULL')
         sessions = []
-        for row in cursor.execute(f'SELECT {", ".join(select)} FROM sessions ORDER BY "dc_id"'):
+        rows = _fetch_text_as_bytes(db, f'SELECT {", ".join(select)} FROM sessions ORDER BY "dc_id"')
+        rows, damaged = _decode_rows(rows, 4)
+        if damaged:
+            logfunc(f'Telethon: {where}: {damaged} sessions value(s) not valid UTF-8, '
+                    'shown with U+FFFD in place of the bytes that do not decode')
+        for row in rows:
             dc_id, server, port, takeout, key_type, key_len, tmp_type, tmp_len = row
+            # typeof() is TEXT, so it arrives as bytes like every other TEXT value here.
+            key_type, tmp_type = (kind.decode('ascii') if isinstance(kind, bytes) else kind
+                                  for kind in (key_type, tmp_type))
             sessions.append({
                 'dc_id': dc_id, 'server': server, 'port': port, 'takeout': takeout,
                 'auth_key': _key_status('auth_key' in session_columns, key_type, key_len),
@@ -293,15 +309,19 @@ def _read_session(db, where):
         cursor.close()
     summary = {'entity_count': None, 'version': None, 'update_date': None}
     queries = (
-        ('entity_count', True, 'SELECT count(*) FROM entities'),
-        ('version', 'version' in tables, 'SELECT max("version") FROM version'),
-        ('update_date', 'update_state' in tables, 'SELECT "date" FROM update_state WHERE "id" = 0'),
+        ('entity_count', 'entities', (), 'SELECT count(*) FROM entities'),
+        ('version', 'version', ('version',), 'SELECT max("version") FROM version'),
+        ('update_date', 'update_state', ('id', 'date'), 'SELECT "date" FROM update_state WHERE "id" = 0'),
     )
-    for key, present, sql in queries:
-        if not present:
+    for key, table, needed, sql in queries:
+        if table not in tables:
             continue
         cursor = db.cursor()
         try:
+            # SQLite reads a double-quoted name that is not a column as a string literal,
+            # so a query is run only when every column it names exists.
+            if not set(needed) <= _columns(cursor, table):
+                continue
             found = cursor.execute(sql).fetchone()
             summary[key] = found[0] if found else None
         except sqlite3.Error as error:
@@ -311,13 +331,55 @@ def _read_session(db, where):
     entities = None
     cursor = db.cursor()
     try:
-        select = ', '.join(f'"{name}"' if name in entity_columns else 'NULL' for name in _ENTITY_COLUMNS)
-        entities = cursor.execute(f'SELECT {select} FROM entities ORDER BY "id"').fetchall()
+        select = ', '.join(f'"{name}", typeof("{name}")' if name in entity_columns else 'NULL, NULL'
+                           for name in _ENTITY_COLUMNS)
+        rows = _fetch_text_as_bytes(db, f'SELECT {select} FROM entities ORDER BY "id"')
+        entities, damaged = _decode_rows(rows, len(_ENTITY_COLUMNS))
+        if damaged:
+            logfunc(f'Telethon: {where}: {damaged} entities value(s) not valid UTF-8, '
+                    'shown with U+FFFD in place of the bytes that do not decode')
     except sqlite3.Error as error:
         logfunc(f'Telethon: the entities of {where} could not be read: {_error_text(error)}')
     finally:
         cursor.close()
     return {'sessions': sessions, 'entities': entities, **summary}
+
+
+def _fetch_text_as_bytes(db, sql):
+    """All rows of sql with TEXT values as stored bytes, so one undecodable value cannot fail the query."""
+    previous = db.text_factory
+    db.text_factory = bytes
+    try:
+        return db.execute(sql).fetchall()
+    finally:
+        db.text_factory = previous
+
+
+def _decode_rows(rows, pairs):
+    """rows whose first pairs columns are (value, typeof(value)) pairs, each pair made one value,
+    and how many TEXT values were not valid UTF-8.
+
+    A TEXT value is decoded on its own, so one that is not valid UTF-8 shows U+FFFD in place
+    of the bytes that do not decode and leaves every other value as it is. A BLOB stays bytes.
+    The columns after the pairs are passed through.
+    """
+    damaged = 0
+    out = []
+    for row in rows:
+        values = []
+        for index in range(pairs):
+            value, kind = row[2 * index], row[2 * index + 1]
+            if isinstance(kind, bytes):
+                kind = kind.decode('ascii')
+            if kind == 'text' and isinstance(value, bytes):
+                try:
+                    value = value.decode('utf-8')
+                except UnicodeDecodeError:
+                    damaged += 1
+                    value = value.decode('utf-8', 'replace')
+            values.append(value)
+        out.append(tuple(values) + tuple(row[2 * pairs:]))
+    return out, damaged
 
 
 def _error_text(error):
@@ -405,7 +467,8 @@ def is_hot_journal(journal):
 
 
 def rollback_journal(database, journal):
-    """The database bytes with a hot rollback journal played back, and how many pages that restored.
+    """The database bytes with a hot rollback journal played back, how many pages that restored,
+    and whether every record the journal holds was played back.
 
     Follows SQLite's pager_playback (pager.c): each journal header carries the record
     count, checksum nonce, original page count, sector size and page size; the first
@@ -414,12 +477,18 @@ def rollback_journal(database, journal):
     fails its checksum. A journal whose header magic does not verify restores nothing,
     as SQLite then only discards it.
 
+    SQLite ends playback quietly at such a record. Here the third value is False when
+    a record a header declares is missing, or a record names page 0 or fails its
+    checksum: the pages after it were not restored, so the result may still hold an
+    uncommitted change.
+
     Raises ValueError when a record to restore would make the database larger than
     MAX_MEMBER_BYTES, so a record's page number cannot make this allocate more memory
     than the input limit allows.
     """
     image = bytearray(database)
     restored = 0
+    complete = True
     offset = 0
     first = True
     while offset + 28 <= len(journal) and journal[offset:offset + 8] == _JOURNAL_MAGIC:
@@ -441,6 +510,7 @@ def rollback_journal(database, journal):
         stop = False
         for _ in range(records):
             if offset + record_size > len(journal):
+                complete = False  # a declared record is missing or cut short
                 stop = True
                 break
             page_no = struct.unpack('>I', journal[offset:offset + 4])[0]
@@ -450,6 +520,7 @@ def rollback_journal(database, journal):
             for index in range(page_size - 200, 0, -200):
                 expected += page[index]
             if page_no == 0 or (expected & 0xFFFFFFFF) != checksum:
+                complete = False
                 stop = True
                 break
             offset += record_size
@@ -465,7 +536,7 @@ def rollback_journal(database, journal):
         if stop or records == 0:
             break
         offset = -(-offset // sector) * sector  # the next header starts on a sector boundary
-    return bytes(image), restored
+    return bytes(image), restored, complete
 
 
 def _image_sound(image):
@@ -485,9 +556,15 @@ def _recover_journal(data, journal, where):
     Follows scripts/sqlite_journal.read_sqlite_with_rollback, which this cannot call because it
     copies the database to disk: the rolled-back image is used only if it passes SQLite's
     integrity check, otherwise the file as found if that passes, and otherwise nothing.
+    A journal that could not be played back in full is not read either way: the pages it
+    did not restore may hold an uncommitted change that would pass the integrity check.
     Raises ValueError from rollback_journal when the journal would exceed the size limit.
     """
-    rolled, restored = rollback_journal(data, journal)
+    rolled, restored, complete = rollback_journal(data, journal)
+    if not complete:
+        logfunc(f'Telethon: {where} not read: its rollback journal could not be played back in full '
+                '(a record is missing or fails its checksum), so the database may hold an uncommitted change')
+        return None
     if _image_sound(rolled):
         logfunc(f'Telethon: {where} had a pending rollback journal; read in memory after rolling '
                 f'it back ({restored} page(s))')
