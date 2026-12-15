@@ -122,6 +122,22 @@ class SamsungMessageLogsTest(unittest.TestCase):
                                          'No provider row with this id and date'))
             self.assertEqual(states[8], ('SMS', 'Sent', 'Matched (same id and date)'))
 
+    def test_row_without_date_is_not_matched(self):
+        with tempfile.TemporaryDirectory() as root:
+            user0 = make_calllog(root, 'data/data')
+            con = sqlite3.connect(user0)
+            # ids 40 and 41 are in no provider table; a NULL date must not read as the missing row's date
+            con.execute("INSERT INTO calls(_id, number, type, logtype, messageid) VALUES(14, '100', 1, 1250, '40')")
+            con.execute("INSERT INTO calls(_id, number, type, logtype, messageid) VALUES(15, '100', 1, 300, '41')")
+            con.commit()
+            con.close()
+            provider = make_mmssms(root, 'data/data', rcs=False)
+            headers, rows, _source = get_samsung_message_logs.__wrapped__(context_for(root, [user0, provider]))
+            states = {s[0]: s[1:] for s in self.states(headers, rows)}
+            self.assertEqual(states[14], ('RCS chat', 'Received', 'No provider row with this id and date'))
+            self.assertEqual(states[15], ('SMS or RCS (not established)', 'Received',
+                                          'No provider row with this id and date'))
+
     def test_filter_applies_only_to_the_samsung_provider(self):
         with tempfile.TemporaryDirectory() as root:
             path = make_calllog(root, 'data/data', package='com.android.providers.contacts')
