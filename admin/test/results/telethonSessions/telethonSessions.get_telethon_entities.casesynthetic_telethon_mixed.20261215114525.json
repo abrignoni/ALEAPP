@@ -1,0 +1,206 @@
+{
+  "metadata": {
+    "module_name": "telethonSessions",
+    "artifact_name": "Telethon - Entities",
+    "function_name": "get_telethon_entities",
+    "case_number": "casesynthetic_telethon_mixed",
+    "number_of_columns": 8,
+    "number_of_rows": 17,
+    "total_data_size_bytes": 2389,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/telethonSessions/testdata.telethonSessions.get_telethon_entities.casesynthetic_telethon_mixed.zip",
+    "start_time": "2026-12-15T11:45:25.075892+00:00",
+    "end_time": "2026-12-15T11:45:25.191289+00:00",
+    "run_time_seconds": 0.00585484504699707,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-15T11:45:25.178850",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Cached At",
+    "Entity ID",
+    "Entity Kind",
+    "Entity Name",
+    "Username",
+    "Entity Phone",
+    "Session Name",
+    "Source File"
+  ],
+  "data": [
+    [
+      1767225780,
+      -1005550100003,
+      "channel",
+      "Test Channel",
+      "test_channel",
+      "",
+      "15550100001",
+      "data/data/com.termux/files/home/15550100001.session"
+    ],
+    [
+      1767225720,
+      -4000000123,
+      "group",
+      "Test Group",
+      "",
+      "",
+      "15550100001",
+      "data/data/com.termux/files/home/15550100001.session"
+    ],
+    [
+      1767225840,
+      0,
+      "own account marker",
+      "",
+      "",
+      "",
+      "15550100001",
+      "data/data/com.termux/files/home/15550100001.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "15550100001",
+      "data/data/com.termux/files/home/15550100001.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "walbot",
+      "data/data/com.termux/files/home/walbot.session"
+    ],
+    [
+      1767225660,
+      5550100002,
+      "user",
+      "Test User Two",
+      "",
+      "15550100002",
+      "walbot",
+      "data/data/com.termux/files/home/walbot.session"
+    ],
+    [
+      1767225780,
+      -1005550100003,
+      "channel",
+      "Test Channel",
+      "test_channel",
+      "",
+      "15550100007",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Documents/15550100007.zip!/15550100007/15550100007.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "15550100007",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Documents/15550100007.zip!/15550100007/15550100007.session"
+    ],
+    [
+      "",
+      -1005550100003,
+      "channel",
+      "Test Channel",
+      "test_channel",
+      "",
+      "15550100009",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Files/15550100009.zip!/15550100009.session"
+    ],
+    [
+      "",
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "15550100009",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Files/15550100009.zip!/15550100009.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "midwrite",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Files/15550100009.zip!/midwrite.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "15550100009",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Files/15550100009.zip!/tdata/15550100009.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "walcopy",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Files/15550100009.zip!/walcopy.session"
+    ],
+    [
+      1767225660,
+      5550100002,
+      "user",
+      "Test User Two",
+      "",
+      "15550100002",
+      "walcopy",
+      "data/media/0/Android/data/org.telegram.messenger/files/Telegram/Telegram Files/15550100009.zip!/walcopy.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "midwrite",
+      "data/media/0/Download/midwrite.session"
+    ],
+    [
+      "",
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "oldbot",
+      "data/media/0/Download/oldbot.session"
+    ],
+    [
+      "",
+      5550100002,
+      "user",
+      "Test User Two",
+      "",
+      "15550100002",
+      "oldbot",
+      "data/media/0/Download/oldbot.session"
+    ]
+  ]
+}
