@@ -402,6 +402,22 @@ def _group_scan(m, a, b, groups, skip=b''):
     return out
 
 
+def _in_file_order(m, cache, place, o, ncols):
+    """The record at o read from its file's own pages in file order, not from the pages beside it in the dump:
+    (values, length, types, digest), or None when it does not decode or a page it needs is not in RAM."""
+    p, i = place[o >> 12]
+    pages = cache[p][1]
+    buf = bytes(m[o:(o | 4095) + 1])
+    for j in range(i + 1, i + 17):                  # a record is read within 64 KB, as in the dump
+        r = decode(buf, 0, ncols, len(buf))
+        if r is not None:
+            return r[0], r[1], r[2], hashlib.sha256(buf[:r[1]]).digest()
+        if j not in pages:
+            return None
+        buf += bytes(m[pages[j]:pages[j] + 4096])
+    return None
+
+
 def _join_loose_copies(found):
     """found: {(table, record digest, owning file or None): [offset, values, copy offsets, owning file, other fitting tables]}. The same
     record in two databases stays two records. A copy in memory that belongs to no known file is counted with the
@@ -452,6 +468,8 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
     t0, found, elsewhere, split = time.time(), {}, 0, []
     owner_file = {fo >> 12: p for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
     owner = {k: re.sub(r'-(wal|journal)$', '', p) for k, p in owner_file.items()}
+    place = {fo >> 12: (p, i) for p, (_size, pages) in cache.items() if '<inode' not in p for i, fo in pages.items()}
+    in_order = set()                                 # records read across a page edge from their file's own next page
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
         for keys, o, q, vals, digest, texty in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
@@ -474,11 +492,35 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'
             % (part[0][0], part[-1][0], min(i + per_call, len(groups)), len(groups), len(found), time.time() - t0))
+    # A record that runs over the end of a page of its file goes on in the file's next page, which is elsewhere in
+    # the dump unless the two happen to lie side by side. Each such page is searched again joined to that next page.
+    pairs = sorted((fo, pages[i + 1]) for p, (_size, pages) in cache.items() if '<inode' not in p
+                   for i, fo in pages.items() if i + 1 in pages and pages[i + 1] != fo + 4096
+                   and not (fo >> 12 < len(skip) and skip[fo >> 12]))
+    if pairs:
+        t1, before = time.time(), len(in_order)
+        buf = b''.join(bytes(m[a:a + 4096]) + bytes(m[b:b + 4096]) for a, b in pairs)
+        for i in range(0, len(groups), per_call):
+            for keys, o, q, vals, digest, texty in _group_scan(buf, 0, len(buf), groups[i:i + per_call]):
+                start = o - o % 8192
+                if o - start >= 4096 or q - start <= 4096 or q - start > 8192:
+                    continue                     # not one that starts in the page and ends in the next one
+                o = pairs[start // 8192][0] + o - start
+                home = owner.get(o >> 12)
+                key = next((k for k in keys if any(x == home for x, _t in by_sql[k])), None)
+                if key is None:
+                    continue
+                got = found.setdefault((key, digest, home), [o, vals, set(), home, set()])
+                got[0] = min(got[0], o)
+                got[2].add(o)
+                in_order.add((key, digest, home))
+        log('    record carving: %d page ends of files searched again with the next page of the same file, %d records, '
+            '%.0f s' % (len(pairs), len(in_order) - before, time.time() - t1))
     _join_loose_copies(found)
     whole = {}
     for (key, digest, home), rec in found.items():
         whole.setdefault((key, digest), {})[home] = rec
-    apart = 0
+    apart = joined = 0
     for key, digest, home, o, q in split:
         recs = whole.get((key, digest), {})          # the same bytes found whole, by the file that holds them
         rec = recs.get(home) or recs.get(None)
@@ -487,15 +529,27 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         if rec is not None:                          # one more copy of that record, never of another file's
             rec[2].add(o)
             continue
+        r = _in_file_order(m, cache, place, o, len(info[key])) if home is not None and o >> 12 in place else None
+        if r is not None and _plausible(r[0], r[2], len(info[key])) and \
+                re.fullmatch(signature(info[key]), ''.join(map(_sigclass, r[2]))):
+            joined += 1
+            got = found.setdefault((key, r[3], home), [o, r[0], set(), home, set()])
+            got[0] = min(got[0], o)
+            got[2].add(o)
+            in_order.add((key, r[3], home))
+            continue
         apart += 1
         dbp, table = next((x for x in by_sql[key] if x[0] == home), by_sql[key][0])
         order.add((o, q), 'app record', 'Carved App Records', 'fits table %s of %s' % (table, dbp), home=home)
     if elsewhere:
         log('    record carving: %d matches left out, found in a file that does not have the table' % elsewhere)
+    if joined:
+        log('    record carving: %d matches read across a page edge from the next page of their own file' % joined)
     if apart:
         log('    record carving: %d matches kept apart, they cross an unproven page edge' % apart)
     labelled, rows = [], []
     for (sql, _sig, _home), (o, vals, copies, home, fits) in sorted(found.items(), key=lambda kv: kv[1][0]):
+        across = (sql, _sig, _home) in in_order
         cols = info[sql]
         names = [c[0] for c in cols]
         flags = [c[2] for c in cols]
@@ -511,6 +565,8 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
             kinds = {x.group(1) for x in logs}
             where = 'in a page of its %s, not shown to be the current version' % (
                 'write-ahead log' if kinds == {'wal'} else 'rollback journal' if kinds == {'journal'} else 'logs')
+        if across:
+            where += ', read on into the next page of that file'
         if len(paths) == 1:
             src = 'record carved from RAM (%s, table layout of %s)' % ('its file is not known' if home is None else where, dbp)
         else:                                    # which of these databases the record came from is not known
@@ -521,7 +577,8 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         alts = [(by_sql[k][0][1], [c[0] for c in info[k]], [c[2] for c in info[k]]) for k in sorted(fits)]
         labelled.append((r, table, names, [], flags, [(table, names, flags)] + alts))
         rows.append(dict(offset=o, database=dbp, table=table, also_in=', '.join(others), copies=len(copies),
-                         found_in=('a page of this database' if where == 'in a page of its file' else where[3:]) if home is not None
+                         found_in=('a page of this database' + where[len('in a page of its file'):] if where.startswith('in a page of its file')
+                                   else where[3:]) if home is not None
                          else 'memory whose file is not known',
                          columns=json.dumps({c: v for c, v in zip(names, vals) if v not in (None, '')},
                                             ensure_ascii=False, default=str)[:4000]))

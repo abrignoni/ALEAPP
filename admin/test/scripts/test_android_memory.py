@@ -637,6 +637,32 @@ class Records(unittest.TestCase):
         self.assertTrue(by[a])
         self.assertEqual(by[a], by[b])
 
+    def test_record_across_an_edge_is_read_from_the_next_page_of_its_file(self):
+        main, wal = wal_database(rows=300, later=40)
+        a = '/data/user/0/com.example.a/databases/a.db'
+        gone = {(a, i) for i in range(1, len(main) // P)}                  # only its first page: the WAL is all that is read
+        m, cache = dump({a: main, a + '-wal': wal}, gone)
+        log_pages = cache[a + '-wal'][1]
+        mem = bytearray(m[:min(log_pages.values())])                      # the log's pages again, last first, junk between
+        shuffled = {}
+        for i in sorted(log_pages, reverse=True):
+            mem += b"\x01" * P                                            # not text, so nothing decodes into it
+            shuffled[i] = len(mem)
+            mem += m[log_pages[i]:log_pages[i] + P]
+        moved = {a: cache[a], a + '-wal': (cache[a + '-wal'][0], shuffled)}
+        got = {}
+        for name, mm, cc in (('in order', m, cache), ('moved', bytes(mem), moved)):
+            with mock.patch.object(record_carve.parscan, 'scan', lambda _p, x, fn, args: fn(x, 0, len(x), *args)):
+                order = pages_of(mm, cc)
+                labelled, rows = record_carve.from_cache(mm, cc, order, log=quiet)
+            got[name] = (sorted((r['columns'], r['copies']) for r in rows), [x[0]['source'] for x in labelled],
+                         [j for j in order.joins.values() if j['artifact'] == 'Carved App Records'])
+        self.assertGreater(len(got['in order'][0]), 30)
+        self.assertEqual(got['in order'][0], got['moved'][0])                 # same records, same number of copies
+        self.assertEqual([], got['moved'][2])                                 # none left as an unproven join
+        self.assertTrue(any('read on into the next page of that file' in s for s in got['moved'][1]))
+        self.assertFalse(any('read on into' in s for s in got['in order'][1]))
+
     def carve_one(self, sql, rows, others=()):
         """Rows found in a database with one page of records in RAM; others: (path, CREATE TABLE) of databases
         with only their first page in RAM."""
