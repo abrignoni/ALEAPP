@@ -1125,6 +1125,13 @@ class Clipboard(unittest.TestCase):
         self.assertEqual({old + '/1/clip': 'yes', old + '/2/clip': 'no', new + '/3/clip': 'unknown (history list not in RAM)'}, rows)
 
 
+    def test_a_byte_array_referred_to_again_is_the_same_bytes(self):
+        arr = bytes([java_serial.TC_ARRAY, java_serial.TC_CLASSDESC]) + struct.pack('>H', 2) + b'[B' + b'\0' * 8 + \
+            bytes([java_serial.SC_SERIALIZABLE]) + b'\0\0' + bytes([java_serial.TC_ENDBLOCKDATA, java_serial.TC_NULL]) + \
+            struct.pack('>i', 2) + b'hi'
+        ref = bytes([java_serial.TC_REFERENCE]) + struct.pack('>I', java_serial.BASE + 1)       # handle 0 is the class
+        self.assertEqual([b'hi', b'hi'], java_serial.loads(java_serial.MAGIC + arr + ref))
+
     def test_negative_length_is_refused(self):
         with self.assertRaises(java_serial.Error):
             java_serial.loads(java_serial.MAGIC + bytes([java_serial.TC_LONGSTRING]) + struct.pack('>q', -9))

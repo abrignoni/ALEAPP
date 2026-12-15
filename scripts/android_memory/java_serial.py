@@ -78,14 +78,14 @@ class _Reader:
         if tc == TC_ARRAY:
             d = self.classdesc()
             out = []
-            self.new_handle(out)
+            h = self.new_handle(out)
             n = self.u('>i')
             if n < 0 or n > len(self.b):
                 raise Error('bad array length')
             t = d['name'][1:2] if d else 'L'
-            if t == 'B':
-                out.append(bytes(self.take(n)))
-                return out[0]
+            if t == 'B':                                    # a byte[] is bytes, here and wherever it is referred to again
+                self.handles[h] = bytes(self.take(n))
+                return self.handles[h]
             for _ in range(n):
                 out.append(self.value(t))
             return out
