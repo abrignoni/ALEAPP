@@ -860,6 +860,44 @@ class ReviewFindingTests(TelethonTestBase):
         self.assertEqual(set(line), {'Telethon: the entities of a/utf.session could not be read: '
                                      'a stored text value is not valid UTF-8'})
 
+    def test_damaged_server_address_keeps_the_entities(self):
+        full = self.path('a/srv.session')
+        fixture.make_session(full, 8, entities=(fixture.USER, fixture.CHANNEL))
+        con = sqlite3.connect(full)
+        con.execute("UPDATE sessions SET server_address = CAST(x'c328' AS TEXT)")
+        con.commit()
+        con.close()
+        self.files.append(full)
+        rows, _ = self.sessions()
+        self.assertEqual([(r['Session Name'], r['Auth Key Status'], r['Entities Cached'], r['Schema Version'])
+                          for r in rows], [('srv', 'sessions table could not be read', 2, 8)])
+        self.assertEqual(sorted(r['Entity ID'] for r in self.entities()[0]), sorted([fixture.USER[0], fixture.CHANNEL[0]]))
+        self.assertIn('Telethon: the sessions table of a/srv.session could not be read: '
+                      'a stored text value is not valid UTF-8', self.logs)
+
+    def test_wal_with_an_unsupported_format_version_is_not_replayed(self):
+        db, wal = fixture.wal_session_bytes()
+        crafted = bytearray(wal)
+        struct.pack_into('>I', crafted, 4, 3007001)  # format version
+        big_endian = bool(struct.unpack('>I', crafted[0:4])[0] & 1)
+        header_sum = telethonSessions._wal_checksum(bytes(crafted[:24]), big_endian)  # pylint: disable=protected-access
+        struct.pack_into('>2I', crafted, 24, *header_sum)
+        crafted = _rechecksum_wal(bytes(crafted))
+        with self.assertRaises(ValueError):
+            telethonSessions.apply_wal(db, crafted)
+        self.add_zip(f'{TELEGRAM_FILES}/v.zip', [('v.session', db), ('v.session-wal', crafted)])
+        self.assertEqual(self.sessions()[0], [])
+        self.assertTrue(any('format version 3007001' in line for line in self.logs), self.logs)
+
+    def test_zip_entry_with_an_empty_name_is_skipped(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(zipfile.ZipInfo(''), b'nameless')
+            archive.writestr('after.session', fixture.session_bytes(8))
+        self.add(f'{TELEGRAM_FILES}/empty.zip', buffer.getvalue())
+        self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['after'])
+        self.assertTrue(any('zip entry 1 has an empty name' in line for line in self.logs), self.logs)
+
     def _stored_zip_with_damaged(self, members, damaged):
         """A stored zip of members whose entry named damaged has one byte of its data flipped (bad CRC)."""
         buffer = io.BytesIO()

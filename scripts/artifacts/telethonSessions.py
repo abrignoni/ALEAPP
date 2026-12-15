@@ -71,7 +71,10 @@ __artifacts_v2__ = {
                  "Schema 8 (tmp_auth_key) is on Telethon's v1 branch after its latest tagged release, v1.42.0, "
                  "which writes schema 7. "
                  "Entities Cached counts the rows of the entities table. A session file whose sessions "
-                 "table is empty gives one row with Auth Key Status 'no row in sessions table'. A session is "
+                 "table is empty gives one row with Auth Key Status 'no row in sessions table', and one whose sessions "
+                 "table cannot be read (a server address that is not valid UTF-8, say) one row with 'sessions table "
+                 "could not be read', its entities still listed. A -wal whose format version is not 3007000 is "
+                 "not replayed and its session is not read. A session is "
                  "logged and not read when its -wal or journal would make it larger than 64 MiB, when its -wal "
                  "or journal exists but cannot be read, when it has both a non-empty -wal and a hot rollback journal "
                  "(which recovery applies cannot be established), or when a zip holds more than one entry of its name or "
@@ -177,6 +180,7 @@ _JOURNAL_MAGIC = bytes.fromhex('d9d505f920a163d7')
 _JOURNAL_SUFFIX = '-journal'
 
 _WAL_MAGIC = (0x377F0682, 0x377F0683)
+_WAL_FORMAT = 3007000  # the only WAL format version SQLite writes and reads
 
 # A non-empty -wal beside a hot journal: which recovery applies cannot be established
 # from the files, and a stale journal over committed WAL pages can still look sound.
@@ -257,7 +261,17 @@ def _read_session(db, where):
         entity_columns = _columns(cursor, 'entities')
         if 'dc_id' not in session_columns or 'id' not in entity_columns:
             return None
-
+    except sqlite3.Error as error:
+        logfunc(f'Telethon: could not read {where}: {_error_text(error)}')
+        return None
+    finally:
+        cursor.close()
+    # The session fields, the summary values and the entity rows are each read apart, so a
+    # damaged value in one (text that is not valid UTF-8, say) cannot take the others with it.
+    # A part that could not be read is None.
+    sessions = None
+    cursor = db.cursor()
+    try:
         select = []
         for name, sql in _SESSION_COLUMNS:
             if name in session_columns:
@@ -272,23 +286,28 @@ def _read_session(db, where):
                 'auth_key': _key_status('auth_key' in session_columns, key_type, key_len),
                 'tmp_auth_key': _key_status('tmp_auth_key' in session_columns, tmp_type, tmp_len),
             })
-
-        entity_count = cursor.execute('SELECT count(*) FROM entities').fetchone()[0]
-
-        version = None
-        if 'version' in tables and 'version' in _columns(cursor, 'version'):
-            version = cursor.execute('SELECT max("version") FROM version').fetchone()[0]
-        update_date = None
-        if 'update_state' in tables and {'id', 'date'} <= _columns(cursor, 'update_state'):
-            found = cursor.execute('SELECT "date" FROM update_state WHERE "id" = 0').fetchone()
-            update_date = found[0] if found else None
     except sqlite3.Error as error:
-        logfunc(f'Telethon: could not read {where}: {_error_text(error)}')
-        return None
+        sessions = None
+        logfunc(f'Telethon: the sessions table of {where} could not be read: {_error_text(error)}')
     finally:
         cursor.close()
-    # Entity rows are read apart, so a damaged entity value cannot take the session's
-    # own row with it; entities is None when they could not be read.
+    summary = {'entity_count': None, 'version': None, 'update_date': None}
+    queries = (
+        ('entity_count', True, 'SELECT count(*) FROM entities'),
+        ('version', 'version' in tables, 'SELECT max("version") FROM version'),
+        ('update_date', 'update_state' in tables, 'SELECT "date" FROM update_state WHERE "id" = 0'),
+    )
+    for key, present, sql in queries:
+        if not present:
+            continue
+        cursor = db.cursor()
+        try:
+            found = cursor.execute(sql).fetchone()
+            summary[key] = found[0] if found else None
+        except sqlite3.Error as error:
+            logfunc(f'Telethon: {key.replace("_", " ")} of {where} could not be read: {_error_text(error)}')
+        finally:
+            cursor.close()
     entities = None
     cursor = db.cursor()
     try:
@@ -298,8 +317,7 @@ def _read_session(db, where):
         logfunc(f'Telethon: the entities of {where} could not be read: {_error_text(error)}')
     finally:
         cursor.close()
-    return {'sessions': sessions, 'entities': entities, 'entity_count': entity_count, 'version': version,
-            'update_date': update_date}
+    return {'sessions': sessions, 'entities': entities, **summary}
 
 
 def _error_text(error):
@@ -326,18 +344,22 @@ def apply_wal(database, wal):
     applied through the last commit frame before it. Frames after that commit
     belong to a transaction that had not committed and are not applied.
 
-    Raises ValueError when a frame to apply would make the database larger than
+    Raises ValueError when the header's format version is not 3007000, which SQLite
+    refuses, and when a frame to apply would make the database larger than
     MAX_MEMBER_BYTES, so a frame's page number cannot make this allocate more
     memory than the input limit allows.
     """
     if len(wal) < _WAL_HEADER:
         return database, 0
-    magic, _version, page_size, _sequence, salt1, salt2, sum1, sum2 = struct.unpack('>8I', wal[:_WAL_HEADER])
+    magic, wal_version, page_size, _sequence, salt1, salt2, sum1, sum2 = struct.unpack('>8I', wal[:_WAL_HEADER])
     if magic not in _WAL_MAGIC or page_size < 512 or page_size > 65536 or page_size & (page_size - 1):
         return database, 0
     big_endian = bool(magic & 1)
     if _wal_checksum(wal[:24], big_endian) != (sum1, sum2):
         return database, 0
+    if wal_version != _WAL_FORMAT:
+        raise ValueError(f'its -wal has format version {wal_version}, not {_WAL_FORMAT}, so SQLite would not '
+                         'replay it')
     running = (sum1, sum2)
     frames = []
     committed = 0
@@ -535,6 +557,10 @@ def _zip_sessions(path, container):
             by_name = {}
             sidecar_index = {}
             for position, info in enumerate(archive.infolist(), 1):
+                if not info.filename:
+                    # ZipInfo.is_dir() indexes the name, so an empty one would raise IndexError.
+                    logfunc(f'Telethon: {container}: zip entry {position} has an empty name, not read')
+                    continue
                 if info.is_dir():
                     continue
                 by_name.setdefault(info.filename, []).append((position, info))
@@ -714,18 +740,20 @@ def get_telethon_sessions(context):
     sources = []
     for name, where, path, content in telethon_sessions(context):
         sources.append(path)
+        version = '' if content['version'] is None else content['version']
+        count = '' if content['entity_count'] is None else content['entity_count']
         if not content['sessions']:
-            # Telethon writes one sessions row when it opens a file; a file without
-            # one is still listed, so its entities are not left without a session row.
-            data_list.append((
-                _utc(content['update_date']), name, '', '', '', 'no row in sessions table', '', '',
-                '' if content['version'] is None else content['version'], content['entity_count'], where))
-        for session in content['sessions']:
+            # Telethon writes one sessions row when it opens a file; a file without one, or
+            # whose sessions table could not be read, is still listed, so its entities are
+            # not left without a session row.
+            status = 'no row in sessions table' if content['sessions'] == [] else 'sessions table could not be read'
+            data_list.append((_utc(content['update_date']), name, '', '', '', status, '', '', version, count, where))
+        for session in content['sessions'] or ():
             data_list.append((
                 _utc(content['update_date']), name, session['dc_id'], session['server'] or '',
                 '' if session['port'] is None else session['port'], session['auth_key'],
                 session['tmp_auth_key'], '' if session['takeout'] is None else session['takeout'],
-                '' if content['version'] is None else content['version'], content['entity_count'], where))
+                version, count, where))
     return data_headers, data_list, _source_path(sources)
 
 
