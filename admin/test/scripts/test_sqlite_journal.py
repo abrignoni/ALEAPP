@@ -99,7 +99,7 @@ class ReadDatabaseWithJournal(unittest.TestCase):
         self.assertIn('kept-after-the-journal', values)
         self.assertEqual((_digest(self.path), _digest(self.journal)), before)
 
-    def test_journal_sqlite_does_not_play_back_is_not_called_a_rollback(self):
+    def test_journal_naming_a_missing_super_journal_is_read_as_found(self):
         db = _build(self.source)
         _capture_interrupted_write(db, self.source, self.path)
         db.close()
@@ -115,6 +115,47 @@ class ReadDatabaseWithJournal(unittest.TestCase):
         self.assertTrue(any(value.startswith('new-') for value in values))
         self.assertEqual((_digest(self.path), _digest(self.journal)), before)
 
+    def test_reader_error_on_a_sound_rollback_is_raised(self):
+        db = _build(self.source)
+        _capture_interrupted_write(db, self.source, self.path)
+        db.close()
+
+        def fails_on_restored_rows(conn):
+            values = _read_values(conn)
+            if all(value.startswith('old-') for value in values):
+                raise sqlite3.OperationalError('reader failed on the restored rows')
+            return values
+
+        before = _digest(self.path), _digest(self.journal)
+        with mock.patch(_LOG) as log:
+            with self.assertRaisesRegex(sqlite3.OperationalError, 'restored rows'):
+                read_sqlite_with_rollback(self.path, fails_on_restored_rows, 'Favicons')
+        log.assert_not_called()
+        self.assertEqual((_digest(self.path), _digest(self.journal)), before)
+
+    def test_super_journal_named_in_the_journal_is_not_touched(self):
+        db = _build(self.source)
+        _capture_interrupted_write(db, self.source, self.path)
+        db.close()
+        outside = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, outside)
+        target = os.path.join(outside, 'unrelated.txt')
+        with open(target, 'wb') as handle:
+            handle.write(b'not a journal')
+        name = target.encode()
+        with open(self.journal, 'ab') as handle:
+            handle.write(struct.pack('>I', 0) + name + struct.pack('>II', len(name), sum(name)))
+            handle.write(bytes.fromhex('d9d505f920a163d7'))
+        before = _digest(self.path), _digest(self.journal)
+        with mock.patch(_LOG) as log:
+            values, journal = read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
+        self.assertTrue(os.path.exists(target))
+        self.assertIn('names a super-journal', log.call_args.args[0])
+        self.assertIn('read as found', log.call_args.args[0])
+        self.assertIsNone(journal)
+        self.assertEqual(len(values), 400)
+        self.assertEqual((_digest(self.path), _digest(self.journal)), before)
+
     def test_neither_copy_sound_is_refused(self):
         db = _build(self.source)
         _capture_interrupted_write(db, self.source, self.path)
@@ -127,6 +168,23 @@ class ReadDatabaseWithJournal(unittest.TestCase):
             handle.write(b'\xff' * 4096)
         before = _digest(self.path), _digest(self.journal)
         with self.assertRaisesRegex(sqlite3.DatabaseError, 'neither the rolled-back copy'):
+            read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
+        self.assertEqual((_digest(self.path), _digest(self.journal)), before)
+
+    def test_unsound_file_with_a_super_journal_names_the_skipped_playback(self):
+        db = _build(self.source)
+        _capture_interrupted_write(db, self.source, self.path)
+        db.close()
+        with open(self.path, 'r+b') as handle:
+            handle.seek(4096)
+            handle.write(b'\xff' * 8192)
+        name = os.path.join(tempfile.gettempdir(), 'no-such-super-journal').encode()
+        with open(self.journal, 'ab') as handle:
+            handle.write(struct.pack('>I', 0) + name + struct.pack('>II', len(name), sum(name)))
+            handle.write(bytes.fromhex('d9d505f920a163d7'))
+        before = _digest(self.path), _digest(self.journal)
+        with self.assertRaisesRegex(sqlite3.DatabaseError, 'names a super-journal, so it was not '
+                                    'played back'):
             read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
         self.assertEqual((_digest(self.path), _digest(self.journal)), before)
 
