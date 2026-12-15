@@ -463,7 +463,7 @@ __artifacts_v2__ = {
             "MIME type, size, and the catalog's added and taken times."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -474,8 +474,8 @@ __artifacts_v2__ = {
             "kernel's process list is not found, as on one of the three test dumps, most artifacts (113 of 118 there) report an error "
             "instead of rows. The vault keeps the Android media links of its last successful import in its settings (APP_PREFERENCES.xml, "
             "lastSuccessfullyImportedFileList: content://media/external/images/media/<id>). Each id is looked up in the media catalog rows "
-            "read from RAM (files table, by row id), whichever of its databases the row came from; when several share an id, the one found "
-            "most often is shown, so check the path against the link. Pairing an import with a vault item (Photo Vault Media) is not stored "
+            "read from RAM (files table, by row id) of the same Android user's external or internal media database, as the link names; "
+            "rows from a loose page are not used, and when the copies found disagree nothing is shown. Pairing an import with a vault item (Photo Vault Media) is not stored "
             "by the app; import order, size and dimensions can support it."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
@@ -1691,7 +1691,7 @@ __artifacts_v2__ = {
             "at a time."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1832,7 +1832,7 @@ __artifacts_v2__ = {
             "Contact data rows (phone, email, name and other kinds) joined to contact names."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1842,7 +1842,8 @@ __artifacts_v2__ = {
             "same item was also found in one piece (see Unproven Page Joins). Run on Samsung dumps of Android 9 and 13 only. When the "
             "kernel's process list is not found, as on one of the three test dumps, most artifacts (113 of 118 there) report an error "
             "instead of rows. Kind is the mimetype from the mimetypes rows of the same database (each database numbers its mimetypes "
-            "itself); a kind shown as a number had no matching mimetype row in memory, or the copies found disagree. Device Owner is yes "
+            "itself); a kind shown as a number had no matching mimetype row in memory, the copies found disagree, or the row is from a "
+            "loose page, whose database is not known. Device Owner is yes "
             "for the phone owner's own profile card (\"Me\"), recognised by its contact id (Android gives profile contacts ids from "
             "9223372034707292160 up) or by coming from profile.db or Samsung's profile_sa.db, which is treated as the same store (not "
             "confirmed from Samsung's code); the same rows are listed on their own in Device Owner Profile. Data2 Or Phone Label is data3, "
@@ -1861,7 +1862,7 @@ __artifacts_v2__ = {
             "table layout, with the chat JID and group subject where the chat rows were also in memory."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1872,7 +1873,7 @@ __artifacts_v2__ = {
             "kernel's process list is not found, as on one of the three test dumps, most artifacts (113 of 118 there) report an error "
             "instead of rows. Both the older messages table and the newer message table are read; only the newer one was run on real rows, "
             "and Media Caption comes from the older one. Times are read as Unix milliseconds, UTC. Chat JID and Subject are filled only "
-            "when the linked chat and jid rows were in RAM, in the same database (or loose pages), and all agree. Edited is the latest edit "
+            "when the linked chat and jid rows were in RAM, in the same database, and all agree; a message from a loose page gets none. Edited is the latest edit "
             "time stored in table message_edit_info of the same database, by message row id; an edit record whose message was not in RAM "
             "has a row of its own with no text. No test dump held an edit record. Source says whether a row is from the rebuilt database, a "
             "loose SQLite page or a record that fits the table's layout, and marks an older or uncommitted part of the write-ahead log. "
@@ -1888,7 +1889,7 @@ __artifacts_v2__ = {
             "WhatsApp chat rows with their JID and subject."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1897,7 +1898,7 @@ __artifacts_v2__ = {
             "older copy. What crosses a 4 KB page edge in loose memory is kept only when the two pages are shown to belong together or the "
             "same item was also found in one piece (see Unproven Page Joins). Run on Samsung dumps of Android 9 and 13 only. When the "
             "kernel's process list is not found, as on one of the three test dumps, most artifacts (113 of 118 there) report an error "
-            "instead of rows. Joined to jid rows of the same database (or of loose pages), filled only when they all agree. Source says "
+            "instead of rows. Joined to jid rows of the same database, filled only when they all agree; a chat from a loose page gets none. Source says "
             "whether a row is from the rebuilt database, a loose SQLite page or a record that fits the table's layout, and marks an older "
             "or uncommitted part of the write-ahead log. Where its file is not known, layout and values alone decided. Copies is the number "
             "of places the row was found; Other Offsets lists up to 10 others."),
@@ -1911,7 +1912,7 @@ __artifacts_v2__ = {
             "Viber message rows with the sender resolved through the participants rows."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1920,8 +1921,8 @@ __artifacts_v2__ = {
             "older copy. What crosses a 4 KB page edge in loose memory is kept only when the two pages are shown to belong together or the "
             "same item was also found in one piece (see Unproven Page Joins). Run on Samsung dumps of Android 9 and 13 only. When the "
             "kernel's process list is not found, as on one of the three test dumps, most artifacts (113 of 118 there) report an error "
-            "instead of rows. Sender is filled only when the participant rows were resident, in the same database (or loose pages), and all "
-            "agree. Direction is send_type, 0 shown as received and 1 as sent; the mapping is not sourced. Times are read as Unix "
+            "instead of rows. Sender is filled only when the participant rows were resident, in the same database, and all "
+            "agree; a message from a loose page gets none. Direction is send_type, 0 shown as received and 1 as sent; the mapping is not sourced. Times are read as Unix "
             "milliseconds, UTC. Source says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the "
             "table's layout, and marks an older or uncommitted part of the write-ahead log. Where its file is not known, layout and values "
             "alone decided. Copies is the number of places the row was found; Other Offsets lists up to 10 others."),
@@ -3656,17 +3657,27 @@ def androidMemoryPhotoVaultImports(context):
     files = [str(f) for f in context.get_files_found() if android_memory.looks_like_ram(str(f))]
     if not files:
         return ('Offset',), [], ''
+    from scripts.android_memory import artifact_parsers
     dump = android_memory.get(files[0], 'sqlite')
+
+    def user(path):                          # the Android user whose storage holds a file, or None
+        x = _re.match(r'/data/(?:data|user(?:_de)?/(\d+))/', path or '')
+        return int(x.group(1) or 0) if x else None
+    # a media row only from a known media database, by Android user and volume (each numbers its rows itself)
     media = {}
-    for r in dump.rows('media_files', ['rowid', 'path', 'mime_type', 'size', 'added_utc', 'taken_utc'], 'copies DESC'):
-        media.setdefault(r[0], r[1:])
+    for r in dump.rows('media_files', ['rowid', 'path', 'mime_type', 'size', 'added_utc', 'taken_utc', 'source']):
+        db = artifact_parsers.known_db(r[6]) or ''
+        vol = _re.match(r'(external|internal)', db.rsplit('/', 1)[-1])
+        if vol and user(db) is not None:
+            media.setdefault((user(db), vol.group(1), r[0]), set()).add(tuple(r[1:6]))
     rows = []
     for off, app, name, value, path in dump.rows('app_settings', ['offset_hex', 'app', 'name', 'value', 'path'], 'app'):
         if name != 'lastSuccessfullyImportedFileList' or not value:
             continue
         for n, uri in enumerate(value.split(','), 1):
-            x = _re.search(r'/(\d+)$', uri.strip())
-            m = media.get(int(x.group(1))) if x else None
+            x = _re.match(r'content://media/(external|internal)\w*/.*/(\d+)$', uri.strip())
+            found = media.get((user(path), x.group(1), int(x.group(2)))) if x else None
+            m = next(iter(found)) if found and len(found) == 1 else None      # none when the copies disagree
             rows.append([off, app, n, uri.strip()] + (list(m[:2]) + [m[2], _time(m[3]), _time(m[4])] if m else ['', '', '', '', ''])
                         + [path])
     if not rows:

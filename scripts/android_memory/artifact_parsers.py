@@ -1494,11 +1494,11 @@ def _owner_row(r, contact_id):
 
 def resolve(parsed):
     """Cross-table joins that make the output readable. Adds contact_details; fills Viber senders."""
-    mt = _Lookup(parsed.get('contact_mimetypes', []), 'rowid', 'mimetype')
+    mt = _Lookup(parsed.get('contact_mimetypes', []), 'rowid', 'mimetype', same_db=True)
     # the owner's profile database keeps its own mimetype numbers
     prof_mt = _Lookup([m for m in parsed.get('contact_mimetypes', []) if PROFILE_DB.search(str(_db(m.get('source')) or ''))],
-                      'rowid', 'mimetype')
-    names = _Lookup(parsed.get('contacts', []), 'rowid', 'display_name')
+                      'rowid', 'mimetype', same_db=True)
+    names = _Lookup(parsed.get('contacts', []), 'rowid', 'display_name', same_db=True)
     details, owner = [], []
     for d in parsed.get('contact_data', []):
         is_owner = _owner_row(d, d['raw_contact_id'])
@@ -1526,9 +1526,9 @@ def resolve(parsed):
     parsed['contact_details'] = details
     parsed['device_owner_profile'] = owner
 
-    part = _Lookup(parsed.get('viber_participants', []), 'rowid', 'participant_info_id')
+    part = _Lookup(parsed.get('viber_participants', []), 'rowid', 'participant_info_id', same_db=True)
     info = _Lookup(parsed.get('viber_contacts', []), 'rowid',
-                   lambda r: (r['number'], r['display_name'] or r['viber_name'] or r['contact_name']))
+                   lambda r: (r['number'], r['display_name'] or r['viber_name'] or r['contact_name']), same_db=True)
     for m in parsed.get('viber_messages', []):
         pi = info.get(m['source'], part.get(m['source'], m['participant_id']))
         if pi:
@@ -1765,18 +1765,18 @@ def resolve(parsed):
         v['vault_kind'] = kind(buckets.get(v['source'], v['album_id']) or v.get('bucket_id'))
 
     # Evernote: messages.sender_id -> identities.user_id
-    who = _Lookup(parsed.get('evernote_identities', []), 'user_id', 'name')
+    who = _Lookup(parsed.get('evernote_identities', []), 'user_id', 'name', same_db=True)
     for m in parsed.get('evernote_messages', []):
         m['sender'] = who.get(m['source'], m['sender_id']) or who.get(m['source'], str(m['sender_id']))
 
     # WhatsApp (2022+ schema): message.chat_row_id -> chat._id -> chat.jid_row_id -> jid._id
-    jids = _Lookup(parsed.get('whatsapp_jids', []), 'rowid', 'raw_string')
+    jids = _Lookup(parsed.get('whatsapp_jids', []), 'rowid', 'raw_string', same_db=True)
     for ch in parsed.get('whatsapp_chats', []):
         ch['chat_jid'] = jids.get(ch['source'], ch['jid_row_id'])
-    chats = _Lookup(parsed.get('whatsapp_chats', []), 'rowid', lambda ch: (ch['chat_jid'], ch['subject']))
+    chats = _Lookup(parsed.get('whatsapp_chats', []), 'rowid', lambda ch: (ch['chat_jid'], ch['subject']), same_db=True)
     for m in parsed.get('whatsapp_messages', []):
         if m.get('chat_row_id') is not None and not m.get('chat_jid'):
-            c = chats.get(m['source'], m['chat_row_id'])   # only filled when the chat row is unambiguous
+            c = chats.get(m['source'], m['chat_row_id'])   # only from the same msgstore.db, when its chat row is unambiguous
             if c:
                 m['chat_jid'], m['chat_subject'] = c
 

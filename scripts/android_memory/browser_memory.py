@@ -228,7 +228,8 @@ def scan(k, mm, log=print):
 
 
 def mark_history(rows, history):
-    """Set in_history ('yes' / 'no' / '' when no history of that browser and user was read) on each row.
+    """Set in_history ('yes' / 'no' / '' when no history of that browser and user was read) on each row: yes when that
+    history holds a search on the same site for the same words.
     history: iterable of (url, source) of browser history rows; source names the database path."""
     seen = collections.defaultdict(set)
     have = set()
@@ -240,8 +241,13 @@ def mark_history(rows, history):
         have.add(key)
         s = parse_search(url or '')
         if s:
-            seen[key].add(s[2].lower())
+            seen[key].add((_site(s[0]), s[2].lower()))
     for r in rows:
         key = (r['package'], r['user'])
-        r['in_history'] = ('yes' if r['query'].lower() in seen[key] else 'no') if key in have else ''
+        r['in_history'] = ('yes' if (_site(r['engine']), r['query'].lower()) in seen[key] else 'no') if key in have else ''
     return rows
+
+
+def _site(host):
+    """A search's site: the host without a leading www. or m., so the mobile and desktop pages of one site match."""
+    return re.sub(r'^(?:www|m)\.', '', (host or '').lower())

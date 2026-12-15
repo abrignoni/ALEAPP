@@ -687,6 +687,36 @@ def proto(*fields):
     return out
 
 
+class VaultImports(unittest.TestCase):
+    def test_media_row_is_of_the_same_user_and_volume(self):
+        prov = '/data/%s/com.google.android.providers.media.module/databases/%s'
+        media = [(5, '/storage/emulated/0/a.jpg', 'image/jpeg', 1, 0, 0, 'rebuilt file ' + prov % ('data', 'external.db')),
+                 (6, '/storage/emulated/150/b.jpg', 'image/jpeg', 1, 0, 0, 'rebuilt file ' + prov % ('user/150', 'external.db')),
+                 (7, '/system/media/c.ogg', 'audio/ogg', 1, 0, 0, 'rebuilt file ' + prov % ('data', 'internal.db')),
+                 (8, '/storage/emulated/0/d.jpg', 'image/jpeg', 1, 0, 0, 'carved SQLite page')]
+        links = ','.join('content://media/%s/images/media/%d' % x for x in (('external', 5), ('external', 6), ('external', 7), ('external', 8)))
+        prefs = [('0x1000', 'com.enchantedcloud.photovault', 'lastSuccessfullyImportedFileList', links,
+                  '/data/data/com.enchantedcloud.photovault/shared_prefs/APP_PREFERENCES.xml')]
+        store = mock.Mock()
+        store.rows.side_effect = lambda table, *_a: media if table == 'media_files' else prefs
+        ctx = mock.Mock()
+        ctx.get_files_found.return_value = ['/x/ram.bin']
+        func = androidMemory.androidMemoryPhotoVaultImports.__wrapped__.__wrapped__
+        with mock.patch.object(android_memory, 'get', lambda *_a: store), mock.patch.object(android_memory, 'looks_like_ram', lambda _f: True):
+            headers, rows, _src = func(ctx)
+        path = headers.index('Original Path')
+        self.assertEqual(['/storage/emulated/0/a.jpg', '', '', ''], [r[path] for r in rows])
+
+
+class BrowserHistory(unittest.TestCase):
+    def test_in_history_needs_the_same_site(self):
+        history = [('https://www.google.com/search?q=pizza+near+me', '/data/data/com.android.chrome/app_chrome/Default/History')]
+        rows = [dict(package='com.android.chrome', user=0, engine=e, query='pizza near me') for e in
+                ('www.google.com', 'm.google.com', 'www.youtube.com')]
+        browser_memory.mark_history(rows, history)
+        self.assertEqual(['yes', 'yes', 'no'], [r['in_history'] for r in rows])
+
+
 class Joins(unittest.TestCase):
     """Rows of one table completed from another of the same database."""
 
@@ -765,6 +795,15 @@ class Joins(unittest.TestCase):
                                          (db, db, 2, [None, 'hi'])):
             out = self.rows(('messages', m_src, 3, msg), ('parts', p_src, 1, part(conv)))
             self.assertEqual(want, sorted((m['text'] for m in out['samsung_messages']), key=str))
+
+    def test_message_on_a_loose_page_gets_no_chat_from_a_known_database(self):
+        db = 'rebuilt file /data/data/com.whatsapp/databases/msgstore.db'
+        chat = dict(jid_row_id=2, subject='s', created_timestamp=1700000000000)
+        jid = dict(user='1', server='s.whatsapp.net', raw_string='1@s.whatsapp.net')
+        msg = dict(chat_row_id=1, from_me=0, timestamp=1700000000000, text_data='hi')
+        for src, want in ((db, 's'), ('carved SQLite page', None)):
+            out = self.rows(('chat', db, 1, chat), ('jid', db, 2, jid), ('message', src, 9, msg))
+            self.assertEqual([want], [m['chat_subject'] for m in out['whatsapp_messages']])
 
     def test_contact_keeps_the_numbers_its_details_lack(self):
         db = 'rebuilt file /data/data/com.google.android.gms/databases/icing_contacts.db'
