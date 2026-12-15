@@ -17,27 +17,35 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "Owner is the Google Pay account the database belongs to: the payer of a sent payment and the "
-                 "payee of a received one. Transaction Date is the transaction's own time; when the card carries "
-                 "none it is the card's creation time. Counterparty Name at Bank is a second name the card stores "
+        "notes": "Owner is the payer of a card read as sent and the payee of a card read as received. The "
+                 "contributor reads that side as the account the database belongs to. Bill and recharge cards are "
+                 "read as sent. Transaction Date is the transaction's own time; when the card carries "
+                 "none it is the card's creation time. Both are read as Unix milliseconds in UTC; that reading "
+                 "comes from the contributor's data and has no app source. Counterparty Name at Bank is a second name the card stores "
                  "with the UPI ID, read by the contributor as the name the UPI ID is registered to; it can differ "
                  "from the name Google Pay showed. Status names state codes 10, 9, 6, 14 and 2 by what the app "
                  "showed beside them in the data the contributor worked from; any other code is reported as "
                  "Unknown with the code as stored. The field mapping comes from that data and has not been "
                  "checked against an independent sample. The test fixture is synthetic. "
-                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py: SQLite rolls the "
-                 "journal back on a temporary copy, which is used only if it passes SQLite's integrity check; otherwise the "
-                 "file as found is used if it passes, with the journal ignored, and the database is not read if neither "
-                 "does. The run log names which. This was exercised on constructed test databases only; no registered "
-                 "image holds this database.",
+                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py. SQLite rolls the "
+                 "journal back on a temporary copy, which is used only if SQLite restored pages to it and it passes "
+                 "SQLite's integrity check. Its rows are the state before the unfinished write only when the journal "
+                 "belongs to the file's last write, which the integrity check does not establish. Otherwise the file as "
+                 "found is used if it passes, with the journal ignored; it can hold part of an unfinished write, and its "
+                 "rows are not marked in the report. The database is not read if neither passes. The run log names "
+                 "which. The shared reader was exercised on constructed test databases only (rollback, read as found, "
+                 "refused); through this artifact, rollback and refused were exercised. No file matched on the four "
+                 "images run (dragna_pixel9a_a16, russell_a14, hickman_a13, russell_pixel6a_a13), and the path "
+                 "listings of 30 registered Android images hold no conversation/data.db for this package.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
     },
     "get_googlePay_upi_ids": {
         "name": "Google Pay UPI IDs",
-        "description": "Parses the UPI IDs named in Google Pay's conversation cards (data.db): the people and "
-                       "merchants the owner paid, was paid by or talked to, and the owner's own, with the name "
+        "description": "Parses the UPI IDs named in Google Pay's conversation cards (data.db): the card's "
+                       "poster, the conversation's other end (a person or a merchant) and both ends of a "
+                       "payment, with the name "
                        "most often shown, the name at the bank, the masked phone, how many cards name it and how "
                        "many distinct payments those cards hold.",
         "author": "@prcharan592",
@@ -48,13 +56,19 @@ __artifacts_v2__ = {
         "notes": "Device Owner is Yes for a UPI ID the owner paid from or was paid into, or that posted a payment "
                  "card as the owner's side. Name at Bank is a second name the card stores with the UPI ID, read "
                  "by the contributor as the name it is registered to. First and Last Seen are the times of the "
-                 "first and last card that names it, not of a payment. The field mapping has not been checked "
+                 "first and last card that names it, not of a payment, read as Unix milliseconds in UTC; that reading "
+                 "comes from the contributor's data and has no app source. The field mapping has not been checked "
                  "against an independent sample. "
-                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py: SQLite rolls the "
-                 "journal back on a temporary copy, which is used only if it passes SQLite's integrity check; otherwise the "
-                 "file as found is used if it passes, with the journal ignored, and the database is not read if neither "
-                 "does. The run log names which. This was exercised on constructed test databases only; no registered "
-                 "image holds this database.",
+                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py. SQLite rolls the "
+                 "journal back on a temporary copy, which is used only if SQLite restored pages to it and it passes "
+                 "SQLite's integrity check. Its rows are the state before the unfinished write only when the journal "
+                 "belongs to the file's last write, which the integrity check does not establish. Otherwise the file as "
+                 "found is used if it passes, with the journal ignored; it can hold part of an unfinished write, and its "
+                 "rows are not marked in the report. The database is not read if neither passes. The run log names "
+                 "which. The shared reader was exercised on constructed test databases only (rollback, read as found, "
+                 "refused); through this artifact, rollback and refused were exercised. No file matched on the four "
+                 "images run (dragna_pixel9a_a16, russell_a14, hickman_a13, russell_pixel6a_a13), and the path "
+                 "listings of 30 registered Android images hold no conversation/data.db for this package.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -69,7 +83,7 @@ from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 from scripts.sqlite_journal import UnsoundDatabaseError, read_sqlite_with_rollback
 
-#: The state codes, each named by what the card shows beside it on the live cases.
+#: The state codes, each named by what the card shows beside it.
 STATES = {
     10: 'Completed',  # the completed-payment mark
     9: 'Failed',      # the red cross, "Payment failed. Insufficient bank balance.", "Invalid UPI PIN"
@@ -204,7 +218,7 @@ def _utc(ms):
 
 
 def _committed_rows(path, query):
-    """The rows of ``query`` as the app last committed them.
+    """The rows of ``query``, read through scripts/sqlite_journal.py.
 
     A database with a hot journal, left by a write the app was part-way through
     when the phone was imaged, is read through scripts/sqlite_journal.py, which

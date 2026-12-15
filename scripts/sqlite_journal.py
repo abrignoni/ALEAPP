@@ -13,8 +13,10 @@ so the rolled-back copy is used only if it passes SQLite's integrity check;
 otherwise the file as found is used if it passes, and the read is refused if
 neither does. The run log says which state was read.
 
-A rolled-back read shows the database before the unfinished write, not as
-found, so this is opt-in: modules call it where that is what they report.
+A rolled-back read shows the database with the journal's pages restored. That
+is the state before the unfinished write only when the journal belongs to the
+file's last write. It is not the file as found, so this is opt-in: modules call
+it where that is what they report.
 
 Keep this file identical in iLEAPP, ALEAPP, RLEAPP, VLEAPP and DLEAPP.
 """
@@ -115,6 +117,6 @@ def read_sqlite_with_rollback(path, reader, label):
             result = reader(db)
         finally:
             db.close()
-    logfunc(f'{label} had a pending rollback journal that did not give a sound '
+    logfunc(f'{label} had a rollback journal that SQLite did not roll back to a sound '
             'database; read as found, with the journal ignored')
     return result, None

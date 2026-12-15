@@ -21,7 +21,7 @@ class GooglePayCommittedRows(unittest.TestCase):
         self.path = os.path.join(self.folder, 'data.db')
         self.journal = f'{self.path}-journal'
 
-    def test_hot_journal_gives_the_committed_rows(self):
+    def test_hot_journal_is_read_after_rollback(self):
         db = _build(self.source, rows=400)
         _capture_interrupted_write(db, self.source, self.path)
         db.close()

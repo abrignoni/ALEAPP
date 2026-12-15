@@ -25,7 +25,7 @@ __artifacts_v2__ = {
                        "the package, which is also reported as stored, with the Android user.",
         "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-11-13",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Browsers",
         "notes": "One row per icon_mapping row, which Chromium's source describes as a page URL "
@@ -53,7 +53,9 @@ __artifacts_v2__ = {
                  "latest was not exercised. Chromium's source describes last_updated as the time "
                  "the favicon was inserted, used to decide when to download it again, adding that "
                  "a zero marks a bitmap that was explicitly expired and is always zero for one "
-                 "fetched on demand, so a blank Last Updated is one of those two; last_requested "
+                 "fetched on demand, so a blank Last Updated on a row that has a bitmap is one of "
+                 "those two. A mapping whose icon has no bitmap row is also blank, with blank Sizes "
+                 "and Icon; that case did not occur on the tested images. last_requested "
                  "is the time the bitmap was last requested, non-zero only for a bitmap fetched on "
                  f"demand ({_CC}/components/favicon/core/favicon_database.cc#L76-L90). In History "
                  "is a string comparison of Page URL against the urls table of the History "
@@ -88,7 +90,7 @@ __artifacts_v2__ = {
                  "databases are identical. A Favicons or History "
                  "database with a pending rollback journal is read from a temporary copy, where "
                  "SQLite rolls the journal back, so its rows show the database with the journal's pages restored. That is the state before the unfinished write when the journal belongs to the file's last write, and the integrity check does not establish that. The rolled-back copy is used only if it passes SQLite's integrity check. Otherwise the file as found is used if it passes, with the journal ignored and the run log saying so. A file read this way can hold part of an unfinished write, and its rows are not marked in the report. The database is not read if neither passes, and the run log says so. Those two branches were exercised on constructed test databases, not on a corpus image. The artifact does not write to the evidence files, and the run log names each database read this way. The rollback read was exercised on Favicons databases on dragna_pixel9a_a16 "
-                 "(Chrome, 32 rows) and russell_a14 (Brave, a second user, 14 rows); a History "
+                 "(Chrome, 32 rows) and russell_a14 (Brave, a second user, 14 rows) and russell_pixel6a_a13 (Brave, a second user, 31 rows); a History "
                  "database with a pending journal was not exercised. "
                  "Values not reported include the favicon_bitmaps rows of icons "
                  "that no page URL maps to (none on the tested images). Browser Package is the "
@@ -125,6 +127,8 @@ __artifacts_v2__ = {
             "samsunga53_a14": "Android 14 | 54 rows (Chrome)",
             "hc_pixel8pro_a16": "Android 16 | 43 rows (Chrome, Brave, Samsung Internet)",
             "hc_pixel8pro_a17": "Android 17 | 38 rows (Chrome, Brave, Samsung Internet)",
+            "russell_pixel6a_a13": "Android 13 | 148 rows (Chrome, two users; Brave read after journal "
+                                   "rollback)",
         },
     }
 }
