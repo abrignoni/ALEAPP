@@ -135,6 +135,14 @@ def _person(props, root):
 MAIN = {'name', 'text', 'keywords', 'telephone', 'email', 'contactPoint.telephone', 'contactPoint.email', 'conversation_id'}
 
 
+def _header(u):
+    """(match, uri length, uri bytes) of a document header, the uri bytes None when the length or the bytes do not fit."""
+    ln = u.group(1)
+    length = ln[0] if len(ln) == 1 else (ln[0] & 0x7f) | (ln[1] << 7)
+    uri_b = u.string[u.start(2):u.start(2) + length]
+    return u, length, uri_b if len(uri_b) == length and re.fullmatch(rb'[\x21-\x7e]+', uri_b) else None
+
+
 def scan(m, cache, log=print):
     rows = {}
     for path in sorted(p for p in cache if DOCS.search(p)):
@@ -143,17 +151,12 @@ def scan(m, cache, log=print):
         user = re.match(r'/data/(?:user/(\d+)|data)/', path)
         user = int(user.group(1) or 0) if user else None
         n = cut = 0
-        found = list(URI.finditer(data))
-        for i, u in enumerate(found):
-            ln = u.group(1)
-            length = ln[0] if len(ln) == 1 else (ln[0] & 0x7f) | (ln[1] << 7)
-            uri_b = data[u.start(2):u.start(2) + length]
-            if len(uri_b) != length or not re.fullmatch(rb'[\x21-\x7e]+', uri_b):
-                continue
+        found = [(u, length, uri_b) for u, length, uri_b in map(_header, URI.finditer(data)) if uri_b]
+        for i, (u, length, uri_b) in enumerate(found):
             # the body follows its own header: never past the next document's header, whose body is not this one's
             end = u.start(2) + length + 4000
             if i + 1 < len(found):
-                end = min(end, found[i + 1].start())
+                end = min(end, found[i + 1][0].start())
             z = data.find(b'x\x9c', u.start(2) + length, end)
             if z < 0:
                 continue

@@ -80,7 +80,9 @@ def _first(cache, path):
 
 def _packages_xml(m, cache):
     out = {}
-    for p in ('/data/system/packages.xml', '/data/system/packages-backup.xml'):
+    # PackageManager reads packages-backup.xml when it exists (the copy kept while packages.xml is being rewritten), so it
+    # comes first; packages.xml adds only packages the backup does not have
+    for p in ('/data/system/packages-backup.xml', '/data/system/packages.xml'):
         if p not in cache:
             continue
         root = _xml(m, cache, p)

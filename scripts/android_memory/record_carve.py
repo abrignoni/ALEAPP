@@ -403,7 +403,7 @@ def _group_scan(m, a, b, groups, skip=b''):
 
 
 def _join_loose_copies(found):
-    """found: {(table, record digest, owning file or None): [offset, values, copy offsets, owning file]}. The same
+    """found: {(table, record digest, owning file or None): [offset, values, copy offsets, owning file, other fitting tables]}. The same
     record in two databases stays two records. A copy in memory that belongs to no known file is counted with the
     one database that holds the record, whose own offset is kept, and stays apart when several do."""
     owners = {}
@@ -450,8 +450,8 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
     log('    record carving%s: %d tables of %d incomplete databases, %d column counts; %.0f%% of memory to search'
         % (' (tables read by artifacts)' if only is not None else '', len(ranked), ndb, len(groups), 100.0 * (len(skip) - sum(1 for x in skip if x)) / max(1, len(skip))))
     t0, found, elsewhere, split = time.time(), {}, 0, []
-    owner = {fo >> 12: re.sub(r'-(wal|journal)$', '', p)
-             for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
+    owner_file = {fo >> 12: p for p, (_size, pages) in cache.items() if '<inode' not in p for fo in pages.values()}
+    owner = {k: re.sub(r'-(wal|journal)$', '', p) for k, p in owner_file.items()}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
         for keys, o, q, vals, digest, texty in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
@@ -467,7 +467,9 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
             if order.gaps(o, q):
                 split.append((key, digest, home, o, q))     # pages side by side in RAM: not shown to be one record
                 continue
-            rec = found.setdefault((key, digest, home), [o, vals, set(), home])
+            rec = found.setdefault((key, digest, home), [o, vals, set(), home, set()])
+            if home is None:                     # the other tables whose layout it fits equally well
+                rec[4].update(k for k in keys if k != key)
             rec[0] = min(rec[0], o)
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'
@@ -493,24 +495,33 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
     if apart:
         log('    record carving: %d matches kept apart, they cross an unproven page edge' % apart)
     labelled, rows = [], []
-    for (sql, _sig, _home), (o, vals, copies, home) in sorted(found.items(), key=lambda kv: kv[1][0]):
+    for (sql, _sig, _home), (o, vals, copies, home, fits) in sorted(found.items(), key=lambda kv: kv[1][0]):
         cols = info[sql]
         names = [c[0] for c in cols]
         flags = [c[2] for c in cols]
         places = [x for x in by_sql[sql] if x[0] == home] or by_sql[sql]
         dbp, table = places[0]
-        others = sorted({'%s (%s)' % (t, p) for p, t in places[1:]})
+        others = sorted({'%s (%s)' % (t, p) for p, t in places[1:]} | {'%s (%s)' % (t, p) for k in fits for p, t in by_sql[k]})
         paths = list(dict.fromkeys(p for p, _t in places))
+        # a record in the database's log only: an older, uncommitted or replaced version as likely as the current one
+        logs = {re.search(r'-(wal|journal)$', owner_file.get(x >> 12, '')) for x in copies}
+        where = 'in a page of its file'
+        if home is not None and None not in logs:
+            kinds = {x.group(1) for x in logs}
+            where = 'in a page of its %s, not shown to be the current version' % (
+                'write-ahead log' if kinds == {'wal'} else 'rollback journal' if kinds == {'journal'} else 'logs')
         if len(paths) == 1:
-            src = 'record carved from RAM (%s, table layout of %s)' % ('its file is not known' if home is None else 'in a page of its file', dbp)
+            src = 'record carved from RAM (%s, table layout of %s)' % ('its file is not known' if home is None else where, dbp)
         else:                                    # which of these databases the record came from is not known
             src = 'record carved from RAM (table layout of %d databases: %s%s)' % (
                 len(paths), '; '.join(paths[:3]), '; and %d more' % (len(paths) - 3) if len(paths) > 3 else '')
         r = dict(offset=o, rowid=None, ncols=len(vals), values=vals, source=src,
                  also_at=sorted(x for x in copies if x != o))   # the other places this record was found
-        labelled.append((r, table, names, [], flags, [(table, names, flags)]))
+        alts = [(by_sql[k][0][1], [c[0] for c in info[k]], [c[2] for c in info[k]]) for k in sorted(fits)]
+        labelled.append((r, table, names, [], flags, [(table, names, flags)] + alts))
         rows.append(dict(offset=o, database=dbp, table=table, also_in=', '.join(others), copies=len(copies),
-                         found_in='a page of this database' if home is not None else 'memory whose file is not known',
+                         found_in=('a page of this database' if where == 'in a page of its file' else where[3:]) if home is not None
+                         else 'memory whose file is not known',
                          columns=json.dumps({c: v for c, v in zip(names, vals) if v not in (None, '')},
                                             ensure_ascii=False, default=str)[:4000]))
     return labelled, rows

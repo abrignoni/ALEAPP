@@ -313,9 +313,13 @@ def bluetooth(m, cache, log=print):
         size, pages = cache[path]
         if not pages:
             continue
-        text = page_cache.file_bytes(m, size, pages).split(b'\0', 1)[0].decode('utf-8', 'replace')
+        data = page_cache.file_bytes(m, size, pages)
+        text = data.split(b'\0', 1)[0].decode('utf-8', 'replace')
         src = _src(path, _complete(size, pages))
-        for sec, kv in _ini(text).items():
+        sections = list(_ini(text).items())
+        if b'\0' in data:                                  # read up to a page missing from RAM: the last section is cut
+            sections = sections[:-1]
+        for sec, kv in sections:
             if sec == 'Adapter':
                 kind, addr = 'this phone (adapter)', kv.get('Address', '')
             elif MAC.match(sec):
@@ -335,8 +339,11 @@ def bluetooth(m, cache, log=print):
                        keys='; '.join('%s=%s' % i for i in sorted(keys.items())),
                        other='; '.join('%s=%s' % i for i in sorted(other.items()))[:2000], source=src)
             key = (kind, addr)
-            if key in found:
-                found[key][1].append(path.rsplit('/', 1)[-1])
+            same = {k: v for k, v in row.items() if k not in ('offset', 'source')}
+            if key in found and same == {k: v for k, v in found[key][0].items() if k not in ('offset', 'source')}:
+                found[key][1].append(path.rsplit('/', 1)[-1])     # the same values in both files
+            elif key in found:                                     # the backup holds another version: a row of its own
+                found[(kind, addr, path)] = (row, [path.rsplit('/', 1)[-1]])
             else:
                 found[key] = (row, [path.rsplit('/', 1)[-1]])
     rows = []

@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO))
 from scripts import android_memory, search_files
 from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, fcm_messages, installed_apps, instagram_pending, java_serial, kernel_log, kernel_mm,
                                     kernel_procs, leveldb, logd_records, media_carve, net_sockets, notes_records, notification_policy, page_cache, page_order, prefs_xml, record_carve, schema_match, sqlite_carve, sqlite_pages, stages,
-                                    task_snapshots, usage_stats)
+                                    system_state, task_snapshots, usage_stats)
 from scripts.artifacts import androidMemory
 
 P = 4096
@@ -110,6 +110,25 @@ class Wal(unittest.TestCase):
             rows = page_cache.add_wal_rows(found, m, cache, quiet)
             self.assertEqual(len(rows), len({r['offset'] for r in rows}))
             self.assertEqual(logged, {r['offset']: r['source'] for r in rows if r['offset'] in logged})
+
+    def test_older_frames_of_a_database_not_whole_in_ram_are_marked(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'a.db')
+            con = sqlite3.connect(f, isolation_level=None)
+            try:
+                for q in ('PRAGMA page_size=4096', 'PRAGMA journal_mode=WAL', 'PRAGMA wal_autocheckpoint=0',
+                          'PRAGMA secure_delete=ON', 'CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT)',
+                          'CREATE TABLE pad (x)', "INSERT INTO pad VALUES (zeroblob(9000))",
+                          'PRAGMA wal_checkpoint(TRUNCATE)', "INSERT INTO note (title, body) VALUES ('gone', 'x')",
+                          "INSERT INTO note (title, body) VALUES ('kept', 'y')", "DELETE FROM note WHERE title = 'gone'"):
+                    con.execute(q)
+                files = {self.DB: Path(f).read_bytes(), self.DB + '-wal': Path(f + '-wal').read_bytes()}
+            finally:
+                con.close()
+        m, cache = dump(files, {(self.DB, len(files[self.DB]) // P - 1)})       # its last page not in RAM
+        old = [r for r in page_cache.wal_rows(m, cache, quiet) if r['values'][1] == 'gone']
+        self.assertTrue(old)
+        self.assertEqual({'carved WAL frame (page replaced later in the log) of ' + self.DB}, {r['source'] for r in old})
 
     def test_log_shorter_than_its_header_is_skipped(self):
         main, wal = wal_database(rows=5)
@@ -259,6 +278,25 @@ class Apps(unittest.TestCase):
         m, cache = dump({path: b'<packages><package name="com.example.a" userId="10123" version="7"/></packages>'})
         rows = installed_apps.apps(m, cache, quiet)
         self.assertEqual([('com.example.a', 10123, '7', P)], [(r['package'], r['uid'], r['version'], r['offset']) for r in rows])
+
+    def test_bluetooth_section_cut_by_a_gap_is_left_out_and_a_differing_backup_kept_apart(self):
+        conf = '/data/misc/bluedroid/bt_config.conf'
+        pad = ''.join('[aa:bb:cc:dd:ee:%02x]\nName = pad %d\nPadding = %s\n\n' % (i, i, 'p' * 300) for i in range(12))
+        text = pad + '[11:22:33:44:55:66]\nName = %s\nLinkKey = 00\nFill = ' + 'f' * 5000 + '\n\n'
+        data = (text % 'new').encode()
+        cut = (len(pad) + 40) // P + 1                   # a page inside the last section, after its name
+        m, cache = dump({conf: data, conf[:-4] + 'bak': (text % 'old').encode()}, {(conf, cut)})
+        rows = [r for r in system_state.bluetooth(m, cache, quiet) if r['address'] == '11:22:33:44:55:66']
+        self.assertEqual([('old', 'bt_config.bak')], [(r['name'], r['in_files']) for r in rows])
+
+    def test_schema_text_ends_at_its_own_column_list(self):
+        sql = "CREATE TABLE a (id INTEGER PRIMARY KEY, b TEXT DEFAULT '(x', c INT CHECK (c > 0))\x0f\x07CREATE TABLE z (q, r)"
+        self.assertEqual(['id', 'b', 'c'], [c[0] for c in schema_match.parse_create(schema_match.one_statement(sql))[1]])  # pylint: disable=unsubscriptable-object
+
+    def test_packages_backup_is_read_before_packages_xml(self):
+        xml = b'<packages><package name="com.example.a" userId="10123" version="%d"/></packages>'
+        m, cache = dump({'/data/system/packages.xml': xml % 7, '/data/system/packages-backup.xml': xml % 6})
+        self.assertEqual(['6'], [r['version'] for r in installed_apps.apps(m, cache, quiet)])
 
     def test_data_folder_is_the_one_of_the_row_s_user(self):
         listed = ''.join('%s 10123 0 %s default:targetSdkVersion=30 none 0 1 1 @null\n' % x for x in (
@@ -564,6 +602,20 @@ class Records(unittest.TestCase):
             labelled, _rows = record_carve.from_cache(m, {a: (P, {0: P})}, page_order.PageOrder(m), log=quiet)
         self.assertEqual(['record carved from RAM (its file is not known, table layout of %s)' % a], [x[0]['source'] for x in labelled])
 
+    def test_record_only_in_a_log_is_not_shown_as_current_and_a_loose_one_keeps_every_fit(self):
+        a, b = '/data/user/0/com.example.a/databases/a.db', '/data/user/0/com.example.b/databases/b.db'
+        tables = ({'q': [(a, 'note')], 'r': [(b, 'memo')]}, {k: [('t', 'text', False, False)] for k in 'qr'}, b'\0' * 3)
+        for cache, want, fits in (({a + '-wal': (P, {0: P})}, 'in a page of its write-ahead log, not shown to be the current '
+                                   'version, table layout of %s' % a, 1),
+                                  ({a: (P, {0: P})}, 'its file is not known, table layout of %s' % a, 2)):
+            m = bytearray(3 * P)
+            at = P + 100 if fits == 1 else 2 * P + 100  # in a page of the log, or in memory of no known file
+            with mock.patch.object(record_carve.parscan, 'scan', return_value=[(('q', 'r'), at, at + 20, ['x'], b's', False)]), \
+                    mock.patch.object(record_carve, 'tables_from_cache', return_value=tables):
+                labelled, _rows = record_carve.from_cache(m, cache, page_order.PageOrder(m), log=quiet)
+            self.assertEqual(['record carved from RAM (%s)' % want], [x[0]['source'] for x in labelled])
+            self.assertEqual(fits, len(labelled[0][5]))
+
     def test_same_row_carved_from_two_profiles_names_both(self):
         main, _ = wal_database(rows=300)
         a, b = '/data/user/0/com.example.a/databases/a.db', '/data/user/150/com.example.a/databases/a.db'
@@ -832,9 +884,20 @@ class Joins(unittest.TestCase):
         db = '/data/data/com.samsung.android.messaging/databases/message_content.db'
         msg = dict(conversation_id=1, message_type=1, message_box_type=1, created_timestamp=1700000000000)
         part = lambda text: dict(conversation_id=1, message_id=3, content_type='text/plain', webpreview_url=None, text=text)
-        out = self.rows(('messages', 'rebuilt file ' + db, 3, msg), ('parts', 'carved WAL frame of %s-wal' % db, 1, part('old')),
-                        ('parts', 'rebuilt file ' + db, 1, part('new')))
-        self.assertEqual(['new', 'old'], sorted(m['text'] for m in out['samsung_messages']))
+        wal = 'carved WAL frame of %s-wal' % db
+        out = self.rows(('messages', 'rebuilt file ' + db, 3, msg), ('messages', wal, 3, dict(msg, message_box_type=2)),
+                        ('parts', wal, 1, part('old')), ('parts', 'rebuilt file ' + db, 1, part('new')))
+        self.assertEqual(['new', 'new', 'old'], sorted(m['text'] for m in out['samsung_messages']))
+        self.assertEqual(['another version of part 1 of message 3'],
+                         [m['stored_as'] for m in out['samsung_messages'] if m['text'] == 'old'])
+
+    def test_a_contact_gets_one_version_of_each_number(self):
+        db = '/data/data/com.google.android.gms/databases/icing_contacts.db'
+        c = dict(contact_id=4, lookup_key='k', display_name='n', phone_numbers=None, score=1)
+        ph = lambda n: dict(contact_id=4, data_id=1, label='mobile', type=2, score=1, phone=n)
+        out = self.rows(('contacts', 'rebuilt file ' + db, 1, c), ('phones', 'carved WAL frame (page replaced later in the log) of ' + db, 7, ph('333')),
+                        ('phones', 'rebuilt file ' + db, 7, ph('222')))
+        self.assertEqual('222 (mobile)', out['google_contact_index'][0]['phone_numbers'])
 
     def test_message_on_a_loose_page_gets_no_chat_from_a_known_database(self):
         db = 'rebuilt file /data/data/com.whatsapp/databases/msgstore.db'

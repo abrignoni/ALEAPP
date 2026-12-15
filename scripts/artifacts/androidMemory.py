@@ -151,7 +151,8 @@ __artifacts_v2__ = {
             "that reach this step; without it, only the tables other artifacts read are searched. Library tables shared by many apps, and "
             "tables whose columns are mostly untyped, are not searched. A record that fits several tables is given to one in a fixed order; "
             "Also In lists other databases with the same table layout, which a record may belong to instead. A record is matched by layout, "
-            "so it can be a chance match. Found In says whether the record was in a page of the database named or in memory whose "
+            "so it can be a chance match. Found In says whether the record was in a page of the database named, only in pages of its "
+            "write-ahead log or rollback journal (then it is not shown to be the current version: it can be older or uncommitted), or in memory whose "
             "file is not known; for the latter, Database is the database whose table layout it fits, not a known source. Records that fit an artifact (messages, calls, notes...) also appear there. Copies is the number "
             "of places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
@@ -579,7 +580,7 @@ __artifacts_v2__ = {
             "default or untrusted, so not signed with a platform key, which includes preinstalled apps signed with another key), "
             "/data/system/users/<user>/package-restrictions.xml (per-user state; Never Launched is the stored nl attribute; Install Reason "
             "'user' is PackageManager.INSTALL_REASON_USER) and, when in RAM, /data/system/packages.xml (version code, first install and "
-            "last update times, installer). User is empty for a package whose per-user file was not in RAM. Those files hold the app id; "
+            "last update times, installer; packages-backup.xml first when it is in RAM, as PackageManager reads it first). User is empty for a package whose per-user file was not in RAM. Those files hold the app id; "
             "for a user other than 0, UID is user * 100000 + app id. packages.list holds user 0's data folder; for another user, Data Folder is "
             "that path with the user's number in place of 0, worked out rather than read."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
@@ -1104,8 +1105,9 @@ __artifacts_v2__ = {
             "and its backup bt_config.bak cached in RAM (text, one section per device address). Paired = the section holds a link key or an "
             "LE key. Keys lists every key field of the section as stored (for example LinkKey and LE_KEY_*); treat them as secrets "
             "that let a device reconnect. Time Stamp is the stored Timestamp value, read as Unix seconds. In Files says which of the two "
-            "files held the device: a device only in bt_config.bak was not in the bt_config.conf found in RAM. For a device in both files, "
-            "the values shown are those of bt_config.conf. No test dump held a device section (only the adapter's), so device rows have not "
+            "files held the device with these values: a device only in bt_config.bak was not in the bt_config.conf found in RAM. A device "
+            "whose values differ between the two files has a row for each. When a file was read up to a page missing from RAM, its last "
+            "section is left out, since it may be cut. No test dump held a device section (only the adapter's), so device rows have not "
             "been run on real data."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
@@ -1430,7 +1432,7 @@ __artifacts_v2__ = {
             "named in Stored As (content://sms/<id>) when that row is in RAM (in the same Android user's "
             "mmssms.db, by row id), otherwise from Samsung's own parts table in the same database (text parts, joined by "
             "message id). A text part whose message row was not recovered is listed on its own, with Stored As saying so and no time; no "
-            "test dump produced such a row. A part found in RAM in more than one version stays with its message in the version from the rebuilt database, else the first found; each other version is listed on its own. Times are read as Unix milliseconds, UTC. Conversation is the conversation's name or last "
+            "test dump produced such a row. A part found in RAM in more than one version stays with its message in the version from the rebuilt database, else the first found; each other version is listed on its own, with Stored As saying so. Times are read as Unix milliseconds, UTC. Conversation is the conversation's name or last "
             "snippet. Source says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the table's layout, "
             "and marks an older or uncommitted part of the write-ahead log. Where its file is not known, layout and values alone decided. "
             "Copies is the number of places the row was found; Other Offsets lists up to 10 others."),
@@ -1687,11 +1689,12 @@ __artifacts_v2__ = {
             "Secure Folder and work profiles), with whether each is also in that browser's history read from RAM. A "
             "search in memory but not in that history may have been made in a private / incognito tab or deleted from "
             "history, but other causes are possible (for example its history row was not in RAM, or the page never "
-            "finished loading), so a no alone does not show either. Includes text typed into the search box one letter "
-            "at a time."),
+            "finished loading), so a no alone does not show either. A yes can come from an older version of a history row "
+            "still in RAM (a write-ahead log frame), so it does not show the search is still in the history. Includes text "
+            "typed into the search box one letter at a time."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -2456,7 +2459,7 @@ __artifacts_v2__ = {
             "Unix milliseconds, UTC. Kind comes from Stored As (content://sms or content://mms); Status and Protocol are shown as stored. "
             "Number is the message's send destination as stored. Number, Conversation and Subject were empty in all 53 rows of the test "
             "dumps, so they have not been run on real values. A text part whose message row was not recovered is listed on its own, with "
-            "Stored As saying so. A part found in RAM in more than one version stays with its message in the version from the rebuilt database, else the first found; each other version is listed on its own. Source says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the "
+            "Stored As saying so. A part found in RAM in more than one version stays with its message in the version from the rebuilt database, else the first found; each other version is listed on its own, with Stored As saying so. Source says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the "
             "table's layout, and marks an older or uncommitted part of the write-ahead log. Where its file is not known, layout and values "
             "alone decided. Copies is the number of places the row was found; Other Offsets lists up to 10 others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
@@ -3673,7 +3676,7 @@ def androidMemoryPhotoVaultImports(context):
     media = {}
     for r in dump.rows('media_files', ['rowid', 'path', 'mime_type', 'size', 'added_utc', 'taken_utc', 'source']):
         db = artifact_parsers.known_db(r[6]) or ''
-        vol = _re.match(r'(external|internal)', db.rsplit('/', 1)[-1])
+        vol = _re.fullmatch(r'(external|internal)\.db', db.rsplit('/', 1)[-1])   # never an SD card's external-<id>.db
         if vol and user(db) is not None:
             media.setdefault((user(db), vol.group(1), r[0]), set()).add(tuple(r[1:6]))
     rows = []

@@ -44,6 +44,28 @@ def table_key(part):
     return x.group(1).lower() if x else None
 
 
+def one_statement(sql):
+    """A CREATE TABLE statement found in memory cut at the parenthesis that closes its column list (quotes respected),
+    keeping a WITHOUT ROWID after it, so text of the next schema record never adds columns to it. None if it never
+    closes."""
+    start = sql.find('(')
+    depth, quote = 0, None
+    for i in range(max(start, 0), len(sql)):
+        c = sql[i]
+        if quote:
+            quote = None if c == quote else quote
+        elif c in '\'"`[':
+            quote = ']' if c == '[' else c
+        elif c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+            if depth == 0:
+                tail = re.match(r'\s*WITHOUT\s+ROWID', sql[i + 1:], re.I)
+                return sql[:i + 1] + (' WITHOUT ROWID' if tail else '')
+    return None
+
+
 def parse_create(sql):
     """Return (table, [(col, decltype, is_rowid_alias)]) or None."""
     mt = re.match(r'\s*CREATE\s+(?:TEMP\w*\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"\[]?([\w.$]+)[`"\]]?\s*\((.*)\)',
@@ -124,10 +146,10 @@ def text_schemas(m, schemas, log=print, order=None):
         table = x.group(1).decode('ascii')
         raw = m[x.start():x.start() + 16384].split(b'\0', 1)[0].split(b';', 1)[0]     # one statement
         try:
-            sql = raw.decode('utf-8')
+            sql = one_statement(raw.decode('utf-8'))
         except UnicodeDecodeError:
             continue
-        p = parse_create(sql)
+        p = parse_create(sql) if sql else None
         if not p or p[0] != table or not p[1]:  # pylint: disable=unsubscriptable-object
             continue
         key = (table, tuple(c[0] for c in p[1]))  # pylint: disable=unsubscriptable-object

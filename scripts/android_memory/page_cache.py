@@ -119,7 +119,7 @@ def wal_rows(m, cache, log=print):
     """Rows carved from the frames of write-ahead logs (-wal) that are not applied to a rebuilt database.
 
     A WAL frame is a 24-byte header and one database page, so its pages do not line up with memory pages
-    and the page carver misses them. When the database file is complete, read_databases applies the frames
+    and the page carver misses them. When the database file's first page is in RAM, read_databases applies the frames
     SQLite would (sqlite_pages.wal_frames: salts and checksums verified, up to the last valid commit), the newest
     frame of each page; the others (an older version of a page in the same log, a frame of an earlier WAL generation, or of a log with a page missing from RAM, which is not applied at
     all) are carved here, apart from the
@@ -145,7 +145,8 @@ def wal_rows(m, cache, log=print):
         frames = list(range(32, len(b) - 24 - ps + 1, 24 + ps))
         committed = _wal_committed(b, frames, ps, pages)
         applied, older = set(), set()
-        if main and len(main[1]) == (main[0] + 4095) // 4096:      # complete database: read_databases applies these
+        mb0 = m[main[1][0]:main[1][0] + 16] if main and 0 in main[1] else b''
+        if mb0 == b'SQLite format 3\x00':                  # read_databases rebuilds it and applies these, complete or not
             valid, db_size, _cut = sqlite_pages.wal_frames(b, ps, pages)
             newest = {pg: fo - 24 for pg, _d, fo, _c in valid if pg <= db_size}
             applied = set(newest.values())

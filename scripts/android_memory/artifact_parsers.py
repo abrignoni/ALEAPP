@@ -1423,6 +1423,26 @@ def known_db(source):
     return _known_db(source)
 
 
+OLDER = ('page replaced later', 'earlier WAL generation', 'commit not seen', 'not shown to be the current version')
+
+
+def _current(rows):
+    """One version of each child row for a join, so that a parent never shows an old and a new value together as if both
+    were current: a row with a known database and row id is kept once, the rebuilt database's version first, then one with
+    no mark of an older or uncommitted version, else the first found. Rows with no row id or no known database pass."""
+    rank = lambda r: (not str(r.get('source') or '').startswith('rebuilt file '),
+                      any(x in str(r.get('source') or '') for x in OLDER))
+    out, seen = [], set()
+    for r in sorted(rows, key=rank):
+        db = _known_db(r.get('source'))
+        if db is not None and r.get('rowid') is not None:
+            if (db, r['rowid']) in seen:
+                continue
+            seen.add((db, r['rowid']))
+        out.append(r)
+    return out
+
+
 def _scope(row):
     """Join scope of a row: the database it was read from, or, when that is not known (a loose page could be any
     database's), the row alone, so it joins with nothing."""
@@ -1465,12 +1485,14 @@ def _parts_to_messages(parsed, table, parts, conv_key, make):
         return [p.get('file_name') or p.get('uri') or p['content_type'] for p in ps
                 if not str(p['content_type']).startswith('text/')]
 
-    def own_row(ps):
+    def own_row(ps, version=False):
         p = ps[0]
         row = {k: None for k in field_names(table)}
         row.update(offset=p['offset'], source=p['source'], source_table='parts', copies=p.get('copies'),
                    other_offsets=p.get('other_offsets'), rowid=None)
         row.update(make(p))
+        if version:                              # its message was recovered, with another version of this part
+            row['stored_as'] = 'another version of part %s of message %s' % (p['rowid'], p['message_id'])
         row['text'] = '\n'.join(dict.fromkeys(x['text'] for x in ps if is_text(x))) or None
         if 'attachments' in row:
             row['attachments'] = '; '.join(dict.fromkeys(str(f) for f in files_of(ps))) or None
@@ -1480,7 +1502,7 @@ def _parts_to_messages(parsed, table, parts, conv_key, make):
     by_msg = {}
     for p in parts:
         by_msg.setdefault(key(p), []).append(p)
-    used, others = set(), []
+    used, others = set(), {}                     # the same part version can reach several versions of one message
     for m in parsed.get(table, []):
         db = _known_db(m['source'])
         if not db:
@@ -1492,7 +1514,7 @@ def _parts_to_messages(parsed, table, parts, conv_key, make):
         if not ps:
             continue
         used.update(ks)
-        others += other
+        others.update((id(p), p) for p in other)
         text = [p['text'] for p in ps if is_text(p)]
         files = files_of(ps)
         if text and not m.get('text'):
@@ -1503,10 +1525,11 @@ def _parts_to_messages(parsed, table, parts, conv_key, make):
         if k in used:
             continue
         ps, other = _part_versions(ps)
-        others += other
         own_row(ps)
-    for p in others:
-        own_row([p])
+        for p in other:
+            own_row([p])
+    for p in others.values():
+        own_row([p], version=True)
 
 # Device owner's profile ("Me" card): contacts provider keeps it in profile.db (Samsung: profile_sa.db), with
 # raw contact ids from ContactsContract.Profile.MIN_ID = Long.MAX_VALUE - Integer.MAX_VALUE upwards
@@ -1591,7 +1614,7 @@ def resolve(parsed):
 
     # MMS: addr.msg_id -> pdu._id (same database)
     who = {}
-    for a in parsed.get('mms_addresses', []):
+    for a in _current(parsed.get('mms_addresses', [])):
         lst = who.setdefault((_scope(a), a['msg_id']), {}).setdefault(a['kind'], [])
         if a['address'] not in lst:
             lst.append(a['address'])
@@ -1641,7 +1664,7 @@ def resolve(parsed):
 
     # Keystore: key properties from KeyMint tags; creation date; owner user and app number
     params = {}
-    for r in parsed.get('keystore_parameters', []):
+    for r in _current(parsed.get('keystore_parameters', [])):
         params.setdefault((_scope(r), r['key_id']), []).append((r['tag'], r['value']))
     meta = _Lookup([r for r in parsed.get('keystore_metadata', []) if r['tag'] == KS_CREATION_META and isinstance(r['value'], int)],
                    'key_id', 'value', same_db=True)
@@ -1709,7 +1732,7 @@ def resolve(parsed):
 
     # Facebook feed: the photos of each story (home_stories_media, by dedup key); the account from the file name
     media = {}
-    for x in parsed.pop('facebook_feed_media', []):
+    for x in _current(parsed.pop('facebook_feed_media', [])):
         media.setdefault((_scope(x), str(x['dedup_key'])), []).append(x['url'])
     for st in parsed.get('facebook_feed_stories', []):
         urls = list(dict.fromkeys(media.get((_scope(st), str(st['dedup_key'])), [])))
@@ -1734,7 +1757,7 @@ def resolve(parsed):
 
     # Google contact index: each phone and email with its label, from the phones and emails tables
     vals = {}
-    for v in parsed.pop('google_contact_index_values', []):
+    for v in _current(parsed.pop('google_contact_index_values', [])):
         kind = 'email' if v['table'] == 'emails' else 'phone'
         x = (v.get('row') or {}).get(kind)
         if not x:
@@ -1749,7 +1772,7 @@ def resolve(parsed):
 
     # Samsung Routines: conditions and actions of each routine
     rparts = {}
-    for p in parsed.pop('samsung_routine_parts', []):
+    for p in _current(parsed.pop('samsung_routine_parts', [])):
         rparts.setdefault((_scope(p), p['routine_id'], 'action' if p['action'] else 'condition'), []).append(
             ('not ' if p['negative'] == 'yes' else '') + (p['action'] or p['condition']))
     for r in parsed.get('samsung_routines', []):
@@ -1778,7 +1801,7 @@ def resolve(parsed):
     for kind, col in (('browser_autofill_names', 'name'), ('browser_autofill_emails', 'email'),
                       ('browser_autofill_phones', 'phone')):
         by = {}
-        for r in parsed.get(kind, []):
+        for r in _current(parsed.get(kind, [])):
             v = r.get('full_name') or ' '.join(x for x in (r.get('first_name'), r.get('last_name')) if x) \
                 if kind == 'browser_autofill_names' else r.get('email') if col == 'email' else r.get('number')
             if v:
@@ -1787,7 +1810,7 @@ def resolve(parsed):
             p[col] = '; '.join(dict.fromkeys(by.get((_scope(p), p['guid']), []))) or None
 
     # Samsung Notes: sdoc.categoryUUID -> category_tree.UUID; trash folder or a recycle-bin time = in trash
-    folders = _Lookup(parsed.get('samsung_notes_folders', []), 'folder_uuid', 'name')
+    folders = _Lookup(parsed.get('samsung_notes_folders', []), 'folder_uuid', 'name', same_db=True)
     for n in parsed.get('samsung_notes_db', []):
         n['folder'] = folders.get(n['source'], n['folder_uuid']) or n['folder_uuid']
         n['in_trash'] = 'yes' if str(n['folder_uuid']).startswith('trash') or n['moved_to_trash_utc'] else 'no'
@@ -1796,8 +1819,8 @@ def resolve(parsed):
 
     # Photo vault: MediaFile.album_id -> Album.uid; bucket 'albums_decoy' is the decoy (fake PIN) vault
     kind = lambda b: 'decoy vault' if b and 'decoy' in b else 'main vault' if b else None
-    albums = _Lookup(parsed.get('vault_albums', []), 'uid', 'name')
-    buckets = _Lookup(parsed.get('vault_albums', []), 'uid', 'bucket_id')
+    albums = _Lookup(parsed.get('vault_albums', []), 'uid', 'name', same_db=True)
+    buckets = _Lookup(parsed.get('vault_albums', []), 'uid', 'bucket_id', same_db=True)
     for a in parsed.get('vault_albums', []):
         a['vault_kind'] = kind(a.get('bucket_id'))
     for v in parsed.get('vault_media', []):
