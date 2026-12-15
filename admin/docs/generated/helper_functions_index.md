@@ -502,6 +502,7 @@ Imported as a module by 2 artifact module(s), whose uses of its names are not co
 | 2 | `read_sqlite_with_rollback` | `read_sqlite_with_rollback(path, reader, label)` | (reader(db), the journal path if one was rolled back) for the database at path. |
 | 1 | class `UnsoundDatabaseError` | | Neither the rolled-back copy nor the file as found passed the integrity check. |
 | 0 | `integrity_ok` | `integrity_ok(db)` | True when SQLite's integrity check passes on an open database. |
+| 0 | `names_super_journal` | `names_super_journal(journal)` | True when the journal ends with a super-journal name SQLite would read. |
 | 0 | `needs_rollback` | `needs_rollback(error, journal)` | True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database. |
 
 ## `scripts.android_setup_flags`
