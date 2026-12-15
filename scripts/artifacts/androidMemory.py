@@ -266,7 +266,7 @@ __artifacts_v2__ = {
             "the main or the decoy vault."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -276,7 +276,8 @@ __artifacts_v2__ = {
             "same item was also found in one piece (see Unproven Page Joins). Run on Samsung dumps of Android 9 and 13 only. When the "
             "kernel's process list is not found, as on one of the three test dumps, most artifacts (113 of 118 there) report an error "
             "instead of rows. Read from the vault's database (ppv.db, table MediaFile) rebuilt from memory, or carved by the table's own "
-            "layout from anywhere in RAM. The table's encryption_key column is not listed. Album and Vault come from the Album table (Vault "
+            "layout from anywhere in RAM. The table's encryption_key column is not listed. Album and Vault come from the Album table of the "
+            "same database, so they are empty for a row whose database is not known (Vault "
             "from the item's own bucket when its album gave none): Vault is 'decoy vault' when the bucket's name contains "
             "decoy, else 'main vault'; what the app does with each was not checked. Source "
             "says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the table's layout, and marks an "
