@@ -879,6 +879,7 @@ artifact modules importing any one name from it, or the module itself.
 | 1 | `scripts.artifacts.notification_history_pb.notificationhistory_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.recentactivity_pb.task_snapshot_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.sRecoveryhist` | artifact module |
+| 1 | `scripts.artifacts.samsungMessageLogs` | artifact module |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_v2_pb2` | vendored or generated |
 | 1 | `scripts.vendor.c2pareader` | vendored or generated |
