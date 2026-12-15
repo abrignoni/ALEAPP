@@ -525,38 +525,57 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
             rec[2].add(o)                        # copies = distinct places in the dump
         log('    record carving: tables of %d to %d columns done (%d of %d column counts), %d records, %.0f s'
             % (part[0][0], part[-1][0], min(i + per_call, len(groups)), len(groups), len(found), time.time() - t0))
-    # A record that runs over the end of a page of its file goes on in the file's next page, which is elsewhere in
-    # the dump unless the two happen to lie side by side. Each such page is searched again joined to that next page.
-    pairs = sorted((fo, pages[i + 1]) for p, (_size, pages) in cache.items() if layouts.get(p)
-                   for i, fo in pages.items() if i + 1 in pages and pages[i + 1] != fo + 4096
-                   and not (fo >> 12 < len(skip) and skip[fo >> 12]))
-    if pairs:
+    # A record that runs over the end of a page of its file goes on in the file's next pages, which are elsewhere in
+    # the dump unless they happen to lie side by side. Each such page of a searched file is searched again joined to
+    # as many of its file's next pages as one database page can reach, in batches of a bounded size.
+    searched = {p for v in by_sql.values() for p, _t in v}
+    windows = collections.defaultdict(list)          # pages per window: [dump offsets of the file's pages in order]
+    for p, (_size, pages) in cache.items():
+        lay = layouts.get(p)
+        if not lay or re.sub(r'-(wal|journal)$', '', p) not in searched:
+            continue
+        n = min(17, lay[2] // 4096 + 1)
+        for i, fo in pages.items():
+            if i + 1 not in pages or pages[i + 1] == fo + 4096 or (fo >> 12 < len(skip) and skip[fo >> 12]):
+                continue
+            w = [fo]
+            while len(w) < n and i + len(w) in pages:
+                w.append(pages[i + len(w)])
+            windows[n].append(w)
+    if windows:
         t1, before = time.time(), len(in_order)
-        buf = b''.join(bytes(m[a:a + 4096]) + bytes(m[b:b + 4096]) for a, b in pairs)
-        for i in range(0, len(groups), per_call):
-            for keys, o, q, vals, digest, texty in _group_scan(buf, 0, len(buf), groups[i:i + per_call]):
-                start = o - o % 8192
-                if o - start >= 4096 or q - start <= 4096 or q - start > 8192:
-                    continue                     # not one that starts in the page and ends in the next one
-                o, end = pairs[start // 8192][0] + o - start, q - o
-                fp, fi = place[o >> 12]
-                if not _inside_one(layouts[fp], fi * 4096 + (o & 4095), fi * 4096 + (o & 4095) + end):
-                    continue                     # it would cross a database page: an overflow record or a chance fit
-                home = owner.get(o >> 12)
-                key = next((k for k in keys if any(x == home for x, _t in by_sql[k])), None)
-                if key is None:
-                    continue
-                got = found.setdefault((key, digest, home), [o, vals, set(), home, set()])
-                got[0] = min(got[0], o)
-                got[2].add(o)
-                in_order.setdefault((key, digest, home), set()).add(o)
-        log('    record carving: %d page ends of files searched again with the next page of the same file, %d records, '
-            '%.0f s' % (len(pairs), len(in_order) - before, time.time() - t1))
+        for n, ws in sorted(windows.items()):
+            size = n * 4096
+            per = max(1, (32 << 20) // size)
+            for b0 in range(0, len(ws), per):
+                batch = ws[b0:b0 + per]
+                buf = b''.join(b''.join(bytes(m[x:x + 4096]) for x in w).ljust(size, b'\0') for w in batch)
+                for i in range(0, len(groups), per_call):
+                    for keys, o, q, vals, digest, _texty in _group_scan(buf, 0, len(buf), groups[i:i + per_call]):
+                        start = o - o % size
+                        w = batch[start // size]
+                        if o - start >= 4096 or q - start <= 4096 or q - start > len(w) * 4096:
+                            continue             # not one that starts in the page and ends in its file's next pages
+                        o, end = w[0] + o - start, q - o
+                        fp, fi = place[o >> 12]
+                        if not _inside_one(layouts[fp], fi * 4096 + (o & 4095), fi * 4096 + (o & 4095) + end):
+                            continue             # it would cross a database page: an overflow record or a chance fit
+                        home = owner.get(o >> 12)
+                        key = next((k for k in keys if any(x == home for x, _t in by_sql[k])), None)
+                        if key is None:
+                            continue
+                        got = found.setdefault((key, digest, home), [o, vals, set(), home, set()])
+                        got[0] = min(got[0], o)
+                        got[2].add(o)
+                        in_order.setdefault((key, digest, home), set()).add(o)
+        log('    record carving: %d page ends of files searched again with the next pages of the same file, %d records, '
+            '%.0f s' % (sum(map(len, windows.values())), len(in_order) - before, time.time() - t1))
     _join_loose_copies(found)
     whole = {}
     for (key, digest, home), rec in found.items():
         whole.setdefault((key, digest), {})[home] = rec
     apart = joined = 0
+    unproven = {}                                    # (table, digest): places it was found across an unproven edge
     for key, digest, home, o, q in split:
         recs = whole.get((key, digest), {})          # the same bytes found whole, by the file that holds them
         rec = recs.get(home) or recs.get(None)
@@ -564,6 +583,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
             rec = next(iter(recs.values()))
         if rec is not None:                          # one more copy of that record, never of another file's
             rec[2].add(o)
+            unproven.setdefault((key, digest), set()).add(o)
             continue
         lay = layouts.get(place[o >> 12][0]) if o >> 12 in place else None
         r = _in_file_order(m, cache, place, o, len(info[key]), lay) if home is not None and lay else None
@@ -588,9 +608,10 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
     labelled, rows = [], []
     for (sql, _sig, _home), (o, vals, copies, home, fits) in sorted(found.items(), key=lambda kv: kv[1][0]):
         crossed = in_order.get((sql, _sig, _home), set())
-        across = copies <= crossed                   # not also found whole
-        if not across and o in crossed:              # Offset is a whole copy when there is one
-            o = min(copies - crossed)
+        proven = copies - crossed - unproven.get((sql, _sig), set())     # found whole, in one piece in the dump
+        across = bool(crossed) and not proven        # read across an edge and not also found whole
+        if o not in proven:                          # Offset is a whole copy when there is one
+            o = min(proven) if proven else min(crossed or copies)
         cols = info[sql]
         names = [c[0] for c in cols]
         flags = [c[2] for c in cols]
