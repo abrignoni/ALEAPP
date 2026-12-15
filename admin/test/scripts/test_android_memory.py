@@ -1408,8 +1408,19 @@ class PageOrder(unittest.TestCase):
             row = dict(offset=P - 9, source_table='t', body='x')
             with mock.patch('scripts.android_memory.artifact_parsers.parse', return_value={'notes': [dict(row, source=mine)]}), \
                     mock.patch('scripts.android_memory.schema_match.label_rows', return_value=[]):
-                one._split_rows({P - 9: ({}, P + 9)}, None, {'notes': [dict(row, source=s) for s in whole]})   # pylint: disable=protected-access
+                one._split_rows({P - 9: (dict(offset=P - 9, page_offset=P - 9), P + 9)}, None,   # pylint: disable=protected-access
+                                {'notes': [dict(row, source=s) for s in whole]})
             self.assertEqual(kept, len(one.order.joins), (mine, whole))
+
+    def test_cell_past_the_edge_from_its_header_is_listed_from_the_header(self):
+        one = object.__new__(android_memory.Dump)
+        one.m = bytes(2 * P)
+        one._order, one.page_cache = page_order.PageOrder(one.m), {}     # pylint: disable=protected-access
+        row = dict(offset=P + 100, source_table='t', body='x', source='carved')
+        with mock.patch('scripts.android_memory.artifact_parsers.parse', return_value={'notes': [row]}), \
+                mock.patch('scripts.android_memory.schema_match.label_rows', return_value=[]):
+            one._split_rows({P + 100: (dict(offset=P + 100, page_offset=0), P + 200)}, None, {'notes': []})  # pylint: disable=protected-access
+        self.assertEqual([0], [j['offset'] for j in one.order.joins.values()])
 
 
 class Damaged(unittest.TestCase):

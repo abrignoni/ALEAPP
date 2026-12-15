@@ -189,7 +189,8 @@ class Dump:
             for r in found:
                 home, homes = artifact_parsers.known_db(r['source']), have.get(same(r), ())
                 if not (home in homes or None in homes or home is None and len(homes) == 1):
-                    self.order.add((r['offset'], split[r['offset']][1]), 'app record', name.replace('_', ' '),
+                    cell, end = split[r['offset']]          # the span checked: from the page header to the cell's end
+                    self.order.add((min(cell['page_offset'], cell['offset']), end), 'app record', name.replace('_', ' '),
                                    'fits table %s; %s' % (r['source_table'], r['source']), home=home)
 
     def close(self):
