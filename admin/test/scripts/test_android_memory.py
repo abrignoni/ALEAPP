@@ -637,6 +637,98 @@ class Records(unittest.TestCase):
         self.assertTrue(by[a])
         self.assertEqual(by[a], by[b])
 
+    def test_record_across_an_edge_is_read_from_the_next_page_of_its_file(self):
+        main, wal = wal_database(rows=300, later=40)
+        a = '/data/user/0/com.example.a/databases/a.db'
+        gone = {(a, i) for i in range(1, len(main) // P)}                  # only its first page: the WAL is all that is read
+        m, cache = dump({a: main, a + '-wal': wal}, gone)
+        log_pages = cache[a + '-wal'][1]
+        mem = bytearray(m[:min(log_pages.values())])                      # the log's pages again, last first, junk between
+        shuffled = {}
+        for i in sorted(log_pages, reverse=True):
+            mem += b"\x01" * P                                            # not text, so nothing decodes into it
+            shuffled[i] = len(mem)
+            mem += m[log_pages[i]:log_pages[i] + P]
+        moved = {a: cache[a], a + '-wal': (cache[a + '-wal'][0], shuffled)}
+        got = {}
+        for name, mm, cc in (('in order', m, cache), ('moved', bytes(mem), moved)):
+            with mock.patch.object(record_carve.parscan, 'scan', lambda _p, x, fn, args: fn(x, 0, len(x), *args)):
+                order = pages_of(mm, cc)
+                labelled, rows = record_carve.from_cache(mm, cc, order, log=quiet)
+            got[name] = (sorted((r['columns'], r['copies']) for r in rows), [x[0]['source'] for x in labelled],
+                         [j for j in order.joins.values() if j['artifact'] == 'Carved App Records'])
+            for x in labelled:                                             # Offset is a copy that is whole where it is
+                r = record_carve.decode(mm, x[0]['offset'], x[0]['ncols'], len(mm))
+                self.assertEqual([str(v) for v in x[0]['values']], [str(v) for v in r[0]] if r else None)
+        self.assertGreater(len(got['in order'][0]), 30)
+        self.assertEqual(got['in order'][0], got['moved'][0])                 # same records, same number of copies
+        self.assertEqual([], got['moved'][2])                                 # none left as an unproven join
+        # every record here also has a whole copy in another frame of the log, so none is labelled as read across
+        self.assertFalse(any('read on into' in s for x in got.values() for s in x[1]))
+
+    def test_only_a_log_or_a_database_of_large_pages_is_read_across_an_edge(self):
+        main, wal = wal_database(rows=20, later=2)
+        lay = record_carve._db_layout  # pylint: disable=protected-access
+        self.assertIsNone(lay(main, 'a.db', {0: 0}))                          # 4 KB pages: a record never crosses one
+        self.assertEqual((56, 4120, 4096), lay(wal, 'a.db-wal', {0: 0}))
+        self.assertIsNone(lay(wal, 'a.db-wal', {1: 0}))                        # its header is not in RAM
+        big = bytearray(main[:100])
+        big[16:18] = (8192).to_bytes(2, 'big')
+        self.assertEqual((0, 8192, 8192), lay(bytes(big), 'a.db', {0: 0}))
+        inside = record_carve._inside_one  # pylint: disable=protected-access
+        self.assertTrue(inside((56, 4120, 4096), 4000, 4150))                 # across the file's 4 KB edge, in one frame
+        self.assertFalse(inside((56, 4120, 4096), 4100, 4160))                # across the end of a frame's page
+        self.assertFalse(inside((0, 8192, 8192), 8000, 8300))
+
+    def across_cases(self, page_size, at, vals, loose_copy=False, filler=b'\x01'):
+        """from_cache over a write-ahead log of page_size whose 4 KB pages lie apart in the dump, with one record at
+        file offset `at`; loose_copy puts the same bytes across an unproven edge in memory of no known file."""
+        a = '/data/user/0/com.example.a/databases/a.db'
+        def varint(n):
+            out = [n & 0x7f]
+            while n > 0x7f:
+                n >>= 7
+                out.insert(0, 0x80 | (n & 0x7f))
+            return bytes(out)
+        types = b''.join(varint(13 + 2 * len(v)) for v in vals) + b'\x01'                   # and a 1-byte integer
+        rec = varint(1 + len(types)) + types + b''.join(vals) + b'\x07'
+        npages = (at + len(rec)) // P + 1
+        log = bytearray(npages * P)
+        log[:12] = b'\x37\x7f\x06\x82' + (3007000).to_bytes(4, 'big') + page_size.to_bytes(4, 'big')
+        log[at:at + len(rec)] = rec
+        m, pages = bytearray(P), {}
+        for i in range(npages):                                            # each page of the log, then a page of filler
+            pages[i] = len(m)
+            m += log[i * P:(i + 1) * P] + filler * P
+        if loose_copy:
+            m += b'\x01' * (P - 20) + rec + b'\x01' * (P - len(rec) + 20)
+        tables = ({'q': [(a, 'note')]}, {'q': [(c, 'text', False, False) for c in 'xyz'] + [('n', 'integer', False, False)]},
+                  b'\0' * (len(m) // P))
+        with mock.patch.object(record_carve.parscan, 'scan', lambda _p, x, fn, args: fn(x, 0, len(x), *args)), \
+                mock.patch.object(record_carve, 'tables_from_cache', return_value=tables):
+            return a, pages, record_carve.from_cache(bytes(m), {a + '-wal': (npages * P, pages)}, page_order.PageOrder(bytes(m)), log=quiet)
+
+    def test_record_found_only_across_an_edge_says_so(self):
+        vals = [b'first words', b'second words', b'third words']
+        for loose in (False, True):                                       # a copy across an unproven edge is not a whole one
+            a, pages, (labelled, rows) = self.across_cases(P, P - 20, vals, loose)
+            self.assertEqual([['first words', 'second words', 'third words', 7]], [x[0]['values'] for x in labelled])
+            self.assertEqual(['record carved from RAM (in a page of its write-ahead log, not shown to be the current version, read on '
+                              'into the next page of that file, table layout of %s)' % a], [x[0]['source'] for x in labelled])
+            self.assertEqual([(pages[0] + P - 20, 2 if loose else 1)], [(r['offset'], r['copies']) for r in rows])
+
+    def test_record_in_a_small_page_frame_is_read_on_into_the_next_page(self):
+        vals = [b'first words', b'second words', b'third words']
+        _a, pages, (labelled, rows) = self.across_cases(1024, 4096 - 20, vals, filler=b'\xff')   # fourth frame: 3200 to 4224
+        self.assertEqual(1, len(labelled))
+        self.assertEqual([pages[0] + 4096 - 20], [r['offset'] for r in rows])
+
+    def test_record_in_a_large_page_is_read_on_over_three_pages_of_its_file(self):
+        vals = [b'words ' * 300, b'more words ' * 150, b'last words ' * 150]               # about 5,100 bytes
+        _a, pages, (labelled, rows) = self.across_cases(16384, 4000, vals, filler=b'\xff')   # not text: no read in dump order
+        self.assertEqual(1, len(labelled))
+        self.assertEqual([pages[0] + 4000], [r['offset'] for r in rows])
+
     def carve_one(self, sql, rows, others=()):
         """Rows found in a database with one page of records in RAM; others: (path, CREATE TABLE) of databases
         with only their first page in RAM."""
