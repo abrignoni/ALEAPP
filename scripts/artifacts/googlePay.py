@@ -14,7 +14,7 @@ __artifacts_v2__ = {
                        "device owner's UPI ID and account.",
         "author": "@prcharan592",
         "creation_date": "2026-09-28",
-        "last_update_date": "2026-10-16",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Owner is the Google Pay account the database belongs to: the payer of a sent payment and the "
@@ -24,7 +24,12 @@ __artifacts_v2__ = {
                  "from the name Google Pay showed. Status names state codes 10, 9, 6, 14 and 2 by what the app "
                  "showed beside them in the data the contributor worked from; any other code is reported as "
                  "Unknown with the code as stored. The field mapping comes from that data and has not been "
-                 "checked against an independent sample. The test fixture is synthetic.",
+                 "checked against an independent sample. The test fixture is synthetic. "
+                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py: SQLite rolls the "
+                 "journal back on a temporary copy, which is used only if it passes SQLite's integrity check; otherwise the "
+                 "file as found is used if it passes, with the journal ignored, and the database is not read if neither "
+                 "does. The run log names which. This was exercised on constructed test databases only; no registered "
+                 "image holds this database.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
@@ -37,14 +42,19 @@ __artifacts_v2__ = {
                        "many distinct payments those cards hold.",
         "author": "@prcharan592",
         "creation_date": "2026-09-29",
-        "last_update_date": "2026-10-16",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Device Owner is Yes for a UPI ID the owner paid from or was paid into, or that posted a payment "
                  "card as the owner's side. Name at Bank is a second name the card stores with the UPI ID, read "
                  "by the contributor as the name it is registered to. First and Last Seen are the times of the "
                  "first and last card that names it, not of a payment. The field mapping has not been checked "
-                 "against an independent sample.",
+                 "against an independent sample. "
+                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py: SQLite rolls the "
+                 "journal back on a temporary copy, which is used only if it passes SQLite's integrity check; otherwise the "
+                 "file as found is used if it passes, with the journal ignored, and the database is not read if neither "
+                 "does. The run log names which. This was exercised on constructed test databases only; no registered "
+                 "image holds this database.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -198,9 +208,9 @@ def _committed_rows(path, query):
 
     A database with a hot journal, left by a write the app was part-way through
     when the phone was imaged, is read through scripts/sqlite_journal.py, which
-    rolls the unfinished write back on a temporary copy: the state the app itself
-    would read on its next start. A database neither SQLite's rollback nor the
-    file as found makes sound gives no rows, and the run log says so.
+    rolls the unfinished write back on a temporary copy when that copy passes the
+    integrity check, else reads the file as found with the journal ignored. A
+    database neither state makes sound gives no rows, and the run log says so.
     """
     try:
         rows, _journal = read_sqlite_with_rollback(
