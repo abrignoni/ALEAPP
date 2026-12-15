@@ -1,4 +1,4 @@
-"""How Chromium Favicons reads a database that has a pending rollback journal."""
+"""How scripts/sqlite_journal.py reads a database that has a pending rollback journal."""
 import hashlib
 import os
 import shutil
@@ -8,9 +8,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from scripts.artifacts.chromiumFavicons import _read_database
+from scripts.sqlite_journal import read_sqlite_with_rollback
 
-_LOG = 'scripts.artifacts.chromiumFavicons.logfunc'
+_LOG = 'scripts.sqlite_journal.logfunc'
 
 
 def _read_values(db):
@@ -57,7 +57,7 @@ class ReadDatabaseWithJournal(unittest.TestCase):
         db.close()
         before = _digest(self.path), _digest(self.journal)
         with mock.patch(_LOG) as log:
-            values, journal = _read_database(self.path, _read_values, 'Favicons')
+            values, journal = read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
         self.assertIn('rolled it back', log.call_args.args[0])
         self.assertEqual(journal, self.journal)
         self.assertEqual(len(values), 400)
@@ -93,7 +93,7 @@ class ReadDatabaseWithJournal(unittest.TestCase):
 
         before = _digest(self.path), _digest(self.journal)
         with mock.patch(_LOG) as log:
-            values, journal = _read_database(self.path, _read_values, 'Favicons')
+            values, journal = read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
         self.assertIn('read as found', log.call_args.args[0])
         self.assertIsNone(journal)
         self.assertIn('kept-after-the-journal', values)
@@ -109,7 +109,7 @@ class ReadDatabaseWithJournal(unittest.TestCase):
             handle.write(bytes.fromhex('d9d505f920a163d7'))
         before = _digest(self.path), _digest(self.journal)
         with mock.patch(_LOG) as log:
-            values, journal = _read_database(self.path, _read_values, 'Favicons')
+            values, journal = read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
         self.assertIn('read as found', log.call_args.args[0])
         self.assertIsNone(journal)
         self.assertTrue(any(value.startswith('new-') for value in values))
@@ -127,8 +127,23 @@ class ReadDatabaseWithJournal(unittest.TestCase):
             handle.write(b'\xff' * 4096)
         before = _digest(self.path), _digest(self.journal)
         with self.assertRaisesRegex(sqlite3.DatabaseError, 'neither the rolled-back copy'):
-            _read_database(self.path, _read_values, 'Favicons')
+            read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
         self.assertEqual((_digest(self.path), _digest(self.journal)), before)
+
+    def test_database_without_a_journal_is_read_in_place(self):
+        _build(self.path, rows=3).close()
+        with mock.patch(_LOG) as log:
+            values, journal = read_sqlite_with_rollback(self.path, _read_values, 'Favicons')
+        log.assert_not_called()
+        self.assertIsNone(journal)
+        self.assertEqual(len(values), 3)
+        self.assertEqual(sorted(os.listdir(self.folder)), ['Favicons'])
+
+    def test_other_read_errors_are_raised(self):
+        _build(self.path, rows=3).close()
+        with self.assertRaisesRegex(sqlite3.OperationalError, 'no such table'):
+            read_sqlite_with_rollback(self.path, lambda db: db.execute('SELECT * FROM missing').fetchall(),
+                                      'Favicons')
 
 
 if __name__ == '__main__':
