@@ -229,7 +229,9 @@ class SchemaTests(TelethonTestBase):
         self.files.append(self.path('a/browser.session'))
         self.add('a/random.session', bytes(range(256)) * 8)
         rows, source = self.sessions()
-        self.assertEqual((rows, source), ([], ''))
+        self.assertEqual(rows, [])
+        # Both were examined, so the report says where it looked even with no rows.
+        self.assertEqual(source.split('\n'), sorted([self.path('a/browser.session'), self.path('a/random.session')]))
 
 
 class FileHandlingTests(TelethonTestBase):
@@ -922,6 +924,34 @@ class ReviewFindingTests(TelethonTestBase):
         self.assertFalse(telethonSessions.rollback_journal(db, cut)[2])
         self.add_zip(f'{TELEGRAM_FILES}/j.zip', [('j.session', db), ('j.session-journal', cut)])
         self.assertEqual(self.sessions()[0], [])
+
+    def test_hot_journal_with_an_invalid_first_header_is_not_read(self):
+        db, journal = fixture.journal_session_bytes()
+        bad_magic = bytearray(journal)
+        bad_magic[0] ^= 0x01  # still hot: the first byte is not zero
+        bad_size = bytearray(journal)
+        struct.pack_into('>I', bad_size, 24, 1000)  # header: page size, not a power of two
+        for crafted in (bytes(bad_magic), bytes(bad_size), journal[:20]):
+            self.assertFalse(telethonSessions.rollback_journal(db, crafted)[2])
+        # The file as found is what the old code fell back to.
+        self.add_zip(f'{TELEGRAM_FILES}/m.zip', [('m.session', db), ('m.session-journal', bytes(bad_magic))])
+        self.add('a/m.session', db)
+        self.add('a/m.session-journal', journal[:20])
+        self.assertEqual(self.sessions()[0], [])
+        self.assertEqual(self.entities()[0], [])
+        self.assertTrue(any('m.session not read' in line and 'could not be played back in full' in line
+                            for line in self.logs), self.logs)
+
+    def test_wal_with_another_page_size_is_not_applied(self):
+        db, wal = fixture.wal_session_bytes()
+        other = bytearray(db)
+        size = struct.unpack('>H', db[16:18])[0]
+        struct.pack_into('>H', other, 16, size * 2)  # the database header says another page size
+        with self.assertRaises(ValueError):
+            telethonSessions.apply_wal(bytes(other), wal)
+        self.add_zip(f'{TELEGRAM_FILES}/w.zip', [('w.session', bytes(other)), ('w.session-wal', wal)])
+        self.assertEqual(self.sessions()[0], [])
+        self.assertTrue(any('w.session not read' in line and 'page size' in line for line in self.logs), self.logs)
 
     def test_version_table_without_a_version_column_gives_no_schema_version(self):
         full = self.path('a/nover.session')

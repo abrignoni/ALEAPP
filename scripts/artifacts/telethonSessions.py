@@ -39,8 +39,10 @@ reads a staged file's ``-wal`` and ``-shm`` through the database. A hot
 rollback journal makes a read-only open fail, so a session with one, staged
 or in a zip, is read in memory with the journal rolled back the way SQLite
 would roll it back (https://www.sqlite.org/fileformat2.html#the_rollback_journal).
-A journal with a record that is missing or fails its checksum is not played
-back in part: that session is logged and not read.
+A hot journal whose first header is cut short or invalid, or with a record that
+is missing or fails its checksum, is not played back in part: that session is
+logged and not read. A -wal whose page size is not the database's is not applied
+and its session is not read.
 A zip's ``-shm`` member is not needed to apply its ``-wal`` and is not read.
 """
 
@@ -77,8 +79,8 @@ __artifacts_v2__ = {
                  "table cannot be read one row with 'sessions table "
                  "could not be read', its entities still listed. A stored text value that is not valid UTF-8 "
                  "is shown with U+FFFD in place of the bytes that do not decode, and the run log counts such values "
-                 "without quoting them; the other values of its row and session are unaffected. A -wal whose format version is not 3007000 is "
-                 "not replayed and its session is not read. A session is "
+                 "without quoting them; the other values of its row and session are unaffected. A -wal whose format version is not 3007000, or whose "
+                 "page size is not the database's, is not replayed and its session is not read. A session is "
                  "logged and not read when its -wal or journal would make it larger than 64 MiB, when its -wal "
                  "or journal exists but cannot be read, when it has both a non-empty -wal and a hot rollback journal "
                  "(which recovery applies cannot be established), or when a zip holds more than one entry of its name or "
@@ -96,7 +98,8 @@ __artifacts_v2__ = {
                  "rollback journal (staged or in a zip) is rolled back in memory as SQLite would roll it back, and, "
                  "as in scripts/sqlite_journal.py, the result is read only if it passes SQLite's integrity check, "
                  "otherwise the file as found if that passes, and otherwise the session is not read. A journal "
-                 "with a record that is missing, names page 0 or fails its checksum is not played back in part: "
+                 "whose first header is cut short or invalid, or with a record that is missing, names page 0 or fails "
+                 "its checksum, is not played back in part: "
                  "the session is logged and not read, as the pages after that record may hold an uncommitted "
                  "change. The run "
                  "log says which state was read, and a rolled-back read is the state before the unfinished "
@@ -407,7 +410,8 @@ def apply_wal(database, wal):
     belong to a transaction that had not committed and are not applied.
 
     Raises ValueError when the header's format version is not 3007000, which SQLite
-    refuses, and when a frame to apply would make the database larger than
+    refuses, when its page size is not the database header's, so the -wal belongs to
+    another database, and when a frame to apply would make the database larger than
     MAX_MEMBER_BYTES, so a frame's page number cannot make this allocate more
     memory than the input limit allows.
     """
@@ -422,6 +426,13 @@ def apply_wal(database, wal):
     if wal_version != _WAL_FORMAT:
         raise ValueError(f'its -wal has format version {wal_version}, not {_WAL_FORMAT}, so SQLite would not '
                          'replay it')
+    if len(database) >= 18:
+        # The database header's page size (bytes 16 and 17, big-endian; 1 means 65536).
+        database_page_size = struct.unpack('>H', database[16:18])[0]
+        database_page_size = 65536 if database_page_size == 1 else database_page_size
+        if database_page_size != page_size:
+            raise ValueError(f'its -wal has page size {page_size} and the database {database_page_size}, so the '
+                             '-wal does not belong to it')
     running = (sum1, sum2)
     frames = []
     committed = 0
@@ -474,13 +485,15 @@ def rollback_journal(database, journal):
     count, checksum nonce, original page count, sector size and page size; the first
     header's page count truncates the database; each record (page number, original
     page, checksum) is written back until a record is incomplete, names page 0, or
-    fails its checksum. A journal whose header magic does not verify restores nothing,
-    as SQLite then only discards it.
+    fails its checksum.
 
-    SQLite ends playback quietly at such a record. Here the third value is False when
-    a record a header declares is missing, or a record names page 0 or fails its
-    checksum: the pages after it were not restored, so the result may still hold an
-    uncommitted change.
+    SQLite ends playback quietly at such a record, and discards a journal whose first
+    header does not verify. Here the third value is False when a hot journal's first
+    header is cut short, lacks the magic or gives an invalid sector or page size, when
+    any later header gives an invalid size, and when a record a header declares is
+    missing, or a record names page 0 or fails its checksum: the pages it would have
+    restored were not, so the result may still hold an uncommitted change. A journal that
+    is not hot (empty, or its first byte zero) restores nothing and is complete.
 
     Raises ValueError when a record to restore would make the database larger than
     MAX_MEMBER_BYTES, so a record's page number cannot make this allocate more memory
@@ -491,12 +504,15 @@ def rollback_journal(database, journal):
     complete = True
     offset = 0
     first = True
+    if is_hot_journal(journal) and not (len(journal) >= 28 and journal[:8] == _JOURNAL_MAGIC):
+        return bytes(image), 0, False
     while offset + 28 <= len(journal) and journal[offset:offset + 8] == _JOURNAL_MAGIC:
         records, nonce, original_pages, sector, page_size = struct.unpack('>5I', journal[offset + 8:offset + 28])
         if page_size == 1:
             page_size = 65536
         if (page_size < 512 or page_size > 65536 or page_size & (page_size - 1)
                 or sector < 32 or sector > 65536 or sector & (sector - 1)):
+            complete = False
             break
         if original_pages * page_size > MAX_MEMBER_BYTES:
             raise ValueError(f'its journal would make the database larger than the {MAX_MEMBER_BYTES} byte limit')
@@ -563,7 +579,8 @@ def _recover_journal(data, journal, where):
     rolled, restored, complete = rollback_journal(data, journal)
     if not complete:
         logfunc(f'Telethon: {where} not read: its rollback journal could not be played back in full '
-                '(a record is missing or fails its checksum), so the database may hold an uncommitted change')
+                '(a header or record is missing, invalid or fails its checksum), so the database may hold an '
+                'uncommitted change')
         return None
     if _image_sound(rolled):
         logfunc(f'Telethon: {where} had a pending rollback journal; read in memory after rolling '
@@ -771,7 +788,12 @@ def _file_session(path, where):
 
 
 def telethon_sessions(context):
-    """(session name, where, source path, content) for every Telethon session found, in path order."""
+    """(session name, where, source path, content) for every Telethon session found, in path order.
+
+    Before the sessions of each file examined (a .session file or a zip) comes one
+    (None, None, source path, None), so a file is recorded as examined even when it holds
+    no Telethon session.
+    """
     candidates = []
     sidecars = []
     for path in unique_files(context):
@@ -789,6 +811,7 @@ def telethon_sessions(context):
         if path.rsplit('-', 1)[0] not in databases:
             logfunc(f'Telethon: {relative} has no database beside it, not read')
     for relative, path in sorted(candidates):
+        yield None, None, path, None
         if path.lower().endswith('.zip'):
             opened = _zip_sessions(path, relative)
         else:
@@ -817,6 +840,8 @@ def get_telethon_sessions(context):
     sources = []
     for name, where, path, content in telethon_sessions(context):
         sources.append(path)
+        if content is None:
+            continue
         version = '' if content['version'] is None else content['version']
         count = '' if content['entity_count'] is None else content['entity_count']
         if not content['sessions']:
@@ -842,6 +867,8 @@ def get_telethon_entities(context):
     sources = []
     for name, where, path, content in telethon_sessions(context):
         sources.append(path)
+        if content is None:
+            continue
         for entity_id, entity_name, username, phone, date in content['entities'] or ():
             data_list.append((
                 _utc(date), entity_id, _entity_kind(entity_id), entity_name or '', username or '',
