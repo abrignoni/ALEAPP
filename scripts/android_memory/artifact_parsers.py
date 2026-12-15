@@ -1426,19 +1426,22 @@ def known_db(source):
 OLDER = ('page replaced later', 'earlier WAL generation', 'commit not seen', 'not shown to be the current version')
 
 
-def _current(rows):
+def _current(rows, parent):
     """One version of each child row for a join, so that a parent never shows an old and a new value together as if both
-    were current: a row with a known database and row id is kept once, the rebuilt database's version first, then one with
-    no mark of an older or uncommitted version, else the first found. Rows with no row id or no known database pass."""
+    were current: rows of one known database, table and row id that point to the same parent (field parent) are versions
+    of one row, kept once: the rebuilt database's version first, then one with no mark of an older or uncommitted version,
+    else the first found. A row id reused for another parent after a delete is another row. Rows with no row id or no
+    known database pass."""
     rank = lambda r: (not str(r.get('source') or '').startswith('rebuilt file '),
                       any(x in str(r.get('source') or '') for x in OLDER))
     out, seen = [], set()
     for r in sorted(rows, key=rank):
         db = _known_db(r.get('source'))
         if db is not None and r.get('rowid') is not None:
-            if (db, r['rowid']) in seen:
+            key = (db, r.get('source_table'), r['rowid'], r.get(parent))
+            if key in seen:
                 continue
-            seen.add((db, r['rowid']))
+            seen.add(key)
         out.append(r)
     return out
 
@@ -1614,7 +1617,7 @@ def resolve(parsed):
 
     # MMS: addr.msg_id -> pdu._id (same database)
     who = {}
-    for a in _current(parsed.get('mms_addresses', [])):
+    for a in _current(parsed.get('mms_addresses', []), 'msg_id'):
         lst = who.setdefault((_scope(a), a['msg_id']), {}).setdefault(a['kind'], [])
         if a['address'] not in lst:
             lst.append(a['address'])
@@ -1664,7 +1667,7 @@ def resolve(parsed):
 
     # Keystore: key properties from KeyMint tags; creation date; owner user and app number
     params = {}
-    for r in _current(parsed.get('keystore_parameters', [])):
+    for r in _current(parsed.get('keystore_parameters', []), 'key_id'):
         params.setdefault((_scope(r), r['key_id']), []).append((r['tag'], r['value']))
     meta = _Lookup([r for r in parsed.get('keystore_metadata', []) if r['tag'] == KS_CREATION_META and isinstance(r['value'], int)],
                    'key_id', 'value', same_db=True)
@@ -1732,7 +1735,7 @@ def resolve(parsed):
 
     # Facebook feed: the photos of each story (home_stories_media, by dedup key); the account from the file name
     media = {}
-    for x in _current(parsed.pop('facebook_feed_media', [])):
+    for x in _current(parsed.pop('facebook_feed_media', []), 'dedup_key'):
         media.setdefault((_scope(x), str(x['dedup_key'])), []).append(x['url'])
     for st in parsed.get('facebook_feed_stories', []):
         urls = list(dict.fromkeys(media.get((_scope(st), str(st['dedup_key'])), [])))
@@ -1757,7 +1760,7 @@ def resolve(parsed):
 
     # Google contact index: each phone and email with its label, from the phones and emails tables
     vals = {}
-    for v in _current(parsed.pop('google_contact_index_values', [])):
+    for v in _current(parsed.pop('google_contact_index_values', []), 'contact_id'):
         kind = 'email' if v['table'] == 'emails' else 'phone'
         x = (v.get('row') or {}).get(kind)
         if not x:
@@ -1772,7 +1775,7 @@ def resolve(parsed):
 
     # Samsung Routines: conditions and actions of each routine
     rparts = {}
-    for p in _current(parsed.pop('samsung_routine_parts', [])):
+    for p in _current(parsed.pop('samsung_routine_parts', []), 'routine_id'):
         rparts.setdefault((_scope(p), p['routine_id'], 'action' if p['action'] else 'condition'), []).append(
             ('not ' if p['negative'] == 'yes' else '') + (p['action'] or p['condition']))
     for r in parsed.get('samsung_routines', []):
@@ -1801,7 +1804,7 @@ def resolve(parsed):
     for kind, col in (('browser_autofill_names', 'name'), ('browser_autofill_emails', 'email'),
                       ('browser_autofill_phones', 'phone')):
         by = {}
-        for r in _current(parsed.get(kind, [])):
+        for r in _current(parsed.get(kind, []), 'guid'):
             v = r.get('full_name') or ' '.join(x for x in (r.get('first_name'), r.get('last_name')) if x) \
                 if kind == 'browser_autofill_names' else r.get('email') if col == 'email' else r.get('number')
             if v:

@@ -899,6 +899,16 @@ class Joins(unittest.TestCase):
                         ('phones', 'rebuilt file ' + db, 7, ph('222')))
         self.assertEqual('222 (mobile)', out['google_contact_index'][0]['phone_numbers'])
 
+    def test_one_version_per_row_keeps_rows_of_two_tables_and_a_reused_row_id(self):
+        db = 'rebuilt file /data/data/com.google.android.gms/databases/icing_contacts.db'
+        c = lambda cid: ('contacts', db, cid, dict(contact_id=cid, lookup_key='k', display_name='n', phone_numbers=None, score=1))
+        out = self.rows(c(4), c(5), ('phones', db, 1, dict(contact_id=4, data_id=1, label=None, type=2, score=1, phone='222')),
+                        ('emails', db, 1, dict(contact_id=4, data_id=2, label=None, type=1, score=1, email='a@b.c')),
+                        ('phones', 'carved WAL frame (page replaced later in the log) of ' + db[13:], 1,
+                         dict(contact_id=5, data_id=1, label=None, type=2, score=1, phone='333')))
+        got = {x['contact_id']: (x['phone_numbers'], x['emails']) for x in out['google_contact_index']}
+        self.assertEqual({4: ('222', 'a@b.c'), 5: ('333', None)}, got)
+
     def test_message_on_a_loose_page_gets_no_chat_from_a_known_database(self):
         db = 'rebuilt file /data/data/com.whatsapp/databases/msgstore.db'
         chat = dict(jid_row_id=2, subject='s', created_timestamp=1700000000000)
