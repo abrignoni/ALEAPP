@@ -1420,7 +1420,7 @@ class PageOrder(unittest.TestCase):
         with mock.patch('scripts.android_memory.artifact_parsers.parse', return_value={'notes': [row]}), \
                 mock.patch('scripts.android_memory.schema_match.label_rows', return_value=[]):
             one._split_rows({P + 100: (dict(offset=P + 100, page_offset=0), P + 200)}, None, {'notes': []})  # pylint: disable=protected-access
-        self.assertEqual([0], [j['offset'] for j in one.order.joins.values()])
+        self.assertEqual([(P + 100, 100, '', 1)], [(j['offset'], j['size'], j['before'], j['edges']) for j in one.order.joins.values()])
 
 
 class Damaged(unittest.TestCase):

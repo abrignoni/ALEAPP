@@ -123,21 +123,23 @@ class PageOrder:
                 self.add(span(h), kind, artifact, details(h))
         return good
 
-    def add(self, span, kind, artifact, details='', text=True, saved_as='', home=None):
+    def add(self, span, kind, artifact, details='', text=True, saved_as='', home=None, link_from=None):
         """Keep something that crosses an unproven page edge, once per content and home, the file its first page belongs
-        to. text: show the text on both sides."""
+        to. text: show the text on both sides. link_from: where what the item depends on starts, when that is before the
+        item (a SQLite cell's page header): edges are counted from there, the item's own bytes are shown and kept."""
         start, end = span
-        gaps = self.gaps(start, end)
+        gaps = self.gaps(start if link_from is None else min(link_from, start), end)
         raw = self.m[start:end]
         key = (kind, artifact, home, hashlib.sha256(raw).digest())
         row = self.joins.get(key)
         if row is None:
-            first, after = gaps[0], gaps[1] if len(gaps) > 1 else end
+            first = gaps[0]
+            after = next((g for g in gaps if g > max(first, start)), end)   # the item's bytes up to its next edge
             reason = DIFFERENT if any(self.edges[g // PAGE - 1] == DIFFERENT for g in gaps) else UNPROVEN
             row = self.joins[key] = dict(offset=start, kind=kind, artifact=artifact, edge_hex='0x%X' % first,
                                          reason=WHY[reason], edges=len(gaps), size=end - start,
-                                         before=_shown(self.m[start:first][-TEXT_MAX:]) if text else '',
-                                         after=_shown(self.m[first:after][:TEXT_MAX]) if text else '',
+                                         before=_shown(self.m[start:max(first, start)][-TEXT_MAX:]) if text else '',
+                                         after=_shown(self.m[max(first, start):after][:TEXT_MAX]) if text else '',
                                          details=details, saved_as=saved_as, _offs=set())
         row['_offs'].add(start)
         row['copies'] = len(row['_offs'])

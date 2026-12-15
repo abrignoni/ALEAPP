@@ -189,9 +189,9 @@ class Dump:
             for r in found:
                 home, homes = artifact_parsers.known_db(r['source']), have.get(same(r), ())
                 if not (home in homes or None in homes or home is None and len(homes) == 1):
-                    cell, end = split[r['offset']]          # the span checked: from the page header to the cell's end
-                    self.order.add((min(cell['page_offset'], cell['offset']), end), 'app record', name.replace('_', ' '),
-                                   'fits table %s; %s' % (r['source_table'], r['source']), home=home)
+                    cell, end = split[r['offset']]          # edges counted from the page header, the cell shown
+                    self.order.add((r['offset'], end), 'app record', name.replace('_', ' '),
+                                   'fits table %s; %s' % (r['source_table'], r['source']), home=home, link_from=cell['page_offset'])
 
     def close(self):
         from .kernel_procs import forget
