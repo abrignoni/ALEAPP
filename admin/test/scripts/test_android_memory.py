@@ -657,6 +657,9 @@ class Records(unittest.TestCase):
                 labelled, rows = record_carve.from_cache(mm, cc, order, log=quiet)
             got[name] = (sorted((r['columns'], r['copies']) for r in rows), [x[0]['source'] for x in labelled],
                          [j for j in order.joins.values() if j['artifact'] == 'Carved App Records'])
+            for x in labelled:                                             # Offset is a copy that is whole where it is
+                r = record_carve.decode(mm, x[0]['offset'], x[0]['ncols'], len(mm))
+                self.assertEqual([str(v) for v in x[0]['values']], [str(v) for v in r[0]] if r else None)
         self.assertGreater(len(got['in order'][0]), 30)
         self.assertEqual(got['in order'][0], got['moved'][0])                 # same records, same number of copies
         self.assertEqual([], got['moved'][2])                                 # none left as an unproven join

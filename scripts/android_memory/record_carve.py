@@ -587,7 +587,10 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         log('    record carving: %d matches kept apart, they cross an unproven page edge' % apart)
     labelled, rows = [], []
     for (sql, _sig, _home), (o, vals, copies, home, fits) in sorted(found.items(), key=lambda kv: kv[1][0]):
-        across = copies <= in_order.get((sql, _sig, _home), set())     # not also found whole
+        crossed = in_order.get((sql, _sig, _home), set())
+        across = copies <= crossed                   # not also found whole
+        if not across and o in crossed:              # Offset is a whole copy when there is one
+            o = min(copies - crossed)
         cols = info[sql]
         names = [c[0] for c in cols]
         flags = [c[2] for c in cols]
