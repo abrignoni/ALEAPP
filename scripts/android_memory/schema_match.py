@@ -155,7 +155,8 @@ def text_schemas(m, schemas, log=print, order=None):
         key = (table, tuple(c[0] for c in p[1]))  # pylint: disable=unsubscriptable-object
         if key in seen:
             continue
-        if order is not None and order.gaps(x.start(), x.start() + raw.rfind(b')') + 1):
+        end = x.start() + len(sql[:sql.rfind(')') + 1].encode('utf-8'))   # the statement's own bytes, not what follows
+        if order is not None and order.gaps(x.start(), end):
             split += 1
             continue
         seen.add(key)

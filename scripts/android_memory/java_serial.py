@@ -35,7 +35,7 @@ class _Reader:
         self.b, self.p, self.handles = b, 0, []
 
     def take(self, n):
-        if self.p + n > len(self.b):
+        if n < 0 or self.p + n > len(self.b):           # a damaged length must never move the cursor back
             raise Error('truncated at %d' % self.p)
         v = self.b[self.p:self.p + n]
         self.p += n

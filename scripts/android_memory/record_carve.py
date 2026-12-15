@@ -504,9 +504,10 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         others = sorted({'%s (%s)' % (t, p) for p, t in places[1:]} | {'%s (%s)' % (t, p) for k in fits for p, t in by_sql[k]})
         paths = list(dict.fromkeys(p for p, _t in places))
         # a record in the database's log only: an older, uncommitted or replaced version as likely as the current one
-        logs = {re.search(r'-(wal|journal)$', owner_file.get(x >> 12, '')) for x in copies}
+        owned = [owner_file[x >> 12] for x in copies if owner_file.get(x >> 12)]    # loose copies say nothing here
+        logs = {re.search(r'-(wal|journal)$', f) for f in owned}
         where = 'in a page of its file'
-        if home is not None and None not in logs:
+        if home is not None and owned and None not in logs:
             kinds = {x.group(1) for x in logs}
             where = 'in a page of its %s, not shown to be the current version' % (
                 'write-ahead log' if kinds == {'wal'} else 'rollback journal' if kinds == {'journal'} else 'logs')

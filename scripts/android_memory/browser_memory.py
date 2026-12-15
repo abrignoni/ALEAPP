@@ -228,8 +228,9 @@ def scan(k, mm, log=print):
 
 
 def mark_history(rows, history):
-    """Set in_history ('yes' / 'no' / '' when no history of that browser and user was read) on each row: yes when that
-    history holds a search on the same site for the same words.
+    """Set in_history ('yes' / 'not in the rows read' / '' when no history of that browser and user was read) on each
+    row: yes when that history holds a search on the same site for the same words. Only part of a history may be in RAM,
+    so a search missing from the rows read is not shown to be missing from the history.
     history: iterable of (url, source) of browser history rows; source names the database path."""
     seen = collections.defaultdict(set)
     have = set()
@@ -244,7 +245,7 @@ def mark_history(rows, history):
             seen[key].add((_site(s[0]), s[2].lower()))
     for r in rows:
         key = (r['package'], r['user'])
-        r['in_history'] = ('yes' if (_site(r['engine']), r['query'].lower()) in seen[key] else 'no') if key in have else ''
+        r['in_history'] = ('yes' if (_site(r['engine']), r['query'].lower()) in seen[key] else 'not in the rows read') if key in have else ''
     return rows
 
 

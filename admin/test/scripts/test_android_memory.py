@@ -616,6 +616,17 @@ class Records(unittest.TestCase):
             self.assertEqual(['record carved from RAM (%s)' % want], [x[0]['source'] for x in labelled])
             self.assertEqual(fits, len(labelled[0][5]))
 
+    def test_record_in_a_log_and_in_loose_memory_keeps_the_log_label(self):
+        a = '/data/user/0/com.example.a/databases/a.db'
+        tables = ({'q': [(a, 'note')]}, {'q': [('t', 'text', False, False)]}, b'\0' * 3)
+        hits = [(('q',), at, at + 20, ['x'], b's', False) for at in (P + 100, 2 * P + 100)]
+        m = bytearray(3 * P)
+        with mock.patch.object(record_carve.parscan, 'scan', return_value=hits), \
+                mock.patch.object(record_carve, 'tables_from_cache', return_value=tables):
+            labelled, _rows = record_carve.from_cache(m, {a + '-wal': (P, {0: P})}, page_order.PageOrder(m), log=quiet)
+        self.assertEqual({'record carved from RAM (in a page of its write-ahead log, not shown to be the current version, '
+                          'table layout of %s)' % a}, {x[0]['source'] for x in labelled})
+
     def test_same_row_carved_from_two_profiles_names_both(self):
         main, _ = wal_database(rows=300)
         a, b = '/data/user/0/com.example.a/databases/a.db', '/data/user/150/com.example.a/databases/a.db'
@@ -792,7 +803,7 @@ class BrowserHistory(unittest.TestCase):
         rows = [dict(package='com.android.chrome', user=0, engine=e, query='pizza near me') for e in
                 ('www.google.com', 'm.google.com', 'www.youtube.com')]
         browser_memory.mark_history(rows, history)
-        self.assertEqual(['yes', 'yes', 'no'], [r['in_history'] for r in rows])
+        self.assertEqual(['yes', 'yes', 'not in the rows read'], [r['in_history'] for r in rows])
 
 
 class Joins(unittest.TestCase):
@@ -818,6 +829,12 @@ class Joins(unittest.TestCase):
             labelled.append((dict(offset=P * (n + 1), rowid=rowid, ncols=len(v), values=list(v.values()), source=source),
                              table, list(v), [], alias, [(table, list(v), alias)]))
         return artifact_parsers.resolve(artifact_parsers.parse(labelled))
+
+    def test_remote_photo_gets_its_media_key_from_either_column(self):
+        db = 'rebuilt file /data/data/com.google.android.apps.photos/databases/gphotos0.db'
+        for col in ('remote_media_key', 'media_key'):
+            out = self.rows(('remote_media', db, 1, {'dedup_key': 'd', 'remote_url': 'u', col: 'k', 'utc_timestamp': 1600000000000}))
+            self.assertEqual(['k'], [r['media_key'] for r in out['google_photos_remote']])
 
     def test_a_visit_in_the_log_gets_its_link_from_the_same_database_only(self):
         when = 13344473600000000
@@ -1088,6 +1105,15 @@ class Clipboard(unittest.TestCase):
         self.assertTrue(row['content'].startswith('a' * 10 + ' (cut'))
         self.assertNotIn('\0', row['content'] + row['other_fields'])
 
+    def test_an_empty_whole_history_list_says_no_and_a_part_of_one_says_unknown(self):
+        old = '/data/clipboard'
+        item = {'@class': 'SemTextClipData', 'mText': 'a', 'mTimestamp': 1600000000000}
+        for missing, want in ((set(), 'no'), ({(old + '/clips.info', 1)}, 'unknown (history list not in RAM)')):
+            m, cache = dump({old + '/clips.info': b'L' * (2 * P), old + '/1/clip': b'C'}, missing)
+            loads = lambda b: [] if b[:1] == b'L' else [item]
+            with mock.patch.object(clipboard.java_serial, 'loads', loads):
+                self.assertEqual([want], [r['in_history'] for r in clipboard.items(m, cache, quiet)])
+
     def test_not_in_history_needs_the_list_of_the_same_folder(self):
         old, new = '/data/clipboard', '/data/semclipboard'
         files = {old + '/clips.info': b'L', old + '/1/clip': b'C', old + '/2/clip': b'C', new + '/3/clip': b'C'}
@@ -1098,6 +1124,10 @@ class Clipboard(unittest.TestCase):
             rows = {r['clip_file']: r['in_history'] for r in clipboard.items(m, cache, quiet)}
         self.assertEqual({old + '/1/clip': 'yes', old + '/2/clip': 'no', new + '/3/clip': 'unknown (history list not in RAM)'}, rows)
 
+
+    def test_negative_length_is_refused(self):
+        with self.assertRaises(java_serial.Error):
+            java_serial.loads(java_serial.MAGIC + bytes([java_serial.TC_LONGSTRING]) + struct.pack('>q', -9))
 
     def test_damaged_stream_is_refused(self):
         def stream(parent):
@@ -1331,6 +1361,14 @@ class PageOrder(unittest.TestCase):
             found = {}
             schema_match.text_schemas(bytes(mem), found, log=quiet, order=page_order.PageOrder(bytes(mem)))
             self.assertEqual(want, len(found.get('note', [])))
+
+    def test_table_definition_before_an_edge_is_used_when_other_text_crosses_it(self):
+        sql = b'CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT) ' + b'x' * 40 + b' (other)\0'
+        mem = bytearray(2 * P)
+        mem[P - 80:P - 80 + len(sql)] = sql                 # the statement ends before the edge, the text after it does not
+        found = {}
+        schema_match.text_schemas(bytes(mem), found, log=quiet, order=page_order.PageOrder(bytes(mem)))
+        self.assertEqual(1, len(found.get('note', [])))
 
     def test_row_across_an_edge_inside_a_large_database_page_is_kept_apart(self):
         with tempfile.TemporaryDirectory() as d:

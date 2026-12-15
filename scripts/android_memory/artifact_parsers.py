@@ -765,7 +765,7 @@ ARTIFACTS = [
                  ('added_utc', 'added_timestamp', ms), ('first_backup_utc', 'first_backup_timestamp', ms),
                  ('media_store_id', 'media_store_id', None), ('dedup_key', 'dedup_key', None)]),
     dict(name='google_photos_remote', db=r'gphotos-?\d*\.db',
-         tables=('remote_media',), need=('dedup_key', 'remote_url', 'media_key', 'utc_timestamp'),
+         tables=('remote_media',), need=('dedup_key', 'remote_url', 'utc_timestamp'),
          fields=[('taken_utc', 'utc_timestamp', ms), ('timezone_offset_h', 'timezone_offset', lambda v: v / 3600000 if isinstance(v, int) else v),
                  ('filename', 'filename', None), ('kind', 'type', photo_kind), ('mime_type', 'mime_type', None),
                  ('size', 'size_bytes', None), ('width', 'width', None), ('height', 'height', None),
@@ -775,7 +775,8 @@ ARTIFACTS = [
                  ('saved_by', 'owner_package_name', None), ('uploaded_utc', 'server_creation_timestamp', ms),
                  ('hidden', 'is_hidden', yes_no), ('favorite', 'is_favorite', yes_no), ('shared', 'is_shared', yes_no),
                  ('archived', 'is_archived', yes_no), ('trashed_utc', 'trash_timestamp', ms),
-                 ('media_key', 'remote_media_key', None), ('url', 'remote_url', None), ('dedup_key', 'dedup_key', None)]),
+                 ('media_key', '@row', lambda d: d.get('remote_media_key') or d.get('media_key')),   # the key column's name differs by version
+                 ('url', 'remote_url', None), ('dedup_key', 'dedup_key', None)]),
     # Android Keystore 2 (/data/misc/keystore/persistent.sqlite): keys apps created; properties from KeyMint tags
     dict(name='keystore_keys', db=r'persistent\.sqlite',
          tables=('keyentry',), need=('key_type', 'domain', 'namespace', 'alias', 'state'),

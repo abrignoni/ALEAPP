@@ -516,7 +516,7 @@ __artifacts_v2__ = {
             "RAM."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -526,7 +526,7 @@ __artifacts_v2__ = {
             "test dumps, most artifacts (113 of 118 there) report an error instead of rows. Read from files cached in RAM: "
             "/data/clipboard/<id>/clip (or /data/semclipboard/ on newer phones), one serialized Java object per item, and clips.info, the "
             "history list (position 1 = newest). Copied is the item's mTimestamp. In History 'no' means the item's file was in RAM but the "
-            "history list of the same clipboard folder, also in RAM, does not name it. The items on the test dumps were all "
+            "history list of the same clipboard folder, read whole from RAM (empty or not), does not name it; with only part of the list in RAM it is unknown. The items on the test dumps were all "
             "images with the system UID as caller, so the other kinds have not been run on real rows. Caller UID 1000 is Android's system UID (AOSP Process.SYSTEM_UID)."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",
@@ -1528,7 +1528,7 @@ __artifacts_v2__ = {
             "saved it, upload time, shared, archived, trashed, and the media key and URL."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1537,8 +1537,8 @@ __artifacts_v2__ = {
             "older copy. What crosses a 4 KB page edge in loose memory is kept only when the two pages are shown to belong together or the "
             "same item was also found in one piece (see Unproven Page Joins). Run on Samsung dumps of Android 9 and 13 only. When the "
             "kernel's process list is not found, as on one of the three test dumps, most artifacts (113 of 118 there) report an error "
-            "instead of rows. Google Photos database (com.google.android.apps.photos gphotos0.db, table remote_media). Type codes 1, 2 and "
-            "3 are shown as photo, video and animation and the time zone offset is read as milliseconds; neither reading is sourced. Source "
+            "instead of rows. Google Photos database (com.google.android.apps.photos gphotos0.db, table remote_media). Media Key is read "
+            "from remote_media_key, or from media_key where the table has only that. Type codes 1, 2 and 3 are shown as photo, video and animation and the time zone offset is read as milliseconds; neither reading is sourced. Source "
             "says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the table's layout, and marks an "
             "older or uncommitted part of the write-ahead log. Where its file is not known, layout and values alone decided. Copies is the "
             "number of places the row was found; Other Offsets lists up to 10 others. No rows were read for it from any of the three test "
@@ -1713,8 +1713,8 @@ __artifacts_v2__ = {
             "entry or suggestion' (an entry of the search box list: typed text or a suggestion offered), 'suggestion request (typed text)', "
             "'search page' (another engine's results URL), 'site search' (a search on a site). Longer Query Starting With This: the longest "
             "query of the same browser and user that begins with this one (the text was typed further, or a suggestion was offered). In "
-            "History: yes/no against the history rows of the same browser and user read from RAM; empty when no history of that browser and "
-            "user was in RAM, so 'no' is meaningful only when the history was read. Pages of a process that were swapped out (zram) are not "
+            "History: yes, or 'not in the rows read', against the history rows of the same browser and user read from RAM (often only part "
+            "of the history); empty when no history of that browser and user was in RAM. Pages of a process that were swapped out (zram) are not "
             "read, and Kind says when a URL runs into a page that is not in RAM, since its search may then be cut short. Memory holds no "
             "time for a search: use the history, Activity Events and the process start times for when. Copies is the number of places in "
             "the dump it was found. No rows were read for it from any of the three test dumps, so it has not been run on real rows."),

@@ -62,9 +62,10 @@ def items(m, cache, log=print):
             try:
                 for i, d in enumerate(_paths(java_serial.loads(page_cache.file_bytes(m, size, pages)), []), 1):
                     order.setdefault(d, i)
-                    listed.add(path.rsplit('/', 1)[0])
             except java_serial.Error:
-                pass
+                continue
+            if len(pages) == (size + 4095) // 4096:     # a whole list, empty or not, can say an item is not in it
+                listed.add(path.rsplit('/', 1)[0])
     rows = []
     for path, (size, pages) in sorted(cache.items()):
         if not CLIP.match(path) or 0 not in pages:
