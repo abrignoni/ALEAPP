@@ -6,14 +6,31 @@ __artifacts_v2__ = {
                        "message each row names",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per row of the calls table in com.samsung.android.providers.contacts/databases/"
                  "calllog.db whose logtype is 300 or 200. The Call logs artifact leaves these rows out. "
                  "Message Type maps logtype 300 to SMS and 200 to MMS, and Direction maps type 1 and 2 to "
                  "Received and Sent; any other type is shown as stored, and no row on the images checked "
-                 "had another type. No Samsung source for these values is cited. They are data-proven by a "
+                 "had another type. The logtype values are defined in Samsung's contacts provider. In "
+                 "SamsungContactsProvider.apk from the system partition of sharon_a14 (Android 14, SHA-256 "
+                 "28d3adc264d65bd3226a2d3f3e55af3e2a81ff94774050c70dee70bbf1e501a8, decompiled with jadx "
+                 "1.5.6), SecCallLogApiSupport gives a row inserted through content://logs/sms logtype 300 "
+                 "and one inserted through content://logs/mms logtype 200, and LogsColumn.Logs.LogTypeMessage "
+                 "lists 200, 300, 250, 350, 1250 and 1300 as message log types. This artifact reads only 300 "
+                 "and 200; the calls tables of the Samsung images in sample_data held none of the other four. "
+                 "On that build, after CallLogProvider inserts a row into the calls table, it deletes the "
+                 "message log rows (all six message log types counted together) beyond the 500 with the "
+                 "latest date. On a device running that code that logged more than 500, the older rows are "
+                 "deleted from the calls table whether or not the messages remain in mmssms.db. No "
+                 "image in sample_data held more than 500 of these rows, so this limit is source-verified "
+                 "only. A query through content://call_log/calls returns only call log types, so an app that "
+                 "reads the call log through that address does not see these rows. These code facts are "
+                 "source-verified on that one Android 14 build. The provider code of the other images in "
+                 "sample_data was not read; the samsung_a166u_a16_known_20261116 extraction does not hold "
+                 "the provider's APK. No Samsung source is cited for the type values behind Direction. The "
+                 "logtype labels are also data-proven, and the type labels are data-proven only, by a "
                  "recorded join: messageid names a telephony provider row, SMS rows in mmssms.db sms (date "
                  "in milliseconds) and MMS rows in pdu (date in seconds, times 1000). On the seven images "
                  "with rows, 100 of the sharon_a13 rows are also in sharon_a14 (same _id, date and "
