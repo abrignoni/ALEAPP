@@ -20,8 +20,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 688 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 476 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 274 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 477 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 272 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 188 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 150 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 110 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
@@ -492,6 +492,17 @@ Imported as a module by 2 artifact module(s), whose uses of its names are not co
 | 0 | `decode_navigation_entry` | `decode_navigation_entry(payload)` | One command 1 payload as a dict. `unread` is 0 when the pickle was consumed exactly. |
 | 0 | `decode_selected_navigation` | `decode_selected_navigation(payload)` | One command 4 payload: the tab, its selected navigation index, and the stored timestamp. |
 | 0 | `read_commands` | `read_commands(path)` | Yield (command id, payload) for every command in the file, in file order. |
+
+## `scripts.sqlite_journal`
+
+`scripts/sqlite_journal.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 2 | `read_sqlite_with_rollback` | `read_sqlite_with_rollback(path, reader, label)` | (reader(db), the journal path if one was rolled back) for the database at path. |
+| 1 | class `UnsoundDatabaseError` | | Neither the rolled-back copy nor the file as found passed the integrity check. |
+| 0 | `integrity_ok` | `integrity_ok(db)` | True when SQLite's integrity check passes on an open database. |
+| 0 | `needs_rollback` | `needs_rollback(error, journal)` | True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database. |
 
 ## `scripts.android_setup_flags`
 

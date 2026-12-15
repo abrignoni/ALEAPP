@@ -311,7 +311,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | chromePaymentsCustomerData |
 | chromeShortcuts |
 | chromeTopSites |
-| chromiumFavicons |
 | chromiumFileSystem |
 | citymapper |
 | cmh |
@@ -355,7 +354,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | googleMessages |
 | googleNowPlaying |
 | googlePasswordManager |
-| googlePay |
 | googlePhotos |
 | googleQuickSearchboxKeyValueCache |
 | googleQuickSearchboxRecent |
