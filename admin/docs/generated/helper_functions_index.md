@@ -19,15 +19,15 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 688 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 477 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 689 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 478 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 272 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 188 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 150 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 110 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 79 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
 | 61 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
-| 43 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
+| 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
 | 42 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 38 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
 | 36 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
@@ -504,6 +504,122 @@ Imported as a module by 2 artifact module(s), whose uses of its names are not co
 | 0 | `integrity_ok` | `integrity_ok(db)` | True when SQLite's integrity check passes on an open database. |
 | 0 | `names_super_journal` | `names_super_journal(journal)` | True when the journal ends with a super-journal name SQLite would read. |
 | 0 | `needs_rollback` | `needs_rollback(error, journal)` | True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database. |
+
+## `scripts.android_memory`
+
+`scripts/android_memory/__init__.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | class `Dump` | `Dump(path)` | (no docstring) |
+| | `Dump.order` | property | Which pages of the dump are known to follow each other (page_order), and what crossed the other edges. |
+| | `Dump.media` | `media(self)` | (pictures and videos that are one piece, those that cross an unproven page edge). |
+| | `Dump.close` | `close(self)` | (no docstring) |
+| | `Dump.need` | `need(self, *wanted)` | (no docstring) |
+| | `Dump.check` | `check(self, *wanted, table=None)` | Raise ReadError when a stage in wanted, or one it needs, stopped, or when the reader of table failed. For |
+| | `Dump.rows` | `rows(self, table, cols, order=None)` | Rows of a stage table as lists, in the order of cols. Empty if the table was not written. |
+| 0 | `get` | `get(path, *stages)` | The Dump for path with the given stages run (each runs once per path per process). |
+| 0 | `looks_like_ram` | `looks_like_ram(path)` | True for a file large enough that holds a mark of a running Linux kernel. A file that is not read is |
+| 0 | class `ReadError` | | Part of a dump could not be read, so an empty table does not mean there was nothing. |
+
+## `scripts.android_memory.artifact_parsers`
+
+`scripts/android_memory/artifact_parsers.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `app_for_uid` | `app_for_uid(names, uid)` | The app of a UID from names {uid: {package}}; an app UID is also looked up without its user (an app |
+| 0 | `appop` | `appop(v)` | (no docstring) |
+| 0 | `authtoken_part` | `authtoken_part(n)` | accounts_ce.db authtokens.type is '&lt;package&gt;:&lt;SHA-1 of the app's signing certificate&gt;:&lt;token type&gt;' |
+| 0 | `badge_count` | `badge_count(v)` | Samsung badge provider: -1 = a dot without a number; 0 = no badge. |
+| 0 | `bt_class` | `bt_class(v)` | (no docstring) |
+| 0 | `chromium_transition` | `chromium_transition(v)` | Chromium page transition: core type (low byte) and qualifiers. |
+| 0 | `coded` | `coded(table)` | (no docstring) |
+| 0 | `coord` | `coord(limit, scale=1)` | A latitude (limit 90) or longitude (limit 180) in degrees; scale: the stored unit (1e6 = millionths of a |
+| 0 | `cupa_time` | `cupa_time(v)` | Samsung Smart Insights time 'M-D-YYYY HH:MM:SS' (no time zone stored) -&gt; 'YYYY-MM-DD HH:MM:SS'. |
+| 0 | `field_names` | `field_names(name)` | (no docstring) |
+| 0 | `gmail` | `gmail(part)` | (no docstring) |
+| 0 | `icing_list` | `icing_list(v)` | Google contact index: several values in one column, separated by U+0085. |
+| 0 | `install_request` | `install_request(*where)` | A value of a Play Store install request (protobuf) by field numbers. The account (2.6) was the same as in |
+| 0 | `intent_app` | `intent_app(v)` | The app package of a launcher intent (component=&lt;package&gt;/&lt;class&gt;, or package=&lt;package&gt;). |
+| 0 | `iso_or` | `iso_or(v)` | An ISO 8601 UTC time ('2025-11-03T20:40:53Z') in the form the other times use. |
+| 0 | `known_db` | `known_db(source)` | The database path a row's source names, or None (a loose page, or a layout several databases share). |
+| 0 | `ks_tag` | `ks_tag(v)` | keyparameter tags are stored signed (32-bit); return the unsigned KeyMint tag. |
+| 0 | `launcher_place` | `launcher_place(v)` | Launcher container: -100 home screen, -101 dock (hotseat), -102 a Samsung value, not documented, a positive number the |
+| 0 | `ms` | `ms(v)` | (no docstring) |
+| 0 | `ms_dur` | `ms_dur(v)` | A duration in milliseconds as h:mm:ss (empty when 0). |
+| 0 | `name_uids` | `name_uids(parsed, names)` | Fill the app column of the per-UID Samsung rows from names {uid: {package}}. |
+| 0 | `overheat_part` | `overheat_part(n)` | thermal_log OVERHEAT reason: '&lt;uid&gt;%%%&lt;process&gt;%%%&lt;share&gt;###' per process. |
+| 0 | `parse` | `parse(labelled)` | labelled: output of schema_match.label_rows(). Returns {artifact_name: [rows]}. |
+| 0 | `password_app` | `password_app(v)` | Google Password Manager origin of an app: android://&lt;signing certificate hash&gt;@&lt;package&gt;/ |
+| 0 | `password_site` | `password_site(v)` | (no docstring) |
+| 0 | `perm_group` | `perm_group(v)` | (no docstring) |
+| 0 | `photo_kind` | `photo_kind(v)` | (no docstring) |
+| 0 | `play_protect` | `play_protect(part)` | Fields of a Play Protect verdict-cache record (protobuf): 1 = SHA-256 of the APK, 2 = time it was checked |
+| 0 | `resolve` | `resolve(parsed)` | Cross-table joins that make the output readable. Adds contact_details; fills Viber senders. |
+| 0 | `sec` | `sec(v)` | (no docstring) |
+| 0 | `tg_dialog` | `tg_dialog(v)` | Telegram dialog id, as the Android client encodes it (DrKLO/Telegram DialogObject.getPeerDialogId): a user is |
+| 0 | `uid_names_from` | `uid_names_from(parsed)` | UID -&gt; package or process names, from rows that pair them (CPU log, battery anomalies, overheating). |
+| 0 | `uid_names_from_processes` | `uid_names_from_processes(processes, command_lines)` | UID -&gt; app package, from the kernel's process list: the command line, else the name Android gave the |
+| 0 | `uid_user` | `uid_user(v)` | Android UID -&gt; (user, app id): UID = user * 100000 + app id. |
+| 0 | `usage_event` | `usage_event(v)` | (no docstring) |
+| 0 | `webkit` | `webkit(v)` | (no docstring) |
+| 0 | `wifi_security` | `wifi_security(v)` | (no docstring) |
+| 0 | `wifi_ssid` | `wifi_ssid(v)` | WifiConfiguration key: '"SSID"SECURITY'. Returns the SSID. |
+| 0 | `yes_no` | `yes_no(v)` | (no docstring) |
+
+## `scripts.android_memory.browser_memory`
+
+`scripts/android_memory/browser_memory.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `browser_of` | `browser_of(cmdline)` | (package, browser name) of a process command line, or None. |
+| 0 | `mark_history` | `mark_history(rows, history)` | Set in_history ('yes' / 'not in the rows read' / '' when no history of that browser and user was read) on each |
+| 0 | `parse_search` | `parse_search(url)` | (engine host, kind, search terms) of a search URL, or None. |
+| 0 | `scan` | `scan(k, mm, log=print)` | Rows (COLUMNS + offset) of searches found in the memory of browser processes. |
+
+## `scripts.android_memory.media_carve`
+
+`scripts/android_memory/media_carve.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `candidates` | `candidates(m, path, order)` | (files that are one piece, files that cross an unproven page edge), as carve takes them. |
+| 0 | `carve` | `carve(m, outdir, hits, progress=print)` | Return one row per distinct carved file (by SHA-256); files are written to outdir. |
+| 0 | `gif` | `gif(m, o, end)` | (no docstring) |
+| 0 | `jpeg` | `jpeg(m, o, end)` | (no docstring) |
+| 0 | `mp4` | `mp4(m, o, end)` | (no docstring) |
+| 0 | `png` | `png(m, o, end)` | (no docstring) |
+| 0 | `png_whole` | `png_whole(m, start, gaps)` | True when every page edge in gaps lies inside what a chunk's CRC covers, so that the CRC vouches for both sides of |
+| 0 | `webp` | `webp(m, o, end)` | (no docstring) |
+
+## `scripts.android_memory.page_cache`
+
+`scripts/android_memory/page_cache.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `add_wal_rows` | `add_wal_rows(rows, m, cache, log=print)` | rows (from the page carver) with their files named, plus the rows of write-ahead log frames. The page carver |
+| 0 | `file_bytes` | `file_bytes(m, size, pages, chunks=False)` | (no docstring) |
+| 0 | `mark_cut` | `mark_cut(tables, labelled)` | Say so in the source of every row of tables read from a record with part of it missing or damaged. Done once the |
+| 0 | `merged_database` | `merged_database(m, cache, path)` | One SQLite file for a rebuilt database: its pages, with the committed pages of its -wal file |
+| 0 | `name_carved` | `name_carved(rows, cache)` | Name the file a loose carved row's page belonged to, when the page cache knows it (for example a |
+| 0 | `read_databases` | `read_databases(m, cache, log=print)` | (labelled rows for artifact_parsers.parse, per-table summary rows) for every rebuilt SQLite file. |
+| 0 | `rebuild` | `rebuild(k, open_files, outdir=None, log=print)` | open_files: rows of the open_files table (struct_file, path, fs_type). |
+| 0 | `save_databases` | `save_databases(m, cache, outdir, folder='databases', log=print)` | Write a merged copy of every rebuilt SQLite database under outdir/folder/&lt;original path&gt;. |
+| 0 | `save_files` | `save_files(m, cache, outdir, folder='files')` | Write every rebuilt file under outdir/folder/&lt;original path&gt;. Pages not in RAM are zero-filled. |
+| 0 | `wal_rows` | `wal_rows(m, cache, log=print)` | Rows carved from the frames of write-ahead logs (-wal) that are not applied to a rebuilt database. |
 
 ## `scripts.android_setup_flags`
 
