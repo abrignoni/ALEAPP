@@ -3049,11 +3049,11 @@ __artifacts_v2__ = {
         "name": "Memory - Unproven Page Joins",
         "description": (
             "Leads to check by hand, not findings: records, log entries, pictures and videos that run across the edge of a "
-            "memory page when nothing shows that the two pages belong together. They are left out of the artifacts they "
-            "would be in."),
+            "memory page when nothing shows that the two pages belong together, including a SQLite row whose page header "
+            "is on one memory page and its cell on the next. They are left out of the artifacts they would be in."),
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-13",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (

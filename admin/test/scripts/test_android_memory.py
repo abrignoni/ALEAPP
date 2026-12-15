@@ -1129,6 +1129,16 @@ class Clipboard(unittest.TestCase):
         with self.assertRaises(java_serial.Error):
             java_serial.loads(java_serial.MAGIC + bytes([java_serial.TC_LONGSTRING]) + struct.pack('>q', -9))
 
+    def test_abx_string_index_is_unsigned(self):
+        names = ['n%d' % i for i in range(32769)]
+        new = lambda n: struct.pack('>H', 0xFFFF) + struct.pack('>H', len(n)) + n.encode()
+        b = bytearray(b'ABX\x00\x10\x32') + new(names[0])                 # the root, then one child per new string
+        for i, n in enumerate(names[1:], 1):
+            b += b'\x32' + new(n) + b'\x33' + struct.pack('>H', i)
+        b += b'\x32' + struct.pack('>H', 32768) + b'\x33' + struct.pack('>H', 32768) + b'\x33' + struct.pack('>H', 0)
+        root, _open = prefs_xml._abx(bytes(b))               # pylint: disable=protected-access
+        self.assertEqual('n32768', list(root.iter())[-1].tag)
+
     def test_damaged_stream_is_refused(self):
         def stream(parent):
             return (java_serial.MAGIC + bytes([java_serial.TC_OBJECT, java_serial.TC_CLASSDESC]) + struct.pack('>H', 1) + b'A'
@@ -1383,9 +1393,11 @@ class PageOrder(unittest.TestCase):
         one = object.__new__(android_memory.Dump)
         one.m, one._order = data, page_order.PageOrder(data)      # pylint: disable=protected-access
         rows, split = one._page_rows(sqlite_carve)                # pylint: disable=protected-access
-        self.assertEqual((7, 1), (sum(r['ncols'] == 2 for r in rows), len(split)))
-        row, end = next(iter(split.values()))
-        self.assertTrue(row['offset'] < 3 * P < end)
+        # kept apart: the row across the edge, and each row whose cell lies past the edge after its page header
+        self.assertEqual((2, 7), (sum(r['ncols'] == 2 for r in rows), len(split)))
+        self.assertTrue(any(row['offset'] < 3 * P < end for row, end in split.values()))
+        self.assertTrue(all(any(e for e in (row['page_offset'] < k * P <= row['offset'] or row['offset'] < k * P < end
+                                            for k in range(1, len(data) // P))) for row, end in split.values()))
 
     def test_row_across_an_edge_is_dropped_only_for_a_copy_of_its_own_database(self):
         a, b = 'rebuilt file /data/user/0/x/a.db', 'rebuilt file /data/user/150/x/a.db'

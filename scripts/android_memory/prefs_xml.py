@@ -75,11 +75,13 @@ def _abx(b):
         return mutf8(take(struct.unpack('>H', take(2))[0]))
 
     def interned():
-        i = struct.unpack('>h', take(2))[0]
-        if i == -1:
+        i = struct.unpack('>H', take(2))[0]                 # unsigned; 0xFFFF marks a new string (FastDataInput.readInternedUTF)
+        if i == 0xFFFF:
             v = s16()
             pool.append(v)
             return v
+        if i >= len(pool):
+            raise IndexError('string %d not in the pool' % i)
         return pool[i]
 
     try:

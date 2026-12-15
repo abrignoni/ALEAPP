@@ -165,7 +165,8 @@ class Dump:
         for r in sqlite_carve.carve(self.m):
             if r['values'] is not None and (r['page_offset'] % 4096 or r['page_size'] > 4096):
                 end = sqlite_carve.cell_end(self.m, r['offset'])
-                if self.order.gaps(r['offset'], end):
+                # from the page header, which holds the pointer to the cell, to the cell's end
+                if self.order.gaps(min(r['page_offset'], r['offset']), end):
                     split[r['offset']] = (r, end)
                     continue
             rows.append(r)
