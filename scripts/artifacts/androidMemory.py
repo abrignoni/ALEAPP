@@ -156,8 +156,10 @@ __artifacts_v2__ = {
             "layout, so it can be a chance match. Found In says whether the record was in a page of the database named, only in pages of "
             "its write-ahead log or rollback journal (then it is not shown to be the current version: it can be older or uncommitted), or "
             "in memory whose file is not known; for the latter, Database is the database whose table layout it fits, not a known source. "
-            "Records that fit an artifact (messages, calls, notes...) also appear there. Copies is the number of places in the dump it was "
-            "found.")),
+            "When it adds \"read on into the next page of that file\", the record crossed a 4 KB edge and the rest was read from the next "
+            "page of the same file as the kernel lists it, which is done only for a write-ahead log or a database with pages over 4 KB "
+            "(in one of 4 KB a record never crosses a page). Records that fit an artifact (messages, calls, notes...) also appear there. "
+            "Copies is the number of places in the dump it was found.")),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "database",

@@ -663,6 +663,20 @@ class Records(unittest.TestCase):
         self.assertTrue(any('read on into the next page of that file' in s for s in got['moved'][1]))
         self.assertFalse(any('read on into' in s for s in got['in order'][1]))
 
+    def test_only_a_log_or_a_database_of_large_pages_is_read_across_an_edge(self):
+        main, wal = wal_database(rows=20, later=2)
+        lay = record_carve._db_layout  # pylint: disable=protected-access
+        self.assertIsNone(lay(main, 'a.db', {0: 0}))                          # 4 KB pages: a record never crosses one
+        self.assertEqual((56, 4120, 4096), lay(wal, 'a.db-wal', {0: 0}))
+        self.assertIsNone(lay(wal, 'a.db-wal', {1: 0}))                        # its header is not in RAM
+        big = bytearray(main[:100])
+        big[16:18] = (8192).to_bytes(2, 'big')
+        self.assertEqual((0, 8192, 8192), lay(bytes(big), 'a.db', {0: 0}))
+        inside = record_carve._inside_one  # pylint: disable=protected-access
+        self.assertTrue(inside((56, 4120, 4096), 4000, 4150))                 # across the file's 4 KB edge, in one frame
+        self.assertFalse(inside((56, 4120, 4096), 4100, 4160))                # across the end of a frame's page
+        self.assertFalse(inside((0, 8192, 8192), 8000, 8300))
+
     def carve_one(self, sql, rows, others=()):
         """Rows found in a database with one page of records in RAM; others: (path, CREATE TABLE) of databases
         with only their first page in RAM."""

@@ -402,7 +402,36 @@ def _group_scan(m, a, b, groups, skip=b''):
     return out
 
 
-def _in_file_order(m, cache, place, o, ncols):
+def _db_layout(m, path, pages):
+    """Where the database pages lie in a file whose 4 KB pages can cut one: (first, step, size) for a write-ahead log
+    or a database with pages over 4 KB, read from the file's own header. A record never crosses a database page
+    (a longer one goes on in overflow pages), so in a database of 4 KB pages, or when the header is not in RAM,
+    None: nothing is joined across its edges."""
+    if 0 not in pages:
+        return None
+    head = bytes(m[pages[0]:pages[0] + 100])
+    if path.endswith('-wal'):
+        if head[:4] not in (b'\x37\x7f\x06\x82', b'\x37\x7f\x06\x83'):
+            return None
+        ps = struct.unpack('>I', head[8:12])[0]
+        return (32 + 24, ps + 24, ps) if ps >= 512 and ps & (ps - 1) == 0 and ps <= 65536 else None
+    if path.endswith('-journal') or head[:16] != b'SQLite format 3\0':
+        return None
+    ps = struct.unpack('>H', head[16:18])[0]
+    ps = 65536 if ps == 1 else ps
+    return (0, ps, ps) if ps > 4096 and ps & (ps - 1) == 0 else None
+
+
+def _inside_one(layout, start, end):
+    """True when file bytes start..end lie in one database page of that layout."""
+    first, step, size = layout
+    if start < first:
+        return False
+    page = first + (start - first) // step * step
+    return end <= page + size
+
+
+def _in_file_order(m, cache, place, o, ncols, layout):
     """The record at o read from its file's own pages in file order, not from the pages beside it in the dump:
     (values, length, types, digest), or None when it does not decode or a page it needs is not in RAM."""
     p, i = place[o >> 12]
@@ -411,6 +440,9 @@ def _in_file_order(m, cache, place, o, ncols):
     for j in range(i + 1, i + 17):                  # a record is read within 64 KB, as in the dump
         r = decode(buf, 0, ncols, len(buf))
         if r is not None:
+            at = i * 4096 + (o & 4095)                 # where the record starts in its file
+            if not _inside_one(layout, at, at + r[1]):
+                return None
             return r[0], r[1], r[2], hashlib.sha256(buf[:r[1]]).digest()
         if j not in pages:
             return None
@@ -470,6 +502,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
     owner = {k: re.sub(r'-(wal|journal)$', '', p) for k, p in owner_file.items()}
     place = {fo >> 12: (p, i) for p, (_size, pages) in cache.items() if '<inode' not in p for i, fo in pages.items()}
     in_order = set()                                 # records read across a page edge from their file's own next page
+    layouts = {p: _db_layout(m, p, pages) for p, (_size, pages) in cache.items() if '<inode' not in p}
     for i in range(0, len(groups), per_call):
         part = groups[i:i + per_call]
         for keys, o, q, vals, digest, texty in parscan.scan(path, m, _group_scan, args=(part, bytes(skip))):
@@ -494,7 +527,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
             % (part[0][0], part[-1][0], min(i + per_call, len(groups)), len(groups), len(found), time.time() - t0))
     # A record that runs over the end of a page of its file goes on in the file's next page, which is elsewhere in
     # the dump unless the two happen to lie side by side. Each such page is searched again joined to that next page.
-    pairs = sorted((fo, pages[i + 1]) for p, (_size, pages) in cache.items() if '<inode' not in p
+    pairs = sorted((fo, pages[i + 1]) for p, (_size, pages) in cache.items() if layouts.get(p)
                    for i, fo in pages.items() if i + 1 in pages and pages[i + 1] != fo + 4096
                    and not (fo >> 12 < len(skip) and skip[fo >> 12]))
     if pairs:
@@ -505,7 +538,10 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
                 start = o - o % 8192
                 if o - start >= 4096 or q - start <= 4096 or q - start > 8192:
                     continue                     # not one that starts in the page and ends in the next one
-                o = pairs[start // 8192][0] + o - start
+                o, end = pairs[start // 8192][0] + o - start, q - o
+                fp, fi = place[o >> 12]
+                if not _inside_one(layouts[fp], fi * 4096 + (o & 4095), fi * 4096 + (o & 4095) + end):
+                    continue                     # it would cross a database page: an overflow record or a chance fit
                 home = owner.get(o >> 12)
                 key = next((k for k in keys if any(x == home for x, _t in by_sql[k])), None)
                 if key is None:
@@ -529,7 +565,8 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         if rec is not None:                          # one more copy of that record, never of another file's
             rec[2].add(o)
             continue
-        r = _in_file_order(m, cache, place, o, len(info[key])) if home is not None and o >> 12 in place else None
+        lay = layouts.get(place[o >> 12][0]) if o >> 12 in place else None
+        r = _in_file_order(m, cache, place, o, len(info[key]), lay) if home is not None and lay else None
         if r is not None and _plausible(r[0], r[2], len(info[key])) and \
                 re.fullmatch(signature(info[key]), ''.join(map(_sigclass, r[2]))):
             joined += 1
@@ -543,6 +580,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         order.add((o, q), 'app record', 'Carved App Records', 'fits table %s of %s' % (table, dbp), home=home)
     if elsewhere:
         log('    record carving: %d matches left out, found in a file that does not have the table' % elsewhere)
+    _join_loose_copies(found)                        # again: a record read across an edge here may have loose copies
     if joined:
         log('    record carving: %d matches read across a page edge from the next page of their own file' % joined)
     if apart:
