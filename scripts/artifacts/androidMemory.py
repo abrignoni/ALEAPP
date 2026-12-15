@@ -135,7 +135,7 @@ __artifacts_v2__ = {
             "layout: database, table and the record's values."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -151,7 +151,8 @@ __artifacts_v2__ = {
             "that reach this step; without it, only the tables other artifacts read are searched. Library tables shared by many apps, and "
             "tables whose columns are mostly untyped, are not searched. A record that fits several tables is given to one in a fixed order; "
             "Also In lists other databases with the same table layout, which a record may belong to instead. A record is matched by layout, "
-            "so it can be a chance match. Records that fit an artifact (messages, calls, notes...) also appear there. Copies is the number "
+            "so it can be a chance match. Found In says whether the record was in a page of the database named or in memory whose "
+            "file is not known; for the latter, Database is the database whose table layout it fits, not a known source. Records that fit an artifact (messages, calls, notes...) also appear there. Copies is the number "
             "of places in the dump it was found."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": ["html", "tsv", "lava"],
@@ -3676,9 +3677,9 @@ def androidMemoryPhotoVaultImports(context):
 
 @artifact_processor
 def androidMemoryCarvedRecords(context):
-    cols = ['database', 'table', 'columns', 'copies', 'also_in']
+    cols = ['database', 'table', 'found_in', 'columns', 'copies', 'also_in']
     rows, src = _rows(context, 'carved_records', cols, order='database, "table"')
-    return ('Offset', 'Database', 'Table', 'Values', ('Copies', 'number'), 'Also In'), rows, src
+    return ('Offset', 'Database', 'Table', 'Found In', 'Values', ('Copies', 'number'), 'Also In'), rows, src
 
 
 @artifact_processor

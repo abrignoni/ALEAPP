@@ -213,6 +213,16 @@ class Xml(unittest.TestCase):
     def test_text_xml(self):
         self.check(('<map>%s</map>' % ''.join('<string name="%s">%s</string>\n' % e for e in self.ENTRIES)).encode())
 
+    def test_set_cut_by_the_gap_is_left_out_whole(self):
+        head = ''.join('<string name="k%d">%s</string>\n' % (i, 'v' * 60) for i in range(40))
+        items = ''.join('<string>%s</string>' % ('m%03d' % i * 10) for i in range(200))
+        data = ('<map>%s<set name="s">%s</set></map>' % (head, items)).encode()
+        self.assertLess(len(head), P)
+        m, cache = dump({self.PATH: data}, {(self.PATH, 1)})
+        names = [r['name'] for r in prefs_xml.settings(m, cache, log=quiet)]
+        self.assertIn('k0', names)
+        self.assertNotIn('s', names)
+
     def test_attribute_cut_by_the_gap_drops_its_element(self):
         root, still_open = prefs_xml._abx(abx([('a', 'b'), ('c', 'd')])[:-12])  # pylint: disable=protected-access
         self.assertEqual('map', root.tag)
@@ -435,9 +445,9 @@ class Records(unittest.TestCase):
         # SQLite wipes freed space (secure_delete, on by default in some builds)
         m, cache = dump({a: main, other: main[3 * P:]}, {(a, i) for i in range(3, len(main) // P)})
         with mock.patch.object(record_carve.parscan, 'scan', lambda _p, mem, fn, args: fn(mem, 0, len(mem), *args)):
-            labelled, _rows = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
+            labelled, in_file = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
             size, pages = cache.pop(other)
-            loose, _rows = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
+            loose, anywhere = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
             cache[a + '-wal'] = (size, pages)
             own, _rows = record_carve.from_cache(m, cache, pages_of(m, cache), log=quiet)
         inside = {o >> 12 for o in cache[a][1].values()}
@@ -445,6 +455,8 @@ class Records(unittest.TestCase):
         self.assertTrue(all(r[0]['offset'] >> 12 in inside for r in labelled))
         self.assertGreater(len(loose), len(labelled))
         self.assertEqual(len(loose), len(own))
+        self.assertEqual({'a page of this database'}, {r['found_in'] for r in in_file})
+        self.assertIn('memory whose file is not known', {r['found_in'] for r in anywhere})
 
     def test_places_found_by_table_layout_count_as_copies(self):
         spec = dict(name='notes', db='a.db', tables=('note',), need=('title',), fields=[('title', 'title', None)])
@@ -735,6 +747,24 @@ class Joins(unittest.TestCase):
         for src, want in (('rebuilt file /data/data/com.whatsapp/databases/msgstore.db', 'hi'), ('carved SQLite page', None)):
             out = self.rows(('message', src, 3, msg), ('message_text', src, 1, prev))
             self.assertEqual([want], [x['message'] for x in out['whatsapp_link_previews']])
+
+    def test_rows_of_loose_pages_are_not_joined_by_row_id(self):
+        acc = dict(name='someone', type='com.example', last_password_entry_time_millis_epoch=0)
+        tok = dict(accounts_id=1, type='com.example.app:sha1:scope', authtoken='t')
+        known = 'rebuilt file /data/system_ce/0/accounts_ce.db'
+        for a_src, t_src, want in ((known, known, 'someone'), ('carved SQLite page', 'carved SQLite page', None),
+                                   (known, 'carved SQLite page', None), ('carved SQLite page', known, None)):
+            out = self.rows(('accounts', a_src, 1, acc), ('authtokens', t_src, 1, tok))
+            self.assertEqual([want], [t['account'] for t in out['account_authtokens']])
+
+    def test_message_parts_join_only_in_the_same_known_database_and_conversation(self):
+        db = 'rebuilt file /data/data/com.samsung.android.messaging/databases/message_content.db'
+        msg = dict(conversation_id=1, message_type=1, message_box_type=1, created_timestamp=1700000000000)
+        part = lambda conv: dict(conversation_id=conv, message_id=3, content_type='text/plain', webpreview_url=None, text='hi')
+        for m_src, p_src, conv, want in ((db, db, 1, ['hi']), ('carved SQLite page', 'carved SQLite page', 1, [None, 'hi']),
+                                         (db, db, 2, [None, 'hi'])):
+            out = self.rows(('messages', m_src, 3, msg), ('parts', p_src, 1, part(conv)))
+            self.assertEqual(want, sorted((m['text'] for m in out['samsung_messages']), key=str))
 
     def test_contact_keeps_the_numbers_its_details_lack(self):
         db = 'rebuilt file /data/data/com.google.android.gms/databases/icing_contacts.db'

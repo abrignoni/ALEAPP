@@ -162,7 +162,7 @@ def _text(b):
 
 def parse_cached(m, size, pages):
     """The XML root of a file cached in RAM, or None. A file with a page missing is read up to the first gap,
-    and the element the gap cuts is left out, since its values may be incomplete. What follows the gap is not
+    and the setting the gap cuts is left out whole (a set with its members), since its values may be incomplete. What follows the gap is not
     read: binary XML names its strings by position, so it cannot be picked up again."""
     n = (size + 4095) // 4096
     first = next((i for i in range(n) if i not in pages), None)
@@ -175,7 +175,7 @@ def parse_cached(m, size, pages):
         return root
     if len(still_open) == 1:                     # only the root is open: what it holds so far is whole
         return root if len(root) else None
-    still_open[-2].remove(still_open[-1])
+    still_open[0].remove(still_open[1])          # the whole setting the gap cuts, not only its last element
     return root
 
 

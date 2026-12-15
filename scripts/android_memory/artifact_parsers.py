@@ -1364,18 +1364,21 @@ def field_names(name):
 class _Lookup:
     """Join values by key, scoped to the database the row came from. For a row from a known database, the rows
     considered are those of the same database or, when it has none and no other known database has any, those whose
-    database is not known; for a row whose database is not known, all rows. same_db: only rows whose source names the
-    same database, or like this one none. A database's rebuilt rows go before older versions of them from its log. A
-    value is given only when the rows considered all agree on it; otherwise None."""
+    database is not known; for a row whose database is not known, all rows. same_db: only rows of the same known
+    database, and nothing for a row whose database is not known (a loose page could be any database's). A database's
+    rebuilt rows go before older versions of them from its log. A value is given only when the rows considered all
+    agree on it; otherwise None."""
 
     def __init__(self, rows, key, val, same_db=False):
-        self.by, self.dbs, self.name = {}, set(), _db if same_db else _known_db
+        self.by, self.dbs, self.name, self.same_db = {}, set(), _known_db, same_db
         for r in rows:
             k = r.get(key)
             v = val(r) if callable(val) else r.get(val)
             if k is None or v is None:
                 continue
             db = self.name(r.get('source'))
+            if same_db and db is None:
+                continue
             self.dbs.add(db)
             self.by.setdefault(k, {}).setdefault(db, {}).setdefault(str(r.get('source')).startswith('rebuilt file '), set()).add(v)
 
@@ -1384,6 +1387,10 @@ class _Lookup:
         if not per:
             return None
         db = self.name(source)
+        if self.same_db:
+            v = per.get(db) if db is not None else None
+            vals = (v.get(True) or v[False]) if v else ()
+            return next(iter(vals)) if len(vals) == 1 else None
         best = {d: v.get(True) or v[False] for d, v in per.items()}
         if db is None:
             vals = set().union(*best.values())
@@ -1409,18 +1416,35 @@ def known_db(source):
     return _known_db(source)
 
 
-def _parts_to_messages(parsed, table, parts, conv_key, make):  # pylint: disable=unused-argument
-    """Add the text and attachments of message parts to their messages (same database, part.message_id = message rowid).
-    A part whose message was not recovered becomes a row of its own, made by make(part)."""
+def _scope(row):
+    """Join scope of a row: the database it was read from, or, when that is not known (a loose page could be any
+    database's), the row alone, so it joins with nothing."""
+    return _known_db(row.get('source')) or ('loose', id(row))
+
+
+def _parts_to_messages(parsed, table, parts, conv_key, make):
+    """Add the text and attachments of message parts to their messages (same known database, part.message_id = message
+    rowid, and the same conversation when both name one). A part whose message was not recovered, or whose database is
+    not known (a loose page could be any database's), becomes a row of its own, made by make(part); loose parts are
+    grouped only with parts of the same message and conversation on the same page of memory."""
+    def key(p):
+        db = _known_db(p['source'])
+        return (db, p['message_id'], p.get(conv_key)) if db else (None, p['offset'] >> 12, p['message_id'], p.get(conv_key))
     by_msg = {}
     for p in parts:
-        by_msg.setdefault((_db(p['source']), p['message_id']), []).append(p)
+        by_msg.setdefault(key(p), []).append(p)
     used = set()
     for m in parsed.get(table, []):
-        ps = by_msg.get((_db(m['source']), m['rowid']))
+        db = _known_db(m['source'])
+        if not db:
+            continue
+        ks = [k for k in ((db, m['rowid'], m.get(conv_key)), (db, m['rowid'], None)) if k in by_msg]
+        if m.get(conv_key) is None:
+            ks = [k for k in by_msg if k[0] == db and k[1] == m['rowid']]
+        ps = [p for k in dict.fromkeys(ks) for p in by_msg[k]]
         if not ps:
             continue
-        used.add((_db(m['source']), m['rowid']))
+        used.update(ks)
         text = [p['text'] for p in ps if p['text'] and str(p['content_type']).startswith('text/')]
         files = [p.get('file_name') or p.get('uri') or p['content_type'] for p in ps
                  if not str(p['content_type']).startswith('text/')]
@@ -1518,22 +1542,21 @@ def resolve(parsed):
             v['visit_duration_s'] = round(v['visit_duration_s'] / 1e6, 1)
     first = {}
     for c in parsed.get('browser_download_urls', []):
-        k = _db(c['source']), c['download_id']
+        k = _scope(c), c['download_id']
         first[k] = min(first.get(k, c['chain_index'] or 0), c['chain_index'] or 0)
     chain = _Lookup([c for c in parsed.get('browser_download_urls', [])
-                     if (c['chain_index'] or 0) == first[_db(c['source']), c['download_id']]], 'download_id', 'url', same_db=True)
+                     if (c['chain_index'] or 0) == first[_scope(c), c['download_id']]], 'download_id', 'url', same_db=True)
     for d in parsed.get('browser_downloads', []):
         d['url'] = chain.get(d['source'], d['rowid'])
 
     # MMS: addr.msg_id -> pdu._id (same database)
     who = {}
     for a in parsed.get('mms_addresses', []):
-        who.setdefault((_db(a['source']), a['msg_id']), {}).setdefault(a['kind'], [])
-        lst = who[(_db(a['source']), a['msg_id'])][a['kind']]
+        lst = who.setdefault((_scope(a), a['msg_id']), {}).setdefault(a['kind'], [])
         if a['address'] not in lst:
             lst.append(a['address'])
     for mm in parsed.get('mms', []):
-        w = who.get((_db(mm['source']), mm['rowid']), {})
+        w = who.get((_scope(mm), mm['rowid']), {})
         mm['from'] = '; '.join(w.get('from', [])) or None
         mm['to'] = '; '.join(w.get('to', []) + w.get('cc', []) + w.get('bcc', [])) or None
 
@@ -1579,11 +1602,11 @@ def resolve(parsed):
     # Keystore: key properties from KeyMint tags; creation date; owner user and app number
     params = {}
     for r in parsed.get('keystore_parameters', []):
-        params.setdefault((_db(r['source']), r['key_id']), []).append((r['tag'], r['value']))
+        params.setdefault((_scope(r), r['key_id']), []).append((r['tag'], r['value']))
     meta = _Lookup([r for r in parsed.get('keystore_metadata', []) if r['tag'] == KS_CREATION_META and isinstance(r['value'], int)],
                    'key_id', 'value', same_db=True)
     for kk in parsed.get('keystore_keys', []):
-        ps = params.get((_db(kk['source']), kk['key_id']), [])
+        ps = params.get((_scope(kk), kk['key_id']), [])
         get = lambda t, ps=ps: [v for tg, v in ps if tg == t]
         alg = get(KM_ALGORITHM_TAG)
         kk['algorithm'] = KM_ALGORITHM.get(alg[0], alg[0]) if alg else None
@@ -1634,22 +1657,22 @@ def resolve(parsed):
     tg_files = parsed.get('telegram_file_paths', [])
     by_path = {}
     for f in tg_files:
-        by_path.setdefault((_db(f['source']), f['path']), f)
+        by_path.setdefault((_scope(f), f['path']), f)
     for d in parsed.pop('telegram_file_dialogs', []):
-        f = by_path.get((_db(d['source']), d['path']))
+        f = by_path.get((_scope(d), d['path']))
         if f is not None and f['dialog_id'] is None:
             f.update(dialog_id=d['dialog_id'], chat=d['chat'], message_id=d['message_id'], message_type=d['message_type'])
         elif f is None or f['dialog_id'] != d['dialog_id'] or f['message_id'] != d['message_id']:
             tg_files.append(d)
-            by_path.setdefault((_db(d['source']), d['path']), d)
+            by_path.setdefault((_scope(d), d['path']), d)
     parsed['telegram_file_paths'] = tg_files
 
     # Facebook feed: the photos of each story (home_stories_media, by dedup key); the account from the file name
     media = {}
     for x in parsed.pop('facebook_feed_media', []):
-        media.setdefault((_db(x['source']), str(x['dedup_key'])), []).append(x['url'])
+        media.setdefault((_scope(x), str(x['dedup_key'])), []).append(x['url'])
     for st in parsed.get('facebook_feed_stories', []):
-        urls = list(dict.fromkeys(media.get((_db(st['source']), str(st['dedup_key'])), [])))
+        urls = list(dict.fromkeys(media.get((_scope(st), str(st['dedup_key'])), [])))
         st['media_count'] = len(urls) or None
         st['media_urls'] = '\n'.join(urls) or None
         u = _re.search(r'ssus\.(\d+)\.android_facebook_newsfeed_db', str(_db(st['source']) or ''))
@@ -1676,10 +1699,10 @@ def resolve(parsed):
         x = (v.get('row') or {}).get(kind)
         if not x:
             continue
-        vals.setdefault((_db(v['source']), v['contact_id'], kind), []).append('%s (%s)' % (x, v['label']) if v['label'] else x)
+        vals.setdefault((_scope(v), v['contact_id'], kind), []).append('%s (%s)' % (x, v['label']) if v['label'] else x)
     for c in parsed.get('google_contact_index', []):
         for kind, col in (('phone', 'phone_numbers'), ('email', 'emails')):
-            got = vals.get((_db(c['source']), c['contact_id'], kind))
+            got = vals.get((_scope(c), c['contact_id'], kind))
             if got:                                  # keep numbers or addresses of the contact row the details lack
                 kept = [e for e in (c.get(col) or '').split('; ') if e and not any(g == e or g.startswith(e + ' (') for g in got)]
                 c[col] = '; '.join(dict.fromkeys(got + kept))
@@ -1687,11 +1710,11 @@ def resolve(parsed):
     # Samsung Routines: conditions and actions of each routine
     rparts = {}
     for p in parsed.pop('samsung_routine_parts', []):
-        rparts.setdefault((_db(p['source']), p['routine_id'], 'action' if p['action'] else 'condition'), []).append(
+        rparts.setdefault((_scope(p), p['routine_id'], 'action' if p['action'] else 'condition'), []).append(
             ('not ' if p['negative'] == 'yes' else '') + (p['action'] or p['condition']))
     for r in parsed.get('samsung_routines', []):
         for kind, col in (('condition', 'conditions'), ('action', 'actions')):
-            r[col] = '; '.join(dict.fromkeys(rparts.get((_db(r['source']), r['rowid'], kind), []))) or None
+            r[col] = '; '.join(dict.fromkeys(rparts.get((_scope(r), r['rowid'], kind), []))) or None
 
     # lock settings: what the lock type value means
     for r in parsed.get('lock_settings', []):
@@ -1719,9 +1742,9 @@ def resolve(parsed):
             v = r.get('full_name') or ' '.join(x for x in (r.get('first_name'), r.get('last_name')) if x) \
                 if kind == 'browser_autofill_names' else r.get('email') if col == 'email' else r.get('number')
             if v:
-                by.setdefault((_db(r['source']), r['guid']), []).append(v)
+                by.setdefault((_scope(r), r['guid']), []).append(v)
         for p in parsed.get('browser_autofill_profiles', []):
-            p[col] = '; '.join(dict.fromkeys(by.get((_db(p['source']), p['guid']), []))) or None
+            p[col] = '; '.join(dict.fromkeys(by.get((_scope(p), p['guid']), []))) or None
 
     # Samsung Notes: sdoc.categoryUUID -> category_tree.UUID; trash folder or a recycle-bin time = in trash
     folders = _Lookup(parsed.get('samsung_notes_folders', []), 'folder_uuid', 'name')

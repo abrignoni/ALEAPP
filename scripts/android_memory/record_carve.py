@@ -510,9 +510,10 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
                  also_at=sorted(x for x in copies if x != o))   # the other places this record was found
         labelled.append((r, table, names, [], flags, [(table, names, flags)]))
         rows.append(dict(offset=o, database=dbp, table=table, also_in=', '.join(others), copies=len(copies),
+                         found_in='a page of this database' if home is not None else 'memory whose file is not known',
                          columns=json.dumps({c: v for c, v in zip(names, vals) if v not in (None, '')},
                                             ensure_ascii=False, default=str)[:4000]))
     return labelled, rows
 
 
-CARVED_COLUMNS = ['database', 'table', 'columns', 'copies', 'also_in']
+CARVED_COLUMNS = ['database', 'table', 'found_in', 'columns', 'copies', 'also_in']
