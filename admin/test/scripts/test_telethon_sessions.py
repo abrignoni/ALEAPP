@@ -746,6 +746,8 @@ class ReviewFindingTests(TelethonTestBase):
                          [(f'{zip_path}!/a.session (zip entry 1)', 2, 8), (f'{zip_path}!/a.session (zip entry 2)', 4, 6)])
         self.assertEqual(sorted((r['Source File'][-12:], r['Entity ID']) for r in self.entities()[0]),
                          [('zip entry 1)', fixture.USER[0]), ('zip entry 2)', fixture.CHANNEL[0])])
+        self.assertEqual({r['Session Name'] for r in rows}, {'a'})
+        self.assertEqual({r['Session Name'] for r in self.entities()[0]}, {'a'})
 
     def test_duplicate_sessions_with_one_sidecar_are_not_read(self):
         db, wal = fixture.wal_session_bytes()
@@ -760,7 +762,7 @@ class ReviewFindingTests(TelethonTestBase):
         zip_path = f'{TELEGRAM_FILES}/dupwal.zip'
         self.add(zip_path, self._zip_with_duplicates([('b.session', db), ('b.session-wal', wal), ('b.session-wal', wal)]))
         self.assertEqual(self.sessions()[0], [])
-        self.assertTrue(any('2 named b.session-wal' in line for line in self.logs), self.logs)
+        self.assertTrue(any('2 -wal entries for that name' in line for line in self.logs), self.logs)
 
     def test_journal_that_rolls_back_to_an_unsound_database_is_ignored(self):
         # A journal belonging to another database: rolled back, the result fails the integrity
@@ -782,6 +784,44 @@ class ReviewFindingTests(TelethonTestBase):
             self.add('a/b2.session-journal', journal)
             self.assertEqual(self.sessions()[0], [])
         self.assertEqual(sum('passed the integrity check' in line for line in self.logs), 2, self.logs)
+
+    def test_upper_case_sidecars_in_a_zip_are_applied(self):
+        db, wal = fixture.wal_session_bytes()
+        journal_db, journal = fixture.journal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/u.zip', [('UPPER.SESSION', db), ('UPPER.SESSION-WAL', wal),
+                                                ('MID.SESSION', journal_db), ('MID.SESSION-JOURNAL', journal)])
+        found = sorted((r['Session Name'], r['Entity ID'], r['Entity Name']) for r in self.entities()[0])
+        self.assertEqual(found, [('MID', fixture.USER[0], 'Test User One'),
+                                 ('UPPER', fixture.USER[0], 'Test User One'),
+                                 ('UPPER', fixture.USER_TWO[0], 'Test User Two')])
+
+    def test_sidecars_differing_only_in_case_are_ambiguous(self):
+        db, wal = fixture.wal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/two.zip', [('x.session', db), ('x.session-wal', wal), ('x.session-WAL', wal)])
+        self.assertEqual(self.sessions()[0], [])
+        self.assertTrue(any('2 -wal entries for that name' in line for line in self.logs), self.logs)
+
+    def test_sidecar_must_follow_the_exact_database_name(self):
+        db, wal = fixture.wal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/n.zip', [('name.session', db), ('NAME.SESSION-wal', wal)])
+        # NAME.SESSION-wal is not name.session's: the database is read without it.
+        self.assertEqual([r['Entity ID'] for r in self.entities()[0]], [fixture.USER[0]])
+
+    def test_damaged_lzma_member_is_skipped(self):
+        data = fixture.session_bytes(8)
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_LZMA) as archive:
+            archive.writestr('bad.session', data)
+        raw = bytearray(buffer.getvalue())
+        info = zipfile.ZipFile(io.BytesIO(bytes(raw))).getinfo('bad.session')
+        name_len, extra_len = struct.unpack('<HH', raw[info.header_offset + 26:info.header_offset + 30])
+        start = info.header_offset + 30 + name_len + extra_len
+        for index in range(start + 40, start + info.compress_size - 8, 7):
+            raw[index] ^= 0x5A
+        self.add(f'{TELEGRAM_FILES}/lzma.zip', bytes(raw))
+        self.add_zip(f'{TELEGRAM_FILES}/ok.zip', [('ok.session', fixture.session_bytes(8))])
+        self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
+        self.assertTrue(any('bad.session could not be read from its zip' in line for line in self.logs), self.logs)
 
     def _stored_zip_with_damaged(self, members, damaged):
         """A stored zip of members whose entry named damaged has one byte of its data flipped (bad CRC)."""

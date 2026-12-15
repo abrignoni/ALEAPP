@@ -80,7 +80,8 @@ __artifacts_v2__ = {
                  "seekers match Android evidence, case for case: "
                  "Telethon's sqlite.py appends a lower-case .session to any session name that does not "
                  "already end in it, so a file renamed afterwards to .SESSION is not found; "
-                 "member names inside a zip are compared whatever their case. "
+                 "member names inside a zip are compared whatever their case, and a member's -wal or -journal "
+                 "is its exact name followed by the suffix in any case. "
                  "A session's -wal, -shm and -journal are matched only so they are staged beside it; "
                  "none is read on its own, and one without its database is logged and passed over. A hot "
                  "rollback journal (staged or in a zip) is rolled back in memory as SQLite would roll it back, and, "
@@ -149,11 +150,24 @@ _SESSION_SUFFIX = '.session'
 MAX_MEMBER_BYTES = 64 * 1024 * 1024
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
-# What reading a zip member can raise: a damaged archive (BadZipFile, zlib.error,
-# EOFError), an encrypted member (RuntimeError), a compression method zipfile
-# does not implement (NotImplementedError), and I/O or argument errors.
-_ZIP_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError,
-               NotImplementedError, ValueError)
+# What reading a zip member can raise: a damaged archive (BadZipFile, EOFError, and
+# each codec's own error: zlib.error for deflate, OSError for bzip2, LZMAError for
+# LZMA and, from Python 3.14, ZstdError for Zstandard), an encrypted member
+# (RuntimeError), a compression method zipfile does not implement
+# (NotImplementedError), and I/O or argument errors.
+_ZIP_ERRORS = [zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError,
+               NotImplementedError, ValueError]
+try:
+    import lzma
+    _ZIP_ERRORS.append(lzma.LZMAError)
+except ImportError:  # Python built without lzma: zipfile cannot read LZMA members either
+    pass
+try:
+    from compression import zstd  # Python 3.14 and later
+    _ZIP_ERRORS.append(zstd.ZstdError)
+except ImportError:
+    pass
+_ZIP_ERRORS = tuple(_ZIP_ERRORS)
 
 _JOURNAL_MAGIC = bytes.fromhex('d9d505f920a163d7')
 _JOURNAL_SUFFIX = '-journal'
@@ -508,19 +522,29 @@ def _zip_sessions(path, container):
                 sidecars = {}
                 ambiguous = False
                 for suffix in ('-wal', _JOURNAL_SUFFIX):
-                    found = by_name.get(name + suffix, [])
+                    # The database's own name exactly, then the suffix in any case: a file system
+                    # that ignores case can hold UPPER.SESSION beside UPPER.SESSION-WAL.
+                    found = [entry for other in sorted(by_name)
+                             if other[:len(name)] == name and other[len(name):].lower() == suffix
+                             for entry in by_name[other]]
                     if len(found) == 1 and len(entries) == 1:
                         sidecars[suffix] = found[0][1]
                     elif found:
                         ambiguous = True
                         logfunc(f'Telethon: {where} not read: the zip holds {len(entries)} entries named {name} '
-                                f'and {len(found)} named {name + suffix}, so which {suffix} belongs to which is '
+                                f'and {len(found)} {suffix} entries for that name, so which belongs to which is '
                                 'ambiguous and its recovery would be incomplete')
                 if ambiguous:
                     continue
                 db = _zip_session(archive, info, sidecars, where)
                 if db is not None:
-                    yield where, db
+                    yield where, _session_name(name), db
+
+
+def _session_name(path):
+    """The file name of a session without its .session extension (matched in any case)."""
+    name = path.replace('\\', '/').rsplit('/', 1)[-1]
+    return name[:-len(_SESSION_SUFFIX)] if name.lower().endswith(_SESSION_SUFFIX) else name
 
 
 def _zip_session(archive, info, sidecars, where):
@@ -626,16 +650,15 @@ def telethon_sessions(context):
             opened = _zip_sessions(path, relative)
         else:
             db = _file_session(path, relative)
-            opened = [(relative, db)] if db is not None else []
-        for where, db in opened:
+            opened = [(relative, _session_name(relative), db)] if db is not None else []
+        for where, name, db in opened:
             try:
                 content = _read_session(db, where)
             finally:
                 db.close()
             if content is None:
                 continue
-            name = where.rsplit('/', 1)[-1]
-            yield name[:-len(_SESSION_SUFFIX)], where, path, content
+            yield name, where, path, content
 
 
 def _source_path(sources):
