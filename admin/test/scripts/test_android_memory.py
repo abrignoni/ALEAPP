@@ -822,6 +822,20 @@ class Joins(unittest.TestCase):
             out = self.rows(('messages', m_src, 3, msg), ('parts', p_src, 1, part(conv)))
             self.assertEqual(want, sorted((m['text'] for m in out['samsung_messages']), key=str))
 
+    def test_a_row_whose_file_is_not_known_does_not_merge_two_users_rows(self):
+        acc = dict(name='someone', type='com.example', last_password_entry_time_millis_epoch=0)
+        out = self.rows(('accounts', 'carved SQLite page', 1, acc),
+                        *(('accounts', 'rebuilt file /data/system_ce/%d/accounts_ce.db' % u, 1, acc) for u in (0, 10)))
+        self.assertEqual([2, 1], [r['copies'] for r in out['android_accounts']])
+
+    def test_two_versions_of_a_part_are_not_joined_into_one_message(self):
+        db = '/data/data/com.samsung.android.messaging/databases/message_content.db'
+        msg = dict(conversation_id=1, message_type=1, message_box_type=1, created_timestamp=1700000000000)
+        part = lambda text: dict(conversation_id=1, message_id=3, content_type='text/plain', webpreview_url=None, text=text)
+        out = self.rows(('messages', 'rebuilt file ' + db, 3, msg), ('parts', 'carved WAL frame of %s-wal' % db, 1, part('old')),
+                        ('parts', 'rebuilt file ' + db, 1, part('new')))
+        self.assertEqual(['new', 'old'], sorted(m['text'] for m in out['samsung_messages']))
+
     def test_message_on_a_loose_page_gets_no_chat_from_a_known_database(self):
         db = 'rebuilt file /data/data/com.whatsapp/databases/msgstore.db'
         chat = dict(jid_row_id=2, subject='s', created_timestamp=1700000000000)
@@ -1497,6 +1511,14 @@ class Readers(unittest.TestCase):
         for data, want in ((head + body, 1), (head + body[:-40], 0)):
             m, cache = dump({path: data})
             self.assertEqual(want, len(app_search_index.scan(m, cache, log=quiet)))
+
+    def test_a_document_whose_body_is_missing_does_not_take_the_next_ones(self):
+        path = '/data/data/com.google.android.gms/files/AppDataSearch/main/cur/ds.docs'
+        first, second = 'content://com.example.notes/note/1', 'content://com.example.mail/msg/2'
+        body = zlib.compress(proto((1, 'Note'), (3, proto((1, 'text'), (4, 'hello')))))  # a body with no uri of its own
+        head = lambda uri: b'\0' * 8 + b'\x12' + bytes([len(uri)]) + uri.encode()
+        m, cache = dump({path: head(first) + b'\0' * 64 + head(second) + body})
+        self.assertEqual(['com.example.mail'], [r['app'] for r in app_search_index.scan(m, cache, log=quiet)])
 
     def test_search_offset_is_where_its_url_is(self):
         long, short = ('https://example.com/search?q=a&x=1', 10, False), ('https://example.com/search?q=a', 99, False)

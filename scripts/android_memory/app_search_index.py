@@ -143,13 +143,18 @@ def scan(m, cache, log=print):
         user = re.match(r'/data/(?:user/(\d+)|data)/', path)
         user = int(user.group(1) or 0) if user else None
         n = cut = 0
-        for u in URI.finditer(data):
+        found = list(URI.finditer(data))
+        for i, u in enumerate(found):
             ln = u.group(1)
             length = ln[0] if len(ln) == 1 else (ln[0] & 0x7f) | (ln[1] << 7)
             uri_b = data[u.start(2):u.start(2) + length]
             if len(uri_b) != length or not re.fullmatch(rb'[\x21-\x7e]+', uri_b):
                 continue
-            z = data.find(b'x\x9c', u.start(2) + length, u.start(2) + length + 4000)
+            # the body follows its own header: never past the next document's header, whose body is not this one's
+            end = u.start(2) + length + 4000
+            if i + 1 < len(found):
+                end = min(end, found[i + 1].start())
+            z = data.find(b'x\x9c', u.start(2) + length, end)
             if z < 0:
                 continue
             try:

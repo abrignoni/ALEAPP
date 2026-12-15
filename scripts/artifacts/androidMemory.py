@@ -1415,7 +1415,7 @@ __artifacts_v2__ = {
             "message is in the app's recycle bin and since when, conversation."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1430,7 +1430,7 @@ __artifacts_v2__ = {
             "named in Stored As (content://sms/<id>) when that row is in RAM (in the same Android user's "
             "mmssms.db, by row id), otherwise from Samsung's own parts table in the same database (text parts, joined by "
             "message id). A text part whose message row was not recovered is listed on its own, with Stored As saying so and no time; no "
-            "test dump produced such a row. Times are read as Unix milliseconds, UTC. Conversation is the conversation's name or last "
+            "test dump produced such a row. A part found in RAM in more than one version stays with its message in the version from the rebuilt database, else the first found; each other version is listed on its own. Times are read as Unix milliseconds, UTC. Conversation is the conversation's name or last "
             "snippet. Source says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the table's layout, "
             "and marks an older or uncommitted part of the write-ahead log. Where its file is not known, layout and values alone decided. "
             "Copies is the number of places the row was found; Other Offsets lists up to 10 others."),
@@ -2440,7 +2440,7 @@ __artifacts_v2__ = {
             "the conversation, the text and attachments, read and seen."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -2456,7 +2456,7 @@ __artifacts_v2__ = {
             "Unix milliseconds, UTC. Kind comes from Stored As (content://sms or content://mms); Status and Protocol are shown as stored. "
             "Number is the message's send destination as stored. Number, Conversation and Subject were empty in all 53 rows of the test "
             "dumps, so they have not been run on real values. A text part whose message row was not recovered is listed on its own, with "
-            "Stored As saying so. Source says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the "
+            "Stored As saying so. A part found in RAM in more than one version stays with its message in the version from the rebuilt database, else the first found; each other version is listed on its own. Source says whether a row is from the rebuilt database, a loose SQLite page or a record that fits the "
             "table's layout, and marks an older or uncommitted part of the write-ahead log. Where its file is not known, layout and values "
             "alone decided. Copies is the number of places the row was found; Other Offsets lists up to 10 others."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),

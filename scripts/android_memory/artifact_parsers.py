@@ -1285,7 +1285,7 @@ def _matches(cands, ncols, source=''):
 def parse(labelled):
     """labelled: output of schema_match.label_rows(). Returns {artifact_name: [rows]}.
     Every table a row fits is considered, so a small table that ties with look-alikes still parses."""
-    out, seen, others = {}, {}, {}
+    out, seen, others, homes = {}, {}, {}, {}
     for r, _best, _cols, _alts, _alias, cands in labelled:
         for spec, table, cols, alias in _matches(cands, r['ncols'], r.get('source')):
             vals = dict(zip(cols, r['values']))
@@ -1297,7 +1297,7 @@ def parse(labelled):
                 continue
             if not _from_db(r.get('source'), spec['db']):
                 continue                                 # a page of another database that happens to fit the layout
-            if spec.get('db_only') and not str(_db(r.get('source')) or '').startswith('/'):
+            if spec.get('db_only') and not _known_db(r.get('source')):
                 continue                                 # common table name: only rows known to come from the database
             alts =[t for t, *_ in cands if t != table][:5]
             row = dict(offset=r['offset'], source=r.get('source', 'carved SQLite page'),
@@ -1322,9 +1322,13 @@ def parse(labelled):
                 for q, o in more.items():
                     others[id(held)][1].setdefault(q, o)
                 break
-            same = next((x for x in seen.get(key, ()) if _may_be_same_db(x['source'], row['source'])
+            # a row whose file is not known takes the database of the first known copy joined to it, so identical rows
+            # of two users' databases never meet in it
+            same = next((x for x in seen.get(key, ()) if _may_be_same_db(homes.get(id(x), x['source']), row['source'])
                          and (x['rowid'] is None or row['rowid'] is None or x['rowid'] == row['rowid'])), None)
             if same is not None:                         # same record found again in another copy
+                if _known_db(row['source']) and not _known_db(homes.get(id(same), same['source'])):
+                    homes[id(same)] = row['source']
                 for q, o in [(place, row['offset'])] + list(more.items()):
                     others[id(same)][1].setdefault(q, o)
                 if same['rowid'] is None and row['rowid'] is not None:
@@ -1425,18 +1429,58 @@ def _scope(row):
     return _known_db(row.get('source')) or ('loose', id(row))
 
 
+def _part_versions(ps):
+    """One version of each part for its message, and the other versions apart. A part row can be in RAM more than once
+    with different values (an older copy in the -wal, a page not yet written back): the version read from the rebuilt
+    database is kept with the message, else the first found; the rest are not joined to it, since a message made of
+    two versions of one part never existed."""
+    keep, other, chosen = [], [], {}
+    for p in sorted(ps, key=lambda p: not str(p.get('source') or '').startswith('rebuilt file ')):
+        if p.get('rowid') is None:
+            keep.append(p)
+            continue
+        first = chosen.setdefault(p['rowid'], p)
+        if first is p:
+            keep.append(p)
+        elif (p.get('text'), p.get('content_type'), p.get('file_name'), p.get('uri')) != \
+                (first.get('text'), first.get('content_type'), first.get('file_name'), first.get('uri')):
+            other.append(p)
+    return keep, other
+
+
 def _parts_to_messages(parsed, table, parts, conv_key, make):
     """Add the text and attachments of message parts to their messages (same known database, part.message_id = message
     rowid, and the same conversation when both name one). A part whose message was not recovered, or whose database is
     not known (a loose page could be any database's), becomes a row of its own, made by make(part); loose parts are
-    grouped only with parts of the same message and conversation on the same page of memory."""
+    grouped only with parts of the same message and conversation on the same page of memory. Another version of a part
+    already joined (see _part_versions) becomes a row of its own too."""
     def key(p):
         db = _known_db(p['source'])
         return (db, p['message_id'], p.get(conv_key)) if db else (None, p['offset'] >> 12, p['message_id'], p.get(conv_key))
+
+    def is_text(p):
+        return p['text'] and str(p['content_type']).startswith('text/')
+
+    def files_of(ps):
+        return [p.get('file_name') or p.get('uri') or p['content_type'] for p in ps
+                if not str(p['content_type']).startswith('text/')]
+
+    def own_row(ps):
+        p = ps[0]
+        row = {k: None for k in field_names(table)}
+        row.update(offset=p['offset'], source=p['source'], source_table='parts', copies=p.get('copies'),
+                   other_offsets=p.get('other_offsets'), rowid=None)
+        row.update(make(p))
+        row['text'] = '\n'.join(dict.fromkeys(x['text'] for x in ps if is_text(x))) or None
+        if 'attachments' in row:
+            row['attachments'] = '; '.join(dict.fromkeys(str(f) for f in files_of(ps))) or None
+        if row['text'] or row.get('attachments'):
+            parsed.setdefault(table, []).append(row)
+
     by_msg = {}
     for p in parts:
         by_msg.setdefault(key(p), []).append(p)
-    used = set()
+    used, others = set(), []
     for m in parsed.get(table, []):
         db = _known_db(m['source'])
         if not db:
@@ -1444,32 +1488,25 @@ def _parts_to_messages(parsed, table, parts, conv_key, make):
         ks = [k for k in ((db, m['rowid'], m.get(conv_key)), (db, m['rowid'], None)) if k in by_msg]
         if m.get(conv_key) is None:
             ks = [k for k in by_msg if k[0] == db and k[1] == m['rowid']]
-        ps = [p for k in dict.fromkeys(ks) for p in by_msg[k]]
+        ps, other = _part_versions([p for k in dict.fromkeys(ks) for p in by_msg[k]])
         if not ps:
             continue
         used.update(ks)
-        text = [p['text'] for p in ps if p['text'] and str(p['content_type']).startswith('text/')]
-        files = [p.get('file_name') or p.get('uri') or p['content_type'] for p in ps
-                 if not str(p['content_type']).startswith('text/')]
+        others += other
+        text = [p['text'] for p in ps if is_text(p)]
+        files = files_of(ps)
         if text and not m.get('text'):
             m['text'] = '\n'.join(dict.fromkeys(text))
         if files and 'attachments' in m:
             m['attachments'] = '; '.join(dict.fromkeys(str(f) for f in files))
-    for key, ps in by_msg.items():
-        if key in used:
+    for k, ps in by_msg.items():
+        if k in used:
             continue
-        p = ps[0]
-        row = {k: None for k in field_names(table)}
-        row.update(offset=p['offset'], source=p['source'], source_table='parts', copies=p.get('copies'),
-                   other_offsets=p.get('other_offsets'), rowid=None)
-        row.update(make(p))
-        text = [x['text'] for x in ps if x['text'] and str(x['content_type']).startswith('text/')]
-        row['text'] = '\n'.join(dict.fromkeys(text)) or None
-        if 'attachments' in row:
-            row['attachments'] = '; '.join(dict.fromkeys(str(x.get('file_name') or x.get('uri') or x['content_type'])
-                                                         for x in ps if not str(x['content_type']).startswith('text/'))) or None
-        if row['text'] or row.get('attachments'):
-            parsed.setdefault(table, []).append(row)
+        ps, other = _part_versions(ps)
+        others += other
+        own_row(ps)
+    for p in others:
+        own_row([p])
 
 # Device owner's profile ("Me" card): contacts provider keeps it in profile.db (Samsung: profile_sa.db), with
 # raw contact ids from ContactsContract.Profile.MIN_ID = Long.MAX_VALUE - Integer.MAX_VALUE upwards
@@ -1492,14 +1529,14 @@ def _contact_type(kind, v):
 
 
 def _owner_row(r, contact_id):
-    return (isinstance(contact_id, int) and contact_id >= PROFILE_MIN_ID) or bool(PROFILE_DB.search(str(_db(r.get('source')) or '')))
+    return (isinstance(contact_id, int) and contact_id >= PROFILE_MIN_ID) or bool(PROFILE_DB.search(_known_db(r.get('source')) or ''))
 
 
 def resolve(parsed):
     """Cross-table joins that make the output readable. Adds contact_details; fills Viber senders."""
     mt = _Lookup(parsed.get('contact_mimetypes', []), 'rowid', 'mimetype', same_db=True)
     # the owner's profile database keeps its own mimetype numbers
-    prof_mt = _Lookup([m for m in parsed.get('contact_mimetypes', []) if PROFILE_DB.search(str(_db(m.get('source')) or ''))],
+    prof_mt = _Lookup([m for m in parsed.get('contact_mimetypes', []) if PROFILE_DB.search(_known_db(m.get('source')) or '')],
                       'rowid', 'mimetype', same_db=True)
     names = _Lookup(parsed.get('contacts', []), 'rowid', 'display_name', same_db=True)
     details, owner = [], []
@@ -1678,7 +1715,7 @@ def resolve(parsed):
         urls = list(dict.fromkeys(media.get((_scope(st), str(st['dedup_key'])), [])))
         st['media_count'] = len(urls) or None
         st['media_urls'] = '\n'.join(urls) or None
-        u = _re.search(r'ssus\.(\d+)\.android_facebook_newsfeed_db', str(_db(st['source']) or ''))
+        u = _re.search(r'ssus\.(\d+)\.android_facebook_newsfeed_db', _known_db(st['source']) or '')
         st['facebook_user_id'] = u.group(1) if u else None
 
     # Snapchat cache: the category of each entry from its journal (journal.path names the cache folder)
@@ -1787,11 +1824,11 @@ def resolve(parsed):
     msgs = {}
     for m in parsed.get('whatsapp_messages', []):
         if m['rowid'] is not None:
-            msgs.setdefault((_db(m['source']), m['rowid']), []).append(m)
+            msgs.setdefault((_known_db(m['source']), m['rowid']), []).append(m)
     def one(x):
         if _known_db(x['source']) is None:                 # a loose page: which msgstore.db it belongs to is not known
             return None
-        c = msgs.get((_db(x['source']), x['message_id']), [])
+        c = msgs.get((_known_db(x['source']), x['message_id']), [])
         return c[0] if len({(m['time_utc'], m['text']) for m in c}) == 1 else None
     for x in parsed.get('whatsapp_link_previews', []):
         m = one(x)
@@ -1801,7 +1838,7 @@ def resolve(parsed):
     for x in parsed.get('whatsapp_edits', []):
         m = one(x)
         if m:
-            for same in msgs[(_db(x['source']), x['message_id'])]:
+            for same in msgs[(_known_db(x['source']), x['message_id'])]:
                 same['edited_utc'] = max(x['edited_utc'], same.get('edited_utc') or '')
         else:                                    # the message row was not in RAM, or two versions of it differ
             row = {k: None for k in field_names('whatsapp_messages')}
