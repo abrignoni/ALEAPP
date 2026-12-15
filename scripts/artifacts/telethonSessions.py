@@ -14,9 +14,10 @@ in 5, ``entities.date`` in 7 and ``sessions.tmp_auth_key`` in 8. Columns are
 looked up with PRAGMA table_info, so a column a file lacks is reported blank.
 
 The file holds the account's authorisation key, which is enough to act as that
-account. Neither key nor any entity access hash is read into a row, a log line
-or memory outside SQLite: the queries ask SQLite only for each key's type and
-length.
+account. No query selects either key or any entity access hash, so none reaches
+a row, the source path or a log line: the queries ask SQLite only for each key's
+type and length. (Reading a zip member, or a session with a hot journal, does
+hold the whole database, keys included, in memory while it is opened.)
 
 Sessions are read from ``.session`` files anywhere in the extraction, and from
 ``.session`` members of zips under a ``Telegram/Telegram Files`` or
@@ -72,7 +73,8 @@ __artifacts_v2__ = {
                  "Entities Cached counts the rows of the entities table. A session file whose sessions "
                  "table is empty gives one row with Auth Key Status 'no row in sessions table'. A session is "
                  "logged and not read when its -wal or journal would make it larger than 64 MiB, when its -wal "
-                 "or journal exists but cannot be read, or when a zip holds more than one entry of its name or "
+                 "or journal exists but cannot be read, when it has both a non-empty -wal and a hot rollback journal "
+                 "(which recovery applies cannot be established), or when a zip holds more than one entry of its name or "
                  "its sidecar's name so that the sidecar cannot be matched to it: its main file alone could show "
                  "a transaction that never committed, or miss one that did. A zip member over 64 MiB, an encrypted "
                  "or unsupported-compression member, and a database SQLite cannot read are logged and left "
@@ -110,7 +112,9 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "One row per row of the entities table of each Telethon session found, read from the same "
                  "files as Telethon - Sessions. An entity cached by several sessions is listed once per "
-                 "session, and Session Name and Source File say which. Rows are entities the client "
+                 "session, and Session Name and Source File say which. A session whose entity rows cannot be "
+                 "read (a stored name that is not valid UTF-8, say) is logged and its entities are left out; its "
+                 "Telethon - Sessions row is kept. Rows are entities the client "
                  "resolved, not a contact list. The access hash column is not read. Entity ID is the marked id "
                  "as stored; Entity Kind is derived from it as Telethon's utils.resolve_id does (commit "
                  "dab6bc4d4fc0c7815f6f19c6f643d9f75d2d930c): zero or more is a user, below -1000000000000 a "
@@ -173,11 +177,16 @@ _JOURNAL_MAGIC = bytes.fromhex('d9d505f920a163d7')
 _JOURNAL_SUFFIX = '-journal'
 
 _WAL_MAGIC = (0x377F0682, 0x377F0683)
+
+# A non-empty -wal beside a hot journal: which recovery applies cannot be established
+# from the files, and a stale journal over committed WAL pages can still look sound.
+_COMPETING = ('Telethon: {where} not read: it has both a -wal and a hot rollback journal, so which recovery '
+              'applies cannot be established')
 _WAL_HEADER = 32
 _WAL_FRAME_HEADER = 24
 
-# Column -> SQL that reads it, per table. A credential column is only ever read
-# through typeof() and length(), so its bytes never leave SQLite.
+# Column -> SQL that reads it, per table. A credential column is only ever selected
+# through typeof() and length(), so no query returns its value.
 _SESSION_COLUMNS = (
     ('dc_id', '"dc_id"'),
     ('server_address', '"server_address"'),
@@ -264,8 +273,7 @@ def _read_session(db, where):
                 'tmp_auth_key': _key_status('tmp_auth_key' in session_columns, tmp_type, tmp_len),
             })
 
-        select = ', '.join(f'"{name}"' if name in entity_columns else 'NULL' for name in _ENTITY_COLUMNS)
-        entities = cursor.execute(f'SELECT {select} FROM entities ORDER BY "id"').fetchall()
+        entity_count = cursor.execute('SELECT count(*) FROM entities').fetchone()[0]
 
         version = None
         if 'version' in tables and 'version' in _columns(cursor, 'version'):
@@ -275,12 +283,30 @@ def _read_session(db, where):
             found = cursor.execute('SELECT "date" FROM update_state WHERE "id" = 0').fetchone()
             update_date = found[0] if found else None
     except sqlite3.Error as error:
-        # SQLite's own message: it names the fault, never a stored value.
-        logfunc(f'Telethon: could not read {where}: {error}')
+        logfunc(f'Telethon: could not read {where}: {_error_text(error)}')
         return None
     finally:
         cursor.close()
-    return {'sessions': sessions, 'entities': entities, 'version': version, 'update_date': update_date}
+    # Entity rows are read apart, so a damaged entity value cannot take the session's
+    # own row with it; entities is None when they could not be read.
+    entities = None
+    cursor = db.cursor()
+    try:
+        select = ', '.join(f'"{name}"' if name in entity_columns else 'NULL' for name in _ENTITY_COLUMNS)
+        entities = cursor.execute(f'SELECT {select} FROM entities ORDER BY "id"').fetchall()
+    except sqlite3.Error as error:
+        logfunc(f'Telethon: the entities of {where} could not be read: {_error_text(error)}')
+    finally:
+        cursor.close()
+    return {'sessions': sessions, 'entities': entities, 'entity_count': entity_count, 'version': version,
+            'update_date': update_date}
+
+
+def _error_text(error):
+    """A SQLite error for the log, without the stored value Python quotes on a UTF-8 decode failure."""
+    if isinstance(error, sqlite3.OperationalError) and 'decode' in str(error).lower():
+        return 'a stored text value is not valid UTF-8'
+    return str(error)
 
 
 def _wal_checksum(data, big_endian, first=0, second=0):
@@ -504,10 +530,18 @@ def _zip_sessions(path, container):
     with archive:
         try:
             # A zip can hold several entries of one name; keep each, with its position.
+            # Sidecars are indexed once by (exact database name, lower-cased suffix): a file
+            # system that ignores case can hold UPPER.SESSION beside UPPER.SESSION-WAL.
             by_name = {}
+            sidecar_index = {}
             for position, info in enumerate(archive.infolist(), 1):
-                if not info.is_dir():
-                    by_name.setdefault(info.filename, []).append((position, info))
+                if info.is_dir():
+                    continue
+                by_name.setdefault(info.filename, []).append((position, info))
+                for suffix in ('-wal', _JOURNAL_SUFFIX):
+                    if info.filename[-len(suffix):].lower() == suffix:
+                        key = (info.filename[:-len(suffix)], suffix)
+                        sidecar_index.setdefault(key, []).append((position, info))
         except _ZIP_ERRORS as error:
             logfunc(f'Telethon: {container} could not be listed: {type(error).__name__}: {error}')
             return
@@ -522,11 +556,7 @@ def _zip_sessions(path, container):
                 sidecars = {}
                 ambiguous = False
                 for suffix in ('-wal', _JOURNAL_SUFFIX):
-                    # The database's own name exactly, then the suffix in any case: a file system
-                    # that ignores case can hold UPPER.SESSION beside UPPER.SESSION-WAL.
-                    found = [entry for other in sorted(by_name)
-                             if other[:len(name)] == name and other[len(name):].lower() == suffix
-                             for entry in by_name[other]]
+                    found = sidecar_index.get((name, suffix), [])
                     if len(found) == 1 and len(entries) == 1:
                         sidecars[suffix] = found[0][1]
                     elif found:
@@ -555,24 +585,30 @@ def _zip_session(archive, info, sidecars, where):
     if not data.startswith(_SQLITE_HEADER):
         logfunc(f'Telethon: {where} is not a plain SQLite database, not read')
         return None
+    wal = journal = None
+    if '-wal' in sidecars:
+        wal = _read_member(archive, sidecars['-wal'], where + '-wal')
+        if wal is None:
+            logfunc(f'Telethon: {where} not read: its -wal could not be read, so its recovery would be incomplete')
+            return None
+    if _JOURNAL_SUFFIX in sidecars:
+        journal = _read_member(archive, sidecars[_JOURNAL_SUFFIX], where + _JOURNAL_SUFFIX)
+        if journal is None:
+            logfunc(f'Telethon: {where} not read: its rollback journal could not be read, so its recovery '
+                    'would be incomplete')
+            return None
+    hot = journal is not None and is_hot_journal(journal)
+    if hot and wal:
+        logfunc(_COMPETING.format(where=where))
+        return None
     try:
-        if '-wal' in sidecars:
-            wal = _read_member(archive, sidecars['-wal'], where + '-wal')
-            if wal is None:
-                logfunc(f'Telethon: {where} not read: its -wal could not be read, so its recovery would be incomplete')
-                return None
+        if wal is not None:
             data, applied = apply_wal(data, wal)
             logfunc(f'Telethon: {where}: {applied} committed frame(s) of its -wal applied in memory')
-        if _JOURNAL_SUFFIX in sidecars:
-            journal = _read_member(archive, sidecars[_JOURNAL_SUFFIX], where + _JOURNAL_SUFFIX)
-            if journal is None:
-                logfunc(f'Telethon: {where} not read: its rollback journal could not be read, so its recovery '
-                        'would be incomplete')
+        if hot:
+            data = _recover_journal(data, journal, where)
+            if data is None:
                 return None
-            if is_hot_journal(journal):
-                data = _recover_journal(data, journal, where)
-                if data is None:
-                    return None
     except ValueError as error:
         logfunc(f'Telethon: {where} not read: {error}')
         return None
@@ -615,6 +651,10 @@ def _file_session(path, where):
                     'would be incomplete')
             return None
         if is_hot_journal(journal):
+            wal_path = path + '-wal'
+            if os.path.isfile(wal_path) and os.path.getsize(wal_path) > 0:
+                logfunc(_COMPETING.format(where=where))
+                return None
             data = _read_bounded(path, where)
             if data is None:
                 return None
@@ -679,13 +719,13 @@ def get_telethon_sessions(context):
             # one is still listed, so its entities are not left without a session row.
             data_list.append((
                 _utc(content['update_date']), name, '', '', '', 'no row in sessions table', '', '',
-                '' if content['version'] is None else content['version'], len(content['entities']), where))
+                '' if content['version'] is None else content['version'], content['entity_count'], where))
         for session in content['sessions']:
             data_list.append((
                 _utc(content['update_date']), name, session['dc_id'], session['server'] or '',
                 '' if session['port'] is None else session['port'], session['auth_key'],
                 session['tmp_auth_key'], '' if session['takeout'] is None else session['takeout'],
-                '' if content['version'] is None else content['version'], len(content['entities']), where))
+                '' if content['version'] is None else content['version'], content['entity_count'], where))
     return data_headers, data_list, _source_path(sources)
 
 
@@ -697,7 +737,7 @@ def get_telethon_entities(context):
     sources = []
     for name, where, path, content in telethon_sessions(context):
         sources.append(path)
-        for entity_id, entity_name, username, phone, date in content['entities']:
+        for entity_id, entity_name, username, phone, date in content['entities'] or ():
             data_list.append((
                 _utc(date), entity_id, _entity_kind(entity_id), entity_name or '', username or '',
                 '' if phone is None else str(phone), name, where))

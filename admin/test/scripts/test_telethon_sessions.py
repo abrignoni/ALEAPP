@@ -823,6 +823,43 @@ class ReviewFindingTests(TelethonTestBase):
         self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
         self.assertTrue(any('bad.session could not be read from its zip' in line for line in self.logs), self.logs)
 
+    def test_wal_and_hot_journal_together_leave_the_session_unread(self):
+        db, wal = fixture.wal_session_bytes()
+        _jdb, journal = fixture.journal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/both.zip', [('b.session', db), ('b.session-wal', wal),
+                                                   ('b.session-journal', journal)])
+        full = self.add('a/s.session', db)
+        self.add('a/s.session-wal', wal)
+        self.add('a/s.session-journal', journal)
+        with mock.patch.object(telethonSessions, 'open_sqlite_db_readonly',
+                               side_effect=AssertionError('opened despite competing sidecars')):
+            self.assertEqual(self.sessions()[0], [])
+        self.assertEqual(sum('both a -wal and a hot rollback journal' in line for line in self.logs), 2, self.logs)
+        self.assertTrue(os.path.isfile(full))
+
+    def test_wal_with_a_cold_journal_is_applied(self):
+        db, wal = fixture.wal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/cold.zip', [('c.session', db), ('c.session-wal', wal),
+                                                   ('c.session-journal', bytes(512))])
+        self.assertEqual(sorted(r['Entity ID'] for r in self.entities()[0]), [fixture.USER[0], fixture.USER_TWO[0]])
+
+    def test_damaged_entity_text_keeps_the_session_row(self):
+        full = self.path('a/utf.session')
+        fixture.make_session(full, 8, entities=(fixture.USER,))
+        con = sqlite3.connect(full)
+        con.execute("INSERT INTO entities VALUES (5550100005, 1, NULL, NULL, CAST(x'c3284142' AS TEXT), 1)")
+        con.commit()
+        con.close()
+        self.files.append(full)
+        rows, _ = self.sessions()
+        self.assertEqual([(r['Session Name'], r['Entities Cached'], r['Auth Key Status']) for r in rows],
+                         [('utf', 2, 'present (256 bytes)')])
+        self.assertEqual(self.entities()[0], [])
+        line = [entry for entry in self.logs if 'entities of a/utf.session could not be read' in entry]
+        # Once per artifact; SQLite's own message would quote the undecodable text.
+        self.assertEqual(set(line), {'Telethon: the entities of a/utf.session could not be read: '
+                                     'a stored text value is not valid UTF-8'})
+
     def _stored_zip_with_damaged(self, members, damaged):
         """A stored zip of members whose entry named damaged has one byte of its data flipped (bad CRC)."""
         buffer = io.BytesIO()
@@ -899,7 +936,8 @@ class PrivacyTests(TelethonTestBase):
         with self.assertRaises(AssertionError):
             self.assert_no_secrets(str(fixture.ACCESS_HASH))
 
-    def test_credential_bytes_never_reach_python(self):
+    def test_credentials_are_never_selected(self):
+        """No query selects a key or an access hash; their values reach no row, source path or log."""
         self.add_session('a/x.session', 8)
         seen = []
         real_read = telethonSessions._read_session  # pylint: disable=protected-access
