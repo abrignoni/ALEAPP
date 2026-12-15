@@ -154,6 +154,8 @@ def decode_payload(m, p, end):
             raise ValueError
         out = []
         for _ in range(n):
+            if p >= end or m[p] == 3:            # a list inside a list is not an event value
+                raise ValueError
             v, p = decode_payload(m, p, end)
             if isinstance(v, list):
                 raise ValueError

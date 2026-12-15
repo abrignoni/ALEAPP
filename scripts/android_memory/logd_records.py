@@ -102,6 +102,8 @@ class UserSpace:
 def _looks_text(b):
     if not b or b[0] not in PRIO:
         return False
+    if b'\0' not in b[1:]:                              # the tag ends with a NUL; without one the entry is cut
+        return False
     tag = b[1:].split(b'\0', 1)[0]
     return 0 < len(tag) < 64 and all(32 <= c < 127 for c in tag)
 

@@ -1316,17 +1316,22 @@ def parse(labelled):
             key += tuple(str(vals.get(src)) for _o, src, conv in spec['fields'] if conv in (ms, sec, webkit))
             # where the record's header is: a search by table layout gives that, a page gives the cell's start before it
             place = r['offset'] + r.get('lead', 0) if isinstance(r['offset'], int) else None
-            if r['rowid'] is None and any(place in others[id(x)][1] for x in seen.get(key, ())):
-                break                                    # the same bytes, already read from their page
+            more = {q: q for q in r.get('also_at', ())}  # other places a search by table layout found it
+            held = next((x for x in seen.get(key, ()) if place in others[id(x)][1]), None) if r['rowid'] is None else None
+            if held is not None:                         # the same bytes, already read from their page
+                for q, o in more.items():
+                    others[id(held)][1].setdefault(q, o)
+                break
             same = next((x for x in seen.get(key, ()) if _may_be_same_db(x['source'], row['source'])
                          and (x['rowid'] is None or row['rowid'] is None or x['rowid'] == row['rowid'])), None)
             if same is not None:                         # same record found again in another copy
-                others[id(same)][1].setdefault(place, row['offset'])
+                for q, o in [(place, row['offset'])] + list(more.items()):
+                    others[id(same)][1].setdefault(q, o)
                 if same['rowid'] is None and row['rowid'] is not None:
                     for k in byrowid:
                         same[k] = row[k]
                 break
-            others[id(row)] = (row, {place: row['offset']})
+            others[id(row)] = (row, {**more, place: row['offset']})
             row['all_columns'] = json.dumps({k: v for k, v in vals.items() if v not in (None, '') and k != '@table'},
                                             ensure_ascii=False, default=str)[:4000]
             seen.setdefault(key, []).append(row)
@@ -1536,7 +1541,7 @@ def resolve(parsed):
     # conversation name or snippet
     sms_by_id = {}
     for r in parsed.get('sms', []):
-        if 'mmssms.db' in str(_db(r['source'])):
+        if str(_known_db(r['source']) or '').rsplit('/', 1)[-1] == 'mmssms.db':
             sms_by_id.setdefault(_db_user(r['source']), []).append(r)
     sms_by_id = {u: _Lookup(rows, 'rowid', lambda r: (r.get('body'),)) for u, rows in sms_by_id.items()}
     conv = _Lookup(parsed.get('samsung_conversations', []), 'rowid', lambda c: c['name'] or c['snippet'], same_db=True)
@@ -1544,7 +1549,7 @@ def resolve(parsed):
         uri = mm.get('stored_as') or ''
         if isinstance(uri, str) and uri.startswith('content://sms/') and uri[14:].isdigit():
             user = _db_user(mm['source'])
-            found = {x.get(None, int(uri[14:])) for u, x in sms_by_id.items() if user in (None, u)} - {None}
+            found = {x.get(None, int(uri[14:])) for u, x in sms_by_id.items() if user is not None and u == user} - {None}
             if len(found) == 1:
                 mm['text'] = found.pop()[0]
         mm['conversation'] = conv.get(mm['source'], mm['conversation_id']) or mm.get('conversation')
@@ -1675,8 +1680,9 @@ def resolve(parsed):
     for c in parsed.get('google_contact_index', []):
         for kind, col in (('phone', 'phone_numbers'), ('email', 'emails')):
             got = vals.get((_db(c['source']), c['contact_id'], kind))
-            if got:
-                c[col] = '; '.join(dict.fromkeys(got))
+            if got:                                  # keep numbers or addresses of the contact row the details lack
+                kept = [e for e in (c.get(col) or '').split('; ') if e and not any(g == e or g.startswith(e + ' (') for g in got)]
+                c[col] = '; '.join(dict.fromkeys(got + kept))
 
     # Samsung Routines: conditions and actions of each routine
     rparts = {}
@@ -1757,6 +1763,8 @@ def resolve(parsed):
         if m['rowid'] is not None:
             msgs.setdefault((_db(m['source']), m['rowid']), []).append(m)
     def one(x):
+        if _known_db(x['source']) is None:                 # a loose page: which msgstore.db it belongs to is not known
+            return None
         c = msgs.get((_db(x['source']), x['message_id']), [])
         return c[0] if len({(m['time_utc'], m['text']) for m in c}) == 1 else None
     for x in parsed.get('whatsapp_link_previews', []):

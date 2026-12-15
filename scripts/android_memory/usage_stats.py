@@ -77,6 +77,8 @@ def fields(b):
             if p + n > len(b):
                 raise ValueError('truncated')
             v, p = bytes(b[p:p + n]), p + n
+        elif wt in (1, 5) and p + (8 if wt == 1 else 4) > len(b):
+            raise ValueError('truncated')
         elif wt == 1:
             v, p = int.from_bytes(b[p:p + 8], 'little'), p + 8
         elif wt == 5:

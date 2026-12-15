@@ -446,6 +446,22 @@ class Records(unittest.TestCase):
         self.assertGreater(len(loose), len(labelled))
         self.assertEqual(len(loose), len(own))
 
+    def test_places_found_by_table_layout_count_as_copies(self):
+        spec = dict(name='notes', db='a.db', tables=('note',), need=('title',), fields=[('title', 'title', None)])
+        r = dict(offset=P, rowid=None, ncols=2, values=[None, 't'], also_at=[3 * P, 5 * P],
+                 source='record carved from RAM (in a page of its file, table layout of /data/data/a/databases/a.db)')
+        with mock.patch.object(artifact_parsers, 'ARTIFACTS', [spec]):
+            out = artifact_parsers.parse([(r, 'note', ['_id', 'title'], [], [True, False], [('note', ['_id', 'title'], [True, False])])])
+        self.assertEqual([(3, '0x%X, 0x%X' % (3 * P, 5 * P))], [(x['copies'], x['other_offsets']) for x in out['notes']])
+
+    def test_damaged_input_is_refused(self):
+        m = b'\x03\x01' * 3000
+        self.assertRaises(ValueError, stages.decode_payload, m, 0, len(m))
+        self.assertFalse(logd_records._looks_text(b'\x04tag cut here'))   # pylint: disable=protected-access
+        self.assertTrue(logd_records._looks_text(b'\x04tag\0msg'))        # pylint: disable=protected-access
+        for cut in (b'\x09\x01\x02', b'\x0d\x01'):
+            self.assertRaises(ValueError, usage_stats.fields, cut)
+
     def test_one_place_read_two_ways_is_one_copy(self):
         main, _ = wal_database(rows=2)
         db = '/data/data/com.example.a/databases/a.db'
@@ -701,6 +717,30 @@ class Joins(unittest.TestCase):
         for where, want in (('/data/user/10', 'user 10'), ('/data/data', 'user 0'), (None, None)):
             src = 'rebuilt file %s/com.samsung.android.messaging/databases/message_content.db' % where if where else 'carved SQLite page'
             self.assertEqual([want], [m['text'] for m in self.rows(*sms, ('messages', src, 1, row))['samsung_messages']])
+
+    def test_sms_of_one_user_is_not_given_to_a_message_whose_user_is_not_known(self):
+        t = 1700000000000
+        sms = ('sms', 'rebuilt file /data/user_de/10/com.android.providers.telephony/databases/mmssms.db', 5,
+               dict(address='1', date=t, body='user 10'))
+        row = dict(conversation_id=1, message_type=1, message_box_type=1, created_timestamp=t, message_uri='content://sms/5')
+        row.update({src: 'content://sms/5' for s in artifact_parsers.ARTIFACTS if s['name'] == 'samsung_messages'
+                    for out, src, _c in s['fields'] if out == 'stored_as'})
+        self.assertEqual([None], [m['text'] for m in self.rows(sms, ('messages', 'carved SQLite page', 1, row))['samsung_messages']])
+
+    def test_link_preview_on_a_loose_page_is_not_joined_by_row_id(self):
+        msg = dict(chat_row_id=1, from_me=0, timestamp=1700000000000, text_data='hi')
+        prev = dict(message_row_id=3, url='https://example.org/', page_title='p')
+        for src, want in (('rebuilt file /data/data/com.whatsapp/databases/msgstore.db', 'hi'), ('carved SQLite page', None)):
+            out = self.rows(('message', src, 3, msg), ('message_text', src, 1, prev))
+            self.assertEqual([want], [x['message'] for x in out['whatsapp_link_previews']])
+
+    def test_contact_keeps_the_numbers_its_details_lack(self):
+        db = 'rebuilt file /data/data/com.google.android.gms/databases/icing_contacts.db'
+        c = dict(contact_id=4, lookup_key='k', display_name='n', phone_numbers='111', score=1)
+        out = self.rows(('contacts', db, 1, c), ('phones', db, 1, dict(contact_id=4, data_id=1, label='mobile', type=2, score=1, phone='222')))
+        got = out['google_contact_index'][0]['phone_numbers']
+        self.assertIn('222 (mobile)', got)
+        self.assertIn(artifact_parsers.icing_list('111'), got)
 
     def test_telegram_chat_is_of_the_same_account(self):
         db = 'rebuilt file /data/data/org.telegram.messenger/files/%sfile_to_path.db'
