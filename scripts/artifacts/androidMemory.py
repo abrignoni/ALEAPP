@@ -2916,7 +2916,7 @@ __artifacts_v2__ = {
             "by original path."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-14",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -2926,7 +2926,9 @@ __artifacts_v2__ = {
             "test dumps, most artifacts (113 of 118 there) report an error instead of rows. Each file is put back together from the "
             "kernel's record of which of its pages were in memory (the page cache). Pages that were not in RAM are written as zeros: "
             "Complete is 1 only when every page was found. SHA-256 is of the file as saved. Saved As is relative to _HTML/Android "
-            "Memory/rebuilt_from_RAM in the output folder. A file with no page in RAM is listed but not saved."),
+            "Memory/rebuilt_from_RAM in the output folder. A file with no page in RAM is listed but not saved. When two open files "
+            "share a path (a file replaced while its old copy stayed open), only the one with the most pages in RAM (the first found on a tie) is saved, and only "
+            "its row has Saved As and SHA-256."),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "files",
@@ -3493,7 +3495,11 @@ def androidMemoryRebuiltFiles(context):
     rows = []
     for r in dump.rows('cached_files', ['offset_hex', 'path', 'size', 'pages', 'pages_in_ram', 'holes',
                                         'complete', 'found_via', 'first_page_offset_hex'], 'path'):
-        rel, digest = saved.get(r[1], ('', ''))
+        # the copy saved for a path is of one open file (the one with most pages in RAM): only its row gets it, since
+        # a file replaced while its old copy stays open has two under one path
+        size, pages = cache.get(r[1], (None, {}))
+        mine = pages and r[2] == size and r[8] == '0x%X' % pages[min(pages)]
+        rel, digest = saved.get(r[1], ('', '')) if mine else ('', '')
         rows.append(list(r) + [rel, digest])
     return ('Offset', 'Path', ('Size', 'number'), ('Pages', 'number'), ('Pages in RAM', 'number'),
             ('Pages Missing', 'number'), ('Complete', 'number'), 'Found Via', 'First Page Offset', 'Saved As',

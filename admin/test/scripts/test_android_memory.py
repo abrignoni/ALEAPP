@@ -223,6 +223,17 @@ class Xml(unittest.TestCase):
         self.assertIn('k0', names)
         self.assertNotIn('s', names)
 
+    def test_gap_in_other_xml_keeps_the_whole_records_before_it(self):
+        path = '/data/system/notification_policy.xml'
+        pkgs = ''.join('<package name="com.example.app%03d" importance="3">%s</package>\n' % (i, '<channel id="c" />' * 3)
+                       for i in range(120))
+        data = ('<notification-policy><ranking>%s</ranking></notification-policy>' % pkgs).encode()
+        m, cache = dump({path: data}, {(path, 1)})
+        root = prefs_xml.parse_cached(m, *cache[path])
+        got = [e.get('name') for e in root.iter('package')]
+        self.assertTrue(got)
+        self.assertEqual(['com.example.app%03d' % i for i in range(len(got))], got)
+
     def test_attribute_cut_by_the_gap_drops_its_element(self):
         root, still_open = prefs_xml._abx(abx([('a', 'b'), ('c', 'd')])[:-12])  # pylint: disable=protected-access
         self.assertEqual('map', root.tag)
@@ -706,6 +717,21 @@ class VaultImports(unittest.TestCase):
             headers, rows, _src = func(ctx)
         path = headers.index('Original Path')
         self.assertEqual(['/storage/emulated/0/a.jpg', '', '', ''], [r[path] for r in rows])
+
+
+class RebuiltFiles(unittest.TestCase):
+    def test_saved_copy_goes_only_to_the_file_it_was_made_from(self):
+        path = '/data/data/com.example.app/files/a.txt'
+        cache = {path: (10, {0: 0x5000})}
+        store = mock.Mock(m=b'')
+        store.rows.return_value = [('0x100', path, 10, 1, 1, 0, 1, 'open file', '0x5000'),
+                                   ('0x200', path, 12, 1, 1, 0, 1, 'open file', '0x9000')]
+        func = androidMemory.androidMemoryRebuiltFiles.__wrapped__
+        with mock.patch.object(androidMemory, '_rebuilt', lambda _c: (store, cache, 'src')), \
+                mock.patch.object(androidMemory, '_rebuilt_folder', lambda _c: '/x'), \
+                mock.patch.object(page_cache, 'save_files', lambda *_a: {path: ('files/a.txt', 'ab' * 32)}):
+            _headers, rows, _src = func(None)
+        self.assertEqual([('files/a.txt', 'ab' * 32), ('', '')], [tuple(r[-2:]) for r in rows])
 
 
 class BrowserHistory(unittest.TestCase):
