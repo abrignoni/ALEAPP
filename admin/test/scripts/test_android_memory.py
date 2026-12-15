@@ -717,6 +717,12 @@ class Records(unittest.TestCase):
                               'into the next page of that file, table layout of %s)' % a], [x[0]['source'] for x in labelled])
             self.assertEqual([(pages[0] + P - 20, 2 if loose else 1)], [(r['offset'], r['copies']) for r in rows])
 
+    def test_record_in_a_small_page_frame_is_read_on_into_the_next_page(self):
+        vals = [b'first words', b'second words', b'third words']
+        _a, pages, (labelled, rows) = self.across_cases(1024, 4096 - 20, vals, filler=b'\xff')   # fourth frame: 3200 to 4224
+        self.assertEqual(1, len(labelled))
+        self.assertEqual([pages[0] + 4096 - 20], [r['offset'] for r in rows])
+
     def test_record_in_a_large_page_is_read_on_over_three_pages_of_its_file(self):
         vals = [b'words ' * 300, b'more words ' * 150, b'last words ' * 150]               # about 5,100 bytes
         _a, pages, (labelled, rows) = self.across_cases(16384, 4000, vals, filler=b'\xff')   # not text: no read in dump order

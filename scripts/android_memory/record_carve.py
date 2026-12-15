@@ -534,7 +534,7 @@ def from_cache(m, cache, order, path=None, log=print, per_call=6, only=None):
         lay = layouts.get(p)
         if not lay or re.sub(r'-(wal|journal)$', '', p) not in searched:
             continue
-        n = min(17, lay[2] // 4096 + 1)
+        n = max(2, min(17, lay[2] // 4096 + 1))      # a frame of a small page can still cross a 4 KB edge
         for i, fo in pages.items():
             if i + 1 not in pages or pages[i + 1] == fo + 4096 or (fo >> 12 < len(skip) and skip[fo >> 12]):
                 continue
