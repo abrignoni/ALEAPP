@@ -53,8 +53,8 @@ __artifacts_v2__ = {
                  "where the table has no row for it. "
                  "KML output is produced from the coordinates. Each KML point is labelled with "
                  "the first filled time column of its row, which is Date Added where the row "
-                 "carries one and not Date Taken. A row whose Latitude or Longitude is 0 gets "
-                 "no KML point, because the KML writer skips a 0 in either column; the row is "
+                 "carries one and not Date Taken. A row whose Latitude and Longitude are both 0 "
+                 "gets no KML point, because the KML writer skips 0, 0; the row is "
                  "still in the table. The metadata table's flags column is an "
                  "undocumented bitmask and is not reported. The covers and dynamicAlbums tables "
                  "were empty on the tested device and are not read.",
