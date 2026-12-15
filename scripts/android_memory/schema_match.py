@@ -145,9 +145,12 @@ def text_schemas(m, schemas, log=print, order=None):
     for x in SQL_TEXT.finditer(m):
         table = x.group(1).decode('ascii')
         raw = m[x.start():x.start() + 16384].split(b'\0', 1)[0].split(b';', 1)[0]     # one statement
+        # bytes after the statement need not be text: isolate it first, then require the statement itself to be UTF-8
+        sql = one_statement(raw.decode('utf-8', 'surrogateescape'))
         try:
-            sql = one_statement(raw.decode('utf-8'))
-        except UnicodeDecodeError:
+            if sql:
+                sql.encode('utf-8')
+        except UnicodeEncodeError:
             continue
         p = parse_create(sql) if sql else None
         if not p or p[0] != table or not p[1]:  # pylint: disable=unsubscriptable-object
@@ -155,7 +158,7 @@ def text_schemas(m, schemas, log=print, order=None):
         key = (table, tuple(c[0] for c in p[1]))  # pylint: disable=unsubscriptable-object
         if key in seen:
             continue
-        end = x.start() + len(sql[:sql.rfind(')') + 1].encode('utf-8'))   # the statement's own bytes, not what follows
+        end = x.start() + len(sql[:sql.rfind(')') + 1].encode('utf-8', 'surrogateescape'))   # the statement's own bytes, not what follows
         if order is not None and order.gaps(x.start(), end):
             split += 1
             continue

@@ -1387,6 +1387,20 @@ class PageOrder(unittest.TestCase):
         schema_match.text_schemas(bytes(mem), found, log=quiet, order=page_order.PageOrder(bytes(mem)))
         self.assertEqual(1, len(found.get('note', [])))
 
+    def test_table_definition_followed_by_bytes_that_are_not_text_is_used(self):
+        sql = b'CREATE TABLE note (_id INTEGER PRIMARY KEY, title TEXT, body TEXT)\xff\xfe\0'
+        mem = bytearray(2 * P)
+        mem[100:100 + len(sql)] = sql
+        found = {}
+        schema_match.text_schemas(bytes(mem), found, log=quiet, order=page_order.PageOrder(bytes(mem)))
+        self.assertEqual(1, len(found.get('note', [])))
+
+    def test_a_value_cut_by_the_end_of_the_dump_is_refused(self):
+        for t, raw in ((7, b'\0' * 5), (6, b'\0' * 3), (17, b'a')):        # REAL, 8-byte integer, 2-character text
+            with self.assertRaises(ValueError):
+                sqlite_carve.decode_col(t, raw)
+        self.assertEqual(1.5, sqlite_carve.decode_col(7, struct.pack('>d', 1.5)))
+
     def test_row_across_an_edge_inside_a_large_database_page_is_kept_apart(self):
         with tempfile.TemporaryDirectory() as d:
             f = os.path.join(d, 'a.db')

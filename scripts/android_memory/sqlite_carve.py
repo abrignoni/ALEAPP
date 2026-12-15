@@ -55,6 +55,8 @@ def _blob(raw, text):
 
 
 def decode_col(t, raw, keep_blob=False):
+    if len(raw) < col_len(t):                                   # cut short, as by the end of the dump
+        raise ValueError('value cut short')
     if t == 0: return None
     if t == 8: return 0
     if t == 9: return 1
