@@ -8,7 +8,7 @@ so it can be checked in a hex viewer (go to offset).
 """
 import collections, csv, datetime, os, re, struct
 
-from . import inode_cache, kernel_log, kernel_procs, logd_records, net_sockets, page_cache, prefs_xml, parscan, task_snapshots, clipboard, installed_apps, usage_stats, instagram_pending, fcm_messages, kernel_mm, dentry_names, notification_history, notification_policy, system_state, app_search_index, browser_memory
+from . import inode_cache, kernel_log, kernel_procs, logd_records, net_sockets, page_cache, prefs_xml, parscan, task_snapshots, clipboard, installed_apps, usage_stats, instagram_pending, fcm_messages, kernel_mm, dentry_names, notification_history, notification_policy, system_state, app_search_index, browser_memory, zram
 
 UTC = datetime.timezone.utc
 DUMP_PATH = None                                    # the dump file, for scans run in parallel processes
@@ -364,11 +364,14 @@ def run_kernel_stage(m, db, outdir, order=None):
     mm = None
     try:                                                     # command lines, mapped files, removable storage
         mm = kernel_mm.MM(k, log=lambda s: print(s, flush=True))
-        cmd, maps, storage = mm.collect()
         if mm.ok:
             gone, live, n = mm.swapped_pages()
-            print('    process memory: %d of %d page entries of %d processes are of pages swapped out of RAM, which cannot '
-                  'be read' % (gone, gone + live, n), flush=True)
+            print('    process memory: %d of %d page entries of %d processes are of pages swapped out of RAM; those are '
+                  'read from zram where it can be found' % (gone, gone + live, n), flush=True)
+            if gone:
+                mm.swap = zram.lazy(k, mm.phys, mm.levels, log=lambda s: print(s, flush=True), path=DUMP_PATH)
+        cmd, maps, storage = mm.collect()
+        zram.report('pages of command lines', log=lambda s: print(s, flush=True))
     except Exception as ex:                                  # noqa: BLE001  never stop the stage  # pylint: disable=broad-exception-caught
         _reader_failed(db, 'process memory', ex, 'process_command_lines', 'process_mapped_files', 'removable_storage',
                        'browser_memory_searches')
@@ -535,19 +538,21 @@ def run_logd_stage(m, db, outdir, years, order=None):
         if us is None:
             print('    could not read logd memory (layout not recognised; see LIMITATIONS.md)', flush=True)
         else:
+            us.swap = zram.lazy(k, us.phys, us.levels, log=lambda s: print(s, flush=True), path=DUMP_PATH)
             for e in elems:
                 r = logd_records.decode(us, e)
                 r['format'] = 'Android 7-10 record'
                 r['_span'] = (e['offset'], e['offset'] + 32)     # its message was read through logd's page tables
                 decoded.append(r)
+            zram.report('pages of log messages', log=lambda s: print(s, flush=True))
     # A record whose text could not be read has only its header to go on, and a header-shaped run of
     # bytes occurs by chance. logd holds one ring of recent entries, so keep such a record only when its
     # time lies within an hour of the records whose text did decode.
-    ok_t = [r['sec'] for r in decoded if r.get('status') == 'ok' and r.get('sec')]
+    ok_t = [r['sec'] for r in decoded if (r.get('status') or '').startswith('ok') and r.get('sec')]
     if ok_t:
         lo, hi = min(ok_t) - 3600, max(ok_t) + 3600
         before = len(decoded)
-        decoded = [r for r in decoded if r.get('status') == 'ok' or lo <= (r.get('sec') or 0) <= hi]
+        decoded = [r for r in decoded if (r.get('status') or '').startswith('ok') or lo <= (r.get('sec') or 0) <= hi]
         if before - len(decoded):
             print('    %d unreadable records outside the readable records\' time span set aside'
                   % (before - len(decoded)), flush=True)
@@ -561,7 +566,7 @@ def run_logd_stage(m, db, outdir, years, order=None):
     for r in decoded:
         if r['status'] in ('message did not decode (page reused?)', 'message did not decode'):
             continue                                         # most likely a false match on the header pattern
-        if r['status'] != 'ok' and isinstance(r.get('uid'), int) and r['uid'] // 100000 not in users:
+        if not r['status'].startswith('ok') and isinstance(r.get('uid'), int) and r['uid'] // 100000 not in users:
             set_aside += 1                                   # no text, and a uid of no Android user seen: a chance match
             continue
         usable.append(r)

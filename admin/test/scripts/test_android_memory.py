@@ -1,4 +1,5 @@
 """Android RAM dump reader: files rebuilt from memory pages, with pages missing. All input is built here."""
+import collections
 import json
 import os
 import sqlite3
@@ -18,7 +19,7 @@ sys.path.insert(0, str(REPO))
 from scripts import android_memory, search_files
 from scripts.android_memory import (app_search_index, artifact_parsers, browser_memory, clipboard, fcm_messages, installed_apps, instagram_pending, java_serial, kernel_log, kernel_mm,
                                     kernel_procs, leveldb, logd_records, media_carve, net_sockets, notes_records, notification_policy, page_cache, page_order, prefs_xml, record_carve, schema_match, sqlite_carve, sqlite_pages, stages,
-                                    system_state, task_snapshots, usage_stats)
+                                    system_state, task_snapshots, usage_stats, zram)
 from scripts.artifacts import androidMemory
 
 P = 4096
@@ -1336,6 +1337,60 @@ class Swap(unittest.TestCase):
                     mock.patch.object(self.mm, 'cmdline', return_value='com.android.chrome'):
                 rows = browser_memory.scan(k, self.mm, log=quiet)
             self.assertEqual([('some words', want)], [(r['query'], r['kind'].endswith(browser_memory.CUT)) for r in rows])
+
+    def test_command_line_swapped_out_is_read_from_zram(self):
+        page = bytearray(P)
+        page[:12] = b'more --args\0'
+        self.mm.swap = lambda pte: (bytes(page), 'read from zram') if pte == 7 << 8 else (None, 'other')
+        self.mem[6 * P - 8:6 * P] = b'app --va'
+        zr = []
+        with mock.patch.object(self.mm, '_argblock', return_value=(0,) * 7 + (self.VA + 2 * P - 8, self.VA + 2 * P + 12,) * 1
+                               + (self.VA + 2 * P + 12, self.VA + 2 * P + 12), create=True):
+            self.assertEqual(('app --vamore --args', True), self.mm.arguments(0, zram=zr))
+        self.assertEqual([True], zr)
+
+    def test_log_message_swapped_out_is_read_from_zram(self):
+        page = bytearray(P)
+        page[:12] = b'\x04Tag\0hello\0\0'
+        us = logd_records.UserSpace(self.mm.k, P, 0, 3)
+        us.swap = lambda pte: (bytes(page), 'read from zram')
+        e = dict(offset=0, sec=1, nsec=0, uid=0, pid=1, tid=1, log_id=0, dropped=0, length=12, ptr=self.VA + 2 * P)
+        r = logd_records.decode(us, e)
+        self.assertEqual(('Tag', 'hello', 'ok, message read from zram', None), (r['tag'], r['message'], r['status'], r['message_offset']))
+        us.swap = lambda pte: (None, 'zram block did not decompress')
+        self.assertEqual('message swapped out, not read', logd_records.decode(us, e)['status'])
+
+
+class Zram(unittest.TestCase):
+    # pylint: disable=protected-access
+    RLE = bytes([17, 1, 21]) + b'abcd' + bytes([0x1c, 0xfc, 0xff, 255, 0x18, 0xfc, 0xff, 255, 0x11, 0, 0])
+
+    def test_lzo_streams_of_both_versions_decode(self):
+        self.assertEqual(b'abcd' + bytes(4092), zram.lzo1x_decompress(self.RLE))
+        self.assertEqual(b'abcdabcd', zram.lzo1x_decompress(bytes([21]) + b'abcd' + bytes([0x6c, 0, 0x11, 0, 0])))
+        for bad in (self.RLE[:-3], bytes([17, 2]) + self.RLE[2:]):
+            with self.assertRaises(zram.DecompressError):
+                zram.lzo1x_decompress(bad)
+
+    def device(self, header):
+        """A zram table at 0x1000 whose slot 7 holds a handle at 0x3000 for a block at 0x40 of the page at 0x4000."""
+        mem = bytearray(5 * P)
+        struct.pack_into('<QQ', mem, P + 7 * 16, 0x3000, len(self.RLE))
+        struct.pack_into('<Q', mem, 3 * P, ((4 << 27) | 2) << 1)
+        struct.pack_into('<Q', mem, 4 * P + 0x40, header)
+        mem[4 * P + 0x48:4 * P + 0x48 + len(self.RLE)] = self.RLE
+        z = object.__new__(zram.Zram)
+        z.k = mock.Mock(m=mem, base=0, **{'v2f.side_effect': lambda va: va if va < len(mem) else None})
+        z.m, z.N, z.phys, z.kpgd, z.table, z.compressor, z.why = mem, len(mem), 0, 0, P, 'lzo-rle', None
+        z.stride, z.shift, z.ibits, z.cache, z.counts = 16, 24, 27, {}, collections.Counter()
+        z._walk = lambda _pgd, va: va
+        return z
+
+    def test_swapped_page_is_read_only_from_a_block_that_carries_its_handle(self):
+        self.assertEqual((b'abcd' + bytes(4092), 'read from zram'), self.device(0x3001).page(7 << 8))
+        self.assertEqual((None, 'zram block not found at its handle'), self.device(0x5001).page(7 << 8))
+        self.assertEqual((None, 'swapped out to another swap area'), self.device(0x3001).page(7 << 8 | 1 << 2))
+        self.assertEqual((None, 'zram slot holds one repeated value or is free'), self.device(0x3001).page(8 << 8))
 
 
 class DamagedPages(unittest.TestCase):
