@@ -82,7 +82,7 @@ __artifacts_v2__ = {
                  "no -wal, -shm or -journal member beside it is read in memory; one with any of them is written "
                  "with them to a temporary folder, read there the same way, and the folder removed. A zip member "
                  "over 64 MiB, one compressed other than stored or deflate, an encrypted member, a sidecar member "
-                 "that cannot be read, one of several entries of a name whose sidecar cannot be matched to it, and "
+                 "that cannot be read, one whose temporary copy cannot be made, one of several entries of a name whose sidecar cannot be matched to it, and "
                  "a database SQLite cannot read are logged and left out. Zips elsewhere, in Download among them, "
                  "are not opened. Files are found the way ALEAPP's seekers match Android evidence, case for case: "
                  "Telethon's sqlite.py appends a lower-case .session to any session name that does not "
@@ -140,6 +140,7 @@ __artifacts_v2__ = {
 
 import math
 import os
+import shutil
 import sqlite3
 import tempfile
 import zipfile
@@ -434,6 +435,10 @@ def _read_with_sidecars(path, where):
     except sqlite3.Error as error:
         logfunc(f'Telethon: could not read {where}: {_error_text(error)}')
         return None
+    except OSError as error:
+        # The helper copies the file to a temporary folder for a hot journal.
+        logfunc(f'Telethon: could not read {where}: {type(error).__name__}: {error.strerror or error}')
+        return None
     return content
 
 
@@ -469,6 +474,12 @@ def _zip_sessions(path, container):
         except _ZIP_ERRORS as error:
             logfunc(f'Telethon: {container} could not be listed: {type(error).__name__}: {error}')
             return
+        for (database, _suffix), found in sorted(sidecar_index.items()):
+            # As for staged files: a session's sidecar with no database of its exact name is not read.
+            if database.lower().endswith(_SESSION_SUFFIX) and database not in by_name:
+                for position, info in found:
+                    logfunc(f'Telethon: {container}!/{info.filename} (zip entry {position}) has no database '
+                            'beside it, not read')
         for name in sorted(by_name):
             if not name.lower().endswith(_SESSION_SUFFIX):
                 continue
@@ -519,12 +530,34 @@ def _zip_session(archive, info, sidecars, where):
         if members[suffix] is None:
             logfunc(f'Telethon: {where} not read: its {suffix} could not be read from the zip')
             return None
-    with tempfile.TemporaryDirectory(prefix='telethon-') as folder:
+    try:
+        folder = tempfile.mkdtemp(prefix='telethon-')
+    except OSError as error:
+        logfunc(f'Telethon: {where} not read: no temporary folder for it and its sidecars: '
+                f'{type(error).__name__}: {error.strerror or error}')
+        return None
+    try:
         copy = os.path.join(folder, 'member.session')
-        for suffix, content in (('', data), *members.items()):
-            with open(copy + suffix, 'wb') as handle:
-                handle.write(content)
+        try:
+            for suffix, content in (('', data), *members.items()):
+                with open(copy + suffix, 'wb') as handle:
+                    handle.write(content)
+        except OSError as error:
+            logfunc(f'Telethon: {where} not read: it and its sidecars could not be written to a temporary '
+                    f'folder: {type(error).__name__}: {error.strerror or error}')
+            return None
         return _read_with_sidecars(copy, where)
+    finally:
+        _remove_folder(folder, where)
+
+
+def _remove_folder(folder, where):
+    """Remove a temporary folder, logging it by path when that fails, as it holds a session's keys."""
+    try:
+        shutil.rmtree(folder)
+    except OSError as error:
+        logfunc(f'Telethon: the temporary copy of {where} could not be removed ({type(error).__name__}: '
+                f'{error.strerror or error}); delete {folder} by hand')
 
 
 def _file_session(path, where):

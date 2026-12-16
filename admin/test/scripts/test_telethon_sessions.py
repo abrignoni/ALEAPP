@@ -617,6 +617,38 @@ class SidecarTests(TelethonTestBase):
         self.add('a/x.session-journal', bytes(512))  # zeroed header, as journal_mode=PERSIST leaves it
         self.assertEqual(len(self.entities()[0]), 4)
 
+    def test_temporary_folder_failures_skip_only_that_session(self):
+        db, wal = fixture.wal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/a.zip', [('w.session', db), ('w.session-wal', wal)])
+        self.add_zip(f'{TELEGRAM_FILES}/b.zip', [('ok.session', fixture.session_bytes(8))])
+        scratch = self.path('scratch')
+        os.makedirs(scratch)
+        no_space = OSError(28, 'No space left on device')
+        with mock.patch.object(tempfile, 'tempdir', scratch):
+            with mock.patch.object(telethonSessions.tempfile, 'mkdtemp', side_effect=no_space):
+                self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
+            with mock.patch.object(telethonSessions, 'open', create=True, side_effect=no_space):
+                self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
+            self.assertEqual(os.listdir(scratch), [])  # the folder made before the write failed is gone
+            with mock.patch.object(telethonSessions, 'read_sqlite_with_rollback', side_effect=no_space):
+                self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
+            with mock.patch.object(telethonSessions.shutil, 'rmtree', side_effect=no_space):
+                self.assertEqual(sorted(r['Session Name'] for r in self.sessions()[0]), ['ok', 'w'])
+        self.assertTrue(any('no temporary folder' in line for line in self.logs), self.logs)
+        self.assertTrue(any('could not be written to a temporary folder' in line for line in self.logs), self.logs)
+        self.assertTrue(any('could not read' in line and 'No space left' in line for line in self.logs), self.logs)
+        self.assertTrue(any('could not be removed' in line and 'by hand' in line for line in self.logs), self.logs)
+
+    def test_orphan_sidecars_in_a_zip_are_logged(self):
+        db, wal = fixture.wal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/o.zip', [('kept.session', db), ('gone.session-wal', wal),
+                                                ('gone.session-JOURNAL', b'x'), ('other.db-wal', b'x')])
+        self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['kept'])
+        orphans = sorted(line for line in self.logs if 'has no database beside it' in line)
+        self.assertEqual(len(orphans), 2, orphans)
+        self.assertTrue(orphans[0].endswith('o.zip!/gone.session-JOURNAL (zip entry 3) has no database beside it, not read'))
+        self.assertTrue(orphans[1].endswith('o.zip!/gone.session-wal (zip entry 2) has no database beside it, not read'))
+
     def test_zip_sidecars_are_read_from_a_temporary_folder_that_is_removed(self):
         db, wal, shm = fixture.wal_session_bytes(with_shm=True)
         self.add_zip(f'{TELEGRAM_FILES}/w.zip', [('w.session', db), ('w.session-wal', wal),
