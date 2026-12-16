@@ -1,5 +1,6 @@
 """Android RAM dump reader: files rebuilt from memory pages, with pages missing. All input is built here."""
 import collections
+import hashlib
 import json
 import os
 import sqlite3
@@ -1436,6 +1437,23 @@ class Zram(unittest.TestCase):
         z.k.m = mem
         z._walk = lambda _pgd, va: va + 3 * P if va >= 3 * P else va
         self.assertEqual((b'abcd' + bytes(4092), 'read from zram'), z.page(slot << 8))
+
+
+class RebuiltFileWriting(unittest.TestCase):
+    def test_written_file_matches_the_rebuilt_bytes_with_holes_for_missing_pages(self):
+        m = b''.join(bytes([n + 1]) * P for n in range(4))        # 4 pages of dump, each of its own byte
+        for size, pages in ((3 * P + 100, {0: P, 2: 3 * P}),       # ends in a short page not in RAM
+                            (2 * P + 7, {1: 0, 2: 2 * P}),         # starts with a hole, short last page in RAM
+                            (P, {})):                              # nothing in RAM
+            want = b''.join(m[pages[i]:pages[i] + P] if i in pages else bytes(P) for i in range(4))[:size]
+            with tempfile.TemporaryDirectory() as folder:
+                path = os.path.join(folder, 'f')
+                with open(path, 'wb') as fh:
+                    digest = page_cache.write_rebuilt(fh, m, size, pages)
+                with open(path, 'rb') as fh:
+                    self.assertEqual(want, fh.read())
+            self.assertEqual(hashlib.sha256(want).hexdigest(), digest)
+            self.assertEqual(want, b''.join(page_cache.file_bytes(m, size, pages, chunks=True)))
 
 
 class DamagedPages(unittest.TestCase):
