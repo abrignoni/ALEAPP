@@ -82,13 +82,15 @@ __artifacts_v2__ = {
                  "no -wal, -shm or -journal member beside it is read in memory; one with any of them is written "
                  "with them to a temporary folder, read there the same way, and the folder removed. A zip member "
                  "over 64 MiB, one compressed other than stored or deflate, an encrypted member, a sidecar member "
-                 "that cannot be read, one whose temporary copy cannot be made, one of several entries of a name whose sidecar cannot be matched to it, and "
+                 "that cannot be read, one whose temporary copy cannot be made, one of several entries of a name whose sidecar cannot be matched to it, "
+                 "a member whose name holds a NUL, a .session file or member that is not SQLite, and "
                  "a database SQLite cannot read are logged and left out. Zips elsewhere, in Download among them, "
                  "are not opened. Files are found the way ALEAPP's seekers match Android evidence, case for case: "
                  "Telethon's sqlite.py appends a lower-case .session to any session name that does not "
                  "already end in it, so a file renamed afterwards to .SESSION is not found; "
                  "member names inside a zip are compared whatever their case, and a member's -wal, -shm or -journal "
-                 "is its exact name followed by the suffix in any case. "
+                 "is its exact name followed by the suffix in any case, names being compared as the zip stores "
+                 "them (a backslash is not taken for a slash). "
                  "A session's -wal, -shm and -journal are matched only so they are staged beside it; "
                  "none is read on its own, and one without its database is logged and passed over. "
                  "Every .session file and zip examined is named in the source path, whether or not it held a "
@@ -457,19 +459,26 @@ def _zip_sessions(path, container):
             # A zip can hold several entries of one name; keep each, with its position.
             # Sidecars are indexed once by (exact database name, lower-cased suffix): a file
             # system that ignores case can hold UPPER.SESSION beside UPPER.SESSION-WAL.
+            # Names are the archive's own (orig_filename): ZipInfo.filename cuts a name at a NUL
+            # and, on Windows, turns backslashes into slashes, so a\b.session-wal would pair
+            # with a/b.session there and not elsewhere.
             by_name = {}
             sidecar_index = {}
             for position, info in enumerate(archive.infolist(), 1):
-                if not info.filename:
+                name = info.orig_filename
+                if not name:
                     # ZipInfo.is_dir() indexes the name in older Pythons, so an empty one is passed over first.
                     logfunc(f'Telethon: {container}: zip entry {position} has an empty name, not read')
                     continue
+                if '\x00' in name:
+                    logfunc(f'Telethon: {container}: zip entry {position} has a NUL in its name, not read')
+                    continue
                 if info.is_dir():
                     continue
-                by_name.setdefault(info.filename, []).append((position, info))
+                by_name.setdefault(name, []).append((position, info))
                 for suffix in _SIDECAR_SUFFIXES:
-                    if info.filename[-len(suffix):].lower() == suffix:
-                        key = (info.filename[:-len(suffix)], suffix)
+                    if name[-len(suffix):].lower() == suffix:
+                        key = (name[:-len(suffix)], suffix)
                         sidecar_index.setdefault(key, []).append((position, info))
         except _ZIP_ERRORS as error:
             logfunc(f'Telethon: {container} could not be listed: {type(error).__name__}: {error}')
@@ -478,7 +487,7 @@ def _zip_sessions(path, container):
             # As for staged files: a session's sidecar with no database of its exact name is not read.
             if database.lower().endswith(_SESSION_SUFFIX) and database not in by_name:
                 for position, info in found:
-                    logfunc(f'Telethon: {container}!/{info.filename} (zip entry {position}) has no database '
+                    logfunc(f'Telethon: {container}!/{info.orig_filename} (zip entry {position}) has no database '
                             'beside it, not read')
         for name in sorted(by_name):
             if not name.lower().endswith(_SESSION_SUFFIX):
@@ -569,7 +578,9 @@ def _file_session(path, where):
         logfunc(f'Telethon: could not read {where}: {error}')
         return None
     if header != _SQLITE_HEADER:
-        return None  # not SQLite: another program's .session file, or an encrypted one
+        # Another program's .session file, or an encrypted or damaged one.
+        logfunc(f'Telethon: {where} is not a plain SQLite database, not read')
+        return None
     return _read_with_sidecars(path, where)
 
 

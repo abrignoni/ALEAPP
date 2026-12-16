@@ -232,6 +232,7 @@ class SchemaTests(TelethonTestBase):
         self.add('a/random.session', bytes(range(256)) * 8)
         rows, source = self.sessions()
         self.assertEqual(rows, [])
+        self.assertIn('Telethon: a/random.session is not a plain SQLite database, not read', self.logs)
         # Both were examined, so the report says where it looked even with no rows.
         self.assertEqual(source.split('\n'), sorted([self.path('a/browser.session'), self.path('a/random.session')]))
 
@@ -638,6 +639,31 @@ class SidecarTests(TelethonTestBase):
         self.assertTrue(any('could not be written to a temporary folder' in line for line in self.logs), self.logs)
         self.assertTrue(any('could not read' in line and 'No space left' in line for line in self.logs), self.logs)
         self.assertTrue(any('could not be removed' in line and 'by hand' in line for line in self.logs), self.logs)
+
+    def test_zip_names_are_compared_as_stored(self):
+        db, wal = fixture.wal_session_bytes()
+        self.add_zip(f'{TELEGRAM_FILES}/s.zip', [('a/b.session', db), ('a\\b.session-wal', wal)])
+        # As on Windows, where ZipInfo.filename turns a backslash into a slash.
+        with mock.patch.object(zipfile.os, 'sep', '\\'):
+            entities = self.entities()[0]
+        self.assertEqual([r['Entity ID'] for r in entities], [fixture.USER[0]])  # the -wal's commit not applied
+        self.assertEqual([r['Source File'] for r in entities], [f'{TELEGRAM_FILES}/s.zip!/a/b.session'])
+        self.assertTrue(any('s.zip!/a\\b.session-wal (zip entry 2) has no database beside it' in line
+                            for line in self.logs), self.logs)
+
+    def test_zip_name_with_a_nul_is_not_read(self):
+        raw = bytearray(self._stored_zip_named('x.session_.txt', fixture.session_bytes(8)))
+        raw = raw.replace(b'x.session_.txt', b'x.session\x00.txt')  # local and central names alike
+        self.add(f'{TELEGRAM_FILES}/n.zip', bytes(raw))
+        self.assertEqual(zipfile.ZipFile(self.path(f'{TELEGRAM_FILES}/n.zip')).infolist()[0].filename, 'x.session')
+        self.assertEqual(self.sessions()[0], [])
+        self.assertTrue(any('n.zip: zip entry 1 has a NUL in its name, not read' in line for line in self.logs), self.logs)
+
+    def _stored_zip_named(self, name, data):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_STORED) as archive:
+            archive.writestr(name, data)
+        return buffer.getvalue()
 
     def test_orphan_sidecars_in_a_zip_are_logged(self):
         db, wal = fixture.wal_session_bytes()
