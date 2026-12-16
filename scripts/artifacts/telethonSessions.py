@@ -96,10 +96,8 @@ __artifacts_v2__ = {
                  "none is read on its own, and one without its database is logged and passed over. "
                  "Every .session file and zip examined is named in the source path, whether or not it held a "
                  "Telethon session. Where the extraction holds one file under more than one storage path "
-                 "(/data/data and /data/user/0, say), a copy whose main file is byte identical to another's but "
-                 "lacks a -wal or -journal that copy has is logged and not read; other copies whose database, "
-                 "-wal or -journal differ are each read, and a row they share is listed once, under the first "
-                 "copy read. Validation boundary: built from "
+                 "(/data/data and /data/user/0, say), each copy whose database, -wal or -journal differs is read, "
+                 "and a row the copies share is listed once, under the first copy read. Validation boundary: built from "
                  "Telethon's source; run on synthetic databases (schemas 4, 6, 7 and 8) and on two real "
                  "extractions whose sessions were all schema 7 files inside zips, with no -wal or -journal. On "
                  "those, Port, Auth Key Status, Temp Auth Key Status and Schema Version each held one value "
@@ -145,7 +143,6 @@ __artifacts_v2__ = {
     },
 }
 
-import filecmp
 import math
 import os
 import shutil
@@ -155,7 +152,7 @@ import zipfile
 import zlib
 from datetime import datetime, timedelta, timezone
 
-from scripts.artifacts.storagePathViews import canonical_path, union_view_rows, unique_files
+from scripts.artifacts.storagePathViews import union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, is_sqlite_sidecar, logfunc
 from scripts.sqlite_journal import UnsoundDatabaseError, read_sqlite_with_rollback
 
@@ -619,62 +616,6 @@ def _file_session(path, where):
     return _read_with_sidecars(path, where)
 
 
-#: Sidecars that hold what the main file does not, and the size up to which one holds
-#: nothing: a -wal of only its 32-byte header, or an empty -journal. The -shm is an index
-#: SQLite rebuilds from the -wal.
-_CONTENT_SIDECARS = (('-wal', 32), ('-journal', 0))
-
-
-def _sidecar_content(path):
-    """{suffix: path} of the content sidecars beside a database that hold something."""
-    held = {}
-    for suffix, empty_size in _CONTENT_SIDECARS:
-        try:
-            if os.path.getsize(path + suffix) > empty_size:
-                held[suffix] = path + suffix
-        except OSError:
-            pass
-    return held
-
-
-def _same_file(first, second):
-    try:
-        return filecmp.cmp(first, second, shallow=False)
-    except OSError:
-        return False
-
-
-def _complete_views(candidates):
-    """(kept, dropped): candidates split on whether another storage view holds the database more completely.
-
-    unique_files keeps each storage view whose state differs, so a copy beside its -wal and
-    a copy of the same file without it are both kept. When the main files are byte
-    identical and one copy has every content sidecar the other has, the same, and more,
-    the other is the same file copied without part of its state: it is left out, logged.
-    Copies whose sidecars differ otherwise are both read.
-    """
-    groups = {}
-    for relative, path in candidates:
-        if path.lower().endswith(_SESSION_SUFFIX):
-            groups.setdefault(canonical_path(relative)[0], []).append((relative, path))
-    dropped = set()
-    for copies in groups.values():
-        for relative, path in copies:
-            mine = _sidecar_content(path)
-            for other_relative, other in copies:
-                theirs = _sidecar_content(other)
-                if (other != path and other not in dropped and len(theirs) > len(mine)
-                        and all(suffix in theirs and _same_file(held, theirs[suffix])
-                                for suffix, held in mine.items())
-                        and _same_file(path, other)):
-                    logfunc(f'Telethon: {relative} not read: {other_relative} is the same database with '
-                            f'{", ".join(sorted(set(theirs) - set(mine)))} beside it')
-                    dropped.add(path)
-                    break
-    return ([(relative, path) for relative, path in candidates if path not in dropped],
-            [(relative, path) for relative, path in candidates if path in dropped])
-
-
 def _member_identity(where):
     """What names a session within its file: a zip member's path and entry position, or nothing.
 
@@ -702,7 +643,7 @@ def telethon_sessions(context):
 
     Before the sessions of each file examined (a .session file or a zip) comes one
     (None, None, source path, None), so a file is recorded as examined even when it holds
-    no Telethon session or is a storage view set aside for a more complete one.
+    no Telethon session.
     """
     candidates = []
     sidecars = []
@@ -723,9 +664,6 @@ def telethon_sessions(context):
             sidecars.append((relative, path))
         elif lowered.endswith(_SESSION_SUFFIX) or lowered.endswith('.zip'):
             candidates.append((relative, path))
-    candidates, set_aside = _complete_views(candidates)
-    for _relative, path in sorted(set_aside):
-        yield None, None, path, None  # examined, logged, and not read
     for relative, path in sorted(sidecars):
         if path.rsplit('-', 1)[0] not in found_files:
             logfunc(f'Telethon: {relative} has no database beside it, not read')

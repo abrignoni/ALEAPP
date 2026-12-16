@@ -293,7 +293,7 @@ class ZipTests(TelethonTestBase):
             return real_connect(database, *args, **kwargs)
 
         with mock.patch.object(telethonSessions.sqlite3, 'connect', connect), \
-                mock.patch.object(telethonSessions.tempfile, 'TemporaryDirectory',
+                mock.patch.object(telethonSessions.tempfile, 'mkdtemp',
                                   side_effect=AssertionError('a member without sidecars written to disk')):
             rows, source = self.sessions()
         self.assertEqual(set(opened), {':memory:'})
@@ -721,24 +721,22 @@ class SidecarTests(TelethonTestBase):
         self.assertTrue(any('bad.session could not be read from its zip: OverflowError' in line
                             for line in self.logs), self.logs)
 
-    def test_storage_view_with_the_wal_is_not_set_aside(self):
+    def test_storage_views_that_differ_by_a_wal_are_both_read(self):
         # The same database under two storage paths; only the /data/user/0 copy has the -wal.
+        # unique_files keeps both, as their states differ, and a row they share is listed once.
         with_wal = self.path('data/user/0/com.termux/files/home/walbot.session')
         fixture.make_wal_session(with_wal)
         alias = self.path('data/data/com.termux/files/home/walbot.session')
         shutil.copyfile(with_wal, alias)
         self.files.extend([alias, with_wal, with_wal + '-wal', with_wal + '-shm'])
         entities = self.entities()[0]
-        # The -wal's commit is read, and an entity both copies hold is listed once.
         self.assertEqual(sorted(r['Entity ID'] for r in entities), [fixture.USER[0], fixture.USER_TWO[0]])
-        sessions = self.sessions()[0]
-        self.assertEqual([(r['Entities Cached'], r['Source File']) for r in sessions],
-                         [(2, 'data/user/0/com.termux/files/home/walbot.session')])
+        sessions, source = self.sessions()
+        self.assertEqual(sorted((r['Entities Cached'], r['Source File']) for r in sessions),
+                         [(1, 'data/data/com.termux/files/home/walbot.session'),
+                          (2, 'data/user/0/com.termux/files/home/walbot.session')])
+        self.assertEqual(sorted(source.split('\n')), sorted([alias, with_wal]))
         self.assertFalse(any('has no database beside it' in line for line in self.logs), self.logs)
-        self.assertIn(alias, self.sessions()[1].split('\n'))  # examined, so in the source path
-        self.assertIn('Telethon: data/data/com.termux/files/home/walbot.session not read: '
-                      'data/user/0/com.termux/files/home/walbot.session is the same database with -wal beside it',
-                      self.logs)
 
     def test_storage_views_with_different_wals_are_both_read(self):
         first = self.path('data/user/0/com.termux/files/home/two.session')
@@ -751,7 +749,6 @@ class SidecarTests(TelethonTestBase):
         self.files.extend([first, first + '-wal', second, second + '-wal'])
         rows = self.sessions()[0]
         self.assertEqual(sorted(r['Entities Cached'] for r in rows), [1, 2])
-        self.assertFalse(any('is the same database with' in line for line in self.logs), self.logs)
 
     def test_storage_views_of_a_zip_keep_members_of_one_name_apart(self):
         # Two differing views of one zip; same-named sessions under different member paths.
