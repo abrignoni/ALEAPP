@@ -130,6 +130,8 @@ def lzo1x_decompress(src, limit=4096):
                     if dist == 0:                    # end of stream
                         if length + 2 != 3 or v_at + 2 != ip:
                             raise DecompressError('malformed end marker')
+                        if ip != len(src):
+                            raise DecompressError('bytes after the end of the stream')
                         break
                     _copy(out, dist + 0x4000, length + 2)
             state = nxt
@@ -156,11 +158,42 @@ def _has_zstd():
         return False
 
 
+def zstd_bounded(data):
+    """True when a zstd frame cannot decode to much more than a page, from its block headers (RFC 8878, 3.1.1):
+    raw and RLE blocks say how much they give and may give a page in all, and at most one compressed block, which
+    gives at most 128 KiB. A zram page is one frame, so anything after its last block refuses it too."""
+    if len(data) < 6 or data[:4] != b'\x28\xb5\x2f\xfd':
+        return False
+    fhd = data[4]
+    single = (fhd >> 5) & 1
+    at = 5 + (0 if single else 1) + (0, 1, 2, 4)[fhd & 3] + (1 if single else 0, 2, 4, 8)[fhd >> 6]
+    given = compressed = 0
+    while at + 3 <= len(data):
+        header = int.from_bytes(data[at:at + 3], 'little')
+        last, kind, size = header & 1, (header >> 1) & 3, header >> 3
+        at += 3
+        if kind == 0:                                   # raw
+            given, at = given + size, at + size
+        elif kind == 1:                                 # RLE: one byte repeated
+            given, at = given + size, at + 1
+        elif kind == 2:                                 # compressed
+            compressed, at = compressed + 1, at + size
+        else:
+            return False
+        if given > 4096 or compressed > 1:
+            return False
+        if last:
+            return at + (4 if fhd & 4 else 0) == len(data)
+    return False
+
+
 def _zstd(data):
     try:
         from compression import zstd as z    # Python 3.14 and later  # pylint: disable=import-outside-toplevel
         d = z.ZstdDecompressor()
         out = d.decompress(data, max_length=4097)
+        if not d.eof or d.unused_data:
+            raise DecompressError('zstd stream incomplete, or bytes after it')
         return out
     except ImportError:
         pass
@@ -168,6 +201,9 @@ def _zstd(data):
         import zstd as z2                    # installed with mister_skinnylegs' readers  # pylint: disable=import-outside-toplevel
     except ImportError:
         raise DecompressError('no zstd decoder (Python 3.14, or the zstd package)') from None
+    # this decoder takes no output limit: a frame is decoded only when its blocks cannot give much more than a page
+    if not zstd_bounded(data):
+        raise DecompressError('zstd frame could give more than a page, or holds bytes after it')
     return z2.decompress(data)  # pylint: disable=c-extension-no-member
 
 
