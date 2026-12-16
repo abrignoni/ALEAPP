@@ -19,8 +19,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 690 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 479 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 691 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 480 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 272 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 188 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 150 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
@@ -94,10 +94,10 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 356 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 79 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 80 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 75 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 58 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
-| 37 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
+| 59 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 38 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 5 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
 
@@ -290,6 +290,18 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | 0 | class `VFS` | | (no docstring) |
 | 0 | class `VFSNode` | | (no docstring) |
 
+## `scripts.sqlite_journal`
+
+`scripts/sqlite_journal.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 4 | `read_sqlite_with_rollback` | `read_sqlite_with_rollback(path, reader, label)` | (reader(db), the journal path if one was rolled back) for the database at path. |
+| 2 | class `UnsoundDatabaseError` | | Neither the rolled-back copy nor the file as found passed the integrity check. |
+| 0 | `integrity_ok` | `integrity_ok(db)` | True when SQLite's integrity check passes on an open database. |
+| 0 | `names_super_journal` | `names_super_journal(journal)` | True when the journal ends with a super-journal name SQLite would read. |
+| 0 | `needs_rollback` | `needs_rollback(error, journal)` | True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database. |
+
 ## `scripts.artifacts.artGlobals`
 
 `scripts/artifacts/artGlobals.py`
@@ -370,18 +382,6 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | 3 | `read_entries` | `read_entries(path, key=None, aes256=False, recover=False)` | Return every (key, raw_value_container) entry in file order. |
 | 2 | `read_dict` | `read_dict(path, key=None, aes256=False, recover=False)` | Return {key: decoded value} using the last occurrence of each key. |
 | 1 | `carve_slack` | `carve_slack(path)` | Return records carved from the space past the recorded data region. |
-
-## `scripts.sqlite_journal`
-
-`scripts/sqlite_journal.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 3 | `read_sqlite_with_rollback` | `read_sqlite_with_rollback(path, reader, label)` | (reader(db), the journal path if one was rolled back) for the database at path. |
-| 2 | class `UnsoundDatabaseError` | | Neither the rolled-back copy nor the file as found passed the integrity check. |
-| 0 | `integrity_ok` | `integrity_ok(db)` | True when SQLite's integrity check passes on an open database. |
-| 0 | `names_super_journal` | `names_super_journal(journal)` | True when the journal ends with a super-journal name SQLite would read. |
-| 0 | `needs_rollback` | `needs_rollback(error, journal)` | True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database. |
 
 ## `scripts.android_boot_reason`
 
