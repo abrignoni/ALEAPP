@@ -611,15 +611,16 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 0 | `add_wal_rows` | `add_wal_rows(rows, m, cache, log=print)` | rows (from the page carver) with their files named, plus the rows of write-ahead log frames. The page carver |
-| 0 | `file_bytes` | `file_bytes(m, size, pages, chunks=False)` | (no docstring) |
+| 0 | `file_bytes` | `file_bytes(m, size, pages, chunks=False)` | A rebuilt file, with zeros for its pages not in RAM: bytes, or with chunks its pages one at a time. |
 | 0 | `mark_cut` | `mark_cut(tables, labelled)` | Say so in the source of every row of tables read from a record with part of it missing or damaged. Done once the |
 | 0 | `merged_database` | `merged_database(m, cache, path)` | One SQLite file for a rebuilt database: its pages, with the committed pages of its -wal file |
 | 0 | `name_carved` | `name_carved(rows, cache)` | Name the file a loose carved row's page belonged to, when the page cache knows it (for example a |
 | 0 | `read_databases` | `read_databases(m, cache, log=print)` | (labelled rows for artifact_parsers.parse, per-table summary rows) for every rebuilt SQLite file. |
 | 0 | `rebuild` | `rebuild(k, open_files, outdir=None, log=print)` | open_files: rows of the open_files table (struct_file, path, fs_type). |
 | 0 | `save_databases` | `save_databases(m, cache, outdir, folder='databases', log=print)` | Write a merged copy of every rebuilt SQLite database under outdir/folder/&lt;original path&gt;. |
-| 0 | `save_files` | `save_files(m, cache, outdir, folder='files')` | Write every rebuilt file under outdir/folder/&lt;original path&gt;. Pages not in RAM are zero-filled. |
+| 0 | `save_files` | `save_files(m, cache, outdir, folder='files')` | Write every rebuilt file under outdir/folder/&lt;original path&gt;. Pages not in RAM read as zeros (holes). |
 | 0 | `wal_rows` | `wal_rows(m, cache, log=print)` | Rows carved from the frames of write-ahead logs (-wal) that are not applied to a rebuilt database. |
+| 0 | `write_rebuilt` | `write_rebuilt(fh, m, size, pages)` | Write a rebuilt file to fh, a page at a time, leaving its pages not in RAM as holes (they read as zeros, |
 
 ## `scripts.android_setup_flags`
 
