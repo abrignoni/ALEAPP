@@ -1409,11 +1409,11 @@ class Zram(unittest.TestCase):
 
 class RebuiltFileWriting(unittest.TestCase):
     def test_written_file_matches_the_rebuilt_bytes_with_holes_for_missing_pages(self):
-        m = bytes(range(256)) * 64                               # 4 pages of dump
+        m = b''.join(bytes([n + 1]) * P for n in range(4))        # 4 pages of dump, each of its own byte
         for size, pages in ((3 * P + 100, {0: P, 2: 3 * P}),       # ends in a short page not in RAM
                             (2 * P + 7, {1: 0, 2: 2 * P}),         # starts with a hole, short last page in RAM
                             (P, {})):                              # nothing in RAM
-            want = page_cache.file_bytes(m, size, pages)
+            want = b''.join(m[pages[i]:pages[i] + P] if i in pages else bytes(P) for i in range(4))[:size]
             with tempfile.TemporaryDirectory() as folder:
                 path = os.path.join(folder, 'f')
                 with open(path, 'wb') as fh:
