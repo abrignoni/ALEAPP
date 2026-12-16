@@ -44,7 +44,8 @@ __artifacts_v2__ = {
                  "Updated is AssetAccount.updatedAt read as Unix epoch milliseconds. Last Balance "
                  "Increase is StablecoinBalanceChange.last_balance_increasing_date for the asset, "
                  "also epoch milliseconds, from that table's rows whose wallet_id is the Wallet ID "
-                 "(the latest where there is more than one), and is filled only where Wallet ID "
+                 "(the latest valid time where there is more than one; a value that is not one is "
+                 "skipped), and is filled only where Wallet ID "
                  "is.\n"
                  "Wallet ID is filled only when AssetLocalStatus.walletID, "
                  "StablecoinBalanceChange.wallet_id and EarnPortfolio.wallet_id hold exactly one "
@@ -109,7 +110,7 @@ def ms_to_utc(value):
     """A UTC datetime from epoch milliseconds; '' for empty, 0, negative or out-of-range values."""
     try:
         milliseconds = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: an infinite REAL
         return ''
     if milliseconds <= 0:
         return ''
@@ -191,7 +192,7 @@ def _wallet_ids(db):
 
 
 def _read_store(db):
-    """(AssetAccount rows as dicts, asset id -> AssetInfo values, wallet id, asset id -> last increase).
+    """(AssetAccount rows as dicts, asset id -> AssetInfo values, wallet id, asset id -> latest increase time).
 
     () when the database has no AssetAccount table with assetID and accountAddress.
     """
@@ -204,16 +205,23 @@ def _read_store(db):
         # Each optional column is read where it exists, so one missing column costs only itself.
         fields = ', '.join(f'"{column}"' if column in info_columns else 'NULL'
                            for column in ('name', 'symbol', 'decimals', 'type'))
-        info = {row[0]: row[1:] for row in db.execute(f'SELECT assetID, {fields} FROM AssetInfo')}
+        # A row with no assetID is left out: no account could be matched to it.
+        info = {row[0]: row[1:] for row in db.execute(
+            f'SELECT assetID, {fields} FROM AssetInfo WHERE assetID IS NOT NULL')}
     wallets = _wallet_ids(db)
     wallet_id = next(iter(wallets)) if len(wallets) == 1 else ''
     increases = {}
     increase_columns = {'asset_id', 'wallet_id', 'last_balance_increasing_date'}
     if wallet_id and increase_columns <= _columns(db, 'StablecoinBalanceChange'):
         # Only the rows of that wallet: a row with no wallet id, or another, is not attributed to it.
-        increases = dict(db.execute(
-            'SELECT asset_id, MAX(last_balance_increasing_date) FROM StablecoinBalanceChange '
-            'WHERE wallet_id = ? GROUP BY asset_id', (wallet_id,)))
+        # Each value is converted before the latest is kept, so a value that is not a valid time
+        # (text, say) cannot win over a valid one the way it could in SQLite's MAX.
+        for asset, stamp in db.execute(
+                'SELECT asset_id, last_balance_increasing_date FROM StablecoinBalanceChange '
+                'WHERE wallet_id = ? AND asset_id IS NOT NULL', (wallet_id,)):
+            moment = ms_to_utc(stamp)
+            if moment and (asset not in increases or moment > increases[asset]):
+                increases[asset] = moment
     wanted = ('assetID', 'accountAddress', 'availableBalance', 'updatedAt') + _OTHER_BALANCES + _RESOURCES
     present = [column for column in wanted if column in account_columns]
     quoted = ', '.join(f'"{column}"' for column in present)
@@ -245,7 +253,7 @@ def _rows(read, user):
         available = account.get('availableBalance')
         rows.append((
             ms_to_utc(account.get('updatedAt')),
-            ms_to_utc(increases.get(asset)) if wallet_id else '',
+            increases.get(asset, '') if wallet_id else '',
             user,
             account['accountAddress'] or '',
             name or '',

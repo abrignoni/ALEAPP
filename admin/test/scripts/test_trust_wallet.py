@@ -4,7 +4,8 @@ The databases are synthetic, written by trust_wallet_fixture.py, so no value com
 extraction. The cases are the balance scaling and the named non-ASCII characters, a store under
 data/data and its data/user/0 view read once, a second Android user under data/user/10, two views
 of one store that differ (rows they share once), a wallet id with none or two candidates, the last
-increase taken only from that wallet's rows, AssetInfo with a column missing, a
+increase taken only from that wallet's valid times, AssetInfo with a column missing, rows without an
+asset id kept apart, an infinite time, a
 database with no AssetAccount table (a source, no rows), a hot rollback journal (read rolled back,
 evidence unchanged), an unreadable file (logged without its path) and the path pattern.
 """
@@ -70,7 +71,7 @@ class Helpers(unittest.TestCase):
 
     def test_ms_to_utc(self):
         self.assertEqual(module.ms_to_utc(fixture.T0 + 1), datetime(2026, 1, 1, 0, 0, 0, 1000, tzinfo=timezone.utc))
-        for value in (None, '', 0, -5, 'x', 10 ** 30):
+        for value in (None, '', 0, -5, 'x', 10 ** 30, float('inf'), float('-inf'), float('nan')):
             self.assertEqual(module.ms_to_utc(value), '', value)
 
 
@@ -178,6 +179,37 @@ class TrustWalletAccounts(unittest.TestCase):
         # newer rows with no wallet id leave the wallet id resolved and are not attributed to it
         self.assertEqual(token[column('Wallet ID')], fixture.WALLET)
         self.assertEqual(token[column('Last Balance Increase')], module.ms_to_utc(fixture.T0 + 900))
+
+    def test_last_increase_skips_values_that_are_not_times(self):
+        path = self._store('data/data')
+        con = sqlite3.connect(path)
+        con.executemany('INSERT INTO StablecoinBalanceChange VALUES (?, ?, ?)',
+                        [(fixture.TOKEN, fixture.WALLET, 'unknown'), (fixture.TOKEN, fixture.WALLET, float('inf')),
+                         (None, fixture.WALLET, fixture.T0 + 9000)])
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run([path])
+        token = next(row for row in rows if row[column('Asset ID')] == fixture.TOKEN)
+        self.assertEqual(token[column('Last Balance Increase')], module.ms_to_utc(fixture.T0 + 900))
+
+    def test_an_infinite_time_leaves_the_cell_blank_and_keeps_the_rows(self):
+        path = self._store('data/data', extra_accounts=[('c2', 'SYNTHETICLITECOIN', '5', float('inf'),
+                                                         None, None, None, None)])
+        _, rows, _, _ = self._run([path])
+        self.assertEqual(len(rows), len(fixture.ASSET_ACCOUNT) + 1)
+        self.assertEqual(next(row for row in rows if row[column('Asset ID')] == 'c2')[column('Updated')], '')
+
+    def test_rows_without_an_asset_id_are_not_matched_to_each_other(self):
+        path = self._store('data/data', extra_accounts=[(None, 'SYNTHETICNOASSET', '1000', fixture.T0,
+                                                         None, None, None, None)])
+        con = sqlite3.connect(path)
+        con.execute("INSERT INTO AssetInfo VALUES (NULL, 'Unrelated', 'UNR', 2, 'coin')")
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run([path])
+        row = next(row for row in rows if row[column('Address')] == 'SYNTHETICNOASSET')
+        self.assertEqual((row[column('Asset Name')], row[column('Symbol')], row[column('Available Balance')]),
+                         ('', '', '1000'))
 
     def test_asset_info_columns_are_read_one_by_one(self):
         path = self._path('data/data')
