@@ -613,6 +613,7 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `add_wal_rows` | `add_wal_rows(rows, m, cache, log=print)` | rows (from the page carver) with their files named, plus the rows of write-ahead log frames. The page carver |
 | 0 | `file_bytes` | `file_bytes(m, size, pages, chunks=False)` | A rebuilt file, with zeros for its pages not in RAM: bytes, or with chunks its pages one at a time. |
 | 0 | `mark_cut` | `mark_cut(tables, labelled)` | Say so in the source of every row of tables read from a record with part of it missing or damaged. Done once the |
+| 0 | `mark_sparse` | `mark_sparse(fh)` | On Windows, mark fh sparse, so that NTFS keeps the ranges skipped by a seek as holes; other systems make |
 | 0 | `merged_database` | `merged_database(m, cache, path)` | One SQLite file for a rebuilt database: its pages, with the committed pages of its -wal file |
 | 0 | `name_carved` | `name_carved(rows, cache)` | Name the file a loose carved row's page belonged to, when the page cache knows it (for example a |
 | 0 | `read_databases` | `read_databases(m, cache, log=print)` | (labelled rows for artifact_parsers.parse, per-table summary rows) for every rebuilt SQLite file. |
