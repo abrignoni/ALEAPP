@@ -46,6 +46,19 @@ def swap_entry(e):
     return e != 0 and not e & 1 and e >> 58 == 0
 
 
+def leaf_entry(m, pgd, va, levels, p2f):
+    """The last-level page table entry of user address va under pgd, or None when a table above it is missing."""
+    t = pgd
+    for s in SHIFTS[4 - levels:]:
+        e, = struct.unpack_from('<Q', m, t + ((va >> s) & 511) * 8)
+        if s == 12:
+            return e
+        t = p2f(e & MASK) if e & 3 == 3 else None
+        if t is None:
+            return None
+    return None
+
+
 def swapped_out(m, pgd, va, levels, p2f):
     """True when the page tables at pgd say that the page of user address va was swapped out."""
     t = pgd
@@ -60,6 +73,8 @@ def swapped_out(m, pgd, va, levels, p2f):
 
 
 class MM:
+    swap = None                          # gives back a swapped-out page from zram (zram.Zram.page), when set
+
     def __init__(self, k, log=print):
         self.k, self.m, self.log = k, k.m, log
         self.ok = False
@@ -189,15 +204,23 @@ class MM:
                 return None
         return t + (va & 0xfff)
 
-    def read(self, pgd, va, n):
-        """Bytes va..va+n of a process, up to the first page that cannot be read; None when that is the first."""
+    def read(self, pgd, va, n, zram=None):
+        """Bytes va..va+n of a process, up to the first page that cannot be read; None when that is the first. A page
+        swapped out is taken from zram when self.swap is set; then True is appended to the list zram, when given."""
         out = bytearray()
         while n > 0:
             f = self.u2f(pgd, va)
             take = min(n, 4096 - (va & 0xfff))
             if f is None:
-                return bytes(out) if out else None
-            out += self.m[f:f + take]
+                pte = leaf_entry(self.m, pgd, va, self.levels, self._p2f) if self.swap is not None else None
+                page = self.swap(pte)[0] if pte is not None and swap_entry(pte) else None
+                if page is None:
+                    return bytes(out) if out else None
+                out += page[va & 0xfff:(va & 0xfff) + take]
+                if zram is not None:
+                    zram.append(True)
+            else:
+                out += self.m[f:f + take]
             va += take
             n -= take
         return bytes(out)
@@ -254,8 +277,8 @@ class MM:
     def cmdline(self, c, limit=4096):
         return self.arguments(c, limit)[0]
 
-    def arguments(self, c, limit=4096):
-        """(command line or None, True when all of it was read)."""
+    def arguments(self, c, limit=4096, zram=None):
+        """(command line or None, True when all of it was read). zram: as for read()."""
         mm = self.mm_of(c)
         if mm is None:
             return None, False
@@ -263,7 +286,7 @@ class MM:
         pgd = self.k.v2f(self.k.q(mm, self.PGD))
         if v is None or pgd is None:
             return None, False
-        b = self.read(pgd, v[7], min(v[8] - v[7], limit))
+        b = self.read(pgd, v[7], min(v[8] - v[7], limit), zram)
         if not b:
             return None, False
         parts = [p for p in b.split(b'\0')]
@@ -302,9 +325,11 @@ class MM:
             mm = self.mm_of(c)
             if mm is None or r['pid'] != r['tgid']:
                 continue
-            cl, whole = self.arguments(c)
-            cmd_rows.append(dict(offset=c, pid=r['pid'], ppid=r['ppid'], uid=r['uid'], comm=r['comm'],
-                                 command_line=cl or '', arguments_read='no' if cl is None else 'yes' if whole else 'in part'))
+            zr = []
+            cl, whole = self.arguments(c, zram=zr)
+            read = 'no' if cl is None else 'yes' if whole else 'in part'
+            cmd_rows.append(dict(offset=c, pid=r['pid'], ppid=r['ppid'], uid=r['uid'], comm=r['comm'], command_line=cl or '',
+                                 arguments_read=read + ' (from zram)' if cl is not None and zr else read))
             if mm in seen_mm or self.VFILE is None:
                 continue
             seen_mm.add(mm)
@@ -343,7 +368,7 @@ class MM:
         map_rows.sort(key=lambda r: (r['process'], r['pid'], r['path']))
         self.log('    process memory: %d command lines (%d read), %d mapped files in %d processes, '
                  '%d mounts, %d of them removable storage'
-                 % (len(cmd_rows), sum(1 for r in cmd_rows if r['arguments_read'] == 'yes'), len(map_rows),
+                 % (len(cmd_rows), sum(1 for r in cmd_rows if r['arguments_read'].startswith('yes')), len(map_rows),
                     len(maps), len(mounts), len(storage)))
         return cmd_rows, map_rows, storage
 

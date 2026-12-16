@@ -868,7 +868,7 @@ __artifacts_v2__ = {
             "from each process's own memory."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -878,9 +878,17 @@ __artifacts_v2__ = {
             "dumps only. Without the kernel's process list (as on one test dump) most artifacts report an error, not rows. Kernel "
             "structure offsets are worked out from the dump itself, without symbols. task_struct -> mm_struct; arg_start..arg_end is read "
             "through the process's page tables (arm64, 4 KiB pages; the RAM physical base is chosen as the one under which command lines "
-            "read as text). Arguments Read 'no' = the arguments could not be read (for example swapped out to zram, or not in the dump) or "
-            "did not read as text; 'in part' = the end of them could not be read, or they are longer than the 4,096 bytes read; it did not "
-            "occur on the test dumps. The run log says how many page table entries of the processes are of swapped-out pages (a page "
+            "read as text). A page the process had swapped out to zram (memory Android compresses and keeps in RAM) is read back from "
+            "zram's copy in the dump. zram is found in the dump without symbols (struct zram through its disk name, its table through the "
+            "kernel's page tables); the table's entry size and field widths are the ones under which sampled slots lead to a block that "
+            "carries its handle and decompresses. Swap area 0 is taken to be the zram device: the kernel's list of swap areas is not read, "
+            "and a page in any other swap area is not read. A copy is used only when it starts with its own zsmalloc handle and "
+            "decompresses to exactly one page; Arguments Read then adds '(from zram)'. A page whose zram slot holds no block (one repeated "
+            "value, or free), that zram stored uncompressed, or whose copy runs on into another page is not read, nor is one whose table "
+            "entry or block is not in the dump or does not decompress. The run log counts the pages asked for by outcome; a page in another "
+            "swap area is not counted, and an uncompressed page can be counted as 'block not found at its handle'. Arguments Read 'no' = the arguments could not be read (not in the dump, or swapped out and not "
+            "readable from zram) or did not read as text; 'in part' = the end of them could not be read, or they are longer than the 4,096 "
+            "bytes read; it did not occur on the test dumps. The run log says how many page table entries of the processes are of swapped-out pages (a page "
             "shared by several processes counts once for each). Comm is the kernel's 15-character name.")),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": ["html", "tsv", "lava"],
@@ -1769,7 +1777,7 @@ __artifacts_v2__ = {
             "Log entries in logd's record layouts found in the dump: time, priority, tag, message, PID, TID and UID."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -1790,8 +1798,11 @@ __artifacts_v2__ = {
             "(on a dump whose readable entries span years this removes little) and its UID belongs to user 0 or to a user (UID / 100000) "
             "with a process in the dump (users 0 and 1 when the process list was not found). PID Check and Process Now compare the entry's "
             "PID with the kernel process list; PID Check says not checked when that list was not found. Status is ok when the message was "
-            "read; otherwise it says why not (a binary event, of which only am_ events are decoded, in Activity Manager Events; a message "
-            "swapped out of RAM, or whose page was not in the dump; a logd notice that entries were dropped). Copies is the number of "
+            "read. For Android 7-10 records, ', message read from zram' is added to the status when a page of the message had been "
+            "swapped out and was read back from zram's compressed copy, as Memory - Process Command Lines describes (seen on one test "
+            "dump, on ok rows only); otherwise it says why not (a binary event, of which only am_ events are decoded, in Activity Manager Events; a "
+            "message swapped out of RAM and not readable from zram, or whose page was not in the dump; a logd notice that entries were "
+            "dropped). Copies is the number of "
             "places in the dump it was found.")),
         "paths": ("ANDROID_RAM_DUMP/*.bin",),
         "output_types": "standard",

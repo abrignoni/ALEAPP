@@ -58,6 +58,8 @@ def find_elements(m, years=(2010, 2035), path=None):
 
 class UserSpace:
     """Translate one process's user addresses with its arm64 page tables (4 KB pages, 3 or 4 levels)."""
+    swap = None                          # gives back a swapped-out page from zram (zram.Zram.page), when set
+    from_zram = False                    # the last read() took a page from zram
 
     def __init__(self, k, pgd_f, phys, levels):
         self.k, self.m, self.pgd, self.phys, self.levels = k, k.m, pgd_f, phys, levels
@@ -89,18 +91,26 @@ class UserSpace:
 
     def read(self, va, n):
         out = b''
+        self.from_zram = False
         while n > 0:
-            fo = self.v2f(va)
-            if fo is None:
-                return None
             take = min(n, 4096 - (va & 4095))
-            out += self.m[fo:fo + take]
+            fo = self.v2f(va)
+            if fo is not None:
+                out += self.m[fo:fo + take]
+            else:
+                pte = kernel_mm.leaf_entry(self.m, self.pgd, va, self.levels, self.pa2f) if self.swap is not None else None
+                page = self.swap(pte)[0] if pte is not None and kernel_mm.swap_entry(pte) else None
+                if page is None:
+                    return None
+                out += page[va & 4095:(va & 4095) + take]
+                self.from_zram = True
             va += take; n -= take
         return out
 
 
 # a text entry is priority, tag, NUL, message, NUL; with no NUL after the tag the entry may be cut
 NO_NUL = 'no NUL after the tag (the entry may be cut)'
+ZRAM = ', message read from zram'           # added to the status of a message whose page was swapped out
 
 
 def _looks_text(b):
@@ -154,17 +164,18 @@ def decode(us, e):
         r['status'] = 'dropped by logd (%d entries removed, chatty)' % e['length']
         return r
     fo = us.v2f(e['ptr'])
-    body = us.read(e['ptr'], e['length']) if fo is not None else None
+    body = us.read(e['ptr'], e['length'])
     if body is None:
         r['status'] = ('message swapped out, not read' if us.swapped(e['ptr'], e['length'])
                        else 'message page not in dump')
         return r
-    r['message_offset'] = fo
+    zr = ZRAM if us.from_zram else ''
+    r['message_offset'] = None if zr else fo           # a page read from zram has no place in the dump
     if e['log_id'] == 2 or e['log_id'] == 6:
         if len(body) >= 4:
             r['tag'] = 'event %d' % struct.unpack_from('<I', body, 0)[0]
             r['message'] = body[4:].hex()
-        r['status'] = 'binary event (only am_ events are decoded)'
+        r['status'] = 'binary event (only am_ events are decoded)' + zr
         return r
     if not _looks_text(body):
         r['status'] = 'message did not decode (page reused?)'
@@ -173,7 +184,7 @@ def decode(us, e):
     tag, nul, msg = body[1:].partition(b'\0')
     r['tag'] = tag.decode('utf-8', 'replace')
     r['message'] = msg.rstrip(b'\0').decode('utf-8', 'replace') if nul else None
-    r['status'] = 'ok' if nul else NO_NUL
+    r['status'] = ('ok' if nul else NO_NUL) + zr
     return r
 
 
