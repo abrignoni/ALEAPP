@@ -142,7 +142,7 @@ __artifacts_v2__ = {
                        "uploading user and the cached copy where one is present in the extraction",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from the files table of databases/org_<team id>. "
@@ -152,7 +152,11 @@ __artifacts_v2__ = {
                  "when more than one store is read.\n"
                  "Each row carries the "
                  "server's file record as JSON in file_blob, and the name, type, size and "
-                 "timestamps are read from it.\n"
+                 "timestamps are read from it. The uploader and the conversation are read from "
+                 "the user and channels columns; a files table without them, as on hickman_a13, "
+                 "keeps them only in file_blob, and there the user field and every id in its "
+                 "channels, groups and ims lists are read, joined with commas. On hickman_a13 "
+                 "Deleted was No on every row.\n"
                  "The cached copy is linked by recorded identity rather than by correlation. The "
                  "app's image cache keeps DiskLruCache files: a journal, and a <key>.0 and <key>.1 "
                  "file per entry. The journal lists keys and does not say how a key is made. That "
@@ -165,9 +169,10 @@ __artifacts_v2__ = {
                  "thumbnail, so the Matched On column records which URL produced the hit and "
                  "therefore whether the checked-in image is the full file or a thumbnail.\n"
                  "No match means no .1 file under slack_image_cache is named with the SHA-256 of one "
-                 "of those URLs. The older cache on pixel3_a12 names its files with 32 hexadecimal "
-                 "characters and is not matched, so no match does not show that no copy is in the extraction, "
-                 "or that the file was never on the device.",
+                 "of those URLs. The older cache on pixel3_a12 and hickman_a13 names its files with 32 "
+                 "hexadecimal characters and is not matched, so on hickman_a13 Cached Copy and "
+                 "Matched On are empty on every row. No match does not show that no copy is in the "
+                 "extraction, or that the file was never on the device.",
         "paths": ('*/com.Slack/databases/org_*',
                   '*/com.Slack/cache/slack_image_cache/*/*'),
         "output_types": "standard",
@@ -175,6 +180,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | Slack | 4 rows",
             "pixel3_a12": "Android 12 | Slack | 0 rows, no files table in the workspace store",
+            "hickman_a13": "Android 13 | Slack | 4 rows",
         },
     },
     "slack_account": {
@@ -543,22 +549,26 @@ def slack_files(context):
         if not does_table_exist_in_db(source_path, 'files'):
             continue
         users, conversations = _lookups(source_path)
-        query = 'SELECT id, file_blob, user, channels, title, deleted FROM files'
-        for record in get_sqlite_db_records(source_path, query):
+        # A store without the user and channels columns keeps them only in file_blob.
+        query = 'SELECT id, file_blob, user, channels, deleted FROM files'
+        for record in get_sqlite_db_records(source_path, null_absent_columns(source_path, query)):
             blob = _json_or_empty(record[1])
             media, matched_on = _match_cached_file(blob, cache)
-            name, real_name = users.get(record[2], ('', ''))
-            conversation = conversations.get(record[3], ('', ''))[0]
+            uploader = record[2] or blob.get('user') or ''
+            name, real_name = users.get(uploader, ('', ''))
+            channel_ids = [record[3]] if record[3] else [
+                c for field in ('channels', 'groups', 'ims') for c in blob.get(field) or []]
+            conversation = ', '.join(conversations.get(c, ('', ''))[0] or c for c in channel_ids)
             data_list.append((
                 convert_unix_ts_to_utc(int(blob['created'])) if str(blob.get('created', '')).isdigit() else '',
                 blob.get('name', ''),
                 media,
                 matched_on,
-                real_name or name or record[2] or '',
-                conversation or record[3] or '',
+                real_name or name or uploader,
+                conversation,
                 blob.get('mimetype', ''),
                 blob.get('size', ''),
-                'Yes' if record[5] else 'No',
+                'Yes' if record[4] else 'No',
                 record[0],
             ))
             row_stores.append(source_path)
