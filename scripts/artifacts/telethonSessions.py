@@ -47,7 +47,7 @@ __artifacts_v2__ = {
                        "and the type and length of its authorisation keys",
         "author": "@prcharan592",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per row of the sessions table of each Telethon session found: files named "
@@ -56,7 +56,7 @@ __artifacts_v2__ = {
                  "zip holds several entries of one name, each is read and named <zip>!/<member> (zip entry N), N "
                  "being its position in the zip). A .session file is read only when "
                  "it is a SQLite database holding both a sessions and an entities table; other programs also "
-                 "use the extension. Auth Key Status and Temp Auth Key Status give only the stored value's type "
+                 "use the extension, and a .session that is not read is logged with the reason. Auth Key Status and Temp Auth Key Status give only the stored value's type "
                  "and length in bytes: neither key is copied into the report, and entity access hashes are "
                  "not read. In Telethon's source (sessions/sqlite.py at commit "
                  "dab6bc4d4fc0c7815f6f19c6f643d9f75d2d930c, _update_session_table) an empty key is written as a "
@@ -81,8 +81,9 @@ __artifacts_v2__ = {
                  "unfinished write only when the journal belongs to that write. A .session member of a zip with "
                  "no -wal, -shm or -journal member beside it is read in memory; one with any of them is written "
                  "with them to a temporary folder, read there the same way, and the folder removed. A zip member "
-                 "over 64 MiB, one compressed other than stored or deflate, an encrypted member, a sidecar member "
-                 "that cannot be read, one whose temporary copy cannot be made, one of several entries of a name whose sidecar cannot be matched to it, "
+                 "over 64 MiB, one compressed other than stored or deflate, one holding fewer bytes than the zip "
+                 "records, an encrypted member, a sidecar member that cannot be read, one whose temporary copy "
+                 "cannot be made, one of several entries of a name whose sidecar cannot be matched to it, "
                  "a member whose name holds a NUL, a .session file or member that is not SQLite, and "
                  "a database SQLite cannot read are logged and left out. Zips elsewhere, in Download among them, "
                  "are not opened. Files are found the way ALEAPP's seekers match Android evidence, case for case: "
@@ -115,7 +116,7 @@ __artifacts_v2__ = {
                        "the client resolved), with the session that holds each",
         "author": "@prcharan592",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per row of the entities table of each Telethon session found, read from the same "
@@ -123,8 +124,8 @@ __artifacts_v2__ = {
                  "session, and Session Name and Source File say which. A session whose entity rows cannot be "
                  "read is logged and its entities are left out; its "
                  "Telethon - Sessions row is kept. A stored text value that is not valid UTF-8 is shown with "
-                 "U+FFFD in place of the bytes that do not decode; the row and the session's other rows are kept. Rows are entities the client "
-                 "resolved, not a contact list. The access hash column is not read. Entity ID is the marked id "
+                 "U+FFFD in place of the bytes that do not decode; the row and the session's other rows are kept. "
+                 "Rows are entities the client resolved, not a contact list. The access hash column is not read. Entity ID is the marked id "
                  "as stored; Entity Kind is derived from it as Telethon's utils.resolve_id does (commit "
                  "dab6bc4d4fc0c7815f6f19c6f643d9f75d2d930c): zero or more is a user, below -1000000000000 a "
                  "channel, otherwise a basic group. Telethon's _save_states_and_entities (same commit) writes "
@@ -144,8 +145,8 @@ __artifacts_v2__ = {
     },
 }
 
-import math
 import filecmp
+import math
 import os
 import shutil
 import sqlite3
@@ -241,10 +242,13 @@ def _read_session(db, where):
         tables = {row[0].lower() for row in cursor.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'")}
         if not {'sessions', 'entities'} <= tables:
+            logfunc(f'Telethon: {where} is SQLite without a sessions and an entities table, not read')
             return None
         session_columns = _columns(cursor, 'sessions')
         entity_columns = _columns(cursor, 'entities')
         if 'dc_id' not in session_columns or 'id' not in entity_columns:
+            logfunc(f'Telethon: {where} has sessions and entities tables without the dc_id and id columns '
+                    'Telethon writes, not read')
             return None
     except sqlite3.Error as error:
         logfunc(f'Telethon: could not read {where}: {_error_text(error)}')
@@ -433,13 +437,14 @@ def _read_in_memory(data, where):
         db.close()
 
 
-def _reader(where):
-    """A reader for read_sqlite_with_rollback.
+def _reader(where, calls):
+    """A reader for read_sqlite_with_rollback, counting its calls in calls[0].
 
     Its first query is outside _read_session, whose own error handling would otherwise
     take the error a hot journal raises for the helper to see.
     """
     def read(db):
+        calls[0] += 1
         db.execute('SELECT count(*) FROM sqlite_master').fetchone()
         return _read_session(db, where)
     return read
@@ -451,8 +456,9 @@ def _read_with_sidecars(path, where):
     SQLite reads a -wal beside the file itself; the helper rolls a hot journal back on a
     temporary copy and logs which state it read.
     """
+    calls = [0]
     try:
-        content, _journal = read_sqlite_with_rollback(path, _reader(where), f'Telethon: {where}')
+        content, _journal = read_sqlite_with_rollback(path, _reader(where, calls), f'Telethon: {where}')
     except UnsoundDatabaseError as error:
         logfunc(f'Telethon: {where} not read: {error}')
         return None
@@ -463,6 +469,9 @@ def _read_with_sidecars(path, where):
         # The helper copies the file to a temporary folder for a hot journal.
         logfunc(f'Telethon: could not read {where}: {_error_detail(error)}')
         return None
+    if not calls[0]:
+        # The helper returns nothing, without calling the reader, when SQLite cannot open the file.
+        logfunc(f'Telethon: {where} could not be opened by SQLite, not read')
     return content
 
 
@@ -636,7 +645,7 @@ def _same_file(first, second):
 
 
 def _complete_views(candidates):
-    """candidates without a staged database that another storage view of it holds more completely.
+    """(kept, dropped): candidates split on whether another storage view holds the database more completely.
 
     unique_files keeps each storage view whose state differs, so a copy beside its -wal and
     a copy of the same file without it are both kept. When the main files are byte
@@ -662,7 +671,30 @@ def _complete_views(candidates):
                             f'{", ".join(sorted(set(theirs) - set(mine)))} beside it')
                     dropped.add(path)
                     break
-    return [(relative, path) for relative, path in candidates if path not in dropped]
+    return ([(relative, path) for relative, path in candidates if path not in dropped],
+            [(relative, path) for relative, path in candidates if path in dropped])
+
+
+def _member_identity(where):
+    """What names a session within its file: a zip member's path and entry position, or nothing.
+
+    where is the relative path of a staged file, or of a zip followed by '!/' and the
+    member (with ' (zip entry N)' for one of several entries of a name).
+    """
+    return where.split('!/', 1)[1] if '!/' in where else ''
+
+
+def _union_views(context, rows_by_path, source):
+    """Rows of every file read, with a row two storage views of one file share listed once.
+
+    union_view_rows compares rows without their Source File, which differs between views
+    of one file only in the storage prefix. Within a zip it also names the member, so the
+    member's identity is compared as a hidden last value: rows of a/bot.session in one
+    view of a zip and of b/bot.session in another are different sessions, both kept.
+    """
+    tagged = [(path, [tuple(row) + (_member_identity(row[source]),) for row in rows])
+              for path, rows in rows_by_path.items()]
+    return [row[:-1] for row in union_view_rows(context, tagged, ignore=(source,))]
 
 
 def telethon_sessions(context):
@@ -670,7 +702,7 @@ def telethon_sessions(context):
 
     Before the sessions of each file examined (a .session file or a zip) comes one
     (None, None, source path, None), so a file is recorded as examined even when it holds
-    no Telethon session.
+    no Telethon session or is a storage view set aside for a more complete one.
     """
     candidates = []
     sidecars = []
@@ -691,7 +723,9 @@ def telethon_sessions(context):
             sidecars.append((relative, path))
         elif lowered.endswith(_SESSION_SUFFIX) or lowered.endswith('.zip'):
             candidates.append((relative, path))
-    candidates = _complete_views(candidates)
+    candidates, set_aside = _complete_views(candidates)
+    for _relative, path in sorted(set_aside):
+        yield None, None, path, None  # examined, logged, and not read
     for relative, path in sorted(sidecars):
         if path.rsplit('-', 1)[0] not in found_files:
             logfunc(f'Telethon: {relative} has no database beside it, not read')
@@ -736,8 +770,7 @@ def get_telethon_sessions(context):
                 '' if session['port'] is None else session['port'], session['auth_key'],
                 session['tmp_auth_key'], '' if session['takeout'] is None else session['takeout'],
                 version, count, where))
-    data_list = union_view_rows(context, list(rows_by_path.items()), ignore=(len(data_headers) - 1,))
-    return data_headers, data_list, _source_path(sources)
+    return data_headers, _union_views(context, rows_by_path, len(data_headers) - 1), _source_path(sources)
 
 
 @artifact_processor
@@ -755,5 +788,4 @@ def get_telethon_entities(context):
             data_list.append((
                 _utc(date), entity_id, _entity_kind(entity_id), entity_name or '', username or '',
                 '' if phone is None else str(phone), name, where))
-    data_list = union_view_rows(context, list(rows_by_path.items()), ignore=(len(data_headers) - 1,))
-    return data_headers, data_list, _source_path(sources)
+    return data_headers, _union_views(context, rows_by_path, len(data_headers) - 1), _source_path(sources)

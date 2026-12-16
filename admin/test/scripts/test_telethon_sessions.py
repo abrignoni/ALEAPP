@@ -233,6 +233,8 @@ class SchemaTests(TelethonTestBase):
         rows, source = self.sessions()
         self.assertEqual(rows, [])
         self.assertIn('Telethon: a/random.session is not a plain SQLite database, not read', self.logs)
+        self.assertIn('Telethon: a/browser.session is SQLite without a sessions and an entities table, not read',
+                      self.logs)
         # Both were examined, so the report says where it looked even with no rows.
         self.assertEqual(source.split('\n'), sorted([self.path('a/browser.session'), self.path('a/random.session')]))
 
@@ -686,6 +688,12 @@ class SidecarTests(TelethonTestBase):
             archive.writestr(name, data)
         return buffer.getvalue()
 
+    def test_session_sqlite_cannot_open_is_logged(self):
+        self.add('a/locked.session', fixture.session_bytes(8))
+        with mock.patch('scripts.sqlite_journal.open_sqlite_db_readonly', return_value=None):
+            self.assertEqual(self.sessions()[0], [])
+        self.assertIn('Telethon: a/locked.session could not be opened by SQLite, not read', self.logs)
+
     def test_backslash_is_part_of_a_posix_name(self):
         if os.sep != '/':
             self.skipTest('a backslash is a separator on this platform')
@@ -727,6 +735,7 @@ class SidecarTests(TelethonTestBase):
         self.assertEqual([(r['Entities Cached'], r['Source File']) for r in sessions],
                          [(2, 'data/user/0/com.termux/files/home/walbot.session')])
         self.assertFalse(any('has no database beside it' in line for line in self.logs), self.logs)
+        self.assertIn(alias, self.sessions()[1].split('\n'))  # examined, so in the source path
         self.assertIn('Telethon: data/data/com.termux/files/home/walbot.session not read: '
                       'data/user/0/com.termux/files/home/walbot.session is the same database with -wal beside it',
                       self.logs)
@@ -743,6 +752,29 @@ class SidecarTests(TelethonTestBase):
         rows = self.sessions()[0]
         self.assertEqual(sorted(r['Entities Cached'] for r in rows), [1, 2])
         self.assertFalse(any('is the same database with' in line for line in self.logs), self.logs)
+
+    def test_storage_views_of_a_zip_keep_members_of_one_name_apart(self):
+        # Two differing views of one zip; same-named sessions under different member paths.
+        session = fixture.session_bytes(8)
+        first = 'data/user/0/org.telegram.messenger/files/Telegram/Telegram Files/kit.zip'
+        second = 'data/data/org.telegram.messenger/files/Telegram/Telegram Files/kit.zip'
+        self.add_zip(first, [('a/bot.session', session)])
+        self.add_zip(second, [('b/bot.session', session)])
+        self.add_zip(f'{TELEGRAM_FILES}/same.zip', [('c/bot.session', session)])
+        sessions = self.sessions()[0]
+        self.assertEqual(sorted(r['Source File'] for r in sessions),
+                         sorted([f'{second}!/b/bot.session', f'{first}!/a/bot.session',
+                                 f'{TELEGRAM_FILES}/same.zip!/c/bot.session']))
+        entities = self.entities()[0]
+        self.assertEqual(len(entities), 3 * len([r for r in entities if r['Source File'].endswith('c/bot.session')]))
+
+    def test_identical_rows_of_one_member_in_two_views_are_listed_once(self):
+        session = fixture.session_bytes(8)
+        first = 'data/user/0/org.telegram.messenger/files/Telegram/Telegram Files/kit.zip'
+        second = 'data/data/org.telegram.messenger/files/Telegram/Telegram Files/kit.zip'
+        self.add_zip(first, [('a/bot.session', session), ('readme.txt', b'one')])
+        self.add_zip(second, [('a/bot.session', session), ('readme.txt', b'two')])  # the zips differ
+        self.assertEqual(len(self.sessions()[0]), 1)
 
     def test_zip_member_shorter_than_recorded_is_not_read(self):
         db, wal = fixture.wal_session_bytes()
