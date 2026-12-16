@@ -713,6 +713,51 @@ class SidecarTests(TelethonTestBase):
         self.assertTrue(any('bad.session could not be read from its zip: OverflowError' in line
                             for line in self.logs), self.logs)
 
+    def test_storage_view_with_the_wal_is_not_set_aside(self):
+        # The same database under two storage paths; only the /data/user/0 copy has the -wal.
+        with_wal = self.path('data/user/0/com.termux/files/home/walbot.session')
+        fixture.make_wal_session(with_wal)
+        alias = self.path('data/data/com.termux/files/home/walbot.session')
+        shutil.copyfile(with_wal, alias)
+        self.files.extend([alias, with_wal, with_wal + '-wal', with_wal + '-shm'])
+        entities = self.entities()[0]
+        # The -wal's commit is read, and an entity both copies hold is listed once.
+        self.assertEqual(sorted(r['Entity ID'] for r in entities), [fixture.USER[0], fixture.USER_TWO[0]])
+        sessions = self.sessions()[0]
+        self.assertEqual([(r['Entities Cached'], r['Source File']) for r in sessions],
+                         [(2, 'data/user/0/com.termux/files/home/walbot.session')])
+        self.assertFalse(any('has no database beside it' in line for line in self.logs), self.logs)
+        self.assertIn('Telethon: data/data/com.termux/files/home/walbot.session not read: '
+                      'data/user/0/com.termux/files/home/walbot.session is the same database with -wal beside it',
+                      self.logs)
+
+    def test_storage_views_with_different_wals_are_both_read(self):
+        first = self.path('data/user/0/com.termux/files/home/two.session')
+        fixture.make_wal_session(first)
+        second = self.path('data/data/com.termux/files/home/two.session')
+        shutil.copyfile(first, second)
+        shutil.copyfile(first + '-wal', second + '-wal')
+        with open(second + '-wal', 'r+b') as handle:  # a different -wal: its last frame cut off
+            handle.truncate(os.path.getsize(second + '-wal') - 1)
+        self.files.extend([first, first + '-wal', second, second + '-wal'])
+        rows = self.sessions()[0]
+        self.assertEqual(sorted(r['Entities Cached'] for r in rows), [1, 2])
+        self.assertFalse(any('is the same database with' in line for line in self.logs), self.logs)
+
+    def test_zip_member_shorter_than_recorded_is_not_read(self):
+        db, wal = fixture.wal_session_bytes()
+        raw = bytearray(fixture.build_zip([('w.session', db), ('w.session-wal', wal)]))
+        name = b'w.session-wal'
+        local = raw.index(b'PK\x03\x04' + raw[raw.index(name) - 26:raw.index(name) - 26 + 0])  # placeholder
+        local = raw.rfind(b'PK\x03\x04', 0, raw.index(name))
+        central = raw.rfind(b'PK\x01\x02', 0, raw.rindex(name))
+        struct.pack_into('<I', raw, local + 22, len(wal) + 4096)     # recorded uncompressed size
+        struct.pack_into('<I', raw, central + 24, len(wal) + 4096)
+        self.add(f'{TELEGRAM_FILES}/short.zip', bytes(raw))
+        self.assertEqual(self.entities()[0], [])
+        self.assertTrue(any(f'records {len(wal) + 4096} bytes and it holds {len(wal)}' in line
+                            for line in self.logs), self.logs)
+
     def test_orphan_sidecars_in_a_zip_are_logged(self):
         db, wal = fixture.wal_session_bytes()
         self.add_zip(f'{TELEGRAM_FILES}/o.zip', [('kept.session', db), ('gone.session-wal', wal),

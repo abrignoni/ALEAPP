@@ -94,7 +94,11 @@ __artifacts_v2__ = {
                  "A session's -wal, -shm and -journal are matched only so they are staged beside it; "
                  "none is read on its own, and one without its database is logged and passed over. "
                  "Every .session file and zip examined is named in the source path, whether or not it held a "
-                 "Telethon session. Validation boundary: built from "
+                 "Telethon session. Where the extraction holds one file under more than one storage path "
+                 "(/data/data and /data/user/0, say), a copy whose main file is byte identical to another's but "
+                 "lacks a -wal or -journal that copy has is logged and not read; other copies whose database, "
+                 "-wal or -journal differ are each read, and a row they share is listed once, under the first "
+                 "copy read. Validation boundary: built from "
                  "Telethon's source; run on synthetic databases (schemas 4, 6, 7 and 8) and on two real "
                  "extractions whose sessions were all schema 7 files inside zips, with no -wal or -journal. On "
                  "those, Port, Auth Key Status, Temp Auth Key Status and Schema Version each held one value "
@@ -141,6 +145,7 @@ __artifacts_v2__ = {
 }
 
 import math
+import filecmp
 import os
 import shutil
 import sqlite3
@@ -149,7 +154,7 @@ import zipfile
 import zlib
 from datetime import datetime, timedelta, timezone
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import canonical_path, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, is_sqlite_sidecar, logfunc
 from scripts.sqlite_journal import UnsoundDatabaseError, read_sqlite_with_rollback
 
@@ -396,6 +401,10 @@ def _read_member(archive, info, where):
         # The size the zip records was smaller than what it holds.
         logfunc(f'Telethon: {where} not read: holds more than the {MAX_MEMBER_BYTES} byte limit')
         return None
+    if len(data) != info.file_size:
+        # A deflate stream can end, and pass its CRC, short of the size the zip records.
+        logfunc(f'Telethon: {where} not read: the zip records {info.file_size} bytes and it holds {len(data)}')
+        return None
     return data
 
 
@@ -601,6 +610,61 @@ def _file_session(path, where):
     return _read_with_sidecars(path, where)
 
 
+#: Sidecars that hold what the main file does not, and the size up to which one holds
+#: nothing: a -wal of only its 32-byte header, or an empty -journal. The -shm is an index
+#: SQLite rebuilds from the -wal.
+_CONTENT_SIDECARS = (('-wal', 32), ('-journal', 0))
+
+
+def _sidecar_content(path):
+    """{suffix: path} of the content sidecars beside a database that hold something."""
+    held = {}
+    for suffix, empty_size in _CONTENT_SIDECARS:
+        try:
+            if os.path.getsize(path + suffix) > empty_size:
+                held[suffix] = path + suffix
+        except OSError:
+            pass
+    return held
+
+
+def _same_file(first, second):
+    try:
+        return filecmp.cmp(first, second, shallow=False)
+    except OSError:
+        return False
+
+
+def _complete_views(candidates):
+    """candidates without a staged database that another storage view of it holds more completely.
+
+    unique_files keeps each storage view whose state differs, so a copy beside its -wal and
+    a copy of the same file without it are both kept. When the main files are byte
+    identical and one copy has every content sidecar the other has, the same, and more,
+    the other is the same file copied without part of its state: it is left out, logged.
+    Copies whose sidecars differ otherwise are both read.
+    """
+    groups = {}
+    for relative, path in candidates:
+        if path.lower().endswith(_SESSION_SUFFIX):
+            groups.setdefault(canonical_path(relative)[0], []).append((relative, path))
+    dropped = set()
+    for copies in groups.values():
+        for relative, path in copies:
+            mine = _sidecar_content(path)
+            for other_relative, other in copies:
+                theirs = _sidecar_content(other)
+                if (other != path and other not in dropped and len(theirs) > len(mine)
+                        and all(suffix in theirs and _same_file(held, theirs[suffix])
+                                for suffix, held in mine.items())
+                        and _same_file(path, other)):
+                    logfunc(f'Telethon: {relative} not read: {other_relative} is the same database with '
+                            f'{", ".join(sorted(set(theirs) - set(mine)))} beside it')
+                    dropped.add(path)
+                    break
+    return [(relative, path) for relative, path in candidates if path not in dropped]
+
+
 def telethon_sessions(context):
     """(session name, where, source path, content) for every Telethon session found, in path order.
 
@@ -610,7 +674,11 @@ def telethon_sessions(context):
     """
     candidates = []
     sidecars = []
-    for path in unique_files(context):
+    # Every copy of a database whose state differs (its bytes, or its -wal or -journal) is
+    # kept, so a copy whose sidecars hold committed or uncommitted changes is not set aside
+    # for a storage view of it that has none; union_view_rows reports the rows they share once.
+    found_files = {str(found) for found in context.get_files_found()}
+    for path in unique_files(context, keep_differing_views=True):
         if not os.path.isfile(path):
             continue
         relative = str(context.get_relative_path(path))
@@ -623,9 +691,9 @@ def telethon_sessions(context):
             sidecars.append((relative, path))
         elif lowered.endswith(_SESSION_SUFFIX) or lowered.endswith('.zip'):
             candidates.append((relative, path))
-    databases = {path for _relative, path in candidates}
+    candidates = _complete_views(candidates)
     for relative, path in sorted(sidecars):
-        if path.rsplit('-', 1)[0] not in databases:
+        if path.rsplit('-', 1)[0] not in found_files:
             logfunc(f'Telethon: {relative} has no database beside it, not read')
     for relative, path in sorted(candidates):
         yield None, None, path, None
@@ -647,10 +715,11 @@ def get_telethon_sessions(context):
     data_headers = (('Update State Date', 'datetime'), 'Session Name', 'DC ID', 'Server Address', 'Port',
                     'Auth Key Status', 'Temp Auth Key Status', 'Takeout ID', 'Schema Version',
                     'Entities Cached', 'Source File')
-    data_list = []
+    rows_by_path = {}
     sources = []
     for name, where, path, content in telethon_sessions(context):
         sources.append(path)
+        data_list = rows_by_path.setdefault(path, [])
         if content is None:
             continue
         version = '' if content['version'] is None else content['version']
@@ -667,6 +736,7 @@ def get_telethon_sessions(context):
                 '' if session['port'] is None else session['port'], session['auth_key'],
                 session['tmp_auth_key'], '' if session['takeout'] is None else session['takeout'],
                 version, count, where))
+    data_list = union_view_rows(context, list(rows_by_path.items()), ignore=(len(data_headers) - 1,))
     return data_headers, data_list, _source_path(sources)
 
 
@@ -674,14 +744,16 @@ def get_telethon_sessions(context):
 def get_telethon_entities(context):
     data_headers = (('Cached At', 'datetime'), 'Entity ID', 'Entity Kind', 'Entity Name', 'Username',
                     'Entity Phone', 'Session Name', 'Source File')
-    data_list = []
+    rows_by_path = {}
     sources = []
     for name, where, path, content in telethon_sessions(context):
         sources.append(path)
+        data_list = rows_by_path.setdefault(path, [])
         if content is None:
             continue
         for entity_id, entity_name, username, phone, date in content['entities'] or ():
             data_list.append((
                 _utc(date), entity_id, _entity_kind(entity_id), entity_name or '', username or '',
                 '' if phone is None else str(phone), name, where))
+    data_list = union_view_rows(context, list(rows_by_path.items()), ignore=(len(data_headers) - 1,))
     return data_headers, data_list, _source_path(sources)
