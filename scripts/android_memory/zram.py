@@ -143,6 +143,19 @@ def lzo1x_decompress(src, limit=4096):
     return bytes(out)
 
 
+def _has_zstd():
+    try:
+        from compression import zstd as _z   # pylint: disable=import-outside-toplevel,unused-import
+        return True
+    except ImportError:
+        pass
+    try:
+        import zstd as _z2                   # pylint: disable=import-outside-toplevel,unused-import
+        return True
+    except ImportError:
+        return False
+
+
 def _zstd(data):
     try:
         from compression import zstd as z    # Python 3.14 and later  # pylint: disable=import-outside-toplevel
@@ -322,6 +335,10 @@ class Zram:
             self.why = 'zram device not found (%d candidates)' % len(devs)
             return
         self.table, self.compressor = devs.pop()
+        if self.compressor == 'zstd' and not _has_zstd():
+            self.why = 'zram blocks are zstd and no zstd decoder is installed (Python 3.14, or the zstd package)'
+            self.table = None
+            return
         # Entry size and index width. Under a wrong entry size a slot can still land on the start of a real entry
         # (another slot's) and lead to a real block, so the most blocks found does not decide it. The true size
         # divides the table offset of every real block found under any size, and is the largest size that does.
@@ -388,7 +405,9 @@ class Zram:
             return None, 'zram block runs on into another page, not read'
         try:
             out = decompress(self.compressor, bytes(self.m[pf + o + 8:pf + o + 8 + size]))
-        except DecompressError:
+        except DecompressError as ex:
+            if str(ex).startswith('no zstd decoder'):
+                return None, 'zram blocks are zstd and no zstd decoder is installed'
             return None, 'zram block did not decompress'
         if len(out) != 4096:
             return None, 'zram block did not decompress to one page'

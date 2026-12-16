@@ -366,8 +366,9 @@ def run_kernel_stage(m, db, outdir, order=None):
         mm = kernel_mm.MM(k, log=lambda s: print(s, flush=True))
         if mm.ok:
             gone, live, n = mm.swapped_pages()
-            print('    process memory: %d of %d page entries of %d processes are of pages swapped out of RAM; those are '
-                  'read from zram where it can be found' % (gone, gone + live, n), flush=True)
+            print('    process memory: %d of %d page entries of %d processes are of pages swapped out of RAM%s'
+                  % (gone, gone + live, n, '. Command lines and logd messages on such pages are read from zram when it is found'
+                     if gone else ''), flush=True)
             if gone:
                 mm.swap = zram.lazy(k, mm.phys, mm.levels, log=lambda s: print(s, flush=True), path=DUMP_PATH)
         cmd, maps, storage = mm.collect()
