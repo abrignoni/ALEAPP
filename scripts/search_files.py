@@ -23,6 +23,7 @@ Functions:
 import time as timex
 import atexit
 import bisect
+from array import array
 import importlib
 import os
 import tarfile
@@ -152,37 +153,51 @@ class _NameGroup:
     position of each in the seeker's own list of names.
 
     The targets are joined into one string, so finding the names that hold a
-    pattern's literal is a str.find run in C, not a Python call per name. A target
-    holding the separator keeps the per-name scan instead."""
+    pattern's literal is a str.find run in C, not a Python call per name, and each
+    target is read back out of that string. A target holding the separator keeps
+    the per-name scan instead. ``originals`` are the targets as matched, when the
+    joined ones are lowercased."""
 
     _SEPARATOR = '\n'
 
-    def __init__(self, positions, strings):
-        self.positions = positions
-        self.strings = strings
+    def __init__(self, positions, strings, originals=None):
+        self.positions = array('q', positions)
+        self._originals = originals
+        self._strings = None
         self._joined = None
-        if not any(self._SEPARATOR in string for string in strings):
-            self._joined = self._SEPARATOR.join(strings) + self._SEPARATOR
-            self._starts = []
-            start = 0
-            for string in strings:
-                self._starts.append(start)
-                start += len(string) + 1
+        if any(self._SEPARATOR in string for string in strings):
+            self._strings = strings
+            return
+        self._joined = self._SEPARATOR.join(strings) + self._SEPARATOR
+        # where each target starts, and one past the end of the last
+        self._starts = array('q', [0])
+        start = 0
+        for string in strings:
+            start += len(string) + 1
+            self._starts.append(start)
 
-    def candidates(self, literal):
-        """The positions of the targets that hold literal, in order; all of them
-        when there is no literal."""
-        if not literal:
-            return self.positions
+    def _searched(self, k):
         if self._joined is None:
-            return [position for position, string in zip(self.positions, self.strings)
-                    if literal in string]
+            return self._strings[k]
+        return self._joined[self._starts[k]:self._starts[k + 1] - 1]
+
+    def target(self, k):
+        """The kth target, as _PathPattern.matches takes it."""
+        return self._originals[k] if self._originals is not None else self._searched(k)
+
+    def slots(self, literal):
+        """The slots of the targets that hold literal, in order; all of them when
+        there is no literal."""
+        if not literal:
+            return range(len(self.positions))
+        if self._joined is None:
+            return [k for k, string in enumerate(self._strings) if literal in string]
         found = []
         index = self._joined.find(literal)
         while index != -1:
             k = bisect.bisect_right(self._starts, index) - 1
-            found.append(self.positions[k])
-            index = self._joined.find(literal, self._starts[k] + len(self.strings[k]) + 1)
+            found.append(k)
+            index = self._joined.find(literal, self._starts[k + 1])
         return found
 
 
@@ -195,26 +210,31 @@ class _NameIndex:
     """
 
     def __init__(self, entries):
-        self.targets = []
-        exact, folded = [], []
+        exact, exact_targets, folded, folded_targets = [], [], [], []
         for position, entry in enumerate(entries):
             if entry is None:
-                self.targets.append(None)
                 continue
             target, folds = entry
-            self.targets.append(target)
-            (folded if folds else exact).append(position)
-        self._exact = _NameGroup(exact, [self.targets[p] for p in exact])
-        self._folded = _NameGroup(folded, [self.targets[p].lower() for p in folded])
+            if folds:
+                folded.append(position)
+                folded_targets.append(target)
+            else:
+                exact.append(position)
+                exact_targets.append(target)
+        self._exact = _NameGroup(exact, exact_targets)
+        self._folded = _NameGroup(folded, [target.lower() for target in folded_targets],
+                                  folded_targets)
         self._mixed = bool(exact) and bool(folded)
 
     def positions(self, pattern):
         """The positions of the names pattern matches, in the seeker's order."""
-        found = [p for p in self._exact.candidates(pattern.required)
-                 if pattern.matches(self.targets[p], False)]
-        if self._folded.positions:
-            found.extend(p for p in self._folded.candidates(pattern.folded_required)
-                         if pattern.matches(self.targets[p], True))
+        found = []
+        for group, literal, folds in ((self._exact, pattern.required, False),
+                                      (self._folded, pattern.folded_required, True)):
+            if not group.positions:
+                continue
+            found.extend(group.positions[k] for k in group.slots(literal)
+                         if pattern.matches(group.target(k), folds))
         if self._mixed:
             found.sort()
         return found
@@ -645,20 +665,6 @@ class FileSeekerBase:
         folds = bool(self._fold_roots) and form.lstrip('/').startswith(self._fold_roots)
         return 'root/' + form, folds
 
-    _name_index = None
-
-    def _match_entries(self):
-        '''(target, folds) for each name search() and peek() walk, in their order, or
-        None for a name they never match. A seeker that does not match by index has none.'''
-        return ()
-
-    def _matching_positions(self, pattern):
-        '''The positions, in the seeker's own list, of the names pattern matches.
-        The index is built on first use, after the seeker has listed its input.'''
-        if self._name_index is None:
-            self._name_index = _NameIndex(self._match_entries())
-        return self._name_index.positions(pattern)
-
     def cleanup(self):
         '''close any open handles'''
 
@@ -673,7 +679,25 @@ class FileSeekerBase:
         )
 
 
-class FileSeekerDir(FileSeekerBase):
+class _IndexedNames:
+    """search() and peek() through a _NameIndex of the seeker's names."""
+
+    _name_index = None
+
+    def _match_entries(self):
+        '''(target, folds) for each name search() and peek() walk, in their order, or
+        None for a name they never match.'''
+        raise NotImplementedError
+
+    def _matching_positions(self, pattern):
+        '''The positions, in the seeker's own list, of the names pattern matches.
+        The index is built on first use, after the seeker has listed its input.'''
+        if self._name_index is None:
+            self._name_index = _NameIndex(self._match_entries())
+        return self._name_index.positions(pattern)
+
+
+class FileSeekerDir(_IndexedNames, FileSeekerBase):
     """
     This class extends FileSeekerBase to provide functionality for searching files
     within a directory structure, copying matched files to a destination folder,
@@ -997,7 +1021,7 @@ def tar_member_times(member):
                         zero_is_unset=False)
 
 
-class FileSeekerTar(FileSeekerBase):
+class FileSeekerTar(_IndexedNames, FileSeekerBase):
     """
     This is a class that extends FileSeekerBase to facilitate searching and extracting files
     from a tar archive. It supports both gzip and regular tar files.
@@ -1583,7 +1607,7 @@ def _clbx_seconds(nanoseconds):
     return seconds
 
 
-class FileSeekerZip(FileSeekerBase):
+class FileSeekerZip(_IndexedNames, FileSeekerBase):
     """
     This is a class that extends FileSeekerBase to facilitate searching and extracting files from a ZIP archive.
     Attributes:
