@@ -16,34 +16,28 @@ looked up with PRAGMA table_info, so a column a file lacks is reported blank.
 The file holds the account's authorisation key, which is enough to act as that
 account. No query selects either key or any entity access hash, so none reaches
 a row, the source path or a log line: the queries ask SQLite only for each key's
-type and length. (Reading a zip member, or a session with a hot journal, does
-hold the whole database, keys included, in memory while it is opened.)
+type and length. (The whole database, keys included, is still held in memory
+while it is read, and the cases below where a copy is written to disk hold it
+there until it has been read.)
 
 Sessions are read from ``.session`` files anywhere in the extraction, and from
 ``.session`` members of zips under a ``Telegram/Telegram Files`` or
 ``Telegram/Telegram Documents`` folder, the folders Telegram clients saved such
 zips in on the real extractions this parser was checked against (the paths
 only are recorded here; nothing from them is in this repository). Other zips,
-those in ``Download`` among them, are not opened. A zip member is read
-into memory (at most 64 MiB) and opened with sqlite3 deserialize, so no copy of
-it is written to disk; a ``-wal`` member beside it is applied in memory, up to
-its last committed transaction whose salts and checksums verify. The rebuilt
-database is held to the same 64 MiB. A zip may hold several entries of one
-name: each is read. A session whose -wal or journal exists but cannot be read,
-or cannot be matched to it alone, is logged and not read, since its main file
-alone may hold uncommitted or stale content.
+those in ``Download`` among them, are not opened. A zip may hold several
+entries of one name: each is read.
 
+Recovery is left to SQLite and the shared reader, scripts/sqlite_journal.py.
+A staged ``.session`` is read with read_sqlite_with_rollback: SQLite applies a
+``-wal`` beside it, and the helper rolls a hot journal back on a temporary copy
+and logs which state it read. A zip member with no ``-wal``, ``-shm`` or
+``-journal`` member beside it is read into memory (at most 64 MiB, stored or
+deflated only) and opened with sqlite3 deserialize, so nothing is written to
+disk. A member with any of them is written, with them, to a temporary folder
+that is removed once it has been read, and read there with the same helper.
 The paths match a session's ``-wal``, ``-shm`` and ``-journal`` only so that the
-seeker stages them beside it; a sidecar is never opened on its own. SQLite
-reads a staged file's ``-wal`` and ``-shm`` through the database. A hot
-rollback journal makes a read-only open fail, so a session with one, staged
-or in a zip, is read in memory with the journal rolled back the way SQLite
-would roll it back (https://www.sqlite.org/fileformat2.html#the_rollback_journal).
-A hot journal whose first header is cut short or invalid, or with a record that
-is missing or fails its checksum, is not played back in part: that session is
-logged and not read. A -wal whose page size is not the database's is not applied
-and its session is not read.
-A zip's ``-shm`` member is not needed to apply its ``-wal`` and is not read.
+seeker stages them beside it; a sidecar is never opened on its own.
 """
 
 __artifacts_v2__ = {
@@ -79,31 +73,26 @@ __artifacts_v2__ = {
                  "table cannot be read one row with 'sessions table "
                  "could not be read', its entities still listed. A stored text value that is not valid UTF-8 "
                  "is shown with U+FFFD in place of the bytes that do not decode, and the run log counts such values "
-                 "without quoting them; the other values of its row and session are unaffected. A -wal whose format version is not 3007000, or whose "
-                 "page size is not the database's, is not replayed and its session is not read. A session is "
-                 "logged and not read when its -wal or journal would make it larger than 64 MiB, when its -wal "
-                 "or journal exists but cannot be read, when it has both a non-empty -wal and a hot rollback journal "
-                 "(which recovery applies cannot be established), or when a zip holds more than one entry of its name or "
-                 "its sidecar's name so that the sidecar cannot be matched to it: its main file alone could show "
-                 "a transaction that never committed, or miss one that did. A zip member over 64 MiB, an encrypted "
-                 "or unsupported-compression member, and a database SQLite cannot read are logged and left "
-                 "out. Zips elsewhere, in Download among them, are not opened. Files are found the way ALEAPP's "
-                 "seekers match Android evidence, case for case: "
+                 "without quoting them; the other values of its row and session are unaffected. "
+                 "A staged session is read through scripts/sqlite_journal.py: SQLite applies its -wal, and a hot "
+                 "rollback journal is rolled back on a temporary copy, which is read only if it passes SQLite's "
+                 "integrity check, otherwise the file as found if that passes, and otherwise the session is not "
+                 "read; the run log says which state was read, and a rolled-back read is the state before the "
+                 "unfinished write only when the journal belongs to that write. A .session member of a zip with "
+                 "no -wal, -shm or -journal member beside it is read in memory; one with any of them is written "
+                 "with them to a temporary folder, read there the same way, and the folder removed. A zip member "
+                 "over 64 MiB, one compressed other than stored or deflate, an encrypted member, a sidecar member "
+                 "that cannot be read, one of several entries of a name whose sidecar cannot be matched to it, and "
+                 "a database SQLite cannot read are logged and left out. Zips elsewhere, in Download among them, "
+                 "are not opened. Files are found the way ALEAPP's seekers match Android evidence, case for case: "
                  "Telethon's sqlite.py appends a lower-case .session to any session name that does not "
                  "already end in it, so a file renamed afterwards to .SESSION is not found; "
-                 "member names inside a zip are compared whatever their case, and a member's -wal or -journal "
+                 "member names inside a zip are compared whatever their case, and a member's -wal, -shm or -journal "
                  "is its exact name followed by the suffix in any case. "
                  "A session's -wal, -shm and -journal are matched only so they are staged beside it; "
-                 "none is read on its own, and one without its database is logged and passed over. A hot "
-                 "rollback journal (staged or in a zip) is rolled back in memory as SQLite would roll it back, and, "
-                 "as in scripts/sqlite_journal.py, the result is read only if it passes SQLite's integrity check, "
-                 "otherwise the file as found if that passes, and otherwise the session is not read. A journal "
-                 "whose first header is cut short or invalid, or with a record that is missing, names page 0 or fails "
-                 "its checksum, is not played back in part: "
-                 "the session is logged and not read, as the pages after that record may hold an uncommitted "
-                 "change. The run "
-                 "log says which state was read, and a rolled-back read is the state before the unfinished "
-                 "write only when the journal belongs to that write. A -wal in a zip is applied in memory. Validation boundary: built from "
+                 "none is read on its own, and one without its database is logged and passed over. "
+                 "Every .session file and zip examined is named in the source path, whether or not it held a "
+                 "Telethon session. Validation boundary: built from "
                  "Telethon's source; run on synthetic databases (schemas 4, 6, 7 and 8) and on two real "
                  "extractions whose sessions were all schema 7 files inside zips, with no -wal or -journal. On "
                  "those, Port, Auth Key Status, Temp Auth Key Status and Schema Version each held one value "
@@ -152,53 +141,28 @@ __artifacts_v2__ = {
 import math
 import os
 import sqlite3
-import struct
+import tempfile
 import zipfile
 import zlib
 from datetime import datetime, timedelta, timezone
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import artifact_processor, is_sqlite_sidecar, logfunc, open_sqlite_db_readonly
-from scripts.sqlite_journal import integrity_ok
+from scripts.ilapfuncs import artifact_processor, is_sqlite_sidecar, logfunc
+from scripts.sqlite_journal import UnsoundDatabaseError, read_sqlite_with_rollback
 
 _SQLITE_HEADER = b'SQLite format 3\x00'
 _SESSION_SUFFIX = '.session'
-#: A session file is tens of KB. Nothing near this size is one, and a member
+#: A session file is tens of KB. Nothing near this size is one, and a zip member
 #: is held in memory whole, so the bound also caps what one member costs.
 MAX_MEMBER_BYTES = 64 * 1024 * 1024
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 # What reading a zip member can raise: a damaged archive (BadZipFile, EOFError, and
-# each codec's own error: zlib.error for deflate, OSError for bzip2, LZMAError for
-# LZMA and, from Python 3.14, ZstdError for Zstandard), an encrypted member
-# (RuntimeError), a compression method zipfile does not implement
-# (NotImplementedError), and I/O or argument errors.
-_ZIP_ERRORS = [zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError,
-               NotImplementedError, ValueError]
-try:
-    import lzma
-    _ZIP_ERRORS.append(lzma.LZMAError)
-except ImportError:  # Python built without lzma: zipfile cannot read LZMA members either
-    pass
-try:
-    from compression import zstd  # Python 3.14 and later
-    _ZIP_ERRORS.append(zstd.ZstdError)
-except ImportError:
-    pass
-_ZIP_ERRORS = tuple(_ZIP_ERRORS)
+# zlib.error from deflate), an encrypted member (RuntimeError), and I/O or argument
+# errors. Only stored and deflated members are read (see _read_member).
+_ZIP_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError, ValueError)
 
-_JOURNAL_MAGIC = bytes.fromhex('d9d505f920a163d7')
-_JOURNAL_SUFFIX = '-journal'
-
-_WAL_MAGIC = (0x377F0682, 0x377F0683)
-_WAL_FORMAT = 3007000  # the only WAL format version SQLite writes and reads
-
-# A non-empty -wal beside a hot journal: which recovery applies cannot be established
-# from the files, and a stale journal over committed WAL pages can still look sound.
-_COMPETING = ('Telethon: {where} not read: it has both a -wal and a hot rollback journal, so which recovery '
-              'applies cannot be established')
-_WAL_HEADER = 32
-_WAL_FRAME_HEADER = 24
+_SIDECAR_SUFFIXES = ('-wal', '-shm', '-journal')
 
 # Column -> SQL that reads it, per table. A credential column is only ever selected
 # through typeof() and length(), so no query returns its value.
@@ -392,211 +356,17 @@ def _error_text(error):
     return str(error)
 
 
-def _wal_checksum(data, big_endian, first=0, second=0):
-    """SQLite's WAL checksum over data, a multiple of 8 bytes long, continuing from (first, second)."""
-    words = struct.unpack(('>' if big_endian else '<') + f'{len(data) // 4}I', data)
-    for index in range(0, len(words), 2):
-        first = (first + words[index] + second) & 0xFFFFFFFF
-        second = (second + words[index + 1] + first) & 0xFFFFFFFF
-    return first, second
-
-
-def apply_wal(database, wal):
-    """The database bytes with the committed frames of wal applied, and how many frames that was.
-
-    Frames are read as https://www.sqlite.org/fileformat2.html#the_write_ahead_log
-    defines them, up to the first whose salts or checksum do not verify, and
-    applied through the last commit frame before it. Frames after that commit
-    belong to a transaction that had not committed and are not applied.
-
-    Raises ValueError when the header's format version is not 3007000, which SQLite
-    refuses, when its page size is not the database header's, so the -wal belongs to
-    another database, and when a frame to apply would make the database larger than
-    MAX_MEMBER_BYTES, so a frame's page number cannot make this allocate more
-    memory than the input limit allows.
-    """
-    if len(wal) < _WAL_HEADER:
-        return database, 0
-    magic, wal_version, page_size, _sequence, salt1, salt2, sum1, sum2 = struct.unpack('>8I', wal[:_WAL_HEADER])
-    if magic not in _WAL_MAGIC or page_size < 512 or page_size > 65536 or page_size & (page_size - 1):
-        return database, 0
-    big_endian = bool(magic & 1)
-    if _wal_checksum(wal[:24], big_endian) != (sum1, sum2):
-        return database, 0
-    if wal_version != _WAL_FORMAT:
-        raise ValueError(f'its -wal has format version {wal_version}, not {_WAL_FORMAT}, so SQLite would not '
-                         'replay it')
-    if len(database) >= 18:
-        # The database header's page size (bytes 16 and 17, big-endian; 1 means 65536).
-        database_page_size = struct.unpack('>H', database[16:18])[0]
-        database_page_size = 65536 if database_page_size == 1 else database_page_size
-        if database_page_size != page_size:
-            raise ValueError(f'its -wal has page size {page_size} and the database {database_page_size}, so the '
-                             '-wal does not belong to it')
-    running = (sum1, sum2)
-    frames = []
-    committed = 0
-    offset = _WAL_HEADER
-    while offset + _WAL_FRAME_HEADER + page_size <= len(wal):
-        page_no, commit_size, frame_salt1, frame_salt2, frame_sum1, frame_sum2 = struct.unpack(
-            '>6I', wal[offset:offset + _WAL_FRAME_HEADER])
-        page = wal[offset + _WAL_FRAME_HEADER:offset + _WAL_FRAME_HEADER + page_size]
-        if (frame_salt1, frame_salt2) != (salt1, salt2) or page_no == 0:
-            break
-        running = _wal_checksum(wal[offset:offset + 8], big_endian, *running)
-        running = _wal_checksum(page, big_endian, *running)
-        if running != (frame_sum1, frame_sum2):
-            break
-        frames.append((page_no, page, commit_size))
-        if commit_size:
-            committed = len(frames)
-        offset += _WAL_FRAME_HEADER + page_size
-    if not committed:
-        return database, 0
-    for page_no, _page, commit_size in frames[:committed]:
-        if page_no * page_size > MAX_MEMBER_BYTES or commit_size * page_size > MAX_MEMBER_BYTES:
-            raise ValueError(f'its -wal would make the database larger than the {MAX_MEMBER_BYTES} byte limit')
-    image = bytearray(database)
-    size = None
-    for page_no, page, commit_size in frames[:committed]:
-        start = (page_no - 1) * page_size
-        if len(image) < start:
-            image.extend(bytes(start - len(image)))
-        image[start:start + page_size] = page
-        if commit_size:
-            size = commit_size * page_size
-    del image[size:]
-    return bytes(image), committed
-
-
-def is_hot_journal(journal):
-    """True when SQLite would treat journal as hot: it holds bytes and its first is not zero.
-
-    A database staged beside such a journal cannot be opened read-only.
-    """
-    return bool(journal) and journal[0] != 0
-
-
-def rollback_journal(database, journal):
-    """The database bytes with a hot rollback journal played back, how many pages that restored,
-    and whether every record the journal holds was played back.
-
-    Follows SQLite's pager_playback (pager.c): each journal header carries the record
-    count, checksum nonce, original page count, sector size and page size; the first
-    header's page count truncates the database; each record (page number, original
-    page, checksum) is written back until a record is incomplete, names page 0, or
-    fails its checksum.
-
-    SQLite ends playback quietly at such a record, and discards a journal whose first
-    header does not verify. Here the third value is False when a hot journal's first
-    header is cut short, lacks the magic or gives an invalid sector or page size, when
-    any later header gives an invalid size, and when a record a header declares is
-    missing, or a record names page 0 or fails its checksum: the pages it would have
-    restored were not, so the result may still hold an uncommitted change. A journal that
-    is not hot (empty, or its first byte zero) restores nothing and is complete.
-
-    Raises ValueError when a record to restore would make the database larger than
-    MAX_MEMBER_BYTES, so a record's page number cannot make this allocate more memory
-    than the input limit allows.
-    """
-    image = bytearray(database)
-    restored = 0
-    complete = True
-    offset = 0
-    first = True
-    if is_hot_journal(journal) and not (len(journal) >= 28 and journal[:8] == _JOURNAL_MAGIC):
-        return bytes(image), 0, False
-    while offset + 28 <= len(journal) and journal[offset:offset + 8] == _JOURNAL_MAGIC:
-        records, nonce, original_pages, sector, page_size = struct.unpack('>5I', journal[offset + 8:offset + 28])
-        if page_size == 1:
-            page_size = 65536
-        if (page_size < 512 or page_size > 65536 or page_size & (page_size - 1)
-                or sector < 32 or sector > 65536 or sector & (sector - 1)):
-            complete = False
-            break
-        if original_pages * page_size > MAX_MEMBER_BYTES:
-            raise ValueError(f'its journal would make the database larger than the {MAX_MEMBER_BYTES} byte limit')
-        record_size = 4 + page_size + 4
-        offset += sector
-        if records == 0xFFFFFFFF:
-            records = (len(journal) - offset) // record_size
-        if first:
-            del image[original_pages * page_size:]
-            first = False
-        stop = False
-        for _ in range(records):
-            if offset + record_size > len(journal):
-                complete = False  # a declared record is missing or cut short
-                stop = True
-                break
-            page_no = struct.unpack('>I', journal[offset:offset + 4])[0]
-            page = journal[offset + 4:offset + 4 + page_size]
-            checksum = struct.unpack('>I', journal[offset + 4 + page_size:offset + record_size])[0]
-            expected = nonce
-            for index in range(page_size - 200, 0, -200):
-                expected += page[index]
-            if page_no == 0 or (expected & 0xFFFFFFFF) != checksum:
-                complete = False
-                stop = True
-                break
-            offset += record_size
-            if page_no > original_pages:
-                continue
-            if page_no * page_size > MAX_MEMBER_BYTES:
-                raise ValueError(f'its journal would make the database larger than the {MAX_MEMBER_BYTES} byte limit')
-            start = (page_no - 1) * page_size
-            if len(image) < start + page_size:
-                image.extend(bytes(start + page_size - len(image)))
-            image[start:start + page_size] = page
-            restored += 1
-        if stop or records == 0:
-            break
-        offset = -(-offset // sector) * sector  # the next header starts on a sector boundary
-    return bytes(image), restored, complete
-
-
-def _image_sound(image):
-    """True when SQLite's integrity check passes on a database image held in memory."""
-    db = _open_in_memory(image, None)
-    if db is None:
-        return False
-    try:
-        return integrity_ok(db)
-    finally:
-        db.close()
-
-
-def _recover_journal(data, journal, where):
-    """The database image to read after its hot journal, or None (logged) when neither state is sound.
-
-    Follows scripts/sqlite_journal.read_sqlite_with_rollback, which this cannot call because it
-    copies the database to disk: the rolled-back image is used only if it passes SQLite's
-    integrity check, otherwise the file as found if that passes, and otherwise nothing.
-    A journal that could not be played back in full is not read either way: the pages it
-    did not restore may hold an uncommitted change that would pass the integrity check.
-    Raises ValueError from rollback_journal when the journal would exceed the size limit.
-    """
-    rolled, restored, complete = rollback_journal(data, journal)
-    if not complete:
-        logfunc(f'Telethon: {where} not read: its rollback journal could not be played back in full '
-                '(a header or record is missing, invalid or fails its checksum), so the database may hold an '
-                'uncommitted change')
-        return None
-    if _image_sound(rolled):
-        logfunc(f'Telethon: {where} had a pending rollback journal; read in memory after rolling '
-                f'it back ({restored} page(s))')
-        return rolled
-    if _image_sound(data):
-        logfunc(f'Telethon: {where} had a rollback journal that did not roll back to a sound database; '
-                'read as found, with the journal ignored')
-        return data
-    logfunc(f'Telethon: {where} not read: neither the rolled-back database nor the file as found '
-            'passed the integrity check')
-    return None
-
-
 def _read_member(archive, info, where):
-    """A member's bytes, or None (logged) when it is too large or cannot be read."""
+    """A member's bytes, or None (logged) when it is too large or cannot be read.
+
+    Only stored and deflated members are read: zipfile inflates a deflated member no
+    further than asked, so the read below bounds what it costs, while its bzip2, LZMA
+    and Zstandard readers decompress each input chunk whole, which no read size limits.
+    """
+    if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        logfunc(f'Telethon: {where} not read: compression method {info.compress_type} is not stored or '
+                'deflate, and its decompressed size cannot be bounded')
+        return None
     if info.file_size > MAX_MEMBER_BYTES:
         logfunc(f'Telethon: {where} not read: {info.file_size} bytes, over the {MAX_MEMBER_BYTES} byte limit')
         return None
@@ -613,15 +383,15 @@ def _read_member(archive, info, where):
     return data
 
 
-def _open_in_memory(data, where):
-    """A read-only in-memory connection on a database image, or None (logged)."""
+def _read_in_memory(data, where):
+    """What a database image holds, read from memory without writing it anywhere, or None (logged)."""
     if not hasattr(sqlite3.Connection, 'deserialize'):
-        if where is not None:
-            logfunc(f'Telethon: {where} not read: this Python\'s sqlite3 cannot open a database from memory')
+        logfunc(f'Telethon: {where} not read: this Python\'s sqlite3 cannot open a database from memory')
         return None
     image = bytearray(data)
     # An in-memory database cannot be in WAL mode; bytes 18 and 19 of the header
-    # are the read and write format versions, 2 for WAL and 1 for rollback.
+    # are the read and write format versions, 2 for WAL and 1 for rollback. With
+    # no -wal beside it, the file alone is what there is to read.
     if image[18:20] == b'\x02\x02':
         image[18:20] = b'\x01\x01'
     db = sqlite3.connect(':memory:')
@@ -630,14 +400,48 @@ def _open_in_memory(data, where):
         db.execute('PRAGMA query_only = 1')
     except sqlite3.Error as error:
         db.close()
-        if where is not None:
-            logfunc(f'Telethon: could not open {where}: {error}')
+        logfunc(f'Telethon: could not open {where}: {error}')
         return None
-    return db
+    try:
+        return _read_session(db, where)
+    finally:
+        db.close()
+
+
+def _reader(where):
+    """A reader for read_sqlite_with_rollback.
+
+    Its first query is outside _read_session, whose own error handling would otherwise
+    take the error a hot journal raises for the helper to see.
+    """
+    def read(db):
+        db.execute('SELECT count(*) FROM sqlite_master').fetchone()
+        return _read_session(db, where)
+    return read
+
+
+def _read_with_sidecars(path, where):
+    """What the database at path holds, read through scripts/sqlite_journal.py, or None (logged).
+
+    SQLite reads a -wal beside the file itself; the helper rolls a hot journal back on a
+    temporary copy and logs which state it read.
+    """
+    try:
+        content, _journal = read_sqlite_with_rollback(path, _reader(where), f'Telethon: {where}')
+    except UnsoundDatabaseError as error:
+        logfunc(f'Telethon: {where} not read: {error}')
+        return None
+    except sqlite3.Error as error:
+        logfunc(f'Telethon: could not read {where}: {_error_text(error)}')
+        return None
+    return content
 
 
 def _zip_sessions(path, container):
-    """(where, connection) for each SQLite .session member of the zip at path."""
+    """(where, session name, content) for each SQLite .session member of the zip at path.
+
+    content is None for a member that is not a Telethon session or could not be read.
+    """
     try:
         archive = zipfile.ZipFile(path)
     except _ZIP_ERRORS as error:
@@ -652,13 +456,13 @@ def _zip_sessions(path, container):
             sidecar_index = {}
             for position, info in enumerate(archive.infolist(), 1):
                 if not info.filename:
-                    # ZipInfo.is_dir() indexes the name, so an empty one would raise IndexError.
+                    # ZipInfo.is_dir() indexes the name in older Pythons, so an empty one is passed over first.
                     logfunc(f'Telethon: {container}: zip entry {position} has an empty name, not read')
                     continue
                 if info.is_dir():
                     continue
                 by_name.setdefault(info.filename, []).append((position, info))
-                for suffix in ('-wal', _JOURNAL_SUFFIX):
+                for suffix in _SIDECAR_SUFFIXES:
                     if info.filename[-len(suffix):].lower() == suffix:
                         key = (info.filename[:-len(suffix)], suffix)
                         sidecar_index.setdefault(key, []).append((position, info))
@@ -675,7 +479,7 @@ def _zip_sessions(path, container):
                     where += f' (zip entry {position})'
                 sidecars = {}
                 ambiguous = False
-                for suffix in ('-wal', _JOURNAL_SUFFIX):
+                for suffix in _SIDECAR_SUFFIXES:
                     found = sidecar_index.get((name, suffix), [])
                     if len(found) == 1 and len(entries) == 1:
                         sidecars[suffix] = found[0][1]
@@ -683,12 +487,9 @@ def _zip_sessions(path, container):
                         ambiguous = True
                         logfunc(f'Telethon: {where} not read: the zip holds {len(entries)} entries named {name} '
                                 f'and {len(found)} {suffix} entries for that name, so which belongs to which is '
-                                'ambiguous and its recovery would be incomplete')
-                if ambiguous:
-                    continue
-                db = _zip_session(archive, info, sidecars, where)
-                if db is not None:
-                    yield where, _session_name(name), db
+                                'ambiguous')
+                if not ambiguous:
+                    yield where, _session_name(name), _zip_session(archive, info, sidecars, where)
 
 
 def _session_name(path):
@@ -698,63 +499,36 @@ def _session_name(path):
 
 
 def _zip_session(archive, info, sidecars, where):
-    """A read-only in-memory connection on one .session entry, with its sidecars applied, or None."""
+    """What one .session entry holds, or None (logged).
+
+    Without sidecars it is read in memory. With a -wal, -shm or -journal it is written,
+    with them, to a temporary folder that is removed once it has been read, and read
+    there through scripts/sqlite_journal.py like a staged file.
+    """
     data = _read_member(archive, info, where)
     if data is None:
         return None
     if not data.startswith(_SQLITE_HEADER):
         logfunc(f'Telethon: {where} is not a plain SQLite database, not read')
         return None
-    wal = journal = None
-    if '-wal' in sidecars:
-        wal = _read_member(archive, sidecars['-wal'], where + '-wal')
-        if wal is None:
-            logfunc(f'Telethon: {where} not read: its -wal could not be read, so its recovery would be incomplete')
+    if not sidecars:
+        return _read_in_memory(data, where)
+    members = {}
+    for suffix, sidecar in sidecars.items():
+        members[suffix] = _read_member(archive, sidecar, where + suffix)
+        if members[suffix] is None:
+            logfunc(f'Telethon: {where} not read: its {suffix} could not be read from the zip')
             return None
-    if _JOURNAL_SUFFIX in sidecars:
-        journal = _read_member(archive, sidecars[_JOURNAL_SUFFIX], where + _JOURNAL_SUFFIX)
-        if journal is None:
-            logfunc(f'Telethon: {where} not read: its rollback journal could not be read, so its recovery '
-                    'would be incomplete')
-            return None
-    hot = journal is not None and is_hot_journal(journal)
-    if hot and wal:
-        logfunc(_COMPETING.format(where=where))
-        return None
-    try:
-        if wal is not None:
-            data, applied = apply_wal(data, wal)
-            logfunc(f'Telethon: {where}: {applied} committed frame(s) of its -wal applied in memory')
-        if hot:
-            data = _recover_journal(data, journal, where)
-            if data is None:
-                return None
-    except ValueError as error:
-        logfunc(f'Telethon: {where} not read: {error}')
-        return None
-    return _open_in_memory(data, where)
-
-
-def _read_bounded(path, where):
-    """A file's bytes, or None (logged) when it is over the size limit or cannot be read."""
-    try:
-        with open(path, 'rb') as handle:
-            data = handle.read(MAX_MEMBER_BYTES + 1)
-    except OSError as error:
-        logfunc(f'Telethon: could not read {where}: {error}')
-        return None
-    if len(data) > MAX_MEMBER_BYTES:
-        logfunc(f'Telethon: {where} not read: over the {MAX_MEMBER_BYTES} byte limit')
-        return None
-    return data
+    with tempfile.TemporaryDirectory(prefix='telethon-') as folder:
+        copy = os.path.join(folder, 'member.session')
+        for suffix, content in (('', data), *members.items()):
+            with open(copy + suffix, 'wb') as handle:
+                handle.write(content)
+        return _read_with_sidecars(copy, where)
 
 
 def _file_session(path, where):
-    """A read-only connection on a .session file that is a SQLite database, or None.
-
-    The database is opened by SQLite in place, which reads its -wal and -shm, unless a
-    hot rollback journal is beside it: then it is read into memory and rolled back there.
-    """
+    """What a staged .session file holds, or None when it is not SQLite or could not be read."""
     try:
         with open(path, 'rb') as handle:
             header = handle.read(len(_SQLITE_HEADER))
@@ -763,28 +537,7 @@ def _file_session(path, where):
         return None
     if header != _SQLITE_HEADER:
         return None  # not SQLite: another program's .session file, or an encrypted one
-    journal_path = path + _JOURNAL_SUFFIX
-    if os.path.isfile(journal_path):
-        journal = _read_bounded(journal_path, where + _JOURNAL_SUFFIX)
-        if journal is None:
-            logfunc(f'Telethon: {where} not read: its rollback journal could not be read, so its recovery '
-                    'would be incomplete')
-            return None
-        if is_hot_journal(journal):
-            wal_path = path + '-wal'
-            if os.path.isfile(wal_path) and os.path.getsize(wal_path) > 0:
-                logfunc(_COMPETING.format(where=where))
-                return None
-            data = _read_bounded(path, where)
-            if data is None:
-                return None
-            try:
-                data = _recover_journal(data, journal, where)
-            except ValueError as error:
-                logfunc(f'Telethon: {where} not read: {error}')
-                return None
-            return None if data is None else _open_in_memory(data, where)
-    return open_sqlite_db_readonly(path)
+    return _read_with_sidecars(path, where)
 
 
 def telethon_sessions(context):
@@ -813,18 +566,12 @@ def telethon_sessions(context):
     for relative, path in sorted(candidates):
         yield None, None, path, None
         if path.lower().endswith('.zip'):
-            opened = _zip_sessions(path, relative)
+            found = _zip_sessions(path, relative)
         else:
-            db = _file_session(path, relative)
-            opened = [(relative, _session_name(relative), db)] if db is not None else []
-        for where, name, db in opened:
-            try:
-                content = _read_session(db, where)
-            finally:
-                db.close()
-            if content is None:
-                continue
-            yield name, where, path, content
+            found = [(relative, _session_name(relative), _file_session(path, relative))]
+        for where, name, content in found:
+            if content is not None:
+                yield name, where, path, content
 
 
 def _source_path(sources):

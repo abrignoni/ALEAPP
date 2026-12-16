@@ -24,6 +24,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scripts.artifacts import telethonSessions  # pylint: disable=wrong-import-position
+from scripts import sqlite_journal  # pylint: disable=wrong-import-position
 from scripts import search_files  # pylint: disable=wrong-import-position
 from scripts.search_files import FileSeekerDir, FileSeekerZip  # pylint: disable=wrong-import-position
 import telethon_sessions_fixture as fixture  # pylint: disable=wrong-import-position
@@ -72,9 +73,10 @@ class TelethonTestBase(unittest.TestCase):
         self.root = tempfile.mkdtemp(prefix='telethon_test_')
         self.files = []
         self.logs = []
-        patcher = mock.patch.object(telethonSessions, 'logfunc', self.logs.append)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for module in (telethonSessions, sqlite_journal):  # the shared reader logs which state it read
+            patcher = mock.patch.object(module, 'logfunc', self.logs.append)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -280,7 +282,6 @@ class ZipTests(TelethonTestBase):
                                        ('tdata/15550100009.session', fixture.session_bytes(6)),
                                        ('readme.txt', b'x')])
         before = {os.path.join(d, f) for d, _, fs in os.walk(self.root) for f in fs}
-        tmp_before = set(os.listdir(tempfile.gettempdir()))
         real_connect = sqlite3.connect
         opened = []
 
@@ -289,13 +290,12 @@ class ZipTests(TelethonTestBase):
             return real_connect(database, *args, **kwargs)
 
         with mock.patch.object(telethonSessions.sqlite3, 'connect', connect), \
-                mock.patch.object(telethonSessions, 'open_sqlite_db_readonly',
-                                  side_effect=AssertionError('zip member opened from disk')):
+                mock.patch.object(telethonSessions.tempfile, 'TemporaryDirectory',
+                                  side_effect=AssertionError('a member without sidecars written to disk')):
             rows, source = self.sessions()
         self.assertEqual(set(opened), {':memory:'})
         after = {os.path.join(d, f) for d, _, fs in os.walk(self.root) for f in fs}
         self.assertEqual(before, after)
-        self.assertEqual(set(os.listdir(tempfile.gettempdir())) - tmp_before, set())
         self.assertEqual([r['Source File'] for r in rows],
                          [f'{self.zip_path()}!/15550100009.session',
                           f'{self.zip_path()}!/tdata/15550100009.session'])
@@ -315,19 +315,6 @@ class ZipTests(TelethonTestBase):
         con.close()
         self.assertEqual(zipped, expected)
         self.assertIn(fixture.USER_TWO[0], zipped)
-
-    def test_wal_frames_after_a_bad_checksum_are_not_applied(self):
-        db, wal = fixture.wal_session_bytes()
-        page_size = struct.unpack('>I', wal[8:12])[0]
-        frame = 24 + page_size
-        damaged = bytearray(wal)
-        damaged[32 + 24 + 100] ^= 0xFF  # inside the first frame's page
-        image, applied = telethonSessions.apply_wal(db, bytes(damaged))
-        self.assertEqual((image, applied), (db, 0))
-        # A trailing frame that never committed is left out; the committed ones still apply.
-        uncommitted = wal + wal[32:32 + frame]
-        _, applied = telethonSessions.apply_wal(db, uncommitted)
-        self.assertEqual(applied, (len(wal) - 32) // frame)
 
     def test_member_over_the_limit_by_metadata(self):
         self.add_zip(self.zip_path(), [('big.session', fixture.session_bytes(8))])
@@ -366,7 +353,7 @@ class ZipTests(TelethonTestBase):
         self.add(self.zip_path(), bytes(raw))
         rows, _ = self.sessions()
         self.assertEqual(rows, [])
-        self.assertTrue(any('NotImplementedError' in line for line in self.logs), self.logs)
+        self.assertTrue(any('compression method 99 is not stored or deflate' in line for line in self.logs), self.logs)
 
     def test_encrypted_member(self):
         raw = self._stored_zip(fixture.session_bytes(8))
@@ -584,13 +571,13 @@ class SidecarTests(TelethonTestBase):
         self.add('b/orphan.session-wal', b'no database beside this')
         self.add('b/orphan.session-journal', b'no database beside this')
         opened = []
-        real_open = telethonSessions.open_sqlite_db_readonly
+        real_read = telethonSessions.read_sqlite_with_rollback
 
         def spy(path, *args, **kwargs):
             opened.append(path)
-            return real_open(path, *args, **kwargs)
+            return real_read(path, *args, **kwargs)
 
-        with mock.patch.object(telethonSessions, 'open_sqlite_db_readonly', spy):
+        with mock.patch.object(telethonSessions, 'read_sqlite_with_rollback', spy):
             rows, source = self.sessions()
             entities, _ = self.entities()
         self.assertEqual(opened, [full, full])
@@ -604,125 +591,51 @@ class SidecarTests(TelethonTestBase):
         db, journal = fixture.journal_session_bytes()
         full = self.add('a/mid.session', db)
         self.add('a/mid.session-journal', journal)
-        with mock.patch.object(telethonSessions, 'open_sqlite_db_readonly',
-                               side_effect=AssertionError('opened in place despite a hot journal')):
-            found = sorted((r['Entity ID'], r['Entity Name']) for r in self.entities()[0])
+        found = sorted((r['Entity ID'], r['Entity Name']) for r in self.entities()[0])
         self.assertEqual(found, _sqlite_rolled_back_ids(db, journal))
         self.assertEqual(found, [(fixture.USER[0], 'Test User One')])
         # The staged evidence copies are left as they were.
         self.assertEqual(fixture.file_bytes(full), db)
         self.assertEqual(fixture.file_bytes(full + '-journal'), journal)
-        self.assertTrue(any('read in memory after rolling it back' in line for line in self.logs), self.logs)
+        self.assertTrue(any('read from a temporary copy after SQLite rolled it back' in line for line in self.logs), self.logs)
 
     def test_without_the_journal_the_uncommitted_rows_would_show(self):
-        db, journal = fixture.journal_session_bytes()
-        image, restored, complete = telethonSessions.rollback_journal(db, journal)
-        self.assertGreater(restored, 0)
-        self.assertTrue(complete)
-        self.assertNotEqual(image, db)
+        db, _journal = fixture.journal_session_bytes()
         self.add('a/nojournal.session', db)  # the same database, its journal missing
         self.assertEqual([r['Entity Name'] for r in self.entities()[0]], ['Uncommitted Rename'])
 
-    def test_zip_hot_journal_rolled_back_in_memory(self):
+    def test_zip_hot_journal_rolled_back_on_a_temporary_copy(self):
         db, journal = fixture.journal_session_bytes()
         self.add_zip(f'{TELEGRAM_FILES}/j.zip', [('mid.session', db), ('mid.session-journal', journal)])
         found = sorted((r['Entity ID'], r['Entity Name']) for r in self.entities()[0])
         self.assertEqual(found, _sqlite_rolled_back_ids(db, journal))
         self.assertEqual(found, [(fixture.USER[0], 'Test User One')])
 
-    def test_rolled_back_image_is_byte_identical_to_sqlites(self):
-        db, journal = fixture.journal_session_bytes()
-        work = self.path('oracle/o.session')
-        with open(work, 'wb') as handle:
-            handle.write(db)
-        with open(work + '-journal', 'wb') as handle:
-            handle.write(journal)
-        con = sqlite3.connect(work)
-        con.execute('SELECT count(*) FROM entities').fetchone()  # SQLite plays the journal back
-        con.close()
-        self.assertEqual(telethonSessions.rollback_journal(db, journal)[0], fixture.file_bytes(work))
-
     def test_journal_that_is_not_hot_changes_nothing(self):
         db = fixture.session_bytes(8)
         self.add('a/x.session', db)
         self.add('a/x.session-journal', bytes(512))  # zeroed header, as journal_mode=PERSIST leaves it
         self.assertEqual(len(self.entities()[0]), 4)
-        self.assertEqual(telethonSessions.rollback_journal(db, bytes(512)), (db, 0, True))
 
-    def test_journal_record_with_a_bad_checksum_ends_playback(self):
-        db, journal = fixture.journal_session_bytes()
-        sector = struct.unpack('>I', journal[20:24])[0]
-        damaged = bytearray(journal)
-        page_size = struct.unpack('>I', journal[24:28])[0]
-        damaged[sector + 4 + page_size - 200] ^= 0xFF  # a byte the record checksum covers
-        image, restored, complete = telethonSessions.rollback_journal(db, bytes(damaged))
-        self.assertEqual(restored, 0)
-        self.assertFalse(complete)
-        original_pages = struct.unpack('>I', journal[16:20])[0]
-        self.assertEqual(len(image), original_pages * page_size)  # truncated as SQLite truncates
-
-    def test_zip_shm_member_is_not_read(self):
+    def test_zip_sidecars_are_read_from_a_temporary_folder_that_is_removed(self):
         db, wal, shm = fixture.wal_session_bytes(with_shm=True)
         self.add_zip(f'{TELEGRAM_FILES}/w.zip', [('w.session', db), ('w.session-wal', wal),
                                                 ('w.session-shm', shm)])
-        read = []
-        real = telethonSessions._read_member  # pylint: disable=protected-access
-
-        def spy(archive, info, where):
-            read.append(info.filename)
-            return real(archive, info, where)
-
-        with mock.patch.object(telethonSessions, '_read_member', spy):
+        scratch = self.path('scratch')
+        os.makedirs(scratch)
+        # A folder of this test's own stands in for the system temporary folder.
+        with mock.patch.object(tempfile, 'tempdir', scratch):
             ids = sorted(r['Entity ID'] for r in self.entities()[0])
-        self.assertEqual(read, ['w.session', 'w.session-wal'])
-        self.assertEqual(ids, [fixture.USER[0], fixture.USER_TWO[0]])
-
-
-def _rechecksum_wal(wal):
-    """The WAL with every frame's checksum recomputed in order, so edited frames verify."""
-    out = bytearray(wal)
-    page_size = struct.unpack('>I', out[8:12])[0]
-    big_endian = bool(struct.unpack('>I', out[0:4])[0] & 1)
-    running = struct.unpack('>2I', out[24:32])
-    offset = 32
-    while offset + 24 + page_size <= len(out):
-        running = telethonSessions._wal_checksum(bytes(out[offset:offset + 8]), big_endian, *running)  # pylint: disable=protected-access
-        running = telethonSessions._wal_checksum(bytes(out[offset + 24:offset + 24 + page_size]), big_endian, *running)  # pylint: disable=protected-access
-        struct.pack_into('>2I', out, offset + 16, *running)
-        offset += 24 + page_size
-    return bytes(out)
-
+            self.assertEqual(ids, [fixture.USER[0], fixture.USER_TWO[0]])  # the -wal's commit is applied
+            self.assertEqual(os.listdir(scratch), [])
+            with mock.patch.object(telethonSessions, 'read_sqlite_with_rollback',
+                                   side_effect=sqlite3.DatabaseError('database disk image is malformed')):
+                self.assertEqual(self.entities()[0], [])
+            self.assertEqual(os.listdir(scratch), [])  # removed on the error path too
+        self.assertTrue(any('could not read' in line and 'w.session' in line for line in self.logs), self.logs)
 
 class ReviewFindingTests(TelethonTestBase):
     """Regression tests for the review of PR 2515."""
-
-    def _huge_page_wal(self):
-        db, wal = fixture.wal_session_bytes()
-        crafted = bytearray(wal)
-        struct.pack_into('>I', crafted, 32, 0x7FFFFFF0)  # first frame's page number
-        return db, _rechecksum_wal(bytes(crafted))
-
-    def test_wal_cannot_grow_the_database_past_the_limit(self):
-        db, wal = self._huge_page_wal()
-        with self.assertRaises(ValueError):
-            telethonSessions.apply_wal(db, wal)
-        self.add_zip(f'{TELEGRAM_FILES}/w.zip', [('w.session', db), ('w.session-wal', wal)])
-        self.assertEqual(self.sessions()[0], [])
-        self.assertTrue(any('larger than the' in line and 'w.session not read' in line for line in self.logs), self.logs)
-
-    def test_journal_cannot_grow_the_database_past_the_limit(self):
-        db, journal = fixture.journal_session_bytes()
-        crafted = bytearray(journal)
-        sector = struct.unpack('>I', crafted[20:24])[0]
-        struct.pack_into('>I', crafted, 16, 0xFFFFFFF0)       # header: original page count
-        struct.pack_into('>I', crafted, sector, 0x7FFFFFF0)   # first record's page number (not checksummed)
-        with self.assertRaises(ValueError):
-            telethonSessions.rollback_journal(db, bytes(crafted))
-        self.add('a/mid.session', db)
-        self.add('a/mid.session-journal', bytes(crafted))
-        self.add_zip(f'{TELEGRAM_FILES}/j.zip', [('j.session', db), ('j.session-journal', bytes(crafted))])
-        self.assertEqual(self.sessions()[0], [])
-        self.assertEqual(sum('larger than the' in line for line in self.logs), 2, self.logs)
 
     def _zip_with_duplicates(self, members):
         buffer = io.BytesIO()
@@ -732,13 +645,6 @@ class ReviewFindingTests(TelethonTestBase):
                 for name, data in members:
                     archive.writestr(name, data)
         return buffer.getvalue()
-
-    def test_journal_original_page_count_is_checked_before_use(self):
-        db, journal = fixture.journal_session_bytes()
-        crafted = bytearray(journal)
-        struct.pack_into('>I', crafted, 16, 0x7FFFFFF0)  # header: original page count only
-        with self.assertRaises(ValueError):
-            telethonSessions.rollback_journal(db, bytes(crafted))
 
     def test_duplicate_session_entries_are_each_read_and_told_apart(self):
         db = fixture.session_bytes(8, entities=(fixture.USER,))
@@ -759,7 +665,7 @@ class ReviewFindingTests(TelethonTestBase):
         self.add(zip_path, self._zip_with_duplicates([('a.session', db), ('a.session', db), ('a.session-wal', wal)]))
         self.add_zip(f'{TELEGRAM_FILES}/fine.zip', [('c.session', fixture.session_bytes(8))])
         self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['c'])
-        self.assertEqual(sum('ambiguous and its recovery would be incomplete' in line for line in self.logs), 2, self.logs)
+        self.assertEqual(sum('so which belongs to which is ambiguous' in line for line in self.logs), 2, self.logs)
 
     def test_duplicate_sidecar_entries_leave_the_session_unread(self):
         db, wal = fixture.wal_session_bytes()
@@ -768,22 +674,9 @@ class ReviewFindingTests(TelethonTestBase):
         self.assertEqual(self.sessions()[0], [])
         self.assertTrue(any('2 -wal entries for that name' in line for line in self.logs), self.logs)
 
-    def test_journal_that_rolls_back_to_an_unsound_database_is_ignored(self):
-        # A journal belonging to another database: rolled back, the result fails the integrity
-        # check, while the file as found is sound, so that is read, as scripts/sqlite_journal does.
-        _db, journal = fixture.journal_session_bytes()
-        sound = fixture.session_bytes(8, entities=(fixture.USER,))
-        rolled, restored, complete = telethonSessions.rollback_journal(sound, journal)
-        self.assertGreater(restored, 0)
-        self.assertTrue(complete)
-        self.assertFalse(telethonSessions._image_sound(rolled))  # pylint: disable=protected-access
-        self.add_zip(f'{TELEGRAM_FILES}/stale.zip', [('s.session', sound), ('s.session-journal', journal)])
-        self.assertEqual([r['Entity ID'] for r in self.entities()[0]], [fixture.USER[0]])
-        self.assertTrue(any('read as found, with the journal ignored' in line for line in self.logs), self.logs)
-
     def test_neither_state_sound_leaves_the_session_unread(self):
         db, journal = fixture.journal_session_bytes()
-        with mock.patch.object(telethonSessions, 'integrity_ok', return_value=False):
+        with mock.patch('scripts.sqlite_journal.integrity_ok', return_value=False):
             self.add_zip(f'{TELEGRAM_FILES}/bad.zip', [('b.session', db), ('b.session-journal', journal)])
             self.add('a/b2.session', db)
             self.add('a/b2.session-journal', journal)
@@ -812,35 +705,20 @@ class ReviewFindingTests(TelethonTestBase):
         # NAME.SESSION-wal is not name.session's: the database is read without it.
         self.assertEqual([r['Entity ID'] for r in self.entities()[0]], [fixture.USER[0]])
 
-    def test_damaged_lzma_member_is_skipped(self):
-        data = fixture.session_bytes(8)
-        buffer = io.BytesIO()
-        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_LZMA) as archive:
-            archive.writestr('bad.session', data)
-        raw = bytearray(buffer.getvalue())
-        info = zipfile.ZipFile(io.BytesIO(bytes(raw))).getinfo('bad.session')
-        name_len, extra_len = struct.unpack('<HH', raw[info.header_offset + 26:info.header_offset + 30])
-        start = info.header_offset + 30 + name_len + extra_len
-        for index in range(start + 40, start + info.compress_size - 8, 7):
-            raw[index] ^= 0x5A
-        self.add(f'{TELEGRAM_FILES}/lzma.zip', bytes(raw))
+    def test_bzip2_and_lzma_members_are_not_decompressed(self):
+        # Their zipfile readers decompress an input chunk whole, so no read size bounds them.
+        for method, name in ((zipfile.ZIP_BZIP2, 'bz.session'), (zipfile.ZIP_LZMA, 'xz.session')):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, 'w', method) as archive:
+                archive.writestr(name, fixture.session_bytes(8))
+            self.add(f'{TELEGRAM_FILES}/{name}.zip', buffer.getvalue())
         self.add_zip(f'{TELEGRAM_FILES}/ok.zip', [('ok.session', fixture.session_bytes(8))])
-        self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
-        self.assertTrue(any('bad.session could not be read from its zip' in line for line in self.logs), self.logs)
-
-    def test_wal_and_hot_journal_together_leave_the_session_unread(self):
-        db, wal = fixture.wal_session_bytes()
-        _jdb, journal = fixture.journal_session_bytes()
-        self.add_zip(f'{TELEGRAM_FILES}/both.zip', [('b.session', db), ('b.session-wal', wal),
-                                                   ('b.session-journal', journal)])
-        full = self.add('a/s.session', db)
-        self.add('a/s.session-wal', wal)
-        self.add('a/s.session-journal', journal)
-        with mock.patch.object(telethonSessions, 'open_sqlite_db_readonly',
-                               side_effect=AssertionError('opened despite competing sidecars')):
-            self.assertEqual(self.sessions()[0], [])
-        self.assertEqual(sum('both a -wal and a hot rollback journal' in line for line in self.logs), 2, self.logs)
-        self.assertTrue(os.path.isfile(full))
+        with mock.patch.object(zipfile.ZipFile, 'open', autospec=True, side_effect=zipfile.ZipFile.open) as opened:
+            self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
+        self.assertEqual([call.args[1].filename for call in opened.call_args_list], ['ok.session'])
+        for method in (zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            self.assertTrue(any(f'compression method {method} is not stored or deflate' in line
+                                for line in self.logs), self.logs)
 
     def test_wal_with_a_cold_journal_is_applied(self):
         db, wal = fixture.wal_session_bytes()
@@ -894,65 +772,6 @@ class ReviewFindingTests(TelethonTestBase):
         self.assertNotIsInstance(names[5550100006], str)
         self.assertFalse(any('not valid UTF-8' in line for line in self.logs), self.logs)
 
-    def test_journal_with_a_damaged_record_is_not_read(self):
-        db, journal = fixture.journal_session_bytes()
-        sector = struct.unpack('>I', journal[20:24])[0]
-        page_size = struct.unpack('>I', journal[24:28])[0]
-        records = struct.unpack('>I', journal[8:12])[0]
-        damaged = bytearray(journal)
-        last = sector + (page_size + 8) * (records - 1)
-        damaged[last + 4 + page_size - 200] ^= 0xFF  # the last record fails its checksum
-        partial, restored, complete = telethonSessions.rollback_journal(db, bytes(damaged))
-        self.assertEqual((restored, complete), (records - 1, False))
-        # Before, the integrity check alone decided: this partial rollback passes it, so it was
-        # read and logged as rolled back, with one page left as the unfinished write had it.
-        self.assertTrue(telethonSessions._image_sound(partial))  # pylint: disable=protected-access
-        self.add('a/mid.session', db)
-        self.add('a/mid.session-journal', bytes(damaged))
-        self.add_zip(f'{TELEGRAM_FILES}/j.zip', [('j.session', db), ('j.session-journal', bytes(damaged))])
-        self.assertEqual(self.sessions()[0], [])
-        self.assertEqual(self.entities()[0], [])
-        self.assertEqual(sum('could not be played back in full' in line for line in self.logs), 4, self.logs)
-
-    def test_journal_missing_a_declared_record_is_not_read(self):
-        db, journal = fixture.journal_session_bytes()
-        records = struct.unpack('>I', journal[8:12])[0]
-        self.assertNotEqual(records, 0xFFFFFFFF)
-        sector = struct.unpack('>I', journal[20:24])[0]
-        page_size = struct.unpack('>I', journal[24:28])[0]
-        cut = journal[:sector + (page_size + 8) * (records - 1) + 10]  # last declared record cut short
-        self.assertFalse(telethonSessions.rollback_journal(db, cut)[2])
-        self.add_zip(f'{TELEGRAM_FILES}/j.zip', [('j.session', db), ('j.session-journal', cut)])
-        self.assertEqual(self.sessions()[0], [])
-
-    def test_hot_journal_with_an_invalid_first_header_is_not_read(self):
-        db, journal = fixture.journal_session_bytes()
-        bad_magic = bytearray(journal)
-        bad_magic[0] ^= 0x01  # still hot: the first byte is not zero
-        bad_size = bytearray(journal)
-        struct.pack_into('>I', bad_size, 24, 1000)  # header: page size, not a power of two
-        for crafted in (bytes(bad_magic), bytes(bad_size), journal[:20]):
-            self.assertFalse(telethonSessions.rollback_journal(db, crafted)[2])
-        # The file as found is what the old code fell back to.
-        self.add_zip(f'{TELEGRAM_FILES}/m.zip', [('m.session', db), ('m.session-journal', bytes(bad_magic))])
-        self.add('a/m.session', db)
-        self.add('a/m.session-journal', journal[:20])
-        self.assertEqual(self.sessions()[0], [])
-        self.assertEqual(self.entities()[0], [])
-        self.assertTrue(any('m.session not read' in line and 'could not be played back in full' in line
-                            for line in self.logs), self.logs)
-
-    def test_wal_with_another_page_size_is_not_applied(self):
-        db, wal = fixture.wal_session_bytes()
-        other = bytearray(db)
-        size = struct.unpack('>H', db[16:18])[0]
-        struct.pack_into('>H', other, 16, size * 2)  # the database header says another page size
-        with self.assertRaises(ValueError):
-            telethonSessions.apply_wal(bytes(other), wal)
-        self.add_zip(f'{TELEGRAM_FILES}/w.zip', [('w.session', bytes(other)), ('w.session-wal', wal)])
-        self.assertEqual(self.sessions()[0], [])
-        self.assertTrue(any('w.session not read' in line and 'page size' in line for line in self.logs), self.logs)
-
     def test_version_table_without_a_version_column_gives_no_schema_version(self):
         full = self.path('a/nover.session')
         fixture.make_session(full, 8, entities=(fixture.USER,))
@@ -968,20 +787,6 @@ class ReviewFindingTests(TelethonTestBase):
         self.files.append(full)
         rows, _ = self.sessions()
         self.assertEqual([(r['Schema Version'], r['Update State Date']) for r in rows], [('', '')])
-
-    def test_wal_with_an_unsupported_format_version_is_not_replayed(self):
-        db, wal = fixture.wal_session_bytes()
-        crafted = bytearray(wal)
-        struct.pack_into('>I', crafted, 4, 3007001)  # format version
-        big_endian = bool(struct.unpack('>I', crafted[0:4])[0] & 1)
-        header_sum = telethonSessions._wal_checksum(bytes(crafted[:24]), big_endian)  # pylint: disable=protected-access
-        struct.pack_into('>2I', crafted, 24, *header_sum)
-        crafted = _rechecksum_wal(bytes(crafted))
-        with self.assertRaises(ValueError):
-            telethonSessions.apply_wal(db, crafted)
-        self.add_zip(f'{TELEGRAM_FILES}/v.zip', [('v.session', db), ('v.session-wal', crafted)])
-        self.assertEqual(self.sessions()[0], [])
-        self.assertTrue(any('format version 3007001' in line for line in self.logs), self.logs)
 
     def test_zip_entry_with_an_empty_name_is_skipped(self):
         buffer = io.BytesIO()
@@ -1014,7 +819,7 @@ class ReviewFindingTests(TelethonTestBase):
             [('j.session', db), ('j.session-journal', journal)], 'j.session-journal'))
         self.assertEqual(self.sessions()[0], [])
         self.assertEqual(self.entities()[0], [])
-        self.assertTrue(any('rollback journal could not be read' in line for line in self.logs), self.logs)
+        self.assertTrue(any('its -journal could not be read from the zip' in line for line in self.logs), self.logs)
 
     def test_unreadable_zip_wal_leaves_the_session_unread(self):
         db, wal = fixture.wal_session_bytes()
@@ -1022,22 +827,6 @@ class ReviewFindingTests(TelethonTestBase):
             [('w.session', db), ('w.session-wal', wal)], 'w.session-wal'))
         self.assertEqual(self.sessions()[0], [])
         self.assertTrue(any('-wal could not be read' in line for line in self.logs), self.logs)
-
-    def test_unreadable_staged_journal_leaves_the_session_unread(self):
-        db, journal = fixture.journal_session_bytes()
-        self.add('a/mid.session', db)
-        self.add('a/mid.session-journal', journal)
-        real = telethonSessions._read_bounded  # pylint: disable=protected-access
-
-        def fail_journal(path, where):
-            return None if path.endswith('-journal') else real(path, where)
-
-        with mock.patch.object(telethonSessions, '_read_bounded', side_effect=fail_journal), \
-                mock.patch.object(telethonSessions, 'open_sqlite_db_readonly',
-                                  side_effect=AssertionError('opened in place despite its journal')):
-            self.assertEqual(self.sessions()[0], [])
-        self.assertTrue(any('rollback journal could not be read' in line for line in self.logs), self.logs)
-
 
 class PrivacyTests(TelethonTestBase):
     def test_no_key_or_access_hash_in_rows_source_or_logs(self):
