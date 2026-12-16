@@ -1456,6 +1456,45 @@ class RebuiltFileWriting(unittest.TestCase):
             self.assertEqual(want, b''.join(page_cache.file_bytes(m, size, pages, chunks=True)))
 
 
+    @staticmethod
+    def volume_keeps_sparse_files(folder):
+        """True when the volume holding folder can keep sparse files (NTFS, ReFS; not FAT or exFAT)."""
+        import ctypes                          # pylint: disable=import-outside-toplevel
+        from ctypes import wintypes            # pylint: disable=import-outside-toplevel
+        flags = wintypes.DWORD()
+        root = os.path.splitdrive(os.path.abspath(folder))[0] + '\\'
+        ok = ctypes.WinDLL('kernel32').GetVolumeInformationW(root, None, 0, None, None, ctypes.byref(flags), None, 0)
+        return bool(ok) and bool(flags.value & 0x40)              # FILE_SUPPORTS_SPARSE_FILES
+
+    @unittest.skipUnless(os.name == 'nt', 'NTFS needs a file marked sparse; other systems make a hole from a seek')
+    def test_missing_pages_take_no_disk_on_windows(self):
+        import ctypes                          # pylint: disable=import-outside-toplevel
+        from ctypes import wintypes            # pylint: disable=import-outside-toplevel
+        size = 256 * P
+        m = bytes([1]) * P
+        with tempfile.TemporaryDirectory() as folder:
+            sparse = self.volume_keeps_sparse_files(folder)
+            path = os.path.join(folder, 'f')
+            with open(path, 'wb') as fh:
+                page_cache.write_rebuilt(fh, m, size, {0: 0})
+            kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+            kernel32.GetCompressedFileSizeW.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(wintypes.DWORD)]
+            kernel32.GetCompressedFileSizeW.restype = wintypes.DWORD
+            high = wintypes.DWORD()
+            on_disk = kernel32.GetCompressedFileSizeW(path, ctypes.byref(high)) + (high.value << 32)
+            with open(path, 'rb') as fh:
+                self.assertEqual(m + bytes(size - P), fh.read())     # the same bytes whether or not it is sparse
+        if not sparse:
+            self.skipTest('the temporary folder is on a volume that keeps no sparse files')
+        self.assertLess(on_disk, size // 4)
+
+    def test_files_are_marked_sparse_where_the_volume_allows_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            expected = os.name == 'nt' and self.volume_keeps_sparse_files(folder)
+            with open(os.path.join(folder, 'f'), 'wb') as fh:
+                self.assertEqual(expected, page_cache.mark_sparse(fh))
+
+
 class DamagedPages(unittest.TestCase):
     def test_record_past_the_end_of_its_page_is_not_whole(self):
         pages = mock.Mock(page_size=P)

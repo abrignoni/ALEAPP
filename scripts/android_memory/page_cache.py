@@ -81,14 +81,39 @@ def _pieces(m, size, pages):
 
 
 ZERO_PAGE = bytes(4096)
+FSCTL_SET_SPARSE = 0x900C4
+
+
+def mark_sparse(fh):
+    """On Windows, mark fh sparse, so that NTFS keeps the ranges skipped by a seek as holes; other systems make
+    a hole from a seek with no flag. True when marked. A volume that cannot keep sparse files (FAT, exFAT)
+    refuses it, and the file is then written with its zeros, as before."""
+    if os.name != 'nt':
+        return False
+    try:
+        import ctypes                          # pylint: disable=import-outside-toplevel
+        import msvcrt                          # pylint: disable=import-outside-toplevel,import-error
+        from ctypes import wintypes            # pylint: disable=import-outside-toplevel
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.DeviceIoControl.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                                             wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
+                                             wintypes.LPVOID]
+        kernel32.DeviceIoControl.restype = wintypes.BOOL
+        returned = wintypes.DWORD()
+        return bool(kernel32.DeviceIoControl(msvcrt.get_osfhandle(fh.fileno()), FSCTL_SET_SPARSE, None, 0,
+                                             None, 0, ctypes.byref(returned), None))
+    except (OSError, AttributeError, ValueError):
+        return False
 
 
 def write_rebuilt(fh, m, size, pages):
     """Write a rebuilt file to fh, a page at a time, leaving its pages not in RAM as holes (they read as zeros,
-    and the file takes no disk space for them where the file system keeps sparse files).
-    Returns its SHA-256, of the whole file with the zeros."""
+    and the file takes no disk space for them where the file system keeps sparse files; on Windows the file is
+    marked sparse first, see mark_sparse). Returns its SHA-256, of the whole file with the zeros."""
     h = hashlib.sha256()
     n = (size + 4095) // 4096
+    if len(pages) < n:
+        mark_sparse(fh)
     for i in range(n):
         length = size - i * 4096 if i == n - 1 else 4096
         if i in pages:
