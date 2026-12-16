@@ -168,7 +168,7 @@ def _zstd(data):
         import zstd as z2                    # installed with mister_skinnylegs' readers  # pylint: disable=import-outside-toplevel
     except ImportError:
         raise DecompressError('no zstd decoder (Python 3.14, or the zstd package)') from None
-    return z2.decompress(data)
+    return z2.decompress(data)  # pylint: disable=c-extension-no-member
 
 
 def decompress(name, data):
