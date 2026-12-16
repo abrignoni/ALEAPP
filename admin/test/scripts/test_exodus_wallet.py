@@ -76,6 +76,19 @@ class Helpers(unittest.TestCase):
         node = {'t': 'utxocollection', 'v': {'v': {'a': {'utxos': outputs}}, 'u': units}}
         self.assertEqual(module.utxo_total(node), ('2' + '0' * 34 + '.000003', 'BIG', '2 unspent outputs'))
 
+    def test_malformed_unspent_outputs_leave_amount_blank(self):
+        units = fixture.BTC_UNITS
+        good = {'utxos': [{'value': '1 BTC'}]}
+        for value_map in (None, [], 'x', {'a': good, 'b': 'x'}, {'a': good, 'b': {'utxos': 'x'}},
+                          {'a': good, 'b': {}}):
+            node = {'t': 'utxocollection', 'v': {'v': value_map, 'u': units}}
+            if value_map is None:
+                del node['v']['v']
+            self.assertEqual(module.utxo_total(node)[:2], ('', ''), value_map)
+        for value_map in ({}, {'a': {'utxos': []}}):
+            node = {'t': 'utxocollection', 'v': {'v': value_map, 'u': units}}
+            self.assertEqual(module.utxo_total(node), ('0', 'BTC', '0 unspent outputs'), value_map)
+
     def test_overflow_name_matches_the_adapter(self):
         key = '!blockchain!!v1!!txs!exodus_0:bitcoin'
         expected = 'files/async-storage/blockchain/v1/txs/' + hashlib.sha256(b'exodus_0:bitcoin').hexdigest()[:20]
@@ -205,6 +218,42 @@ class ExodusWallet(unittest.TestCase):
         self.assertNotIn(fixture.txid(30), {row[TX_HEADERS.index('Transaction ID')] for row in rows})
         self.assertIn('does not hold', ' '.join(str(c.args[0]) for c in log.call_args_list))
         self.assertEqual(source, files[0])
+
+    def test_overflow_file_with_invalid_utf8_is_counted(self):
+        files = self._store('data/data')
+        raw = pathlib.Path(files[1]).read_bytes()
+        damaged = fixture.EVM_OTHER[:-1].encode() + b'\xff'
+        pathlib.Path(files[1]).write_bytes(raw.replace(fixture.EVM_OTHER.encode(), damaged))
+        _, rows, _, log = self._run('exodus_wallet_transactions', files)
+        to = {row[TX_HEADERS.index('Transaction ID')]: row[TX_HEADERS.index('To Addresses')] for row in rows}
+        self.assertEqual(to[fixture.txid(30)], fixture.EVM_OTHER[:-1] + '\ufffd')
+        self.assertIn('1 value(s) held invalid UTF-8', ' '.join(str(c.args[0]) for c in log.call_args_list))
+
+    def test_oversized_and_unreadable_overflow_files_are_logged_apart(self):
+        files = self._store('data/data')
+        with mock.patch.object(module, '_MAX_FILE_BYTES', 10):
+            _, rows, _, log = self._run('exodus_wallet_transactions', files)
+        messages = ' '.join(str(c.args[0]) for c in log.call_args_list)
+        self.assertNotIn(fixture.txid(30), {row[TX_HEADERS.index('Transaction ID')] for row in rows})
+        self.assertIn('are in files larger than', messages)
+        self.assertNotIn('does not hold', messages)
+        overflow = pathlib.Path(files[1])
+        overflow.unlink()
+        overflow.mkdir()  # a path that exists but cannot be read as a file
+        _, rows, _, log = self._run('exodus_wallet_transactions', files)
+        messages = ' '.join(str(c.args[0]) for c in log.call_args_list)
+        self.assertIn('are in files that could not be read', messages)
+        self.assertNotIn('does not hold', messages)
+        self.assertNotIn(str(self.root), messages)
+
+    def test_transaction_entries_without_id_or_amount_are_skipped_and_counted(self):
+        txs = {'bitcoin': [{}, {'txId': ' ', 'coinAmount': ''}, {'txId': None, 'date': '2026-01-01T00:00:00Z'},
+                           fixture.make_tx(40, '2026-01-01T00:00:00Z', 'bitcoin', '1 BTC'),
+                           {'coinAmount': '2 BTC'}]}
+        files = self._store('data/data', rows=fixture.entries(txs=txs), overflow=False)
+        _, rows, _, log = self._run('exodus_wallet_transactions', files)
+        self.assertEqual(len(rows), 2)
+        self.assertIn('3 value(s) or entries', ' '.join(str(c.args[0]) for c in log.call_args_list))
 
     def test_overflow_file_from_another_storage_view(self):
         database = self._store('data/data')[0]

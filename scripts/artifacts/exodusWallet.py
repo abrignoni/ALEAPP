@@ -66,10 +66,12 @@ __artifacts_v2__ = {
                  "exodus on every row, "
                  "and Android User held 0 on every row (only "
                  "data/data held the app's folder). A database with a pending rollback journal is read "
-                 "through scripts/sqlite_journal.py. "
+                 "through scripts/sqlite_journal.py. These artifacts read only the keys named in "
+                 "their notes: no seed, private key or password is read. "
                  "A value the app's storage adapter kept in a files/async-storage file (the table then "
                  "holds \"~\", the adapter's default placeholder) is read from that file when the "
-                 "extraction holds it, and the log counts the ones it does not hold; that path is "
+                 "extraction holds it, and the log counts files absent, oversized and unreadable "
+                 "apart; that path is "
                  "tested on synthetic data only, as the tested extractions held no such file.",
         "paths": ('*/exodusmovement.exodus/databases/RKStorage*',
                   '*/exodusmovement.exodus/files/async-storage/*'),
@@ -100,7 +102,10 @@ __artifacts_v2__ = {
                  "highest power of ten (the last such unit where two share it: "
                  "libraries/currency/src/unit-type.ts L95-L101), computed exactly; Stored Value is "
                  "the value as the app wrote it. A value whose unit is not in its unit table is "
-                 "reported in Stored Value only. These are the values the app last stored, not a "
+                 "reported in Stored Value only, and an unspent output collection whose address map, "
+                 "address entry or output list is not in the SDK's form "
+                 "(libraries/models/src/utxo-collection/index.ts L46) has Amount blank; an empty "
+                 "collection is 0. These are the values the app last stored, not a "
                  "query of the blockchain.\n"
                  "Wallet Account, its label and source, and Android User are as in Exodus - Wallet "
                  "Addresses. A copy found under two storage paths is read once; where the copies "
@@ -109,10 +114,12 @@ __artifacts_v2__ = {
                  "compared with an independent read of the database; the committed test data is "
                  "synthetic. On those extractions Wallet Account held exodus_0 on every row, "
                  "Wallet Account Label held Exodus and Wallet Account Source held exodus on every row, "
-                 "and Android User held 0 on every row.\n"
+                 "and Android User held 0 on every row. These artifacts read only the keys named in "
+                 "their notes: no seed, private key or password is read.\n"
                  "A value the app's storage adapter kept in a files/async-storage file (the table then "
                  "holds \"~\", the adapter's default placeholder) is read from that file when the "
-                 "extraction holds it, and the log counts the ones it does not hold; that path is "
+                 "extraction holds it, and the log counts files absent, oversized and unreadable "
+                 "apart; that path is "
                  "tested on synthetic data only, as the tested extractions held no such file.",
         "paths": ('*/exodusmovement.exodus/databases/RKStorage*',
                   '*/exodusmovement.exodus/files/async-storage/*'),
@@ -144,7 +151,8 @@ __artifacts_v2__ = {
                  "transaction (addresses). Status follows the app's getters (tx/index.ts L268-L278): "
                  "Failed when error is set, Dropped when dropped is set, Pending when confirmations is "
                  "0 or less, Confirmed otherwise. Error is the stored error text. Tokens lists the "
-                 "tokens field.\n"
+                 "tokens field. A list entry with neither a txId nor a coinAmount is not reported, "
+                 "and the log counts it.\n"
                  "Wallet Account, its label and source, and Android User are as in Exodus - Wallet "
                  "Addresses. A copy found under two storage paths is read once; where the copies "
                  "differ, the rows they share are reported once. The key formats were checked "
@@ -158,15 +166,23 @@ __artifacts_v2__ = {
                  "Confirmations held 1 on every row.\n"
                  "A value the app's storage adapter kept in a files/async-storage file (the table then "
                  "holds \"~\", the adapter's default placeholder) is read from that file when the "
-                 "extraction holds it, and the log counts the ones it does not hold; that path is "
+                 "extraction holds it, and the log counts files absent, oversized and unreadable "
+                 "apart; that path is "
                  "tested on synthetic data only, as the tested extractions held no such file.\n"
-                 "Not read by these artifacts: the other keys of RKStorage (exchange orders, NFTs, "
-                 "market history, fiat rates, analytics, the !wallet!seedMetadata key, the address cache's mismatches "
-                 "and the app's settings), which are outside the question these artifacts answer (which "
-                 "addresses, balances and transactions the wallet held); google_app_measurement_local.db "
-                 "and com.google.android.datatransport.events in databases, which belong to Google's "
-                 "analytics libraries; shared_prefs; and the rest of the files folder (icons, datastore, "
-                 "the Firebase installation file).",
+                 "These artifacts read only the keys named above: no seed, private key or password is read.\n"
+                 "Not read, and why: the other keys of RKStorage (exchange orders, NFTs, market history, "
+                 "fiat rates, analytics, the !wallet!seedMetadata key, the address cache's mismatches and "
+                 "the app's settings) fall outside the question these artifacts answer, which addresses, "
+                 "balances and transactions the wallet held. The other stores in the app's folder lie "
+                 "outside the storage the wallet SDK's Android adapter writes, RKStorage and "
+                 "files/async-storage (adapters/storage-mobile/src/index.android.ts): "
+                 "google_app_measurement_local.db and com.google.android.datatransport.events in "
+                 "databases and the Firebase installation file in files, named for Google's analytics "
+                 "and Firebase libraries; shared_prefs, whose files are named for Firebase, Google "
+                 "services, WebView and React Native; files/datastore; files/icons, SVG images named by "
+                 "asset; cache and no_backup, named for WebView, crash reports and Google services; and "
+                 "app_webview, the in-app WebView's profile, whose History file ALEAPP's Chrome "
+                 "artifacts read.",
         "paths": ('*/exodusmovement.exodus/databases/RKStorage*',
                   '*/exodusmovement.exodus/files/async-storage/*'),
         "output_types": "standard",
@@ -196,6 +212,13 @@ _PREFIXES = (ADDRESS_CACHE, STATES, TXS)
 _PLACEHOLDER = '"~"'
 #: Larger than any file the adapter writes (its threshold is 1.9 MiB), so a stray huge file is not loaded.
 _MAX_FILE_BYTES = 256 * 1024 * 1024
+
+ABSENT, OVERSIZED, UNREADABLE = 'absent', 'oversized', 'unreadable'
+_FAILURES = {
+    ABSENT: 'are in files the extraction does not hold',
+    OVERSIZED: f'are in files larger than {_MAX_FILE_BYTES // (1024 * 1024)} MiB',
+    UNREADABLE: 'are in files that could not be read',
+}
 
 #: The largest power of ten an amount or a unit shift may have and still be restated.
 _MAX_DIGITS = 1000
@@ -274,23 +297,31 @@ def _app_folder(relative):
 
 
 def _overflow_value(context, index, path, key):
-    """(value text, file path) for a key kept in a file, or (None, None) when the file is absent."""
+    """(value text, file path, invalid UTF-8 replaced, failure) for a key kept in a file.
+
+    failure is None when a file was read, else ABSENT (no such file in the extraction),
+    OVERSIZED (every copy is larger than _MAX_FILE_BYTES) or UNREADABLE (a copy that could
+    not be read, and none that could).
+    """
     name = overflow_name(key)
     if name is None:
-        return None, None
+        return None, None, False, ABSENT
     wanted = f'{_app_folder(context.get_relative_path(path))}/{name}'
     candidates = index.get(canonical_path(wanted)[0], [])
     same_view = [found for found in candidates
                  if str(context.get_relative_path(found)).replace('\\', '/') == wanted]
+    failure = ABSENT
     for found in same_view + [found for found in candidates if found not in same_view]:
         try:
             if os.path.getsize(found) > _MAX_FILE_BYTES:
+                failure = OVERSIZED if failure == ABSENT else failure
                 continue
             with open(found, 'rb') as handle:
-                return handle.read().decode('utf-8', errors='replace'), found
+                text, replaced = _text(handle.read())
+            return text, found, replaced, None
         except OSError:
-            continue
-    return None, None
+            failure = UNREADABLE
+    return None, None, False, failure
 
 
 def _stores(context, label, prefix):
@@ -318,24 +349,25 @@ def _stores(context, label, prefix):
             stores.append((path, user, {}, []))
             continue
         values, replaced = read
-        if replaced:
-            logfunc(f'{name}: {replaced} value(s) held invalid UTF-8, read with U+FFFD in its place')
         extra = []
-        missing = 0
+        failures = {ABSENT: 0, OVERSIZED: 0, UNREADABLE: 0}
         for key, value in values.items():
             if value != _PLACEHOLDER or not (key.startswith(prefix) or key == WALLET_ACCOUNTS):
                 continue
             if index is None:
                 index = _overflow_index(context)
-            text, found = _overflow_value(context, index, path, key)
-            if text is None:
-                missing += 1
+            text, found, bad, failure = _overflow_value(context, index, path, key)
+            if failure is not None:
+                failures[failure] += 1
                 continue
             values[key] = text
             extra.append(found)
-        if missing:
-            logfunc(f'{name}: {missing} value(s) are kept in files/async-storage files the extraction '
-                    'does not hold; not read')
+            replaced += bad
+        if replaced:
+            logfunc(f'{name}: {replaced} value(s) held invalid UTF-8, read with U+FFFD in its place')
+        for failure, count in failures.items():
+            if count:
+                logfunc(f'{name}: {count} value(s) kept in files/async-storage {_FAILURES[failure]}; not read')
         stores.append((path, user, values, extra))
     return stores
 
@@ -417,8 +449,11 @@ def numberunit(node):
 def utxo_total(node):
     """(sum, unit, stored summary) for a serialized utxocollection node, or None for any other node.
 
-    Each output's value is "<amount> <unit>" in the collection's unit table. The sum is left
-    blank when an output's value cannot be read in that table.
+    The collection maps each address to {"address", "path", "utxos": [...]}, and each
+    output's value is "<amount> <unit>" in the collection's unit table
+    (libraries/models/src/utxo-collection/index.ts L46, L367-L380). The sum is left blank
+    when the address map, an address entry, its output list or an output's value is not in
+    that form; an empty map or output list sums to 0.
     """
     if not isinstance(node, dict) or node.get('t') != 'utxocollection' or not isinstance(node.get('v'), dict):
         return None
@@ -426,11 +461,14 @@ def utxo_total(node):
     top = default_unit(units)
     total = decimal.Decimal(0)
     count = 0
-    readable = top is not None
     by_address = node['v'].get('v')
+    readable = top is not None and isinstance(by_address, dict)
     for entry in (by_address.values() if isinstance(by_address, dict) else ()):
         outputs = entry.get('utxos') if isinstance(entry, dict) else None
-        for output in outputs if isinstance(outputs, list) else ():
+        if not isinstance(outputs, list):
+            readable = False
+            continue
+        for output in outputs:
             count += 1
             shown = in_default_unit(output.get('value', '') if isinstance(output, dict) else '', units)
             if shown is None:
@@ -478,6 +516,10 @@ def _is_negative(stored):
         return decimal.Decimal(_amount(stored)[0]) < 0
     except decimal.InvalidOperation:
         return False
+
+
+def _filled(value):
+    return isinstance(value, str) and bool(value.strip())
 
 
 def tx_type(tx):
@@ -587,7 +629,7 @@ def transaction_rows(values, user):
         account, chain = _split_key(key, TXS)
         tail = _account_columns(labels, account, user)
         for tx in txs:
-            if not isinstance(tx, dict):
+            if not isinstance(tx, dict) or not (_filled(tx.get('txId')) or _filled(tx.get('coinAmount'))):
                 unreadable += 1
                 continue
             amount, unit = _amount(tx.get('coinAmount'))
