@@ -58,12 +58,9 @@ def rebuild(k, open_files, outdir=None, log=print):
                 cache[f['path']] = (size, pages)
             if outdir:
                 fh, rel = _open_out(outdir, _rel('files', f['path']), '%X' % (iva & 0xFFFFFFFFFF), f['path'])
-                h = hashlib.sha256()
                 with fh:
-                    for chunk in file_bytes(k.m, size, pages, chunks=True):
-                        fh.write(chunk)
-                        h.update(chunk)
-                row['saved_as'], row['sha256'] = rel.replace('\\', '/'), h.hexdigest()
+                    digest = write_rebuilt(fh, k.m, size, pages)
+                row['saved_as'], row['sha256'] = rel.replace('\\', '/'), digest
         rows.append(row)
     log('    page cache: %d distinct open files, %d with pages in RAM, %d complete'
         % (len(rows), sum(1 for r in rows if r['pages_in_ram']), sum(r['complete'] for r in rows)))
@@ -71,14 +68,38 @@ def rebuild(k, open_files, outdir=None, log=print):
 
 
 def file_bytes(m, size, pages, chunks=False):
-    n = (size + 4095) // 4096
-    parts = []
-    for i in range(n):
-        c = m[pages[i]:pages[i] + 4096] if i in pages else b'\0' * 4096
-        if i == n - 1:
-            c = c[:size - i * 4096]
-        parts.append(c)
+    """A rebuilt file, with zeros for its pages not in RAM: bytes, or with chunks its pages one at a time."""
+    parts = _pieces(m, size, pages)
     return parts if chunks else b''.join(parts)
+
+
+def _pieces(m, size, pages):
+    n = (size + 4095) // 4096
+    for i in range(n):
+        c = m[pages[i]:pages[i] + 4096] if i in pages else ZERO_PAGE
+        yield c[:size - i * 4096] if i == n - 1 else c
+
+
+ZERO_PAGE = bytes(4096)
+
+
+def write_rebuilt(fh, m, size, pages):
+    """Write a rebuilt file to fh, a page at a time, leaving its pages not in RAM as holes (they read as zeros,
+    and the file takes no disk space for them where the file system keeps sparse files).
+    Returns its SHA-256, of the whole file with the zeros."""
+    h = hashlib.sha256()
+    n = (size + 4095) // 4096
+    for i in range(n):
+        length = size - i * 4096 if i == n - 1 else 4096
+        if i in pages:
+            c = m[pages[i]:pages[i] + length]
+            fh.write(c)
+        else:
+            c = ZERO_PAGE[:length]
+            fh.seek(length, os.SEEK_CUR)
+        h.update(c)
+    fh.truncate(size)                                 # a file that ends in a hole is given its full size
+    return h.hexdigest()
 
 
 WAL_MAGIC = (b'\x37\x7f\x06\x82', b'\x37\x7f\x06\x83')
@@ -339,17 +360,14 @@ def _open_out(outdir, rel, tag, path=None):
 
 
 def save_files(m, cache, outdir, folder='files'):
-    """Write every rebuilt file under outdir/folder/<original path>. Pages not in RAM are zero-filled.
+    """Write every rebuilt file under outdir/folder/<original path>. Pages not in RAM read as zeros (holes).
     Returns {path: (relative path written, sha256)}."""
     out, outdir = {}, _plain(outdir)
     for n, (path, (size, pages)) in enumerate(sorted(cache.items())):
         fh, rel = _open_out(outdir, _rel(folder, path), '%05d' % n, path)
-        h = hashlib.sha256()
         with fh:
-            for chunk in file_bytes(m, size, pages, chunks=True):
-                fh.write(chunk)
-                h.update(chunk)
-        out[path] = (rel.replace('\\', '/'), h.hexdigest())
+            digest = write_rebuilt(fh, m, size, pages)
+        out[path] = (rel.replace('\\', '/'), digest)
     return out
 
 
