@@ -642,7 +642,15 @@ class SidecarTests(TelethonTestBase):
 
     def test_zip_names_are_compared_as_stored(self):
         db, wal = fixture.wal_session_bytes()
-        self.add_zip(f'{TELEGRAM_FILES}/s.zip', [('a/b.session', db), ('a\\b.session-wal', wal)])
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('a/b.session', db)
+            # writestr would turn a backslash into a slash on Windows, so a placeholder of the
+            # same length is written and swapped for one in both stored names afterwards.
+            archive.writestr('a|b.session-wal', wal)
+        raw = buffer.getvalue()
+        self.assertEqual(raw.count(b'a|b.session-wal'), 2)  # local header and central directory
+        self.add(f'{TELEGRAM_FILES}/s.zip', raw.replace(b'a|b.session-wal', b'a\\b.session-wal'))
         # As on Windows, where ZipInfo.filename turns a backslash into a slash.
         with mock.patch.object(zipfile.os, 'sep', '\\'):
             entities = self.entities()[0]
@@ -650,6 +658,19 @@ class SidecarTests(TelethonTestBase):
         self.assertEqual([r['Source File'] for r in entities], [f'{TELEGRAM_FILES}/s.zip!/a/b.session'])
         self.assertTrue(any('s.zip!/a\\b.session-wal (zip entry 2) has no database beside it' in line
                             for line in self.logs), self.logs)
+
+    def test_os_errors_are_logged_without_the_examiners_path(self):
+        full = self.add('a/x.session', fixture.session_bytes(8))
+        zip_full = self.add_zip(f'{TELEGRAM_FILES}/z.zip', [('z.session', fixture.session_bytes(8))])
+        with mock.patch.object(telethonSessions, 'open', create=True,
+                               side_effect=PermissionError(13, 'Permission denied', full)), \
+                mock.patch.object(telethonSessions.zipfile, 'ZipFile',
+                                  side_effect=PermissionError(13, 'Permission denied', zip_full)):
+            self.assertEqual(self.sessions()[0], [])
+        self.assertIn('Telethon: could not read a/x.session: PermissionError: Permission denied', self.logs)
+        self.assertTrue(any('z.zip could not be opened as a zip: PermissionError: Permission denied' in line
+                            for line in self.logs), self.logs)
+        self.assertFalse(any(self.root in line for line in self.logs), self.logs)
 
     def test_zip_name_with_a_nul_is_not_read(self):
         raw = bytearray(self._stored_zip_named('x.session_.txt', fixture.session_bytes(8)))

@@ -354,6 +354,17 @@ def _decode_rows(rows, pairs):
     return out, damaged
 
 
+def _error_detail(error):
+    """An exception for the log without any file name it carries.
+
+    An OSError's str() includes the absolute path it was raised for, which would put the
+    examiner's own case folder in the log; the log names the evidence by its relative path.
+    """
+    if isinstance(error, OSError):
+        return f'{type(error).__name__}: {error.strerror}' if error.strerror else type(error).__name__
+    return f'{type(error).__name__}: {error}'
+
+
 def _error_text(error):
     """A SQLite error for the log, without the stored value Python quotes on a UTF-8 decode failure."""
     if isinstance(error, sqlite3.OperationalError) and 'decode' in str(error).lower():
@@ -379,7 +390,7 @@ def _read_member(archive, info, where):
         with archive.open(info) as handle:
             data = handle.read(MAX_MEMBER_BYTES + 1)
     except _ZIP_ERRORS as error:
-        logfunc(f'Telethon: {where} could not be read from its zip: {type(error).__name__}: {error}')
+        logfunc(f'Telethon: {where} could not be read from its zip: {_error_detail(error)}')
         return None
     if len(data) > MAX_MEMBER_BYTES:
         # The size the zip records was smaller than what it holds.
@@ -441,7 +452,7 @@ def _read_with_sidecars(path, where):
         return None
     except OSError as error:
         # The helper copies the file to a temporary folder for a hot journal.
-        logfunc(f'Telethon: could not read {where}: {type(error).__name__}: {error.strerror or error}')
+        logfunc(f'Telethon: could not read {where}: {_error_detail(error)}')
         return None
     return content
 
@@ -454,7 +465,7 @@ def _zip_sessions(path, container):
     try:
         archive = zipfile.ZipFile(path)
     except _ZIP_ERRORS as error:
-        logfunc(f'Telethon: {container} could not be opened as a zip: {type(error).__name__}: {error}')
+        logfunc(f'Telethon: {container} could not be opened as a zip: {_error_detail(error)}')
         return
     with archive:
         try:
@@ -483,7 +494,7 @@ def _zip_sessions(path, container):
                         key = (name[:-len(suffix)], suffix)
                         sidecar_index.setdefault(key, []).append((position, info))
         except _ZIP_ERRORS as error:
-            logfunc(f'Telethon: {container} could not be listed: {type(error).__name__}: {error}')
+            logfunc(f'Telethon: {container} could not be listed: {_error_detail(error)}')
             return
         for (database, _suffix), found in sorted(sidecar_index.items()):
             # As for staged files: a session's sidecar with no database of its exact name is not read.
@@ -549,7 +560,7 @@ def _zip_session(archive, info, sidecars, where):
         folder = tempfile.mkdtemp(prefix='telethon-')
     except OSError as error:
         logfunc(f'Telethon: {where} not read: no temporary folder for it and its sidecars: '
-                f'{type(error).__name__}: {error.strerror or error}')
+                f'{_error_detail(error)}')
         return None
     try:
         copy = os.path.join(folder, 'member.session')
@@ -559,7 +570,7 @@ def _zip_session(archive, info, sidecars, where):
                     handle.write(content)
         except OSError as error:
             logfunc(f'Telethon: {where} not read: it and its sidecars could not be written to a temporary '
-                    f'folder: {type(error).__name__}: {error.strerror or error}')
+                    f'folder: {_error_detail(error)}')
             return None
         return _read_with_sidecars(copy, where)
     finally:
@@ -571,8 +582,8 @@ def _remove_folder(folder, where):
     try:
         shutil.rmtree(folder)
     except OSError as error:
-        logfunc(f'Telethon: the temporary copy of {where} could not be removed ({type(error).__name__}: '
-                f'{error.strerror or error}); delete {folder} by hand')
+        logfunc(f'Telethon: the temporary copy of {where} could not be removed ({_error_detail(error)}); '
+                f'delete {folder} by hand')
 
 
 def _file_session(path, where):
@@ -581,7 +592,7 @@ def _file_session(path, where):
         with open(path, 'rb') as handle:
             header = handle.read(len(_SQLITE_HEADER))
     except OSError as error:
-        logfunc(f'Telethon: could not read {where}: {error}')
+        logfunc(f'Telethon: could not read {where}: {_error_detail(error)}')
         return None
     if header != _SQLITE_HEADER:
         # Another program's .session file, or an encrypted or damaged one.
