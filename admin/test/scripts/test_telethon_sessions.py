@@ -665,6 +665,33 @@ class SidecarTests(TelethonTestBase):
             archive.writestr(name, data)
         return buffer.getvalue()
 
+    def test_backslash_is_part_of_a_posix_name(self):
+        if os.sep != '/':
+            self.skipTest('a backslash is a separator on this platform')
+        # One staged file whose name holds a backslash. (A/b.session beside it would be taken for
+        # the same file by scripts/artifacts/storagePathViews.unique_files, shared code that also
+        # reads a backslash as a slash, so that pair is not tested here.)
+        self.add('a\\b.session', fixture.session_bytes(8))
+        self.add_zip(f'{TELEGRAM_FILES}/k.zip', [('x\\y.session', fixture.session_bytes(8))])
+        rows = sorted((r['Source File'], r['Session Name']) for r in self.sessions()[0])
+        self.assertEqual(rows, sorted([('a\\b.session', 'a\\b'),
+                                       (f'{TELEGRAM_FILES}/k.zip!/x\\y.session', 'x\\y')]))
+
+    def test_zip64_offset_overflow_skips_only_that_member(self):
+        self.add_zip(f'{TELEGRAM_FILES}/a.zip', [('bad.session', fixture.session_bytes(8))])
+        self.add_zip(f'{TELEGRAM_FILES}/b.zip', [('ok.session', fixture.session_bytes(8))])
+        real_open = zipfile.ZipFile.open
+
+        def open_member(archive, info, *args, **kwargs):
+            if getattr(info, 'filename', info) == 'bad.session':
+                raise OverflowError('Python int too large to convert to C ssize_t')
+            return real_open(archive, info, *args, **kwargs)
+
+        with mock.patch.object(zipfile.ZipFile, 'open', open_member):
+            self.assertEqual([r['Session Name'] for r in self.sessions()[0]], ['ok'])
+        self.assertTrue(any('bad.session could not be read from its zip: OverflowError' in line
+                            for line in self.logs), self.logs)
+
     def test_orphan_sidecars_in_a_zip_are_logged(self):
         db, wal = fixture.wal_session_bytes()
         self.add_zip(f'{TELEGRAM_FILES}/o.zip', [('kept.session', db), ('gone.session-wal', wal),

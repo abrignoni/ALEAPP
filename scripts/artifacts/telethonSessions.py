@@ -161,9 +161,11 @@ MAX_MEMBER_BYTES = 64 * 1024 * 1024
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 # What reading a zip member can raise: a damaged archive (BadZipFile, EOFError, and
-# zlib.error from deflate), an encrypted member (RuntimeError), and I/O or argument
-# errors. Only stored and deflated members are read (see _read_member).
-_ZIP_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError, ValueError)
+# zlib.error from deflate), an encrypted member (RuntimeError), I/O or argument errors,
+# and a damaged ZIP64 offset too large to seek to (OverflowError). Only stored and
+# deflated members are read (see _read_member).
+_ZIP_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError, ValueError,
+               OverflowError)
 
 _SIDECAR_SUFFIXES = ('-wal', '-shm', '-journal')
 
@@ -512,9 +514,13 @@ def _zip_sessions(path, container):
                     yield where, _session_name(name), _zip_session(archive, info, sidecars, where)
 
 
-def _session_name(path):
-    """The file name of a session without its .session extension (matched in any case)."""
-    name = path.replace('\\', '/').rsplit('/', 1)[-1]
+def _session_name(name):
+    """A file name without its .session extension (matched in any case).
+
+    name is a staged file's base name, or a zip member's name as stored, which the zip
+    format divides with '/' only: a backslash is part of the name, as it is on POSIX.
+    """
+    name = name.rsplit('/', 1)[-1]
     return name[:-len(_SESSION_SUFFIX)] if name.lower().endswith(_SESSION_SUFFIX) else name
 
 
@@ -596,7 +602,10 @@ def telethon_sessions(context):
     for path in unique_files(context):
         if not os.path.isfile(path):
             continue
-        relative = str(context.get_relative_path(path)).replace('\\', '/')
+        relative = str(context.get_relative_path(path))
+        if os.sep != '/':
+            # Only the host's own separator: on POSIX a backslash is part of a file name.
+            relative = relative.replace(os.sep, '/')
         lowered = path.lower()
         if is_sqlite_sidecar(path):
             # Read only through its database, never on its own.
@@ -612,7 +621,7 @@ def telethon_sessions(context):
         if path.lower().endswith('.zip'):
             found = _zip_sessions(path, relative)
         else:
-            found = [(relative, _session_name(relative), _file_session(path, relative))]
+            found = [(relative, _session_name(os.path.basename(path)), _file_session(path, relative))]
         for where, name, content in found:
             if content is not None:
                 yield name, where, path, content
