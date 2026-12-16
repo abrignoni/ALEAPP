@@ -70,9 +70,11 @@ __artifacts_v2__ = {
                  "their notes: no seed, private key or password is read. "
                  "A value the app's storage adapter kept in a files/async-storage file (the table then "
                  "holds \"~\", the adapter's default placeholder) is read from that file when the "
-                 "extraction holds it, and the log counts files absent, oversized and unreadable "
-                 "apart; that path is "
-                 "tested on synthetic data only, as the tested extractions held no such file.",
+                 "extraction holds it (every copy; copies that differ are read as views of the database "
+                 "and their shared rows reported once), and the log counts files absent, oversized and "
+                 "unreadable apart; that path is "
+                 "tested on synthetic data only, as the tested extractions held no such file. A key "
+                 "that is not valid UTF-8 is not read, and the log counts it.",
         "paths": ('*/exodusmovement.exodus/databases/RKStorage*',
                   '*/exodusmovement.exodus/files/async-storage/*'),
         "output_types": "standard",
@@ -118,9 +120,11 @@ __artifacts_v2__ = {
                  "their notes: no seed, private key or password is read.\n"
                  "A value the app's storage adapter kept in a files/async-storage file (the table then "
                  "holds \"~\", the adapter's default placeholder) is read from that file when the "
-                 "extraction holds it, and the log counts files absent, oversized and unreadable "
-                 "apart; that path is "
-                 "tested on synthetic data only, as the tested extractions held no such file.",
+                 "extraction holds it (every copy; copies that differ are read as views of the database "
+                 "and their shared rows reported once), and the log counts files absent, oversized and "
+                 "unreadable apart; that path is "
+                 "tested on synthetic data only, as the tested extractions held no such file. A key "
+                 "that is not valid UTF-8 is not read, and the log counts it.",
         "paths": ('*/exodusmovement.exodus/databases/RKStorage*',
                   '*/exodusmovement.exodus/files/async-storage/*'),
         "output_types": "standard",
@@ -166,9 +170,11 @@ __artifacts_v2__ = {
                  "Confirmations held 1 on every row.\n"
                  "A value the app's storage adapter kept in a files/async-storage file (the table then "
                  "holds \"~\", the adapter's default placeholder) is read from that file when the "
-                 "extraction holds it, and the log counts files absent, oversized and unreadable "
-                 "apart; that path is "
-                 "tested on synthetic data only, as the tested extractions held no such file.\n"
+                 "extraction holds it (every copy; copies that differ are read as views of the database "
+                 "and their shared rows reported once), and the log counts files absent, oversized and "
+                 "unreadable apart; that path is "
+                 "tested on synthetic data only, as the tested extractions held no such file. A key "
+                 "that is not valid UTF-8 is not read, and the log counts it.\n"
                  "These artifacts read only the keys named above: no seed, private key or password is read.\n"
                  "Not read, and why: the other keys of RKStorage (exchange orders, NFTs, market history, "
                  "fiat rates, analytics, the !wallet!seedMetadata key, the address cache's mismatches and "
@@ -191,6 +197,7 @@ __artifacts_v2__ = {
 }
 
 import decimal
+import functools
 import hashlib
 import json
 import os
@@ -206,7 +213,6 @@ ADDRESS_CACHE = '!addressCache!!caches!'
 STATES = '!blockchain!!v1!!states!'
 TXS = '!blockchain!!v1!!txs!'
 WALLET_ACCOUNTS = '!walletAccounts!walletAccounts'
-_PREFIXES = (ADDRESS_CACHE, STATES, TXS)
 
 #: The JSON the Android storage adapter writes in the table for a value kept in a file.
 _PLACEHOLDER = '"~"'
@@ -245,10 +251,13 @@ def _text(value):
     return ('' if value is None else str(value)), False
 
 
-def _read_values(db):
-    """{key: value text} for the keys read here, and the count of values with invalid UTF-8.
+def _read_values(db, prefix):
+    """({key: value text}, values with invalid UTF-8, keys with invalid UTF-8) for one artifact.
 
-    () when the database has no catalystLocalStorage table with key and value columns.
+    Only the wallet account list and the keys under prefix are fetched: SQLite compares the
+    key's bytes, so no other value leaves the database. A key that is not valid UTF-8 is left
+    out and counted, because two damaged keys can decode to the same text. () when the
+    database has no catalystLocalStorage table with key and value columns.
     """
     tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if 'catalystLocalStorage' not in tables:
@@ -257,16 +266,21 @@ def _read_values(db):
     if not {'key', 'value'} <= columns:
         return ()
     db.text_factory = bytes
+    wanted = prefix.encode('utf-8')
     values = {}
-    replaced = 0
-    for raw_key, raw_value in db.execute('SELECT key, value FROM catalystLocalStorage'):
-        key, _ = _text(raw_key)
-        if key != WALLET_ACCOUNTS and not key.startswith(_PREFIXES):
+    replaced = damaged = 0
+    rows = db.execute('SELECT key, value FROM catalystLocalStorage '
+                      'WHERE CAST(key AS BLOB) = ? OR substr(CAST(key AS BLOB), 1, ?) = ?',
+                      (WALLET_ACCOUNTS.encode('utf-8'), len(wanted), wanted))
+    for raw_key, raw_value in rows:
+        key, bad_key = _text(raw_key)
+        if bad_key:
+            damaged += 1
             continue
         value, bad = _text(raw_value)
         replaced += bad
         values[key] = value
-    return values, replaced
+    return values, replaced, damaged
 
 
 def overflow_name(key):
@@ -296,21 +310,24 @@ def _app_folder(relative):
     return relative.rsplit('/databases/', 1)[0]
 
 
-def _overflow_value(context, index, path, key):
-    """(value text, file path, invalid UTF-8 replaced, failure) for a key kept in a file.
+def _overflow_values(context, index, path, key):
+    """([(value text, file path, invalid UTF-8 replaced)], failure) for a key kept in a file.
 
-    failure is None when a file was read, else ABSENT (no such file in the extraction),
-    OVERSIZED (every copy is larger than _MAX_FILE_BYTES) or UNREADABLE (a copy that could
-    not be read, and none that could).
+    Every copy of the file in the extraction is read, the one beside this database first,
+    and each distinct content is returned once, so two storage views whose databases are
+    identical but whose files differ both count. failure is None when a copy was read, else
+    ABSENT (no such file in the extraction), OVERSIZED (every copy is larger than
+    _MAX_FILE_BYTES) or UNREADABLE (a copy that could not be read, and none that could).
     """
     name = overflow_name(key)
     if name is None:
-        return None, None, False, ABSENT
+        return [], ABSENT
     wanted = f'{_app_folder(context.get_relative_path(path))}/{name}'
     candidates = index.get(canonical_path(wanted)[0], [])
     same_view = [found for found in candidates
                  if str(context.get_relative_path(found)).replace('\\', '/') == wanted]
     failure = ABSENT
+    read = []
     for found in same_view + [found for found in candidates if found not in same_view]:
         try:
             if os.path.getsize(found) > _MAX_FILE_BYTES:
@@ -318,10 +335,12 @@ def _overflow_value(context, index, path, key):
                 continue
             with open(found, 'rb') as handle:
                 text, replaced = _text(handle.read())
-            return text, found, replaced, None
         except OSError:
             failure = UNREADABLE
-    return None, None, False, failure
+            continue
+        if all(text != other for other, _, _ in read):
+            read.append((text, found, replaced))
+    return read, (None if read else failure)
 
 
 def _stores(context, label, prefix):
@@ -337,7 +356,7 @@ def _stores(context, label, prefix):
         relative = context.get_relative_path(path)
         name = f'{label}: {relative}'
         try:
-            read, _journal = read_sqlite_with_rollback(path, _read_values, name)
+            read, _journal = read_sqlite_with_rollback(path, functools.partial(_read_values, prefix=prefix), name)
         except (sqlite3.DatabaseError, OSError) as exc:
             logfunc(f'{name} not read: {_error_detail(exc)}')
             continue
@@ -348,27 +367,36 @@ def _stores(context, label, prefix):
             logfunc(f'{name} has no catalystLocalStorage table with key and value; no rows')
             stores.append((path, user, {}, []))
             continue
-        values, replaced = read
+        values, replaced, damaged = read
+        if damaged:
+            logfunc(f'{name}: {damaged} key(s) held invalid UTF-8; not read')
         extra = []
+        variants = []
         failures = {ABSENT: 0, OVERSIZED: 0, UNREADABLE: 0}
-        for key, value in values.items():
-            if value != _PLACEHOLDER or not (key.startswith(prefix) or key == WALLET_ACCOUNTS):
+        for key, value in list(values.items()):
+            if value != _PLACEHOLDER:
                 continue
             if index is None:
                 index = _overflow_index(context)
-            text, found, bad, failure = _overflow_value(context, index, path, key)
+            copies, failure = _overflow_values(context, index, path, key)
             if failure is not None:
                 failures[failure] += 1
                 continue
-            values[key] = text
-            extra.append(found)
-            replaced += bad
+            values[key] = copies[0][0]
+            for _text_value, found, bad in copies:
+                extra.append(found)
+                replaced += bad
+            variants.extend((key, text, found) for text, found, _bad in copies[1:])
         if replaced:
             logfunc(f'{name}: {replaced} value(s) held invalid UTF-8, read with U+FFFD in its place')
         for failure, count in failures.items():
             if count:
                 logfunc(f'{name}: {count} value(s) kept in files/async-storage {_FAILURES[failure]}; not read')
         stores.append((path, user, values, extra))
+        # A differing copy of an overflow file is read as another view of this database, so
+        # union_view_rows reports the rows it shares with the first copy once.
+        for key, text, found in variants:
+            stores.append((path, user, {**values, key: text}, [found]))
     return stores
 
 
@@ -652,10 +680,10 @@ def _run(context, label, prefix, make_rows):
     file_rows = []
     sources = []
     for path, user, values, extra in _stores(context, label, prefix):
-        sources.append(path)
-        sources.extend(found for found in extra if found not in sources)
+        first_read = path not in sources
+        sources.extend(found for found in [path] + extra if found not in sources)
         rows, unreadable = make_rows(values, user)
-        if unreadable:
+        if unreadable and first_read:
             logfunc(f'{label}: {context.get_relative_path(path)}: {unreadable} value(s) or entries '
                     'were not in the expected form; skipped')
         file_rows.append((path, rows))

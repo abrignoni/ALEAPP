@@ -255,6 +255,49 @@ class ExodusWallet(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertIn('3 value(s) or entries', ' '.join(str(c.args[0]) for c in log.call_args_list))
 
+    def test_only_the_artifact_keys_leave_the_database(self):
+        path = self._path('data/data')
+        rows = fixture.entries() + [('!orders!orders', 'x'), ('!wallet!seedMetadata', 'y')]
+        fixture.build_database(str(path), rows=rows, overflow=False)
+        con = sqlite3.connect(path)
+        con.execute("INSERT INTO catalystLocalStorage VALUES ('!analytics!damaged', CAST(? AS TEXT))", (b'\xff',))
+        con.commit()
+        fetched = []
+        con.set_trace_callback(fetched.append)
+        values, replaced, damaged = module._read_values(con, module.TXS)  # pylint: disable=protected-access
+        con.close()
+        self.assertEqual(set(values), {module.WALLET_ACCOUNTS} | {k for k, _ in rows if k.startswith(module.TXS)})
+        self.assertEqual((replaced, damaged), (0, 0))  # the damaged analytics value is never fetched
+        self.assertIn('WHERE', fetched[-1])
+
+    def test_keys_with_invalid_utf8_are_skipped_and_counted(self):
+        path = self._path('data/data')
+        fixture.build_database(str(path), overflow=False)
+        con = sqlite3.connect(path)
+        log = json.dumps([fixture.make_tx(50, '2026-01-01T00:00:00Z', 'bitcoin', '1 BTC')])
+        for bad in (b'\xff', b'\xfe'):
+            con.execute('INSERT INTO catalystLocalStorage VALUES (CAST(? AS TEXT), ?)',
+                        (module.TXS.encode() + b'exodus_0:' + bad, log))
+        con.commit()
+        con.close()
+        _, rows, _, log_calls = self._run('exodus_wallet_transactions', [str(path)])
+        self.assertNotIn(fixture.txid(50), {row[TX_HEADERS.index('Transaction ID')] for row in rows})
+        self.assertIn('2 key(s) held invalid UTF-8', ' '.join(str(c.args[0]) for c in log_calls.call_args_list))
+
+    def test_identical_databases_with_differing_overflow_files_keep_both(self):
+        first = self._store('data/data')
+        second = self._store('data/user/0')
+        shutil.copyfile(first[0], second[0])  # the two databases are byte-identical
+        extra = fixture.OVERFLOW_TXS + [fixture.make_tx(60, '2026-03-01T00:00:00Z', 'usdcoin_ethereum', '5 USDC')]
+        pathlib.Path(second[1]).write_text(json.dumps(extra), encoding='utf-8')
+        _, rows, source, _ = self._run('exodus_wallet_transactions', first + second)
+        ids = [row[TX_HEADERS.index('Transaction ID')] for row in rows]
+        self.assertEqual(ids.count(fixture.txid(30)), 1)
+        self.assertEqual(ids.count(fixture.txid(60)), 1)
+        self.assertEqual(len(ids), 9)
+        self.assertIn(second[1], source.split('\n'))
+        self.assertEqual(source.split('\n').count(first[0]), 1)
+
     def test_overflow_file_from_another_storage_view(self):
         database = self._store('data/data')[0]
         other = self._store('data/user/0')[1]
