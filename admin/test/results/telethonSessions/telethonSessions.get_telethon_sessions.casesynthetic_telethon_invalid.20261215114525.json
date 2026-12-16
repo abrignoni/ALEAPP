@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "module_name": "telethonSessions",
+    "artifact_name": "Telethon - Sessions",
+    "function_name": "get_telethon_sessions",
+    "case_number": "casesynthetic_telethon_invalid",
+    "number_of_columns": 11,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 177,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/telethonSessions/testdata.telethonSessions.get_telethon_sessions.casesynthetic_telethon_invalid.zip",
+    "start_time": "2026-12-15T11:45:25.191912+00:00",
+    "end_time": "2026-12-15T11:45:25.304143+00:00",
+    "run_time_seconds": 0.0030367374420166016,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-15T11:45:25.296880",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Update State Date",
+    "Session Name",
+    "DC ID",
+    "Server Address",
+    "Port",
+    "Auth Key Status",
+    "Temp Auth Key Status",
+    "Takeout ID",
+    "Schema Version",
+    "Entities Cached",
+    "Source File"
+  ],
+  "data": [
+    [
+      "",
+      "empty",
+      "",
+      "",
+      "",
+      "no row in sessions table",
+      "",
+      "",
+      8,
+      0,
+      "data/media/0/Download/empty.session"
+    ],
+    [
+      1767222000,
+      "good",
+      5,
+      "192.0.2.5",
+      443,
+      "present (256 bytes)",
+      "present (256 bytes)",
+      5550188888,
+      8,
+      4,
+      "data/media/0/Download/good.session"
+    ]
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "casesynthetic_telethon_mixed": {
+    "description": "Synthetic Telethon sessions built by admin/test/scripts/telethon_sessions_fixture.py: schema 8 (one in WAL mode with its -wal and -shm, one beside a hot -journal), schema 6 with an empty key, an orphan -wal, look-alike files such as *.sessionless.ratelimiter and *session_pref_file.xml that must not be staged, and, inside a zip under Telegram/Telegram Files, schemas 4 and 8 plus WAL and hot-journal members, a non-SQLite .session and another program's SQLite .session, plus a schema 7 bundle zip under Telegram/Telegram Documents and a copy of it in Download that must not be staged; invented values and dummy keys, no real evidence.",
+    "maker": "synthetic",
+    "make_data": {
+      "input_data_path": "synthetic_telethon_mixed.zip",
+      "os": "Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-15T11:45:24.471328",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-15T11:45:24.466545",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_telethon_sessions": {
+        "search_patterns": [
+          "*.session",
+          "*.session-wal",
+          "*.session-shm",
+          "*.session-journal",
+          "*/Telegram/Telegram Files/*.zip",
+          "*/Telegram/Telegram Documents/*.zip"
+        ],
+        "file_count": 11,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_telethon_entities": {
+        "search_patterns": [
+          "*.session",
+          "*.session-wal",
+          "*.session-shm",
+          "*.session-journal",
+          "*/Telegram/Telegram Files/*.zip",
+          "*/Telegram/Telegram Documents/*.zip"
+        ],
+        "file_count": 11,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  },
+  "casesynthetic_telethon_invalid": {
+    "description": "Synthetic files the parser must pass over, beside one good schema 8 session: a session with empty tables, a truncated session, random bytes named .session, a corrupt zip and a truncated zip under Telegram/Telegram Files; built by admin/test/scripts/telethon_sessions_fixture.py, no real evidence. Every entity row comes from the one good session, so check_artifact_output reports Session Name as constant-column on this case; that is expected for its content and not a parser defect.",
+    "maker": "synthetic",
+    "make_data": {
+      "input_data_path": "synthetic_telethon_invalid.zip",
+      "os": "Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-15T11:45:24.732903",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-15T11:45:24.730635",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_telethon_sessions": {
+        "search_patterns": [
+          "*.session",
+          "*.session-wal",
+          "*.session-shm",
+          "*.session-journal",
+          "*/Telegram/Telegram Files/*.zip",
+          "*/Telegram/Telegram Documents/*.zip"
+        ],
+        "file_count": 6,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_telethon_entities": {
+        "search_patterns": [
+          "*.session",
+          "*.session-wal",
+          "*.session-shm",
+          "*.session-journal",
+          "*/Telegram/Telegram Files/*.zip",
+          "*/Telegram/Telegram Documents/*.zip"
+        ],
+        "file_count": 6,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
