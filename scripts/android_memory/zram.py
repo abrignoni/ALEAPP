@@ -372,10 +372,12 @@ class Zram:
     # ---- pages
     def _locate(self, slot):
         """(table entry's second word, file offset of the block's page, offset of the block in it), or why not."""
-        f = self._walk(self.kpgd, self.table + slot * self.stride)
-        if f is None:
+        entry = self.table + slot * self.stride
+        f = self._walk(self.kpgd, entry)
+        g = self._walk(self.kpgd, entry + 8)                  # the flags can start the next page of the table
+        if f is None or g is None:
             return 'zram table page not in dump'
-        h, v = self.q(f), self.q(f, 8)
+        h, v = self.q(f), self.q(g)
         hf = self.kf(h) if h else None
         if hf is None:
             return 'zram slot holds one repeated value or is free' if not v & 0xfff else 'zram block handle not in dump'

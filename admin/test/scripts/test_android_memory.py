@@ -1392,6 +1392,19 @@ class Zram(unittest.TestCase):
         self.assertEqual((None, 'swapped out to another swap area'), self.device(0x3001).page(7 << 8 | 1 << 2))
         self.assertEqual((None, 'zram slot holds one repeated value or is free'), self.device(0x3001).page(8 << 8))
 
+    def test_flags_of_an_entry_at_the_end_of_a_table_page_are_read_from_the_next_page(self):
+        z = self.device(0x3001)
+        mem = bytearray(7 * P)                                    # the table's third page is at 0x6000, not after its second
+        mem[:5 * P] = z.m
+        mem[P + 7 * 16:P + 7 * 16 + 16] = bytes(16)
+        z.stride, slot = 24, 341                                  # slot 341 starts 8 bytes before the end of a table page
+        struct.pack_into('<Q', mem, 3 * P - 8, 0x3000)
+        struct.pack_into('<Q', mem, 6 * P, len(self.RLE))         # its flags; the page after it in the dump holds other data
+        z.m, z.N = mem, len(mem)
+        z.k.m = mem
+        z._walk = lambda _pgd, va: va + 3 * P if va >= 3 * P else va
+        self.assertEqual((b'abcd' + bytes(4092), 'read from zram'), z.page(slot << 8))
+
 
 class DamagedPages(unittest.TestCase):
     def test_record_past_the_end_of_its_page_is_not_whole(self):
