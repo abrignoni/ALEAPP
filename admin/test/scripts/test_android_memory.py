@@ -1372,6 +1372,38 @@ class Zram(unittest.TestCase):
             with self.assertRaises(zram.DecompressError):
                 zram.lzo1x_decompress(bad)
 
+    def test_lzo_stream_with_bytes_after_its_end_is_refused(self):
+        with self.assertRaises(zram.DecompressError):
+            zram.lzo1x_decompress(self.RLE + b'x')
+
+    def test_zstd_frame_is_bounded_by_its_block_headers(self):
+        def frame(*blocks, tail=b''):
+            out = b'\x28\xb5\x2f\xfd' + bytes([0x20, 0])       # one segment, a 1-byte content size left unset
+            for n, (kind, size, body) in enumerate(blocks):
+                out += ((size << 3) | (kind << 1) | (n == len(blocks) - 1)).to_bytes(3, 'little') + body
+            return out + tail
+        self.assertTrue(zram.zstd_bounded(frame((0, 4, b'abcd'), (1, 4092, b'\0'))))
+        self.assertFalse(zram.zstd_bounded(frame((1, 5000, b'\0'))))                 # an RLE block of more than a page
+        self.assertFalse(zram.zstd_bounded(frame((2, 1, b'x'), (2, 1, b'x'))))      # two compressed blocks
+        self.assertFalse(zram.zstd_bounded(frame((0, 4, b'abcd'), tail=b'x')))      # bytes after the frame
+        self.assertFalse(zram.zstd_bounded(b'not a zstd frame'))
+
+    def test_zstd_decoders_refuse_a_cut_frame_and_bytes_after_it(self):
+        page = b'\x28\xb5\x2f\xfd\x00\x10'                   # no content size, a 4 KiB window
+        page += ((4 << 3) | (0 << 1)).to_bytes(3, 'little') + b'abcd' + ((4092 << 3) | (1 << 1) | 1).to_bytes(3, 'little') + b'\0'
+        decoders = {'first decoder found': {}, 'zstd package only': {'compression': None, 'compression.zstd': None}}
+        for decoder, hidden in decoders.items():
+            with self.subTest(decoder), mock.patch.dict(sys.modules, hidden):
+                try:
+                    self.assertEqual(b'abcd' + bytes(4092), zram.decompress('zstd', page))
+                except zram.DecompressError as ex:
+                    if 'no zstd decoder' in str(ex):
+                        self.skipTest(f'{decoder}: no decoder here')
+                    raise
+                for bad in (page[:-1], page + b'x'):
+                    with self.assertRaises(zram.DecompressError):
+                        zram.decompress('zstd', bad)
+
     def device(self, header):
         """A zram table at 0x1000 whose slot 7 holds a handle at 0x3000 for a block at 0x40 of the page at 0x4000."""
         mem = bytearray(5 * P)

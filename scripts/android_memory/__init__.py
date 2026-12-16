@@ -195,7 +195,9 @@ class Dump:
 
     def close(self):
         from .kernel_procs import forget
+        from . import zram
         forget()
+        zram.forget()                                   # the pages it read back from this dump
         self.db.close()
         self.m.close()
         self.fh.close()
