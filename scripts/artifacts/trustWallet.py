@@ -51,12 +51,22 @@ __artifacts_v2__ = {
                  "each character above U+007F in the asset's name and symbol (code point and Unicode "
                  "name) and is blank when there are none.\n"
                  "The table and column meanings were mapped on real extractions that cannot be "
-                 "shared; the committed test data is a synthetic database built with the same "
-                 "table and column names. A database with a pending rollback journal is read "
-                 "through scripts/sqlite_journal.py. The -wal, -shm and -journal sidecars are in "
-                 "the paths so they travel with the database.\n"
-                 "Not read: the app's wallet, key and transaction stores, and any other table of "
-                 "TrustSDK.db.",
+                 "shared, and the artifact was run on two of them, each row compared with an "
+                 "independent query of the database; the committed test data is a synthetic "
+                 "database built with the same table and column names. On those two extractions "
+                 "Android User held 0 on every row (only data/data held the app's folder), Other "
+                 "Balances was empty on every row, Last Balance Increase was empty on every row "
+                 "of one of them and on all but one row of the other, and Wallet ID held a single "
+                 "id on every row of each. updatedAt held 13-digit integers and AssetInfo.decimals "
+                 "integers there. A database with a pending rollback journal is read through "
+                 "scripts/sqlite_journal.py. The -wal, -shm and -journal sidecars are in the paths "
+                 "so they travel with the database.\n"
+                 "Not read here: the other tables of TrustSDK.db (AssetTicker, MarketInfo, "
+                 "AssetStatus, AssetMessage and the rest), PriceAlertsDB.db, RKStorage, "
+                 "shared_prefs and the files folder, which are outside the question this artifact "
+                 "answers (which address the app held for which asset), and "
+                 "WalletConnectAndroidCore.db and WalletConnectV2.db, which did not carry a plain "
+                 "SQLite header on the tested extractions.",
         "paths": ('*/com.wallet.crypto.trustapp/databases/TrustSDK.db*',),
         "output_types": "standard",
         "artifact_icon": "dollar-sign",
