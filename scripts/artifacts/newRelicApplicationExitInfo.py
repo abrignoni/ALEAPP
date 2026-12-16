@@ -15,7 +15,7 @@ __artifacts_v2__ = {
         "description": "Android application process exit records cached by New Relic",
         "author": "Local project",
         "creation_date": "2026-12-15",
-        "last_update_date": "2026-12-15",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Application Exit Info",
         "notes": (
@@ -34,11 +34,15 @@ __artifacts_v2__ = {
 _FIELDS = (
     "timestamp", "pid", "realUid", "packageUid", "definingUid", "user",
     "process", "reason", "subreason", "status", "importance", "pss", "rss",
-    "description", "state", "trace",
 )
 _RECORD = re.compile(
     r"ApplicationExitInfo\(\s*"
-    + r"\s+".join(re.escape(field) + r"=(?P<" + field + r">.*?)" for field in _FIELDS),
+    + r"\s+".join(re.escape(field) + r"=(?P<" + field + r">.*?)" for field in _FIELDS)
+    # Description is free text and may itself contain state= or trace=.
+    # Its greedy capture selects the rightmost structured state/trace tail.
+    # Android state is empty or a byte count; also accept single-token labels.
+    + r"\s+description=(?P<description>.*)"
+    + r"\s+state=(?P<state>\d+\s+bytes|\S+)\s+trace=(?P<trace>.*)",
     re.DOTALL,
 )
 _CODE_LABEL = re.compile(r"(\d+)(?:\s*\((.*)\))?", re.DOTALL)
