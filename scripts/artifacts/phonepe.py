@@ -258,7 +258,10 @@ __artifacts_v2__ = {
                  "stored; what the app puts in each was not established. On the tested device contactData "
                  "held a phone number, a name or a UPI ID on 7 of the 10 entries, and name, cbsName and "
                  "contactDisplayName were present together on 3 entries, where cbsName was in capitals and "
-                 "differed from name. This is a second copy of recent transactions, not a longer history: on "
+                 "differed from name. On the tested device Name and Contact Display Name were the same on "
+                 "all 10 rows, Show On History held true on all 10 rows and State held COMPLETED on all 10 "
+                 "rows; they are kept because each is its own stored field and other data may hold other "
+                 "values. This is a second copy of recent transactions, not a longer history: on "
                  "the tested device all 10 entries were rows of transaction_core too (matched on "
                  "transactionIdType) and the tstoreData of each equalled that row's tstore_data when both were "
                  "parsed as JSON, so the artifact named no transaction PhonePe Transactions lacked; the 10 were "
@@ -304,8 +307,11 @@ __artifacts_v2__ = {
                  "and an amount, and 2 named a credit card bill amount, masked card number and due date. Sync "
                  "Reference is params p of the message's syncSections and Sync Type their type as stored; all "
                  "8 references on the tested device were the Transaction ID of a PhonePe Transactions row, and "
-                 "the field is otherwise unexplained. Addressed To is authorisedFor: on the tested device all "
-                 "314 rows held the User ID of the accounts_db account row. Left out and counted in the run "
+                 "the field is otherwise unexplained. Addressed To is authorisedFor and Topic ID the "
+                 "message's topicId. Addressed To held one value on all 314 rows of the tested device, the "
+                 "User ID of the accounts_db account row, and Topic ID held one value on all 314 rows too, "
+                 "CONSUMER_ followed by that User ID and @zencast; both are kept so that messages of a "
+                 "second account, or of another topic not stored as GLOBAL, stay apart. Left out and counted in the run "
                  "log: messages of topics stored as GLOBAL, 408 on the tested device, all from a topic named "
                  "CONSUMER_phonepe_broadcast@zencast, none with authorisedFor, sent to every subscriber and "
                  "not to this account. Other messageDataStore rows on the tested device: 56 sync instructions "
@@ -1203,14 +1209,13 @@ def _is_event_queue(relative):
 def get_phonepe_app_events(context):
     rows = []
     sources = []
-    for path, relative in _found(context, _is_event_queue):
+    for path, _relative in _found(context, _is_event_queue):
         sources.append(path)
         source = context.get_relative_path(path)
         elements = _queue_elements(_bytes(path))
         if elements is None:
             logfunc(f'PhonePe: {source} is not in the queue file layout')
             continue
-        queue = relative.rsplit('/', 1)[-1]
         unread = 0
         for element in elements:
             try:
@@ -1227,7 +1232,7 @@ def get_phonepe_app_events(context):
                     _text(data.get('currentNetwork')), _text(data.get('mobileDataType')),
                     _text(data.get('smsId')), _text(data.get('sender')), _utc(data.get('timeReceived')),
                     _text(data.get('providerId')), _text(data.get('categoryId')), _text(data.get('contactId')),
-                    _event_details(data), _json_text(data), _text(event.get('id')), queue, source,
+                    _event_details(data), _json_text(data), _text(event.get('id')), source,
                 )))
         if unread:
             logfunc(f'PhonePe App Events: {unread} elements of {source} are not JSON')
@@ -1237,7 +1242,6 @@ def get_phonepe_app_events(context):
         'App (as stored)', 'Category (as stored)', 'Event Type (as stored)', 'App State (as stored)',
         'Selected Home Tab (as stored)', 'Network (as stored)', 'Mobile Data Type (as stored)', 'SMS ID',
         'SMS Sender', ('SMS Received', 'datetime'), 'Provider ID (as stored)', 'Category ID (as stored)',
-        'Contact ID (as stored)', 'Event Details', 'Event Data', 'Event ID', 'Queue File', 'Source File',
+        'Contact ID (as stored)', 'Event Details', 'Event Data', 'Event ID', 'Source File',
     )
     return data_headers, [row for _order, row in sorted(rows, key=lambda item: item[0])], '\n'.join(sources)
-
