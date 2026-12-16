@@ -127,6 +127,8 @@ def newRelicApplicationExitInfo(context):
         path = Path(file_found)
         if not path.name.startswith("aei-") or path.suffix != ".dat":
             continue
+        # Keep every matched input in the source manifest, including failures.
+        source_paths.add(str(path))
         try:
             raw = path.read_bytes()
             record = parse_exit_info(raw.decode("utf-8-sig"))
@@ -142,7 +144,6 @@ def newRelicApplicationExitInfo(context):
         # Row values are exported directly; only the separate source manifest
         # is normalized by the artifact wrapper.
         grouped[key][1].add(context.get_relative_path(file_found))
-        source_paths.add(str(path))
 
     data_list = [
         record + ("; ".join(sorted(paths)),)

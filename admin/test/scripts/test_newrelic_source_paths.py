@@ -1,4 +1,4 @@
-"""New Relic report rows must not expose the examiner's staging folders."""
+"""New Relic sources retain failed inputs without exposing staging paths in rows."""
 import pathlib
 import sys
 import tempfile
@@ -49,6 +49,52 @@ class NewRelicSourcePathsTest(unittest.TestCase):
                     self.assertEqual(set(sources.splitlines()), set(files))
                     results.append(rows)
         self.assertEqual(results[0], results[1])
+
+    def test_failed_inputs_stay_in_manifest_but_not_in_rows(self):
+        fixture = next((pathlib.Path(__file__).resolve().parents[1] / 'cases' /
+                        'data' / 'newRelicApplicationExitInfo').glob('*.zip'))
+        with zipfile.ZipFile(fixture) as archive:
+            valid = archive.read(archive.namelist()[0])
+        for include_valid in (False, True):
+            with self.subTest(include_valid=include_valid), tempfile.TemporaryDirectory() as folder:
+                root = pathlib.Path(folder)
+                cache = root / 'data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo'
+                cache.mkdir(parents=True)
+                malformed = cache / 'aei-malformed.dat'
+                invalid_utf8 = cache / 'aei-invalid-utf8.dat'
+                unreadable = cache / 'aei-unreadable.dat'
+                malformed.write_bytes(b'not an ApplicationExitInfo record')
+                invalid_utf8.write_bytes(b'\xff\xfe\xff')
+                unreadable.write_bytes(valid)
+                matched = [malformed, invalid_utf8, unreadable]
+                good = cache / 'aei-good.dat'
+                if include_valid:
+                    good.write_bytes(valid)
+                    matched.append(good)
+                # Files that fail the filename check must not enter the manifest.
+                ignored = [cache / 'other.dat', cache / 'aei-ignore.txt']
+                files = [str(path) for path in reversed(matched + ignored)]
+                read_bytes = pathlib.Path.read_bytes
+
+                def read_with_permission_error(path):
+                    if path == unreadable:
+                        raise PermissionError('test input cannot be read')
+                    return read_bytes(path)
+
+                with patch.object(Context, '_files_found', files), \
+                        patch.object(Context, '_data_folder', str(root)), \
+                        patch.object(Context, '_report_folder', None), \
+                        patch.object(Context, '_seeker', None), \
+                        patch.object(pathlib.Path, 'read_bytes', read_with_permission_error), \
+                        patch.object(parser, 'logfunc') as logger:
+                    headers, rows, sources = parser.newRelicApplicationExitInfo.__wrapped__(Context)
+                self.assertEqual(sources, '\n'.join(sorted(str(path) for path in matched)))
+                self.assertEqual(logger.call_count, 3)
+                self.assertEqual(len(rows), int(include_valid))
+                self.assertEqual(len(headers), 19)
+                if include_valid:
+                    actual = rows[0][-1].replace('\\', '/')
+                    self.assertEqual(actual, good.relative_to(root).as_posix())
 
 
 if __name__ == '__main__':
