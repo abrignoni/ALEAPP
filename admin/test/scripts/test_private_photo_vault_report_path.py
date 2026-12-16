@@ -149,10 +149,12 @@ class LoginRecordOutputs(unittest.TestCase):
         self.assertEqual(self.timeline['u2'][0], '')
         self.assertEqual(self.timeline['u2'][1]['Date (as stored)'], '')
 
-    def test_kml_has_the_rows_with_two_nonzero_coordinates(self):
-        self.assertEqual({(lat, lon) for _time, lat, lon in self.latlong}, {('10.0', '20.0'), ('40.5', '-73.25')})
+    def test_kml_has_every_row_with_coordinates_including_latitude_0(self):
+        self.assertEqual({(lat, lon) for _time, lat, lon in self.latlong},
+                         {('10.0', '20.0'), ('40.5', '-73.25'), ('0.0', '5.0')})
         self.assertIn('N/A', {time for time, _lat, _lon in self.latlong})
-        self.assertEqual(self.kml.count('<Placemark'), 2)
+        self.assertEqual(self.kml.count('<Placemark'), 3)
+        self.assertIn('5.0,0.0', self.kml)
         self.assertIn('<name>N/A</name>', self.kml)
         self.assertIn('<name>2024-01-02 03:04:05+00:00</name>', self.kml)
         self.assertIn('-73.25,40.5', self.kml)
