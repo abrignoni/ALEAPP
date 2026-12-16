@@ -23,6 +23,7 @@ Functions:
 import time as timex
 import atexit
 import bisect
+import heapq
 from array import array
 import importlib
 import os
@@ -186,19 +187,25 @@ class _NameGroup:
         return self._originals[k] if self._originals is not None else self._searched(k)
 
     def slots(self, literal):
-        """The slots of the targets that hold literal, in order; all of them when
-        there is no literal."""
+        """The slots of the targets that hold literal, in order, found as they are
+        asked for; all of them when there is no literal."""
         if not literal:
-            return range(len(self.positions))
-        if self._joined is None:
-            return [k for k, string in enumerate(self._strings) if literal in string]
-        found = []
-        index = self._joined.find(literal)
-        while index != -1:
-            k = bisect.bisect_right(self._starts, index) - 1
-            found.append(k)
-            index = self._joined.find(literal, self._starts[k + 1])
-        return found
+            yield from range(len(self.positions))
+        elif self._joined is None:
+            yield from (k for k, string in enumerate(self._strings) if literal in string)
+        else:
+            index = self._joined.find(literal)
+            while index != -1:
+                k = bisect.bisect_right(self._starts, index) - 1
+                yield k
+                index = self._joined.find(literal, self._starts[k + 1])
+
+    def matching(self, pattern, literal, folds):
+        """The positions of this group's names pattern matches, in order, found as
+        they are asked for."""
+        for k in self.slots(literal):
+            if pattern.matches(self.target(k), folds):
+                yield self.positions[k]
 
 
 class _NameIndex:
@@ -224,20 +231,17 @@ class _NameIndex:
         self._exact = _NameGroup(exact, exact_targets)
         self._folded = _NameGroup(folded, [target.lower() for target in folded_targets],
                                   folded_targets)
-        self._mixed = bool(exact) and bool(folded)
 
     def positions(self, pattern):
-        """The positions of the names pattern matches, in the seeker's order."""
-        found = []
-        for group, literal, folds in ((self._exact, pattern.required, False),
-                                      (self._folded, pattern.folded_required, True)):
-            if not group.positions:
-                continue
-            found.extend(group.positions[k] for k in group.slots(literal)
-                         if pattern.matches(group.target(k), folds))
-        if self._mixed:
-            found.sort()
-        return found
+        """The positions of the names pattern matches, in the seeker's order, found
+        as they are asked for, so a first-hit search stops at its first usable name."""
+        exact = self._exact.matching(pattern, pattern.required, False)
+        if not self._folded.positions:
+            return exact
+        folded = self._folded.matching(pattern, pattern.folded_required, True)
+        if not self._exact.positions:
+            return folded
+        return heapq.merge(exact, folded)
 
 
 # A damaged or unsupported member of an otherwise readable zip (bad CRC-32,
