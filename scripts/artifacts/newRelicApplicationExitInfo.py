@@ -135,7 +135,9 @@ def newRelicApplicationExitInfo(context):
         key = (_source_identity(path), hashlib.sha256(raw).digest())
         if key not in grouped:
             grouped[key] = (record, set())
-        grouped[key][1].add(str(path))
+        # Row values are exported directly; only the separate source manifest
+        # is normalized by the artifact wrapper.
+        grouped[key][1].add(context.get_relative_path(file_found))
         source_paths.add(str(path))
 
     data_list = [

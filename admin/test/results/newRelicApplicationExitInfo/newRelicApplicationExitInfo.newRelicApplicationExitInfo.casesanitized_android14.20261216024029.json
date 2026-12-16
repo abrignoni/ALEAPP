@@ -6,13 +6,13 @@
     "case_number": "casesanitized_android14",
     "number_of_columns": 19,
     "number_of_rows": 7,
-    "total_data_size_bytes": 2234,
+    "total_data_size_bytes": 1534,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/newRelicApplicationExitInfo/testdata.newRelicApplicationExitInfo.newRelicApplicationExitInfo.casesanitized_android14.zip",
-    "start_time": "2026-12-16T02:38:33.036076+00:00",
-    "end_time": "2026-12-16T02:38:33.107093+00:00",
-    "run_time_seconds": 0.002506256103515625,
+    "start_time": "2026-12-16T02:40:29.971576+00:00",
+    "end_time": "2026-12-16T02:40:30.039153+00:00",
+    "run_time_seconds": 0.0030014514923095703,
     "last_commit": {
       "hash": "fe28c61e7ce997b007d8ec6b2bae0ee92ee4db6e",
       "author_name": "Rafi Budiman",
@@ -62,7 +62,7 @@
       "too many empty",
       "empty",
       "null",
-      "admin/test/temp/extract_newRelicApplicationExitInfo_newRelicApplicationExitInfo_1797388713037119700/data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1001.dat"
+      "data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1001.dat"
     ],
     [
       "1/2/24, 1:00\u202fPM",
@@ -83,7 +83,7 @@
       "AL_Kill : over 3 sec",
       "empty",
       "null",
-      "admin/test/temp/extract_newRelicApplicationExitInfo_newRelicApplicationExitInfo_1797388713037119700/data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1002.dat"
+      "data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1002.dat"
     ],
     [
       "1/3/24, 1:00\u202fPM",
@@ -104,7 +104,7 @@
       "AL_Kill : over 3 sec",
       "empty",
       "null",
-      "admin/test/temp/extract_newRelicApplicationExitInfo_newRelicApplicationExitInfo_1797388713037119700/data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1003.dat"
+      "data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1003.dat"
     ],
     [
       "1/4/24, 1:00\u202fPM",
@@ -125,7 +125,7 @@
       "too many empty",
       "empty",
       "null",
-      "admin/test/temp/extract_newRelicApplicationExitInfo_newRelicApplicationExitInfo_1797388713037119700/data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1004.dat"
+      "data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1004.dat"
     ],
     [
       "1/5/24, 1:00\u202fPM",
@@ -146,7 +146,7 @@
       "too many empty",
       "empty",
       "null",
-      "admin/test/temp/extract_newRelicApplicationExitInfo_newRelicApplicationExitInfo_1797388713037119700/data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1005.dat"
+      "data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1005.dat"
     ],
     [
       "1/6/24, 1:00\u202fPM",
@@ -167,7 +167,7 @@
       "too many empty",
       "empty",
       "null",
-      "admin/test/temp/extract_newRelicApplicationExitInfo_newRelicApplicationExitInfo_1797388713037119700/data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1006.dat"
+      "data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1006.dat"
     ],
     [
       "1/7/24, 1:00\u202fPM",
@@ -188,7 +188,7 @@
       "AL_Kill : over 3 sec",
       "empty",
       "null",
-      "admin/test/temp/extract_newRelicApplicationExitInfo_newRelicApplicationExitInfo_1797388713037119700/data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1007.dat"
+      "data/data/com.example.newrelicdemo/cache/newrelic/applicationExitInfo/aei-1007.dat"
     ]
   ]
 }
