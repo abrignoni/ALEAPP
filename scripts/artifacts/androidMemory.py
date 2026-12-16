@@ -11,7 +11,9 @@ from functools import wraps
 from scripts import android_memory
 from scripts.ilapfuncs import artifact_processor, logfunc
 
-# "paths": the dump is the input itself, given as a single file (-t file, or "single file" in the window). That input
+# "paths": the dump is the input itself, given as a RAM dump (-t ram, or "RAM dump" in the window), which hands it to
+# these patterns whatever its extension, read in place through a link (scripts/ram_dump_input.py), or as a single file
+# (-t file, or "single file" in the window). That input
 # matches the last part of a pattern against its own name, so the pattern finds the dump there, and in an extraction
 # it names a folder that does not exist: the .bin files of a phone's apps are never read. A file under 512 MiB or with
 # no Linux kernel in it is refused, and the run log says so.
