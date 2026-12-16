@@ -52,9 +52,10 @@ __artifacts_v2__ = {
                  "storage paths is read once; where the copies differ, the rows they share are reported once.\n"
                  "The table stores the public key, not the address. Address and Raw Address are derived from "
                  "the public key the way Tonkeeper's Android code derives them, for a wallet whose version is "
-                 "v5R1 (stored 5): on testnet for wallet type Testnet (stored 2), on mainnet otherwise. They "
-                 "are blank for every other version (v4R2, v3R2 and the rest), for a Multichain wallet (stored "
-                 "9), whose address the app takes from elsewhere, and for a key that is not 32 bytes. The "
+                 "v5R1 (stored 5): on testnet for wallet type Testnet (stored 2), on mainnet for the app's "
+                 "other types. They are blank for every other version (v4R2, v3R2 and the rest), for a "
+                 "Multichain wallet (stored 9), whose address the app takes from elsewhere, for a type that is "
+                 "missing or not one the app defines, and for a key that is not 32 bytes. The "
                  "derivation was checked against two independent TON libraries (pytoniq-core and @ton/ton) and "
                  "against the code cell the app ships, and on the two real extractions tested every account a "
                  "dApp connection recorded was the address derived here for a wallet of the same Android "
@@ -90,7 +91,8 @@ __artifacts_v2__ = {
                  "layouts are read: the earlier one (client_id, network) and the one Tonkeeper's dapps "
                  "database version 4 uses (id, mode, provider). Rows of every provider are reported.\n"
                  "Connected is connect.timestamp, epoch seconds. Raw Address is connect.account_id as stored, "
-                 "and Wallet Address its non-bounceable user-friendly form. Network is the TON network "
+                 "and Wallet Address its non-bounceable user-friendly form, given only when Network is "
+                 "mainnet or testnet, since that form encodes the network. Network is the TON network "
                  "global id (-239 mainnet, -3 testnet). Connection Type is connect.type: 1 Internal and 2 "
                  "External in Tonkeeper's code (AppConnectEntity.Type), which stores Internal when the dApp "
                  "connected through the JavaScript bridge the app injects into its own browser and External "
@@ -109,6 +111,7 @@ __artifacts_v2__ = {
 import base64
 import binascii
 import hashlib
+import re
 import sqlite3
 import struct
 from datetime import datetime, timedelta, timezone
@@ -140,6 +143,10 @@ V5R1_CODE_HASH = bytes.fromhex('20834b7b72b112147e1b2fb457b84e74d1a30f04f737d4f6
 V5R1_CODE_DEPTH = 6
 
 
+#: An optional sign and ASCII digits: str.isdigit() also accepts characters such as '²' that int() refuses.
+_INTEGER = re.compile(r'[+-]?[0-9]+')
+
+
 def _int(value):
     """value as an int, or None. Integer text is accepted; a fractional or other value is not."""
     if isinstance(value, bool):
@@ -148,7 +155,7 @@ def _int(value):
         return value
     if isinstance(value, float):
         return int(value) if value.is_integer() else None
-    if isinstance(value, str) and value.strip().lstrip('+-').isdigit():
+    if isinstance(value, str) and _INTEGER.fullmatch(value.strip()):
         return int(value)
     return None
 
@@ -296,31 +303,34 @@ def _read_connections(db):
                        for column in ('timestamp', 'app_url', 'account_id', network, 'type', 'provider', client))
     name = 'NULL'
     join = ''
-    if {'url', 'name'} <= _columns(db, 'app'):
+    if 'app_url' in columns and {'url', 'name'} <= _columns(db, 'app'):
         name = 'a.name'
         join = ' LEFT JOIN app a ON a.url = c.app_url'
-    return db.execute(f'SELECT {fields}, {name} FROM connect c{join} '
-                      f'ORDER BY c.timestamp, c."{client}"').fetchall()
+    order = ', '.join(f'c."{column}"' for column in ('timestamp', client) if column in columns)
+    return db.execute(f'SELECT {fields}, {name} FROM connect c{join} ORDER BY {order}').fetchall()
 
 
 def _latest_backups(context):
-    """(Android user, wallet id) -> (date, source) of the latest backup record that user's databases hold."""
+    """((Android user, wallet id) -> (date, source) of the latest backup record that user's databases hold,
+    the backup databases read)."""
     latest = {}
+    read = []
     for path, user in user_files(context, 'backup', keep_differing_views=True):
         rows = _read(context, path, _read_backups, 'Tonkeeper backup')
         if rows is None:
             continue
+        read.append(path)
         for wallet_id, date, source in rows:
             key = (user, wallet_id)
             stamp = _int(date)
             if wallet_id and (key not in latest or (stamp or 0) > (_int(latest[key][0]) or 0)):
-                latest[key] = (date, source, path)
-    return latest
+                latest[key] = (date, source)
+    return latest, read
 
 
 @artifact_processor
 def tonkeeper_wallets(context):
-    backups = _latest_backups(context)
+    backups, backup_sources = _latest_backups(context)
     file_rows = []
     sources = []
     for path, user in user_files(context, 'account', keep_differing_views=True):
@@ -337,11 +347,10 @@ def tonkeeper_wallets(context):
             kind_number = _int(kind)
             account = None
             testnet = kind_number == TESTNET_TYPE
-            if _int(version) == V5R1_VERSION and kind_number != MULTICHAIN_TYPE:
+            # Only a stored type the app defines says which network the address is on.
+            if _int(version) == V5R1_VERSION and kind_number in TYPES and kind_number != MULTICHAIN_TYPE:
                 account = v5r1_account_id(public_key, TESTNET if testnet else MAINNET)
-            stamp, source, backup_path = backups.get((user, wallet_id), (None, None, None))
-            if backup_path and backup_path not in sources:
-                sources.append(backup_path)
+            stamp, source = backups.get((user, wallet_id), (None, None))
             key = bytes(public_key).hex() if isinstance(public_key, (bytes, bytearray, memoryview)) else \
                 ('' if public_key is None else str(public_key))
             rows.append((
@@ -357,7 +366,7 @@ def tonkeeper_wallets(context):
         ('Backup Recorded', 'datetime'), 'Android User', 'Wallet Name', 'Address', 'Raw Address', 'Public Key',
         'Wallet Version', 'Wallet Type', 'Wallet ID', 'Backup Source',
     )
-    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources + backup_sources)
 
 
 @artifact_processor
@@ -376,7 +385,10 @@ def tonkeeper_dapp_connections(context):
         rows = []
         for stamp, app_url, account_id, network, kind, provider, client_id, name in connections:
             parsed = parse_raw_address(account_id)
-            friendly = friendly_address(parsed[1], parsed[0], testnet=_int(network) == TESTNET) if parsed else ''
+            network_id = _int(network)
+            # The friendly form encodes the network, so it is given only for a network the app defines.
+            friendly = friendly_address(parsed[1], parsed[0], testnet=network_id == TESTNET) \
+                if parsed and network_id in NETWORKS else ''
             rows.append((
                 _utc(stamp, 'seconds'), user, name or '', app_url or '', friendly, account_id or '',
                 _named(network, NETWORKS), _named(kind, CONNECTION_TYPES), provider or '', client_id or '',

@@ -3,7 +3,9 @@
 The databases are synthetic, written by tonkeeper_fixture.py, so no value comes from an
 extraction. The expected addresses come from @ton/ton and @ton/core, not from the parser.
 The cases are the v5R1 address on mainnet and testnet, no address for another version, a
-Multichain wallet or a key that is not 32 bytes, the label name, empty and missing tables, the stored codes named,
+Multichain wallet, a type the app does not define or a key that is not 32 bytes, malformed stored
+numbers, the label name, empty and missing tables and columns, every backup database read as a source,
+no friendly address on an unknown network, the stored codes named,
 the latest backup record of the same Android user only, the earlier and the version 4 dapps
 layouts, the key_pair column never reported, storage views and users, a hot rollback journal,
 an unreadable file and the path patterns.
@@ -56,6 +58,12 @@ class Helpers(unittest.TestCase):
         self.assertEqual(module.label_name(fixture.parcel_label('')), '')
         for blob in (None, b'', b'\x01', struct_length(-1), struct_length(5000), struct_length(4) + b'ab'):
             self.assertEqual(module.label_name(blob), '', repr(blob))
+
+    def test_int_refuses_what_int_cannot_read(self):
+        for value in ('--5', '\u00b2', '5-', '1e3', '', ' ', '0x10', 2.5, float('nan'), float('inf'), True, b'5', None):
+            self.assertIsNone(module._int(value), repr(value))  # pylint: disable=protected-access
+        for value, number in ((' 7 ', 7), ('+5', 5), ('-3', -3), (4.0, 4), (9, 9)):
+            self.assertEqual(module._int(value), number, repr(value))  # pylint: disable=protected-access
 
     def test_named(self):
         self.assertEqual(module._named('5', module.VERSIONS), 'v5R1 (5)')  # pylint: disable=protected-access
@@ -140,6 +148,38 @@ class TonkeeperArtifacts(unittest.TestCase):
         self.assertEqual(source.split('\n'), [str(self._path('data/data', 'account')),
                                               str(self._path('data/data', 'backup'))])
 
+    def test_malformed_stored_numbers_do_not_stop_the_artifact(self):
+        wallets = fixture.WALLETS + (('wallet-odd', fixture.KEY_ZERO, '\u00b2', '--5', fixture.parcel_label('Odd')),)
+        files = self._stores(account={'wallets': wallets})
+        _, rows, _, _ = self._run(module.tonkeeper_wallets, files)
+        self.assertEqual(len(rows), len(wallets))
+        odd = next(dict(zip(WALLET_HEADERS, row)) for row in rows if row[8] == 'wallet-odd')
+        self.assertEqual((odd['Address'], odd['Wallet Version'], odd['Wallet Type']), ('', '--5', '\u00b2'))
+
+    def test_no_address_without_a_type_the_app_defines(self):
+        wallets = (('wallet-null-type', fixture.KEY_ZERO, None, '5', fixture.parcel_label('A')),
+                   ('wallet-odd-type', fixture.KEY_ZERO, 8, '5', fixture.parcel_label('B')))
+        path = self._path('data/data', 'account')
+        con = sqlite3.connect(path)
+        con.execute('CREATE TABLE wallet (id TEXT PRIMARY KEY, public_key BLOB, version TEXT, label BLOB)')
+        con.execute("INSERT INTO wallet VALUES ('wallet-no-type-column', ?, '5', ?)",
+                    (fixture.KEY_ZERO, fixture.parcel_label('C')))
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run(module.tonkeeper_wallets, [str(path)])
+        self.assertEqual([(row[8], row[3], row[4]) for row in rows], [('wallet-no-type-column', '', '')])
+        _, rows, _, _ = self._run(module.tonkeeper_wallets, self._stores('data/user/10', account={'wallets': wallets}))
+        self.assertEqual({row[8]: (row[3], row[4]) for row in rows},
+                         {'wallet-null-type': ('', ''), 'wallet-odd-type': ('', '')})
+
+    def test_every_backup_database_read_is_a_source(self):
+        files = self._stores(backup={'backups': ((fixture.T0_MS, 'wallet-elsewhere', 'LOCAL'),)})
+        files += self._stores('data/user/10', backup={'backups': ()})
+        _, rows, source, _ = self._run(module.tonkeeper_wallets, files)
+        self.assertEqual({row[0] for row in rows}, {''})
+        self.assertTrue({str(self._path('data/data', 'backup')), str(self._path('data/user/10', 'backup'))}
+                        <= set(source.split('\n')))
+
     def test_backups_belong_to_their_own_android_user(self):
         files = self._stores('data/data', backup={'backups': ()})
         files += self._stores('data/user/10', account={'wallets': fixture.WALLETS[:1]})
@@ -194,6 +234,35 @@ class TonkeeperArtifacts(unittest.TestCase):
         self.assertTrue(any('FROM connect' in sql for sql in executed))
         self.assertFalse(any('key_pair' in sql or 'source' in sql.split('FROM')[0] for sql in executed
                              if 'FROM connect' in sql))
+
+    def test_connect_without_app_url_or_timestamp_still_gives_rows(self):
+        path = self._path('data/data', 'dapps')
+        con = sqlite3.connect(path)
+        con.execute('CREATE TABLE app (url TEXT PRIMARY KEY, name TEXT, icon_url TEXT)')
+        con.execute("INSERT INTO app VALUES ('https://dapp.example.invalid', 'Example dApp', NULL)")
+        con.execute('CREATE TABLE connect (client_id TEXT PRIMARY KEY, account_id TEXT, network INTEGER, type INTEGER)')
+        con.executemany('INSERT INTO connect VALUES (?, ?, ?, ?)',
+                        [('aa' * 32, fixture.KNOWN_ADDRESSES[(fixture.KEY_ZERO, -239)][0], -239, 1),
+                         ('bb' * 32, fixture.KNOWN_ADDRESSES[(fixture.KEY_ONES, -239)][0], -239, 2)])
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, [str(path)])
+        self.assertEqual([(row[0], row[2], row[3], row[9]) for row in rows],
+                         [('', '', '', 'aa' * 32), ('', '', '', 'bb' * 32)])
+
+    def test_no_friendly_address_for_an_unknown_network(self):
+        files = self._stores()
+        con = sqlite3.connect(files[2])
+        con.execute("UPDATE connect SET network = NULL WHERE client_id = ?", ('aa' * 32,))
+        con.execute("UPDATE connect SET network = 1 WHERE client_id = ?", ('bb' * 32,))
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, files)
+        by_client = {row[9]: dict(zip(DAPP_HEADERS, row)) for row in rows}
+        for client, network in (('aa' * 32, ''), ('bb' * 32, '1')):
+            self.assertEqual(by_client[client]['Wallet Address'], '', client)
+            self.assertTrue(by_client[client]['Raw Address'], client)
+            self.assertEqual(by_client[client]['Network'], network, client)
 
     def test_missing_tables_are_sources_without_rows(self):
         account = self._path('data/data', 'account')
