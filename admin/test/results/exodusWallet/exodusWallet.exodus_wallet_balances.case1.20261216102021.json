@@ -1,0 +1,134 @@
+{
+  "metadata": {
+    "module_name": "exodusWallet",
+    "artifact_name": "Exodus - Balances",
+    "function_name": "exodus_wallet_balances",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 8,
+    "total_data_size_bytes": 592,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/exodusWallet/testdata.exodusWallet.exodus_wallet_balances.case1.zip",
+    "start_time": "2026-12-16T10:20:21.036011+00:00",
+    "end_time": "2026-12-16T10:20:21.073573+00:00",
+    "run_time_seconds": 0.0015978813171386719,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-16T10:20:21.067771",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Chain",
+    "Field",
+    "Token",
+    "Amount",
+    "Unit",
+    "Stored Value",
+    "Wallet Account",
+    "Wallet Account Label",
+    "Wallet Account Source",
+    "Android User"
+  ],
+  "data": [
+    [
+      "bitcoin",
+      "utxos",
+      "",
+      "1.25050001",
+      "BTC",
+      "3 unspent outputs",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ],
+    [
+      "bitcoin",
+      "reservedUtxos",
+      "",
+      "0",
+      "BTC",
+      "0 unspent outputs",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ],
+    [
+      "ethereum",
+      "balance",
+      "",
+      "0.000000000000000001",
+      "ETH",
+      "1 wei",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ],
+    [
+      "odd",
+      "balance",
+      "",
+      "",
+      "",
+      "12 parsecs",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ],
+    [
+      "solana",
+      "balance",
+      "",
+      "1.25",
+      "SOL",
+      "1250000000 Lamports",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ],
+    [
+      "solana",
+      "rentExemptAmount",
+      "",
+      "0",
+      "SOL",
+      "0 Lamports",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ],
+    [
+      "solana",
+      "tokenBalances",
+      "usdcoin_solana",
+      "2.5",
+      "USDC",
+      "2500000 base",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ],
+    [
+      "solana",
+      "tokenBalances",
+      "emptytoken_solana",
+      "0",
+      "USDC",
+      "0 base",
+      "exodus_0",
+      "Synthetic Portfolio",
+      "exodus",
+      "0"
+    ]
+  ]
+}
