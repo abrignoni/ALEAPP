@@ -1456,6 +1456,30 @@ class RebuiltFileWriting(unittest.TestCase):
             self.assertEqual(want, b''.join(page_cache.file_bytes(m, size, pages, chunks=True)))
 
 
+    @unittest.skipUnless(os.name == 'nt', 'NTFS needs a file marked sparse; other systems make a hole from a seek')
+    def test_missing_pages_take_no_disk_on_windows(self):
+        import ctypes                          # pylint: disable=import-outside-toplevel
+        from ctypes import wintypes            # pylint: disable=import-outside-toplevel
+        size = 256 * P
+        m = bytes([1]) * P
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'f')
+            with open(path, 'wb') as fh:
+                page_cache.write_rebuilt(fh, m, size, {0: 0})
+            kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+            kernel32.GetCompressedFileSizeW.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(wintypes.DWORD)]
+            kernel32.GetCompressedFileSizeW.restype = wintypes.DWORD
+            high = wintypes.DWORD()
+            on_disk = kernel32.GetCompressedFileSizeW(path, ctypes.byref(high)) + (high.value << 32)
+            with open(path, 'rb') as fh:
+                self.assertEqual(m + bytes(size - P), fh.read())
+        self.assertLess(on_disk, size // 4)
+
+    def test_files_are_marked_sparse_only_on_windows(self):
+        with tempfile.TemporaryFile() as fh:
+            self.assertEqual(os.name == 'nt', page_cache.mark_sparse(fh))
+
+
 class DamagedPages(unittest.TestCase):
     def test_record_past_the_end_of_its_page_is_not_whole(self):
         pages = mock.Mock(page_size=P)
