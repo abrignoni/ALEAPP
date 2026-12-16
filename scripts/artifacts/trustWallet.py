@@ -26,14 +26,16 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from the AssetAccount table of every Android user's databases/TrustSDK.db, "
-                 "with AssetInfo for the asset's name, symbol, decimals and type. Android User is the "
+                 "with AssetInfo for the asset's name, symbol, decimals and type, each read where "
+                 "AssetInfo has that column. Android User is the "
                  "user whose app data folder holds the database (data/data is user 0, data/user/<n> "
                  "user n). A copy found under two storage paths is read once; where the copies "
                  "differ, the rows they share are reported once.\n"
                  "Balances are the values the app stored, not a query of the blockchain. Available "
                  "Balance (smallest unit) is availableBalance as stored. Available Balance is that "
                  "value divided by 10 to the power of AssetInfo.decimals; it is left unscaled when "
-                 "the asset has no AssetInfo row or its decimals are not an integer from 0 to 255, "
+                 "the asset has no AssetInfo row or its decimals are not a whole number from 0 to 255 "
+                 "(a fractional value such as 2.5 is not rounded), "
                  "and a value that is not an integer is shown as stored. Other Balances lists each "
                  "other balance column of the row (frozenBalance, stakedBalance and the like) whose "
                  "value is not empty or 0, by column name, scaled the same way, except "
@@ -41,8 +43,9 @@ __artifacts_v2__ = {
                  "which are shown as stored.\n"
                  "Updated is AssetAccount.updatedAt read as Unix epoch milliseconds. Last Balance "
                  "Increase is StablecoinBalanceChange.last_balance_increasing_date for the asset, "
-                 "also epoch milliseconds (the latest where the asset has more than one row), and is "
-                 "filled only where Wallet ID is.\n"
+                 "also epoch milliseconds, from that table's rows whose wallet_id is the Wallet ID "
+                 "(the latest where there is more than one), and is filled only where Wallet ID "
+                 "is.\n"
                  "Wallet ID is filled only when AssetLocalStatus.walletID, "
                  "StablecoinBalanceChange.wallet_id and EarnPortfolio.wallet_id hold exactly one "
                  "distinct id between them; with none or more than one it is blank, because "
@@ -129,11 +132,8 @@ def scaled(raw, decimals):
         units = int(text)
     except ValueError:
         return text
-    try:
-        places = int(decimals)
-    except (TypeError, ValueError):
-        return str(units)
-    if not 0 <= places <= 255:
+    places = _places(decimals)
+    if places is None:
         return str(units)
     with decimal.localcontext() as ctx:
         ctx.prec = len(str(abs(units))) + places + 2
@@ -141,6 +141,26 @@ def scaled(raw, decimals):
     if '.' in shown:
         shown = shown.rstrip('0').rstrip('.')
     return shown
+
+
+def _places(decimals):
+    """decimals as an int from 0 to 255, or None: a fractional, non-finite or other value is not one.
+
+    An integer stored as text or as a whole REAL is accepted; 2.5 is not cut down to 2.
+    """
+    if isinstance(decimals, bool):
+        return None
+    if isinstance(decimals, float):
+        if not decimals.is_integer():
+            return None
+    elif not isinstance(decimals, int):
+        if not isinstance(decimals, str) or not decimals.strip().lstrip('+-').isdigit():
+            return None
+    try:
+        places = int(decimals)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return places if 0 <= places <= 255 else None
 
 
 def non_ascii(*texts):
@@ -180,16 +200,20 @@ def _read_store(db):
         return ()
     info = {}
     info_columns = _columns(db, 'AssetInfo')
-    if {'assetID', 'name', 'symbol', 'decimals'} <= info_columns:
-        kind = 'type' if 'type' in info_columns else "''"
-        info = {row[0]: row[1:] for row in db.execute(
-            f'SELECT assetID, name, symbol, decimals, {kind} FROM AssetInfo')}
+    if 'assetID' in info_columns:
+        # Each optional column is read where it exists, so one missing column costs only itself.
+        fields = ', '.join(f'"{column}"' if column in info_columns else 'NULL'
+                           for column in ('name', 'symbol', 'decimals', 'type'))
+        info = {row[0]: row[1:] for row in db.execute(f'SELECT assetID, {fields} FROM AssetInfo')}
     wallets = _wallet_ids(db)
     wallet_id = next(iter(wallets)) if len(wallets) == 1 else ''
     increases = {}
-    if wallet_id and {'asset_id', 'last_balance_increasing_date'} <= _columns(db, 'StablecoinBalanceChange'):
+    increase_columns = {'asset_id', 'wallet_id', 'last_balance_increasing_date'}
+    if wallet_id and increase_columns <= _columns(db, 'StablecoinBalanceChange'):
+        # Only the rows of that wallet: a row with no wallet id, or another, is not attributed to it.
         increases = dict(db.execute(
-            'SELECT asset_id, MAX(last_balance_increasing_date) FROM StablecoinBalanceChange GROUP BY asset_id'))
+            'SELECT asset_id, MAX(last_balance_increasing_date) FROM StablecoinBalanceChange '
+            'WHERE wallet_id = ? GROUP BY asset_id', (wallet_id,)))
     wanted = ('assetID', 'accountAddress', 'availableBalance', 'updatedAt') + _OTHER_BALANCES + _RESOURCES
     present = [column for column in wanted if column in account_columns]
     quoted = ', '.join(f'"{column}"' for column in present)
@@ -210,7 +234,7 @@ def _rows(read, user):
     rows = []
     for account in accounts:
         asset = account['assetID']
-        name, symbol, decimals, kind = info.get(asset, ('', '', None, ''))
+        name, symbol, decimals, kind = info.get(asset, (None, None, None, None))
         others = []
         for column in _OTHER_BALANCES + _RESOURCES:
             value = account.get(column)

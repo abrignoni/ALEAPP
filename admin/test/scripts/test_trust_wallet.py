@@ -3,7 +3,8 @@
 The databases are synthetic, written by trust_wallet_fixture.py, so no value comes from an
 extraction. The cases are the balance scaling and the named non-ASCII characters, a store under
 data/data and its data/user/0 view read once, a second Android user under data/user/10, two views
-of one store that differ (rows they share once), a wallet id with none or two candidates, a
+of one store that differ (rows they share once), a wallet id with none or two candidates, the last
+increase taken only from that wallet's rows, AssetInfo with a column missing, a
 database with no AssetAccount table (a source, no rows), a hot rollback journal (read rolled back,
 evidence unchanged), an unreadable file (logged without its path) and the path pattern.
 """
@@ -54,6 +55,12 @@ class Helpers(unittest.TestCase):
         self.assertEqual(module.scaled(None, 6), '')
         self.assertEqual(module.scaled('  ', 6), '')
         self.assertEqual(module.scaled('0', 18), '0')
+
+    def test_fractional_or_odd_decimals_are_not_rounded(self):
+        for decimals in (2.5, -0.5, float('inf'), float('nan'), True, '2.5', '1e3', b'2', ''):
+            self.assertEqual(module.scaled('1000', decimals), '1000', repr(decimals))
+        self.assertEqual(module.scaled('1000', 2.0), '10')
+        self.assertEqual(module.scaled('1000', ' 2 '), '10')
 
     def test_non_ascii_names_each_character_once(self):
         self.assertEqual(module.non_ascii('USDC', 'USDC'), '')
@@ -158,6 +165,33 @@ class TrustWalletAccounts(unittest.TestCase):
             _, rows, _, _ = self._run([self._store(folder, wallets=wallets)])
             self.assertEqual({row[column('Wallet ID')] for row in rows}, {''}, wallets)
             self.assertEqual({row[column('Last Balance Increase')] for row in rows}, {''}, wallets)
+
+    def test_last_increase_only_from_the_wallets_own_rows(self):
+        path = self._store('data/data')
+        con = sqlite3.connect(path)
+        con.executemany('INSERT INTO StablecoinBalanceChange VALUES (?, ?, ?)',
+                        [(fixture.TOKEN, None, fixture.T0 + 5000), (fixture.TOKEN, '', fixture.T0 + 6000)])
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run([path])
+        token = next(row for row in rows if row[column('Asset ID')] == fixture.TOKEN)
+        # newer rows with no wallet id leave the wallet id resolved and are not attributed to it
+        self.assertEqual(token[column('Wallet ID')], fixture.WALLET)
+        self.assertEqual(token[column('Last Balance Increase')], module.ms_to_utc(fixture.T0 + 900))
+
+    def test_asset_info_columns_are_read_one_by_one(self):
+        path = self._path('data/data')
+        con = sqlite3.connect(path)
+        con.execute('CREATE TABLE AssetInfo (assetID, symbol, decimals)')
+        con.execute("INSERT INTO AssetInfo VALUES ('c60', 'ETH', 18)")
+        con.execute(f'CREATE TABLE AssetAccount ({", ".join(fixture.ACCOUNT_COLUMNS)})')
+        con.execute('INSERT INTO AssetAccount VALUES (?, ?, ?, ?, ?, ?, ?, ?)', fixture.ASSET_ACCOUNT[0])
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run([str(path)])
+        (row,) = rows
+        self.assertEqual((row[column('Asset Name')], row[column('Symbol')], row[column('Asset Type')]), ('', 'ETH', ''))
+        self.assertEqual(row[column('Available Balance')], '2.5')
 
     def test_database_without_asset_account_is_a_source_without_rows(self):
         path = self._path('data/data')
