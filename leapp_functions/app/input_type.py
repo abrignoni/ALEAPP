@@ -356,7 +356,7 @@ def detect_one_file(path, supported, single_file):
     if path.lower().endswith(".iva"):
         return detect_export(path, supported)
     looks = detect_file(path)
-    if looks.kind == "raw" and "ram" in supported and is_ram_dump(path):
+    if (looks.kind == "raw" or looks.label == "Unknown file") and "ram" in supported and is_ram_dump(path):
         return Detected("ram", LABELS["ram"], "It has no partition table and is full of arm64 kernel "
                         "addresses. Only the artifacts made for RAM dumps read it.")
     return looks

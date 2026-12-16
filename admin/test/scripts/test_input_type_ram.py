@@ -42,6 +42,14 @@ class TestDetectRamDump(unittest.TestCase):
         write_image(self.path, KERNEL_PAGE)
         self.assertEqual('ram', self.kind())
 
+    def test_a_dump_whose_name_is_not_a_disk_image_name_is_found(self):
+        for name in ('dump.mem', 'dump.dmp', 'dump'):
+            self.path = os.path.join(self.temp.name, name)
+            write_image(self.path, KERNEL_PAGE)
+            self.assertEqual('ram', self.kind(), name)
+            write_image(self.path, DISK_PAGE)
+            self.assertEqual('', self.kind(), name)
+
     def test_a_disk_image_stays_a_disk_image(self):
         write_image(self.path, DISK_PAGE)
         self.assertEqual('raw', self.kind())
