@@ -1,0 +1,41 @@
+{
+  "case1": {
+    "description": "Synthetic account, backup and dapps databases written by admin/test/scripts/tonkeeper_fixture.py; every value is invented.",
+    "maker": "@prcharan592",
+    "make_data": {
+      "input_data_path": "tonkeeper_test_input.zip",
+      "os": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-16T09:40:51.474213",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-16T09:40:51.472727",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "tonkeeper_wallets": {
+        "search_patterns": [
+          "*/com.ton_keeper/databases/account*",
+          "*/com.ton_keeper/databases/backup*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "tonkeeper_dapp_connections": {
+        "search_patterns": [
+          "*/com.ton_keeper/databases/dapps*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

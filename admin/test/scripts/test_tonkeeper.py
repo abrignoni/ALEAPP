@@ -1,0 +1,259 @@
+"""tonkeeper reads databases/account, backup and dapps of every Android user.
+
+The databases are synthetic, written by tonkeeper_fixture.py, so no value comes from an
+extraction. The expected addresses come from @ton/ton and @ton/core, not from the parser.
+The cases are the v5R1 address on mainnet and testnet, no address for another version, a
+Multichain wallet or a key that is not 32 bytes, the label name, empty and missing tables, the stored codes named,
+the latest backup record of the same Android user only, the earlier and the version 4 dapps
+layouts, the key_pair column never reported, storage views and users, a hot rollback journal,
+an unreadable file and the path patterns.
+"""
+import fnmatch
+import hashlib
+import pathlib
+import shutil
+import sqlite3
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from admin.test.scripts import tonkeeper_fixture as fixture
+from scripts.artifacts import tonkeeper as module
+
+PACKAGE = fixture.PACKAGE
+WALLET_HEADERS = ('Backup Recorded', 'Android User', 'Wallet Name', 'Address', 'Raw Address', 'Public Key',
+                  'Wallet Version', 'Wallet Type', 'Wallet ID', 'Backup Source')
+DAPP_HEADERS = ('Connected', 'Android User', 'dApp Name', 'dApp URL', 'Wallet Address', 'Raw Address', 'Network',
+                'Connection Type', 'Provider', 'Client ID')
+
+
+def digest(path):
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+class Helpers(unittest.TestCase):
+
+    def test_v5r1_address_matches_an_independent_implementation(self):
+        for (key, network), (raw, friendly) in fixture.KNOWN_ADDRESSES.items():
+            account = module.v5r1_account_id(key, network)
+            self.assertEqual(f'0:{account.hex()}', raw)
+            self.assertEqual(module.friendly_address(account, testnet=network == module.TESTNET), friendly)
+
+    def test_v5r1_address_needs_a_32_byte_key(self):
+        for key in (None, '', b'\x00' * 31, b'\x00' * 33, 'a' * 32):
+            self.assertIsNone(module.v5r1_account_id(key), repr(key))
+
+    def test_parse_raw_address(self):
+        raw = fixture.KNOWN_ADDRESSES[(fixture.KEY_ZERO, -239)][0]
+        self.assertEqual(module.parse_raw_address(raw), (0, bytes.fromhex(raw[2:])))
+        self.assertEqual(module.parse_raw_address('-1:' + 'ab' * 32)[0], -1)
+        for text in (None, '', '0:abcd', 'x:' + 'ab' * 32, '0:' + 'zz' * 32, '999:' + 'ab' * 32, 'ab' * 32):
+            self.assertIsNone(module.parse_raw_address(text), repr(text))
+
+    def test_label_name(self):
+        self.assertEqual(module.label_name(fixture.parcel_label('Wallet é\U0001f600')), 'Wallet é\U0001f600')
+        self.assertEqual(module.label_name(fixture.parcel_label('')), '')
+        for blob in (None, b'', b'\x01', struct_length(-1), struct_length(5000), struct_length(4) + b'ab'):
+            self.assertEqual(module.label_name(blob), '', repr(blob))
+
+    def test_named(self):
+        self.assertEqual(module._named('5', module.VERSIONS), 'v5R1 (5)')  # pylint: disable=protected-access
+        self.assertEqual(module._named(9, module.TYPES), 'Multichain (9)')  # pylint: disable=protected-access
+        self.assertEqual(module._named('77', module.VERSIONS), '77')  # pylint: disable=protected-access
+        self.assertEqual(module._named(2.5, module.TYPES), '2.5')  # pylint: disable=protected-access
+        self.assertEqual(module._named(None, module.TYPES), '')  # pylint: disable=protected-access
+
+
+def struct_length(value):
+    return value.to_bytes(4, 'little', signed=True)
+
+
+class TonkeeperArtifacts(unittest.TestCase):
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+
+    def _path(self, prefix, name, package=PACKAGE):
+        path = self.root / prefix / package / 'databases' / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def _stores(self, prefix='data/data', dapps=fixture.build_dapps_v3, **kwargs):
+        files = []
+        for name, builder in (('account', fixture.build_account), ('backup', fixture.build_backup),
+                              ('dapps', dapps)):
+            path = self._path(prefix, name)
+            builder(str(path), **kwargs.get(name, {}))
+            files.append(str(path))
+        return files
+
+    def _run(self, function, files):
+        context = SimpleNamespace(get_files_found=lambda: files,
+                                  get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
+        with mock.patch.object(module, 'logfunc') as log:
+            headers, rows, source = function.__wrapped__(context)
+        return headers, rows, source, log
+
+    @staticmethod
+    def _names(headers):
+        return tuple(h if isinstance(h, str) else h[0] for h in headers)
+
+    def test_patterns(self):
+        wallets = module.__artifacts_v2__['tonkeeper_wallets']['paths']
+        dapps = module.__artifacts_v2__['tonkeeper_dapp_connections']['paths']
+        for name in ('account', 'account-journal', 'account-wal', 'backup', 'backup-shm'):
+            self.assertTrue(any(fnmatch.fnmatchcase(f'root/data/data/{PACKAGE}/databases/{name}', p) for p in wallets))
+        self.assertTrue(fnmatch.fnmatchcase(f'root/data/user/999/{PACKAGE}/databases/dapps-wal', dapps[0]))
+        for path in ('root/data/data/com.example.decoy/databases/account', f'root/data/data/{PACKAGE}/files/dapps'):
+            self.assertFalse(any(fnmatch.fnmatchcase(path, p) for p in wallets + dapps), path)
+
+    def test_wallets(self):
+        headers, rows, source, _ = self._run(module.tonkeeper_wallets, self._stores())
+        self.assertEqual(self._names(headers), WALLET_HEADERS)
+        self.assertEqual(headers[0], ('Backup Recorded', 'datetime'))
+        by_id = {row[WALLET_HEADERS.index('Wallet ID')]: dict(zip(WALLET_HEADERS, row)) for row in rows}
+        self.assertEqual(set(by_id), {w[0] for w in fixture.WALLETS})
+
+        main = by_id['wallet-default']
+        raw, friendly = fixture.KNOWN_ADDRESSES[(fixture.KEY_ZERO, -239)]
+        self.assertEqual((main['Address'], main['Raw Address']), (friendly, raw))
+        self.assertEqual((main['Wallet Name'], main['Wallet Version'], main['Wallet Type']),
+                         ('Main', 'v5R1 (5)', 'Default (0)'))
+        self.assertEqual(main['Public Key'], fixture.KEY_ZERO.hex())
+        self.assertEqual(main['Backup Recorded'], module._utc(fixture.T0_MS + 5000, 'milliseconds'))  # pylint: disable=protected-access
+        self.assertEqual((main['Backup Source'], main['Android User']), ('LOCAL', '0'))
+
+        test = by_id['wallet-testnet']
+        self.assertEqual((test['Address'], test['Raw Address']),
+                         fixture.KNOWN_ADDRESSES[(fixture.KEY_ONES, -3)][::-1])
+        self.assertEqual(test['Wallet Type'], 'Testnet (2)')
+
+        for wallet_id in ('wallet-v4', 'wallet-multichain', 'wallet-unknown'):
+            self.assertEqual((by_id[wallet_id]['Address'], by_id[wallet_id]['Raw Address']), ('', ''), wallet_id)
+            self.assertEqual(by_id[wallet_id]['Backup Recorded'], '', wallet_id)
+        self.assertEqual(by_id['wallet-v4']['Wallet Version'], 'v4R2 (0)')
+        self.assertEqual((by_id['wallet-unknown']['Wallet Version'], by_id['wallet-unknown']['Wallet Type']),
+                         ('77', '42'))
+        self.assertEqual(by_id['wallet-unknown']['Wallet Name'], '')
+        self.assertEqual(source.split('\n'), [str(self._path('data/data', 'account')),
+                                              str(self._path('data/data', 'backup'))])
+
+    def test_backups_belong_to_their_own_android_user(self):
+        files = self._stores('data/data', backup={'backups': ()})
+        files += self._stores('data/user/10', account={'wallets': fixture.WALLETS[:1]})
+        _, rows, _, _ = self._run(module.tonkeeper_wallets, files)
+        dated = {(row[1], row[8]): row[0] for row in rows if row[8] == 'wallet-default'}
+        self.assertEqual(dated[('0', 'wallet-default')], '')
+        self.assertEqual(dated[('10', 'wallet-default')], module._utc(fixture.T0_MS + 5000, 'milliseconds'))  # pylint: disable=protected-access
+
+    def test_storage_views_and_users(self):
+        files = self._stores('data/data') + self._stores('data/user/0') \
+            + self._stores('data/user/999', account={'wallets': fixture.WALLETS[:2]})
+        _, rows, source, _ = self._run(module.tonkeeper_wallets, files)
+        users = sorted(row[1] for row in rows)
+        self.assertEqual(users, ['0'] * len(fixture.WALLETS) + ['999'] * 2)
+        self.assertNotIn('/user/0/', source.replace('\\', '/'))
+        _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, files)
+        self.assertEqual(sorted(row[1] for row in rows), ['0', '0', '999', '999'])
+
+    def test_dapps_earlier_layout(self):
+        headers, rows, source, _ = self._run(module.tonkeeper_dapp_connections, self._stores())
+        self.assertEqual(self._names(headers), DAPP_HEADERS)
+        self.assertEqual(len(rows), 2)
+        first, second = (dict(zip(DAPP_HEADERS, row)) for row in rows)
+        raw, friendly = fixture.KNOWN_ADDRESSES[(fixture.KEY_ZERO, -239)]
+        self.assertEqual((first['Raw Address'], first['Wallet Address']), (raw, friendly))
+        self.assertEqual((first['dApp Name'], first['dApp URL']), ('Example dApp', fixture.DAPP_URL))
+        self.assertEqual((first['Network'], first['Connection Type'], first['Provider']),
+                         ('mainnet (-239)', 'Internal (1)', ''))
+        self.assertEqual(first['Connected'], module._utc(fixture.T0_SECONDS + 60, 'seconds'))  # pylint: disable=protected-access
+        self.assertEqual(first['Client ID'], 'aa' * 32)
+        self.assertEqual(second['Wallet Address'], fixture.KNOWN_ADDRESSES[(fixture.KEY_ONES, -3)][1])
+        self.assertEqual((second['Network'], second['Connection Type'], second['dApp Name']),
+                         ('testnet (-3)', 'External (2)', ''))
+        self.assertEqual(source, str(self._path('data/data', 'dapps')))
+
+    def test_dapps_version_4_layout_never_reports_the_key_pair(self):
+        files = self._stores(dapps=fixture.build_dapps_v4)
+        _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, files)
+        (row,) = rows
+        values = dict(zip(DAPP_HEADERS, row))
+        self.assertEqual((values['Provider'], values['Client ID'], values['Network']),
+                         ('ton_connect', 'cc' * 32, 'mainnet (-239)'))
+        text = repr(rows)
+        self.assertNotIn(fixture.KEY_PAIR_SENTINEL.decode(), text)
+        self.assertNotIn(fixture.KEY_PAIR_SENTINEL.hex(), text)
+        self.assertNotIn('SYNTHETIC-SOURCE', text)
+        executed = []
+        con = sqlite3.connect(files[2])
+        con.set_trace_callback(executed.append)
+        module._read_connections(con)  # pylint: disable=protected-access
+        con.close()
+        self.assertTrue(any('FROM connect' in sql for sql in executed))
+        self.assertFalse(any('key_pair' in sql or 'source' in sql.split('FROM')[0] for sql in executed
+                             if 'FROM connect' in sql))
+
+    def test_missing_tables_are_sources_without_rows(self):
+        account = self._path('data/data', 'account')
+        dapps = self._path('data/data', 'dapps')
+        for path in (account, dapps):
+            con = sqlite3.connect(path)
+            con.execute('CREATE TABLE other (x)')
+            con.close()
+        _, rows, source, log = self._run(module.tonkeeper_wallets, [str(account)])
+        self.assertEqual((rows, source), ([], str(account)))
+        self.assertIn('no wallet table', log.call_args.args[0])
+        _, rows, source, log = self._run(module.tonkeeper_dapp_connections, [str(dapps)])
+        self.assertEqual((rows, source), ([], str(dapps)))
+        self.assertIn('no connect table', log.call_args.args[0])
+
+    def test_empty_tables_are_sources_without_rows_or_a_missing_table_message(self):
+        files = self._stores(account={'wallets': ()})
+        con = sqlite3.connect(files[2])
+        con.execute('DELETE FROM connect')
+        con.commit()
+        con.close()
+        for function, path in ((module.tonkeeper_wallets, files[0]), (module.tonkeeper_dapp_connections, files[2])):
+            _, rows, source, log = self._run(function, files)
+            self.assertEqual(rows, [])
+            self.assertIn(path, source.split('\n'))
+            self.assertFalse(any('no wallet table' in str(c.args[0]) or 'no connect table' in str(c.args[0])
+                                 for c in log.call_args_list))
+
+    def test_hot_journal_is_rolled_back_and_evidence_unchanged(self):
+        source_db = self.root / 'source'
+        many = fixture.WALLETS + tuple((f'w{n:04}', bytes([n % 256]) * 32, 0, '5', fixture.parcel_label('x' * 200))
+                                       for n in range(400))
+        fixture.build_account(str(source_db), wallets=many)
+        target = self._path('data/data', 'account')
+        con = sqlite3.connect(source_db)
+        con.isolation_level = None
+        con.execute('PRAGMA cache_size=1')
+        con.execute('BEGIN IMMEDIATE')
+        con.execute("UPDATE wallet SET version = '0'")
+        shutil.copyfile(source_db, target)
+        shutil.copyfile(f'{source_db}-journal', f'{target}-journal')
+        con.execute('COMMIT')
+        con.close()
+        before = digest(target), digest(f'{target}-journal')
+        with mock.patch('scripts.sqlite_journal.logfunc') as journal_log:
+            _, rows, _, _ = self._run(module.tonkeeper_wallets, [str(target), f'{target}-journal'])
+        self.assertEqual(len(rows), len(many))
+        self.assertNotIn('v4R2 (0)', {row[6] for row in rows if row[8] != 'wallet-v4'})
+        self.assertIn('rolled it back', journal_log.call_args.args[0])
+        self.assertEqual((digest(target), digest(f'{target}-journal')), before)
+
+    def test_unreadable_file_is_logged_without_its_path(self):
+        path = self._path('data/data', 'dapps')
+        path.write_bytes(b'SQLite format 3\x00' + b'\xff' * 2000)
+        _, rows, source, log = self._run(module.tonkeeper_dapp_connections, [str(path)])
+        self.assertEqual((rows, source), ([], ''))
+        message = ' '.join(str(call.args[0]) for call in log.call_args_list)
+        self.assertIn('not read', message)
+        self.assertNotIn(str(self.root), message)
+
+
+if __name__ == '__main__':
+    unittest.main()
