@@ -94,8 +94,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 356 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 80 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 80 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 75 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 59 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 38 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 5 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
