@@ -4,8 +4,8 @@ Every value is invented. The table has only the columns scripts/artifacts/vivoFi
 without types or keys, so data built here proves the parser handles these names and says nothing about the
 full schema the app writes. The recycle paths are placeholders in an assumed layout (the folder name, then a
 file name); the layout the app uses was not seen while writing the module. The recycled files are tiny
-placeholders: one PNG image named .jpg (the media column must read content, not the name), one text file,
-one file inside a recycled folder, and one file no row names.
+placeholders (one PNG image named .jpg, one file inside a recycled folder, one file no row names); the module
+does not read them, and they are there so a test can show that.
 
 test_vivo_file_manager_recycle_bin.py builds its cases with build_tree. Run as a script, this module writes
 the zip used for the committed test case

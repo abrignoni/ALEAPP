@@ -4,22 +4,22 @@
     "maker": "@prcharan592",
     "make_data": {
       "input_data_path": "vivo_recycle_bin_test_input.zip",
-      "os": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
-      "timestamp": "2026-12-16T12:18:50.072321",
+      "os": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-17T09:47:46.255549",
       "last_commit": {
-        "hash": "Uncommitted",
-        "author_name": "N/A",
-        "author_email": "N/A",
-        "date": "2026-12-16T12:18:50.070520",
-        "message": "File not yet committed to git"
+        "hash": "cc09ac8f3a887981ddffd452393df28082ed7169",
+        "author_name": "Charan P R",
+        "author_email": "charan.pr@dsci.in",
+        "date": "2026-12-17T04:28:27+00:00",
+        "message": "vivo recycle bin: owner's review (match under the database folder's user)"
       }
     },
     "artifacts": {
       "vivo_file_manager_recycle_bin": {
         "search_patterns": [
-          "*/.vivoFileRecycleBin/*"
+          "*/.vivoFileRecycleBin/fm_recycle.db*"
         ],
-        "file_count": 9,
+        "file_count": 3,
         "expected_output": {
           "headers": [],
           "data": []
