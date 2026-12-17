@@ -74,7 +74,7 @@ from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 from scripts.vendor.ccl import ccl_leveldb
 
-_READ_ERRORS = (OSError, ValueError, KeyError, IndexError, EOFError, struct.error, UnicodeError)
+_READ_ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, EOFError, struct.error, UnicodeError)
 
 # extensions/common/mojom/manifest.mojom, lines 18 to 46, chromium 33f34ef179f55596f6c2fc8a55878b7ccf6276e4.
 _LOCATIONS = {
