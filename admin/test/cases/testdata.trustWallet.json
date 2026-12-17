@@ -5,13 +5,13 @@
     "make_data": {
       "input_data_path": "trustwallet_test_input.zip",
       "os": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
-      "timestamp": "2026-12-16T08:20:55.639701",
+      "timestamp": "2026-12-16T15:38:49.012458",
       "last_commit": {
-        "hash": "Uncommitted",
-        "author_name": "N/A",
-        "author_email": "N/A",
-        "date": "2026-12-16T08:20:55.638486",
-        "message": "File not yet committed to git"
+        "hash": "7e7a6dccf45440861589032dc566534b30f5a441",
+        "author_name": "Charan P R",
+        "author_email": "charan.pr@dsci.in",
+        "date": "2026-12-16T14:51:29+00:00",
+        "message": "Trust Wallet: owner review and the review of e579fca (WIP)"
       }
     },
     "artifacts": {

@@ -65,7 +65,8 @@ def build_database(path, accounts=ASSET_ACCOUNT, wallets=(WALLET,), extra_accoun
     con.execute('PRAGMA journal_mode=DELETE')
     _table(con, 'AssetInfo', ('assetID', 'name', 'symbol', 'decimals', 'type'), ASSET_INFO)
     _table(con, 'AssetAccount', ACCOUNT_COLUMNS, list(accounts) + list(extra_accounts))
-    _table(con, 'AssetLocalStatus', ('walletID', 'assetID'), [(wallet, 'c60') for wallet in wallets])
+    _table(con, 'AssetLocalStatus', ('assetID', 'isAddedManually', 'isEnabled', 'updatedAt', 'walletID'),
+           [('c60', 0, 1, T0, wallet) for wallet in wallets] + [(TOKEN, 1, 0, T0, wallet) for wallet in wallets[:1]])
     _table(con, 'StablecoinBalanceChange', ('asset_id', 'wallet_id', 'last_balance_increasing_date'),
            [(TOKEN, wallets[0] if wallets else None, T0 + 500), (TOKEN, wallets[0] if wallets else None, T0 + 900)])
     _table(con, 'EarnPortfolio', ('wallet_id',), [])

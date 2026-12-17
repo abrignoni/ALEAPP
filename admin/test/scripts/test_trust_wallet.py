@@ -5,7 +5,7 @@ extraction. The cases are the balance scaling and the named non-ASCII characters
 data/data and its data/user/0 view read once, a second Android user under data/user/10, two views
 of one store that differ (rows they share once), a wallet id with none or two candidates, the last
 increase taken only from that wallet's valid times, AssetInfo with a column missing, rows without an
-asset id kept apart, an infinite time, a
+asset id kept apart, an infinite time, zero balances in any form, an Asset Type of 0, a
 database with no AssetAccount table (a source, no rows), a hot rollback journal (read rolled back,
 evidence unchanged), an unreadable file (logged without its path) and the path pattern.
 """
@@ -26,7 +26,7 @@ from scripts.artifacts import trustWallet as module
 PACKAGE = fixture.PACKAGE
 HEADERS = ('Updated', 'Last Balance Increase', 'Android User', 'Address', 'Asset Name', 'Symbol', 'Asset Type',
            'Available Balance', 'Available Balance (smallest unit)', 'Other Balances', 'Asset ID', 'Wallet ID',
-           'Non-ASCII Characters in Name or Symbol')
+           'Non-ASCII Characters in Name or Symbol', 'isAddedManually (as stored)', 'isEnabled (as stored)')
 
 
 def column(name):
@@ -210,6 +210,34 @@ class TrustWalletAccounts(unittest.TestCase):
         row = next(row for row in rows if row[column('Address')] == 'SYNTHETICNOASSET')
         self.assertEqual((row[column('Asset Name')], row[column('Symbol')], row[column('Available Balance')]),
                          ('', '', '1000'))
+
+    def test_zero_balances_in_any_form_are_left_out_and_type_zero_is_kept(self):
+        extra = [('c3', 'SYNTHETICZERO1', '1', fixture.T0, 0.0, '000', None, None),
+                 ('c4', 'SYNTHETICZERO2', '1', fixture.T0, ' 0.00 ', 0, None, None),
+                 ('c5', 'SYNTHETICODD', '1', fixture.T0, 'n/a', None, None, None)]
+        path = self._store('data/data', extra_accounts=extra)
+        con = sqlite3.connect(path)
+        con.executemany('INSERT INTO AssetInfo VALUES (?, ?, ?, ?, ?)',
+                        [('c3', 'Zero', 'ZRO', 2, 0), ('c4', 'Zero2', 'ZR2', 2, None), ('c5', 'Odd', 'ODD', 2, '0')])
+        con.commit()
+        con.close()
+        _, rows, _, _ = self._run([path])
+        by_asset = {row[column('Asset ID')]: row for row in rows}
+        self.assertEqual(by_asset['c3'][column('Other Balances')], '')
+        self.assertEqual(by_asset['c4'][column('Other Balances')], '')
+        self.assertEqual(by_asset['c5'][column('Other Balances')], 'frozenBalance: n/a')
+        self.assertEqual((by_asset['c3'][column('Asset Type')], by_asset['c4'][column('Asset Type')],
+                          by_asset['c5'][column('Asset Type')]), ('0', '', '0'))
+
+    def test_added_manually_and_enabled_for_the_wallet_only(self):
+        _, rows, _, _ = self._run([self._store('data/data')])
+        by_asset = {row[column('Asset ID')]: row for row in rows}
+        pick = lambda asset: (by_asset[asset][column('isAddedManually (as stored)')],  # noqa: E731
+                              by_asset[asset][column('isEnabled (as stored)')])
+        self.assertEqual((pick('c60'), pick(fixture.TOKEN), pick('c195')), (('0', '1'), ('1', '0'), ('', '')))
+        _, rows, _, _ = self._run([self._store('data/user/20', wallets=('w-1', 'w-2'))])
+        self.assertEqual({(row[column('isAddedManually (as stored)')], row[column('isEnabled (as stored)')])
+                          for row in rows}, {('', '')})
 
     def test_asset_info_columns_are_read_one_by_one(self):
         path = self._path('data/data')

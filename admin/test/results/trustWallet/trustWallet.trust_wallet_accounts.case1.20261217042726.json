@@ -4,21 +4,21 @@
     "artifact_name": "Trust Wallet - Accounts",
     "function_name": "trust_wallet_accounts",
     "case_number": "case1",
-    "number_of_columns": 13,
+    "number_of_columns": 15,
     "number_of_rows": 5,
-    "total_data_size_bytes": 750,
+    "total_data_size_bytes": 754,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/trustWallet/testdata.trustWallet.trust_wallet_accounts.case1.zip",
-    "start_time": "2026-12-16T08:21:02.478909+00:00",
-    "end_time": "2026-12-16T08:21:02.504108+00:00",
-    "run_time_seconds": 0.0007927417755126953,
+    "start_time": "2026-12-17T04:27:26.493702+00:00",
+    "end_time": "2026-12-17T04:27:26.524694+00:00",
+    "run_time_seconds": 0.0011782646179199219,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-16T08:21:02.500203",
-      "message": "File not yet committed to git"
+      "hash": "02b55ed83772289617568b1cd2587286f34f7717",
+      "author_name": "Charan P R",
+      "author_email": "charan.pr@dsci.in",
+      "date": "2026-12-16T15:38:54+00:00",
+      "message": "Trust Wallet: AssetLocalStatus columns and table notes (WIP)"
     }
   },
   "headers": [
@@ -34,7 +34,9 @@
     "Other Balances",
     "Asset ID",
     "Wallet ID",
-    "Non-ASCII Characters in Name or Symbol"
+    "Non-ASCII Characters in Name or Symbol",
+    "isAddedManually (as stored)",
+    "isEnabled (as stored)"
   ],
   "data": [
     [
@@ -50,6 +52,8 @@
       "",
       "c0",
       "synthetic-wallet-0001",
+      "",
+      "",
       ""
     ],
     [
@@ -65,6 +69,8 @@
       "frozenBalance: 5; energyBalance: 420; bandwidthBalance: 600",
       "c195",
       "synthetic-wallet-0001",
+      "",
+      "",
       ""
     ],
     [
@@ -80,6 +86,8 @@
       "",
       "c501",
       "synthetic-wallet-0001",
+      "",
+      "",
       ""
     ],
     [
@@ -95,7 +103,9 @@
       "",
       "c60",
       "synthetic-wallet-0001",
-      ""
+      "",
+      "0",
+      "1"
     ],
     [
       1767225602,
@@ -110,7 +120,9 @@
       "",
       "c60_t0x2222222222222222222222222222222222222222",
       "synthetic-wallet-0001",
-      "U+0421 CYRILLIC CAPITAL LETTER ES"
+      "U+0421 CYRILLIC CAPITAL LETTER ES",
+      "1",
+      "0"
     ]
   ]
 }
