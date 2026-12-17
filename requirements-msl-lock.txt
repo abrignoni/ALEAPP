@@ -23,6 +23,8 @@
 # Versions below are the exact commits/releases run against the Android test
 # corpus. Last bumped 2026-12-17, when mister_skinnylegs moved to upstream main b4a6738,
 # whose Downloads plugin returns the records it builds (it returned none at 35f3890).
+# This pin was run on anne_a15 and emu_a16_chrome_cache_known_20261209. The upstream
+# change touches only the Downloads dump and the version string.
 # Before that, 2026-12-11, ccl_chromium_reader moved to upstream
 # master 6c51291, whose V8 reader decodes a one-byte string as Latin-1 (it
 # returned bytes when the string was not plain ASCII) and reads a negative
