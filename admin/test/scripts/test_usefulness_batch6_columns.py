@@ -158,6 +158,18 @@ class StorageViewsTest(unittest.TestCase):
             self.assertTrue(pictures['shape'])
             self.assertTrue(pictures['other'])
 
+    def test_unreadable_copy_is_kept_not_fatal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            files = []
+            for view in ('data/data', 'data/user/0'):
+                files += cache_pair(root / view / 'com.bereal.ft/cache/network', 'img',
+                                    'https://images.test/a.png', image=True)
+            with patch('filecmp.cmp', side_effect=PermissionError('denied')):
+                for module in (bereal, berealAndroid):
+                    kept = module._cache_view_files(context(root, files))  # pylint: disable=protected-access
+                    self.assertEqual(sorted(kept), sorted(str(p) for p in files))
+
 
 class StoreColumnTest(unittest.TestCase):
     def test_helper_is_the_same_in_both_modules(self):

@@ -214,8 +214,14 @@ def _cache_view_files(context):
             copy = entries.setdefault(key, {}).setdefault(path[:-2], {'rank': rank, 'parts': {}})
             copy['parts'][path[-1]] = path
 
+    def same(first, second):
+        try:
+            return filecmp.cmp(first, second, shallow=False)
+        except OSError:
+            return False  # unconfirmed, so the copy is kept for the readers to try
+
     def covered(copy, kept):
-        return all(part in kept['parts'] and filecmp.cmp(path, kept['parts'][part], shallow=False)
+        return all(part in kept['parts'] and same(path, kept['parts'][part])
                    for part, path in copy['parts'].items())
 
     kept_parts, differing_folders = set(), set()
