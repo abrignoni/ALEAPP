@@ -1,0 +1,83 @@
+{
+  "metadata": {
+    "module_name": "paytm",
+    "artifact_name": "Paytm Cached Order Details",
+    "function_name": "get_paytm_cached_orders",
+    "case_number": "case2",
+    "number_of_columns": 17,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 468,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_cached_orders.case2.zip",
+    "start_time": "2026-12-17T06:16:35.072268+00:00",
+    "end_time": "2026-12-17T06:16:35.127515+00:00",
+    "run_time_seconds": 0.0009593963623046875,
+    "last_commit": {
+      "hash": "c89732a7cd0795039185a0f87f8196f8e7929e93",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-07T12:19:07+05:30",
+      "message": "Update paytm.py"
+    }
+  },
+  "headers": [
+    "Order Created",
+    "Order ID",
+    "Order Status",
+    "Payment Status",
+    "Grand Total (INR)",
+    "Item",
+    "Quantity",
+    "Item Price (INR)",
+    "Item Status",
+    "Payment Mode",
+    "Bank Transaction ID",
+    "Payment Method",
+    "Cached Response Time",
+    "Request Latitude (as sent)",
+    "Request Longitude (as sent)",
+    "Location Time (as sent)",
+    "Source File"
+  ],
+  "data": [
+    [
+      1768048190,
+      "90000000001",
+      "Successful",
+      "SUCCESS",
+      1500.0,
+      "Synthetic bill payment",
+      1.0,
+      1000.0,
+      "Synthetic done",
+      "Example Mode",
+      "300000000001",
+      "UPI",
+      1768048000,
+      12.3456789,
+      76.5432109,
+      1768047900,
+      "Dump/data/data/net.one97.paytm/cache/cronet-cache/disk_cache/b000000000000001_0"
+    ],
+    [
+      1768048190,
+      "90000000001",
+      "Successful",
+      "SUCCESS",
+      1500.0,
+      "Synthetic second item",
+      2.0,
+      250.0,
+      "Synthetic done",
+      "Example Mode",
+      "300000000001",
+      "UPI",
+      1768048000,
+      12.3456789,
+      76.5432109,
+      1768047900,
+      "Dump/data/data/net.one97.paytm/cache/cronet-cache/disk_cache/b000000000000001_0"
+    ]
+  ]
+}
