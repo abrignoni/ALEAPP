@@ -25,14 +25,16 @@
 # 482e7b3, which adds Roblox, web filter and Google Translate plugins (not run by ALEAPP) and new
 # Google search columns,
 # and ccl_chromium_reader to 9e02ddf, which closes IndexedDB blob files after reading them and
-# closes every store in ChromiumProfileFolder.close(). On 13 Android corpus images every
-# mister_skinnylegs and Tutanota artifact, and ALEAPP's own Roblox artifacts, gave the same rows as
-# before, except Google
-# searches (new columns; see its notes).
-# ccl_chromium_reader stops before master 41a71fc on purpose. That commit adds recovery of unindexed
-# blockfile cache entries, and on 34 desktop blockfile caches it failed to open the 8 that hold no
-# live entries (KeyError) and never set its recovered flag on the 913 entries it added. None of the
-# 160 Android corpus images that could be listed holds a blockfile cache.
+# closes every store in ChromiumProfileFolder.close(). On 13 Android corpus images every artifact
+# in the run that produced rows gave the same rows as before (9 of the 28 mister_skinnylegs
+# artifacts, 2 of 3 Tutanota, 5 of 9 Roblox), except Google searches (new columns; see its notes).
+# The others gave no rows before or after.
+# ccl_chromium_reader stops at 9e02ddf on purpose, before the merge 440b112 (in master 41a71fc,
+# 0.4.1) that adds recovery of unindexed blockfile cache entries. On 34 desktop blockfile caches
+# that code failed to open the 8 that hold no live entries (KeyError) and never set its recovered
+# flag on the 913 entries it added. In
+# member-name listings of 132 of the 138 registered Android corpus images, no cache folder holds a
+# file named data_0 to data_3, the block files of a blockfile cache.
 # Before that, 2026-12-17, mister_skinnylegs moved to upstream main b4a6738,
 # whose Downloads plugin returns the records it builds (it returned none at 35f3890).
 # This pin was run on anne_a15 and emu_a16_chrome_cache_known_20261209. The upstream
