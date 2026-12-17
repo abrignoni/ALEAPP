@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses tasks from the Tasks.org (org.tasks) Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-08-31",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Productivity",
         "sample_data": {
@@ -79,7 +79,7 @@ __artifacts_v2__ = {
         "description": "Parses task reminders (alarms) from the Tasks.org Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Productivity",
         "sample_data": {
@@ -142,11 +142,11 @@ def _db_files(context):
 
 def _ms(value):
     if not value:
-        return ''
+        return None
     try:
         return convert_unix_ts_to_utc(int(value) // 1000)
     except (TypeError, ValueError):
-        return ''
+        return None
 
 
 def _lookup(table, value):

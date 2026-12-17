@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the saved place bookmarks of the Organic Maps Android client.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per point bookmark in the KML files under files/bookmarks. Organic Maps stores each "
@@ -13,8 +13,10 @@ __artifacts_v2__ = {
                  "name. Each row carries the bookmark's name, its "
                  "Latitude, Longitude and altitude taken from the KML Point (KML stores coordinates in "
                  "longitude, latitude, altitude order, and they are split back out here), a Timestamp, and any "
-                 "description stored with the bookmark. The Timestamp is the KML TimeStamp/when value, an ISO "
-                 "8601 time ending in Z, so it is UTC and is reported as stored; on the tested device 14:42 "
+                 "description stored with the bookmark. The KML TimeStamp/when value is ISO 8601 text. Both "
+                 "values on the tested image end in Z, which states UTC. Timestamp is that value converted to UTC, blank when the "
+                 "value states no Z or offset or does not parse, and Timestamp (as stored) is the value "
+                 "as stored, with surrounding white space removed; on the tested device 14:42 "
                  "UTC matched the device's 10:42 local clock. A row shows the bookmark was present "
                  "in the app's bookmarks folder. Whether it was created on this device or imported "
                  "was not established. A file with a .kmb extension in the same folder is not "
@@ -67,6 +69,7 @@ __artifacts_v2__ = {
     }
 }
 
+import datetime
 import os
 import xml.etree.ElementTree as ET
 
@@ -75,6 +78,19 @@ from scripts.artifacts.storagePathViews import unique_files
 
 KML_NS = {'k': 'http://www.opengis.net/kml/2.2',
           'gx': 'http://www.google.com/kml/ext/2.2'}
+
+
+def _utc_when(value):
+    """Aware UTC datetime for a KML when value that states Z or an offset; None otherwise."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(datetime.timezone.utc)
 
 
 def _text(element, path):
@@ -130,8 +146,9 @@ def organicmaps_bookmarks(context):
             if point is None or not (point.text and point.text.strip()):
                 continue
             lat, lon, alt = _split_coordinate(point.text)
+            when = _text(placemark, 'k:TimeStamp/k:when')
             data_list.append((
-                _text(placemark, 'k:TimeStamp/k:when'),
+                _utc_when(when), when,
                 _text(placemark, 'k:name'),
                 category,
                 lat, lon, alt,
@@ -143,8 +160,8 @@ def organicmaps_bookmarks(context):
             sources.append(file_found)
 
     data_headers = (
-        'Timestamp', 'Name', 'Category', 'Latitude', 'Longitude', 'Altitude',
-        'Description', 'Source File',
+        ('Timestamp', 'datetime'), 'Timestamp (as stored)', 'Name', 'Category', 'Latitude',
+        'Longitude', 'Altitude', 'Description', 'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
 

@@ -6,10 +6,10 @@ __artifacts_v2__ = {
         "description": "FairEmail Accounts",
         "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Codex",
         "creation_date": "2025-03-08",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Email",
-        "notes": "Server Host (as stored) and Server Port (as stored) hold account.host and account.port. The stored fields do not establish a protocol or successful connection. The query does not limit rows to IMAP accounts. No sample_data is recorded for this artifact.",
+        "notes": "The times are Unix milliseconds read as UTC. The app sets last_connected from Java Date milliseconds after a successful connection and sets created the same way when the account is saved (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/ServiceSynchronize.java#L2602, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/FragmentAccount.java#L1168 and #L1404). A NULL or 0 time is blank. Server Host (as stored) and Server Port (as stored) hold account.host and account.port. The stored fields do not establish a protocol or successful connection. The query does not limit rows to IMAP accounts. No sample_data is recorded for this artifact.",
         "paths": ('*/eu.faircode.email/databases/fairemail*'),
         "output_types": ["standard"],
         "multiline_columns": ["Signature"],
@@ -20,10 +20,10 @@ __artifacts_v2__ = {
         "description": "FairEmail Contacts",
         "author": "Marco Neumann {kalinko@be-binary.de}",
         "creation_date": "2025-03-08",
-        "last_update_date": "2025-11-15",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Email",
-        "notes": "",
+        "notes": "First Contacted and Last Contacted are Unix milliseconds read as UTC. For a contact taken from a message the app sets them from that message's received field (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/EntityContact.java#L170 and lines 218 to 232). For a contact that was added, imported or downloaded the app sets them to the time of that action (https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/FragmentContacts.java#L806-L807, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/MicrosoftGraph.java#L174-L175). A row does not show which. A NULL or 0 time is blank.",
         "paths": ('*/eu.faircode.email/databases/fairemail*'),
         "output_types": ["standard"],
         "artifact_icon": "users"
@@ -34,10 +34,11 @@ __artifacts_v2__ = {
         "description": "FairEmail Messages",
         "author": "Marco Neumann {kalinko@be-binary.de}",
         "creation_date": "2025-11-16",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-17",
         "requirements": "os",
         "category": "Email",
-        "notes": ("The Sender, Recipient, CC and BCC columns list every entry of the message's from, to, cc and bcc "
+        "notes": ("The times are Unix milliseconds read as UTC. The app fills sent and received from Java Date getTime() and stored from new Date().getTime() (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/MessageHelper.java#L3430-L3437, #L3154-L3161 and https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/EntityMessage.java#L215). Date Received is the message.received field. The app can fill it with the sent date or with the time in a Received header (https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/Core.java#L4766-L4788), so it is not always the time this device received the message. A NULL or 0 time is blank. "
+                  "The Sender, Recipient, CC and BCC columns list every entry of the message's from, to, cc and bcc "
                   "fields in stored order, separated by '; '. A name column keeps an empty place for an entry "
                   "that stores no name, so the nth name belongs to the nth address. Return Path shows the first "
                   "entry of the return_path field only. An attachment file is linked when the part of its name "
@@ -92,6 +93,13 @@ def _address_parts(stored):
             '; '.join(names) if any(names) else None)
 
 
+def _ms_to_utc(value):
+    """FairEmail stores these times as Java Date milliseconds; NULL or 0 (unset) gives None."""
+    if not value:
+        return None
+    return convert_unix_ts_to_utc(value / 1000)
+
+
 @artifact_processor
 def get_fair_mail_accounts(context):
     files_found = context.get_files_found()
@@ -121,12 +129,12 @@ def get_fair_mail_accounts(context):
         username = row[7]
         password = row[8]
         account_name = row[9]
-        creationdate = convert_unix_ts_to_utc(row[10]/1000)
-        lastconnecteddate = convert_unix_ts_to_utc(row[11]/1000)
+        creationdate = _ms_to_utc(row[10])
+        lastconnecteddate = _ms_to_utc(row[11])
 
         data_list.append(( creationdate, lastconnecteddate, account_id, name, email, display_name, signature, server, port, username, password, account_name))
 
-    data_headers = ( 'Creation Date', 'Last Connected Date', 'Account ID', 'Name', 'E-Mail Address', 'Display Name', 'Signature', 'Server Host (as stored)', 'Server Port (as stored)', 'Username', 'Password', 'Account Name')
+    data_headers = (('Creation Date', 'datetime'), ('Last Connected Date', 'datetime'), 'Account ID', 'Name', 'E-Mail Address', 'Display Name', 'Signature', 'Server Host (as stored)', 'Server Port (as stored)', 'Username', 'Password', 'Account Name')
 
     return data_headers, data_list, files_found[0]
 
@@ -153,14 +161,14 @@ def get_fair_mail_contacts(context):
         name = row[1]
         email = row[2]
         times_contacted = row[3]
-        firstcontacteddate = convert_unix_ts_to_utc(row[4]/1000)
-        lastcontacteddate = convert_unix_ts_to_utc(row[5]/1000)
+        firstcontacteddate = _ms_to_utc(row[4])
+        lastcontacteddate = _ms_to_utc(row[5])
         account_name = row[6]
         username = row[7]
 
         data_list.append((firstcontacteddate, lastcontacteddate, contact_id, name, email, times_contacted, account_name, username))
      
-    data_headers = ('First Contacted', 'Last Contacted', 'Contact ID', 'Contact Display Name', 'E-Mail Address', 'Times Contacted', 'Used Account Name', 'Used Account Username')
+    data_headers = (('First Contacted', 'datetime'), ('Last Contacted', 'datetime'), 'Contact ID', 'Contact Display Name', 'E-Mail Address', 'Times Contacted', 'Used Account Name', 'Used Account Username')
 
     return data_headers, data_list, files_found[0]
 
@@ -233,9 +241,9 @@ def get_fair_mail_messages(context):
         return_path = row[7]
         subject = row[8]
         preview = row[16]
-        sent = convert_unix_ts_to_utc(row[9]/1000) if row[9] is not None else None
-        received = convert_unix_ts_to_utc(row[10]/1000)
-        stored = convert_unix_ts_to_utc(row[11]/1000)
+        sent = _ms_to_utc(row[9])
+        received = _ms_to_utc(row[10])
+        stored = _ms_to_utc(row[11])
         seen = row[12]
         # check if the mail has attachments, if yes - add them
         # Also inline Attachemts are linked
@@ -276,6 +284,6 @@ def get_fair_mail_messages(context):
 
         data_list.append((received, sent, stored, account, folder, address_from, name_from, address_to, name_to, address_cc, name_cc, address_bcc, name_bcc, return_path, subject, preview, content, seen, attachment, infrastructure))
 
-    data_headers = ('Date Received', 'Date Sent', 'Date Stored', 'Mail Account', 'Folder', 'Sender Address', 'Sender Name', 'Recipient Address', 'Recipient Name', 'CC Address', 'CC Name', 'BCC Address', 'BCC Name', 'Return Path', 'Subject', 'Preview', ('Content', 'media'), 'Seen', ('Attachments', 'media'), 'Infrastructure')
+    data_headers = (('Date Received', 'datetime'), ('Date Sent', 'datetime'), ('Date Stored', 'datetime'), 'Mail Account', 'Folder', 'Sender Address', 'Sender Name', 'Recipient Address', 'Recipient Name', 'CC Address', 'CC Name', 'BCC Address', 'BCC Name', 'Return Path', 'Subject', 'Preview', ('Content', 'media'), 'Seen', ('Attachments', 'media'), 'Infrastructure')
 
     return data_headers, data_list, main_db

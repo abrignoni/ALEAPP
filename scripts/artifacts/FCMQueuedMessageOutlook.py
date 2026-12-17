@@ -4,11 +4,11 @@ __artifacts_v2__ = {
         "description": "Outlook Notifications from FCM",
         "author": "Alex Caithness & @jfhyla",
         "creation_date": "2022-07-28",
-        "last_update_date": "2022-07-28",
+        "last_update_date": "2026-12-17",
         "last_updated": "2025-07-31",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
+        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data. FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it was 0.02 to 0.4 seconds later than the 13-digit Unix-millisecond value in the payload fields sent_ts, push_ts and sts of three apps, in all 531 records read that carry one (528 distinct keys). What those payload values mark is not established. None of the three is Outlook. Received / Renew Time is the notification's ReceivedOrRenewTime value as stored.",
         "paths": ("*/fcm_queued_messages.ldb/*"),
         "output_types": "standard",  # or ["html", "tsv", "timeline", "lava"]
         "artifact_icon": "database",
@@ -52,6 +52,7 @@ SOFTWARE.
 
 
 import json
+import datetime
 import pathlib
 from scripts.ccl.ccl_android_fcm_queued_messages import FcmIterator
 __version__ = "0.2"
@@ -61,6 +62,16 @@ com.microsoft.office.outlook"""
 __contact__ = "Alex Caithness (research [at] cclsolutionsgroup.com)"
 
 from scripts.ilapfuncs import logfunc, artifact_processor
+
+
+def _to_utc(value):
+    """The FCM reader returns a naive datetime counted from the Unix epoch; mark it UTC."""
+    if isinstance(value, datetime.datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=datetime.timezone.utc)
+        return value.astimezone(datetime.timezone.utc)
+    return None
+
 
 @artifact_processor
 def fcm_outlook(context):
@@ -77,7 +88,7 @@ def fcm_outlook(context):
                         hx_message = json.loads(rec.key_values["HxMessage"])
                         for notification in hx_message["NewMailNotifications"]:
                             rows.append([
-                                rec.timestamp,
+                                _to_utc(rec.timestamp),
                                 notification["ReceivedOrRenewTime"],
                                 rec.key,
                                 [hx_message["TenantGuid"], hx_message["MailboxGuid"]],
@@ -91,7 +102,7 @@ def fcm_outlook(context):
     if failures > 0:
         logfunc(f'{failures} records could not be parsed')
 
-    data_headers = ["FCM Timestamp", "Received / Renew Time", "FCM Key", "Tenant / Mailbox GUID", "Sender", "Topic", "Preview"]
+    data_headers = [("FCM Timestamp", "datetime"), "Received / Renew Time", "FCM Key", "Tenant / Mailbox GUID", "Sender", "Topic", "Preview"]
     source_files = "\n".join(str(x) for x in in_dirs)
 
 

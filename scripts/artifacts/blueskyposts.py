@@ -4,10 +4,10 @@ __artifacts_v2__ = {
         "description": "Bluesky feed and posts cached in the http-cache",
         "author": "Alexis Brignoni",
         "creation_date": "2024-11-20",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "",
+        "notes": "Times are the record's ISO 8601 text converted to UTC; a value with no Z or offset, or one that does not parse, is blank.",
         "paths": ('*/xyz.blueskyweb.app/cache/http-cache/*.*',),
         "output_types": "standard",
         "artifact_icon": "edit",
@@ -21,13 +21,16 @@ from scripts.ilapfuncs import artifact_processor
 
 
 def _iso_to_utc(value):
+    """Aware UTC datetime for an ISO text with a Z or an offset; None otherwise."""
     if not value:
-        return ''
+        return None
     try:
-        return datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00')).astimezone(
-            datetime.timezone.utc)
+        parsed = datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
     except (ValueError, TypeError):
-        return ''
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(datetime.timezone.utc)
 
 
 def _extract_post(post, collection):
