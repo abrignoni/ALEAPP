@@ -122,6 +122,42 @@ class StorageViewsTest(unittest.TestCase):
                 self.assertEqual(sorted(bereal._cache_view_files(context(root, files))),  # pylint: disable=protected-access
                                  sorted(str(p) for p in whole))
 
+    def test_differing_copies_are_both_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            whole = cache_pair(root / 'data/user/0/com.bereal.ft/cache/network', 'img',
+                               'https://images.test/a.png', image=True)
+            lone = root / 'data/data/com.bereal.ft/cache/network/img.1'
+            lone.parent.mkdir(parents=True, exist_ok=True)
+            Image.new('RGB', (2, 2), (9, 9, 9)).save(lone, format='PNG')
+            for files in ([lone] + whole, whole + [lone]):
+                with patch.object(berealAndroid, 'check_in_media', return_value='m'):
+                    _, rows, _ = berealAndroid.bereal_cached_media.__wrapped__(context(root, files))
+                self.assertEqual(sorted(r[5] for r in rows), ['', 'https://images.test/a.png'])
+            other = cache_pair(root / 'data/data/com.bereal.ft/cache/network', 'img',
+                               'https://images.test/b.png', image=True)
+            with patch.object(berealAndroid, 'check_in_media', return_value='m'):
+                _, rows, _ = berealAndroid.bereal_cached_media.__wrapped__(context(root, other + whole))
+            self.assertEqual(sorted(r[5] for r in rows),
+                             ['https://images.test/a.png', 'https://images.test/b.png'])
+
+    def test_rewritten_response_keeps_its_folder_picture(self):
+        user = {'id': 'U1', 'username': 'shape', 'isMe': True, 'profilePicture': 'https://images.test/p'}
+        other = {'id': 'U2', 'username': 'other', 'isMe': True, 'profilePicture': 'https://images.test/p'}
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            files = []
+            for view, who in (('data/data', user), ('data/user/0', other)):
+                net = root / view / 'com.bereal.ft/cache/network'
+                files += cache_pair(net, 'me', 'https://api.test/person/me', {'user': who})
+                files += cache_pair(net, 'pic', 'https://images.test/p', image=True)
+            self.assertIn(str(files[-1]), bereal._cache_view_files(context(root, files)))  # pylint: disable=protected-access
+            with patch.object(bereal, 'check_in_media', side_effect=lambda path, **kw: 'm:' + str(path)):
+                _, rows, _ = bereal.bereal_device_user.__wrapped__(context(root, files))
+            pictures = {r[1]: r[4] for r in rows}
+            self.assertTrue(pictures['shape'])
+            self.assertTrue(pictures['other'])
+
 
 class StoreColumnTest(unittest.TestCase):
     def test_helper_is_the_same_in_both_modules(self):

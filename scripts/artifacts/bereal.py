@@ -15,8 +15,8 @@ __artifacts_v2__ = {
                  "Images are associated only for one exact URL candidate sharing the JSON DiskLru body's physical "
                  "and evidence cache parent. Ambiguous, cross-parent and plain-JSON associations are inventoried "
                  "without automatic export. No missing candidate implies absence of an account. "
-                 "A copy of one cache file under another storage path (data/data and data/user/0) "
-                 "is read once. When rows come from more than one file, a last column names it: "
+                 "A byte-identical copy of a cache file under another storage path (data/data and "
+                 "data/user/0) is read once; a copy whose bytes differ is read as well. When rows come from more than one file, a last column names it: "
                  "Android User, the user its path denotes, when each file is a different Android "
                  "user's, and Source File otherwise. The Android User form was exercised on constructed "
                  "files only. On pixel7a_a14 (3 files) and sharon_a13 (2 files) the rows came from "
@@ -173,6 +173,7 @@ __artifacts_v2__ = {
 }
 
 import gzip
+import filecmp
 import json
 import os
 import re
@@ -187,38 +188,58 @@ from scripts.artifacts.storagePathViews import android_user, canonical_path, uni
 
 
 def _cache_view_files(context):
-    """unique_files(context), with each DiskLruCache entry kept as a whole .0/.1 pair.
+    """The context's files with copies of one file under several storage views read once.
 
-    unique_files keeps one copy of each file across storage views (data/data and
-    data/user/0). Captured at different moments, the two views can hold different parts
-    of one cache entry, and the parts kept would then sit in different folders and no
-    longer pair. For an entry with no complete pair in one folder of the kept files, the
-    first complete pair any view holds replaces the parts that were kept.
+    data/data and data/user/0 are two views of one folder. Captured at different moments,
+    they can hold different versions or different parts of a DiskLruCache entry (.0
+    metadata, .1 body). Files outside the cache go through unique_files with
+    keep_differing_views, so a copy is dropped only when it reads the same as one kept.
+    For a cache entry, each folder's copy is weighed whole, complete pairs and preferred
+    views first, and a copy is dropped only when every part it holds is byte identical to
+    the same part of a copy already kept, so nothing that differs is lost and the kept
+    parts still pair in their own folder. Where one entry's copies differ, every cache
+    folder holding one of them is read whole, because bereal_device_user matches a profile
+    picture only in its response's own folder.
     """
     found = [str(path) for path in context.get_files_found()]
-    kept = [str(path) for path in unique_files(context)]
 
-    def parts_by_folder(paths):
-        folders = {}
-        for path in paths:
-            name = os.path.basename(path)
-            if name.endswith(('.0', '.1')):
-                folders.setdefault(path[:-2], set()).add(name[-1])
-        return folders
+    def is_part(path):
+        return os.path.basename(path).endswith(('.0', '.1'))
 
-    def entry(stem):
-        return canonical_path(context.get_relative_path(stem))[0]
+    others = {path for path in unique_files(context, keep_differing_views=True) if not is_part(path)}
+    entries = {}
+    for path in found:
+        if is_part(path) and os.path.isfile(path):
+            key, rank = canonical_path(context.get_relative_path(path[:-2]))
+            copy = entries.setdefault(key, {}).setdefault(path[:-2], {'rank': rank, 'parts': {}})
+            copy['parts'][path[-1]] = path
 
-    whole = {entry(stem) for stem, parts in parts_by_folder(kept).items() if parts == {'0', '1'}}
-    replaced = {}
-    for stem, parts in parts_by_folder(found).items():
-        if parts == {'0', '1'} and entry(stem) not in whole and entry(stem) not in replaced:
-            replaced[entry(stem)] = [stem + '.0', stem + '.1']
-    split = {stem for stem in parts_by_folder(kept) if entry(stem) in replaced}
-    result = [path for path in kept
-              if not (path.endswith(('.0', '.1')) and path[:-2] in split)]
-    for pair in replaced.values():
-        result += pair
+    def covered(copy, kept):
+        return all(part in kept['parts'] and filecmp.cmp(path, kept['parts'][part], shallow=False)
+                   for part, path in copy['parts'].items())
+
+    kept_parts, differing_folders = set(), set()
+    for copies in entries.values():
+        kept = []
+        for copy in sorted(copies.values(), key=lambda c: (len(c['parts']) < 2, c['rank'])):
+            if not any(covered(copy, other) for other in kept):
+                kept.append(copy)
+        for copy in kept:
+            kept_parts.update(copy['parts'].values())
+        if len(kept) > 1:
+            differing_folders.update(os.path.dirname(path) for copy in kept
+                                     for path in copy['parts'].values())
+    # A profile picture is matched only in its response's own folder, so where an entry's
+    # copies differ between views each of those folders is read whole, as before.
+    for copies in entries.values():
+        for copy in copies.values():
+            if any(os.path.dirname(path) in differing_folders for path in copy['parts'].values()):
+                kept_parts.update(copy['parts'].values())
+    result, emitted = [], set()
+    for path in found:
+        if (path in others or path in kept_parts) and path not in emitted:
+            emitted.add(path)
+            result.append(path)
     return result
 
 URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)

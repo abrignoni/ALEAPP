@@ -92,6 +92,7 @@ __artifacts_v2__ = {
     },
 }
 
+import filecmp
 import json
 import os
 
@@ -104,38 +105,47 @@ from scripts.artifacts.storagePathViews import canonical_path, unique_files
 
 
 def _cache_view_files(context):
-    """unique_files(context), with each DiskLruCache entry kept as a whole .0/.1 pair.
+    """The context's files with copies of one file under several storage views read once.
 
-    unique_files keeps one copy of each file across storage views (data/data and
-    data/user/0). Captured at different moments, the two views can hold different parts
-    of one cache entry, and the parts kept would then sit in different folders and no
-    longer pair. For an entry with no complete pair in one folder of the kept files, the
-    first complete pair any view holds replaces the parts that were kept.
+    data/data and data/user/0 are two views of one folder. Captured at different moments,
+    they can hold different versions or different parts of a DiskLruCache entry (.0
+    metadata, .1 body). Files outside the cache go through unique_files with
+    keep_differing_views, so a copy is dropped only when it reads the same as one kept.
+    For a cache entry, each folder's copy is weighed whole, complete pairs and preferred
+    views first, and a copy is dropped only when every part it holds is byte identical to
+    the same part of a copy already kept, so nothing that differs is lost and the kept
+    parts still pair in their own folder.
     """
     found = [str(path) for path in context.get_files_found()]
-    kept = [str(path) for path in unique_files(context)]
 
-    def parts_by_folder(paths):
-        folders = {}
-        for path in paths:
-            name = os.path.basename(path)
-            if name.endswith(('.0', '.1')):
-                folders.setdefault(path[:-2], set()).add(name[-1])
-        return folders
+    def is_part(path):
+        return os.path.basename(path).endswith(('.0', '.1'))
 
-    def entry(stem):
-        return canonical_path(context.get_relative_path(stem))[0]
+    others = {path for path in unique_files(context, keep_differing_views=True) if not is_part(path)}
+    entries = {}
+    for path in found:
+        if is_part(path) and os.path.isfile(path):
+            key, rank = canonical_path(context.get_relative_path(path[:-2]))
+            copy = entries.setdefault(key, {}).setdefault(path[:-2], {'rank': rank, 'parts': {}})
+            copy['parts'][path[-1]] = path
 
-    whole = {entry(stem) for stem, parts in parts_by_folder(kept).items() if parts == {'0', '1'}}
-    replaced = {}
-    for stem, parts in parts_by_folder(found).items():
-        if parts == {'0', '1'} and entry(stem) not in whole and entry(stem) not in replaced:
-            replaced[entry(stem)] = [stem + '.0', stem + '.1']
-    split = {stem for stem in parts_by_folder(kept) if entry(stem) in replaced}
-    result = [path for path in kept
-              if not (path.endswith(('.0', '.1')) and path[:-2] in split)]
-    for pair in replaced.values():
-        result += pair
+    def covered(copy, kept):
+        return all(part in kept['parts'] and filecmp.cmp(path, kept['parts'][part], shallow=False)
+                   for part, path in copy['parts'].items())
+
+    kept_parts = set()
+    for copies in entries.values():
+        kept = []
+        for copy in sorted(copies.values(), key=lambda c: (len(c['parts']) < 2, c['rank'])):
+            if not any(covered(copy, other) for other in kept):
+                kept.append(copy)
+        for copy in kept:
+            kept_parts.update(copy['parts'].values())
+    result, emitted = [], set()
+    for path in found:
+        if (path in others or path in kept_parts) and path not in emitted:
+            emitted.add(path)
+            result.append(path)
     return result
 
 # Media file signatures. BeReal serves WebP from its CDN and keeps MP4 for videos.
