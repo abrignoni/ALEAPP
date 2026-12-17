@@ -50,14 +50,15 @@ __artifacts_v2__ = {
                        "latest backup record date",
         "author": "@prcharan592",
         "creation_date": "2026-12-16",
-        "last_update_date": "2026-12-16",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from the wallet table of every Android user's databases/account, with "
                  "databases/backup of the same Android user. Android User is the user whose app data folder "
                  "holds the database (data/data is user 0, data/user/<n> user n). A copy found under two "
                  "storage paths is read once; where the copies differ, the rows they share are reported once.\n"
-                 "The table stores the public key, not the address. Address and Raw Address are derived from "
+                 "The table stores the public key, not the address. Address (derived) and Raw Address (derived) are "
+                 "computed from "
                  "the public key the way Tonkeeper's Android code derives them, for a wallet whose version is "
                  "v5R1 (stored 5): on testnet for wallet type Testnet (stored 2), on mainnet for the app's "
                  "other types. They are blank for every other version (v4R2, v3R2 and the rest), for a "
@@ -66,7 +67,7 @@ __artifacts_v2__ = {
                  "derivation was checked against two independent TON libraries (pytoniq-core and @ton/ton) and "
                  "against the code cell the app ships, and on the two real extractions tested every account a "
                  "dApp connection recorded was the address derived here for a wallet of the same Android "
-                 "user. Address is the non-bounceable user-friendly form.\n"
+                 "user. Address (derived) is the non-bounceable user-friendly form.\n"
                  "Wallet Version and Wallet Type are the app's names for the stored numbers, with the number "
                  "in brackets (WalletVersion and WalletType in Tonkeeper's code); an unknown number is shown "
                  "as stored. Wallet Name is the accountName at the head of the label blob; the emoji and "
@@ -77,8 +78,17 @@ __artifacts_v2__ = {
                  "when a wallet is moved to a new version, so it does not by itself show that the recovery "
                  "phrase was written down. "
                  "Backup Source is backup.source as stored.\n"
-                 "A database with a pending rollback journal is read through scripts/sqlite_journal.py. No key, "
-                 "seed, recovery phrase or password is read: the wallet table holds public keys only.\n"
+                 "A database with a pending rollback journal is read from a temporary copy where SQLite rolls "
+                 "the journal back (scripts/sqlite_journal.py), so its rows show the database with the journal's "
+                 "pages restored. That is the state before the unfinished write when the journal belongs to the "
+                 "database's last write, which the integrity check does not establish. The rolled-back copy is "
+                 "used only if it passes SQLite's integrity check. Otherwise, and when the journal names a "
+                 "super-journal (never played back), the file as found is used if it passes, with the journal "
+                 "ignored; a file read this way can hold part of an unfinished write. Rows read either way are not "
+                 "marked in the report: the run log says which state was read, and a journal that was rolled back "
+                 "is listed among the source files. A database for which neither passes is not read, and the run "
+                 "log says so. This path was tested only on databases built for the tests.\n"
+                 "No key, seed, recovery phrase or password is read: the wallet table holds public keys only.\n"
                  "Not read: the ledger and keystone columns (hardware wallet identifiers); collectibles (NFT "
                  "metadata the app fetches for display); RKStorage (key-value state of the app's React Native "
                  "parts, browser and TON Connect app lists); events.db (see Tonkeeper - Spam Events); and the "
@@ -111,7 +121,7 @@ __artifacts_v2__ = {
                        "dApp's name and URL, the wallet address it was connected to, network and connection type",
         "author": "@prcharan592",
         "creation_date": "2026-12-16",
-        "last_update_date": "2026-12-16",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from the connect table of every Android user's databases/dapps, with the app table "
@@ -122,7 +132,8 @@ __artifacts_v2__ = {
                  "connection can carry a wallet id and no account. Wallet ID was empty on every row of the "
                  "tested extractions, which hold the earlier layout. "
                  "Connected is connect.timestamp, epoch seconds. Raw Address is connect.account_id as stored, "
-                 "and Wallet Address its non-bounceable user-friendly form, given only when Network is "
+                 "and Wallet Address (derived) its non-bounceable user-friendly form, computed here and given only "
+                 "when Network is "
                  "mainnet or testnet, since that form encodes the network. Network is the TON network "
                  "global id (-239 mainnet, -3 testnet). Connection Type is connect.type: 1 Internal and 2 "
                  "External in Tonkeeper's code (AppConnectEntity.Type), which stores Internal when the dApp "
@@ -131,7 +142,18 @@ __artifacts_v2__ = {
                  "is blank for the earlier layout, which held TON Connect connections only. Client ID is "
                  "connect.client_id (connect.id in the version 4 layout).\n"
                  "A row is a connection the app held when the extraction was made: disconnecting a dApp deletes "
-                 "its rows, so earlier connections can be missing. Not read: connect.key_pair (a session key pair), "
+                 "its rows, so earlier connections can be missing.\n"
+                 "A database with a pending rollback journal is read from a temporary copy where SQLite rolls "
+                 "the journal back (scripts/sqlite_journal.py), so its rows show the database with the journal's "
+                 "pages restored. That is the state before the unfinished write when the journal belongs to the "
+                 "database's last write, which the integrity check does not establish. The rolled-back copy is "
+                 "used only if it passes SQLite's integrity check. Otherwise, and when the journal names a "
+                 "super-journal (never played back), the file as found is used if it passes, with the journal "
+                 "ignored; a file read this way can hold part of an unfinished write. Rows read either way are not "
+                 "marked in the report: the run log says which state was read, and a journal that was rolled back "
+                 "is listed among the source files. A database for which neither passes is not read, and the run "
+                 "log says so. This path was tested only on databases built for the tests.\n"
+                 "Not read: connect.key_pair (a session key pair), "
                  "connect.source and connect.topic, and the notifications table.",
         "paths": ('*/com.ton_keeper/databases/dapps*',),
         "output_types": "standard",
@@ -161,7 +183,7 @@ __artifacts_v2__ = {
                        "sender, recipient, amount and comment",
         "author": "@prcharan592",
         "creation_date": "2026-12-16",
-        "last_update_date": "2026-12-16",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from the spam table of every Android user's databases/events.db (Android User and "
@@ -179,6 +201,16 @@ __artifacts_v2__ = {
                  "come from a TonTransfer (Asset TON, amount in nanoton) or JettonTransfer (Asset the jetton's "
                  "symbol, amount in its smallest unit) action and are blank for other action types. An "
                  "encrypted comment is not decrypted. A body that is not valid JSON is logged and skipped.\n"
+                 "A database with a pending rollback journal is read from a temporary copy where SQLite rolls "
+                 "the journal back (scripts/sqlite_journal.py), so its rows show the database with the journal's "
+                 "pages restored. That is the state before the unfinished write when the journal belongs to the "
+                 "database's last write, which the integrity check does not establish. The rolled-back copy is "
+                 "used only if it passes SQLite's integrity check. Otherwise, and when the journal names a "
+                 "super-journal (never played back), the file as found is used if it passes, with the journal "
+                 "ignored; a file read this way can hold part of an unfinished write. Rows read either way are not "
+                 "marked in the report: the run log says which state was read, and a journal that was rolled back "
+                 "is listed among the source files. A database for which neither passes is not read, and the run "
+                 "log says so. This path was tested only on databases built for the tests.\n"
                  "On the two real extractions tested, Network held mainnet, Scam per TonAPI held Yes, Status "
                  "held ok and In Progress held No on every row, and Android User and Account each held one "
                  "value on every row of one of them; every row matched an independent read of the JSON.\n"
@@ -369,16 +401,18 @@ def _error_detail(exc):
 
 
 def _read(context, path, reader, label):
-    """reader's result for one database, or None after logging why it was not read."""
+    """(reader's result for one database, or None after logging why it was not read; the files the result
+    came from: the database, and its rollback journal when the journal was rolled back)."""
     label = f'{label}: {context.get_relative_path(path)}'
     try:
-        result, _journal = read_sqlite_with_rollback(path, reader, label)
+        result, journal = read_sqlite_with_rollback(path, reader, label)
     except (sqlite3.DatabaseError, OSError) as exc:
         logfunc(f'{label} not read: {_error_detail(exc)}')
-        return None
+        return None, []
     if result is None:
         logfunc(f'{label} could not be opened as a SQLite database; not read')
-    return result
+        return None, []
+    return result, [path, journal] if journal else [path]
 
 
 def _read_wallets(db):
@@ -423,10 +457,10 @@ def _latest_backups(context):
     latest = {}
     read = []
     for path, user in user_files(context, 'backup', keep_differing_views=True):
-        rows = _read(context, path, _read_backups, 'Tonkeeper backup')
+        rows, used = _read(context, path, _read_backups, 'Tonkeeper backup')
         if rows is None:
             continue
-        read.append(path)
+        read.extend(used)
         for wallet_id, date, source in rows:
             # Only a valid time is ranked, so a malformed date can neither win nor lend its source.
             moment = _utc(date, 'milliseconds')
@@ -442,10 +476,10 @@ def tonkeeper_wallets(context):
     file_rows = []
     sources = []
     for path, user in user_files(context, 'account', keep_differing_views=True):
-        wallets = _read(context, path, _read_wallets, 'Tonkeeper account')
+        wallets, used = _read(context, path, _read_wallets, 'Tonkeeper account')
         if wallets is None:
             continue
-        sources.append(path)
+        sources.extend(used)
         if wallets is _NO_TABLE:
             logfunc(f'Tonkeeper account: {context.get_relative_path(path)} has no wallet table with id and '
                     'public_key; no rows')
@@ -471,7 +505,8 @@ def tonkeeper_wallets(context):
         file_rows.append((path, rows))
 
     data_headers = (
-        ('Backup Recorded', 'datetime'), 'Android User', 'Wallet Name', 'Address', 'Raw Address', 'Public Key',
+        ('Backup Recorded', 'datetime'), 'Android User', 'Wallet Name', 'Address (derived)',
+        'Raw Address (derived)', 'Public Key',
         'Wallet Version', 'Wallet Type', 'Wallet ID', 'Backup Source',
     )
     return data_headers, union_view_rows(context, file_rows), '\n'.join(sources + backup_sources)
@@ -482,10 +517,10 @@ def tonkeeper_dapp_connections(context):
     file_rows = []
     sources = []
     for path, user in user_files(context, 'dapps', keep_differing_views=True):
-        connections = _read(context, path, _read_connections, 'Tonkeeper dapps')
+        connections, used = _read(context, path, _read_connections, 'Tonkeeper dapps')
         if connections is None:
             continue
-        sources.append(path)
+        sources.extend(used)
         if connections is _NO_TABLE:
             logfunc(f'Tonkeeper dapps: {context.get_relative_path(path)} has no connect table with a client '
                     'id and account_id; no rows')
@@ -505,7 +540,8 @@ def tonkeeper_dapp_connections(context):
         file_rows.append((path, rows))
 
     data_headers = (
-        ('Connected', 'datetime'), 'Android User', 'dApp Name', 'dApp URL', 'Wallet Address', 'Raw Address',
+        ('Connected', 'datetime'), 'Android User', 'dApp Name', 'dApp URL', 'Wallet Address (derived)',
+        'Raw Address',
         'Wallet ID', 'Network', 'Connection Type', 'Provider', 'Client ID',
     )
     return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
@@ -544,10 +580,10 @@ def tonkeeper_spam_events(context):
     file_rows = []
     sources = []
     for path, user in user_files(context, 'events.db', keep_differing_views=True):
-        spam = _read(context, path, _spam_rows, 'Tonkeeper events.db')
+        spam, used = _read(context, path, _spam_rows, 'Tonkeeper events.db')
         if spam is None:
             continue
-        sources.append(path)
+        sources.extend(used)
         if spam is _NO_TABLE:
             logfunc(f'Tonkeeper events.db: {context.get_relative_path(path)} has no spam table with account_id '
                     'and body; no rows')
