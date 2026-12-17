@@ -19,6 +19,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from scripts.artifacts import browserArtifactsViaMisterSkinnylegs as module
+from scripts.context import Context
+from scripts.search_files import FileSeekerDir
 
 try:
     from ccl_chromium_reader import ccl_chromium_cache
@@ -176,6 +178,88 @@ class DownloadsLocationTests(SimpleCacheWithUnopenableFilesTests):
         headers, rows, _ = self._downloads(rows_in)
         column = headers.index('download location')
         self.assertEqual([r[column] for r in rows], [path, path])
+
+
+@unittest.skipUnless(module._MSL_AVAILABLE, 'mister_skinnylegs is not installed')
+class SharedProtoDbStagingTests(unittest.TestCase):
+    """process() asks the seeker for the profile's shared_proto_db before the plugin runs.
+
+    The Downloads plugin reads shared_proto_db from the staged profile folder, and the seeker
+    stages only what a pattern names. This runs process() with a real FileSeekerDir over a
+    synthetic extraction and records, from inside the plugin, which shared_proto_db files are
+    in the staged profile folder at that moment.
+    """
+
+    DB_FILES = ('000003.log', 'CURRENT', 'MANIFEST-000001')
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.extraction = self.root / 'extraction'
+        self.data_folder = self.root / 'report' / 'data'
+        self.data_folder.mkdir(parents=True)
+        profile = self.extraction / 'data' / 'data' / 'com.android.chrome' / 'app_chrome' / 'Default'
+        (profile / 'shared_proto_db').mkdir(parents=True)
+        (profile / 'Web Data').write_bytes(b'')
+        for name in self.DB_FILES:
+            (profile / 'shared_proto_db' / name).write_bytes(name.encode())
+        Context.set_data_folder(str(self.data_folder))
+        with mock.patch('scripts.search_files.logfunc'):
+            self.seeker = FileSeekerDir(str(self.extraction), str(self.data_folder))
+
+    def tearDown(self):
+        Context.set_data_folder(None)
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_shared_proto_db_is_staged_before_the_plugin_runs(self):
+        seen = []
+
+        def plugin(**kwargs):
+            db = pathlib.Path(kwargs['profile_path']) / 'shared_proto_db'
+            seen.append(sorted(p.name for p in db.iterdir()) if db.is_dir() else [])
+            return SimpleNamespace(result=[])
+
+        with mock.patch('scripts.search_files.logfunc'):
+            web_data = self.seeker.search('*/app_chrome/Default/Web Data')
+        self.assertEqual(len(web_data), 1)
+        context = SimpleNamespace(
+            get_files_found=lambda: web_data,
+            get_relative_path=Context.get_relative_path,
+            get_seeker=lambda: self.seeker,
+            get_output_params=lambda: None)
+        spec = SimpleNamespace(name='Downloads', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs', SimpleNamespace(run_plugin_on_path=plugin)), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'Downloads': spec}), \
+                mock.patch.object(module, 'logfunc'), mock.patch('scripts.search_files.logfunc'):
+            module.downloads_msl_plugin.__wrapped__(context)
+        self.assertEqual(seen, [sorted(self.DB_FILES)])
+
+    def test_the_check_fails_when_shared_proto_db_is_not_searched(self):
+        """Control: without the shared_proto_db search the plugin sees no shared_proto_db."""
+        real_search = self.seeker.search
+        seen = []
+
+        def search(pattern, *args, **kwargs):
+            if 'shared_proto_db' in pattern:
+                return []
+            return real_search(pattern, *args, **kwargs)
+
+        def plugin(**kwargs):
+            seen.append((pathlib.Path(kwargs['profile_path']) / 'shared_proto_db').is_dir())
+            return SimpleNamespace(result=[])
+
+        with mock.patch('scripts.search_files.logfunc'):
+            web_data = real_search('*/app_chrome/Default/Web Data')
+        context = SimpleNamespace(
+            get_files_found=lambda: web_data,
+            get_relative_path=Context.get_relative_path,
+            get_seeker=lambda: SimpleNamespace(search=search),
+            get_output_params=lambda: None)
+        spec = SimpleNamespace(name='Downloads', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs', SimpleNamespace(run_plugin_on_path=plugin)), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'Downloads': spec}), \
+                mock.patch.object(module, 'logfunc'), mock.patch('scripts.search_files.logfunc'):
+            module.downloads_msl_plugin.__wrapped__(context)
+        self.assertEqual(seen, [False])
 
 
 if __name__ == '__main__':
