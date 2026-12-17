@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         "last_updated": "2025-07-31",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it agreed within half a second with the Unix-millisecond send times carried in 531 payloads of three apps, one of them Kik's sts value.",
+        "notes": "FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it was 0.02 to 0.4 seconds later than the 13-digit Unix-millisecond value in the payload fields sent_ts, push_ts and sts of three apps, in all 531 records read that carry one (528 distinct keys). What those payload values mark is not established. One of the three is the sts value of the single Kik record that has one.",
         "paths": ("*/fcm_queued_messages.ldb/*"),
         "output_types": "standard",  # or ["html", "tsv", "timeline", "lava"]
         "artifact_icon": "database",
@@ -34,7 +34,7 @@ __artifacts_v2__ = {
         "last_updated": "2025-07-31",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it agreed within half a second with the Unix-millisecond send times carried in 531 payloads of three apps, one of them Kik's sts value.",
+        "notes": "FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it was 0.02 to 0.4 seconds later than the 13-digit Unix-millisecond value in the payload fields sent_ts, push_ts and sts of three apps, in all 531 records read that carry one (528 distinct keys). What those payload values mark is not established. One of the three is the sts value of the single Kik record that has one.",
         "paths": ("*/fcm_queued_messages.ldb/*"),
         "output_types": "standard",  # or ["html", "tsv", "timeline", "lava"]
         "artifact_icon": "database",

@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Email",
-        "notes": "The times are Unix milliseconds read as UTC: the app sets them from Java Date milliseconds (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/ServiceSynchronize.java#L2602 and Core.java#L2591-L2593). A NULL or 0 time is blank. Server Host (as stored) and Server Port (as stored) hold account.host and account.port. The stored fields do not establish a protocol or successful connection. The query does not limit rows to IMAP accounts. No sample_data is recorded for this artifact.",
+        "notes": "The times are Unix milliseconds read as UTC. The app sets last_connected from Java Date milliseconds after a successful connection and sets created the same way when the account is saved (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/ServiceSynchronize.java#L2602, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/FragmentAccount.java#L1168 and #L1404). A NULL or 0 time is blank. Server Host (as stored) and Server Port (as stored) hold account.host and account.port. The stored fields do not establish a protocol or successful connection. The query does not limit rows to IMAP accounts. No sample_data is recorded for this artifact.",
         "paths": ('*/eu.faircode.email/databases/fairemail*'),
         "output_types": ["standard"],
         "multiline_columns": ["Signature"],
@@ -23,7 +23,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Email",
-        "notes": "First Contacted and Last Contacted are Unix milliseconds read as UTC: the app sets them from the received time of a message that carries the address (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/EntityContact.java#L170 and lines 218 to 232). A NULL or 0 time is blank.",
+        "notes": "First Contacted and Last Contacted are Unix milliseconds read as UTC. For a contact taken from a message the app sets them from that message's received field (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/EntityContact.java#L170 and lines 218 to 232). For a contact that was added, imported or downloaded the app sets them to the time of that action (https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/FragmentContacts.java#L806-L807, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/MicrosoftGraph.java#L174-L175). A row does not show which. A NULL or 0 time is blank.",
         "paths": ('*/eu.faircode.email/databases/fairemail*'),
         "output_types": ["standard"],
         "artifact_icon": "users"
@@ -37,7 +37,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-17",
         "requirements": "os",
         "category": "Email",
-        "notes": ("The times are Unix milliseconds read as UTC: the app sets them from Java Date milliseconds (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/ServiceSynchronize.java#L2602 and Core.java#L2591-L2593). A NULL or 0 time is blank. "
+        "notes": ("The times are Unix milliseconds read as UTC. The app fills sent and received from Java Date getTime() and stored from new Date().getTime() (Reference: M66B, FairEmail, https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/MessageHelper.java#L3430-L3437, #L3154-L3161 and https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/EntityMessage.java#L215). Date Received is the message.received field. The app can fill it with the sent date or with the time in a Received header (https://github.com/M66B/FairEmail/blob/e54d23edf04068814c387b93e1d4dab8f6f6d2cc/app/src/main/java/eu/faircode/email/Core.java#L4766-L4788), so it is not always the time this device received the message. A NULL or 0 time is blank. "
                   "The Sender, Recipient, CC and BCC columns list every entry of the message's from, to, cc and bcc "
                   "fields in stored order, separated by '; '. A name column keeps an empty place for an entry "
                   "that stores no name, so the nth name belongs to the nth address. Return Path shows the first "

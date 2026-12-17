@@ -79,7 +79,7 @@ __artifacts_v2__ = {
         "description": "Parses task reminders (alarms) from the Tasks.org Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-31",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Productivity",
         "sample_data": {
