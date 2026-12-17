@@ -7,7 +7,7 @@ of one store that differ (rows they share once), a wallet id with none or two ca
 increase taken only from that wallet's valid times, AssetInfo with a column missing, rows without an
 asset id kept apart, an infinite time, zero balances in any form, an Asset Type of 0, a
 database with no AssetAccount table (a source, no rows), a hot rollback journal (read rolled back,
-evidence unchanged), an unreadable file (logged without its path) and the path pattern.
+listed as a source after its database, evidence unchanged), an unreadable file (logged without its path) and the path pattern.
 """
 import fnmatch
 import hashlib
@@ -280,7 +280,8 @@ class TrustWalletAccounts(unittest.TestCase):
         con.close()
         before = digest(target), digest(f'{target}-journal')
         with mock.patch('scripts.sqlite_journal.logfunc') as journal_log:
-            _, rows, _, _ = self._run([str(target), f'{target}-journal'])
+            _, rows, source, _ = self._run([str(target), f'{target}-journal'])
+        self.assertEqual(source.split('\n'), [str(target), f'{target}-journal'])
         self.assertEqual(len(rows), len(fixture.ASSET_ACCOUNT) + len(many))
         self.assertNotIn('999', {row[column('Available Balance (smallest unit)')] for row in rows})
         self.assertIn('rolled it back', journal_log.call_args.args[0])
