@@ -9,6 +9,7 @@ plugin is replaced by a stand-in that indexes the cache with the real ccl_chromi
 returns one row per cache key.
 """
 # pylint: disable=protected-access
+import datetime
 import pathlib
 import shutil
 import struct
@@ -101,6 +102,32 @@ class SimpleCacheWithUnopenableFilesTests(unittest.TestCase):
         (headers, rows, source), log = self._history(failing)
         self.assertEqual((headers, rows, source), (['Profile Path'], [], ''))
         self.assertIn(f'Error from History running against {self.profile}: plugin failure, skipping', log)
+
+
+@unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
+class TypedTimeColumnTests(SimpleCacheWithUnopenableFilesTests):
+    """History visit times come back from the reader with no zone and are typed as UTC."""
+
+    def test_visit_time_is_typed_utc_and_a_stored_zero_is_empty(self):
+        rows_in = [
+            {'url': 'https://a.example/', 'visit time': datetime.datetime(2026, 12, 9, 15, 4, 5, 6)},
+            {'url': 'https://b.example/', 'visit time': datetime.datetime(1601, 1, 1)},
+            {'visit time': 'N/A', 'url': 'https://c.example/'},
+        ]
+        (headers, rows, _), _ = self._history(lambda **_k: SimpleNamespace(result=rows_in))
+        self.assertEqual(headers, ['Profile Path', 'url', ('visit time', 'datetime')])
+        self.assertEqual([r[2] for r in rows],
+                         [datetime.datetime(2026, 12, 9, 15, 4, 5, 6, tzinfo=datetime.timezone.utc), None, None])
+
+    def test_untyped_plugin_keeps_its_values(self):
+        rows_in = [{'visit time': datetime.datetime(2026, 12, 9)}]
+        spec = SimpleNamespace(name='Localstorage', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs',
+                               SimpleNamespace(run_plugin_on_path=lambda **_k: SimpleNamespace(result=rows_in))), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'Localstorage': spec}), mock.patch.object(module, 'logfunc'):
+            headers, rows, _ = module.localstorage_msl_plugin.__wrapped__(self._context())
+        self.assertEqual(headers, ['Profile Path', 'visit time'])
+        self.assertEqual(rows[0][1], datetime.datetime(2026, 12, 9))
 
 
 if __name__ == '__main__':

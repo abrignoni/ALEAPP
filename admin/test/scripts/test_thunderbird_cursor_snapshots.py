@@ -1,4 +1,5 @@
 """Use actual preference cursors to exercise both repeated scans and message matching."""
+import datetime
 import json
 import sqlite3
 import tempfile
@@ -54,6 +55,23 @@ class TestThunderbirdCursorSnapshots(unittest.TestCase):
             self.assertEqual(by_address['1@example.test'],
                              (None, 'description-1', '1@example.test', '', '1', 'p', 'host', ''))
             self.assertEqual(source, str(path))
+
+    def test_last_sync_time_zero_is_blank_and_milliseconds_are_utc(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = self.preferences(Path(temp))
+            db = sqlite3.connect(path)
+            db.executemany('INSERT INTO preferences_storage VALUES(?,?)', [
+                (self.uuids[0] + '.lastSyncTime', '0'),
+                (self.uuids[1] + '.lastSyncTime', '1765300000123')])
+            db.commit()
+            db.close()
+            context = SimpleNamespace(get_files_found=lambda: [str(path)])
+            headers, rows, _ = thunderbird.thunderbird_accounts.__wrapped__(context)
+            self.assertEqual(headers[0], ('Last Sync Time', 'datetime'))
+            by_address = {row[2]: row for row in rows}
+            self.assertIsNone(by_address['0@example.test'][0])
+            self.assertEqual(by_address['1@example.test'][0],
+                             datetime.datetime(2025, 12, 9, 17, 6, 40, tzinfo=datetime.timezone.utc))
 
     def test_mapped_message_join_multiplicity_and_unknown_uuid_skip(self):
         with tempfile.TemporaryDirectory() as temp:
