@@ -179,6 +179,34 @@ class FirstHitTests(unittest.TestCase):
             self.assertEqual(next(iter(index.positions(Counting()))), 0)
             self.assertEqual(Counting.calls, 1)
 
+    def test_mixed_group_bracket_pattern_first_hit_calls_the_matcher_once(self):
+        tmp = self.enterContext(
+            tempfile.TemporaryDirectory(prefix='leapp_first_hit_'))  # pylint: disable=consider-using-with
+        archive = Path(tmp) / 'input.zip'
+        with zipfile.ZipFile(archive, 'w') as output:
+            output.writestr('vol/photos/[a].jpg', b'first')
+            output.writestr('vol/$MFT', b'mft')
+            for number in range(500):
+                output.writestr(f'other/{number}.txt', b'x')
+        seeker = sf.FileSeekerZip(str(archive), str(Path(tmp) / 'data'))
+        self.addCleanup(seeker.cleanup)
+        self.assertEqual(seeker._fold_roots, ('vol/',))
+        original = sf._compile_pattern
+        calls = []
+
+        def compile_counted(text):
+            match = original(text)
+
+            def counted(name):
+                calls.append(name)
+                return match(name)
+            return counted
+
+        with mock.patch.object(sf, '_compile_pattern', side_effect=compile_counted):
+            found = seeker.search('*/[[]a].jpg', return_on_first_hit=True)
+        self.assertEqual(Path(found).read_bytes(), b'first')
+        self.assertEqual(len(calls), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
