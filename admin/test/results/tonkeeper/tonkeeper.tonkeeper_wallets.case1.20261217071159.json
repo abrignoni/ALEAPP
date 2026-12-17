@@ -1,0 +1,98 @@
+{
+  "metadata": {
+    "module_name": "tonkeeper",
+    "artifact_name": "Tonkeeper - Wallets",
+    "function_name": "tonkeeper_wallets",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 748,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/tonkeeper/testdata.tonkeeper.tonkeeper_wallets.case1.zip",
+    "start_time": "2026-12-17T07:11:59.441428+00:00",
+    "end_time": "2026-12-17T07:11:59.450970+00:00",
+    "run_time_seconds": 0.0009760856628417969,
+    "last_commit": {
+      "hash": "6342db163178d3b4aabc5b5c68d41def8fd06c19",
+      "author_name": "Charan P R",
+      "author_email": "charan.pr@dsci.in",
+      "date": "2026-12-17T04:33:51+00:00",
+      "message": "Tonkeeper: owner review, spam events and sample_data"
+    }
+  },
+  "headers": [
+    "Backup Recorded",
+    "Android User",
+    "Wallet Name",
+    "Address (derived)",
+    "Raw Address (derived)",
+    "Public Key",
+    "Wallet Version",
+    "Wallet Type",
+    "Wallet ID",
+    "Backup Source"
+  ],
+  "data": [
+    [
+      1767225605,
+      "0",
+      "Main",
+      "UQDg6S-r4rdNU-PuvgSGv1SIfyEtP3m4hFkzR7g0t3ayCnIt",
+      "0:e0e92fabe2b74d53e3eebe0486bf54887f212d3f79b884593347b834b776b20a",
+      "0000000000000000000000000000000000000000000000000000000000000000",
+      "v5R1 (5)",
+      "Default (0)",
+      "wallet-default",
+      "LOCAL"
+    ],
+    [
+      "",
+      "0",
+      "Multi",
+      "",
+      "",
+      "abababababababababababababababababababababababababababababababab",
+      "v5R1 (5)",
+      "Multichain (9)",
+      "wallet-multichain",
+      ""
+    ],
+    [
+      1767225602,
+      "0",
+      "Test",
+      "0QBPyw8PqTVTdfpb0kT4QpUPxfgnZhmztTvdgCAIh9VsYvq6",
+      "0:4fcb0f0fa9355375fa5bd244f842950fc5f8276619b3b53bdd80200887d56c62",
+      "1111111111111111111111111111111111111111111111111111111111111111",
+      "v5R1 (5)",
+      "Testnet (2)",
+      "wallet-testnet",
+      "LOCAL"
+    ],
+    [
+      "",
+      "0",
+      "",
+      "",
+      "",
+      "01010101010101010101010101010101010101010101010101010101010101",
+      "77",
+      "42",
+      "wallet-unknown",
+      ""
+    ],
+    [
+      "",
+      "0",
+      "Old",
+      "",
+      "",
+      "abababababababababababababababababababababababababababababababab",
+      "v4R2 (0)",
+      "Default (0)",
+      "wallet-v4",
+      ""
+    ]
+  ]
+}
