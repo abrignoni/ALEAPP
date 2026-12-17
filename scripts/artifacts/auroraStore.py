@@ -4,11 +4,14 @@ __artifacts_v2__ = {
         "description": "Parses the account table of the Aurora Store Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-01",
-        "last_update_date": "2026-09-01",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Installed Apps",
         "sample_data": {
+            "emu_a15_oss2_v3": "Aurora Store 4.8.4 | 1 rows",
+            "emu_a15_oss_v17": "Aurora Store 4.8.4 | 1 rows",
             "emu_a15_oss_v6": "Aurora Store 4.8.4 | 1 rows",
+            "emu_a15_oss_v9": "Aurora Store 4.8.4 | 1 rows",
         },
         "notes": "One row per entry in the account table of databases/aurora_database. Aurora "
                  "Store is an open source client for Google Play. Each row is an account record, "
@@ -19,7 +22,7 @@ __artifacts_v2__ = {
                  "Email belongs to the person using the device or to an account the project "
                  "operates is not established from this field alone. The stored auth and AAS "
                  "tokens are credentials and are deliberately not reported. Added is the time "
-                 "the account record carries, as stored.",
+                 "the account record carries, as stored. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each of the four tested images held one database, so that column was checked on constructed files only.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -29,25 +32,28 @@ __artifacts_v2__ = {
         "description": "Parses the download table of the Aurora Store Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-01",
-        "last_update_date": "2026-09-01",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Installed Apps",
         "sample_data": {
+            "emu_a15_oss2_v3": "Aurora Store 4.8.4 | 6 rows",
+            "emu_a15_oss_v17": "Aurora Store 4.8.4 | 39 rows",
             "emu_a15_oss_v6": "Aurora Store 4.8.4 | 0 rows, checked: the download table is present and empty",
+            "emu_a15_oss_v9": "Aurora Store 4.8.4 | 0 rows",
         },
         "notes": "One row per entry in the download table of databases/aurora_database. Each row "
                  "is an app Aurora Store was asked to download, with its Package, Display Name, "
                  "Version Code, Size in bytes, the Download Status as the app records it, how "
                  "many of the expected files arrived, the Target SDK, whether the app Requires "
-                 "GMS, and Downloaded At, read here as Unix milliseconds and reported as UTC, a "
-                 "unit no tested row exercised. Installed is the app's installed flag, reported "
-                 "as stored. The download table was present and "
-                 "empty on the tested device because no app was downloaded through Aurora Store "
-                 "there, so the columns are described from the schema rather than from decoded "
-                 "rows, and the meaning of the flags is not exercised here; a sample carrying a "
-                 "completed download would close that gap. The related update and ignored_update "
-                 "tables were likewise "
-                 "present and empty and are reported by the Updates artifact.",
+                 "GMS, and Downloaded At, read here as Unix milliseconds and reported as UTC; on "
+                 "the tested rows this gave dates from 5 to 12 September 2026. Installed is the "
+                 "app's installed flag, reported as stored. On emu_a15_oss_v17 (39 rows) and "
+                 "emu_a15_oss2_v3 (6 rows) Download Status read INSTALLED on 44 rows and FAILED "
+                 "on 1, while Installed read No on all 45, so the Installed flag does not by "
+                 "itself show whether an app is installed. The download table was present and "
+                 "empty on emu_a15_oss_v6. The update table is reported by the Updates "
+                 "artifact; the ignored_update table is named in that artifact's notes and is "
+                 "not read. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -57,11 +63,14 @@ __artifacts_v2__ = {
         "description": "Parses favourited apps from the Aurora Store Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-01",
-        "last_update_date": "2026-09-01",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Installed Apps",
         "sample_data": {
+            "emu_a15_oss2_v3": "Aurora Store 4.8.4 | 0 rows",
+            "emu_a15_oss_v17": "Aurora Store 4.8.4 | 1 rows",
             "emu_a15_oss_v6": "Aurora Store 4.8.4 | 1 rows",
+            "emu_a15_oss_v9": "Aurora Store 4.8.4 | 1 rows",
         },
         "notes": "One row per entry in the favourite table of databases/aurora_database. A "
                  "favourite is an entry in the app's favourite table; on the tested device the "
@@ -73,7 +82,7 @@ __artifacts_v2__ = {
                  "ad3d349edce82e119ba239f3a07b3afe028abd19); the tested device recorded MANUAL "
                  "for an entry added from an app's page. On the tested device one app was "
                  "favourited and never downloaded, which is the "
-                 "distinction this artifact exists to show against the Downloads artifact.",
+                 "distinction this artifact exists to show against the Downloads artifact. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "star",
@@ -83,11 +92,14 @@ __artifacts_v2__ = {
         "description": "Parses the update and review tables of the Aurora Store Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-01",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Installed Apps",
         "sample_data": {
+            "emu_a15_oss2_v3": "Aurora Store 4.8.4 | 0 rows",
+            "emu_a15_oss_v17": "Aurora Store 4.8.4 | 0 rows",
             "emu_a15_oss_v6": "Aurora Store 4.8.4 | 0 rows, checked: the update and review tables are present and empty",
+            "emu_a15_oss_v9": "Aurora Store 4.8.4 | 0 rows",
         },
         "notes": "Rows from the update and review tables of databases/aurora_database, combined "
                  "because both key on a package and both were empty on the tested device. An "
@@ -105,14 +117,15 @@ __artifacts_v2__ = {
                  "holds the review's userName and Version its appVersion. Both are described "
                  "from the schema, since neither table held a row on the tested device, and "
                  "what the app writes to them was not exercised. Kind "
-                 "names which table a row came from. Both tables were present and empty on the "
-                 "tested device, where no app was installed through Aurora Store and no review "
+                 "names which table a row came from. Both tables were present and empty on "
+                 "emu_a15_oss_v6, where no app was installed through Aurora Store and no review "
                  "was written, so this artifact is a checked absence there; the columns come "
-                 "from the schema. The ignored_update table holds only a package and a version "
+                 "from the schema. The update table was also empty on emu_a15_oss_v17 and "
+                 "emu_a15_oss2_v3, which hold download rows. The ignored_update table holds only a package and a version "
                  "code and is named here rather than given its own artifact. The exodus_tracker "
                  "table held 432 rows on the tested device and is not parsed; its name refers to "
                  "the Exodus Privacy tracker catalogue and nothing in it was read as device "
-                 "activity.",
+                 "activity. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "refresh-cw",
@@ -120,7 +133,23 @@ __artifacts_v2__ = {
 }
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
+
+def _name_store(data_headers, data_list):
+    """Drop the trailing Source File column unless rows come from more than one store.
+
+    With several stores the column becomes Android User when each store is a different
+    Android user's, and stays Source File when the users do not tell the stores apart.
+    """
+    stores = {row[-1] for row in data_list}
+    if len(stores) < 2:
+        return data_headers[:-1], [row[:-1] for row in data_list]
+    users = {store: android_user(store) for store in stores}
+    if all(users.values()) and len(set(users.values())) == len(stores):
+        return (data_headers[:-1] + ('Android User',),
+                [row[:-1] + (users[row[-1]],) for row in data_list])
+    return data_headers, data_list
+
 
 DB_SUFFIX = 'databases/aurora_database'
 
@@ -165,6 +194,7 @@ def aurora_store_accounts(context):
     data_headers = (('Added', 'datetime'), 'Email', 'Display Name',
                     'Account Type (as stored)', 'Default', 'Via microG', 'Account ID',
                     'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -190,6 +220,7 @@ def aurora_store_downloads(context):
                     'Version Code', 'Size (bytes)', 'Download Status (as stored)',
                     'Installed', 'Total Files', 'Downloaded Files', 'Target SDK',
                     'Requires GMS', 'Download ID', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -209,6 +240,7 @@ def aurora_store_favourites(context):
 
     data_headers = (('Added', 'datetime'), 'Display Name', 'Package',
                     'Mode (as stored)', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -242,4 +274,5 @@ def aurora_store_updates(context):
                     'Display Name', 'Package',
                     'Version', 'Version Code', 'Developer', 'Size (bytes)', 'Rating',
                     'Account Email', 'Text', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
