@@ -52,7 +52,7 @@ protobuf==5.29.6
 sqlcipher3==0.6.2
 PyCryptodome>=3.23.0  # AES.MODE_KW (RFC 3394 key unwrap), for encrypted iTunes backups, came in 3.23.0
 pytz
-mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@b4a6738e61fb25ecaacf1b63de0284120da08db5
+mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f
 simplekml
 wheel
 xlsxwriter==3.1.1

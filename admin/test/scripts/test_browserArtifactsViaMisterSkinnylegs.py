@@ -180,6 +180,39 @@ class DownloadsLocationTests(SimpleCacheWithUnopenableFilesTests):
         self.assertEqual([r[column] for r in rows], [path, path])
 
 
+@unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
+class GoogleSearchTermTests(SimpleCacheWithUnopenableFilesTests):
+    """A Google searches row with no term in any of its term columns is dropped; one term keeps it."""
+
+    def _searches(self, rows_in):
+        spec = SimpleNamespace(name='Google searches', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs',
+                               SimpleNamespace(run_plugin_on_path=lambda **_k: SimpleNamespace(result=rows_in))), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'Google searches': spec}), mock.patch.object(module, 'logfunc'):
+            return module.google_searches_msl_plugin.__wrapped__(self._context())
+
+    def test_rows_without_any_term_are_dropped(self):
+        empty = {'source': 'History', 'search term': None, 'original search term (oq)': None}
+        rows_in = [
+            dict(empty),
+            dict(empty, **{'search term': 'a'}),
+            dict(empty, **{'original search term (oq)': 'b'}),
+            dict(empty, **{'ai mode follow-up query (mq)': 'c'}),
+            dict(empty, **{'decoded search term (gs_lp)': 'd'}),
+            dict(empty, **{'decoded search term (gs_lcp)': 'e'}),
+            dict(empty, **{'ai mode': True, 'udm vertical code': '50'}),
+        ]
+        _, rows, _ = self._searches(rows_in)
+        self.assertEqual(len(rows), 5)
+
+    def test_sxsrf_timestamp_is_typed_utc(self):
+        stamp = datetime.datetime(2026, 12, 17, 1, 2, 3)
+        headers, rows, _ = self._searches([{'search term': 'a', 'sxsrf timestamp': stamp}])
+        self.assertIn(('sxsrf timestamp', 'datetime'), headers)
+        column = headers.index(('sxsrf timestamp', 'datetime'))
+        self.assertEqual(rows[0][column], stamp.replace(tzinfo=datetime.timezone.utc))
+
+
 @unittest.skipUnless(module._MSL_AVAILABLE, 'mister_skinnylegs is not installed')
 class SharedProtoDbStagingTests(unittest.TestCase):
     """process() asks the seeker for the profile's shared_proto_db before the plugin runs.

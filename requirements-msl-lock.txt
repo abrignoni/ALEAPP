@@ -21,7 +21,21 @@
 # only from whl_files/.
 #
 # Versions below are the exact commits/releases run against the Android test
-# corpus. Last bumped 2026-12-17, when mister_skinnylegs moved to upstream main b4a6738,
+# corpus. Last bumped 2026-12-17 (second time that day): mister_skinnylegs to upstream main
+# 482e7b3, which adds Roblox, web filter and Google Translate plugins (not run by ALEAPP) and new
+# Google search columns,
+# and ccl_chromium_reader to 9e02ddf, which closes IndexedDB blob files after reading them and
+# closes every store in ChromiumProfileFolder.close(). On 13 Android corpus images every artifact
+# in the run that produced rows gave the same rows as before (9 of the 28 mister_skinnylegs
+# artifacts, 2 of 3 Tutanota, 5 of 9 Roblox), except Google searches (new columns; see its notes).
+# The others gave no rows before or after.
+# ccl_chromium_reader stops at 9e02ddf on purpose, before the merge 440b112 (in master 41a71fc,
+# 0.4.1) that adds recovery of unindexed blockfile cache entries. On 34 desktop blockfile caches
+# that code failed to open the 8 that hold no live entries (KeyError) and never set its recovered
+# flag on the 913 entries it added. In
+# member-name listings of 132 of the 138 registered Android corpus images, no cache folder holds a
+# file named data_0 to data_3, the block files of a blockfile cache.
+# Before that, 2026-12-17, mister_skinnylegs moved to upstream main b4a6738,
 # whose Downloads plugin returns the records it builds (it returned none at 35f3890).
 # This pin was run on anne_a15 and emu_a16_chrome_cache_known_20261209. The upstream
 # change touches only the Downloads dump and the version string.
@@ -37,8 +51,8 @@
 # The reader now reports these skips through the logging module;
 # browserArtifactsViaMisterSkinnylegs.py writes those warnings to the case log.
 
-mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@b4a6738e61fb25ecaacf1b63de0284120da08db5
-ccl_chromium_reader @ git+https://github.com/cclgroupltd/ccl_chrome_indexeddb.git@6c512914a002ba0ac83f46985125222c22a6b40f
+mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f
+ccl_chromium_reader @ git+https://github.com/cclgroupltd/ccl_chrome_indexeddb.git@9e02ddf7492c5b98d833a40ece8b46d345be0ba6
 ccl_mozilla_reader @ git+https://github.com/cclgroupltd/ccl_mozilla_reader.git@eb5053dfdbacf72bdce966654f53d24c6a01db85
 ccl_simplesnappy @ git+https://github.com/cclgroupltd/ccl_simplesnappy.git@3d085230baa8c46cf2090ebba29bf6e8eab31087
 lz4==4.3.3
