@@ -4,21 +4,21 @@
     "artifact_name": "PhonePe Transactions",
     "function_name": "get_phonepe_transactions",
     "case_number": "case1",
-    "number_of_columns": 23,
+    "number_of_columns": 25,
     "number_of_rows": 11,
-    "total_data_size_bytes": 2176,
+    "total_data_size_bytes": 2652,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_transactions.case1.zip",
-    "start_time": "2026-12-05T10:48:51.952754+00:00",
-    "end_time": "2026-12-05T10:48:51.986830+00:00",
-    "run_time_seconds": 0.004691600799560547,
+    "input_zip_path": "admin\\test\\cases\\data\\phonepe\\testdata.phonepe.get_phonepe_transactions.case1.zip",
+    "start_time": "2026-12-16T17:13:27.802149+00:00",
+    "end_time": "2026-12-16T17:13:27.885208+00:00",
+    "run_time_seconds": 0.01349639892578125,
     "last_commit": {
-      "hash": "e16268b3ab32a3a2222a619c9560254fc4aa873d",
+      "hash": "7b565edb721492393dba3127afca9850aaf349fa",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T12:12:46+05:30",
-      "message": "Changed: scripts/artifacts/phonepe.py, four test-data zips and four re-recorded baselines (transactions, bank accounts, chat messages, locations)."
+      "date": "2026-12-16T17:48:53+05:30",
+      "message": "PhonePe: drop the Queue File column, name uniform columns in notes"
     }
   },
   "headers": [
@@ -26,6 +26,7 @@
     "Updated",
     "Type (as stored)",
     "State (as stored)",
+    "History Category",
     "Amount (INR)",
     "Amount (paise, as stored)",
     "Counterparty",
@@ -36,6 +37,7 @@
     "Message",
     "Transfer Mode (as stored)",
     "Owner Instruments",
+    "History Instruments",
     "UTR",
     "Response Code (as stored)",
     "Error Code (as stored)",
@@ -52,6 +54,7 @@
       1767000001,
       "SENT_PAYMENT",
       "COMPLETED",
+      "Money sent (CAT_SENT)",
       150.0,
       15000,
       "Example Shop",
@@ -62,6 +65,7 @@
       "Payment for order 1",
       "PEER_TO_MERCHANT",
       "ACCOUNT 14000 XXXXXXXX0001 via owner@exupi; EGV 1000 Gift Card",
+      "UPI/Bank account (ACCOUNT); Gift cards (EGV)",
       "100000000001",
       "SUCCESS",
       "SUCCESS",
@@ -70,13 +74,14 @@
       "TSYNTH1",
       "GSYNTH1",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767003600,
       1767003601,
       "RECEIVED_PAYMENT",
       "COMPLETED",
+      "Money received (CAT_RECEIVED)",
       50.0,
       5000,
       "Test Person C",
@@ -87,6 +92,7 @@
       "",
       "PEER_TO_PEER",
       "EXTERNAL_VPA 5000 owner@exupi",
+      "External UPI ID (EXTERNAL_VPA)",
       "100000000002",
       "SUCCESS",
       "",
@@ -95,13 +101,14 @@
       "TSYNTH2",
       "",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767007200,
       1767007201,
       "PHONE_RECHARGE",
       "COMPLETED",
+      "Recharge & bill payments (CAT_RECHARGE_BILLPAY)",
       102.35,
       10235,
       "Example Power Co",
@@ -112,6 +119,7 @@
       "",
       "",
       "ACCOUNT 10235 XXXXXXXX0001 via owner@exupi",
+      "UPI/Bank account (ACCOUNT)",
       "100000000001",
       "",
       "",
@@ -120,7 +128,7 @@
       "NBSYNTH3",
       "NBSYNTH3",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767007210,
@@ -136,7 +144,9 @@
       "",
       "",
       "",
+      "",
       "ACCOUNT 10235 XXXXXXXX0001 via owner@exupi",
+      "UPI/Bank account (ACCOUNT)",
       "100000000001",
       "",
       "",
@@ -145,13 +155,14 @@
       "TSYNTH4",
       "NBSYNTH3",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767009000,
       1767009001,
       "APP",
       "COMPLETED",
+      "Merchant payments (CAT_MERCHANT)",
       300.0,
       30000,
       "EXAMPLEAPP",
@@ -162,6 +173,7 @@
       "",
       "",
       "ACCOUNT 30000 XXXXXXXX0001 via owner@exupi",
+      "UPI/Bank account (ACCOUNT)",
       "100000000001",
       "SUCCESS",
       "",
@@ -170,7 +182,7 @@
       "ASYNTH5",
       "ASYNTH5",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767009100,
@@ -190,18 +202,21 @@
       "",
       "",
       "",
+      "",
+      "",
       "GPSYNTH1",
       "RSYNTH6",
       "RSYNTH6",
       "",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767010000,
       1767010001,
       "SENT_PAYMENT",
       "COMPLETED",
+      "CAT_SYNTH_UNNAMED",
       25.0,
       2500,
       "Test Person E",
@@ -212,6 +227,7 @@
       "",
       "PEER_TO_PEER",
       "ACCOUNT 2500 XXXXXXXX0001 via owner@exupi",
+      "UPI/Bank account (ACCOUNT)",
       "100000000007",
       "SUCCESS",
       "",
@@ -220,13 +236,14 @@
       "TSYNTH7",
       "",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767011000,
       1767011001,
       "SENT_PAYMENT",
       "COMPLETED",
+      "Merchant payments (CAT_MERCHANT); Money sent (CAT_SENT)",
       25.0,
       2500,
       "Test Person G; Test Person H",
@@ -237,6 +254,7 @@
       "",
       "",
       "ACCOUNT 2500 XXXXXXXX0007 (EXSV SAVINGS); EGV 0 Gift Card",
+      "UPI/Bank account (ACCOUNT); Gift cards (EGV)",
       "",
       "",
       "",
@@ -245,13 +263,14 @@
       "TSYNTH8",
       "GSYNTH8",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767011100,
       1767011101,
       "RECEIVED_PAYMENT",
       "COMPLETED",
+      "Refunds (CAT_MERCHANT_REFUND)",
       "",
       true,
       "Test Person I",
@@ -266,17 +285,19 @@
       "",
       "",
       "",
+      "",
       "TSYNTH9",
       "TSYNTH9",
       "GSYNTH9",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767011200,
       1767011201,
       "SENT_PAYMENT",
       "COMPLETED",
+      "",
       42.0,
       4200,
       "Example Water Co",
@@ -291,20 +312,23 @@
       "",
       "",
       "",
+      "",
       "TSYNTH10",
       "TSYNTH10",
       "GSYNTH10",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ],
     [
       1767011300,
       1767011301,
       "APP",
       "COMPLETED",
+      "Cashbacks (CAT_CASHBACK)",
       99.0,
       9900,
       "EXAMPLEAPP",
+      "",
       "",
       "",
       "",
@@ -320,7 +344,7 @@
       "ASYNTH11",
       "ASYNTH11",
       "",
-      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
+      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
     ]
   ]
 }
