@@ -12,9 +12,9 @@ __artifacts_v2__ = {
         "category": "Browsers",
         "notes": "Read from the Simple Cache entry files (<16 hex digits>_0 and _1) under a browser's "
                  "cache/Cache/Cache_Data folder, or directly under cache/Cache where a browser "
-                 "kept them there (Chrome on galaxys10_a10, pixel3_a11 and pixel3_a12, and Brave, Edge and "
-                 "Opera on the two pixel3 images)., and under cache/WebView/<profile>/HTTP Cache/Cache_Data for "
-                 "DuckDuckGo, which renders pages in a WebView. On the tested images that first layout was used "
+                 "kept them there (Chrome on galaxys10_a10, pixel3_a11 and pixel3_a12, Edge and Opera on "
+                 "the two pixel3 images, and Brave on pixel3_a12), and under cache/WebView/<profile>/HTTP Cache/Cache_Data for "
+                 "DuckDuckGo, which renders pages in a WebView. On the tested images the cache/Cache layouts, with or without Cache_Data, were used "
                  "only by browsers (Chrome, Samsung Internet, Brave, Cromite, Edge and, spelled cache/cache, "
                  "Opera); the apps that embed a WebView keep theirs under cache/WebView and are not read here. The three images with entries directly under cache/Cache give 7,972 entries, all with entry "
                  "version 5 and an index of version 9 listing as many entries as the folder holds; none was "
@@ -115,9 +115,11 @@ __artifacts_v2__ = {
                  "is selected, and it includes an entry file that artifact skips. A cache "
                  "folder with no index gives no row. A difference from Entries Listed "
                  "means the index and the entry files in the extraction do not agree; the cause "
-                 "is not established. On the tested "
-                 "images 5 of 57 indexes differed, one listing 6,233 entries beside no entry "
-                 "files, and one Chrome cache had an index-dir folder with no index file at all.",
+                 "is not established. On the images "
+                 "tested before entries directly under cache/Cache were read, 5 of 57 indexes differed, one "
+                 "listing 6,233 entries beside no entry files, and one Chrome cache had an index-dir folder with "
+                 "no index file at all. The 8 indexes read directly under cache/Cache on galaxys10_a10, "
+                 "pixel3_a11 and pixel3_a12 each list as many entries as their folder holds.",
         "paths": ('*/cache/[Cc]ache/Cache_Data/*',
                   '*/cache/[Cc]ache/[0-9a-f]*_[01]',
                   '*/cache/[Cc]ache/index-dir/the-real-index',
