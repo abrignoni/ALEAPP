@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Cameras recorded in the Blink app's local database, with the serial number, model and the timestamps stored on each record",
         "author": "Christian Frahm",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Rows come from the camera table of the app's Room database, "
@@ -21,12 +21,38 @@ __artifacts_v2__ = {
                  "lfr_signal, thumbnail and its timestamp, snooze, onboarding and subscription "
                  "identifiers. Measured on one BlinkRoom file supplied by the contributor, who reports "
                  "it came from a Samsung SM-A166U running Android 16: 2 rows. That is the only data this "
-                 "module has been run against, and a sanitized copy of it is committed as the module's "
+                 "module has produced rows from, and a sanitized copy of it is committed as the module's "
                  "test case; a second Blink extraction would be the first test of any of this against "
-                 "another account.",
+                 "another account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": "standard",
-        "artifact_icon": "camera"
+        "artifact_icon": "camera",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_camera_entitlements": {
         "name": "Blink Camera Entitlements",
@@ -34,7 +60,7 @@ __artifacts_v2__ = {
 "each",
         "author": "Christian Frahm",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Each row is one entitlement the entitlement table records against one camera. That "
@@ -55,19 +81,45 @@ __artifacts_v2__ = {
                  "entitlement columns blank; no tested file exercised that case. Measured on one "
                  "BlinkRoom file supplied by the contributor, who reports it came from a Samsung "
                  "SM-A166U running Android 16: 26 rows, 13 entitlements against each of 2 cameras. That "
-                 "is the only data this module has been run against, and a sanitized copy of it is "
+                 "is the only data this module has produced rows from, and a sanitized copy of it is "
                  "committed as the module's test case; a second Blink extraction would be the first test "
-                 "of any of this against another account.",
+                 "of any of this against another account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": ['html', 'tsv', 'lava'],
-        "artifact_icon": "camera"
+        "artifact_icon": "camera",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_syncmodule_information": {
         "name": "Blink Syncmodule Information",
         "description": "Sync modules recorded in the Blink app's local database, with serial number, status and local storage state",
         "author": "Christian Frahm",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Rows come from the syncmodule table of the app's Room database. Network ID names the "
@@ -83,12 +135,38 @@ __artifacts_v2__ = {
                  "take is not established. Measured on one BlinkRoom file supplied by the contributor, "
                  "who reports it came from a Samsung SM-A166U running Android 16: 1 row. An account with "
                  "one sync module produces one row, so every column holds a single value on that file. "
-                 "That is the only data this module has been run against, and a sanitized copy of it is "
+                 "That is the only data this module has produced rows from, and a sanitized copy of it is "
                  "committed as the module's test case; a second Blink extraction would be the first test "
-                 "of any of this against another account.",
+                 "of any of this against another account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": "standard",
-        "artifact_icon": "camera"
+        "artifact_icon": "camera",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_syncmodule_entitlements": {
         "name": "Blink Syncmodule Entitlements",
@@ -96,7 +174,7 @@ __artifacts_v2__ = {
 "for each",
         "author": "Christian Frahm",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Each row is one entitlement the entitlement table records against one sync module. "
@@ -116,19 +194,45 @@ __artifacts_v2__ = {
                  "entitlement row is still reported with the entitlement columns blank; no tested file "
                  "exercised that case. Measured on one BlinkRoom file supplied by the contributor, who "
                  "reports it came from a Samsung SM-A166U running Android 16: 4 rows against 1 sync "
-                 "module. That is the only data this module has been run against, and a sanitized copy "
+                 "module. That is the only data this module has produced rows from, and a sanitized copy "
                  "of it is committed as the module's test case; a second Blink extraction would be the "
-                 "first test of any of this against another account.",
+                 "first test of any of this against another account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": ['html', 'tsv', 'lava'],
-        "artifact_icon": "camera"
+        "artifact_icon": "camera",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_network_information": {
         "name": "Blink Network Information",
         "description": "The Blink network a sync module and its cameras belong to, with the IANA time zone stored for it",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Rows come from the network table of the app's Room database. On the tested file the "
@@ -149,19 +253,45 @@ __artifacts_v2__ = {
                  "priority column is not reported. Measured on one BlinkRoom file supplied by Christian "
                  "Frahm, who reports it came from a Samsung SM-A166U running Android 16: 1 row. An "
                  "account with one network produces one row, so every column holds a single value on "
-                 "that file. That is the only data this module has been run against, and a sanitized "
+                 "that file. That is the only data this module has produced rows from, and a sanitized "
                  "copy of it is committed as the module's test case; a second Blink extraction would be "
-                 "the first test of any of this against another account.",
+                 "the first test of any of this against another account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": "standard",
-        "artifact_icon": "wifi"
+        "artifact_icon": "wifi",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_key_value_store": {
         "name": "Blink App Key Value Store",
         "description": "Values the Blink app stored in its own key and value table",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Rows come from the key_value_pair table of the app's Room database, which is a key and "
@@ -174,19 +304,45 @@ __artifacts_v2__ = {
                  "brace character. What each key means, and the full set of keys the app can write, are "
                  "not established. Measured on one BlinkRoom file supplied by Christian Frahm, who "
                  "reports it came from a Samsung SM-A166U running Android 16: 15 rows. That is the only "
-                 "data this module has been run against, and a sanitized copy of it is committed as the "
+                 "data this module has produced rows from, and a sanitized copy of it is committed as the "
                  "module's test case; a second Blink extraction would be the first test of any of this "
-                 "against another account.",
+                 "against another account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": ['html', 'tsv', 'lava'],
-        "artifact_icon": "settings"
+        "artifact_icon": "settings",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_subscriptions": {
         "name": "Blink Subscriptions",
         "description": "Subscription records the Blink app stored, with the plan, trial window and cycle dates",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Rows come from the subscription table of the app's Room database. Target and Target ID "
@@ -203,20 +359,46 @@ __artifacts_v2__ = {
                  "nullable in the schema and were filled on the tested file. An account with one "
                  "subscription produces one row, so every column holds a single value on that file. "
                  "Measured on one BlinkRoom file supplied by Christian Frahm, who reports it came from a "
-                 "Samsung SM-A166U running Android 16: 1 row. That is the only data this module has been "
-                 "run against, and a sanitized copy of it is committed as the module's test case; a "
+                 "Samsung SM-A166U running Android 16: 1 row. That is the only data this module has produced "
+                 "rows from, and a sanitized copy of it is committed as the module's test case; a "
                  "second Blink extraction would be the first test of any of this against another "
-                 "account.",
+                 "account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": "standard",
-        "artifact_icon": "credit-card"
+        "artifact_icon": "credit-card",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_app_messages": {
         "name": "Blink App Messages",
         "description": "Rows of the message table in the Blink app database, with the network they belong to",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Rows come from the message table of the app's Room database. The table has no sender "
@@ -237,17 +419,43 @@ __artifacts_v2__ = {
                  "BlinkRoom file supplied by Christian Frahm, who reports it came from a Samsung "
                  "SM-A166U running Android 16: 1 row. That is the only data this module has been run "
                  "against, and a sanitized copy of it is committed as the module's test case; a second "
-                 "Blink extraction would be the first test of any of this against another account.",
+                 "Blink extraction would be the first test of any of this against another account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": "standard",
-        "artifact_icon": "bell"
+        "artifact_icon": "bell",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     },
     "blink_tracking_events": {
         "name": "Blink Tracking Events",
         "description": "App events the Blink app recorded with a timestamp, reported by the name it stored",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Rows come from the tracking_event table of the app's Room database. Timestamp is "
@@ -258,13 +466,39 @@ __artifacts_v2__ = {
                  "every event ever written; whether the app removes them or the supplied file was edited "
                  "is not established. Nothing in the table names a camera, a network or an account. "
                  "Measured on one BlinkRoom file supplied by Christian Frahm, who reports it came from a "
-                 "Samsung SM-A166U running Android 16: 1 row. That is the only data this module has been "
-                 "run against, and a sanitized copy of it is committed as the module's test case; a "
+                 "Samsung SM-A166U running Android 16: 1 row. That is the only data this module has produced "
+                 "rows from, and a sanitized copy of it is committed as the module's test case; a "
                  "second Blink extraction would be the first test of any of this against another "
-                 "account.",
+                 "account. None of the 24 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/com.immediasemi.android.blink/databases/BlinkRoom*',),
         "output_types": "standard",
-        "artifact_icon": "activity"
+        "artifact_icon": "activity",
+        "sample_data": {
+            "anne_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no com.immediasemi.android.blink package in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no com.immediasemi.android.blink package in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no com.immediasemi.android.blink package in the file listing, 0 rows",
+        },
     }
 }
 

@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Records of BitTorrent dlhistory config files, one row per entry of each file's records list, with the a, n and s values of each entry.",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2023-03-26",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": "Each file is bencoded and holds a records list. Every entry of that list is reported in file order. "
@@ -12,11 +12,37 @@ __artifacts_v2__ = {
                  "what the app records in each key is not sourced here. "
                  "The first column is the a value read as Unix milliseconds and shown in UTC; that reading is not sourced, "
                  "and the column is blank when a is absent or is not a number in the datetime range. "
-                 "No registered corpus holds a dlhistory file, so the module was checked on a constructed bencoded file "
+                 "None of the 24 images in sample_data holds a dlhistory file, so the module was checked on a constructed bencoded file "
                  "only (three records, an empty records list and a record with no a key).",
         "paths": ('*/dlhistory*.config.bak', '*/dlhistory*.config'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "download",
+        "sample_data": {
+            "anne_a15": "Android 15 | no dlhistory file in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no dlhistory file in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no dlhistory file in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no dlhistory file in the file listing, not run",
+            "emu_a15_oss_v17": "Android 15 | no dlhistory file in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no dlhistory file in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no dlhistory file in the file listing, not run",
+            "galaxys10_a10": "Android 10 | no dlhistory file in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no dlhistory file in the file listing, not run",
+            "hc_pixel8pro_a17": "Android 17 | no dlhistory file in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no dlhistory file in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no dlhistory file in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no dlhistory file in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no dlhistory file in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no dlhistory file in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no dlhistory file in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no dlhistory file in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no dlhistory file in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no dlhistory file in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no dlhistory file in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no dlhistory file in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no dlhistory file in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no dlhistory file in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no dlhistory file in the file listing, 0 rows",
+        },
     }
 }
 

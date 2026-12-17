@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the account profile stored by the Bitwarden Android password manager.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per reported account setting, read from the plain text preferences file "
@@ -52,7 +52,7 @@ __artifacts_v2__ = {
                  "Those values, assembled "
                  "into the input format expected by password-recovery tooling such as John the Ripper "
                  "(bitwarden2john), are what such a tool consumes; recovering plaintext still requires "
-                 "the master password or a successful attack against that material.",
+                 "the master password or a successful attack against that material. A Source File column is added only when rows come from more than one file, and becomes Android User, the user its path denotes, when each file is a different Android user's. Of the 21 images this was run on, only emu_a15_oss_v3 holds the app, with one preferences file and one database once storage views are collapsed; the column was checked on constructed rows only.",
         "paths": ('*/com.x8bit.bitwarden/shared_prefs/com.x8bit.bitwarden_preferences.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
@@ -65,7 +65,7 @@ __artifacts_v2__ = {
         "description": "Parses the vault item records stored by the Bitwarden Android password manager.",
         "author": "@AlexisBrignoni, Claude, Codex",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per entry in the ciphers table of databases/vault_database. Bitwarden is end "
@@ -96,7 +96,7 @@ __artifacts_v2__ = {
                  "the same database are not parsed here and were empty on the tested device: folders, "
                  "collections and sends; what they hold was not measured. The database runs in WAL mode "
                  "and held its rows in the -wal "
-                 "sidecar on the tested device, so the sidecar is in the paths and is required.",
+                 "sidecar on the tested device, so the sidecar is in the paths and is required. A Source File column is added only when rows come from more than one file, and becomes Android User, the user its path denotes, when each file is a different Android user's. Of the 21 images this was run on, only emu_a15_oss_v3 holds the app, with one preferences file and one database once storage views are collapsed; the column was checked on constructed rows only.",
         "paths": ('*/com.x8bit.bitwarden/databases/vault_database*',),
         "output_types": "standard",
         "artifact_icon": "lock",
@@ -110,7 +110,23 @@ import json
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
+
+
+def _name_store(data_headers, data_list):
+    """Drop the trailing Source File column unless rows come from more than one store.
+
+    With several stores the column becomes Android User when each store is a different
+    Android user's, and stays Source File when the users do not tell the stores apart.
+    """
+    stores = {row[-1] for row in data_list}
+    if len(stores) < 2:
+        return data_headers[:-1], [row[:-1] for row in data_list]
+    users = {store: android_user(store) for store in stores}
+    if all(users.values()) and len(set(users.values())) == len(stores):
+        return (data_headers[:-1] + ('Android User',),
+                [row[:-1] + (users[row[-1]],) for row in data_list])
+    return data_headers, data_list
 
 PREFS_SUFFIX = 'shared_prefs/com.x8bit.bitwarden_preferences.xml'
 DB_SUFFIX = 'databases/vault_database'
@@ -196,8 +212,7 @@ def bitwarden_account(context):
         if not isinstance(state, dict):
             continue
         rel = context.get_relative_path(prefs_path)
-        if prefs_path not in sources:
-            sources.append(prefs_path)
+        before = len(data_list)
         accounts = state.get('accounts') or {}
         for user_id, account in accounts.items():
             profile = (account or {}).get('profile') or {}
@@ -225,8 +240,11 @@ def bitwarden_account(context):
                 if value is None or value == '':
                     continue
                 data_list.append((user_id, active, setting, str(value), rel))
+        if len(data_list) > before and prefs_path not in sources:
+            sources.append(prefs_path)
 
     data_headers = ('User ID', 'Active Account', 'Setting', 'Value', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -284,4 +302,5 @@ def bitwarden_vault_items(context):
         ('Created', 'datetime'), ('Last Revised', 'datetime'), 'Item ID', 'Type',
         'favorite (typed JSON)', 'reprompt (typed JSON)', 'Organization ID', 'User ID', 'Source File',
     )
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)

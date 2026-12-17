@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "or stored identifiers, with parser evidence rank and conservative media candidates.",
         "author": "@Gear-I, @AlexisBrignoni, Codex",
         "creation_date": "2026-07-19",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Every qualifying occurrence is retained, including tied and lower-ranked candidates. "
@@ -14,7 +14,13 @@ __artifacts_v2__ = {
                  "Preference identifier matches retain the existing global input scope and do not establish account ownership. "
                  "Images are associated only for one exact URL candidate sharing the JSON DiskLru body's physical "
                  "and evidence cache parent. Ambiguous, cross-parent and plain-JSON associations are inventoried "
-                 "without automatic export. No missing candidate implies absence of an account.",
+                 "without automatic export. No missing candidate implies absence of an account. "
+                 "A byte-identical copy of a cache file under another storage path (data/data and "
+                 "data/user/0) is read once; a copy whose bytes differ is read as well. When rows come from more than one file, a last column names it: "
+                 "Android User, the user its path denotes, when each file is a different Android "
+                 "user's, and Source File otherwise. The Android User form was exercised on constructed "
+                 "files only. On pixel7a_a14 (3 files) and sharon_a13 (2 files) the rows came from "
+                 "more than one file of user 0, so Source File is shown there.",
         "paths": (
                         "*/com.bereal.ft/cache/network/*",
                         "*/com.bereal.ft/shared_prefs/*.xml",
@@ -25,6 +31,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "4 rows",
             "hc_pixel8pro_a17": "1 row",
+            "hickman_a13": "4 rows",
+            "sharon_a13": "6 rows",
+            "sharon_a14": "0 rows",
         },
     },
     "bereal_accepted_friends": {
@@ -32,7 +41,7 @@ __artifacts_v2__ = {
         "description": "Reports only profiles supported by explicit accepted-friend evidence.",
         "author": "@Gear-I, @AlexisBrignoni, Codex",
         "creation_date": "2026-07-19",
-        "last_update_date": "2026-07-19",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "A profile is reported when a parsed JSON object carries a status, relationship, "
@@ -51,6 +60,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "1 row",
             "hc_pixel8pro_a17": "1 row",
+            "hickman_a13": "1 row",
+            "sharon_a13": "2 rows",
+            "sharon_a14": "0 rows",
         },
     },
     "bereal_posts": {
@@ -58,7 +70,7 @@ __artifacts_v2__ = {
         "description": "Reports recoverable BeReal posts and front, rear and video media matched by cached URL. For a post under myPosts or userPosts, a local BtsVideo file whose filename time is within 120 seconds of the post time is shown in a separate column; that is a match on time and not a recorded link.",
         "author": "@Gear-I, @AlexisBrignoni, Codex",
         "creation_date": "2026-07-19",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Field names (id, primaryContent/secondaryContent/btsContent, myPosts/friendsPosts, comments, realMojis) are the key names this module reads. The author reports comparing them with the BeReal Android app's code; the app version and classes compared are not recorded here. The Authorship Basis column says how each author was chosen: nested under myPosts or userPosts (shown as Device User), the user object beside a posts list, a username key on the post itself, or an isMyPost flag. A post found in a friendsPosts list with no user object, or found outside those wrappers, is reported with a blank author. For a post nested under myPosts or userPosts, Authorship Basis names the key the post was found under. The Front Camera Media, Rear Camera Media and Video columns show a cached file only when the URL in its cache metadata equals the URL the post stores. Local BtsVideo File Nearest In Time is different: it shows the file under files/bereal_my_user_temp_video whose filename number, read as Unix milliseconds, is nearest the Captured time and no more than 120 seconds from it, for posts under myPosts or userPosts only. Nothing this module reads records which post such a file belongs to, so that column is a match on time and not a recorded link. Local BtsVideo Filename Time Minus Captured (s) gives the difference in seconds, negative when the filename number is earlier. Where several files carry the same filename number, the first by file name is shown. On pixel7a_a14 both posts were found under userPosts, neither had a cached file for its video URL, and the differences were -3.0 and -13.8 seconds; the second post's filename number is shared by three files. A time string that carries no UTC offset is shown as stored and is not used for the time match.",
@@ -73,6 +85,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "3 rows",
             "hc_pixel8pro_a17": "0 rows",
+            "hickman_a13": "2 rows",
+            "sharon_a13": "2 rows",
+            "sharon_a14": "0 rows",
         },
     },
     "bereal_profile_pictures": {
@@ -80,7 +95,7 @@ __artifacts_v2__ = {
         "description": "Renders cached profile pictures only when their metadata URL maps to a recovered user profile.",
         "author": "@Gear-I, @AlexisBrignoni, Codex",
         "creation_date": "2026-07-19",
-        "last_update_date": "2026-07-19",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "A cached image is reported only when its metadata URL equals the profile picture URL of a user object found in a cached response. User objects from responses whose URL contains search, recommend, suggest or friends-of-friends are not used. An image outside profile_picture_friends_cache is reported only when its URL contains profile or avatar. DiskLruCache .0 metadata is paired with .1 content.",
@@ -93,6 +108,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "2 rows",
             "hc_pixel8pro_a17": "1 row",
+            "hickman_a13": "0 rows",
+            "sharon_a13": "0 rows",
+            "sharon_a14": "0 rows",
         },
     },
     "bereal_comments": {
@@ -100,14 +118,14 @@ __artifacts_v2__ = {
         "description": "Reports comment records that can be linked to a post.",
         "author": "@Gear-I, @AlexisBrignoni, Codex",
         "creation_date": "2026-07-19",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Comments are extracted from a post's own embedded \"comments\" array or a "
                  "standalone {postId, comments:[...]} endpoint response, not from generic "
                  "keyword matching."
-                 " Comments with no text are not reported. No listed image has produced a row, so "
-                 "this artifact is not exercised on real data.",
+                 " Comments with no text are not reported. sharon_a13 gave 2 rows; no other tested "
+                 "image produced one.",
         "paths": (
                         "*/com.bereal.ft/cache/network/*",
         ),
@@ -116,6 +134,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "0 rows",
             "hc_pixel8pro_a17": "0 rows",
+            "hickman_a13": "0 rows",
+            "sharon_a13": "2 rows",
+            "sharon_a14": "0 rows",
         },
     },
     "bereal_realmojis": {
@@ -123,7 +144,7 @@ __artifacts_v2__ = {
         "description": "Reports RealMoji/reaction records linked to a post.",
         "author": "@Gear-I, @AlexisBrignoni, Codex",
         "creation_date": "2026-07-19",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "RealMojis are extracted from a post's own embedded \"realMojis\" array. Instant "
@@ -144,11 +165,15 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "0 rows",
             "hc_pixel8pro_a17": "0 rows",
+            "hickman_a13": "0 rows",
+            "sharon_a13": "0 rows",
+            "sharon_a14": "0 rows",
         },
     },
 }
 
 import gzip
+import filecmp
 import json
 import os
 import re
@@ -159,6 +184,69 @@ from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
+
+
+def _cache_view_files(context):
+    """The context's files with copies of one file under several storage views read once.
+
+    data/data and data/user/0 are two views of one folder. Captured at different moments,
+    they can hold different versions or different parts of a DiskLruCache entry (.0
+    metadata, .1 body). Files outside the cache go through unique_files with
+    keep_differing_views, so a copy is dropped only when it reads the same as one kept.
+    For a cache entry, each folder's copy is weighed whole, complete pairs and preferred
+    views first, and a copy is dropped only when every part it holds is byte identical to
+    the same part of a copy already kept, so nothing that differs is lost and the kept
+    parts still pair in their own folder. Where one entry's copies differ, every cache
+    folder holding one of them is read whole, because bereal_device_user matches a profile
+    picture only in its response's own folder.
+    """
+    found = [str(path) for path in context.get_files_found()]
+
+    def is_part(path):
+        return os.path.basename(path).endswith(('.0', '.1'))
+
+    others = {path for path in unique_files(context, keep_differing_views=True) if not is_part(path)}
+    entries = {}
+    for path in found:
+        if is_part(path) and os.path.isfile(path):
+            key, rank = canonical_path(context.get_relative_path(path[:-2]))
+            copy = entries.setdefault(key, {}).setdefault(path[:-2], {'rank': rank, 'parts': {}})
+            copy['parts'][path[-1]] = path
+
+    def same(first, second):
+        try:
+            return filecmp.cmp(first, second, shallow=False)
+        except OSError:
+            return False  # unconfirmed, so the copy is kept for the readers to try
+
+    def covered(copy, kept):
+        return all(part in kept['parts'] and same(path, kept['parts'][part])
+                   for part, path in copy['parts'].items())
+
+    kept_parts, differing_folders = set(), set()
+    for copies in entries.values():
+        kept = []
+        for copy in sorted(copies.values(), key=lambda c: (len(c['parts']) < 2, c['rank'])):
+            if not any(covered(copy, other) for other in kept):
+                kept.append(copy)
+        for copy in kept:
+            kept_parts.update(copy['parts'].values())
+        if len(kept) > 1:
+            differing_folders.update(os.path.dirname(path) for copy in kept
+                                     for path in copy['parts'].values())
+    # A profile picture is matched only in its response's own folder, so where an entry's
+    # copies differ between views each of those folders is read whole, as before.
+    for copies in entries.values():
+        for copy in copies.values():
+            if any(os.path.dirname(path) in differing_folders for path in copy['parts'].values()):
+                kept_parts.update(copy['parts'].values())
+    result, emitted = [], set()
+    for path in found:
+        if (path in others or path in kept_parts) and path not in emitted:
+            emitted.add(path)
+            result.append(path)
+    return result
 
 URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
 SENSITIVE_RE = re.compile(r"(?i)(token|authorization|cookie|password|secret|bearer)")
@@ -748,7 +836,7 @@ def _realmoji_fields(obj):
 
 @artifact_processor
 def bereal_device_user(context):
-    files_found = context.get_files_found()
+    files_found = _cache_view_files(context)
     preferences = _preference_identifiers(files_found)
     _, entries = _media_index(files_found)
     cache_bodies = {str(parts["1"]) for parts in _disk_cache_parts(files_found).values()
@@ -788,14 +876,16 @@ def bereal_device_user(context):
                "Media Association Status", "Media Candidate Inventory (JSON)")
     rows = [row for _, row, _ in candidates]
     if len(contributors) > 1:
-        headers += ("Source File",)
-        rows = [row + (source,) for _, row, source in candidates]
+        users = {source: android_user(source) for _, _, source in candidates}
+        by_user = all(users.values()) and len(set(users.values())) == len(contributors)
+        headers += ("Android User",) if by_user else ("Source File",)
+        rows = [row + ((users[source] if by_user else source),) for _, row, source in candidates]
     return headers, rows, _source_path(used)
 
 
 @artifact_processor
 def bereal_accepted_friends(context):
-    files_found = context.get_files_found()
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     rows, used = [], []
     for parsed, meta, sources in _json_sources(files_found):
@@ -819,7 +909,7 @@ def bereal_accepted_friends(context):
 
 @artifact_processor
 def bereal_posts(context):
-    files_found = context.get_files_found()
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     bts_index = _own_bts_video_index(files_found)
     rows, used = [], []
@@ -854,7 +944,7 @@ def bereal_posts(context):
 
 @artifact_processor
 def bereal_profile_pictures(context):
-    files_found = context.get_files_found()
+    files_found = _cache_view_files(context)
     _, entries = _media_index(files_found)
     profiles = {}
     for parsed, meta, _ in _json_sources(files_found):
@@ -906,7 +996,7 @@ def _iter_comment_groups(files_found):
 
 @artifact_processor
 def bereal_comments(context):
-    files_found = context.get_files_found()
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     rows, used = [], []
     # Comments embedded directly on a recovered post (BeReal's normal shape: the post
@@ -946,7 +1036,7 @@ def bereal_comments(context):
 
 @artifact_processor
 def bereal_realmojis(context):
-    files_found = context.get_files_found()
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     rows, used = [], []
     # RealMojis are embedded directly on the post object's own "realMojis" array.
