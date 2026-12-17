@@ -329,6 +329,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | exoplayerCaches |
 | facebookApp |
 | firefox |
+| firefoxAddons |
 | firefoxCookies |
 | firefoxDownloads |
 | firefoxFormHistory |
