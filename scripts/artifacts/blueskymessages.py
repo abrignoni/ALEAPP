@@ -5,10 +5,10 @@ __artifacts_v2__ = {
         "description": "Bluesky direct messages",
         "author": "Alexis Brignoni",
         "creation_date": "2024-11-19",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "",
+        "notes": "Times are the record's ISO 8601 text converted to UTC; a value with no Z or offset, or one that does not parse, is blank.",
         "paths": ('*/xyz.blueskyweb.app/databases/RKStorage*',
                   '*/xyz.blueskyweb.app/cache/http-cache/*.*'),
         "output_types": "standard",
@@ -19,10 +19,10 @@ __artifacts_v2__ = {
         "description": "Bluesky actors (accounts) seen in the http-cache, plus each account object in the RKStorage session accounts list",
         "author": "Alexis Brignoni",
         "creation_date": "2024-11-19",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "RKStorage rows carry the did, handle and email members of each object in "
+        "notes": "Times are the record's ISO 8601 text converted to UTC; a value with no Z or offset, or one that does not parse, is blank. RKStorage rows carry the did, handle and email members of each object in "
                  "session.accounts of the BSKY_STORAGE value, as stored, with the other columns "
                  "blank. Identical rows are reported once. Reading more than one account from "
                  "that list was not exercised on a tested image.",
@@ -43,13 +43,16 @@ _ACTORS_CACHE = {}
 
 
 def _iso_to_utc(value):
+    """Aware UTC datetime for an ISO text with a Z or an offset; None otherwise."""
     if not value:
-        return ''
+        return None
     try:
-        return datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00')).astimezone(
-            datetime.timezone.utc)
+        parsed = datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
     except (ValueError, TypeError):
-        return ''
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(datetime.timezone.utc)
 
 
 def _s(value):
@@ -108,7 +111,7 @@ def _build_actors(files_found):
                 for account in accounts:
                     if not isinstance(account, dict):
                         continue
-                    add(('', account.get('did'), account.get('handle'), '', '', '', '', '',
+                    add((None, account.get('did'), account.get('handle'), '', '', '', '', '',
                          account.get('email')))
             continue
 
@@ -133,7 +136,7 @@ def get_blueskymessages_actors(context):
     files_found = context.get_files_found()
     actors = _build_actors(files_found)
     source_path = next((str(f) for f in files_found if not str(f).endswith('RKStorage')), '')
-    data_headers = ('Created At', 'DID', 'Handle', 'Display Name', 'Avatar', 'Viewer', 'Labels',
+    data_headers = (('Created At', 'datetime'), 'DID', 'Handle', 'Display Name', 'Avatar', 'Viewer', 'Labels',
                     'Description', 'Email')
     return data_headers, actors, source_path
 

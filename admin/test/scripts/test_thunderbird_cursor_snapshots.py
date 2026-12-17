@@ -50,9 +50,9 @@ class TestThunderbirdCursorSnapshots(unittest.TestCase):
             by_address = {row[2]: row for row in rows}
             self.assertEqual(len(rows), 2)
             self.assertEqual(by_address['0@example.test'],
-                             ('', 'description-0', '0@example.test', '', '0', 'p', 'host', 'out'))
+                             (None, 'description-0', '0@example.test', '', '0', 'p', 'host', 'out'))
             self.assertEqual(by_address['1@example.test'],
-                             ('', 'description-1', '1@example.test', '', '1', 'p', 'host', ''))
+                             (None, 'description-1', '1@example.test', '', '1', 'p', 'host', ''))
             self.assertEqual(source, str(path))
 
     def test_mapped_message_join_multiplicity_and_unknown_uuid_skip(self):

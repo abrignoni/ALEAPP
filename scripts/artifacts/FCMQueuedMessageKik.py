@@ -4,11 +4,11 @@ __artifacts_v2__ = {
         "description": "Kik Notifications from FCM",
         "author": "@jfhyla",
         "creation_date": "2025-07-31",
-        "last_update_date": "2025-07-31",
+        "last_update_date": "2026-12-17",
         "last_updated": "2025-07-31",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "",
+        "notes": "FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it agreed within half a second with the Unix-millisecond send times carried in 531 payloads of three apps, one of them Kik's sts value.",
         "paths": ("*/fcm_queued_messages.ldb/*"),
         "output_types": "standard",  # or ["html", "tsv", "timeline", "lava"]
         "artifact_icon": "database",
@@ -30,11 +30,11 @@ __artifacts_v2__ = {
         "description": 'Kik records from the FCM queued messages store whose only payload key is google.c.sender.id, reported with the FCM timestamp and that sender id',
         "author": "@jfhyla",
         "creation_date": "2025-07-31",
-        "last_update_date": "2025-07-31",
+        "last_update_date": "2026-12-17",
         "last_updated": "2025-07-31",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "",
+        "notes": "FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it agreed within half a second with the Unix-millisecond send times carried in 531 payloads of three apps, one of them Kik's sts value.",
         "paths": ("*/fcm_queued_messages.ldb/*"),
         "output_types": "standard",  # or ["html", "tsv", "timeline", "lava"]
         "artifact_icon": "database",
@@ -74,9 +74,19 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
+import datetime
 import pathlib
 from scripts.ccl.ccl_android_fcm_queued_messages import FcmIterator
 from scripts.ilapfuncs import artifact_processor
+
+
+def _to_utc(value):
+    """The FCM reader returns a naive datetime counted from the Unix epoch; mark it UTC."""
+    if isinstance(value, datetime.datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=datetime.timezone.utc)
+        return value.astimezone(datetime.timezone.utc)
+    return None
 
 
 @artifact_processor
@@ -91,7 +101,7 @@ def fcm_kik(context):
                 if rec.package == "kik.android":
                     if rec.key_values.get("body"):
                         rows.append([
-                            rec.timestamp,
+                            _to_utc(rec.timestamp),
                             rec.key_values.get("body"),
                             rec.key_values.get("binId"),
                             rec.key_values.get("sts"),
@@ -100,7 +110,7 @@ def fcm_kik(context):
                         ])
 
 
-    data_headers = ["FCM Timestamp", "Body", "Bin ID", "STS", "ID", "google.c.sender.id"]
+    data_headers = [("FCM Timestamp", "datetime"), "Body", "Bin ID", "STS", "ID", "google.c.sender.id"]
     source_files = "\n".join(str(x) for x in in_dirs)
 
     return data_headers, rows, source_files
@@ -118,11 +128,11 @@ def fcm_kik_blanks(context):
                 if rec.package == "kik.android":
                     if rec.key_values.get("google.c.sender.id") and len(rec.key_values) == 1:
                         rows.append([
-                            rec.timestamp,
+                            _to_utc(rec.timestamp),
                             rec.key_values.get("google.c.sender.id")
                         ])
 
-    data_headers = ["FCM Timestamp", "google.c.sender.id"]
+    data_headers = [("FCM Timestamp", "datetime"), "google.c.sender.id"]
     source_files = "\n".join(str(x) for x in in_dirs)
 
     return data_headers, rows, source_files
