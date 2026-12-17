@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Cached web resources extracted from the _0 files of the Chrome browser disk cache. The time columns are the cache file's modification time as the extraction recorded it, not a time stored inside the entry",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2023-01-28",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Timestamp Modified is the modification time the tool reads from the input for the file as a "
@@ -145,9 +145,9 @@ def get_browserCachechrome(context):
 
         recorded, modified_as_stored = _file_times(seeker, file_found)
         modified = _sec_to_utc(recorded)
-        data_list.append((modified, modified_as_stored, filename, mime, media, url, context.get_relative_path(file_found)))
+        data_list.append((modified, modified_as_stored, filename, mime, media, url))
 
     data_headers = (
         ('Timestamp Modified', 'datetime'), 'Modified (no zone, as stored)', 'Filename', 'Mime Type', ('Cached File', 'media'),
-        'Source URL', 'Source')
+        'Source URL')
     return data_headers, data_list, context.get_relative_path(source_path)

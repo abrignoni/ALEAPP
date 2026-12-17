@@ -7,14 +7,19 @@ __artifacts_v2__ = {
                        "server returned, and the size of the cached body.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-12-09",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Read from the Simple Cache entry files (<16 hex digits>_0 and _1) under a browser's "
-                 "cache/Cache/Cache_Data folder, and under cache/WebView/<profile>/HTTP Cache/Cache_Data for "
+                 "cache/Cache/Cache_Data folder, or directly under cache/Cache where a browser "
+                 "kept them there (Chrome on galaxys10_a10, pixel3_a11 and pixel3_a12, and Brave, Edge and "
+                 "Opera on the two pixel3 images)., and under cache/WebView/<profile>/HTTP Cache/Cache_Data for "
                  "DuckDuckGo, which renders pages in a WebView. On the tested images that first layout was used "
                  "only by browsers (Chrome, Samsung Internet, Brave, Cromite, Edge and, spelled cache/cache, "
-                 "Opera); the apps that embed a WebView keep theirs under cache/WebView and are not read here. "
+                 "Opera); the apps that embed a WebView keep theirs under cache/WebView and are not read here. The three images with entries directly under cache/Cache give 7,972 entries, all with entry "
+                 "version 5 and an index of version 9 listing as many entries as the folder holds; none was "
+                 "skipped, one had response info that did not read, and 4 gzip bodies did not decode. The "
+                 "counts given below for the tested images were taken before entries directly under cache/Cache were read. "
                  "The file layout is Chromium's: a SimpleFileHeader (magic 0xfcfb6d1ba7725c30, version, key "
                  "length, key hash), the key, stream 1, an EOF record, stream 0, an optional SHA-256 of the key "
                  "and a second EOF record (magic 0xf4fa6f45970d41d8, flags, CRC, stream size); the _1 file holds "
@@ -48,6 +53,8 @@ __artifacts_v2__ = {
                  "not a browsing history: an absent URL is not evidence it was never fetched."
                  " After the headers the pickle holds, each only when its flag bit is set, the certificate chain, the certificate status, the security bits, the SSL connection status, signed certificate timestamps and vary data, then the address of the socket that fetched the response and its port (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.cc#L217-L278, written at #L540-L541). Chromium describes that address as the remote address of the socket which fetched the resource (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.h#L143-L150); whether it was the origin server or a proxy is not established from the entry. Remote IP is that address as stored and Remote Port its port. Vary data is stepped over in the two layouts HttpVaryData::InitFromPickle accepts, a hash type and a digest, or a 16-byte digest alone (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_vary_data.cc#L125-L188). The choice between them is this module's own rule: a first value that is not a hash type, or a typed read that leaves no address after it, is read as the 16-byte form. An entry with signed certificate timestamps stored is not read past them, and its Remote IP and Remote Port are blank; the run log counts the entries whose address was not read, with the reason. Leaf Certificate SHA-256 is the SHA-256 of the first certificate of the stored chain, which Chromium takes as the certificate and the rest as its intermediates (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/cert/x509_certificate.cc#L194-L211); the certificate itself is not decoded here. Unused Since Prefetch is Yes when flag bit 21 is set: Chromium describes it as an entry originally fetched for a prefetch and not used since, and flips it when a prefetch request uses an entry that has it unset or a request that is not a prefetch uses one that has it set (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.h#L124-L126, https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_cache_transaction.cc#L1813-L1821). Truncated is Yes when flag bit 12 is set, which Chromium describes as the request having been cancelled before completion (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.cc#L74-L75); such a body can be incomplete. Cached Media is the stream 1 body when its leading bytes are a picture, video or audio signature the type sniffer knows, an SVG document (its root element is svg) with Content Type image/svg+xml, or an MPEG transport stream with Content Type video/mp2t whose packets start with the 0x47 sync byte; a Content Type alone does not make a body media. A body stored zstd-compressed on disk (extra flag bit 4, https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.cc#L158-L160) is decompressed first, a branch the unit tests and the corpus runs below did not show exercised, and a Content-Encoding of exactly gzip, deflate, br or zstd is then undone; any other value leaves the body as stored. zstd is decoded only on Python 3.14 or later, whose decoder can stop at a size limit. Decoding stops at 128 MiB or after 64 gzip members, and a body that would go past either is kept as stored and counted in the run log. A body that does not decode is kept as stored and counted in the run log, and it is shown only if it still meets the Cached Media rule. Sparse _s files (https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/disk_cache/simple/simple_util.cc#L77-L80) are not read here, so a body Chromium stored as ranges is not shown. On pixel7a_a14 (Chrome, Brave, DuckDuckGo, Edge and Opera, 6,737 entries) Remote IP was filled on every entry, 6,454 IPv4 and 283 IPv6, Remote Port was 443 on 6,731 and 80 on 6, and Leaf Certificate SHA-256 was filled on 6,731. Cached Media was shown on 2,219 entries: 2,085 of the 2,359 with an image Content Type (the other 274 have an empty body), 129 of the 136 video, 3 application and 2 with no Content Type; on those 2,219 the HTTP status was 200 or 404, and where Content-Length is stored it equals Body Bytes. 3 bodies did not decode (2 br, 1 gzip) and were kept as stored. One entry carried Unused Since Prefetch and none Truncated. On cookbook_a11 (Samsung Internet, 1,254 entries) Remote IP and Leaf Certificate SHA-256 were filled on every entry, Cached Media was shown on 366; its 50 video/MP2T bodies do not start with the 0x47 sync byte and are not shown, and one image/webp entry carried Truncated with 4,233 stored bytes against a Content-Length of 11,538; none carried Unused Since Prefetch. On russell_a14 (Chrome, 19,653 entries) Remote IP was filled on 19,646 and Leaf Certificate SHA-256 on 19,640; the 7 entries with no Remote IP have no response info that reads, and their times and headers are blank too. Cached Media was shown on 6,513, 93 entries carried Unused Since Prefetch, and one image/jpeg entry carried Truncated with 25,797 stored bytes against a Content-Length of 34,686. The pickle holds the response's headers and no request header in readable form, so the page that requested a resource (its Referer) is not recorded here. On emu_a16_chrome_cache_known_20261209, Chrome 133.0.6943.137 on an Android 16 emulator loaded two pages with four images from a server that logged each request, in two rounds, the second starting about 83 seconds after the last request of the first (the second round from the cache, with no request reaching the server), and one image was saved with Download image. Its 7 entries for that server matched the log: URL, HTTP Status, Content Type and Body Bytes on all 7; Remote IP 10.0.2.2 and Remote Port 8765, the server as the emulator reaches it; Request Time 0.013 to 0.015 seconds before the logged time, and Response Time within 0.013 seconds of it on 6 and 0.49 seconds after it on one page. Leaf Certificate SHA-256 was blank on all 7, which were plain HTTP. Cached Media was shown for the 4 images, each with the sha256 the server logged for the body it sent. On the 6 entries the second round used, Last Used fell between the second of the action that used it and 2 seconds later, the saved image's in the second Download image was tapped; the favicon entry kept a first-round Last Used. Checked outside the artifact, the saved file in Download had the same sha256 as its Cached Media body.",
         "paths": ('*/cache/[Cc]ache/Cache_Data/*',
+                  '*/cache/[Cc]ache/[0-9a-f]*_[01]',
+                  '*/cache/[Cc]ache/index-dir/the-real-index',
                   '*/com.duckduckgo.mobile.android/cache/WebView/*/HTTP Cache/Cache_Data/*'),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -68,13 +75,13 @@ __artifacts_v2__ = {
             "emu_a15_oss_v9": "Android 15 | 69 rows",
             "emu_a16_chrome_cache_known_20261209": "Android 16, Chrome 133.0.6943.137 | 25 rows",
             "falken_a326u_a13": "Android 13 | 1013 rows",
-            "galaxys10_a10": "Android 10 | 0 rows",
+            "galaxys10_a10": "Android 10 | 847 rows",
             "hc_pixel8pro_a16": "Android 16 | 4879 rows",
             "hc_pixel8pro_a17": "Android 17 | 5047 rows",
             "hc_pixel8pro_a17_ail": "0 rows",
             "kevin_pocox7_a15": "Android 15 | 39865 rows",
-            "pixel3_a11": "Android 11 | 0 rows",
-            "pixel3_a12": "Android 12 | 0 rows",
+            "pixel3_a11": "Android 11 | 2044 rows",
+            "pixel3_a12": "Android 12 | 5081 rows",
             "pixel7a_a14": "Android 14 | 6737 rows",
             "russell_a14": "Android 14 | 19653 rows",
             "russell_pixel6a_a13": "Android 13 | 12177 rows",
@@ -92,10 +99,10 @@ __artifacts_v2__ = {
                        "number of entries its index lists, the size it records and the entry files present.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-12-09",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Read from index-dir/the-real-index in each Cache_Data folder the Entries artifact covers. The "
+        "notes": "Read from index-dir/the-real-index in each cache folder the Entries artifact covers. The "
                  "file is a base::Pickle with a CRC header, then magic 0x656e74657220796f, version, entry count, "
                  "cache size and the reason the index was written, then one record per entry (hash, last used "
                  "time, packed size) and the cache's last modified time. Reference: Chromium, "
@@ -103,15 +110,17 @@ __artifacts_v2__ = {
                  "5babd82a3403ae4c580afc34df4c677d70779b52. Cache Last Modified and the counts are those "
                  "values, Index Version is the version field (9 on every tested index); Write Reason is the stored integer, whose names are Chromium's own enum and are not "
                  "interpreted here. Entry Files Present counts the _0 files in the same "
-                 "Cache_Data folder as the index; the paths match those files as well as the "
+                 "folder as the index; the paths match those files as well as the "
                  "index, so the count is the same whether or not the HTTP Cache Entries artifact "
-                 "is selected, and it includes an entry file that artifact skips. A Cache_Data "
+                 "is selected, and it includes an entry file that artifact skips. A cache "
                  "folder with no index gives no row. A difference from Entries Listed "
                  "means the index and the entry files in the extraction do not agree; the cause "
                  "is not established. On the tested "
                  "images 5 of 57 indexes differed, one listing 6,233 entries beside no entry "
                  "files, and one Chrome cache had an index-dir folder with no index file at all.",
         "paths": ('*/cache/[Cc]ache/Cache_Data/*',
+                  '*/cache/[Cc]ache/[0-9a-f]*_[01]',
+                  '*/cache/[Cc]ache/index-dir/the-real-index',
                   '*/com.duckduckgo.mobile.android/cache/WebView/*/HTTP Cache/Cache_Data/*'),
         "output_types": "standard",
         "artifact_icon": "list",
@@ -132,13 +141,13 @@ __artifacts_v2__ = {
             "emu_a15_oss_v9": "Android 15 | 2 rows",
             "emu_a16_chrome_cache_known_20261209": "Android 16, Chrome 133.0.6943.137 | 1 row",
             "falken_a326u_a13": "Android 13 | 2 rows",
-            "galaxys10_a10": "Android 10 | 0 rows",
+            "galaxys10_a10": "Android 10 | 1 row",
             "hc_pixel8pro_a16": "Android 16 | 4 rows",
             "hc_pixel8pro_a17": "Android 17 | 4 rows",
             "hc_pixel8pro_a17_ail": "0 rows",
             "kevin_pocox7_a15": "Android 15 | 1 row",
-            "pixel3_a11": "Android 11 | 0 rows",
-            "pixel3_a12": "Android 12 | 0 rows",
+            "pixel3_a11": "Android 11 | 3 rows",
+            "pixel3_a12": "Android 12 | 4 rows",
             "pixel7a_a14": "Android 14 | 5 rows",
             "russell_a14": "Android 14 | 1 row",
             "russell_pixel6a_a13": "Android 13 | 3 rows",
