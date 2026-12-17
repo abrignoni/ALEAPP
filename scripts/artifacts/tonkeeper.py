@@ -32,6 +32,13 @@ Sources, Tonkeeper's published Android code at commit 67154ca2ec75f62a46cc392657
   Database version 4 renamed client_id to id and network to mode and added provider,
   wallet_id and key_pair (apps/wallet/data/dapps/src/main/java/com/tonapps/wallet/data/dapps/source/DappsDatabase.kt#L132-L205).
   key_pair is a session key pair and source a WalletConnect connection object: neither is read.
+* events.db: spam.body is Serializer.toJSON of a TonAPI AccountEvent, spam.date its timestamp and
+  spam.account_id the raw account (apps/wallet/data/events/src/main/java/com/tonapps/wallet/data/events/source/DatabaseSource.kt#L46-L54);
+  rows are written for events with is_scam and for events the user marks as spam, and deleted when
+  unmarked (apps/wallet/data/events/src/main/java/com/tonapps/wallet/data/events/EventsRepository.kt#L208-L210, #L222-L246, #L268-L269).
+  The events table is written by insertEvent (DatabaseSource.kt#L104-L110), which nothing calls.
+  The AccountEvent, Action, TonTransferAction and JettonTransferAction fields are TonAPI's
+  (tonapi/tonkeeper/src/main/kotlin/io/tonapi/models/).
 * backup.backup: date is epoch milliseconds (apps/wallet/data/backup/src/main/java/com/tonapps/wallet/data/backup/source/LocalDataSource.kt#L61-L74).
 """
 
@@ -64,18 +71,39 @@ __artifacts_v2__ = {
                  "in brackets (WalletVersion and WalletType in Tonkeeper's code); an unknown number is shown "
                  "as stored. Wallet Name is the accountName at the head of the label blob; the emoji and "
                  "colour stored after it are not read.\n"
-                 "Backup Recorded is the latest backup.date for the wallet, epoch milliseconds. Tonkeeper "
+                 "Backup Recorded is the latest valid backup.date for the wallet, epoch milliseconds. Tonkeeper "
                  "writes that record in several cases, including when a wallet is imported from its "
                  "recovery phrase, when a new wallet's backup step or recovery phrase check is completed, and "
                  "when a wallet is moved to a new version, so it does not by itself show that the recovery "
                  "phrase was written down. "
                  "Backup Source is backup.source as stored.\n"
-                 "A database with a pending rollback journal is read through scripts/sqlite_journal.py. "
-                 "Not read: the ledger and keystone columns, collectibles, events.db, RKStorage and the "
-                 "app's other stores.",
+                 "A database with a pending rollback journal is read through scripts/sqlite_journal.py. No key, "
+                 "seed, recovery phrase or password is read: the wallet table holds public keys only.\n"
+                 "Not read: the ledger and keystone columns (hardware wallet identifiers); collectibles (NFT "
+                 "metadata the app fetches for display); RKStorage (key-value state of the app's React Native "
+                 "parts, browser and TON Connect app lists); events.db (see Tonkeeper - Spam Events); and the "
+                 "app's caches and analytics databases (com.google.android.datatransport.events, "
+                 "google_app_measurement_local.db).",
         "paths": ('*/com.ton_keeper/databases/account*', '*/com.ton_keeper/databases/backup*'),
         "output_types": "standard",
         "artifact_icon": "dollar-sign",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows (no file matched)",
+            "cookbook_a11": "Android 11 | 0 rows (no file matched)",
+            "pixel3_a11": "Android 11 | 0 rows (no file matched)",
+            "pixel3_a12": "Android 12 | 0 rows (no file matched)",
+            "hickman_a13": "Android 13 | 0 rows (no file matched)",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (no file matched)",
+            "sharon_a13": "Android 13 | 0 rows (no file matched)",
+            "userb2_a13": "Android 13 | 0 rows (no file matched)",
+            "russell_a14": "Android 14 | 0 rows (no file matched)",
+            "sharon_a14": "Android 14 | 0 rows (no file matched)",
+            "samsunga53_a14": "Android 14 | 0 rows (no file matched)",
+            "pixel7a_a14": "Android 14 | 0 rows (no file matched)",
+            "anne_a15": "Android 15 | 0 rows (no file matched)",
+            "kevin_pocox7_a15": "Android 15 | 0 rows (no file matched)",
+            "df020_mavic_pro_android": "0 rows (no file matched)",
+        },
     },
     "tonkeeper_dapp_connections": {
         "name": "Tonkeeper - dApp Connections",
@@ -89,7 +117,10 @@ __artifacts_v2__ = {
         "notes": "Read from the connect table of every Android user's databases/dapps, with the app table "
                  "for the dApp's name (Android User and storage paths as in Tonkeeper - Wallets). Both table "
                  "layouts are read: the earlier one (client_id, network) and the one Tonkeeper's dapps "
-                 "database version 4 uses (id, mode, provider). Rows of every provider are reported.\n"
+                 "database version 4 uses (id, mode, provider, wallet_id). Rows of every provider are reported.\n"
+                 "Wallet ID is connect.wallet_id, which only the version 4 layout has; a WalletConnect "
+                 "connection can carry a wallet id and no account. Wallet ID was empty on every row of the "
+                 "tested extractions, which hold the earlier layout. "
                  "Connected is connect.timestamp, epoch seconds. Raw Address is connect.account_id as stored, "
                  "and Wallet Address its non-bounceable user-friendly form, given only when Network is "
                  "mainnet or testnet, since that form encodes the network. Network is the TON network "
@@ -105,12 +136,83 @@ __artifacts_v2__ = {
         "paths": ('*/com.ton_keeper/databases/dapps*',),
         "output_types": "standard",
         "artifact_icon": "link",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows (no file matched)",
+            "cookbook_a11": "Android 11 | 0 rows (no file matched)",
+            "pixel3_a11": "Android 11 | 0 rows (no file matched)",
+            "pixel3_a12": "Android 12 | 0 rows (no file matched)",
+            "hickman_a13": "Android 13 | 0 rows (no file matched)",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (no file matched)",
+            "sharon_a13": "Android 13 | 0 rows (no file matched)",
+            "userb2_a13": "Android 13 | 0 rows (no file matched)",
+            "russell_a14": "Android 14 | 0 rows (no file matched)",
+            "sharon_a14": "Android 14 | 0 rows (no file matched)",
+            "samsunga53_a14": "Android 14 | 0 rows (no file matched)",
+            "pixel7a_a14": "Android 14 | 0 rows (no file matched)",
+            "anne_a15": "Android 15 | 0 rows (no file matched)",
+            "kevin_pocox7_a15": "Android 15 | 0 rows (no file matched)",
+            "df020_mavic_pro_android": "0 rows (no file matched)",
+        },
+    },
+    "tonkeeper_spam_events": {
+        "name": "Tonkeeper - Spam Events",
+        "description": "Account events Tonkeeper kept in the spam table of its events.db: when, the wallet "
+                       "account, and for each action its type, the app's one-line description and value, "
+                       "sender, recipient, amount and comment",
+        "author": "@prcharan592",
+        "creation_date": "2026-12-16",
+        "last_update_date": "2026-12-16",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "Read from the spam table of every Android user's databases/events.db (Android User and "
+                 "storage paths as in Tonkeeper - Wallets). Each spam row holds one TonAPI AccountEvent as "
+                 "JSON; one row is reported per action of the event, or one row for an event with none.\n"
+                 "Tonkeeper writes a spam row for an event TonAPI returned with is_scam true and for an event "
+                 "the user marks as spam in the app, and deletes the row when the user unmarks it. So Scam "
+                 "per TonAPI is is_scam as stored: a row where it is No can only have come from the user "
+                 "marking the event. These are events the app hides from the wallet's history, not the "
+                 "history itself.\n"
+                 "Event Time is the event's timestamp, epoch seconds. Account is spam.account_id as stored "
+                 "(the wallet the event was fetched for) and Network the spam row's testnet flag. Action Type, "
+                 "Status, Description and Value are the action's type, status and simple_preview description "
+                 "and value as TonAPI sent them. Sender, Recipient, Amount (smallest unit), Asset and Comment "
+                 "come from a TonTransfer (Asset TON, amount in nanoton) or JettonTransfer (Asset the jetton's "
+                 "symbol, amount in its smallest unit) action and are blank for other action types. An "
+                 "encrypted comment is not decrypted. A body that is not valid JSON is logged and skipped.\n"
+                 "On the two real extractions tested, Network held mainnet, Scam per TonAPI held Yes, Status "
+                 "held ok and In Progress held No on every row, and Android User and Account each held one "
+                 "value on every row of one of them; every row matched an independent read of the JSON.\n"
+                 "Not read: the events table of the same database. Tonkeeper's code at the commit cited in "
+                 "the module writes it from no code path (DatabaseSource.insertEvent has no caller), its body "
+                 "is a marshalled Parcel of the app's TxEvent object rather than a published format, and it "
+                 "held no rows on the tested extractions.",
+        "paths": ('*/com.ton_keeper/databases/events.db*',),
+        "output_types": "standard",
+        "artifact_icon": "alert-triangle",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | 0 rows (no file matched)",
+            "cookbook_a11": "Android 11 | 0 rows (no file matched)",
+            "pixel3_a11": "Android 11 | 0 rows (no file matched)",
+            "pixel3_a12": "Android 12 | 0 rows (no file matched)",
+            "hickman_a13": "Android 13 | 0 rows (no file matched)",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (no file matched)",
+            "sharon_a13": "Android 13 | 0 rows (no file matched)",
+            "userb2_a13": "Android 13 | 0 rows (no file matched)",
+            "russell_a14": "Android 14 | 0 rows (no file matched)",
+            "sharon_a14": "Android 14 | 0 rows (no file matched)",
+            "samsunga53_a14": "Android 14 | 0 rows (no file matched)",
+            "pixel7a_a14": "Android 14 | 0 rows (no file matched)",
+            "anne_a15": "Android 15 | 0 rows (no file matched)",
+            "kevin_pocox7_a15": "Android 15 | 0 rows (no file matched)",
+            "df020_mavic_pro_android": "0 rows (no file matched)",
+        },
     },
 }
 
 import base64
 import binascii
 import hashlib
+import json
 import re
 import sqlite3
 import struct
@@ -142,6 +244,9 @@ CONNECTION_TYPES = {1: 'Internal', 2: 'External'}
 V5R1_CODE_HASH = bytes.fromhex('20834b7b72b112147e1b2fb457b84e74d1a30f04f737d4f62a668e9552d2b72f')
 V5R1_CODE_DEPTH = 6
 
+
+#: Exactly 64 hexadecimal digits, the account id of a raw address.
+_HEX64 = re.compile(r'[0-9a-fA-F]{64}')
 
 #: An optional sign and ASCII digits: str.isdigit() also accepts characters such as '²' that int() refuses.
 _INTEGER = re.compile(r'[+-]?[0-9]+')
@@ -215,9 +320,10 @@ def friendly_address(account, workchain=0, testnet=False, bounceable=False):
 
 
 def parse_raw_address(text):
-    """(workchain, account id) from "<workchain>:<64 hex>", or None."""
+    """(workchain, account id) from "<workchain>:<64 hex digits>", or None."""
     chain, separator, hexpart = str(text or '').partition(':')
-    if not separator or len(hexpart) != 64:
+    # Exactly 64 hex digits: bytes.fromhex() would also skip whitespace and return fewer than 32 bytes.
+    if not separator or not _HEX64.fullmatch(hexpart):
         return None
     try:
         workchain = int(chain)
@@ -300,7 +406,8 @@ def _read_connections(db):
         return _NO_TABLE
     # Only these columns: key_pair (a session key pair), source and topic are never selected.
     fields = ', '.join(f'c."{column}"' if column and column in columns else 'NULL'
-                       for column in ('timestamp', 'app_url', 'account_id', network, 'type', 'provider', client))
+                       for column in ('timestamp', 'app_url', 'account_id', network, 'type', 'provider', client,
+                                      'wallet_id'))
     name = 'NULL'
     join = ''
     if 'app_url' in columns and {'url', 'name'} <= _columns(db, 'app'):
@@ -321,10 +428,11 @@ def _latest_backups(context):
             continue
         read.append(path)
         for wallet_id, date, source in rows:
+            # Only a valid time is ranked, so a malformed date can neither win nor lend its source.
+            moment = _utc(date, 'milliseconds')
             key = (user, wallet_id)
-            stamp = _int(date)
-            if wallet_id and (key not in latest or (stamp or 0) > (_int(latest[key][0]) or 0)):
-                latest[key] = (date, source)
+            if wallet_id and moment and (key not in latest or moment > latest[key][0]):
+                latest[key] = (moment, source)
     return latest, read
 
 
@@ -354,7 +462,7 @@ def tonkeeper_wallets(context):
             key = bytes(public_key).hex() if isinstance(public_key, (bytes, bytearray, memoryview)) else \
                 ('' if public_key is None else str(public_key))
             rows.append((
-                _utc(stamp, 'milliseconds'), user, label_name(label),
+                stamp or '', user, label_name(label),
                 friendly_address(account, testnet=testnet) if account else '',
                 f'0:{account.hex()}' if account else '',
                 key, _named(version, VERSIONS), _named(kind, TYPES), wallet_id or '',
@@ -383,7 +491,7 @@ def tonkeeper_dapp_connections(context):
                     'id and account_id; no rows')
             continue
         rows = []
-        for stamp, app_url, account_id, network, kind, provider, client_id, name in connections:
+        for stamp, app_url, account_id, network, kind, provider, client_id, wallet_id, name in connections:
             parsed = parse_raw_address(account_id)
             network_id = _int(network)
             # The friendly form encodes the network, so it is given only for a network the app defines.
@@ -391,12 +499,92 @@ def tonkeeper_dapp_connections(context):
                 if parsed and network_id in NETWORKS else ''
             rows.append((
                 _utc(stamp, 'seconds'), user, name or '', app_url or '', friendly, account_id or '',
+                '' if wallet_id is None else str(wallet_id),
                 _named(network, NETWORKS), _named(kind, CONNECTION_TYPES), provider or '', client_id or '',
             ))
         file_rows.append((path, rows))
 
     data_headers = (
         ('Connected', 'datetime'), 'Android User', 'dApp Name', 'dApp URL', 'Wallet Address', 'Raw Address',
-        'Network', 'Connection Type', 'Provider', 'Client ID',
+        'Wallet ID', 'Network', 'Connection Type', 'Provider', 'Client ID',
+    )
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
+
+
+def _spam_rows(db):
+    if not {'account_id', 'body'} <= _columns(db, 'spam'):
+        return _NO_TABLE
+    testnet = 'testnet' if 'testnet' in _columns(db, 'spam') else 'NULL'
+    return db.execute(f'SELECT account_id, {testnet}, body FROM spam ORDER BY rowid').fetchall()
+
+
+def _account(value):
+    """The address of a TonAPI AccountAddress object, or ''."""
+    return str(value.get('address') or '') if isinstance(value, dict) else ''
+
+
+def _transfer(action):
+    """(sender, recipient, amount, asset, comment) of a TonTransfer or JettonTransfer action, else blanks."""
+    kind = action.get('type')
+    detail = action.get(kind) if kind in ('TonTransfer', 'JettonTransfer') else None
+    if not isinstance(detail, dict):
+        return '', '', '', '', ''
+    if kind == 'TonTransfer':
+        asset = 'TON'
+    else:
+        jetton = detail.get('jetton')
+        asset = str(jetton.get('symbol') or '') if isinstance(jetton, dict) else ''
+    amount = detail.get('amount')
+    return (_account(detail.get('sender')), _account(detail.get('recipient')),
+            '' if amount is None else str(amount), asset, str(detail.get('comment') or ''))
+
+
+@artifact_processor
+def tonkeeper_spam_events(context):
+    file_rows = []
+    sources = []
+    for path, user in user_files(context, 'events.db', keep_differing_views=True):
+        spam = _read(context, path, _spam_rows, 'Tonkeeper events.db')
+        if spam is None:
+            continue
+        sources.append(path)
+        if spam is _NO_TABLE:
+            logfunc(f'Tonkeeper events.db: {context.get_relative_path(path)} has no spam table with account_id '
+                    'and body; no rows')
+            continue
+        rows = []
+        skipped = 0
+        for account_id, testnet, body in spam:
+            try:
+                event = json.loads(bytes(body).decode('utf-8') if isinstance(body, (bytes, memoryview)) else body)
+            except (TypeError, ValueError):
+                skipped += 1
+                continue
+            if not isinstance(event, dict):
+                skipped += 1
+                continue
+            flag = _int(testnet)
+            common = (
+                _utc(event.get('timestamp'), 'seconds'), user, account_id or '',
+                {0: 'mainnet', 1: 'testnet'}.get(flag, '' if testnet is None else str(testnet)),
+                {True: 'Yes', False: 'No'}.get(event.get('is_scam'), ''),
+            )
+            tail = (str(event.get('event_id') or ''), {True: 'Yes', False: 'No'}.get(event.get('in_progress'), ''))
+            actions = [action for action in event.get('actions') or () if isinstance(action, dict)]
+            for action in actions or [{}]:
+                preview = action.get('simple_preview') if isinstance(action.get('simple_preview'), dict) else {}
+                rows.append(common + (
+                    str(action.get('type') or ''), str(action.get('status') or ''),
+                    str(preview.get('description') or ''), str(preview.get('value') or ''),
+                ) + _transfer(action) + tail)
+        if skipped:
+            logfunc(f'Tonkeeper events.db: {context.get_relative_path(path)}: {skipped} spam row(s) without a '
+                    'readable JSON body skipped')
+        file_rows.append((path, rows))
+
+    data_headers = (
+        ('Event Time', 'datetime'), 'Android User', 'Account', 'Network', 'Scam per TonAPI', 'Action Type',
+        'Status', 'Description', 'Value', 'Sender', 'Recipient', 'Amount (smallest unit)', 'Asset', 'Comment',
+        'Event ID', 'In Progress',
     )
     return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)

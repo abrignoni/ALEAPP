@@ -10,15 +10,15 @@
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/tonkeeper/testdata.tonkeeper.tonkeeper_wallets.case1.zip",
-    "start_time": "2026-12-16T09:41:01.523879+00:00",
-    "end_time": "2026-12-16T09:41:01.550796+00:00",
-    "run_time_seconds": 0.0008420944213867188,
+    "start_time": "2026-12-16T15:05:06.332212+00:00",
+    "end_time": "2026-12-16T15:05:06.368082+00:00",
+    "run_time_seconds": 0.0014684200286865234,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-16T09:41:01.547101",
-      "message": "File not yet committed to git"
+      "hash": "e5b9cf7354a8af771a233c6e823efe5f65762851",
+      "author_name": "Charan P R",
+      "author_email": "charan.pr@dsci.in",
+      "date": "2026-12-16T14:50:59+00:00",
+      "message": "Tonkeeper: wallet id, spam events and the review of a199305 (WIP)"
     }
   },
   "headers": [

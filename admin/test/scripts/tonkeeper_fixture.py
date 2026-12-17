@@ -3,9 +3,10 @@
 Every value is invented: the public keys are patterned placeholders (all 0x00, all 0x11,
 all 0xab), not keys from a device. The table layouts are the ones Tonkeeper's published
 Android code creates (github.com/tonkeeper/android, commit 67154ca2): account.wallet,
-backup.backup, and dapps in both its earlier layout (connect.client_id, network) and its
-version 4 layout (connect.id, mode, provider, wallet_id, key_pair). The version 4 key_pair
-holds the sentinel KEY_PAIR_SENTINEL, which no output may contain.
+backup.backup, dapps in both its earlier layout (connect.client_id, network) and its
+version 4 layout (connect.id, mode, provider, wallet_id, key_pair), and events.db (spam rows
+holding TonAPI AccountEvent JSON, and an events row holding a Parcel). The version 4 key_pair
+and the events body hold sentinels, which no output may contain.
 
 The expected addresses in KNOWN_ADDRESSES were computed with @ton/ton's WalletContractV5R1
 and @ton/core's Address.toString, an implementation independent of the parser.
@@ -15,6 +16,7 @@ the zip used for the committed test case (make_test_data.py tonkeeper --case 1 -
 
     python admin/test/scripts/tonkeeper_fixture.py <output zip>
 """
+import json
 import os
 import sqlite3
 import struct
@@ -130,17 +132,64 @@ def build_dapps_v4(path):
                 '`wallet_id` TEXT, `app_url` TEXT, `timestamp` INTEGER, `account_id` TEXT, `mode` INTEGER DEFAULT 1, '
                 '`type` INTEGER, `topic` TEXT, `source` TEXT, `key_pair` BLOB, PRIMARY KEY(`id`))', 'connect',
            [('cc' * 32, 'ton_connect', 'wallet-default', DAPP_URL, T0_SECONDS + 180,
-             KNOWN_ADDRESSES[(KEY_ZERO, -239)][0], -239, 1, None, 'SYNTHETIC-SOURCE', KEY_PAIR_SENTINEL)])
+             KNOWN_ADDRESSES[(KEY_ZERO, -239)][0], -239, 1, None, 'SYNTHETIC-SOURCE', KEY_PAIR_SENTINEL),
+            ('dd' * 32, 'wallet_connect', 'wallet-testnet', 'https://wc.example.invalid', T0_SECONDS + 240,
+             None, 1, 2, 'synthetic-topic', 'SYNTHETIC-SOURCE', None)])
+    con.commit()
+    con.close()
+
+
+def _account(address):
+    return {'address': address, 'is_scam': False, 'is_wallet': True}
+
+
+def _event(event_id, timestamp, is_scam, actions):
+    return {'event_id': event_id, 'account': _account(KNOWN_ADDRESSES[(KEY_ZERO, -239)][0]), 'timestamp': timestamp,
+            'actions': actions, 'is_scam': is_scam, 'lt': 1, 'in_progress': False, 'extra': 0, 'progress': 1.0}
+
+
+SENDER = '0:' + '22' * 32
+TON_SPAM = _event('ee' * 32, T0_SECONDS + 300, True, [{
+    'type': 'TonTransfer', 'status': 'ok', 'base_transactions': [],
+    'simple_preview': {'name': 'Ton Transfer', 'description': 'Received 0.000000001 TON', 'accounts': [],
+                       'value': '0.000000001 TON'},
+    'TonTransfer': {'sender': _account(SENDER), 'recipient': _account(KNOWN_ADDRESSES[(KEY_ZERO, -239)][0]),
+                    'amount': 1, 'comment': 'synthetic comment'}}])
+JETTON_MARKED = _event('ff' * 32, T0_SECONDS + 360, False, [{
+    'type': 'JettonTransfer', 'status': 'failed', 'base_transactions': [],
+    'simple_preview': {'name': 'Jetton Transfer', 'description': 'Sent 2.5 SYN', 'accounts': [], 'value': '2.5 SYN'},
+    'JettonTransfer': {'senders_wallet': '0:' + '33' * 32, 'recipients_wallet': '0:' + '44' * 32,
+                       'amount': '2500000000', 'jetton': {'address': '0:' + '55' * 32, 'name': 'Synthetic',
+                                                          'symbol': 'SYN', 'decimals': 9, 'image': '',
+                                                          'verification': 'none', 'score': 0},
+                       'sender': _account(KNOWN_ADDRESSES[(KEY_ZERO, -239)][0]), 'recipient': _account(SENDER)}}])
+NO_ACTIONS = _event('aa' * 31 + 'ab', T0_SECONDS + 420, True, [])
+EVENTS_SENTINEL = b'SYNTHETIC-PARCEL-MUST-NOT-BE-REPORTED'
+
+
+def build_events(path):
+    """events.db as Tonkeeper's DatabaseSource creates it: spam (JSON bodies) and events (Parcel bodies)."""
+    con = sqlite3.connect(path)
+    raw = KNOWN_ADDRESSES[(KEY_ZERO, -239)][0]
+    _table(con, "CREATE TABLE spam (event_id TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, testnet INTEGER NOT NULL, "
+                "body BLOB,date INTEGER NOT NULL DEFAULT (strftime('%s', 'now')))", 'spam',
+           [(event['event_id'], raw, 0, json.dumps(event), event['timestamp'])
+            for event in (TON_SPAM, JETTON_MARKED, NO_ACTIONS)]
+           + [('99' * 32, raw, 1, 'not json', T0_SECONDS)])
+    _table(con, "CREATE TABLE events (event_id TEXT NOT NULL UNIQUE, account_key TEXT NOT NULL, body BLOB,"
+                "date INTEGER NOT NULL DEFAULT (strftime('%s', 'now')))", 'events',
+           [('88' * 32, 'synthetic-key', EVENTS_SENTINEL, T0_SECONDS)])
     con.commit()
     con.close()
 
 
 def write_zip(target):
     with tempfile.TemporaryDirectory() as folder:
-        for name, builder in (('account', build_account), ('backup', build_backup), ('dapps', build_dapps_v3)):
+        for name, builder in (('account', build_account), ('backup', build_backup), ('dapps', build_dapps_v3),
+                              ('events.db', build_events)):
             builder(os.path.join(folder, name))
         with zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED) as archive:
-            for name in ('account', 'backup', 'dapps'):
+            for name in ('account', 'backup', 'dapps', 'events.db'):
                 archive.write(os.path.join(folder, name), f'{USER_0}/{name}')
 
 

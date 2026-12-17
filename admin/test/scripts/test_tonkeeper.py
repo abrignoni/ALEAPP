@@ -1,11 +1,12 @@
-"""tonkeeper reads databases/account, backup and dapps of every Android user.
+"""tonkeeper reads databases/account, backup, dapps and events.db of every Android user.
 
 The databases are synthetic, written by tonkeeper_fixture.py, so no value comes from an
 extraction. The expected addresses come from @ton/ton and @ton/core, not from the parser.
 The cases are the v5R1 address on mainnet and testnet, no address for another version, a
 Multichain wallet, a type the app does not define or a key that is not 32 bytes, malformed stored
 numbers, the label name, empty and missing tables and columns, every backup database read as a source,
-no friendly address on an unknown network, the stored codes named,
+no friendly address on an unknown network, the version 4 wallet id, a malformed backup date,
+the spam events of events.db (and its events table never read), the stored codes named,
 the latest backup record of the same Android user only, the earlier and the version 4 dapps
 layouts, the key_pair column never reported, storage views and users, a hot rollback journal,
 an unreadable file and the path patterns.
@@ -26,8 +27,11 @@ from scripts.artifacts import tonkeeper as module
 PACKAGE = fixture.PACKAGE
 WALLET_HEADERS = ('Backup Recorded', 'Android User', 'Wallet Name', 'Address', 'Raw Address', 'Public Key',
                   'Wallet Version', 'Wallet Type', 'Wallet ID', 'Backup Source')
-DAPP_HEADERS = ('Connected', 'Android User', 'dApp Name', 'dApp URL', 'Wallet Address', 'Raw Address', 'Network',
-                'Connection Type', 'Provider', 'Client ID')
+DAPP_HEADERS = ('Connected', 'Android User', 'dApp Name', 'dApp URL', 'Wallet Address', 'Raw Address', 'Wallet ID',
+                'Network', 'Connection Type', 'Provider', 'Client ID')
+SPAM_HEADERS = ('Event Time', 'Android User', 'Account', 'Network', 'Scam per TonAPI', 'Action Type', 'Status',
+                'Description', 'Value', 'Sender', 'Recipient', 'Amount (smallest unit)', 'Asset', 'Comment',
+                'Event ID', 'In Progress')
 
 
 def digest(path):
@@ -50,7 +54,8 @@ class Helpers(unittest.TestCase):
         raw = fixture.KNOWN_ADDRESSES[(fixture.KEY_ZERO, -239)][0]
         self.assertEqual(module.parse_raw_address(raw), (0, bytes.fromhex(raw[2:])))
         self.assertEqual(module.parse_raw_address('-1:' + 'ab' * 32)[0], -1)
-        for text in (None, '', '0:abcd', 'x:' + 'ab' * 32, '0:' + 'zz' * 32, '999:' + 'ab' * 32, 'ab' * 32):
+        for text in (None, '', '0:abcd', 'x:' + 'ab' * 32, '0:' + 'zz' * 32, '999:' + 'ab' * 32, 'ab' * 32,
+                     '0:' + 'ab' * 31 + '  ', '0:' + 'ab' * 31 + ' a', '0: ' + 'ab' * 31 + 'a'):
             self.assertIsNone(module.parse_raw_address(text), repr(text))
 
     def test_label_name(self):
@@ -180,6 +185,14 @@ class TonkeeperArtifacts(unittest.TestCase):
         self.assertTrue({str(self._path('data/data', 'backup')), str(self._path('data/user/10', 'backup'))}
                         <= set(source.split('\n')))
 
+    def test_a_malformed_backup_date_neither_wins_nor_lends_its_source(self):
+        backups = ((fixture.T0_MS, 'wallet-default', 'LOCAL'), (10 ** 17, 'wallet-default', 'BAD'),
+                   ('not a date', 'wallet-default', 'WORSE'))
+        _, rows, _, _ = self._run(module.tonkeeper_wallets, self._stores(backup={'backups': backups}))
+        main = next(dict(zip(WALLET_HEADERS, row)) for row in rows if row[8] == 'wallet-default')
+        self.assertEqual((main['Backup Recorded'], main['Backup Source']),
+                         (module._utc(fixture.T0_MS, 'milliseconds'), 'LOCAL'))  # pylint: disable=protected-access
+
     def test_backups_belong_to_their_own_android_user(self):
         files = self._stores('data/data', backup={'backups': ()})
         files += self._stores('data/user/10', account={'wallets': fixture.WALLETS[:1]})
@@ -218,10 +231,10 @@ class TonkeeperArtifacts(unittest.TestCase):
     def test_dapps_version_4_layout_never_reports_the_key_pair(self):
         files = self._stores(dapps=fixture.build_dapps_v4)
         _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, files)
-        (row,) = rows
-        values = dict(zip(DAPP_HEADERS, row))
-        self.assertEqual((values['Provider'], values['Client ID'], values['Network']),
-                         ('ton_connect', 'cc' * 32, 'mainnet (-239)'))
+        self.assertEqual(len(rows), 2)
+        values = next(dict(zip(DAPP_HEADERS, row)) for row in rows if row[10] == 'cc' * 32)
+        self.assertEqual((values['Provider'], values['Client ID'], values['Network'], values['Wallet ID']),
+                         ('ton_connect', 'cc' * 32, 'mainnet (-239)', 'wallet-default'))
         text = repr(rows)
         self.assertNotIn(fixture.KEY_PAIR_SENTINEL.decode(), text)
         self.assertNotIn(fixture.KEY_PAIR_SENTINEL.hex(), text)
@@ -247,7 +260,7 @@ class TonkeeperArtifacts(unittest.TestCase):
         con.commit()
         con.close()
         _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, [str(path)])
-        self.assertEqual([(row[0], row[2], row[3], row[9]) for row in rows],
+        self.assertEqual([(row[0], row[2], row[3], row[10]) for row in rows],
                          [('', '', '', 'aa' * 32), ('', '', '', 'bb' * 32)])
 
     def test_no_friendly_address_for_an_unknown_network(self):
@@ -258,11 +271,71 @@ class TonkeeperArtifacts(unittest.TestCase):
         con.commit()
         con.close()
         _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, files)
-        by_client = {row[9]: dict(zip(DAPP_HEADERS, row)) for row in rows}
+        by_client = {row[10]: dict(zip(DAPP_HEADERS, row)) for row in rows}
         for client, network in (('aa' * 32, ''), ('bb' * 32, '1')):
             self.assertEqual(by_client[client]['Wallet Address'], '', client)
             self.assertTrue(by_client[client]['Raw Address'], client)
             self.assertEqual(by_client[client]['Network'], network, client)
+
+    def test_dapps_version_4_wallet_id_without_an_account(self):
+        _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, self._stores(dapps=fixture.build_dapps_v4))
+        wc = next(dict(zip(DAPP_HEADERS, row)) for row in rows if row[10] == 'dd' * 32)
+        self.assertEqual((wc['Wallet ID'], wc['Raw Address'], wc['Wallet Address'], wc['Provider'], wc['Network']),
+                         ('wallet-testnet', '', '', 'wallet_connect', '1'))
+        _, rows, _, _ = self._run(module.tonkeeper_dapp_connections, self._stores('data/user/10'))
+        self.assertEqual({row[6] for row in rows}, {''})
+
+    def test_spam_events(self):
+        path = self._path('data/data', 'events.db')
+        fixture.build_events(str(path))
+        headers, rows, source, log = self._run(module.tonkeeper_spam_events, [str(path)])
+        self.assertEqual(self._names(headers), SPAM_HEADERS)
+        self.assertEqual(source, str(path))
+        self.assertEqual(len(rows), 3)
+        by_id = {row[SPAM_HEADERS.index('Event ID')]: dict(zip(SPAM_HEADERS, row)) for row in rows}
+        ton = by_id['ee' * 32]
+        self.assertEqual((ton['Scam per TonAPI'], ton['Action Type'], ton['Status'], ton['Value']),
+                         ('Yes', 'TonTransfer', 'ok', '0.000000001 TON'))
+        self.assertEqual((ton['Sender'], ton['Amount (smallest unit)'], ton['Asset'], ton['Comment']),
+                         (fixture.SENDER, '1', 'TON', 'synthetic comment'))
+        self.assertEqual((ton['Account'], ton['Network'], ton['In Progress']),
+                         (fixture.KNOWN_ADDRESSES[(fixture.KEY_ZERO, -239)][0], 'mainnet', 'No'))
+        self.assertEqual(ton['Event Time'], module._utc(fixture.T0_SECONDS + 300, 'seconds'))  # pylint: disable=protected-access
+        jetton = by_id['ff' * 32]
+        self.assertEqual((jetton['Scam per TonAPI'], jetton['Status'], jetton['Asset'], jetton['Amount (smallest unit)'],
+                          jetton['Recipient'], jetton['Description']),
+                         ('No', 'failed', 'SYN', '2500000000', fixture.SENDER, 'Sent 2.5 SYN'))
+        empty = by_id['aa' * 31 + 'ab']
+        self.assertEqual((empty['Action Type'], empty['Sender'], empty['Scam per TonAPI']), ('', '', 'Yes'))
+        self.assertIn('1 spam row(s) without a readable JSON body skipped', log.call_args.args[0])
+        self.assertNotIn(fixture.EVENTS_SENTINEL.decode(), repr(rows))
+
+    def test_spam_events_never_query_the_events_table(self):
+        path = self._path('data/data', 'events.db')
+        fixture.build_events(str(path))
+        executed = []
+        con = sqlite3.connect(path)
+        con.set_trace_callback(executed.append)
+        module._spam_rows(con)  # pylint: disable=protected-access
+        con.close()
+        self.assertTrue(any('FROM spam' in sql for sql in executed))
+        self.assertFalse(any('FROM events' in sql or "'events'" in sql for sql in executed))
+
+    def test_spam_events_missing_table_and_views(self):
+        path = self._path('data/data', 'events.db')
+        con = sqlite3.connect(path)
+        con.execute('CREATE TABLE other (x)')
+        con.close()
+        _, rows, source, log = self._run(module.tonkeeper_spam_events, [str(path)])
+        self.assertEqual((rows, source), ([], str(path)))
+        self.assertIn('no spam table', log.call_args.args[0])
+        files = []
+        for prefix in ('data/user/0', 'data/user/999'):
+            other = self._path(prefix, 'events.db')
+            fixture.build_events(str(other))
+            files.append(str(other))
+        _, rows, _, _ = self._run(module.tonkeeper_spam_events, [str(path)] + files)
+        self.assertEqual(sorted(row[1] for row in rows), ['0'] * 3 + ['999'] * 3)
 
     def test_missing_tables_are_sources_without_rows(self):
         account = self._path('data/data', 'account')
