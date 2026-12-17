@@ -22,7 +22,7 @@ __artifacts_v2__ = {
                        "stored for each address",
         "author": "@prcharan592",
         "creation_date": "2026-12-16",
-        "last_update_date": "2026-12-16",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from the AssetAccount table of every Android user's databases/TrustSDK.db, "
@@ -65,8 +65,18 @@ __artifacts_v2__ = {
                  "Balances was empty on every row, Last Balance Increase was empty on every row "
                  "of one of them and on all but one row of the other, and Wallet ID held a single "
                  "id on every row of each. updatedAt held 13-digit integers and AssetInfo.decimals "
-                 "integers there. A database with a pending rollback journal is read through "
-                 "scripts/sqlite_journal.py. No key, seed, recovery phrase or password is read: the "
+                 "integers there.\n"
+                 "A database with a pending rollback journal is read from a temporary copy where SQLite rolls "
+                 "the journal back (scripts/sqlite_journal.py), so its rows show the database with the journal's "
+                 "pages restored. That is the state before the unfinished write when the journal belongs to the "
+                 "database's last write, which the integrity check does not establish. The rolled-back copy is "
+                 "used only if it passes SQLite's integrity check. Otherwise, and when the journal names a "
+                 "super-journal (never played back), the file as found is used if it passes, with the journal "
+                 "ignored; a file read this way can hold part of an unfinished write. Rows read either way are not "
+                 "marked in the report: the run log says which state was read, and a journal that was rolled back "
+                 "is listed among the source files. A database for which neither passes is not read, and the run "
+                 "log says so. This path was tested only on databases built for the tests.\n"
+                 "No key, seed, recovery phrase or password is read: the "
                  "columns selected hold addresses, balances, asset metadata and wallet ids only. The -wal, -shm and -journal sidecars are in the paths "
                  "so they travel with the database.\n"
                  "isAddedManually (as stored) and isEnabled (as stored) are the AssetLocalStatus columns "
@@ -340,7 +350,7 @@ def trust_wallet_accounts(context):
         relative = context.get_relative_path(path)
         label = f'Trust Wallet: {relative}'
         try:
-            read, _journal = read_sqlite_with_rollback(path, _read_store, label)
+            read, journal = read_sqlite_with_rollback(path, _read_store, label)
         except (sqlite3.DatabaseError, OSError) as exc:
             logfunc(f'{label} not read: {_error_detail(exc)}')
             continue
@@ -348,6 +358,8 @@ def trust_wallet_accounts(context):
             logfunc(f'{label} could not be opened as a SQLite database; not read')
             continue
         sources.append(path)
+        if journal:
+            sources.append(journal)
         if not read:
             logfunc(f'{label} has no AssetAccount table with assetID and accountAddress; no rows')
             continue
