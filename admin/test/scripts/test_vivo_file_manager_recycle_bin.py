@@ -4,7 +4,8 @@ Every database and file is synthetic, written by vivo_recycle_bin_fixture.py, so
 extraction. The cases: the path pattern (the bin, not the vivo gallery's .vivoRecycleBin); the owner's
 database under two shared storage spellings read once and a second user's read on its own; a recycled file
 shown as media by content; a row whose file is absent; a file no row names getting its own row, and a file
-inside a recycled folder getting none; copies that differ keeping each copy's own rows; a database without
+inside a recycled folder getting none; files matched under the user of the database's folder (a path
+naming another user, a pull of /sdcard); membership blank when no database can tell; copies that differ keeping each copy's own rows; a database without
 the table or with fewer columns; the read going through scripts/sqlite_journal.py; dates; and log lines
 naming the relative path only.
 """
@@ -156,6 +157,60 @@ class VivoRecycleBinTests(unittest.TestCase):
         self.assertTrue(self.logged)
         for line in self.logged:
             self.assertNotIn(str(self.root), line)
+
+    def _bin(self, prefix, rows=None, files=(), schema=fixture.SCHEMA):
+        base = self.root / prefix / fixture.BIN
+        base.mkdir(parents=True, exist_ok=True)
+        if rows is not None:
+            fixture.write_database(str(base / 'fm_recycle.db'), rows, schema=schema)
+        for relative in files:
+            target = base / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(fixture.png_bytes())
+        return base
+
+    def test_files_are_matched_under_the_database_folder_user(self):
+        # User 0's database names a path in user 10's storage; user 10's file is not attached to it.
+        self._bin('data/media/0', [(1, '/storage/emulated/10/.vivoFileRecycleBin/x.jpg', '/storage/emulated/10/x.jpg',
+                                    'x.jpg', 1, fixture.T0, 69, 0)])
+        self._bin('data/media/10', files=('x.jpg',))
+        headers, rows, _ = self._run()
+        media, user, in_db = (column(headers, name) for name in ('Media', 'Android User', 'In fm_recycle.db'))
+        listed = [row for row in rows if row[in_db] == 'Yes']
+        others = [row for row in rows if row[in_db] != 'Yes']
+        self.assertEqual([(row[user], row[media]) for row in listed], [('0', '')])
+        self.assertEqual([(row[user], row[media]) for row in others], [('10', 'media:x.jpg:png')])
+        self.assertEqual(others[0][in_db], '')  # user 10's bin has no database: membership cannot be told
+
+    def test_a_copy_of_a_bin_under_another_user_matches_its_own_files(self):
+        # As the CI second-tenant leg does: user 0's bin copied under user 11, recycle paths still naming user 0.
+        fixture.build_tree(str(self.root))
+        shutil.copytree(self.root / 'data/media/0' / fixture.BIN, self.root / 'data/media/11' / fixture.BIN)
+        headers, rows, _ = self._run()
+        user, media, in_db = (column(headers, name) for name in ('Android User', 'Media', 'In fm_recycle.db'))
+        eleven = [row for row in rows if row[user] == '11']
+        self.assertEqual(sorted((row[in_db], row[media]) for row in eleven),
+                         [('No', 'media:stray_file.txt'), ('Yes', ''), ('Yes', ''), ('Yes', 'media:example_photo.jpg:png')])
+        self.assertEqual(len(rows), 5 + len(eleven))
+
+    def test_a_pull_of_sdcard_matches_its_own_files(self):
+        self._bin('sdcard', [(1, '/sdcard/.vivoFileRecycleBin/a.jpg', '/sdcard/DCIM/a.jpg', 'a.jpg', 1, fixture.T0,
+                              69, 0)], files=('a.jpg',))
+        headers, rows, _ = self._run()
+        (row,) = rows
+        self.assertEqual((row[column(headers, 'Media')], row[column(headers, 'In fm_recycle.db')]),
+                         ('media:a.jpg:png', 'Yes'))
+
+    def test_membership_is_blank_when_the_database_cannot_tell(self):
+        self._bin('data/media/0', files=('a.jpg',))                       # no database
+        broken = self._bin('data/media/11', files=('b.jpg',))
+        (broken / 'fm_recycle.db').write_bytes(b'SQLite format 3\x00' + b'\xff' * 200)  # unreadable
+        self._bin('data/media/12', [(1, 'c.jpg', fixture.T0)], files=('d.jpg',),
+                  schema='CREATE TABLE recycle_files (_id, name, date_added)')  # no recycle_path
+        headers, rows, _ = self._run()
+        status = {row[column(headers, 'Android User')]: row[column(headers, 'In fm_recycle.db')] for row in rows
+                  if row[column(headers, 'Row ID')] == ''}
+        self.assertEqual(status, {'0': '', '11': '', '12': ''})
 
     def test_dates(self):
         for value, expected in ((fixture.T0, T0), (0, ''), (-5, ''), (None, ''), ('1767225600000', ''),
