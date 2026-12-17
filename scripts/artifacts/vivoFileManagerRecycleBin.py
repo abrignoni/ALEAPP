@@ -133,7 +133,9 @@ def _read_table(db):
         return _NO_TABLE
     present = {row[1] for row in db.execute(f"PRAGMA table_info('{TABLE}')")}
     selected = ', '.join(f'"{name}"' if name in present else 'NULL' for name in _COLUMNS)
-    return db.execute(f'SELECT {selected} FROM "{TABLE}" ORDER BY rowid').fetchall()
+    # Ordered by the declared _id, not rowid: a WITHOUT ROWID table has no rowid column.
+    order = ' ORDER BY "_id"' if '_id' in present else ''
+    return db.execute(f'SELECT {selected} FROM "{TABLE}"{order}').fetchall()
 
 
 def _rows_of(path, relative):

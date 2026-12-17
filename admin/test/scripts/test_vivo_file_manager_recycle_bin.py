@@ -6,7 +6,8 @@ vivo gallery's .vivoRecycleBin); the owner's database under two shared storage s
 (user, path below the storage root), and a second user's read on its own; copies that differ keeping each
 copy's own rows; a copy of a bin under another user; a pull of /sdcard; only a database directly in the bin
 folder read; the recycled files neither read nor listed; the source list holding the databases that gave rows,
-a rolled-back journal and their folders; a database without the table or with fewer columns; the read going
+a rolled-back journal and their folders; a database without the table or with fewer columns; a table
+WITHOUT ROWID; the read going
 through scripts/sqlite_journal.py; dates; and log lines naming the relative path only.
 """
 import fnmatch
@@ -171,6 +172,21 @@ class VivoRecycleBinTests(unittest.TestCase):
         self.assertEqual(row[column(headers, 'Original Path')], '')
         self.assertEqual(row[column(headers, 'Recycle Path')], '')
         self.assertEqual(row[0], T0)
+
+    def test_a_table_without_rowid(self):
+        path = self.root / 'data/media/0' / fixture.BIN / 'fm_recycle.db'
+        path.parent.mkdir(parents=True)
+        fixture.write_database(str(path), [(7, 'b.txt', T0.timestamp() * 1000), (3, 'a.txt', T0.timestamp() * 1000)],
+                               schema='CREATE TABLE recycle_files (_id INTEGER PRIMARY KEY, name, date_added) '
+                                      'WITHOUT ROWID')
+        headers, rows, _ = self._run()
+        self.assertEqual([row[column(headers, 'Name')] for row in rows], ['a.txt', 'b.txt'])
+
+        path.unlink()
+        fixture.write_database(str(path), [('b.txt',), ('a.txt',)],
+                               schema='CREATE TABLE recycle_files (name PRIMARY KEY) WITHOUT ROWID')
+        headers, rows, _ = self._run()
+        self.assertEqual(sorted(row[column(headers, 'Name')] for row in rows), ['a.txt', 'b.txt'])
 
     def test_reads_through_the_shared_journal_reader(self):
         database = self.root / 'data/media/0' / fixture.BIN / 'fm_recycle.db'
