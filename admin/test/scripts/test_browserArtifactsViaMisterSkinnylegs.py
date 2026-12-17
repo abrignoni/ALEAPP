@@ -130,5 +130,53 @@ class TypedTimeColumnTests(SimpleCacheWithUnopenableFilesTests):
         self.assertEqual(rows[0][1], datetime.datetime(2026, 12, 9))
 
 
+def _reader_utf16_decode(path):
+    """What the pinned reader returns for a path Chromium on Android pickled: a byte count, the
+    UTF-8 bytes padded to four, of which it decodes up to twice the count as UTF-16-LE."""
+    data = path.encode('utf-8')
+    raw = struct.pack('<II', 4 + len(data) + (-len(data) % 4), len(data)) + data + b'\x00' * (-len(data) % 4)
+    return raw[8: 8 + len(data) * 2].decode('utf-16-le')
+
+
+class SharedProtoDbPathTests(unittest.TestCase):
+    """A shared_proto_db download path decoded as UTF-16 by the reader is read back as UTF-8."""
+
+    def test_ascii_and_non_ascii_paths_come_back(self):
+        for path in ('content://media/external/downloads/18', '/storage/emulated/0/Download/a.png',
+                     '/storage/emulated/0/Download/café résumé.pdf', 'abcd'):
+            garbled = _reader_utf16_decode(path)
+            self.assertNotEqual(garbled, path)
+            self.assertEqual(module._shared_proto_db_path(garbled), path)
+
+    def test_empty_and_non_string_values_are_kept(self):
+        self.assertEqual(module._shared_proto_db_path(''), '')
+        self.assertIsNone(module._shared_proto_db_path(None))
+
+    def test_bytes_that_are_not_utf8_give_no_path(self):
+        self.assertIsNone(module._shared_proto_db_path(b'\xff\xfe\xfd\xfc'.decode('utf-16-le')))
+
+
+@unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
+class DownloadsLocationTests(SimpleCacheWithUnopenableFilesTests):
+    """Only LevelDB rows of the Downloads plugin get their location read back."""
+
+    def _downloads(self, rows_in):
+        spec = SimpleNamespace(name='Downloads', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs',
+                               SimpleNamespace(run_plugin_on_path=lambda **_k: SimpleNamespace(result=rows_in))), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'Downloads': spec}), mock.patch.object(module, 'logfunc'):
+            return module.downloads_msl_plugin.__wrapped__(self._context())
+
+    def test_leveldb_row_is_repaired_and_history_row_is_not(self):
+        path = 'content://media/external/downloads/18'
+        rows_in = [
+            {'record location': 'Leveldb Seq: 273', 'download location': _reader_utf16_decode(path)},
+            {'record location': 'SQLite Rowid: 10', 'download location': path},
+        ]
+        headers, rows, _ = self._downloads(rows_in)
+        column = headers.index('download location')
+        self.assertEqual([r[column] for r in rows], [path, path])
+
+
 if __name__ == '__main__':
     unittest.main()
