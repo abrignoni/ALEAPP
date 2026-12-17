@@ -100,7 +100,39 @@ from scripts.ilapfuncs import (
     check_in_media,
     convert_human_ts_to_utc,
 )
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
+
+
+def _cache_view_files(context):
+    """unique_files(context), with each DiskLruCache entry kept as a whole .0/.1 pair.
+
+    unique_files keeps one copy of each file across storage views (data/data and
+    data/user/0). Captured at different moments, the two views can hold different parts
+    of one cache entry, and the parts kept would then sit in different folders and no
+    longer pair. For an entry with no complete pair in one folder of the kept files, the
+    first complete pair any view holds is added.
+    """
+    found = [str(path) for path in context.get_files_found()]
+    kept = [str(path) for path in unique_files(context)]
+
+    def parts_by_folder(paths):
+        folders = {}
+        for path in paths:
+            name = os.path.basename(path)
+            if name.endswith(('.0', '.1')):
+                folders.setdefault(path[:-2], set()).add(name[-1])
+        return folders
+
+    def entry(stem):
+        return canonical_path(context.get_relative_path(stem))[0]
+
+    whole = {entry(stem) for stem, parts in parts_by_folder(kept).items() if parts == {'0', '1'}}
+    added = []
+    for stem, parts in parts_by_folder(found).items():
+        if parts == {'0', '1'} and entry(stem) not in whole:
+            whole.add(entry(stem))
+            added += [stem + '.0', stem + '.1']
+    return kept + [path for path in added if path not in kept]
 
 # Media file signatures. BeReal serves WebP from its CDN and keeps MP4 for videos.
 _SIGNATURES = (
@@ -212,7 +244,7 @@ def _iter_cached_json(files_found):
 
 @artifact_processor
 def bereal_cached_media(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     data_list = []
     source_path = ''
 
@@ -256,7 +288,7 @@ def bereal_cached_media(context):
 
 @artifact_processor
 def bereal_friends(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     data_list = []
     source_path = ''
     seen = set()
@@ -304,7 +336,7 @@ def bereal_friends(context):
 
 @artifact_processor
 def bereal_cached_api(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     data_list = []
     source_path = ''
 

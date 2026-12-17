@@ -183,7 +183,39 @@ from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
+
+
+def _cache_view_files(context):
+    """unique_files(context), with each DiskLruCache entry kept as a whole .0/.1 pair.
+
+    unique_files keeps one copy of each file across storage views (data/data and
+    data/user/0). Captured at different moments, the two views can hold different parts
+    of one cache entry, and the parts kept would then sit in different folders and no
+    longer pair. For an entry with no complete pair in one folder of the kept files, the
+    first complete pair any view holds is added.
+    """
+    found = [str(path) for path in context.get_files_found()]
+    kept = [str(path) for path in unique_files(context)]
+
+    def parts_by_folder(paths):
+        folders = {}
+        for path in paths:
+            name = os.path.basename(path)
+            if name.endswith(('.0', '.1')):
+                folders.setdefault(path[:-2], set()).add(name[-1])
+        return folders
+
+    def entry(stem):
+        return canonical_path(context.get_relative_path(stem))[0]
+
+    whole = {entry(stem) for stem, parts in parts_by_folder(kept).items() if parts == {'0', '1'}}
+    added = []
+    for stem, parts in parts_by_folder(found).items():
+        if parts == {'0', '1'} and entry(stem) not in whole:
+            whole.add(entry(stem))
+            added += [stem + '.0', stem + '.1']
+    return kept + [path for path in added if path not in kept]
 
 URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
 SENSITIVE_RE = re.compile(r"(?i)(token|authorization|cookie|password|secret|bearer)")
@@ -773,7 +805,7 @@ def _realmoji_fields(obj):
 
 @artifact_processor
 def bereal_device_user(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     preferences = _preference_identifiers(files_found)
     _, entries = _media_index(files_found)
     cache_bodies = {str(parts["1"]) for parts in _disk_cache_parts(files_found).values()
@@ -822,7 +854,7 @@ def bereal_device_user(context):
 
 @artifact_processor
 def bereal_accepted_friends(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     rows, used = [], []
     for parsed, meta, sources in _json_sources(files_found):
@@ -846,7 +878,7 @@ def bereal_accepted_friends(context):
 
 @artifact_processor
 def bereal_posts(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     bts_index = _own_bts_video_index(files_found)
     rows, used = [], []
@@ -881,7 +913,7 @@ def bereal_posts(context):
 
 @artifact_processor
 def bereal_profile_pictures(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     _, entries = _media_index(files_found)
     profiles = {}
     for parsed, meta, _ in _json_sources(files_found):
@@ -933,7 +965,7 @@ def _iter_comment_groups(files_found):
 
 @artifact_processor
 def bereal_comments(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     rows, used = [], []
     # Comments embedded directly on a recovered post (BeReal's normal shape: the post
@@ -973,7 +1005,7 @@ def bereal_comments(context):
 
 @artifact_processor
 def bereal_realmojis(context):
-    files_found = unique_files(context)
+    files_found = _cache_view_files(context)
     by_url, _ = _media_index(files_found)
     rows, used = [], []
     # RealMojis are embedded directly on the post object's own "realMojis" array.

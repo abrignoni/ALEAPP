@@ -88,6 +88,24 @@ class StorageViewsTest(unittest.TestCase):
                 _, rows, _ = berealAndroid.bereal_cached_media.__wrapped__(context(root, files))
             self.assertEqual(len(rows), 1)
 
+    def test_pair_split_across_views_is_kept_whole(self):
+        user = {'id': 'U1', 'username': 'shape', 'isMe': True}
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            whole = cache_pair(root / 'data/user/0/com.bereal.ft/cache/network', 'me',
+                               'https://api.test/person/me', {'user': user})
+            lone = root / 'data/data/com.bereal.ft/cache/network/me.0'
+            lone.parent.mkdir(parents=True, exist_ok=True)
+            lone.write_bytes(whole[0].read_bytes())
+            files = [lone] + whole
+            with patch.object(bereal, 'check_in_media', return_value=''):
+                _, single, _ = bereal.bereal_device_user.__wrapped__(context(root, whole))
+                _, rows, _ = bereal.bereal_device_user.__wrapped__(context(root, files))
+            self.assertTrue(single)
+            self.assertEqual(rows, single)
+            _, rows, _ = berealAndroid.bereal_cached_api.__wrapped__(context(root, files))
+            self.assertEqual(len(rows), 1)
+
 
 class StoreColumnTest(unittest.TestCase):
     def test_helper_is_the_same_in_both_modules(self):
