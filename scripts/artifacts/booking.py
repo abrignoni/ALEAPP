@@ -27,7 +27,7 @@ __artifacts_v2__ = {
                  "sample held a string with no offset was not measured. "
                  "Status, travel purpose and accommodation "
                  "type values are reported as stored. Field mapping was done against private samples "
-                 "provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/databases/post_booking_reservation_cache*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "briefcase",
@@ -40,14 +40,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -73,7 +73,7 @@ __artifacts_v2__ = {
                  "reported as stored. The refundable member of the cancellation info record is "
                  "reported as stored; it held 0 on every room in the tested samples and no source "
                  "was found defining its other values. Field mapping was done against private "
-                 "samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/databases/post_booking_reservation_cache*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "bed",
@@ -86,14 +86,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -116,7 +116,7 @@ __artifacts_v2__ = {
                  "profiles, so no format could be established for it. The travelDocuments and "
                  "coTravellers members are lists and their counts are reported; both were empty on "
                  "the tested profiles. Field mapping was done against private samples provided by "
-                 "Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/databases/account_data_cache*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "user",
@@ -129,14 +129,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -160,7 +160,7 @@ __artifacts_v2__ = {
                  "established here, and its id and hasBookingPassword members are reported as "
                  "stored. Field "
                  "mapping was done against private samples provided by Mattia; no sample data is "
-                 "recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": (
             '*/com.booking/shared_prefs/mybooking.xml',
             '*/com.booking/shared_prefs/remote_profile.xml',
@@ -176,14 +176,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -213,7 +213,7 @@ __artifacts_v2__ = {
                  "through the unchanged projection. The entries are not verified payment-card records and "
                  "their contents/ownership are not established. Original contribution credited to "
                  "@mattiaepi (Mattia Epifani) and Claude. Historical private-sample observations above are"
-                 " not remeasured by this header correction. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 " not remeasured by this header correction. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/cache/okhttp/*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "id",
@@ -226,14 +226,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -256,7 +256,7 @@ __artifacts_v2__ = {
                  "strings and are reported as stored, since the file records no timezone for them. "
                  "The location member carries the destination the search was made against; its type "
                  "and source members are reported as stored. Field mapping was done against private "
-                 "samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/shared_prefs/com.booking_preferences.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "search",
@@ -269,14 +269,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -299,7 +299,7 @@ __artifacts_v2__ = {
                  "Coordinates are the latitude and longitude members of each returned destination, "
                  "so a row records a destination offered against those characters and not a place "
                  "the device was. Destination type is reported as stored. Field mapping was done "
-                 "against private samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "against private samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/cache/okhttp/*',),
         "output_types": "all",
         "artifact_icon": "map-search",
@@ -312,14 +312,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -342,7 +342,7 @@ __artifacts_v2__ = {
                  "longitude members of the returned destination record, so a row records a place "
                  "the app looked up and not a place the device was. Destination type is reported as "
                  "stored. Field mapping was done against private samples provided by Mattia; no "
-                 "sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/cache/okhttp/*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
@@ -355,14 +355,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -399,7 +399,7 @@ __artifacts_v2__ = {
                  "@AlexisBrignoni, @mattiaepi (Mattia Epifani) and Claude. Historical private-sample "
                  "mappings and observations above are not remeasured by this correction. Preference "
                  "duplicate-key replacement, query-parameter decoding, cache-body decoding, source-alias "
-                 "selection and source association retain their existing behavior and limitations. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "selection and source association retain their existing behavior and limitations. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": (
             '*/com.booking/cache/okhttp/*',
             '*/com.booking/shared_prefs/original_link_storage.xml',
@@ -415,14 +415,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -444,7 +444,7 @@ __artifacts_v2__ = {
                  "and deleted columns are reported as stored, as are their sync counterparts and "
                  "the action identifier. args_json is the notification's own payload and is "
                  "reported as stored. Field mapping was done against private samples provided by "
-                 "Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": ('*/com.booking/databases/notifications.db*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "bell",
@@ -457,14 +457,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -490,7 +490,7 @@ __artifacts_v2__ = {
                  "ISO 8601 string and held the same value on all four tested samples, which is a "
                  "date preceding the app versions they carry, so it is reported as stored rather "
                  "than read as a time the screen was opened. Field mapping was done against private "
-                 "samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": (
             '*/com.booking/shared_prefs/com.booking_preferences.xml',
             '*/com.booking/shared_prefs/startup_data.xml',
@@ -506,14 +506,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
@@ -540,7 +540,7 @@ __artifacts_v2__ = {
                  "URL's own parameters. This artifact reports the entries and their metadata; the "
                  "bodies of the profile, autocomplete, destination and universal link endpoints are "
                  "parsed by the other artifacts in this module. Field mapping was done against "
-                 "private samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app is preinstalled and its data folders hold only cache and code_cache folders. They are checked absences.",
+                 "private samples provided by Mattia; no sample data is recorded for them. None of the 21 images in sample_data holds data from this app; on kevin_pocox7_a15 the app's package is present under cust/app/customized and its data folders hold only empty cache and code_cache folders. They are checked absences.",
         "paths": (
             '*/com.booking/cache/okhttp/*',
             '*/com.booking/cache/saba-http-cache/*',
@@ -556,14 +556,14 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | no com.booking package in the file listing, 0 rows",
             "hc_pixel8pro_a17": "Android 17 | no com.booking package in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.booking preinstalled, its data folders hold only cache and code_cache folders, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.booking present under cust/app/customized, its data folders hold only empty cache and code_cache folders, 0 rows",
             "pixel3_a11": "Android 11 | no com.booking package in the file listing, 0 rows",
             "pixel3_a12": "Android 12 | no com.booking package in the file listing, 0 rows",
             "pixel7a_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no com.booking package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no com.booking package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no com.booking package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no com.booking package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no com.booking package in the file listing, 0 rows",

@@ -30,7 +30,7 @@ __artifacts_v2__ = {
                  "and minutelys tables held 16, 408 and 8 rows respectively on the tested device "
                  "for a single location; they hold forecast values rather than device activity "
                  "and are not parsed. The normals and location_parameters tables "
-                 "were present and empty. A Source File column is added only when rows come from more than one database, and becomes Android User, the user its path denotes, when each is a different Android user's; emu_a15_oss_v7, the only tested image with the app, held one.",
+                 "were present and empty. A Source File column is added only when rows come from more than one database, and becomes Android User, the user its path denotes, when each is a different Android user's; emu_a15_oss_v7, the only one of the 21 tested images with the app, held one database (listed under three storage paths). Neither column was produced on a tested image; the two-user case was run on a constructed database.",
         "paths": ('*/org.breezyweather/databases/breezyweather.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
@@ -54,7 +54,7 @@ __artifacts_v2__ = {
                  "anyone took. "
                  "The alerts table was present and empty on the tested device, so this is a "
                  "checked absence there and "
-                 "the columns are described from the schema. A Source File column is added only when rows come from more than one database, and becomes Android User, the user its path denotes, when each is a different Android user's; emu_a15_oss_v7, the only tested image with the app, held one.",
+                 "the columns are described from the schema. A Source File column is added only when rows come from more than one database, and becomes Android User, the user its path denotes, when each is a different Android user's; emu_a15_oss_v7, the only one of the 21 tested images with the app, held one database (listed under three storage paths). Neither column was produced on a tested image; the two-user case was run on a constructed database.",
         "paths": ('*/org.breezyweather/databases/breezyweather.db*',),
         "output_types": "standard",
         "artifact_icon": "alert-triangle",

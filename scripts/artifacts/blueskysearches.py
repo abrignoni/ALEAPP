@@ -27,7 +27,7 @@ __artifacts_v2__ = {
             "russell_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
             "russell_pixel6a_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
             "s20fe_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
             "samsunga53_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
             "samsungs20_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
             "sharon_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
