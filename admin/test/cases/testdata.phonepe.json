@@ -86,7 +86,7 @@
     "os_name": "Android",
     "os_version": "16",
     "make_data": {
-      "input_data_path": "synthetic (admin/test/scripts/phonepe_stores_fixture.py, no extraction)",
+      "input_data_path": "phonepe_stores_fixture.py",
       "os": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
       "timestamp": "2026-12-14T17:31:07.792392",
       "last_commit": {
