@@ -106,6 +106,22 @@ class StorageViewsTest(unittest.TestCase):
             _, rows, _ = berealAndroid.bereal_cached_api.__wrapped__(context(root, files))
             self.assertEqual(len(rows), 1)
 
+    def test_lone_body_in_one_view_is_not_reported_twice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            whole = cache_pair(root / 'data/user/0/com.bereal.ft/cache/network', 'img',
+                               'https://images.test/a.png', image=True)
+            lone = root / 'data/data/com.bereal.ft/cache/network/img.1'
+            lone.parent.mkdir(parents=True, exist_ok=True)
+            lone.write_bytes(whole[1].read_bytes())
+            for files in ([lone] + whole, whole + [lone]):
+                with patch.object(berealAndroid, 'check_in_media', return_value='m'):
+                    _, rows, _ = berealAndroid.bereal_cached_media.__wrapped__(context(root, files))
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0][5], 'https://images.test/a.png')
+                self.assertEqual(sorted(bereal._cache_view_files(context(root, files))),  # pylint: disable=protected-access
+                                 sorted(str(p) for p in whole))
+
 
 class StoreColumnTest(unittest.TestCase):
     def test_helper_is_the_same_in_both_modules(self):

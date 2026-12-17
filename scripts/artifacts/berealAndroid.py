@@ -110,7 +110,7 @@ def _cache_view_files(context):
     data/user/0). Captured at different moments, the two views can hold different parts
     of one cache entry, and the parts kept would then sit in different folders and no
     longer pair. For an entry with no complete pair in one folder of the kept files, the
-    first complete pair any view holds is added.
+    first complete pair any view holds replaces the parts that were kept.
     """
     found = [str(path) for path in context.get_files_found()]
     kept = [str(path) for path in unique_files(context)]
@@ -127,12 +127,16 @@ def _cache_view_files(context):
         return canonical_path(context.get_relative_path(stem))[0]
 
     whole = {entry(stem) for stem, parts in parts_by_folder(kept).items() if parts == {'0', '1'}}
-    added = []
+    replaced = {}
     for stem, parts in parts_by_folder(found).items():
-        if parts == {'0', '1'} and entry(stem) not in whole:
-            whole.add(entry(stem))
-            added += [stem + '.0', stem + '.1']
-    return kept + [path for path in added if path not in kept]
+        if parts == {'0', '1'} and entry(stem) not in whole and entry(stem) not in replaced:
+            replaced[entry(stem)] = [stem + '.0', stem + '.1']
+    split = {stem for stem in parts_by_folder(kept) if entry(stem) in replaced}
+    result = [path for path in kept
+              if not (path.endswith(('.0', '.1')) and path[:-2] in split)]
+    for pair in replaced.values():
+        result += pair
+    return result
 
 # Media file signatures. BeReal serves WebP from its CDN and keeps MP4 for videos.
 _SIGNATURES = (
