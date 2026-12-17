@@ -58,7 +58,7 @@ __artifacts_v2__ = {
                  "gets no KML point, because the KML writer skips 0, 0; the row is "
                  "still in the table. The metadata table's flags column is an "
                  "undocumented bitmask and is not reported. The covers and dynamicAlbums tables "
-                 "were empty on the tested device and are not read. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "were empty on the tested device and are not read. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/deckers.thibault.aves*/databases/metadata.db*',),
         "output_types": "all",
         "artifact_icon": "image",
@@ -86,7 +86,7 @@ __artifacts_v2__ = {
                  "reported as stored. "
                  "Both tables were present and empty on the tested device, where nothing was "
                  "binned and no vault was created, so this artifact is a checked absence there "
-                 "and the columns are described from the schema rather than from decoded rows. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "and the columns are described from the schema rather than from decoded rows. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/deckers.thibault.aves*/databases/metadata.db*',),
         "output_types": "standard",
         "artifact_icon": "trash-2",

@@ -26,7 +26,7 @@ __artifacts_v2__ = {
             'not check that the folder belongs to com.antivirus. The scheme follows the module '
             "author's write-up. Reference: theincidentalchewtoy, 'Decrypting the AVG Photo "
             "Vault', https://theincidentalchewtoy.wordpress.com/2022/02/23/decrypting-the-avg-"
-            'photo-vault/. The write-up names the .thumbnail and .mid_picture folders. This module also accepts .mid_pictures and decrypts only files in a folder named pictures; that folder name is not in the write-up. No registered test image is recorded for this artifact.'
+            'photo-vault/. The write-up names the .thumbnail and .mid_picture folders. This module also accepts .mid_pictures and decrypts only files in a folder named pictures; that folder name is not in the write-up. No registered test image holds data from this app; the images in sample_data are checked absences.'
         ),
         "sample_data": {
             "anne_a15": "Android 15 | no com.antivirus package and no Vault folder in the file listing, 0 rows",
@@ -88,7 +88,7 @@ __artifacts_v2__ = {
             "belongs to com.antivirus. The key derivation follows the module author's write-up. "
             "Reference: theincidentalchewtoy, 'Decrypting the AVG Photo Vault', "
             'https://theincidentalchewtoy.wordpress.com/2022/02/23/decrypting-the-avg-photo-'
-            'vault/. The write-up names the .thumbnail and .mid_picture folders. This module also accepts .mid_pictures and decrypts only files in a folder named pictures; that folder name is not in the write-up. No registered test image is recorded for this artifact.'
+            'vault/. The write-up names the .thumbnail and .mid_picture folders. This module also accepts .mid_pictures and decrypts only files in a folder named pictures; that folder name is not in the write-up. No registered test image holds data from this app; the images in sample_data are checked absences.'
         ),
         "sample_data": {
             "anne_a15": "Android 15 | no com.antivirus package and no Vault folder in the file listing, 0 rows",

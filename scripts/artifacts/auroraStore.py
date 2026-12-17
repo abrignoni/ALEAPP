@@ -22,7 +22,7 @@ __artifacts_v2__ = {
                  "Email belongs to the person using the device or to an account the project "
                  "operates is not established from this field alone. The stored auth and AAS "
                  "tokens are credentials and are deliberately not reported. Added is the time "
-                 "the account record carries, as stored. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "the account record carries, as stored. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each of the four tested images held one database, so that column was checked on constructed files only.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -51,8 +51,9 @@ __artifacts_v2__ = {
                  "emu_a15_oss2_v3 (6 rows) Download Status read INSTALLED on 44 rows and FAILED "
                  "on 1, while Installed read No on all 45, so the Installed flag does not by "
                  "itself show whether an app is installed. The download table was present and "
-                 "empty on emu_a15_oss_v6. The related update and ignored_update "
-                 "tables are reported by the Updates artifact. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "empty on emu_a15_oss_v6. The update table is reported by the Updates "
+                 "artifact; the ignored_update table is named in that artifact's notes and is "
+                 "not read. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "download",
@@ -81,7 +82,7 @@ __artifacts_v2__ = {
                  "ad3d349edce82e119ba239f3a07b3afe028abd19); the tested device recorded MANUAL "
                  "for an entry added from an app's page. On the tested device one app was "
                  "favourited and never downloaded, which is the "
-                 "distinction this artifact exists to show against the Downloads artifact. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "distinction this artifact exists to show against the Downloads artifact. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "star",
@@ -116,14 +117,15 @@ __artifacts_v2__ = {
                  "holds the review's userName and Version its appVersion. Both are described "
                  "from the schema, since neither table held a row on the tested device, and "
                  "what the app writes to them was not exercised. Kind "
-                 "names which table a row came from. Both tables were present and empty on the "
-                 "tested device, where no app was installed through Aurora Store and no review "
+                 "names which table a row came from. Both tables were present and empty on "
+                 "emu_a15_oss_v6, where no app was installed through Aurora Store and no review "
                  "was written, so this artifact is a checked absence there; the columns come "
-                 "from the schema. The ignored_update table holds only a package and a version "
+                 "from the schema. The update table was also empty on emu_a15_oss_v17 and "
+                 "emu_a15_oss2_v3, which hold download rows. The ignored_update table holds only a package and a version "
                  "code and is named here rather than given its own artifact. The exodus_tracker "
                  "table held 432 rows on the tested device and is not parsed; its name refers to "
                  "the Exodus Privacy tracker catalogue and nothing in it was read as device "
-                 "activity. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "activity. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.aurora.store/databases/aurora_database*',),
         "output_types": "standard",
         "artifact_icon": "refresh-cw",

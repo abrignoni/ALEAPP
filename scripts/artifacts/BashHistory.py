@@ -7,7 +7,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "App Data Stores",
-        "notes": "Original parser: Kevin Pagano (@stark4n6). A column naming the history file is added only when rows come from more than one: Android User, the user number in its path, when each file is a different Android user's, and Source File otherwise. Every tested image held one history file, so that column was checked on constructed files only.",
+        "notes": "Original parser: Kevin Pagano (@stark4n6). A column naming the history file is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each file is a different Android user's, and Source File otherwise. Each of the three tested images with a history file held one (under three storage paths, read once), so that column was checked on constructed files only.",
         "paths": ('*/.bash_history'),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "terminal",

@@ -22,7 +22,7 @@ __artifacts_v2__ = {
                    "differed on every one of the 23 packages, by between 3,413,949 and 3,414,360 "
                    "milliseconds (about 57 minutes), and a join on date would have matched nothing. Within "
                    "each table the date fell in the same second on all 23 rows, so the dates do not tell "
-                   "one app's use apart from another's.\n"
+                   "one package's row apart from another's.\n"
                    "Data Usage (as stored) and App Size (as stored) are reported as stored; their units "
                    "were not sourced or measured here. App Name is looked up from the CachedApp table in "
                    "the separate databases/cleaner store. Names are matched within the same storage class "
@@ -49,7 +49,7 @@ __artifacts_v2__ = {
                    "along with the database. Measured on this image by reading each store with and without "
                    "its log: without it the cleaner, PhotoAnalyzerDb.db and VideoOptimizerDb.db files "
                    "report no tables at all, and AppDb.db reports its tables but one AppDataUsageItem row "
-                   "short, 22 against 23. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.")),
+                   "short, 22 against 23. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.")),
         "paths": ('*/com.avast.android.cleaner/databases/AppDb.db*',
                   '*/com.avast.android.cleaner/databases/cleaner*'),
         "output_types": "standard",
@@ -99,7 +99,7 @@ __artifacts_v2__ = {
                    "not checked here.\n"
                    "A row shows the app stored this path and these values. It is not evidence a person "
                    "viewed the image, and a path the analyzer never recorded is not evidence the image was "
-                   "never on the device. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.")),
+                   "never on the device. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.")),
         "paths": ('*/com.avast.android.cleaner/databases/PhotoAnalyzerDb.db*',),
         "output_types": "standard",
         "artifact_icon": "image",
@@ -132,7 +132,7 @@ __artifacts_v2__ = {
                  "what the time marks are not established and no date is derived from it.\n"
                  "This table is not the one CCleaner uses. CCleaner keeps "
                  "a DuplicatesSet table "
-                 "whose members are a JSON map, so the two apps are read by separate code. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "whose members are a JSON map, so the two apps are read by separate code. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.avast.android.cleaner/databases/PhotoAnalyzerDb.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "copy",
@@ -174,7 +174,7 @@ __artifacts_v2__ = {
                    "the other three are under Movies. The table has no column naming the app that wrote "
                    "the file.\n"
                    "A row shows the app stored these values for the path. It is not evidence a person "
-                   "played the file. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.")),
+                   "played the file. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.")),
         "paths": ('*/com.avast.android.cleaner/databases/VideoOptimizerDb.db*',),
         "output_types": "standard",
         "artifact_icon": "film",
@@ -213,7 +213,7 @@ __artifacts_v2__ = {
                  "AppLeftOver carried rows naming com.avast.cleanup.test.app1 and Test1, and JunkDir "
                  "entries carried regular expressions such as junk/[.{8}]. The app's own config.xml "
                  "preferences are not parsed either: every value in it is an opaque base64 blob "
-                 "rather than readable text, and no key for them was looked for. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
+                 "rather than readable text, and no key for them was looked for. A column naming the database is added only when rows come from more than one: Android User, the user its path denotes (data/data is user 0), when each database is a different Android user's, and Source File otherwise. Each tested image with this store held one database. The helper that adds the column was checked on constructed rows only; this artifact was not run on two databases.",
         "paths": ('*/com.avast.android.cleaner/databases/cleaner*',),
         "output_types": "standard",
         "artifact_icon": "trash-2",
