@@ -4,21 +4,21 @@
     "artifact_name": "Bluetooth File Transfers",
     "function_name": "get_bluetooth_opp",
     "case_number": "casesynthetic_btopp_empty",
-    "number_of_columns": 16,
+    "number_of_columns": 15,
     "number_of_rows": 0,
     "total_data_size_bytes": 0,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bluetoothOpp/testdata.bluetoothOpp.get_bluetooth_opp.casesynthetic_btopp_empty.zip",
-    "start_time": "2026-10-25T05:48:53.255287+00:00",
-    "end_time": "2026-10-25T05:48:53.425302+00:00",
-    "run_time_seconds": 0.0025396347045898438,
+    "start_time": "2026-12-17T14:39:12.742687+00:00",
+    "end_time": "2026-12-17T14:39:12.766205+00:00",
+    "run_time_seconds": 0.0005571842193603516,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-10-25T05:48:53.397009",
-      "message": "File not yet committed to git"
+      "hash": "67a45541270463bfd82679845cd68e12dfc48057",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-10T08:23:42-05:00",
+      "message": "bluetoothOpp: resolve notes audit, scope corpus figures to images read"
     }
   },
   "headers": [
@@ -36,8 +36,7 @@
     "Current Bytes",
     "Visibility (as stored)",
     "Confirm (as stored)",
-    "Scanned (as stored)",
-    "Source File"
+    "Scanned (as stored)"
   ],
   "data": []
 }
