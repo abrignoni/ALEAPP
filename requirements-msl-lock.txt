@@ -21,7 +21,11 @@
 # only from whl_files/.
 #
 # Versions below are the exact commits/releases run against the Android test
-# corpus. Last bumped 2026-12-11, when ccl_chromium_reader moved to upstream
+# corpus. Last bumped 2026-12-17, when mister_skinnylegs moved to upstream main b4a6738,
+# whose Downloads plugin returns the records it builds (it returned none at 35f3890).
+# This pin was run on anne_a15 and emu_a16_chrome_cache_known_20261209. The upstream
+# change touches only the Downloads dump and the version string.
+# Before that, 2026-12-11, ccl_chromium_reader moved to upstream
 # master 6c51291, whose V8 reader decodes a one-byte string as Latin-1 (it
 # returned bytes when the string was not plain ASCII) and reads a negative
 # int32 correctly (each came out one too high). On the 22 registered Android
@@ -33,7 +37,7 @@
 # The reader now reports these skips through the logging module;
 # browserArtifactsViaMisterSkinnylegs.py writes those warnings to the case log.
 
-mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@35f3890685c45d89af81566d5db1860a279a6520
+mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@b4a6738e61fb25ecaacf1b63de0284120da08db5
 ccl_chromium_reader @ git+https://github.com/cclgroupltd/ccl_chrome_indexeddb.git@6c512914a002ba0ac83f46985125222c22a6b40f
 ccl_mozilla_reader @ git+https://github.com/cclgroupltd/ccl_mozilla_reader.git@eb5053dfdbacf72bdce966654f53d24c6a01db85
 ccl_simplesnappy @ git+https://github.com/cclgroupltd/ccl_simplesnappy.git@3d085230baa8c46cf2090ebba29bf6e8eab31087
