@@ -4,16 +4,18 @@ __artifacts_v2__ = {
         "description": "Rows of the btopp table in the Android Bluetooth app's btopp.db: transfer records with the Bluetooth device address stored in the destination column (in the AOSP source, the other device's address), the device_name value where the schema has that column, stored file path and file name hint, MIME type, direction, status and byte counts",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "One row per row of the btopp table of each btopp.db found (the Bluetooth app's database in "
                  "device encrypted storage; each Android user's copy is read separately; where an extraction holds "
                  "the same database under more than one storage path, only the copy under the preferred path is "
-                 "read and the others are not compared; Source File names the database). A copy found under "
+                 "read and the others are not compared). When rows come from more than one database a last column "
+                 "names it: Android User, the user its path denotes, when each is a different Android user's, "
+                 "and Source File otherwise. A copy found under "
                  "data/misc_de/<user>/rollback/<id>/<package>/ is left out when the live database of the same user "
                  "is present and the two are byte identical with the same -wal and -journal content. Otherwise it "
-                 "is read as its own database and its rows, if any, carry its own Source File. Columns other than "
+                 "is read as its own database, and its rows, if any, are named by that last column. Columns other than "
                  "Timestamp are reported as stored. Remote Device Address is the destination column. AOSP "
                  "describes it as the Bluetooth device address the transfer is associated with "
                  "(BluetoothShare.java, DESTINATION). For an outbound transfer the sending code stores the remote "
@@ -86,8 +88,24 @@ __artifacts_v2__ = {
 
 import os
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records, null_absent_columns
+
+
+def _name_store(data_headers, data_list):
+    """Drop the trailing Source File column unless rows come from more than one store.
+
+    With several stores the column becomes Android User when each store is a different
+    Android user's, and stays Source File when the users do not tell the stores apart.
+    """
+    stores = {row[-1] for row in data_list}
+    if len(stores) < 2:
+        return data_headers[:-1], [row[:-1] for row in data_list]
+    users = {store: android_user(store) for store in stores}
+    if all(users.values()) and len(set(users.values())) == len(stores):
+        return (data_headers[:-1] + ('Android User',),
+                [row[:-1] + (users[row[-1]],) for row in data_list])
+    return data_headers, data_list
 
 
 @artifact_processor
@@ -121,9 +139,12 @@ def get_bluetooth_opp(context):
     for file_found in unique_files(context):
         if os.path.basename(file_found) != 'btopp.db':
             continue
-        sources.append(file_found)
         relative = context.get_relative_path(file_found)
+        before = len(data_list)
         for record in get_sqlite_db_records(file_found, null_absent_columns(file_found, query)):
             data_list.append((convert_unix_ts_to_utc(record[0]),) + tuple(record[1:]) + (relative,))
+        if len(data_list) > before:
+            sources.append(file_found)
 
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)

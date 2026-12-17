@@ -6,19 +6,19 @@
     "case_number": "casesynthetic_btopp_users",
     "number_of_columns": 16,
     "number_of_rows": 4,
-    "total_data_size_bytes": 802,
+    "total_data_size_bytes": 566,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bluetoothOpp/testdata.bluetoothOpp.get_bluetooth_opp.casesynthetic_btopp_users.zip",
-    "start_time": "2026-10-25T05:48:52.887303+00:00",
-    "end_time": "2026-10-25T05:48:53.084626+00:00",
-    "run_time_seconds": 0.005152463912963867,
+    "start_time": "2026-12-17T14:39:12.685860+00:00",
+    "end_time": "2026-12-17T14:39:12.717966+00:00",
+    "run_time_seconds": 0.0009682178497314453,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-10-25T05:48:53.037691",
-      "message": "File not yet committed to git"
+      "hash": "67a45541270463bfd82679845cd68e12dfc48057",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-10T08:23:42-05:00",
+      "message": "bluetoothOpp: resolve notes audit, scope corpus figures to images read"
     }
   },
   "headers": [
@@ -37,7 +37,7 @@
     "Visibility (as stored)",
     "Confirm (as stored)",
     "Scanned (as stored)",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -56,7 +56,7 @@
       0,
       1,
       1,
-      "Dump/data/user_de/0/com.android.bluetooth/databases/btopp.db"
+      "0"
     ],
     [
       1760000060,
@@ -74,7 +74,7 @@
       1,
       0,
       0,
-      "Dump/data/user_de/0/com.android.bluetooth/databases/btopp.db"
+      "0"
     ],
     [
       null,
@@ -92,7 +92,7 @@
       1,
       0,
       0,
-      "Dump/data/user_de/0/com.android.bluetooth/databases/btopp.db"
+      "0"
     ],
     [
       1760000120,
@@ -110,7 +110,7 @@
       0,
       1,
       1,
-      "Dump/data/user_de/150/com.android.bluetooth/databases/btopp.db"
+      "150"
     ]
   ]
 }

@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses saved weather locations from the Breezy Weather Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-09-03",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Locations & Maps",
         "sample_data": {
@@ -30,7 +30,7 @@ __artifacts_v2__ = {
                  "and minutelys tables held 16, 408 and 8 rows respectively on the tested device "
                  "for a single location; they hold forecast values rather than device activity "
                  "and are not parsed. The normals and location_parameters tables "
-                 "were present and empty.",
+                 "were present and empty. A Source File column is added only when rows come from more than one database, and becomes Android User, the user its path denotes, when each is a different Android user's; emu_a15_oss_v7, the only tested image with the app, held one.",
         "paths": ('*/org.breezyweather/databases/breezyweather.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
@@ -40,7 +40,7 @@ __artifacts_v2__ = {
         "description": "Parses stored weather alerts from the Breezy Weather Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-09-03",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Locations & Maps",
         "sample_data": {
@@ -54,7 +54,7 @@ __artifacts_v2__ = {
                  "anyone took. "
                  "The alerts table was present and empty on the tested device, so this is a "
                  "checked absence there and "
-                 "the columns are described from the schema.",
+                 "the columns are described from the schema. A Source File column is added only when rows come from more than one database, and becomes Android User, the user its path denotes, when each is a different Android user's; emu_a15_oss_v7, the only tested image with the app, held one.",
         "paths": ('*/org.breezyweather/databases/breezyweather.db*',),
         "output_types": "standard",
         "artifact_icon": "alert-triangle",
@@ -62,7 +62,23 @@ __artifacts_v2__ = {
 }
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
+
+
+def _name_store(data_headers, data_list):
+    """Drop the trailing Source File column unless rows come from more than one store.
+
+    With several stores the column becomes Android User when each store is a different
+    Android user's, and stays Source File when the users do not tell the stores apart.
+    """
+    stores = {row[-1] for row in data_list}
+    if len(stores) < 2:
+        return data_headers[:-1], [row[:-1] for row in data_list]
+    users = {store: android_user(store) for store in stores}
+    if all(users.values()) and len(set(users.values())) == len(stores):
+        return (data_headers[:-1] + ('Android User',),
+                [row[:-1] + (users[row[-1]],) for row in data_list])
+    return data_headers, data_list
 
 DB_SUFFIX = 'databases/breezyweather.db'
 
@@ -116,6 +132,7 @@ def breezyweather_locations(context):
         'Country', 'Country Code', 'Admin 1', 'Admin 2', 'Latitude', 'Longitude',
         'Timezone', 'Custom Name', 'Current Position', 'List Order', 'Weather Source',
         'Weather Text', 'Weather Code', 'Location ID', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -143,4 +160,5 @@ def breezyweather_alerts(context):
         ('Start', 'datetime'), ('End', 'datetime'), 'Headline', 'Description',
         'Instruction', 'Severity (as stored)', 'Source', 'City', 'Country',
         'Alert ID', 'Location ID', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
