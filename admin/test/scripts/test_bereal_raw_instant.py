@@ -19,6 +19,9 @@ class Context:
     def get_files_found(self):
         return self.files
 
+    def get_relative_path(self, path):
+        return str(path)
+
 
 def write_fixture(root):
     root = Path(root) / 'data/data/com.bereal.ft/cache/network'

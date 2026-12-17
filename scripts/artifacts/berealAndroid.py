@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "source URL and cache date read from the OkHttp cache metadata where present",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-08-06",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "The BeReal Room databases (bereal.core.database.db and the others) are "
@@ -31,6 +31,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.bereal.ft | 71 rows",
             "hc_pixel8pro_a17": "Android 17 | com.bereal.ft | 13 rows",
+            "hickman_a13": "Android 13 | com.bereal.ft | 20 rows",
+            "sharon_a13": "Android 13 | com.bereal.ft | 15 rows",
+            "sharon_a14": "Android 14 | com.bereal.ft | 0 rows",
         },
     },
     "bereal_friends": {
@@ -43,7 +46,7 @@ __artifacts_v2__ = {
                        "whether such rows are friends is not established",
         "author": "@AlexisBrignoni, Claude, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Read from the JSON bodies in the OkHttp network cache, not from the app's "
@@ -57,6 +60,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.bereal.ft | 0 rows",
             "hc_pixel8pro_a17": "Android 17 | com.bereal.ft | 1 cached response entry",
+            "hickman_a13": "Android 13 | com.bereal.ft | 2 rows",
+            "sharon_a13": "Android 13 | com.bereal.ft | 1 row",
+            "sharon_a14": "Android 14 | com.bereal.ft | 0 rows",
         },
     },
     "bereal_cached_api": {
@@ -65,7 +71,7 @@ __artifacts_v2__ = {
                        "the endpoint URL, the cached response date and a short summary of the body",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-08-06",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Lists the cached responses whose body is uncompressed JSON and whose metadata "
@@ -79,6 +85,9 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.bereal.ft | 15 rows",
             "hc_pixel8pro_a17": "Android 17 | com.bereal.ft | 4 rows",
+            "hickman_a13": "Android 13 | com.bereal.ft | 6 rows",
+            "sharon_a13": "Android 13 | com.bereal.ft | 10 rows",
+            "sharon_a14": "Android 14 | com.bereal.ft | 0 rows",
         },
     },
 }
@@ -91,6 +100,7 @@ from scripts.ilapfuncs import (
     check_in_media,
     convert_human_ts_to_utc,
 )
+from scripts.artifacts.storagePathViews import unique_files
 
 # Media file signatures. BeReal serves WebP from its CDN and keeps MP4 for videos.
 _SIGNATURES = (
@@ -202,7 +212,7 @@ def _iter_cached_json(files_found):
 
 @artifact_processor
 def bereal_cached_media(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
 
@@ -246,7 +256,7 @@ def bereal_cached_media(context):
 
 @artifact_processor
 def bereal_friends(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
     seen = set()
@@ -294,7 +304,7 @@ def bereal_friends(context):
 
 @artifact_processor
 def bereal_cached_api(context):
-    files_found = context.get_files_found()
+    files_found = unique_files(context)
     data_list = []
     source_path = ''
 
