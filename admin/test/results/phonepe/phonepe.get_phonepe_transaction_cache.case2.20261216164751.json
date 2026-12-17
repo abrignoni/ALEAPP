@@ -9,7 +9,7 @@
     "total_data_size_bytes": 600,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\phonepe\\testdata.phonepe.get_phonepe_transaction_cache.case2.zip",
+    "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_transaction_cache.case2.zip",
     "start_time": "2026-12-16T16:47:51.037935+00:00",
     "end_time": "2026-12-16T16:47:51.109238+00:00",
     "run_time_seconds": 0.0016589164733886719,
@@ -82,7 +82,7 @@
       "SYNTHETIC PAYEE NAME",
       "Payee In Phonebook",
       "true",
-      "Dump\\data\\data\\com.phonepe.app\\files\\datastore\\txn_history_initial_batch_store.preferences_pb"
+      "Dump/data/data/com.phonepe.app/files/datastore/txn_history_initial_batch_store.preferences_pb"
     ],
     [
       1765000100,
@@ -113,7 +113,7 @@
       "",
       "",
       "false",
-      "Dump\\data\\data\\com.phonepe.app\\files\\datastore\\txn_history_initial_batch_store.preferences_pb"
+      "Dump/data/data/com.phonepe.app/files/datastore/txn_history_initial_batch_store.preferences_pb"
     ]
   ]
 }

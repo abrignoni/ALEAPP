@@ -9,7 +9,7 @@
     "total_data_size_bytes": 2706,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\phonepe\\testdata.phonepe.get_phonepe_app_events.case2.zip",
+    "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_app_events.case2.zip",
     "start_time": "2026-12-16T12:17:59.419501+00:00",
     "end_time": "2026-12-16T12:17:59.463051+00:00",
     "run_time_seconds": 0.0013093948364257812,
@@ -64,7 +64,7 @@
       "",
       "{\"device_time\":1765100000000,\"adjusted_device_time\":1765100000500,\"userId\":\"USYNTH000001\",\"appState\":\"BACKGROUND\",\"selectedTabOnHome\":\"None\",\"currentNetwork\":\"WIFI\",\"mobileDataType\":\"unknown\"}",
       "event-1765100000000",
-      "Dump\\data\\data\\com.phonepe.app\\cache\\phonepe_event_cache"
+      "Dump/data/data/com.phonepe.app/cache/phonepe_event_cache"
     ],
     [
       1765100001,
@@ -86,7 +86,7 @@
       "",
       "{\"device_time\":1765100001000,\"adjusted_device_time\":1765100001500,\"userId\":\"USYNTH000001\",\"appState\":\"FOREGROUND\",\"selectedTabOnHome\":\"HOME\",\"currentNetwork\":\"MOBILE_DATA\",\"mobileDataType\":\"4G\"}",
       "event-1765100001000",
-      "Dump\\data\\data\\com.phonepe.app\\cache\\phonepe_event_cache"
+      "Dump/data/data/com.phonepe.app/cache/phonepe_event_cache"
     ],
     [
       1765100002,
@@ -108,7 +108,7 @@
       "templateId: T-1; overdueBill: false; nested: {\"a\":1}",
       "{\"device_time\":1765100001500,\"adjusted_device_time\":1765100002000,\"userId\":\"USYNTH000001\",\"appState\":\"BACKGROUND\",\"currentNetwork\":\"MOBILE_DATA\",\"smsId\":\"4242\",\"sender\":\"XY-SYNTHB-S\",\"timeReceived\":\"1765099990000\",\"providerId\":\"SYNTHPROVIDER\",\"categoryId\":\"MR\",\"contactId\":\"9000000009\",\"templateId\":\"T-1\",\"overdueBill\":false,\"error_code\":null,\"nested\":{\"a\":1},\"deviceId\":\"synthetic-device\"}",
       "event-1765100001500",
-      "Dump\\data\\data\\com.phonepe.app\\cache\\phonepe_event_cache_batch"
+      "Dump/data/data/com.phonepe.app/cache/phonepe_event_cache_batch"
     ],
     [
       1765100002,
@@ -130,7 +130,7 @@
       "isForeground: true",
       "{\"device_time\":1765100002000,\"adjusted_device_time\":1765100002500,\"userId\":\"USYNTH000001\",\"isForeground\":true}",
       "event-1765100002000",
-      "Dump\\data\\data\\com.phonepe.app\\cache\\Login_SDK_pp_event_cache_batch"
+      "Dump/data/data/com.phonepe.app/cache/Login_SDK_pp_event_cache_batch"
     ],
     [
       1765100003,
@@ -152,7 +152,7 @@
       "isForeground: false",
       "{\"device_time\":1765100003000,\"adjusted_device_time\":1765100003500,\"userId\":\"USYNTH000001\",\"isForeground\":false}",
       "event-1765100003000",
-      "Dump\\data\\data\\com.phonepe.app\\cache\\Login_SDK_pp_event_cache_batch"
+      "Dump/data/data/com.phonepe.app/cache/Login_SDK_pp_event_cache_batch"
     ],
     [
       1765100004,
@@ -174,7 +174,7 @@
       "",
       "{\"adjusted_device_time\":1765100004000,\"device_time\":1765100003500}",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\files\\foxtrot_uil_data_v2"
+      "Dump/data/data/com.phonepe.app/files/foxtrot_uil_data_v2"
     ],
     [
       1765100005,
@@ -196,7 +196,7 @@
       "notificationId: N-1",
       "{\"device_time\":1765100005000,\"adjusted_device_time\":1765100005500,\"userId\":\"USYNTH000001\",\"appState\":\"BACKGROUND\",\"notificationId\":\"N-1\"}",
       "event-1765100005000",
-      "Dump\\data\\data\\com.phonepe.app\\files\\foxtrot_uil_data_v2"
+      "Dump/data/data/com.phonepe.app/files/foxtrot_uil_data_v2"
     ],
     [
       1765100005,
@@ -218,7 +218,7 @@
       "",
       "{\"adjusted_device_time\":1765100005900,\"device_time\":1765100005400}",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\files\\dash_uil_data_v2"
+      "Dump/data/data/com.phonepe.app/files/dash_uil_data_v2"
     ],
     [
       1765100006,
@@ -240,7 +240,7 @@
       "",
       "{\"adjusted_device_time\":1765100006000,\"device_time\":1765100005500}",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\files\\dash_uil_data_v2"
+      "Dump/data/data/com.phonepe.app/files/dash_uil_data_v2"
     ]
   ]
 }

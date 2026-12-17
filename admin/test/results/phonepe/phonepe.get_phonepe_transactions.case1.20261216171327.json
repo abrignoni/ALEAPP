@@ -9,7 +9,7 @@
     "total_data_size_bytes": 2652,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\phonepe\\testdata.phonepe.get_phonepe_transactions.case1.zip",
+    "input_zip_path": "admin/test/cases/data/phonepe/testdata.phonepe.get_phonepe_transactions.case1.zip",
     "start_time": "2026-12-16T17:13:27.802149+00:00",
     "end_time": "2026-12-16T17:13:27.885208+00:00",
     "run_time_seconds": 0.01349639892578125,
@@ -74,7 +74,7 @@
       "TSYNTH1",
       "GSYNTH1",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767003600,
@@ -101,7 +101,7 @@
       "TSYNTH2",
       "",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767007200,
@@ -128,7 +128,7 @@
       "NBSYNTH3",
       "NBSYNTH3",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767007210,
@@ -155,7 +155,7 @@
       "TSYNTH4",
       "NBSYNTH3",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767009000,
@@ -182,7 +182,7 @@
       "ASYNTH5",
       "ASYNTH5",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767009100,
@@ -209,7 +209,7 @@
       "RSYNTH6",
       "",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767010000,
@@ -236,7 +236,7 @@
       "TSYNTH7",
       "",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767011000,
@@ -263,7 +263,7 @@
       "TSYNTH8",
       "GSYNTH8",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767011100,
@@ -290,7 +290,7 @@
       "TSYNTH9",
       "GSYNTH9",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767011200,
@@ -317,7 +317,7 @@
       "TSYNTH10",
       "GSYNTH10",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ],
     [
       1767011300,
@@ -344,7 +344,7 @@
       "ASYNTH11",
       "ASYNTH11",
       "",
-      "Dump\\data\\data\\com.phonepe.app\\databases\\phonepe_core"
+      "Dump/data/data/com.phonepe.app/databases/phonepe_core"
     ]
   ]
 }
