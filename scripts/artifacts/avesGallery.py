@@ -4,10 +4,11 @@ __artifacts_v2__ = {
         "description": "Parses the media catalogue from the Aves Gallery Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
+            "emu_a15_oss_v17": "Aves Gallery Libre 1.14.9 | 6 rows",
             "emu_a15_oss_v9": "Aves Gallery Libre 1.14.9 | 6 rows",
         },
         "notes": "One row per entry in the entry table of databases/metadata.db, joined to the "
@@ -57,7 +58,7 @@ __artifacts_v2__ = {
                  "gets no KML point, because the KML writer skips 0, 0; the row is "
                  "still in the table. The metadata table's flags column is an "
                  "undocumented bitmask and is not reported. The covers and dynamicAlbums tables "
-                 "were empty on the tested device and are not read.",
+                 "were empty on the tested device and are not read. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
         "paths": ('*/deckers.thibault.aves*/databases/metadata.db*',),
         "output_types": "all",
         "artifact_icon": "image",
@@ -67,10 +68,11 @@ __artifacts_v2__ = {
         "description": "Parses the trash and vaults tables of the Aves Gallery Android app.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
+            "emu_a15_oss_v17": "Aves Gallery Libre 1.14.9 | 0 rows",
             "emu_a15_oss_v9": "Aves Gallery Libre 1.14.9 | 0 rows, checked: the trash and vaults tables are present and empty",
         },
         "notes": "Rows from the trash and vaults tables of databases/metadata.db, combined in one "
@@ -84,7 +86,7 @@ __artifacts_v2__ = {
                  "reported as stored. "
                  "Both tables were present and empty on the tested device, where nothing was "
                  "binned and no vault was created, so this artifact is a checked absence there "
-                 "and the columns are described from the schema rather than from decoded rows.",
+                 "and the columns are described from the schema rather than from decoded rows. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
         "paths": ('*/deckers.thibault.aves*/databases/metadata.db*',),
         "output_types": "standard",
         "artifact_icon": "trash-2",
@@ -92,7 +94,23 @@ __artifacts_v2__ = {
 }
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
+
+def _name_store(data_headers, data_list):
+    """Drop the trailing Source File column unless rows come from more than one store.
+
+    With several stores the column becomes Android User when each store is a different
+    Android user's, and stays Source File when the users do not tell the stores apart.
+    """
+    stores = {row[-1] for row in data_list}
+    if len(stores) < 2:
+        return data_headers[:-1], [row[:-1] for row in data_list]
+    users = {store: android_user(store) for store in stores}
+    if all(users.values()) and len(set(users.values())) == len(stores):
+        return (data_headers[:-1] + ('Android User',),
+                [row[:-1] + (users[row[-1]],) for row in data_list])
+    return data_headers, data_list
+
 
 DB_SUFFIX = 'databases/metadata.db'
 
@@ -159,6 +177,7 @@ def aves_entries(context):
         ('Date Modified', 'datetime'), 'Path', 'MIME Type', 'Size (bytes)', 'Width',
         'Height', 'Title', 'Latitude', 'Longitude', 'Country Code', 'Country Name',
         'Rating', 'Resume Position (ms)', 'Favorite', 'URI', 'Entry ID', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -184,4 +203,5 @@ def aves_trash_vaults(context):
     data_headers = (
         ('Date', 'datetime'), 'Kind', 'Path', 'Vault Name', 'Lock Type (as stored)',
         'Auto Lock', 'Entry ID', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)

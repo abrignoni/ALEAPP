@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "images).",
         "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Codex",
         "creation_date": "2024-05-12",
-        "last_update_date": "2026-11-17",
+        "last_update_date": "2026-12-16",
         "requirements": "blackboxprotobuf",
         "category": "Device Information",
         "notes": "First based on the Android 14 post "
@@ -14,7 +14,10 @@ __artifacts_v2__ = {
                  " The databases are read by file name battery-usage-db-v<number> with their "
                  "write-ahead log; the BatteryState and AppUsageEventEntity columns read are "
                  "the same in v9, v10 and v11 on the tested images. When more than one such "
-                 "database is found, a Source File column names the database of each row. "
+                 "database is found, a column names the database of each row: Android User, "
+                 "the user number in the database's path, when each database is a different "
+                 "Android user's, as on russell_a14 (users 0 and 10), and Source File "
+                 "otherwise. "
                  "Field names come from the Settings proto BatteryInformation "
                  "(fuelgauge_usage_state.proto at android-14.0.0_r1 and android-16.0.0_r1; "
                  "the only difference is field 20). Battery Status is labelled on the reading"
@@ -55,6 +58,7 @@ __artifacts_v2__ = {
             "kevin_pocox7_a15": "Android 15 | com.android.settings | 24918 rows",
             "pixel7a_a14": "Android 14 | com.android.settings | 26561 rows",
             "russell_a14": "Android 14 | com.android.settings | 32018 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.android.settings | 0 rows, checked: battery-usage-db-v11 read with its write-ahead log holds no BatteryState row",
         },
     },
     "get_app_usage_events": {
@@ -64,7 +68,7 @@ __artifacts_v2__ = {
                        "(seen on Android 14 to 17 images).",
         "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Claude",
         "creation_date": "2024-05-12",
-        "last_update_date": "2026-11-17",
+        "last_update_date": "2026-12-16",
         "requirements": "blackboxprotobuf",
         "category": "Device Information",
         "notes": "Getting App Battery Usage Event from Settings Services - Based on "
@@ -78,8 +82,12 @@ __artifacts_v2__ = {
                  "same at android-16.0.0_r1. The databases are read by file name "
                  "battery-usage-db-v<number> with their write-ahead log; on "
                  "dragna_pixel9a_a16 the v11 file without its log held 775 of the 791 events."
-                 " When more than one such database is found, a Source File column names the "
-                 "database of each row. Reference: AOSP Settings, 'app_usage_event.proto', "
+                 " When more than one such database is found, a column names the database of "
+                 "each row: Android User, the user number in the database's path, when each "
+                 "database is a different Android user's, and Source File otherwise. userId "
+                 "is a column of the event and does not name the database: on russell_a14 "
+                 "the user 0 and user 10 databases each held events with userId 0 and 10. "
+                 "Reference: AOSP Settings, 'app_usage_event.proto', "
                  "https://android.googlesource.com/platform/packages/apps/Settings/+/refs/tags/android-14.0.0_r1/src/com/android/settings/fuelgauge/protos/app_usage_event.proto#7",
         "paths": ('*/user_de/*/com.android.settings/databases/battery-usage-db-v*',),
         "output_types": "standard",
@@ -93,6 +101,7 @@ __artifacts_v2__ = {
             "kevin_pocox7_a15": "Android 15 | com.android.settings | 1431 rows",
             "pixel7a_a14": "Android 14 | com.android.settings | 3196 rows",
             "russell_a14": "Android 14 | com.android.settings | 629 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.android.settings | 0 rows, checked: battery-usage-db-v11 read with its write-ahead log holds no AppUsageEventEntity row",
         },
     }
 }
@@ -104,7 +113,7 @@ import re
 import sqlite3
 import struct
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 from scripts.ilapfuncs import decode_protobuf
 
@@ -180,16 +189,26 @@ def _dbs(context):
 
 
 def _per_db(context, rows_of):
-    """rows_of(db) for each database, with a Source File column when there are several."""
+    """rows_of(db) for each database, and the name of the column that tells them apart.
+
+    With one database there is no such column. With several it is Android User when each
+    database is a different Android user's, and Source File otherwise.
+    """
     dbs = _dbs(context)
+    relative = {db: context.get_relative_path(db) for db in dbs}
+    users = {db: android_user(relative[db]) for db in dbs}
+    column = ''
+    if len(dbs) > 1:
+        by_user = all(users.values()) and len(set(users.values())) == len(dbs)
+        column = 'Android User' if by_user else 'Source File'
     data_list = []
     for db in dbs:
         rows = rows_of(db)
-        if len(dbs) > 1:
-            relative = context.get_relative_path(db)
-            rows = [tuple(row) + (relative,) for row in rows]
+        if column:
+            label = users[db] if column == 'Android User' else relative[db]
+            rows = [tuple(row) + (label,) for row in rows]
         data_list.extend(rows)
-    return dbs, data_list
+    return dbs, data_list, column
 
 
 def _run(source_path, sql):
@@ -208,7 +227,7 @@ def _run(source_path, sql):
 
 @artifact_processor
 def get_battery_usage_v9(context):
-    dbs, data_list = _per_db(context, _battery_rows)
+    dbs, data_list, column = _per_db(context, _battery_rows)
     data_headers = (('Timestamp', 'datetime'), 'Boot Timestamp', 'Application', 'Package Name',
                     'Hidden', 'Timezone', 'Total Power', 'Consumed Power',
                     'Foreground Usage (Seconds)', 'Proto Field 20 (as decoded)',
@@ -216,8 +235,8 @@ def get_battery_usage_v9(context):
                     'Battery Level (%)', 'Proto 1.2 (stored status)',
                     'Battery Status (existing interpretation)', 'Proto 1.3 (stored health)',
                     'Battery Health (existing interpretation)', 'Drain Type')
-    if len(dbs) > 1:
-        data_headers += ('Source File',)
+    if column:
+        data_headers += (column,)
     return data_headers, data_list, '\n'.join(dbs)
 
 
@@ -261,11 +280,11 @@ def _battery_rows(source_path):
 
 @artifact_processor
 def get_app_usage_events(context):
-    dbs, data_list = _per_db(context, _app_usage_rows)
+    dbs, data_list, column = _per_db(context, _app_usage_rows)
     data_headers = (('Timestamp', 'datetime'), 'App Usage Event Type', 'Package Name',
                     'Root Package Name', 'uid', 'userId', 'Instance Id')
-    if len(dbs) > 1:
-        data_headers += ('Source File',)
+    if column:
+        data_headers += (column,)
     return data_headers, data_list, '\n'.join(dbs)
 
 

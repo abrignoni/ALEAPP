@@ -7,7 +7,7 @@ __artifacts_v2__ = {
                        "rows name an app; some carry no package name.",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-12-21",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Timestamp is the timestamp column, read as milliseconds since 1970-01-01 UTC, which is "
@@ -49,6 +49,8 @@ __artifacts_v2__ = {
         "artifact_icon": "battery",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.settings.intelligence vc 1000282241 | 0 rows",
+            "hickman_a13": "Android 13 | com.google.android.settings.intelligence | 58017 rows",
+            "pixel3_a12": "Android 12 | com.google.android.settings.intelligence | 8643 rows",
             "pixel7a_a14": "Android 14 | com.google.android.settings.intelligence vc 1000230247 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.settings.intelligence vc 1000217934 | 98857 rows",
             "userb2_a13": "Android 13 | com.google.android.settings.intelligence vc 1000232695 | 108 rows",

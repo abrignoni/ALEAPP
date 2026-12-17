@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Per-app size and data usage values stored by Avast Cleanup",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -20,7 +20,9 @@ __artifacts_v2__ = {
                    "The two tables are not joined on their date columns. Each row carries its own date "
                    "value. What the app marks with it was not sourced. On the tested image the two values "
                    "differed on every one of the 23 packages, by between 3,413,949 and 3,414,360 "
-                   "milliseconds (about 57 minutes), and a join on date would have matched nothing.\n"
+                   "milliseconds (about 57 minutes), and a join on date would have matched nothing. Within "
+                   "each table the date fell in the same second on all 23 rows, so the dates do not tell "
+                   "one app's use apart from another's.\n"
                    "Data Usage (as stored) and App Size (as stored) are reported as stored; their units "
                    "were not sourced or measured here. App Name is looked up from the CachedApp table in "
                    "the separate databases/cleaner store. Names are matched within the same storage class "
@@ -47,7 +49,7 @@ __artifacts_v2__ = {
                    "along with the database. Measured on this image by reading each store with and without "
                    "its log: without it the cleaner, PhotoAnalyzerDb.db and VideoOptimizerDb.db files "
                    "report no tables at all, and AppDb.db reports its tables but one AppDataUsageItem row "
-                   "short, 22 against 23.")),
+                   "short, 22 against 23. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.")),
         "paths": ('*/com.avast.android.cleaner/databases/AppDb.db*',
                   '*/com.avast.android.cleaner/databases/cleaner*'),
         "output_types": "standard",
@@ -59,7 +61,7 @@ __artifacts_v2__ = {
                         "Avast Cleanup's PhotoAnalyzerDb.db"),
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -97,7 +99,7 @@ __artifacts_v2__ = {
                    "not checked here.\n"
                    "A row shows the app stored this path and these values. It is not evidence a person "
                    "viewed the image, and a path the analyzer never recorded is not evidence the image was "
-                   "never on the device.")),
+                   "never on the device. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.")),
         "paths": ('*/com.avast.android.cleaner/databases/PhotoAnalyzerDb.db*',),
         "output_types": "standard",
         "artifact_icon": "image",
@@ -107,7 +109,7 @@ __artifacts_v2__ = {
         "description": "Images Avast Cleanup grouped together as duplicates of one another",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -130,7 +132,7 @@ __artifacts_v2__ = {
                  "what the time marks are not established and no date is derived from it.\n"
                  "This table is not the one CCleaner uses. CCleaner keeps "
                  "a DuplicatesSet table "
-                 "whose members are a JSON map, so the two apps are read by separate code.",
+                 "whose members are a JSON map, so the two apps are read by separate code. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
         "paths": ('*/com.avast.android.cleaner/databases/PhotoAnalyzerDb.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "copy",
@@ -141,7 +143,7 @@ __artifacts_v2__ = {
                         "VideoOptimizerMediaItem table of Avast Cleanup's VideoOptimizerDb.db"),
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -172,7 +174,7 @@ __artifacts_v2__ = {
                    "the other three are under Movies. The table has no column naming the app that wrote "
                    "the file.\n"
                    "A row shows the app stored these values for the path. It is not evidence a person "
-                   "played the file.")),
+                   "played the file. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.")),
         "paths": ('*/com.avast.android.cleaner/databases/VideoOptimizerDb.db*',),
         "output_types": "standard",
         "artifact_icon": "film",
@@ -182,7 +184,7 @@ __artifacts_v2__ = {
         "description": "Cleaning operations Avast Cleanup recorded, with the bytes each reported removing",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-11",
-        "last_update_date": "2026-09-11",
+        "last_update_date": "2026-12-16",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -211,7 +213,7 @@ __artifacts_v2__ = {
                  "AppLeftOver carried rows naming com.avast.cleanup.test.app1 and Test1, and JunkDir "
                  "entries carried regular expressions such as junk/[.{8}]. The app's own config.xml "
                  "preferences are not parsed either: every value in it is an opaque base64 blob "
-                 "rather than readable text, and no key for them was looked for.",
+                 "rather than readable text, and no key for them was looked for. A column naming the database is added only when rows come from more than one: Android User, the user number in its path, when each database is a different Android user's, and Source File otherwise. Every tested image held one database, so that column was checked on constructed files only.",
         "paths": ('*/com.avast.android.cleaner/databases/cleaner*',),
         "output_types": "standard",
         "artifact_icon": "trash-2",
@@ -221,7 +223,23 @@ __artifacts_v2__ = {
 import os
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
+
+def _name_store(data_headers, data_list):
+    """Drop the trailing Source File column unless rows come from more than one store.
+
+    With several stores the column becomes Android User when each store is a different
+    Android user's, and stays Source File when the users do not tell the stores apart.
+    """
+    stores = {row[-1] for row in data_list}
+    if len(stores) < 2:
+        return data_headers[:-1], [row[:-1] for row in data_list]
+    users = {store: android_user(store) for store in stores}
+    if all(users.values()) and len(set(users.values())) == len(stores):
+        return (data_headers[:-1] + ('Android User',),
+                [row[:-1] + (users[row[-1]],) for row in data_list])
+    return data_headers, data_list
+
 
 PACKAGE = '/com.avast.android.cleaner/'
 APP_DB = 'databases/AppDb.db'
@@ -306,6 +324,7 @@ def avast_cleanup_app_storage(context):
     data_headers = (
         ('Data Usage Date', 'datetime'), ('App Size Date', 'datetime'), 'Package', 'App Name',
         'Data Usage (as stored)', 'App Size (as stored)', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -330,6 +349,7 @@ def avast_cleanup_photo_analysis(context):
         ('Photo Taken', 'datetime'), 'Path', 'Media Store Id', 'Scanned Size (bytes)',
         'Width', 'Height', 'Orientation', 'Faces Count', 'Dark Score', 'Blurry Score',
         'Colour Score', 'CV Score', 'Classified As Bad', 'Is HDR', 'Invalid', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -347,6 +367,7 @@ def avast_cleanup_duplicate_photos(context):
             sources.append(db_path)
 
     data_headers = ('Time (as stored)', 'Set', 'Path', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -372,6 +393,7 @@ def avast_cleanup_video_analysis(context):
         'Duration (ms)', 'Width', 'Height', 'Rotation', 'Frame Rate', 'Video Codec',
         'Video Bitrate (kbps)', 'Audio Codec', 'Audio Bitrate (kbps)', 'Is HDR',
         'Has DRM', 'Invalid', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -392,4 +414,5 @@ def avast_cleanup_cleaning_history(context):
     data_headers = (
         ('Cleaned', 'datetime'), 'Cleaning Type', 'Category Id', 'Group Item',
         'Bytes Cleaned', 'Source File')
+    data_headers, data_list = _name_store(data_headers, data_list)
     return data_headers, data_list, '\n'.join(sources)
