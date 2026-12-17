@@ -423,6 +423,116 @@ __artifacts_v2__ = {
         'output_types': ['html', 'lava', 'tsv'],
         'artifact_icon': 'globe',
     },
+    'roblox_chat_conversations_msl_plugin': {
+        'name': 'Browser Data - Roblox Chat Conversations (Mister Skinnylegs)',
+        'description': 'Recovers Roblox platform chat conversations from get-user-conversations responses in the cache this module locates for the profile, plus legacy chat.roblox.com listings, which the plugin reads on a best-effort basis',
+        'author': 'Mister Skinnylegs Contributors',
+        'creation_date': '2026-12-17',
+        'last_update_date': '2026-12-17',
+        'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f',
+        'category': 'MSL Web Artifacts',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched Chromium profile folder. A folder named Default is matched when it holds a Web Data file, or when it lies anywhere below a folder whose name starts with app_ (such as app_webview) and holds a History file or the CURRENT file of a Local Storage, Session Storage, IndexedDB or shared_proto_db LevelDB folder. Where an extraction holds the same profile folder under more than one storage path, only the copy under the path this module ranks first (data/data before data/user/0 and data_mirror) is read, and a store present only under another path is not read. A Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used. Each row is one cached snapshot of a conversation: the plugin keeps a conversation once per distinct updated at value (https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L300-L314). The last activity column is the conversation\'s sort_index, which the plugin reads as a count of Unix milliseconds (https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L80-L84, https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L334); the column name is the plugin\'s, and what Roblox means by sort_index is not established here. This module reports it as UTC. Created at, updated at and latest message timestamp are the values in the cached response, as the plugin gives them, and are not typed as times. Participants lists each participant id, with the display name and user name the response\'s user_data gives for it where it gives one. No Roblox row was produced on the public images tested, so the fields were not checked against data. LAVA holds these times to the whole second; the TSV and HTML reports keep the fraction. The typed time columns are placed first.',
+        'paths': ('*/Default/Web Data', '*/app_*/Default/History', '*/app_*/Default/Local Storage/leveldb/CURRENT',
+                  '*/app_*/Default/Session Storage/CURRENT', '*/app_*/Default/IndexedDB/*/CURRENT',
+                  '*/app_*/Default/shared_proto_db/CURRENT'),
+        'output_types': ['html', 'lava', 'tsv'],
+        'artifact_icon': 'globe',
+        'sample_data': {
+            'anne_a15': 'Android 15 | 0 rows',
+            'dragna_pixel9a_a16': 'Android 16 | 0 rows',
+            'hc_pixel8pro_a17_20261104': 'Android 17 | 0 rows',
+            'pixel7a_a14': 'Android 14 | 0 rows',
+            's20fe_a13': 'Android 13 | 0 rows',
+        },
+    },
+    'roblox_chat_messages_msl_plugin': {
+        'name': 'Browser Data - Roblox Chat Messages (Mister Skinnylegs)',
+        'description': 'Recovers Roblox platform chat messages from get-conversation-messages responses and from the messages embedded in conversation listings in the cache this module locates for the profile, plus legacy chat.roblox.com messages, which the plugin reads on a best-effort basis',
+        'author': 'Mister Skinnylegs Contributors',
+        'creation_date': '2026-12-17',
+        'last_update_date': '2026-12-17',
+        'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f',
+        'category': 'MSL Web Artifacts',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched Chromium profile folder. A folder named Default is matched when it holds a Web Data file, or when it lies anywhere below a folder whose name starts with app_ (such as app_webview) and holds a History file or the CURRENT file of a Local Storage, Session Storage, IndexedDB or shared_proto_db LevelDB folder. Where an extraction holds the same profile folder under more than one storage path, only the copy under the path this module ranks first (data/data before data/user/0 and data_mirror) is read, and a store present only under another path is not read. A Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used. A message found in several cached responses is reported once per conversation and message id (https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L403-L414). Where a cached response cannot be read as JSON, the plugin recovers whole message objects from its text, and the source endpoint column then ends in (salvaged from partial file) (https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L429-L449). Sender name is looked up from the participant details in cached conversation listings and is empty when none was cached. Visibility, is deleted and moderation type are reported as the response gives them. The timestamp column holds the message created_at value, or sent for a legacy message, and these are the values in the cached response, as the plugin gives them, and are not typed as times. No Roblox row was produced on the public images tested, so the fields were not checked against data.',
+        'paths': ('*/Default/Web Data', '*/app_*/Default/History', '*/app_*/Default/Local Storage/leveldb/CURRENT',
+                  '*/app_*/Default/Session Storage/CURRENT', '*/app_*/Default/IndexedDB/*/CURRENT',
+                  '*/app_*/Default/shared_proto_db/CURRENT'),
+        'output_types': ['html', 'lava', 'tsv'],
+        'artifact_icon': 'globe',
+        'sample_data': {
+            'anne_a15': 'Android 15 | 0 rows',
+            'dragna_pixel9a_a16': 'Android 16 | 0 rows',
+            'hc_pixel8pro_a17_20261104': 'Android 17 | 0 rows',
+            'pixel7a_a14': 'Android 14 | 0 rows',
+            's20fe_a13': 'Android 13 | 0 rows',
+        },
+    },
+    'roblox_chat_users_msl_plugin': {
+        'name': 'Browser Data - Roblox Chat Users (Mister Skinnylegs)',
+        'description': 'Lists the Roblox users named in the chat conversation responses in the cache this module locates for the profile, with the conversations each one is seen in',
+        'author': 'Mister Skinnylegs Contributors',
+        'creation_date': '2026-12-17',
+        'last_update_date': '2026-12-17',
+        'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f',
+        'category': 'MSL Web Artifacts',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched Chromium profile folder. A folder named Default is matched when it holds a Web Data file, or when it lies anywhere below a folder whose name starts with app_ (such as app_webview) and holds a History file or the CURRENT file of a Local Storage, Session Storage, IndexedDB or shared_proto_db LevelDB folder. Where an extraction holds the same profile folder under more than one storage path, only the copy under the path this module ranks first (data/data before data/user/0 and data_mirror) is read, and a store present only under another path is not read. A Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used. Possible account owner is the plugin\'s heuristic, not a finding: it is Yes for a user present in every recovered conversation when more than one conversation was recovered, No for the other users in that case, and empty when one or no conversation was recovered (https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L532-L540). Conversation ids lists at most 20 ids followed by a count of the rest. No Roblox row was produced on the public images tested, so the fields were not checked against data.',
+        'paths': ('*/Default/Web Data', '*/app_*/Default/History', '*/app_*/Default/Local Storage/leveldb/CURRENT',
+                  '*/app_*/Default/Session Storage/CURRENT', '*/app_*/Default/IndexedDB/*/CURRENT',
+                  '*/app_*/Default/shared_proto_db/CURRENT'),
+        'output_types': ['html', 'lava', 'tsv'],
+        'artifact_icon': 'globe',
+        'sample_data': {
+            'anne_a15': 'Android 15 | 0 rows',
+            'dragna_pixel9a_a16': 'Android 16 | 0 rows',
+            'hc_pixel8pro_a17_20261104': 'Android 17 | 0 rows',
+            'pixel7a_a14': 'Android 14 | 0 rows',
+            's20fe_a13': 'Android 13 | 0 rows',
+        },
+    },
+    'roblox_private_messages_msl_plugin': {
+        'name': 'Browser Data - Roblox Private Messages (Mister Skinnylegs)',
+        'description': 'Recovers Roblox private messages (the inbox, sent and archive folders of privatemessages.roblox.com) from responses in the cache this module locates for the profile',
+        'author': 'Mister Skinnylegs Contributors',
+        'creation_date': '2026-12-17',
+        'last_update_date': '2026-12-17',
+        'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f',
+        'category': 'MSL Web Artifacts',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched Chromium profile folder. A folder named Default is matched when it holds a Web Data file, or when it lies anywhere below a folder whose name starts with app_ (such as app_webview) and holds a History file or the CURRENT file of a Local Storage, Session Storage, IndexedDB or shared_proto_db LevelDB folder. Where an extraction holds the same profile folder under more than one storage path, only the copy under the path this module ranks first (data/data before data/user/0 and data_mirror) is read, and a store present only under another path is not read. A Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used. Folder and page number are the messageTab and pageNumber values in the cached request URL. A message found in several cached responses is reported once by message id (https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L640-L653). Body is the plain text the plugin recovers from the HTML body, and links lists the link targets in it and the bare URLs in that text (https://github.com/cclgroupltd/mister-skinnylegs/blob/482e7b37c6f8ac4fcf44e4046d00c9e4571f304f/mister_skinnylegs/plugins/roblox_plugin.py#L610-L631). Created and updated are the values in the cached response, as the plugin gives them, and are not typed as times. No Roblox row was produced on the public images tested, so the fields were not checked against data.',
+        'paths': ('*/Default/Web Data', '*/app_*/Default/History', '*/app_*/Default/Local Storage/leveldb/CURRENT',
+                  '*/app_*/Default/Session Storage/CURRENT', '*/app_*/Default/IndexedDB/*/CURRENT',
+                  '*/app_*/Default/shared_proto_db/CURRENT'),
+        'output_types': ['html', 'lava', 'tsv'],
+        'artifact_icon': 'globe',
+        'sample_data': {
+            'anne_a15': 'Android 15 | 0 rows',
+            'dragna_pixel9a_a16': 'Android 16 | 0 rows',
+            'hc_pixel8pro_a17_20261104': 'Android 17 | 0 rows',
+            'pixel7a_a14': 'Android 14 | 0 rows',
+            's20fe_a13': 'Android 13 | 0 rows',
+        },
+    },
+    'roblox_profile_visits_msl_plugin': {
+        'name': 'Browser Data - Roblox Profile Visits (Mister Skinnylegs)',
+        'description': 'Reports the History visits to Roblox user profile pages (roblox.com/users/<id>/profile) in each matched Chromium profile folder, with the user id taken from the URL',
+        'author': 'Mister Skinnylegs Contributors',
+        'creation_date': '2026-12-17',
+        'last_update_date': '2026-12-17',
+        'requirements': 'mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f',
+        'category': 'MSL Web Artifacts',
+        'notes': 'The named mister-skinnylegs plugin is run once for each matched Chromium profile folder. A folder named Default is matched when it holds a Web Data file, or when it lies anywhere below a folder whose name starts with app_ (such as app_webview) and holds a History file or the CURRENT file of a Local Storage, Session Storage, IndexedDB or shared_proto_db LevelDB folder. Where an extraction holds the same profile folder under more than one storage path, only the copy under the path this module ranks first (data/data before data/user/0 and data_mirror) is read, and a store present only under another path is not read. A Chromium profile under any other folder name is not read. Where a description names the cache, that is the cache folder this module locates from the profile path: cache/Cache/Cache_Data or cache/Cache under the package folder for a profile below app_chrome, and cache/WebView/Default/HTTP Cache/Cache_Data or cache/WebView/Default/HTTP Cache for a profile below a webview or xwalk folder. For any other profile location no cache folder is searched for. When no cache folder is located the plugin is run without one, and what each plugin returns in that case was not established here. A profile for which the plugin raises a database or value error is logged and skipped. A warning the Chromium reader issues through the logging module while the plugin runs, such as a cache file it could not open or damaged data in a LevelDB file that it skipped, is written to the log with the plugin name and profile path. The reader does not log everything it skips, so no warning does not establish that a profile was read in full. No rows does not establish that the site was not used. The visit time column is a History visit time. Chromium stores the History visit time as a count from 1601-01-01 00:00:00 UTC (https://github.com/chromium/chromium/blob/49d8f5e58b78cc88a965952b2f242decd4347200/base/time/time.h#L5-L7), in microseconds (https://github.com/chromium/chromium/blob/49d8f5e58b78cc88a965952b2f242decd4347200/components/history/core/browser/visit_database.cc#L276, https://github.com/chromium/chromium/blob/49d8f5e58b78cc88a965952b2f242decd4347200/sql/statement.cc#L555-L561). The pinned Chromium reader (ccl_chromium_reader 9e02ddf7, requirements-msl-lock.txt) decodes them into a time with no zone, and this module reports it as UTC. A time of exactly 1601-01-01 00:00:00, which the reader gives for a stored 0, is left empty. LAVA holds these times to the whole second; the TSV and HTML reports keep the fraction. The typed time columns are placed first. No Roblox row was produced on the public images tested, so the fields were not checked against data.',
+        'paths': ('*/Default/Web Data', '*/app_*/Default/History', '*/app_*/Default/Local Storage/leveldb/CURRENT',
+                  '*/app_*/Default/Session Storage/CURRENT', '*/app_*/Default/IndexedDB/*/CURRENT',
+                  '*/app_*/Default/shared_proto_db/CURRENT'),
+        'output_types': ['html', 'lava', 'tsv'],
+        'artifact_icon': 'globe',
+        'sample_data': {
+            'anne_a15': 'Android 15 | 0 rows',
+            'dragna_pixel9a_a16': 'Android 16 | 0 rows',
+            'hc_pixel8pro_a17_20261104': 'Android 17 | 0 rows',
+            'pixel7a_a14': 'Android 14 | 0 rows',
+            's20fe_a13': 'Android 13 | 0 rows',
+        },
+    },
 }
 
 import datetime
@@ -516,6 +626,11 @@ func_to_msl = {
     'downloads_msl_plugin': 'Downloads',
     'localstorage_msl_plugin': 'Localstorage',
     'sessionstorage_msl_plugin': 'Sessionstorage',
+    'roblox_chat_conversations_msl_plugin': 'Roblox Chat Conversations',
+    'roblox_chat_messages_msl_plugin': 'Roblox Chat Messages',
+    'roblox_chat_users_msl_plugin': 'Roblox Chat Users',
+    'roblox_private_messages_msl_plugin': 'Roblox Private Messages',
+    'roblox_profile_visits_msl_plugin': 'Roblox Profile Visits',
 }
 
 
@@ -537,6 +652,8 @@ _TIME_FIELDS = {
     'ChatGPT Chat Information': {'History Timestamp'},
     'DeepSeek Chat Session Information': {'History Timestamp'},
     'Reddit Chat Messages': {'timestamp utc'},
+    'Roblox Chat Conversations': {'last activity'},
+    'Roblox Profile Visits': {'visit time'},
 }
 
 _CHROME_EPOCH = datetime.datetime(1601, 1, 1)
@@ -776,6 +893,31 @@ def localstorage_msl_plugin(context):
 @artifact_processor
 def sessionstorage_msl_plugin(context):
     return process(func_to_msl["sessionstorage_msl_plugin"], context)
+
+
+@artifact_processor
+def roblox_chat_conversations_msl_plugin(context):
+    return process(func_to_msl["roblox_chat_conversations_msl_plugin"], context)
+
+
+@artifact_processor
+def roblox_chat_messages_msl_plugin(context):
+    return process(func_to_msl["roblox_chat_messages_msl_plugin"], context)
+
+
+@artifact_processor
+def roblox_chat_users_msl_plugin(context):
+    return process(func_to_msl["roblox_chat_users_msl_plugin"], context)
+
+
+@artifact_processor
+def roblox_private_messages_msl_plugin(context):
+    return process(func_to_msl["roblox_private_messages_msl_plugin"], context)
+
+
+@artifact_processor
+def roblox_profile_visits_msl_plugin(context):
+    return process(func_to_msl["roblox_profile_visits_msl_plugin"], context)
 
 
 def _profile_folders(context):
