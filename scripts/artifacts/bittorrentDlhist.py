@@ -12,7 +12,7 @@ __artifacts_v2__ = {
                  "what the app records in each key is not sourced here. "
                  "The first column is the a value read as Unix milliseconds and shown in UTC; that reading is not sourced, "
                  "and the column is blank when a is absent or is not a number in the datetime range. "
-                 "No registered corpus holds a dlhistory file, so the module was checked on a constructed bencoded file "
+                 "None of the 24 images in sample_data holds a dlhistory file, so the module was checked on a constructed bencoded file "
                  "only (three records, an empty records list and a record with no a key).",
         "paths": ('*/dlhistory*.config.bak', '*/dlhistory*.config'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -21,12 +21,12 @@ __artifacts_v2__ = {
             "anne_a15": "Android 15 | no dlhistory file in the file listing, 0 rows",
             "cookbook_a11": "Android 11 | no dlhistory file in the file listing, 0 rows",
             "dragna_pixel9a_a16": "Android 16 | no dlhistory file in the file listing, 0 rows",
-            "emu_a15_oss2_v3": "Android 15 | no dlhistory file in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | no dlhistory file in the file listing, not run",
             "emu_a15_oss_v17": "Android 15 | no dlhistory file in the file listing, 0 rows",
-            "emu_a15_oss_v6": "Android 15 | no dlhistory file in the file listing, 0 rows",
-            "emu_a15_oss_v9": "Android 15 | no dlhistory file in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | no dlhistory file in the file listing, not run",
+            "emu_a15_oss_v9": "Android 15 | no dlhistory file in the file listing, not run",
             "galaxys10_a10": "Android 10 | no dlhistory file in the file listing, 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | no dlhistory file in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no dlhistory file in the file listing, not run",
             "hc_pixel8pro_a17": "Android 17 | no dlhistory file in the file listing, 0 rows",
             "hickman_a13": "Android 13 | no dlhistory file in the file listing, 0 rows",
             "kevin_pocox7_a15": "Android 15 | no dlhistory file in the file listing, 0 rows",

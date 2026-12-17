@@ -52,7 +52,7 @@ __artifacts_v2__ = {
                  "Those values, assembled "
                  "into the input format expected by password-recovery tooling such as John the Ripper "
                  "(bitwarden2john), are what such a tool consumes; recovering plaintext still requires "
-                 "the master password or a successful attack against that material. A Source File column is added only when rows come from more than one file, and becomes Android User, the user its path denotes, when each file is a different Android user's. emu_a15_oss_v3, the only tested image with the app, held one, so that column was checked on constructed rows only.",
+                 "the master password or a successful attack against that material. A Source File column is added only when rows come from more than one file, and becomes Android User, the user its path denotes, when each file is a different Android user's. Of the 21 images this was run on, only emu_a15_oss_v3 holds the app, with one preferences file and one database once storage views are collapsed; the column was checked on constructed rows only.",
         "paths": ('*/com.x8bit.bitwarden/shared_prefs/com.x8bit.bitwarden_preferences.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
@@ -96,7 +96,7 @@ __artifacts_v2__ = {
                  "the same database are not parsed here and were empty on the tested device: folders, "
                  "collections and sends; what they hold was not measured. The database runs in WAL mode "
                  "and held its rows in the -wal "
-                 "sidecar on the tested device, so the sidecar is in the paths and is required. A Source File column is added only when rows come from more than one file, and becomes Android User, the user its path denotes, when each file is a different Android user's. emu_a15_oss_v3, the only tested image with the app, held one, so that column was checked on constructed rows only.",
+                 "sidecar on the tested device, so the sidecar is in the paths and is required. A Source File column is added only when rows come from more than one file, and becomes Android User, the user its path denotes, when each file is a different Android user's. Of the 21 images this was run on, only emu_a15_oss_v3 holds the app, with one preferences file and one database once storage views are collapsed; the column was checked on constructed rows only.",
         "paths": ('*/com.x8bit.bitwarden/databases/vault_database*',),
         "output_types": "standard",
         "artifact_icon": "lock",

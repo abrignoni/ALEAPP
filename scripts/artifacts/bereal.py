@@ -18,8 +18,9 @@ __artifacts_v2__ = {
                  "A copy of one cache file under another storage path (data/data and data/user/0) "
                  "is read once. When rows come from more than one file, a last column names it: "
                  "Android User, the user its path denotes, when each file is a different Android "
-                 "user's, and Source File otherwise; on pixel7a_a14 and sharon_a13 the rows came "
-                 "from several files of user 0, so Source File is shown there.",
+                 "user's, and Source File otherwise. The Android User form was exercised on constructed "
+                 "files only. On pixel7a_a14 (3 files) and sharon_a13 (2 files) the rows came from "
+                 "more than one file of user 0, so Source File is shown there.",
         "paths": (
                         "*/com.bereal.ft/cache/network/*",
                         "*/com.bereal.ft/shared_prefs/*.xml",
