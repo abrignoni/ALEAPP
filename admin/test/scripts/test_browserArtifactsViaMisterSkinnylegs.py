@@ -295,5 +295,75 @@ class SharedProtoDbStagingTests(unittest.TestCase):
         self.assertEqual(seen, [False])
 
 
+@unittest.skipUnless(module._MSL_AVAILABLE, 'mister_skinnylegs is not installed')
+class ProfileDiscoveryTests(unittest.TestCase):
+    """The artifact's own patterns find each profile folder named Default once.
+
+    A synthetic extraction holds a Chrome profile with Web Data and History, an app WebView
+    profile with no Web Data whose Local Storage is under data/data and whose Session Storage
+    is only under data/user/0, and a folder named Default outside any app_ folder.
+    """
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.extraction = self.root / 'extraction'
+        self.data_folder = self.root / 'report' / 'data'
+        self.data_folder.mkdir(parents=True)
+        files = (
+            'data/data/com.android.chrome/app_chrome/Default/Web Data',
+            'data/data/com.android.chrome/app_chrome/Default/History',
+            'data/data/com.example.app/app_webview/Default/Local Storage/leveldb/CURRENT',
+            'data/user/0/com.example.app/app_webview/Default/Session Storage/CURRENT',
+            'data/data/com.example.other/files/Default/History',
+        )
+        for name in files:
+            path = self.extraction / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'x')
+        Context.set_data_folder(str(self.data_folder))
+        with mock.patch('scripts.search_files.logfunc'):
+            self.seeker = FileSeekerDir(str(self.extraction), str(self.data_folder))
+
+    def tearDown(self):
+        Context.set_data_folder(None)
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _profiles_run(self):
+        found = []
+        with mock.patch('scripts.search_files.logfunc'):
+            paths = module.__artifacts_v2__['history_msl_plugin']['paths']
+            for pattern in ((paths,) if isinstance(paths, str) else paths):
+                found.extend(self.seeker.search(pattern))
+        seen = []
+
+        def plugin(**kwargs):
+            seen.append(Context.get_relative_path(str(kwargs['profile_path'])).replace('\\', '/'))
+            return SimpleNamespace(result=[])
+
+        context = SimpleNamespace(
+            get_files_found=lambda: found,
+            get_relative_path=Context.get_relative_path,
+            get_seeker=lambda: self.seeker,
+            get_output_params=lambda: None)
+        spec = SimpleNamespace(name='History', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs', SimpleNamespace(run_plugin_on_path=plugin)), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'History': spec}), \
+                mock.patch.object(module, 'logfunc'), mock.patch('scripts.search_files.logfunc'):
+            module.history_msl_plugin.__wrapped__(context)
+        return seen
+
+    def test_each_profile_is_run_once(self):
+        seen = self._profiles_run()
+        self.assertEqual(len(seen), 2, seen)
+        self.assertTrue(any(p.endswith('data/data/com.android.chrome/app_chrome/Default') for p in seen), seen)
+        self.assertTrue(any(p.endswith('data/data/com.example.app/app_webview/Default') for p in seen), seen)
+
+    def test_a_webview_profile_without_web_data_is_found(self):
+        self.assertTrue(any('app_webview' in p for p in self._profiles_run()))
+
+    def test_a_default_folder_outside_app_folders_is_not_read(self):
+        self.assertFalse(any('com.example.other' in p for p in self._profiles_run()))
+
+
 if __name__ == '__main__':
     unittest.main()
