@@ -115,8 +115,8 @@ class TypedTimeColumnTests(SimpleCacheWithUnopenableFilesTests):
             {'visit time': 'N/A', 'url': 'https://c.example/'},
         ]
         (headers, rows, _), _ = self._history(lambda **_k: SimpleNamespace(result=rows_in))
-        self.assertEqual(headers, ['Profile Path', 'url', ('visit time', 'datetime')])
-        self.assertEqual([r[2] for r in rows],
+        self.assertEqual(headers, [('visit time', 'datetime'), 'Profile Path', 'url'])
+        self.assertEqual([r[0] for r in rows],
                          [datetime.datetime(2026, 12, 9, 15, 4, 5, 6, tzinfo=datetime.timezone.utc), None, None])
 
     def test_untyped_plugin_keeps_its_values(self):
