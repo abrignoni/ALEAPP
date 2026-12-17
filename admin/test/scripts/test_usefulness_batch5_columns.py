@@ -76,6 +76,15 @@ class NameStoreTest(unittest.TestCase):
             self.assertEqual(headers, ('Entry Order', 'Command', 'Android User'))
             self.assertEqual(rows, [(1, 'ls\n', '0'), (1, 'pwd\n', '10')])
 
+    def test_empty_history_is_not_named_as_a_source(self):
+        with tempfile.TemporaryDirectory() as root:
+            first = history(root, 'data/data/com.termux/files/home/.bash_history', 'ls\n')
+            empty = history(root, 'data/user/10/com.termux/files/home/.bash_history', '')
+            headers, rows, sources = BashHistory.bashHistory.__wrapped__(context(root, [first, empty]))
+            self.assertEqual(headers, ('Entry Order', 'Command'))
+            self.assertEqual(rows, [(1, 'ls\n')])
+            self.assertEqual(sources.splitlines(), ['data/data/com.termux/files/home/.bash_history'])
+
 
 class BatteryV9StoreColumnTest(unittest.TestCase):
     def run_events(self, root, relatives):

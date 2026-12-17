@@ -44,10 +44,13 @@ def bashHistory(context):
     data_list = []
     source_paths = []
     for file_found in unique_files(context):
-        source_paths.append(context.get_relative_path(file_found))
+        relative = context.get_relative_path(file_found)
+        before = len(data_list)
         with open(file_found, 'r', encoding='utf-8-sig') as history:
             for counter, row in enumerate(history, 1):
-                data_list.append((counter, row, context.get_relative_path(file_found)))
+                data_list.append((counter, row, relative))
+        if len(data_list) > before:
+            source_paths.append(relative)
 
     data_headers = ('Entry Order', 'Command', 'Source File')
     data_headers, data_list = _name_store(data_headers, data_list)
