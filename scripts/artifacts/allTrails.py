@@ -505,7 +505,7 @@ def alltrails_user(context):
             data_list.append((
                 user,
                 record[0],
-                ' '.join(p for p in (record[1], record[2]) if p),
+                ' '.join(str(p) for p in (record[1], record[2]) if p not in (None, '')),
                 record[3],
                 ', '.join(str(p) for p in (record[4], record[5], record[6], record[7]) if p),
                 'Yes' if record[8] else 'No',
