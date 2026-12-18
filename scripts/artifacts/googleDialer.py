@@ -203,12 +203,23 @@ def _varint(buf, pos):
 def _protobuf_fields(blob):
     '''{(field number, wire type): last value} of a protobuf message: varints as int, the other wire
     types as bytes. The last occurrence wins, as for a singular field in protobuf. Every field is walked
-    by its wire type, so a value that does not fit raises ValueError.'''
+    by its wire type, so a value that does not fit raises ValueError. A group (wire types 3 and 4) is
+    skipped through its matching end tag, nested groups included; its fields are not kept.'''
     buf = bytes(blob)
     fields, pos = {}, 0
+    groups = []  # field numbers of the groups being skipped, innermost last
     while pos < len(buf):
         key, pos = _varint(buf, pos)
         number, wire_type = key >> 3, key & 7
+        if not 1 <= number <= _MAX_FIELD_NUMBER:
+            raise ValueError(f'field number {number} outside 1 to 2^29 - 1')
+        if wire_type == 3:
+            groups.append(number)
+            continue
+        if wire_type == 4:
+            if not groups or groups.pop() != number:
+                raise ValueError(f'end of group {number} without its start')
+            continue
         if wire_type == 0:
             value, pos = _varint(buf, pos)
         elif wire_type == 2:
@@ -223,9 +234,10 @@ def _protobuf_fields(blob):
             value, pos = buf[pos:pos + size], pos + size
         else:
             raise ValueError(f'wire type {wire_type}')
-        if not 1 <= number <= _MAX_FIELD_NUMBER:
-            raise ValueError(f'field number {number} outside 1 to 2^29 - 1')
-        fields[(number, wire_type)] = value
+        if not groups:
+            fields[(number, wire_type)] = value
+    if groups:
+        raise ValueError(f'group {groups[-1]} is not closed')
     return fields
 
 
@@ -238,9 +250,9 @@ def _number_attributes(blob):
         raise ValueError('not a blob')
     fields = _protobuf_fields(blob)
 
-    def text(number):  # string fields are length-delimited (wire type 2)
+    def text(number):  # string fields are length-delimited (wire type 2) and hold UTF-8
         value = fields.get((number, 2))
-        return value.decode('utf-8', 'replace') if value is not None else ''
+        return value.decode('utf-8') if value is not None else ''  # UnicodeDecodeError is a ValueError
 
     def flag(number):  # bool fields are varints (wire type 0)
         value = fields.get((number, 0))

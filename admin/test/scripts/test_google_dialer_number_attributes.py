@@ -104,7 +104,11 @@ class NumberAttributes(unittest.TestCase):
         read = module._number_attributes  # pylint: disable=protected-access
         for blob in (b'\x0a\x05abc', b'\x08', b'\x08\xff', b'\x0b', b'\x00\x01', b'\x09' + b'\x00' * 7,
                      b'\x08' + b'\xff' * 10 + b'\x01', b'\x50' + b'\x80' * 9 + b'\x02',
-                     fixture.text_field(1, 'Eve') + b'\x80\x80\x80\x80\x10\x00'):  # field number 2^29
+                     fixture.text_field(1, 'Eve') + b'\x80\x80\x80\x80\x10\x00',  # field number 2^29
+                     b'\x0a\x01\xff',  # a name that is not UTF-8
+                     fixture.text_field(1, 'Eve') + b'\xa3\x01',  # group 20 never closed
+                     fixture.text_field(1, 'Eve') + b'\xa4\x01',  # end of group 20 without its start
+                     b'\xa3\x01\xac\x01'):  # group 20 closed as group 21
             with self.subTest(blob=blob):
                 with self.assertRaises(ValueError):
                     read(blob)
@@ -128,9 +132,24 @@ class NumberAttributes(unittest.TestCase):
     def test_a_negative_contact_source_is_shown_as_stored(self):
         read = module._number_attributes  # pylint: disable=protected-access
         minus_one = b'\x58' + b'\xff' * 9 + b'\x01'  # -1 as protobuf writes an int32 enum
+        self.assertEqual(fixture.int_field(11, -1), minus_one)
         self.assertEqual(read(minus_one)[3], -1)
         self.assertEqual(read(fixture.int_field(11, 3))[3], 'Business (People API)')
         self.assertEqual(read(fixture.int_field(11, 0x80000000))[3], -(1 << 31))
+
+    def test_a_group_is_skipped(self):
+        group = (b'\xa3\x01' + fixture.text_field(1, 'inside') + b'\xab\x01' + fixture.int_field(10, 1)
+                 + b'\xac\x01' + b'\xa4\x01')  # group 20 holding field 1 and a nested group 21
+        blob = fixture.number_attributes('Carol', 'Home', spam=False, extra=group)
+        read = module._number_attributes(blob)  # pylint: disable=protected-access
+        self.assertEqual((read[0], read[1], read[4]), ('Carol', 'Home', 'No'))
+
+    def test_a_name_that_is_not_utf8_counts_the_row_as_unreadable(self):
+        rows = fixture.ROWS[:1] + ((fixture.T0 + 9, '+15550000009', 1, b'\x0a\x01\xff'),)
+        _, by_number, _, log = self._run([self._database(rows=rows)])
+        self.assertEqual(self._added(by_number['+15550000009']), ('',) * 7)
+        self.assertEqual(log, ['Google Dialer Annotated Call Log: number_attributes could not be read on 1 row(s); '
+                               'their Contact Name to Business columns are blank'])
 
     def test_the_column_name_is_matched_without_case(self):
         _, rows, _, log = self._run([self._database(attributes_column='NUMBER_ATTRIBUTES')])

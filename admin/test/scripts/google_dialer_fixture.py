@@ -14,6 +14,7 @@ T0 = 1_760_000_000_000  # Unix ms
 
 
 def _varint(value):
+    value &= (1 << 64) - 1  # a negative int is written as its unsigned 64-bit form, as protobuf does
     out = bytearray()
     while True:
         byte = value & 0x7F
