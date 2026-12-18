@@ -79,12 +79,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "bluetooth",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the Bluetooth dump lists no bonded devices, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the Bluetooth dump lists no bonded devices, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the Bluetooth dump lists no bonded devices, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no bluetooth_manager dump in this report, 0 rows",
         }
     },
     "bugreport_bluetooth_events": {
@@ -162,12 +162,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "bluetooth",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the Bluetooth dump lists no bonded devices, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the Bluetooth dump lists no bonded devices, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the Bluetooth dump lists no bonded devices, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no bluetooth_manager dump in this report, 0 rows",
         }
     },
     "bugreport_nfc_state": {
@@ -281,12 +281,12 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "nfc",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | no nfc dump in this report, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | no nfc dump in this report, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the nfc dump prints no event log, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no nfc dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no nfc dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no nfc dump in this report, 0 rows",
         }
     },
     "bugreport_usb_state": {

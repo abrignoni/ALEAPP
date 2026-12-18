@@ -38,12 +38,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "user",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the account dump prints Accounts: 0, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the account dump prints Accounts: 0, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the account dump prints Accounts: 0, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no account dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no account dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no account dump in this report, 0 rows",
         }
     },
     "bugreport_account_history": {
@@ -87,12 +87,12 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "history",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the account dump prints Accounts: 0 and an empty history, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the account dump prints Accounts: 0 and an empty history, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the account dump prints Accounts: 0 and an empty history, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no account dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no account dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no account dump in this report, 0 rows",
         }
     },
     "bugreport_account_visibility": {
@@ -127,12 +127,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "eye",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the account dump prints Accounts: 0 and an empty visibility list, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the account dump prints Accounts: 0 and an empty visibility list, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the account dump prints Accounts: 0 and an empty visibility list, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no account dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no account dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no account dump in this report, 0 rows",
         }
     },
     "bugreport_sync_adapter_status": {
@@ -181,12 +181,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "refresh-cw",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the sync dump prints Accounts: 0 and an empty Sync Status, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the sync dump prints Accounts: 0 and an empty Sync Status, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the sync dump prints Accounts: 0 and an empty Sync Status, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no content dump in this report, 0 rows",
         }
     },
     "bugreport_sync_recent_history": {
@@ -232,12 +232,12 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "refresh-cw",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the sync dump prints Accounts: 0 and an empty Per Adapter History, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the sync dump prints Accounts: 0 and an empty Per Adapter History, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the sync dump prints Accounts: 0 and an empty Per Adapter History, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no content dump in this report, 0 rows",
         }
     },
     "bugreport_sync_adapter_last_syncs": {
@@ -278,12 +278,12 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "history",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the sync dump prints Accounts: 0, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the sync dump prints Accounts: 0, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the sync dump prints Accounts: 0, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no content dump in this report, 0 rows",
         }
     },
     "bugreport_sync_jobs": {
@@ -320,12 +320,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "list",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the sync dump prints Accounts: 0 and no sync jobs, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the sync dump prints Accounts: 0 and no sync jobs, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the sync dump prints Accounts: 0 and no sync jobs, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no content dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no content dump in this report, 0 rows",
         }
     },
     "bugreport_backup_state": {
@@ -435,12 +435,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cloud",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the backup dump prints Ever backed up: 0, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the backup dump prints Ever backed up: 0, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the backup dump prints Ever backed up: 0, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no backup dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no backup dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no backup dump in this report, 0 rows",
         }
     },
     "bugreport_backup_participants": {
@@ -734,12 +734,12 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "package",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the battery daily stats list no package changes, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the battery daily stats list no package changes, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the battery daily stats list no package changes, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no batterystats dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no batterystats dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no batterystats dump in this report, 0 rows",
         }
     },
     "bugreport_battery_power_use": {
