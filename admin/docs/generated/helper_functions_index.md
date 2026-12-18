@@ -333,6 +333,7 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | | `DropboxServiceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `DropboxWatchdogReader` | | (no docstring) |
 | 0 | class `EventLogReader` | | (no docstring) |
+| 0 | `first_process` | `first_process(rows)` | The rows of the first process in ``rows`` (one section or one file): the process an ANR dump writes first. |
 | 0 | class `HistoricalAnrReader` | | (no docstring) |
 | 0 | class `KernelLogReader` | | (no docstring) |
 | 0 | class `KernelReader` | `KernelReader(report, section)` | The lines of KERNEL LOG (dmesg) or LAST KMSG, one row per non-blank line. |
@@ -361,11 +362,10 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | 0 | class `TraceParser` | `TraceParser(source, emit)` | Reads a thread dump (ART ``DALVIK THREADS`` and native thread lists) and emits one row per thread. |
 | | `TraceParser.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `TraceParser.finish` | `finish(self)` | (no docstring) |
-| 0 | class `TraceReader` | `TraceReader(report, section)` | A VM TRACES or HISTORICAL ANR command section. |
+| 0 | class `TraceReader` | `TraceReader(report, section)` | A VM TRACES AT LAST ANR or HISTORICAL ANR command section: the threads of the first process of the section, the |
 | | `TraceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `TraceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `VmTracesAtLastAnrReader` | | (no docstring) |
-| 0 | class `VmTracesJustNowReader` | | (no docstring) |
 | 0 | `warn_full` | `warn_full(report, name, limit)` | Say once on the report that table ``name`` stopped at ``limit`` rows. |
 
 ## `scripts.mmkv_parser`
@@ -682,8 +682,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | | `ContentReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `ContentReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `dash_time` | `dash_time(text)` | ``YYYY-MM-DD HH:MM:SS[.mmm]`` from the ``YYYY-MM-DD-HH-MM-SS[-mmm]`` form some dumps print, or ''. |
-| 0 | class `DeviceIdleReader` | `DeviceIdleReader(report, section)` | ``dumpsys deviceidle``: the settings, the idling history and the state lines. |
-| | `DeviceIdleReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed ``+1d04h32m55s844ms`` (sign and spaces ignored), or None when no part is found. |
 | 0 | `is_digits` | `is_digits(text)` | True for a non-empty text of ASCII digits. |
 | 0 | class `PowerReader` | `PowerReader(report, section)` | ``dumpsys power``: the state and settings lines, the wake locks held when the dump ran and the wake up and release histories. |
