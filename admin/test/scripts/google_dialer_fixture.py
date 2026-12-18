@@ -96,7 +96,7 @@ def build_database(path, rows=ROWS, with_attributes=True, attributes_column='num
                   'is_voicemail_call': int(index == 4),
                   'voicemail_transcription': 'Invented transcription' if index == 4 else None}
         if with_attributes:
-            values['number_attributes'] = blob
+            values[attributes_column] = blob
         names = ', '.join(values)
         connection.execute(f'INSERT INTO AnnotatedCallLog ({names}) VALUES ({", ".join("?" * len(values))})',
                            tuple(values.values()))

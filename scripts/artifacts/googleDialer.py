@@ -325,9 +325,12 @@ def googleDialerAnnotatedCallLog(context):
 
     unreadable = 0
     for file_found in _db_files(context):
-        # SQLite matches column names without regard to case
-        columns = {str(row[1]).casefold()
-                   for row in get_sqlite_db_records(file_found, 'PRAGMA table_info(AnnotatedCallLog)')}
+        # SQLite folds only ASCII letters when it matches a column name, and the name
+        # looked for is ASCII, so only an ASCII name can match it
+        columns = {name.lower()
+                   for name in (str(row[1])
+                                for row in get_sqlite_db_records(file_found, 'PRAGMA table_info(AnnotatedCallLog)'))
+                   if name.isascii()}
         attributes = 'number_attributes' if 'number_attributes' in columns else 'NULL'
         db_records = get_sqlite_db_records(file_found, f'''
             SELECT timestamp, formatted_number, raw_number, call_type, presentation,

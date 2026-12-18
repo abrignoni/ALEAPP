@@ -165,6 +165,12 @@ class NumberAttributes(unittest.TestCase):
         self.assertEqual(self._added(rows['+15550000001'])[:2], ('Alice Example', 'Mobile'))
         self.assertEqual(len(log), 1)  # the damaged blob only
 
+    def test_a_name_that_matches_only_with_unicode_folding_is_not_the_column(self):
+        # casefold() turns the long s into s; SQLite folds only ASCII letters
+        _, rows, _, _ = self._run([self._database(attributes_column='number_attribute\u017f')])
+        self.assertEqual(len(rows), len(fixture.ROWS))
+        self.assertEqual(self._added(rows['+15550000001']), ('',) * 7)
+
     def test_fixture_zip(self):
         target = self.root / 'case.zip'
         bystander = self.root / 'acl0.db'
