@@ -379,16 +379,27 @@ class TraceParser:
         self._finish_thread()
 
 
+def first_process(rows):
+    """The rows of the first process in ``rows`` (one section or one file): the process an ANR dump writes first."""
+    return [row for row in rows if row[1] == rows[0][1]] if rows else []
+
+
 class TraceReader(SectionReader):
-    """A VM TRACES or HISTORICAL ANR command section."""
+    """A VM TRACES AT LAST ANR or HISTORICAL ANR command section: the threads of the first process of the section, the
+    process the ANR was raised for."""
     kind = 'command'
 
     def __init__(self, report, section):
         SectionReader.__init__(self, report, section)
         self.full = False
+        self.first_pid = None
         self.parser = TraceParser(self.name, self._emit)
 
     def _emit(self, row):
+        if self.first_pid is None:
+            self.first_pid = row[1]
+        if row[1] != self.first_pid:
+            return
         if not self.full and not add_row(self.report, 'anr_threads', row):
             self.full = True
 

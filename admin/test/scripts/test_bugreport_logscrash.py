@@ -553,14 +553,23 @@ def scan_text_with_source(path):
 
 
 class FirstProcessTests(unittest.TestCase):
-    def test_only_the_first_process_of_each_dump_is_kept(self):
-        def row(pid, section, label='r'):
-            return (None, '', pid) + ('',) * 16 + (section, 1, label)
-        rows = [row('10', 'VM TRACES AT LAST ANR'), row('10', 'VM TRACES AT LAST ANR'), row('20', 'VM TRACES AT LAST ANR'),
-                row('30', 'FS/data/anr/anr_x'), row('10', 'FS/data/anr/anr_x'), row('20', 'VM TRACES AT LAST ANR', 'other')]
-        self.assertEqual([(r[2], r[19], r[21]) for r in artifacts._first_process(rows)],
-                         [('10', 'VM TRACES AT LAST ANR', 'r'), ('10', 'VM TRACES AT LAST ANR', 'r'), ('30', 'FS/data/anr/anr_x', 'r'),
-                          ('20', 'VM TRACES AT LAST ANR', 'other')])
+    OTHER = ('----- pid 999 at 2026-10-14 04:23:00.000000000+0000 -----\n'
+             'Cmd line: system_server\n"main" prio=5 tid=1 Native\n  | sysTid=999 nice=0\n\n----- end 999 -----\n')
+
+    def test_only_the_first_process_of_a_file_is_kept(self):
+        rows = logscrash.read_trace_text('anr_x', (fixture.anr_file() + self.OTHER).split('\n'))[0]
+        self.assertEqual({row[1] for row in rows}, {'4321', '999'})
+        self.assertEqual({row[1] for row in logscrash.first_process(rows)}, {'4321'})
+        self.assertEqual(logscrash.first_process([]), [])
+
+    def test_each_section_keeps_its_own_first_process(self):
+        def section(pid):
+            return ('------ HISTORICAL ANR (/data/anr/anr_%s: 2026-10-14 04:23:05) ------\n' % pid
+                    + fixture.anr_file().replace('4321', pid) + self.OTHER + '\n')
+        rows = logscrash.tables(scan_text(section('4321') + section('5555'))).anr_threads
+        self.assertEqual([(row[0], row[1], row[5]) for row in rows],
+                         [('HISTORICAL ANR', '4321', 'main'), ('HISTORICAL ANR', '4321', 'androidx.work-1'),
+                          ('HISTORICAL ANR', '5555', 'main'), ('HISTORICAL ANR', '5555', 'androidx.work-1')])
 
 
 if __name__ == '__main__':

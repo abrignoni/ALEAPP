@@ -141,10 +141,11 @@ __artifacts_v2__ = {
                  " This artifact reads the VM TRACES AT LAST ANR and HISTORICAL ANR sections of the text and each "
                  "anr_* file under FS/data/anr of a bug report zip (the zip made by adb bugreport or kept by the Shell"
                  " app), and keeps the threads whose process id equals that of the first thread read in each section "
-                 "or file. A section that holds more than one dump keeps only the first dump's process, and a first "
-                 "process with no thread lines is not recognised, so the next process is kept instead. It does not "
-                 "read VM TRACES JUST NOW, a dump dumpstate makes while the report is written, or the trace_* files, "
-                 "which dumpstate adds for dumps such as the Finalizer Watchdog's "
+                 "or file (each section printed is read on its own, so a text that prints two HISTORICAL ANR sections "
+                 "keeps the first process of each). A section that holds more than one dump keeps only the first "
+                 "dump's process, and a first process with no thread lines is not recognised, so the next process is "
+                 "kept instead. It does not read VM TRACES JUST NOW, a dump dumpstate makes while the report is "
+                 "written, or the trace_* files, which dumpstate adds for dumps such as the Finalizer Watchdog's "
                  "(https://android.googlesource.com/platform/frameworks/native/+/f7274fca5e36082674740bc6c976f73c4578d009/cmds/dumpstate/dumpstate.cpp#1171,"
                  " #1181 and #1193). Source Section is the section name or the zip member; Source File is the text or "
                  "the zip. Dump Time As Printed is the time in the dump header: nanoseconds and a UTC offset on the "
@@ -457,17 +458,6 @@ def _thread_row(report, item, source_file):
             item[12], item[13], item[14], item[15], item[16], item[17], item[18], item[0], item[19], source_file)
 
 
-def _first_process(rows):
-    """The threads of the first process dumped in each section or anr file: the app the ANR was raised for."""
-    first = {}
-    kept = []
-    for row in rows:
-        key = (row[-1], row[19])
-        if first.setdefault(key, row[2]) == row[2]:
-            kept.append(row)
-    return kept
-
-
 @artifact_processor
 def bugreport_anr_threads(context):
     headers = (('Dump Time (UTC)', 'datetime'), 'Dump Time As Printed', 'Process ID', 'Process', 'Subject', 'Thread',
@@ -493,8 +483,8 @@ def bugreport_anr_threads(context):
                 if full:
                     dumpstate_reader.say_once(logfunc, f'Bug report {label}: {name} holds more than '
                                                        f'{dumpstate_reader.MAX_ROWS} threads, the rest were not kept')
-                rows.extend(_thread_row(report, item, label) for item in found)
-    return dumpstate_reader.name_reports(headers, _first_process(rows), reports, context.get_files_found())
+                rows.extend(_thread_row(report, item, label) for item in logscrash.first_process(found))
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 # ---------------------------------------------------------------------------------------------
