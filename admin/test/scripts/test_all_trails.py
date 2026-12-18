@@ -210,5 +210,30 @@ class AllTrailsTests(unittest.TestCase):
         pictures = module._pictures([str(self.root / f'sdcard/Android/data/{PACKAGE}/files/Pictures/p.jpg')])
         self.assertIsNone(module._resolve_picture(pictures, f'/Android/data/{PACKAGE}/files/Pictures/p.jpg'))
 
+    def test_user_display_name_handles_integer_name_parts(self):
+        path = self._database('data/data', 0)
+        con = sqlite3.connect(path)
+        con.execute('DELETE FROM users')
+        con.executemany(
+            'INSERT INTO users (_id, remote_id, user_name, first_name, last_name, location_id, pro, '
+            'metric, review_count, follower_count, following_count, track_count, photo_count, '
+            'garmin_connected, facebook_connected, referral_link, slug) '
+            'VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, ?)',
+            [
+                (1, 1001, 'u1', 'Jane', 1234, 'u1'),
+                (2, 1002, 'u2', 5678, None, 'u2'),
+                (3, 1003, 'u3', 0, 42, 'u3'),
+                (4, 1004, 'u4', '', None, 'u4'),
+            ],
+        )
+        con.commit()
+        con.close()
+        headers, rows, _, _ = self._run(module.alltrails_user, [path])
+        name_idx = headers.index('Display Name')
+        user_idx = headers.index('User Name')
+        by_user = {row[user_idx]: row[name_idx] for row in rows}
+        self.assertEqual(by_user, {'u1': 'Jane 1234', 'u2': '5678', 'u3': '0 42', 'u4': ''})
+
+
 if __name__ == '__main__':
     unittest.main()
