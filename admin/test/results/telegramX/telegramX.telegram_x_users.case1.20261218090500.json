@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 11,
     "number_of_rows": 15,
-    "total_data_size_bytes": 546,
+    "total_data_size_bytes": 536,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/telegramX/testdata.telegramX.telegram_x_users.case1.zip",
-    "start_time": "2026-12-18T06:42:02.384349+00:00",
-    "end_time": "2026-12-18T06:42:02.659380+00:00",
-    "run_time_seconds": 0.005404949188232422,
+    "start_time": "2026-12-18T09:05:00.333873+00:00",
+    "end_time": "2026-12-18T09:05:00.366207+00:00",
+    "run_time_seconds": 0.004634857177734375,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-18T06:42:02.644475",
-      "message": "File not yet committed to git"
+      "hash": "710dfb74e1af197c04ccdb39aafc0184725824c8",
+      "author_name": "Charan P R",
+      "author_email": "prcharan592@gmail.com",
+      "date": "2026-12-18T07:17:41+00:00",
+      "message": "Add Telegram X (TDLib) accounts, chats, messages and users"
     }
   },
   "headers": [
@@ -111,7 +111,7 @@
       "No",
       "No",
       "No",
-      "No"
+      ""
     ],
     [
       "tdlib1",
@@ -124,7 +124,7 @@
       "Yes",
       "No",
       "No",
-      "No"
+      ""
     ],
     [
       "tdlib1",
@@ -137,7 +137,7 @@
       "No",
       "No",
       "No",
-      "No"
+      ""
     ],
     [
       "tdlib1",
@@ -150,7 +150,7 @@
       "No",
       "Yes",
       "No",
-      "No"
+      ""
     ],
     [
       "tdlib1",
@@ -163,7 +163,7 @@
       "No",
       "No",
       "Yes",
-      "No"
+      ""
     ],
     [
       "tdlib",

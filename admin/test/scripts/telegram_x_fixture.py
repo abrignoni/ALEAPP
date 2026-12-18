@@ -230,7 +230,7 @@ def _messages():
 
 
 def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG, SUPERGROUP_DIALOG,
-                                                     SECRET_DIALOG, BOB)):
+                                                     SECRET_DIALOG, BOB), sender_column=True):
     """A plain SQLite file with 80 bytes reserved at the end of each page, as SQLCipher 4 leaves."""
     connection = sqlite3.connect(path)
     connection.execute(f'PRAGMA page_size={PAGE_SIZE}')
@@ -251,7 +251,13 @@ def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG
         CREATE TABLE dialogs (dialog_id INT8 PRIMARY KEY, dialog_order INT8, data BLOB, folder_id INT4);
         CREATE TABLE common (k BLOB PRIMARY KEY, v BLOB);
     ''')
+    if not sender_column:
+        connection.execute('ALTER TABLE messages DROP COLUMN sender_user_id')
     for dialog_id, message_id, sender, data in (_messages() if rows is None else rows):
+        if not sender_column:
+            connection.execute('INSERT INTO messages (dialog_id, message_id, data) VALUES (?, ?, ?)',
+                               (dialog_id, message_id, data))
+            continue
         connection.execute('INSERT INTO messages (dialog_id, message_id, sender_user_id, data) VALUES (?, ?, ?, ?)',
                            (dialog_id, message_id, sender, data))
     connection.executemany('INSERT INTO dialogs (dialog_id, dialog_order, data, folder_id) VALUES (?, 0, ?, 0)',
@@ -307,7 +313,9 @@ def _key_value(key, value):
     return tl_bytes(key) + tl_bytes(value)
 
 
-def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv=b'I' * 16, damaged=False):
+def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv=b'I' * 16, damaged=False,
+                 tail=b''):
+    """tail: bytes written after the last event, inside the encrypted stream."""
     derived = hashlib.pbkdf2_hmac('sha256', key, salt, 2, 32)
     key_hash = hmac.new(derived, b'cucumbers everywhere', hashlib.sha256).digest()
     head = _event(1, -3, tl_uint(0) + tl_bytes(salt) + tl_bytes(iv) + tl_bytes(key_hash))
@@ -320,7 +328,7 @@ def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv
     ]
     if my_id is not None:
         events.append(_event(5, 0x1f18, _key_value(b'my_id', f'I{my_id}'.encode())))
-    stream = b''.join(events)
+    stream = b''.join(events) + tail
     if damaged:
         stream = stream[:-1] + bytes([stream[-1] ^ 0xff])
     encrypted = AES.new(derived, AES.MODE_CTR, nonce=b'', initial_value=iv).encrypt(stream)
@@ -328,7 +336,8 @@ def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv
         binlog.write(head + encrypted)
 
 
-def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=b'cucumber', binlog_sqlite_key=None):
+def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=b'cucumber', binlog_sqlite_key=None,
+                  sender_column=True):
     """Write td.binlog and an encrypted db.sqlite into folder; return their paths.
 
     binlog_sqlite_key, when given, is the sqlite_key written to td.binlog instead of the database's own.
@@ -339,7 +348,7 @@ def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=
     build_binlog(binlog, binlog_sqlite_key or sqlite_key, my_id=my_id, key=binlog_key)
     with tempfile.TemporaryDirectory() as scratch:
         plain = os.path.join(scratch, 'plain.db')
-        build_plain_database(plain, rows=rows)
+        build_plain_database(plain, rows=rows, sender_column=sender_column)
         encrypt_sqlcipher(plain, database, sqlite_key)
     return binlog, database
 

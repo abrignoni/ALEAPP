@@ -38,7 +38,8 @@ __artifacts_v2__ = {
                   'holds, and its -wal is replayed. A decrypted copy is written under the report folder '
                   "(telegram_x_decrypted) and read from there; the evidence is not changed. The binlog's events are "
                   'replayed as TDLib replays them: a rewritten event replaces the earlier one with its id and an '
-                  'erased one is dropped. TDLib objects are read in the order their parse() functions read them, for '
+                  'erased one is dropped. An event with an invalid size ends the replay, and the log then says how much '
+                  'of the binlog was read. TDLib objects are read in the order their parse() functions read them, for '
                   'the stored format version. No password, login key or authorization key is reported. User ID is the'
                   " my_id option TDLib keeps in the binlog; Name and Phone come from that user's stored record in "
                   'db.sqlite, and are blank when it has none. Database says whether db.sqlite was read, or why not. '
@@ -68,15 +69,17 @@ __artifacts_v2__ = {
                   'holds, and its -wal is replayed. A decrypted copy is written under the report folder '
                   "(telegram_x_decrypted) and read from there; the evidence is not changed. The binlog's events are "
                   'replayed as TDLib replays them: a rewritten event replaces the earlier one with its id and an '
-                  'erased one is dropped. TDLib objects are read in the order their parse() functions read them, for '
+                  'erased one is dropped. An event with an invalid size ends the replay, and the log then says how much '
+                  'of the binlog was read. TDLib objects are read in the order their parse() functions read them, for '
                   'the stored format version. No password, login key or authorization key is reported. A chat is '
                   "listed when TDLib's dialogs table or messages table holds it. Chat Type follows the chat "
                   "identifier's range (DialogId::get_type): Private chat, Group (a basic group), Channel or "
                   'Supergroup (a channel record whose is_megagroup flag is set), or Secret chat. Chat Name is the '
                   "user's first and last name, the group's or channel's title, or the other user's name for a secret "
-                  'chat, from the records in the common table; it is blank when TDLib keeps no record. Messages, '
-                  'First Message and Last Message count and date the rows of the messages table only: a chat can have'
-                  ' more history on the server than the device holds. Last Message is blank on many rows, as is First'
+                  'chat, from the records in the common table; it is blank when TDLib keeps no record. Messages '
+                  'counts the rows of the messages table for the chat, and First Message and Last Message are the '
+                  'earliest and latest date among those rows whose record could be read: a chat can have more history'
+                  ' on the server than the device holds. Last Message is blank on many rows, as is First'
                   ' Message: a chat with no stored message has neither. Checked on two private extractions (TDLib '
                   'format version 57): every database decrypted with every page authenticated, every message was read'
                   ' through its content, and each decoded text matched the offsets of its formatting entities. None '
@@ -102,12 +105,14 @@ __artifacts_v2__ = {
                   'holds, and its -wal is replayed. A decrypted copy is written under the report folder '
                   "(telegram_x_decrypted) and read from there; the evidence is not changed. The binlog's events are "
                   'replayed as TDLib replays them: a rewritten event replaces the earlier one with its id and an '
-                  'erased one is dropped. TDLib objects are read in the order their parse() functions read them, for '
+                  'erased one is dropped. An event with an invalid size ends the replay, and the log then says how much '
+                  'of the binlog was read. TDLib objects are read in the order their parse() functions read them, for '
                   'the stored format version. No password, login key or authorization key is reported. Date and '
                   "Edited are the message's date and edit_date (Unix seconds, shown in UTC). Message ID is the server"
                   ' message number, the stored TDLib identifier shifted right by 20 bits; it is blank for a message '
                   'that has no server number yet (MessageId.h). Sender ID is the sender_user_id column, which holds '
-                  'the sending user or, for a message sent as a channel or group, that chat. Direction is Outgoing '
+                  'the sending user or, for a message sent as a channel or group, that chat; where that column is '
+                  'missing or empty, it is the sending user stored in the message record. Direction is Outgoing '
                   "when TDLib's is_outgoing flag is set, otherwise Incoming. Content Type is TDLib's "
                   "MessageContentType name; Text is read for Text messages only, so a photo's or video's caption is "
                   'not shown. Forwarded From names the original sender, chat, hidden sender name or signature that '
@@ -115,7 +120,7 @@ __artifacts_v2__ = {
                   'content, when one did, or says that the record is damaged. Scheduled messages, stories, the files '
                   'and notification_groups tables, and the media files in the account folders (profile_photos, '
                   "stickers, documents and the like) are not read, so a message's media is not linked. Thread joins "
-                  'the account folder and chat identifier for the conversation view. Checked on two private '
+                  'the account folder, Android user and chat identifier for the conversation view. Checked on two private '
                   'extractions (TDLib format version 57): every database decrypted with every page authenticated, '
                   'every message was read through its content, and each decoded text matched the offsets of its '
                   'formatting entities. None of the public images listed in admin/image_manifest.json was checked '
@@ -152,11 +157,14 @@ __artifacts_v2__ = {
                   'holds, and its -wal is replayed. A decrypted copy is written under the report folder '
                   "(telegram_x_decrypted) and read from there; the evidence is not changed. The binlog's events are "
                   'replayed as TDLib replays them: a rewritten event replaces the earlier one with its id and an '
-                  'erased one is dropped. TDLib objects are read in the order their parse() functions read them, for '
+                  'erased one is dropped. An event with an invalid size ends the replay, and the log then says how much '
+                  'of the binlog was read. TDLib objects are read in the order their parse() functions read them, for '
                   'the stored format version. No password, login key or authorization key is reported. One row per '
                   'us<id> record in the common table: the users TDLib has received, not only contacts. Contact and '
                   "Mutual Contact are TDLib's is_contact and is_mutual_contact flags, blank when the record predates "
-                  "those flags. A user's usernames and profile photo are stored after the fields read here and are "
+                  "those flags. Account Owner is Yes for the user whose id is the binlog's my_id option, and blank "
+                  "on every row of an account folder whose binlog holds no my_id. A user's usernames and profile "
+                  'photo are stored after the fields read here and are '
                   'not shown. Checked on two private extractions (TDLib format version 57): every database decrypted '
                   'with every page authenticated, every message was read through its content, and each decoded text '
                   'matched the offsets of its formatting entities. None of the public images listed in '
@@ -342,16 +350,20 @@ def _tl_bytes(data, pos):
     return data[pos + head:end], end + (-(head + size) % 4)
 
 
-def _binlog_events(data):
-    """(offset, raw event) for each whole event whose CRC32 matches; stops at the first bad size."""
+def _binlog_events(data, stop=None):
+    """(offset, raw event, CRC32 matches) for each whole event; stops at the first invalid size.
+
+    When stop is a list, the offset where reading stopped is appended to it."""
     pos = 0
     while pos + _EVENT_HEADER + _EVENT_TAIL <= len(data):
         size = int.from_bytes(data[pos:pos + 4], 'little')
         if size < _EVENT_HEADER + _EVENT_TAIL or size % 4 or pos + size > len(data):
-            return
+            break
         event = data[pos:pos + size]
         yield pos, event, zlib.crc32(event[:-_EVENT_TAIL]) == int.from_bytes(event[-_EVENT_TAIL:], 'little')
         pos += size
+    if stop is not None:
+        stop.append(pos)
 
 
 def _read_binlog(path):
@@ -361,6 +373,7 @@ def _read_binlog(path):
     live = {}
     stream = data
     damaged = 0
+    stop = []
     for offset, event, crc_ok in _binlog_events(data):
         event_type = struct.unpack('<i', event[12:16])[0]
         if event_type != _ENCRYPTION_EVENT:
@@ -376,7 +389,7 @@ def _read_binlog(path):
             return {}, {}, 'it is not encrypted with the key TDLib uses when the app sets none'
         stream = AES.new(key, AES.MODE_CTR, nonce=b'', initial_value=iv).decrypt(data[offset + len(event):])
         break
-    for _, event, crc_ok in _binlog_events(stream):
+    for _, event, crc_ok in _binlog_events(stream, stop):
         if not crc_ok:
             damaged += 1
             continue
@@ -396,7 +409,11 @@ def _read_binlog(path):
                 damaged += 1
                 continue
             stores[event_type][key] = value
-    note = f'{damaged} binlog event(s) failed their checksum and were skipped' if damaged else ''
+    notes = [f'{damaged} binlog event(s) failed their checksum and were skipped'] if damaged else []
+    if stop and stop[0] < len(stream):
+        notes.append(f'replay stopped after {stop[0]} of {len(stream)} bytes at an event with an invalid size; '
+                     'the events after it were not read, so a later change to the values read may be missing')
+    note = '; '.join(notes)
     return stores[_BINLOG_PMC], stores[_CONFIG_PMC], note
 
 
@@ -446,6 +463,7 @@ def _store(context, folder, files):
              'users': {}, 'chats': {}, 'secret_users': {}}
     _stores[key] = store
     if 'binlog' not in files:
+        store['sources'].append(files['database'])
         store['state'] = 'not read: no td.binlog'
         logfunc(f'Telegram X: {relative} has no td.binlog; its database cannot be decrypted')
         return store
@@ -781,8 +799,7 @@ def _message(data):
         reader.uint32()
     message = {'id': reader.int64(), 'outgoing': 'is_outgoing' in flags, 'pinned': 'is_pinned' in flags,
                'edit_date': None, 'forward': None, 'content': '', 'text': '', 'note': ''}
-    if 'has_sender_user_id' in flags:
-        reader.id64()
+    message['sender'] = reader.id64() if 'has_sender_user_id' in flags else None
     message['date'] = reader.int32()
     try:
         _before_content(reader, flags, message)
@@ -861,37 +878,36 @@ def telegram_x_chats(context):
         tables = _tables(connection)
         counts = {}
         if 'messages' in tables:
-            for dialog_id, count, first, last in connection.execute(
-                    'SELECT dialog_id, count(*), min(message_id), max(message_id) FROM messages GROUP BY dialog_id'):
-                counts[dialog_id] = (count, first, last)
+            counts = _first_last_dates(connection)
         ids = set(counts)
         if 'dialogs' in tables:
             ids.update(row[0] for row in connection.execute('SELECT dialog_id FROM dialogs'))
-        dates = _first_last_dates(connection, counts)
         for dialog_id in sorted(ids):
             kind, name = _chat(store, dialog_id)
-            count = counts.get(dialog_id, (0,))[0]
-            first, last = dates.get(dialog_id, ('', ''))
-            data_list.append((last, first, store['folder'], store['user'], dialog_id, kind, name, count))
+            count, first, last = counts.get(dialog_id, (0, None, None))
+            data_list.append((_utc(last), _utc(first), store['folder'], store['user'], dialog_id, kind, name, count))
     data_headers = (('Last Message', 'datetime'), ('First Message', 'datetime'), 'Account Folder', 'Android User',
                     'Chat ID', 'Chat Type', 'Chat Name', 'Messages')
     return data_headers, data_list, _sources(stores)
 
 
-def _first_last_dates(connection, counts):
-    """Dates of each chat's lowest and highest stored message identifier."""
-    dates = {}
-    for dialog_id, (_count, first, last) in counts.items():
-        found = []
-        for message_id in (first, last):
-            row = connection.execute('SELECT data FROM messages WHERE dialog_id = ? AND message_id = ?',
-                                     (dialog_id, message_id)).fetchone()
-            try:
-                found.append(_utc(_message(row[0])['date']) if row and isinstance(row[0], bytes) else '')
-            except (ValueError, struct.error):
-                found.append('')
-        dates[dialog_id] = tuple(found)
-    return dates
+def _first_last_dates(connection):
+    """{dialog_id: (rows, earliest date, latest date)} over the message records whose date could be read."""
+    found = {}
+    for dialog_id, message_id, data in connection.execute('SELECT dialog_id, message_id, data FROM messages'):
+        count, first, last = found.get(dialog_id, (0, None, None))
+        date = None
+        try:
+            message = _message(data) if isinstance(data, bytes) else None
+            if message and message['id'] == message_id and message['date'] > 0:
+                date = message['date']
+        except (ValueError, struct.error):
+            pass
+        if date is not None:
+            first = date if first is None else min(first, date)
+            last = date if last is None else max(last, date)
+        found[dialog_id] = (count + 1, first, last)
+    return found
 
 
 @artifact_processor
@@ -904,8 +920,10 @@ def telegram_x_messages(context):
         if connection is None or 'messages' not in _tables(connection):
             continue
         names = {}
+        columns = {row[1] for row in connection.execute('PRAGMA table_info(messages)')}
+        sender_column = 'sender_user_id' if 'sender_user_id' in columns else 'NULL'
         for dialog_id, message_id, sender_id, data in connection.execute(
-                'SELECT dialog_id, message_id, sender_user_id, data FROM messages ORDER BY dialog_id, message_id'):
+                f'SELECT dialog_id, message_id, {sender_column}, data FROM messages ORDER BY dialog_id, message_id'):
             if dialog_id not in names:
                 names[dialog_id] = _chat(store, dialog_id)
             kind, chat_name = names[dialog_id]
@@ -916,6 +934,8 @@ def telegram_x_messages(context):
             if message is None or message['id'] != message_id:
                 unread += 1
                 continue
+            if not sender_id and message['sender']:
+                sender_id = message['sender']
             server_id = message_id >> SERVER_ID_SHIFT if message_id % (1 << SERVER_ID_SHIFT) == 0 else ''
             origin, forward_date = message['forward'] or (None, None)
             data_list.append((
@@ -923,7 +943,7 @@ def telegram_x_messages(context):
                 'Outgoing' if message['outgoing'] else 'Incoming', _sender_name(store, sender_id), chat_name,
                 message['text'], store['folder'], store['user'], dialog_id, kind, server_id,
                 sender_id if sender_id is not None else '', message['content'], _forwarded_from(store, origin),
-                'Yes' if message['pinned'] else 'No', message['note'], f"{store['folder']} {dialog_id}"))
+                'Yes' if message['pinned'] else 'No', message['note'], f"{store['folder']} {store['user']} {dialog_id}"))
     if unread:
         logfunc(f'Telegram X: {unread} message record(s) could not be read and are not listed')
     data_headers = (('Date', 'datetime'), ('Edited', 'datetime'), ('Forward Date', 'datetime'), 'Direction',
@@ -946,7 +966,7 @@ def telegram_x_users(context):
             data_list.append((store['folder'], store['user'], user_id, user['first_name'], user['last_name'],
                               user['phone'], flag(user['contact']), flag(user['mutual_contact']),
                               flag(user['bot']), flag(user['deleted']),
-                              'Yes' if user_id == store['my_id'] else 'No'))
+                              '' if store['my_id'] is None else ('Yes' if user_id == store['my_id'] else 'No')))
     data_headers = ('Account Folder', 'Android User', 'User ID', 'First Name', 'Last Name', 'Phone', 'Contact',
                     'Mutual Contact', 'Bot', 'Deleted', 'Account Owner')
     return data_headers, data_list, _sources(stores)

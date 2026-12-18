@@ -106,7 +106,7 @@ class TelegramX(unittest.TestCase):
         secret = by_key[(fixture.SECRET_DIALOG, utc(fixture.T0 + 540))]
         self.assertEqual((secret[col('Chat Type')], secret[col('Chat Name')], secret[col('Message ID')],
                           secret[col('Text')]), ('Secret chat', 'Alice Example', '', 'Secret hello'))
-        self.assertEqual(secret[col('Thread')], f'tdlib {fixture.SECRET_DIALOG}')
+        self.assertEqual(secret[col('Thread')], f'tdlib 0 {fixture.SECRET_DIALOG}')
 
     def test_a_field_not_read_leaves_the_header_and_says_so(self):
         _, by_key, _, _ = self._messages(self._account())
@@ -135,6 +135,10 @@ class TelegramX(unittest.TestCase):
         self.assertEqual(users[fixture.ME][-1], 'Yes')
         self.assertEqual(users[1000004][8], 'Yes')
 
+    def test_account_owner_is_blank_without_my_id(self):
+        _, rows, _, _ = self._run('telegram_x_users', self._account(my_id=None))
+        self.assertEqual({row[-1] for row in rows}, {''})
+
     def test_binlog_events_are_replayed(self):
         """Event 2 is rewritten with the real sqlite_key; my_id I999 (event 3) is erased."""
         files = self._account(my_id=None)
@@ -158,11 +162,18 @@ class TelegramX(unittest.TestCase):
         self.assertEqual(rows[0][5], 'read')
         self.assertTrue(any('failed their checksum' in line for line in log))
 
+    def test_invalid_event_size_ends_replay_and_is_logged(self):
+        files = self._account()
+        fixture.build_binlog(files[0], b'K' * 32, tail=struct.pack('<i', 6) + b'\0' * 36)
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual((rows[0][2], rows[0][5]), (fixture.ME, 'read'))
+        self.assertTrue(any('replay stopped after' in line and 'invalid size' in line for line in log))
+
     def test_missing_binlog(self):
         files = self._account()[1:]
         _, rows, source, log = self._run('telegram_x_accounts', files)
         self.assertEqual(rows[0][5], 'not read: no td.binlog')
-        self.assertEqual(source, '')
+        self.assertEqual(source, files[0])
         self.assertEqual(len(log), 1)
 
     def test_folder_with_only_a_binlog(self):
@@ -206,6 +217,38 @@ class TelegramX(unittest.TestCase):
                          [('tdlib', '0', 'read'), ('tdlib1', '0', 'read'), ('tdlib', '10', 'read')])
         self.assertEqual(len(source.split('\n')), 6)
         self.assertEqual(len(self._run('telegram_x_messages', files)[1]), 24)
+
+    def test_threads_keep_android_users_apart(self):
+        files = self._account() + self._account(folder='data/user/10', sqlite_key=b'M' * 32)
+        rows = self._run('telegram_x_messages', files)[1]
+        col = MESSAGE_HEADERS.index
+        threads = {}
+        for row in rows:
+            threads.setdefault(row[col('Thread')], set()).add(row[col('Android User')])
+        self.assertIn(f'tdlib 0 {fixture.ALICE}', threads)
+        self.assertIn(f'tdlib 10 {fixture.ALICE}', threads)
+        self.assertTrue(all(len(users) == 1 for users in threads.values()))
+
+    def test_first_and_last_message_follow_dates(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), fixture.ALICE,
+                 fixture.message(server(1), fixture.T0 + 500, sender=fixture.ALICE, text='late, low id')),
+                (fixture.ALICE, server(2), fixture.ALICE,
+                 fixture.message(server(2), fixture.T0 + 100, sender=fixture.ALICE, text='early')),
+                (fixture.ALICE, server(3), fixture.ALICE, b'damaged')]
+        _, chats, _, _ = self._run('telegram_x_chats', self._account(rows=rows))
+        alice = {row[4]: row for row in chats}[fixture.ALICE]
+        self.assertEqual((alice[0], alice[1], alice[7]), (utc(fixture.T0 + 500), utc(fixture.T0 + 100), 3))
+
+    def test_sender_comes_from_the_record_without_the_column(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), None,
+                 fixture.message(server(1), fixture.T0, sender=fixture.ALICE, text='hi'))]
+        col = MESSAGE_HEADERS.index
+        for files in (self._account(rows=rows), self._account(name='tdlib2', rows=rows, sender_column=False)):
+            module._stores.clear()  # pylint: disable=protected-access
+            row = self._run('telegram_x_messages', files)[1][0]
+            self.assertEqual((row[col('Sender ID')], row[col('Sender Name')]), (fixture.ALICE, 'Alice Example'))
 
     def test_identical_storage_views_are_read_once(self):
         files = self._account()
