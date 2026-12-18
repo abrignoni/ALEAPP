@@ -186,7 +186,7 @@ __artifacts_v2__ = {
                        "sender, recipient, amount and comment",
         "author": "@prcharan592",
         "creation_date": "2026-12-16",
-        "last_update_date": "2026-12-17",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "Read from the spam table of every Android user's databases/events.db (Android User and "
@@ -217,10 +217,12 @@ __artifacts_v2__ = {
                  "marked in the report: the run log says which state was read, and a journal that was rolled back "
                  "is listed among the source files. A database for which neither passes is not read, and the run "
                  "log says so. This path was tested only on databases built for the tests.\n"
-                 "On the two real extractions tested, no action was a JettonTransfer, so Jetton Address was "
-                 "blank on every row; Network held mainnet, Scam per TonAPI held Yes, Status "
+                 "On the two real extractions tested, no action was a JettonTransfer; Network held mainnet, "
+                 "Scam per TonAPI held Yes, Status "
                  "held ok and In Progress held No on every row, and Android User and Account each held one "
-                 "value on every row of one of them; every row matched an independent read of the JSON.\n"
+                 "value on every row of one of them; every row matched an independent read of the JSON. "
+                 "Jetton Address was added after those runs and was not run on them; it is filled only for "
+                 "JettonTransfer actions, so on those extractions it would be blank.\n"
                  "Not read: the events table of the same database. Tonkeeper's code at the commit cited in "
                  "the module writes it from no code path (DatabaseSource.insertEvent has no caller), its body "
                  "is a marshalled Parcel of the app's TxEvent object rather than a published format, and it "
