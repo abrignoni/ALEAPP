@@ -151,6 +151,15 @@ class NumberAttributes(unittest.TestCase):
         self.assertEqual(log, ['Google Dialer Annotated Call Log: number_attributes could not be read on 1 row(s); '
                                'their Contact Name to Business columns are blank'])
 
+    def test_a_value_that_is_not_a_blob_counts_the_row_as_unreadable(self):
+        rows = fixture.ROWS[:1] + tuple((fixture.T0 + 10 + i, f'+1555000002{i}', 1, value)
+                                        for i, value in enumerate((0, 0.0, '', 'text')))
+        _, by_number, _, log = self._run([self._database(rows=rows)])
+        for i in range(4):
+            self.assertEqual(self._added(by_number[f'+1555000002{i}']), ('',) * 7)
+        self.assertEqual(log, ['Google Dialer Annotated Call Log: number_attributes could not be read on 4 row(s); '
+                               'their Contact Name to Business columns are blank'])
+
     def test_the_column_name_is_matched_without_case(self):
         _, rows, _, log = self._run([self._database(attributes_column='NUMBER_ATTRIBUTES')])
         self.assertEqual(self._added(rows['+15550000001'])[:2], ('Alice Example', 'Mobile'))

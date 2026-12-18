@@ -243,11 +243,14 @@ def _protobuf_fields(blob):
 
 def _number_attributes(blob):
     '''(name, label, location, contact source, spam, blocked, business) from a NumberAttributes
-    protobuf; all blank when there is none. ValueError when it cannot be read.'''
-    if not blob:
+    protobuf; all blank when the column is NULL or an empty BLOB. ValueError when it cannot be read,
+    including a value stored as INTEGER, REAL or TEXT.'''
+    if blob is None:
         return ('',) * 7
     if not isinstance(blob, (bytes, bytearray, memoryview)):
         raise ValueError('not a blob')
+    if not len(blob):
+        return ('',) * 7
     fields = _protobuf_fields(blob)
 
     def text(number):  # string fields are length-delimited (wire type 2) and hold UTF-8
