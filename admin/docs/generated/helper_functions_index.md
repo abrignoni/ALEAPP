@@ -125,6 +125,7 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | 0 | `key_values` | `key_values(text)` | Split ``a=1 b=two c="x y"`` into a dict. Quoted values keep their spaces; a repeated key keeps its first value. |
 | 0 | `load_reports` | `load_reports(paths, relative_path, log)` | ``[(label, Report)]`` for the bug report texts among ``paths``, in path order. |
 | 0 | `load_section_files` | `load_section_files(paths, relative_path, log, section)` | Read standalone section files, reusing a successful parse without losing distinct source labels. |
+| 0 | `name_reports` | `name_reports(headers, rows, reports, matched_paths)` | ``(headers, rows, source path)`` for an artifact whose last column is Source File holding the report label. |
 | 0 | `normal_wall_text` | `normal_wall_text(text)` | ``YYYY-MM-DD HH:MM:SS`` from a printed wall time, or '' when the text is not that shape. |
 | 0 | class `PackageReader` | `PackageReader(report, section)` | ``dumpsys package``: one record per ``Package [name]`` of the Packages and Hidden system packages blocks. |
 | | `PackageReader.feed` | `feed(self, line_no, text)` | (no docstring) |
@@ -363,10 +364,6 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | 0 | class `TraceReader` | `TraceReader(report, section)` | A VM TRACES or HISTORICAL ANR command section. |
 | | `TraceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `TraceReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `vendor_time` | `vendor_time(text)` | The first time printed in the first 80 characters of a line, as printed ('' when there is none). |
-| 0 | `vendor_time_to_wall` | `vendor_time_to_wall(text)` | ``(YYYY-MM-DD HH:MM:SS[.fff] or '', note)`` for a time returned by :func:`vendor_time`. |
-| 0 | class `VendorLinesReader` | `VendorLinesReader(report, section)` | Every non-blank line of one vendor service, with its indent and the first time printed in it. |
-| | `VendorLinesReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `VmTracesAtLastAnrReader` | | (no docstring) |
 | 0 | class `VmTracesJustNowReader` | | (no docstring) |
 | 0 | `warn_full` | `warn_full(report, name, limit)` | Say once on the report that table ``name`` stopped at ``limit`` rows. |
@@ -677,8 +674,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `BackupReader` | `BackupReader(report, section)` | ``dumpsys backup``: the manager state, the transports, the participants and the two queues. |
 | | `BackupReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BackupReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `BatteryServiceReader` | | ``dumpsys battery``: the ``name: value`` lines of the Battery Service state. |
-| | `BatteryServiceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `BatteryStatsReader` | `BatteryStatsReader(report, section)` | ``dumpsys batterystats``: the history, the daily periods, the estimated power use and the wake locks. |
 | | `BatteryStatsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BatteryStatsReader.finish` | `finish(self)` | (no docstring) |
@@ -691,9 +686,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | | `DeviceIdleReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed ``+1d04h32m55s844ms`` (sign and spaces ignored), or None when no part is found. |
 | 0 | `is_digits` | `is_digits(text)` | True for a non-empty text of ASCII digits. |
-| 0 | class `MeminfoReader` | `MeminfoReader(report, section)` | ``dumpsys meminfo``: the process lists, the per process blocks and the memory totals the dump prints. |
-| | `MeminfoReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `MeminfoReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `PowerReader` | `PowerReader(report, section)` | ``dumpsys power``: the state and settings lines, the wake locks held when the dump ran and the wake up and release histories. |
 | | `PowerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `ProcStatsReader` | `ProcStatsReader(report, section)` | ``dumpsys procstats``: the process lines of the committed periods and of the Process summary of the other periods. |
@@ -707,8 +699,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `split_account` | `split_account(text)` | ``(name, type, user)`` of a ``name/type uN`` text; the whole text as the name when it has another shape. |
 | 0 | class `Tables` | `Tables()` | The rows of one report, by table name, and the names of the tables that reached the row limit. |
 | 0 | `tables` | `tables(report)` | The :class:`Tables` of a report, made on first use. |
-| 0 | class `ThermalReader` | `ThermalReader(report, section)` | ``dumpsys thermalservice``: status lines, the temperatures, cooling devices and thresholds the dump prints. |
-| | `ThermalReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `tidy` | `tidy(value)` | A text value with control characters shown as a space. |
 | 0 | `to_float` | `to_float(text, default=None)` | Float value of a printed number, or ``default`` (nan and inf are not numbers here). |
 | 0 | `to_int` | `to_int(text, default=None)` | Integer value of a printed number (decimal or 0x hex), or ``default``. |
