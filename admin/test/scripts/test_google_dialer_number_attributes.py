@@ -82,8 +82,23 @@ class NumberAttributes(unittest.TestCase):
         self.assertEqual(len(log), 1)
 
     def test_fields_beyond_aosp_are_skipped(self):
-        blob = fixture.number_attributes('Carol', extra=fixture.GOOGLE_EXTRA + fixture.text_field(1, 'Later'))
-        self.assertEqual(module._number_attributes(blob)[0], 'Carol')  # pylint: disable=protected-access
+        blob = fixture.number_attributes('Carol', 'Home', extra=fixture.GOOGLE_EXTRA)
+        self.assertEqual(module._number_attributes(blob)[:2], ('Carol', 'Home'))  # pylint: disable=protected-access
+
+    def test_the_last_occurrence_of_a_field_wins(self):
+        blob = fixture.number_attributes('Carol', spam=False, source=1,
+                                         extra=fixture.text_field(1, 'Later') + fixture.int_field(10, 1)
+                                         + fixture.int_field(11, 3))
+        read = module._number_attributes(blob)  # pylint: disable=protected-access
+        self.assertEqual((read[0], read[3], read[4]), ('Later', 'Business (People API)', 'Yes'))
+
+    def test_a_field_in_another_wire_type_is_not_read(self):
+        # field 1 as a fixed32 of printable bytes, field 10 as a string, field 13 as a varint
+        blob = b'\x0d' + b'Name' + fixture.text_field(10, 'x') + fixture.int_field(13, 5)
+        read = module._number_attributes(blob)  # pylint: disable=protected-access
+        self.assertEqual((read[0], read[2], read[4]), ('', '', ''))
+        both = fixture.text_field(1, 'Dana') + b'\x0d' + b'Name'
+        self.assertEqual(module._number_attributes(both)[0], 'Dana')  # pylint: disable=protected-access
 
     def test_malformed_protobufs_raise(self):
         read = module._number_attributes  # pylint: disable=protected-access
@@ -103,7 +118,11 @@ class NumberAttributes(unittest.TestCase):
 
     def test_fixture_zip(self):
         target = self.root / 'case.zip'
+        bystander = self.root / 'acl0.db'
+        bystander.write_bytes(b'not the fixture')
         fixture.write_zip(str(target))
+        self.assertEqual(bystander.read_bytes(), b'not the fixture')
+        bystander.unlink()
         self.assertTrue(target.exists())
         self.assertEqual(sorted(os.listdir(self.root)), ['case.zip'])
 

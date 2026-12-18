@@ -197,8 +197,9 @@ def _varint(buf, pos):
 
 
 def _protobuf_fields(blob):
-    '''{field number: first value} of a protobuf message: varints as int, length-delimited fields as
-    bytes. Every field is walked by its wire type, so a value that does not fit raises ValueError.'''
+    '''{(field number, wire type): last value} of a protobuf message: varints as int, the other wire
+    types as bytes. The last occurrence wins, as for a singular field in protobuf. Every field is walked
+    by its wire type, so a value that does not fit raises ValueError.'''
     buf = bytes(blob)
     fields, pos = {}, 0
     while pos < len(buf):
@@ -220,7 +221,7 @@ def _protobuf_fields(blob):
             raise ValueError(f'wire type {wire_type}')
         if number == 0:
             raise ValueError('field number 0')
-        fields.setdefault(number, value)
+        fields[(number, wire_type)] = value
     return fields
 
 
@@ -233,15 +234,15 @@ def _number_attributes(blob):
         raise ValueError('not a blob')
     fields = _protobuf_fields(blob)
 
-    def text(number):
-        value = fields.get(number)
-        return value.decode('utf-8', 'replace') if isinstance(value, bytes) else ''
+    def text(number):  # string fields are length-delimited (wire type 2)
+        value = fields.get((number, 2))
+        return value.decode('utf-8', 'replace') if value is not None else ''
 
-    def flag(number):
-        value = fields.get(number)
-        return ('Yes' if value else 'No') if isinstance(value, int) else ''
+    def flag(number):  # bool fields are varints (wire type 0)
+        value = fields.get((number, 0))
+        return ('Yes' if value else 'No') if value is not None else ''
 
-    source = fields.get(_NA_SOURCE)
+    source = fields.get((_NA_SOURCE, 0))
     source = CONTACT_SOURCES.get(source, source) if isinstance(source, int) else ''
     return (text(_NA_NAME), text(_NA_LABEL), text(_NA_LOCATION), source, flag(_NA_SPAM), flag(_NA_BLOCKED),
             flag(_NA_BUSINESS))

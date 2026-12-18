@@ -6,6 +6,7 @@ name, number and place is invented.
 """
 import os
 import sqlite3
+import tempfile
 import zipfile
 
 PACKAGE = 'com.google.android.dialer'
@@ -104,12 +105,10 @@ def build_database(path, rows=ROWS, with_attributes=True):
 
 def write_zip(target):
     """data/data and a second Android user, the second without number_attributes."""
-    folder = os.path.dirname(os.path.abspath(target))
-    first, second = os.path.join(folder, 'acl0.db'), os.path.join(folder, 'acl10.db')
-    build_database(first)
-    build_database(second, rows=ROWS[:2], with_attributes=False)
-    with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
-        archive.write(first, f'data/data/{PACKAGE}/databases/annotated_call_log.db')
-        archive.write(second, f'data/user/10/{PACKAGE}/databases/annotated_call_log.db')
-    os.remove(first)
-    os.remove(second)
+    with tempfile.TemporaryDirectory() as scratch:
+        first, second = os.path.join(scratch, 'acl0.db'), os.path.join(scratch, 'acl10.db')
+        build_database(first)
+        build_database(second, rows=ROWS[:2], with_attributes=False)
+        with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.write(first, f'data/data/{PACKAGE}/databases/annotated_call_log.db')
+            archive.write(second, f'data/user/10/{PACKAGE}/databases/annotated_call_log.db')
