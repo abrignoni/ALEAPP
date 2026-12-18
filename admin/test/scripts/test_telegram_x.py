@@ -1,0 +1,247 @@
+"""Tests for scripts/artifacts/telegramX.py on synthetic TDLib account folders.
+
+The fixture (telegram_x_fixture.py) writes td.binlog and db.sqlite encrypted as TDLib writes them
+when the app sets no key, with the stored objects in tdlib/td's parse() order; every value is
+invented.
+"""
+import hashlib
+import os
+import pathlib
+import shutil
+import struct
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest import mock
+
+from admin.test.scripts import telegram_x_fixture as fixture
+from scripts.artifacts import telegramX as module
+
+ACCOUNT_HEADERS = ('Account Folder', 'Android User', 'User ID', 'Name', 'Phone', 'Database', 'Chats', 'Messages',
+                   'Location')
+MESSAGE_HEADERS = ('Date', 'Edited', 'Forward Date', 'Direction', 'Sender Name', 'Chat Name', 'Text', 'Account Folder',
+                   'Android User', 'Chat ID', 'Chat Type', 'Message ID', 'Sender ID', 'Content Type', 'Forwarded From',
+                   'Pinned', 'Decoding Note', 'Thread')
+
+
+def utc(seconds):
+    return datetime.fromtimestamp(seconds, timezone.utc)
+
+
+def digest(path):
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+class TelegramX(unittest.TestCase):
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        module._stores.clear()  # pylint: disable=protected-access
+        self.addCleanup(module._stores.clear)  # pylint: disable=protected-access
+
+    def _account(self, folder='data/data', name='tdlib', **kwargs):
+        return list(fixture.build_account(str(self.root / folder / fixture.PACKAGE / 'files' / name), **kwargs))
+
+    def _run(self, artifact, files):
+        report = self.root / 'report'
+        context = SimpleNamespace(get_files_found=lambda: files, get_report_folder=lambda: str(report),
+                                  get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
+        log = []
+        with mock.patch.object(module, 'logfunc', log.append):
+            headers, rows, source = getattr(module, artifact).__wrapped__(context)
+        return headers, rows, source, log
+
+    def _messages(self, files):
+        headers, rows, source, log = self._run('telegram_x_messages', files)
+        self.assertEqual(tuple(h[0] if isinstance(h, tuple) else h for h in headers), MESSAGE_HEADERS)
+        by_text = {}
+        for row in rows:
+            by_text[(row[MESSAGE_HEADERS.index('Chat ID')], row[MESSAGE_HEADERS.index('Date')])] = row
+        return rows, by_text, source, log
+
+    def test_account_is_decrypted_and_described(self):
+        files = self._account()
+        _, rows, source, log = self._run('telegram_x_accounts', files)
+        self.assertEqual(log, [])
+        self.assertEqual(rows, [('tdlib', '0', fixture.ME, 'Owner Account', '15550000001', 'read', 6, 8,
+                                 f'data/data/{fixture.PACKAGE}/files/tdlib')])
+        self.assertEqual(source.split('\n'), files)
+
+    def test_messages_are_decoded(self):
+        rows, by_key, _, log = self._messages(self._account())
+        self.assertEqual(log, [])
+        self.assertEqual(len(rows), 8)
+        col = MESSAGE_HEADERS.index
+
+        hello = by_key[(fixture.ALICE, utc(fixture.T0 + 60))]
+        self.assertEqual((hello[col('Text')], hello[col('Sender Name')], hello[col('Direction')],
+                          hello[col('Message ID')], hello[col('Chat Type')], hello[col('Chat Name')]),
+                         ('Hello from Alice', 'Alice Example', 'Incoming', 1, 'Private chat', 'Alice Example'))
+
+        reply = by_key[(fixture.ALICE, utc(fixture.T0 + 120))]
+        self.assertEqual((reply[col('Text')], reply[col('Direction')], reply[col('Edited')], reply[col('Pinned')],
+                          reply[col('Sender Name')]),
+                         ('Reply with emoji \U0001f600', 'Outgoing', utc(fixture.T0 + 180), 'Yes', 'Owner Account'))
+
+        photo = by_key[(fixture.ALICE, utc(fixture.T0 + 240))]
+        self.assertEqual((photo[col('Content Type')], photo[col('Text')], photo[col('Decoding Note')]),
+                         ('Photo', '', ''))
+
+        long_text = by_key[(-fixture.GROUP, utc(fixture.T0 + 300))]
+        self.assertEqual(long_text[col('Text')], 'x' * 300)
+        self.assertEqual((long_text[col('Forwarded From')], long_text[col('Forward Date')]),
+                         ('Alice Example', utc(fixture.T0 + 300 - 3600)))
+
+        hidden = by_key[(-fixture.GROUP, utc(fixture.T0 + 360))]
+        self.assertEqual((hidden[col('Sender ID')], hidden[col('Sender Name')], hidden[col('Forwarded From')]),
+                         (fixture.UNKNOWN_USER, '', 'Hidden Name'))
+
+        post = by_key[(fixture.CHANNEL_DIALOG, utc(fixture.T0 + 420))]
+        self.assertEqual((post[col('Text')], post[col('Chat Type')], post[col('Sender Name')],
+                          post[col('Forwarded From')], post[col('Message ID')]),
+                         ('Channel post', 'Channel', 'Example Channel', 'Example Supergroup', 10))
+
+        secret = by_key[(fixture.SECRET_DIALOG, utc(fixture.T0 + 540))]
+        self.assertEqual((secret[col('Chat Type')], secret[col('Chat Name')], secret[col('Message ID')],
+                          secret[col('Text')]), ('Secret chat', 'Alice Example', '', 'Secret hello'))
+        self.assertEqual(secret[col('Thread')], f'tdlib {fixture.SECRET_DIALOG}')
+
+    def test_a_field_not_read_leaves_the_header_and_says_so(self):
+        _, by_key, _, _ = self._messages(self._account())
+        col = MESSAGE_HEADERS.index
+        draft = by_key[(fixture.SUPERGROUP_DIALOG, utc(fixture.T0 + 480))]
+        self.assertEqual((draft[col('Chat Type')], draft[col('Sender Name')], draft[col('Message ID')],
+                          draft[col('Content Type')], draft[col('Text')]),
+                         ('Supergroup', 'Bob', 5, '', ''))
+        self.assertIn('thread draft', draft[col('Decoding Note')])
+
+    def test_chats_list_dialogs_without_messages(self):
+        _, rows, _, _ = self._run('telegram_x_chats', self._account())
+        chats = {row[4]: row for row in rows}
+        self.assertEqual(set(chats), {fixture.ALICE, fixture.BOB, -fixture.GROUP, fixture.CHANNEL_DIALOG,
+                                      fixture.SUPERGROUP_DIALOG, fixture.SECRET_DIALOG})
+        self.assertEqual(chats[fixture.BOB][5:], ('Private chat', 'Bob', 0))
+        self.assertEqual(chats[fixture.BOB][:2], ('', ''))
+        self.assertEqual(chats[fixture.ALICE][:2], (utc(fixture.T0 + 240), utc(fixture.T0 + 60)))
+        self.assertEqual(chats[-fixture.GROUP][5:], ('Group', 'Example Group', 2))
+
+    def test_users(self):
+        _, rows, _, _ = self._run('telegram_x_users', self._account())
+        users = {row[2]: row for row in rows}
+        self.assertEqual(users[fixture.ALICE][3:], ('Alice', 'Example', '15550000002', 'Yes', 'Yes', 'No', 'No',
+                                                    'No'))
+        self.assertEqual(users[fixture.ME][-1], 'Yes')
+        self.assertEqual(users[1000004][8], 'Yes')
+
+    def test_binlog_events_are_replayed(self):
+        """Event 2 is rewritten with the real sqlite_key; my_id I999 (event 3) is erased."""
+        files = self._account(my_id=None)
+        _, rows, _, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][2], '')
+        self.assertEqual(rows[0][5], 'read')
+
+    def test_wrong_binlog_key_reads_nothing(self):
+        files = self._account(binlog_key=b'not cucumber')
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertTrue(rows[0][5].startswith('not read: '))
+        self.assertEqual(rows[0][6:8], ('', ''))
+        self.assertEqual(self._run('telegram_x_messages', files)[1], [])
+        self.assertTrue(any('td.binlog holds no sqlite_key' in line for line in log))
+
+    def test_damaged_binlog_event_is_skipped_and_logged(self):
+        files = self._account()
+        fixture.build_binlog(files[0], b'K' * 32, damaged=True)
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][2], '')  # the damaged last event held my_id
+        self.assertEqual(rows[0][5], 'read')
+        self.assertTrue(any('failed their checksum' in line for line in log))
+
+    def test_missing_binlog(self):
+        files = self._account()[1:]
+        _, rows, source, log = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][5], 'not read: no td.binlog')
+        self.assertEqual(source, '')
+        self.assertEqual(len(log), 1)
+
+    def test_folder_with_only_a_binlog(self):
+        files = self._account()[:1]
+        _, rows, source, log = self._run('telegram_x_accounts', files)
+        self.assertEqual((rows[0][2], rows[0][5], rows[0][6], rows[0][7]),
+                         (fixture.ME, 'not read: no db.sqlite', '', ''))
+        self.assertEqual(source, files[0])
+        self.assertEqual(len(log), 1)
+
+    def test_wrong_sqlite_key_is_not_read(self):
+        files = self._account()
+        fixture.build_binlog(files[0], b'Z' * 32)
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][5], 'not read: the sqlite_key in td.binlog does not authenticate it')
+        self.assertEqual(len(log), 1)
+
+    def test_entities_outside_the_text_are_flagged(self):
+        rows = [(fixture.ALICE, fixture._server(1), fixture.ALICE,  # pylint: disable=protected-access
+                 fixture.message(fixture._server(1), fixture.T0, sender=fixture.ALICE,  # pylint: disable=protected-access
+                                 text='short', entities=((5, 2, 10),)))]
+        _, by_key, _, _ = self._messages(self._account(rows=rows))
+        note = by_key[(fixture.ALICE, utc(fixture.T0))][MESSAGE_HEADERS.index('Decoding Note')]
+        self.assertIn('formatting entities lie outside the text', note)
+
+    def test_entity_offsets_count_utf16_units(self):
+        text = '\U0001f600 bold'  # the emoji is two UTF-16 code units
+        rows = [(fixture.ALICE, fixture._server(1), fixture.ALICE,  # pylint: disable=protected-access
+                 fixture.message(fixture._server(1), fixture.T0, sender=fixture.ALICE,  # pylint: disable=protected-access
+                                 text=text, entities=((5, 3, 4),)))]
+        _, by_key, _, _ = self._messages(self._account(rows=rows))
+        row = by_key[(fixture.ALICE, utc(fixture.T0))]
+        self.assertEqual((row[MESSAGE_HEADERS.index('Text')], row[MESSAGE_HEADERS.index('Decoding Note')]),
+                         (text, ''))
+
+    def test_two_accounts_and_two_android_users(self):
+        files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32) + \
+            self._account(folder='data/user/10', sqlite_key=b'M' * 32)
+        _, rows, source, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual([(row[0], row[1], row[5]) for row in rows],
+                         [('tdlib', '0', 'read'), ('tdlib1', '0', 'read'), ('tdlib', '10', 'read')])
+        self.assertEqual(len(source.split('\n')), 6)
+        self.assertEqual(len(self._run('telegram_x_messages', files)[1]), 24)
+
+    def test_identical_storage_views_are_read_once(self):
+        files = self._account()
+        mirror = self.root / 'data/user/0' / fixture.PACKAGE / 'files' / 'tdlib'
+        shutil.copytree(pathlib.Path(files[0]).parent, mirror)
+        files += [str(mirror / 'td.binlog'), str(mirror / 'db.sqlite')]
+        _, rows, _, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual(len(rows), 1)
+
+    def test_evidence_is_unchanged(self):
+        files = self._account()
+        before = [digest(path) for path in files]
+        listing = sorted(os.listdir(os.path.dirname(files[0])))
+        for artifact in ('telegram_x_accounts', 'telegram_x_chats', 'telegram_x_messages', 'telegram_x_users'):
+            self._run(artifact, files)
+        self.assertEqual([digest(path) for path in files], before)
+        self.assertEqual(sorted(os.listdir(os.path.dirname(files[0]))), listing)
+        decrypted = list((self.root / 'report' / 'telegram_x_decrypted').iterdir())
+        self.assertEqual(len(decrypted), 1)
+        self.assertEqual(decrypted[0].read_bytes()[:16], b'SQLite format 3\x00')
+
+    def test_32_bit_ids_before_version_33(self):
+        blob = (struct.pack('<i', 30) + struct.pack('<I', (1 << 10) | (1 << 29)) + struct.pack('<I', 0)
+                + struct.pack('<q', fixture._server(4)) + struct.pack('<i', 777)  # pylint: disable=protected-access
+                + struct.pack('<i', fixture.T0) + struct.pack('<i', 0) + fixture.tl_bytes('old format'))
+        message = module._message(blob + struct.pack('<i', 0))  # pylint: disable=protected-access
+        self.assertEqual((message['date'], message['text'], message['note']), (fixture.T0, 'old format', ''))
+        cut = module._message(blob)  # pylint: disable=protected-access
+        self.assertEqual(cut['text'], 'old format')
+        self.assertTrue(cut['note'].startswith('the record is damaged after the text'))
+
+    def test_chat_kinds_follow_dialog_id_ranges(self):
+        kind = module._chat_kind  # pylint: disable=protected-access
+        self.assertEqual([kind(5), kind(-5), kind(-1000000000005), kind(-2000000000000 + 5)],
+                         ['Private chat', 'Group', 'Channel', 'Secret chat'])
+
+
+if __name__ == '__main__':
+    unittest.main()

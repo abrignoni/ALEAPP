@@ -1,0 +1,216 @@
+{
+  "metadata": {
+    "module_name": "telegramX",
+    "artifact_name": "Telegram X - Chats",
+    "function_name": "telegram_x_chats",
+    "case_number": "case1",
+    "number_of_columns": 8,
+    "number_of_rows": 18,
+    "total_data_size_bytes": 886,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/telegramX/testdata.telegramX.telegram_x_chats.case1.zip",
+    "start_time": "2026-12-18T06:42:01.679819+00:00",
+    "end_time": "2026-12-18T06:42:01.918789+00:00",
+    "run_time_seconds": 0.00906062126159668,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-18T06:42:01.900338",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Last Message",
+    "First Message",
+    "Account Folder",
+    "Android User",
+    "Chat ID",
+    "Chat Type",
+    "Chat Name",
+    "Messages"
+  ],
+  "data": [
+    [
+      1767226140,
+      1767226140,
+      "tdlib",
+      "0",
+      -1999999995999,
+      "Secret chat",
+      "Alice Example",
+      1
+    ],
+    [
+      1767226080,
+      1767226080,
+      "tdlib",
+      "0",
+      -1000003000002,
+      "Supergroup",
+      "Example Supergroup",
+      1
+    ],
+    [
+      1767226020,
+      1767226020,
+      "tdlib",
+      "0",
+      -1000003000001,
+      "Channel",
+      "Example Channel",
+      1
+    ],
+    [
+      1767225960,
+      1767225900,
+      "tdlib",
+      "0",
+      -2000001,
+      "Group",
+      "Example Group",
+      2
+    ],
+    [
+      1767225840,
+      1767225660,
+      "tdlib",
+      "0",
+      1000002,
+      "Private chat",
+      "Alice Example",
+      3
+    ],
+    [
+      "",
+      "",
+      "tdlib",
+      "0",
+      1000003,
+      "Private chat",
+      "Bob",
+      0
+    ],
+    [
+      "",
+      "",
+      "tdlib1",
+      "0",
+      -1999999995999,
+      "Secret chat",
+      "Alice Example",
+      0
+    ],
+    [
+      "",
+      "",
+      "tdlib1",
+      "0",
+      -1000003000002,
+      "Supergroup",
+      "Example Supergroup",
+      0
+    ],
+    [
+      1767226020,
+      1767226020,
+      "tdlib1",
+      "0",
+      -1000003000001,
+      "Channel",
+      "Example Channel",
+      1
+    ],
+    [
+      1767225960,
+      1767225900,
+      "tdlib1",
+      "0",
+      -2000001,
+      "Group",
+      "Example Group",
+      2
+    ],
+    [
+      "",
+      "",
+      "tdlib1",
+      "0",
+      1000002,
+      "Private chat",
+      "Alice Example",
+      0
+    ],
+    [
+      "",
+      "",
+      "tdlib1",
+      "0",
+      1000003,
+      "Private chat",
+      "Bob",
+      0
+    ],
+    [
+      "",
+      "",
+      "tdlib",
+      "10",
+      -1999999995999,
+      "Secret chat",
+      "Alice Example",
+      0
+    ],
+    [
+      "",
+      "",
+      "tdlib",
+      "10",
+      -1000003000002,
+      "Supergroup",
+      "Example Supergroup",
+      0
+    ],
+    [
+      "",
+      "",
+      "tdlib",
+      "10",
+      -1000003000001,
+      "Channel",
+      "Example Channel",
+      0
+    ],
+    [
+      "",
+      "",
+      "tdlib",
+      "10",
+      -2000001,
+      "Group",
+      "Example Group",
+      0
+    ],
+    [
+      1767225840,
+      1767225660,
+      "tdlib",
+      "10",
+      1000002,
+      "Private chat",
+      "Alice Example",
+      3
+    ],
+    [
+      "",
+      "",
+      "tdlib",
+      "10",
+      1000003,
+      "Private chat",
+      "Bob",
+      0
+    ]
+  ]
+}
