@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Account Visibility",
+    "function_name": "bugreport_account_visibility",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 5,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 121,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_account_visibility.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:52:48.076950+00:00",
+    "end_time": "2026-12-18T20:52:48.096953+00:00",
+    "run_time_seconds": 0.0014226436614990234,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "User",
+    "Account",
+    "Package",
+    "Visibility (as stored)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      0,
+      "person.one@example.test",
+      "com.example.maps",
+      "2",
+      160
+    ],
+    [
+      0,
+      "person.one@example.test",
+      "com.example.mail",
+      "2",
+      161
+    ],
+    [
+      0,
+      "Example Chat",
+      "com.example.chat",
+      "1",
+      163
+    ]
+  ]
+}

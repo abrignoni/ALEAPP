@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "module_name": "bugreportLogsCrash",
+    "artifact_name": "Bug Report - Kernel Log",
+    "function_name": "bugreport_kernel_log",
+    "case_number": "casesynthetic_not_a_report",
+    "number_of_columns": 6,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportLogsCrash/testdata.bugreportLogsCrash.bugreport_kernel_log.casesynthetic_not_a_report.zip",
+    "start_time": "2026-12-18T20:52:50.965670+00:00",
+    "end_time": "2026-12-18T20:52:50.984772+00:00",
+    "run_time_seconds": 0.00015807151794433594,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Seconds Since Boot (as printed)",
+    "Level (as printed)",
+    "CPU or Task (as printed)",
+    "Message",
+    "Source Section",
+    "Source Line"
+  ],
+  "data": []
+}

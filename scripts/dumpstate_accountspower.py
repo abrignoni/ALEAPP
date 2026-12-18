@@ -794,52 +794,6 @@ class PowerReader(Reader):
 
 
 # ---------------------------------------------------------------------------------------------
-# device idle
-# ---------------------------------------------------------------------------------------------
-IdleFact = collections.namedtuple('IdleFact', 'block name value line')
-IdleHistoryRow = collections.namedtuple('IdleHistoryRow', 'position state ago reason line')
-_IDLE_PAIR_SPLIT = re.compile(r'\s+(?=m[A-Z][A-Za-z0-9_.]*=)')
-
-
-class DeviceIdleReader(Reader):
-    """``dumpsys deviceidle``: the settings, the idling history and the state lines."""
-    kind = 'service'
-    name = 'deviceidle'
-
-    def __init__(self, report, section):
-        Reader.__init__(self, report, section)
-        self.mode = ''
-        self.position = 0
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body or body.startswith(HEAD_SKIP):
-            return
-        indent = _indent(text)
-        if indent == 2 and body.endswith(':') and '=' not in body:
-            self.mode = {'Settings:': 'settings', 'Idling history:': 'history'}.get(body, 'list')
-            self.position = 0
-            return
-        if indent == 2:
-            self.mode = 'state'
-            for pair in _IDLE_PAIR_SPLIT.split(body):
-                name, equals, value = pair.partition('=')
-                if equals:
-                    add(self.report, 'idle_facts', IdleFact('State', tidy(name)[:200], tidy(value.strip())[:VALUE_CHARS], line_no))
-            return
-        if self.mode == 'settings' and indent == 4 and '=' in body:
-            name, _sep, value = body.partition('=')
-            add(self.report, 'idle_facts', IdleFact('Settings', tidy(name)[:200], tidy(value.strip())[:VALUE_CHARS], line_no))
-        elif self.mode == 'history' and indent >= 4:
-            state, separator, rest = body.partition(':')
-            if separator:
-                ago, _sep, reason = rest.strip().partition(' ')
-                add(self.report, 'idle_history', IdleHistoryRow(self.position, tidy(state.strip())[:40], tidy(ago)[:40],
-                                                                tidy(reason.strip().strip('()'))[:100], line_no))
-                self.position += 1
-
-
-# ---------------------------------------------------------------------------------------------
 # procstats
 # ---------------------------------------------------------------------------------------------
 ProcStat = collections.namedtuple('ProcStat', 'period period_start process uid version state share measures line')
@@ -1172,15 +1126,14 @@ class BatteryStatsReader(Reader):
 
 
 READERS = [AccountReader, ContentReader, BackupReader, UserReader, PowerReader,
-           DeviceIdleReader, ProcStatsReader, PsReader, BatteryStatsReader]
+           ProcStatsReader, PsReader, BatteryStatsReader]
 READ_BY = {
     ('service', 'account'): 'Accounts; Account History; Account Visibility',
     ('service', 'content'): 'Sync Adapter Status; Sync Recent History; Sync Adapter Last Syncs; Sync Jobs',
-    ('service', 'backup'): 'Backup State; Backup Transports; Backup Package State; Backup Participants; Backup Queues',
+    ('service', 'backup'): 'Backup State; Backup Transports; Backup Package State',
     ('service', 'user'): 'Users; User Manager Facts',
     ('service', 'power'): 'Power Manager State; Power Events',
-    ('service', 'deviceidle'): 'Device Idle History',
     ('service', 'procstats'): 'Process Stats',
     ('command', 'PROCESSES AND THREADS'): 'Process Threads',
-    ('service', 'batterystats'): 'Battery History; Battery Daily Summary; Battery Package Changes; Battery Power Use',
+    ('service', 'batterystats'): 'Battery History; Battery Package Changes',
 }

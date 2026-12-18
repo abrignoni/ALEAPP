@@ -128,30 +128,6 @@
           "data": []
         }
       },
-      "bugreport_backup_participants": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_backup_queues": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_users": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -188,31 +164,7 @@
           "data": []
         }
       },
-      "bugreport_battery_daily_summary": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_battery_package_changes": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_power_use": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -237,18 +189,6 @@
         }
       },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_history": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -415,30 +355,6 @@
           "data": []
         }
       },
-      "bugreport_backup_participants": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_backup_queues": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_users": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -475,31 +391,7 @@
           "data": []
         }
       },
-      "bugreport_battery_daily_summary": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_battery_package_changes": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_power_use": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -524,18 +416,6 @@
         }
       },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_history": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -702,30 +582,6 @@
           "data": []
         }
       },
-      "bugreport_backup_participants": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_backup_queues": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_users": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -762,31 +618,7 @@
           "data": []
         }
       },
-      "bugreport_battery_daily_summary": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_battery_package_changes": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_power_use": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -811,18 +643,6 @@
         }
       },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_history": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -989,30 +809,6 @@
           "data": []
         }
       },
-      "bugreport_backup_participants": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_backup_queues": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_users": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1049,31 +845,7 @@
           "data": []
         }
       },
-      "bugreport_battery_daily_summary": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_battery_package_changes": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_power_use": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1098,18 +870,6 @@
         }
       },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_history": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1276,30 +1036,6 @@
           "data": []
         }
       },
-      "bugreport_backup_participants": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_backup_queues": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_users": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1336,31 +1072,7 @@
           "data": []
         }
       },
-      "bugreport_battery_daily_summary": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_battery_package_changes": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_power_use": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1385,18 +1097,6 @@
         }
       },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_history": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1563,30 +1263,6 @@
           "data": []
         }
       },
-      "bugreport_backup_participants": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_backup_queues": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_users": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1623,31 +1299,7 @@
           "data": []
         }
       },
-      "bugreport_battery_daily_summary": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_battery_package_changes": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_power_use": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1672,18 +1324,6 @@
         }
       },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_history": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",

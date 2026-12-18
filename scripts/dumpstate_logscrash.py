@@ -9,11 +9,10 @@ Sections read:
 
 * SYSTEM LOG, SYSTEM LOG AFTER DONE and EVENT LOG: logcat in ``-v threadtime -v uid`` form;
 * KERNEL LOG and LAST KMSG: kernel messages with a seconds-since-boot stamp;
-* VM TRACES JUST NOW, VM TRACES AT LAST ANR and HISTORICAL ANR: thread dumps (the same dump is
-  read from the ``anr_*`` files inside a bug report zip by ``read_trace_text``);
+* VM TRACES AT LAST ANR and HISTORICAL ANR: thread dumps (the same dump is read from the ``anr_*``
+  files inside a bug report zip by ``read_trace_text``);
 * ``DUMP OF SERVICE dropbox`` and the DROPBOX SYSTEM ... CRASHES command sections;
 * AP RESET INFO EXTEND, POWER OFF RESET REASON and POWER OFF RESET REASON BACKUP (Samsung);
-* a fixed list of Samsung vendor services that two of the five tested reports print.
 
 The tables hold plain tuples (or lists, where a later line completes a row) and every table stops
 at ``MAX_ROWS`` rows with one warning on the report; a message longer than ``MESSAGE_CHARS``
@@ -404,10 +403,6 @@ class TraceReader(SectionReader):
         self.parser.finish()
 
 
-class VmTracesJustNowReader(TraceReader):
-    name = 'VM TRACES JUST NOW'
-
-
 class VmTracesAtLastAnrReader(TraceReader):
     name = 'VM TRACES AT LAST ANR'
 
@@ -649,7 +644,7 @@ def record_time_text(text):
 
 
 READERS = [SystemLogReader, SystemLogAfterDoneReader, EventLogReader, KernelLogReader, LastKmsgReader,
-           VmTracesJustNowReader, VmTracesAtLastAnrReader, HistoricalAnrReader, DropboxServiceReader,
+           VmTracesAtLastAnrReader, HistoricalAnrReader, DropboxServiceReader,
            DropboxServerCrashesReader, DropboxAppCrashesReader, DropboxWatchdogReader, ApResetInfoReader,
            PowerOffResetReader, PowerOffResetBackupReader]
 READ_BY = {
@@ -658,7 +653,6 @@ READ_BY = {
     ('command', 'EVENT LOG'): 'Event Log',
     ('command', 'KERNEL LOG'): 'Kernel Log',
     ('command', 'LAST KMSG'): 'Kernel Log',
-    ('command', 'VM TRACES JUST NOW'): 'ANR Trace Threads',
     ('command', 'VM TRACES AT LAST ANR'): 'ANR Trace Threads',
     ('command', 'HISTORICAL ANR'): 'ANR Trace Threads',
     ('service', 'dropbox'): 'Dropbox Entries',

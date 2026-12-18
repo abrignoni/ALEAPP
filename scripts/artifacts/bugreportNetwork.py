@@ -313,39 +313,48 @@ __artifacts_v2__ = {
     },
     "bugreport_netpolicy_uid_entries": {
         "name": "Bug Report - Network Policy UID Entries",
-        "description": "The per-UID lists and rules of the netpolicy service dump in an Android bug report text (policy, allow "
-                       "lists, status), with the UID and the value as printed.",
+        "description": "The network policy entries of the netpolicy service dump in an Android bug report text that differ "
+                       "from the platform defaults: per-UID background data policies, defaults revoked by the user, and UIDs"
+                       " blocked by a metered data reason.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per UID= line, indented by two spaces, under a heading of the netpolicy service dump. List is the heading "
-                 "(Policy for UIDs, Power save whitelist (except idle) app ids, Power save whitelist app ids, App idle whitelist "
-                 "app ids, Default restrict background allowlist (or whitelist) uids, Uids transitioning to background, Status for "
-                 "all known UIDs, Status for just UIDs with rules); the lists printed differ between builds (only the Android 10 reports print Status for just UIDs with rules). UID is the "
-                 "number as printed (the power save lists print an app id) and Value is the rest of the line after the UID and its separator, as printed, cut at 400 "
-                 "characters: a policy number and name, true, a process state with rules, or a blocked state. Nothing is decoded "
-                 "and the continuation lines under a status entry (callback info) are not read. The UID is a number, not a package; "
-                 "the package behind it is in Bug Report - Installed Packages.\n"
-                 "The lists are the state the service held when the dump ran. A UID that is not listed says nothing: the platform "
-                 "applies its defaults to an app without an entry.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
-                 "Transsion-brand phone on Android 10, Motorola on Android 15): 585, 742, 269, 49 and 1,118 rows, each equal to a "
-                 "count of two-space-indented UID= lines in the service dump made from the raw text by a separate script. Not "
-                 "examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 508 rows, equal to the UID= lines of its netpolicy dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
+        "notes": "Three kinds of UID= line of the netpolicy service dump, each with List (the heading), UID and Value "
+                 "as printed (AOSP android-15.0.0_r1 "
+                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/services/core/java/com/android/server/net/NetworkPolicyManagerService.java#L4152-L4303):"
+                 " a Policy for UIDs line, except the ALLOW_METERED_BACKGROUND policy the platform gives by default to"
+                 " a UID on the Default restrict background allowlist (#L994-L1031) and not revoked; every line of the"
+                 " Default restrict background allowlist uids revoked by users list, which holds default entries later"
+                 " changed away from allow (#L680-L685); and a Status line whose effective block reasons include "
+                 "METERED_USER_RESTRICTED, METERED_ADMIN_DISABLED or METERED_DATA_SAVER, the reasons set by policy, an"
+                 " admin restriction or Data Saver (#L5427-L5438). Status lines blocked only by power, standby or "
+                 "background reasons change with the process state at the moment of the dump and are not listed, nor "
+                 "are the power save and default allowlists themselves. The dump does not record who set a policy. The"
+                 " UID is a number, not a package; the package behind it is in Bug Report - Installed Packages. The "
+                 "lists are the state the service held when the dump ran, and a UID that is not listed has the "
+                 "platform defaults.\nEvidence tiers. The line parsing is data-proven on five real bug reports (Samsung"
+                 " A-series and S-series on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on "
+                 "Android 15), where the UID= lines equalled a count made from the raw text by a separate script. The "
+                 "selection is source-verified (the AOSP lines cited above, the same on Android 13 and 16) and was not"
+                 " exercised on the corpus. Not examined: Android 11, 12 and 14, other vendors.\nOn the corpus every "
+                 "Policy for UIDs line of s20fe_a13 (16) and of the two emulator reports (3 each) is the default allow"
+                 " entry for a UID on the default list, no revoked list is printed and no Status line has a metered "
+                 "reason.\nSource File is shown when the rows come from more than one bug report, or from a text inside"
+                 " a zip (it then names the zip member); with one plain text, that text is the source file of the "
+                 "artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "list-check",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 243 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 243 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 508 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | every UID entry is a platform default, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | every UID entry is a platform default, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | every UID entry is a platform default, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no netpolicy dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no netpolicy dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no netpolicy dump in either text, 0 rows",
         }
     },
     "bugreport_netpolicy_events": {
@@ -517,35 +526,44 @@ __artifacts_v2__ = {
     },
     "bugreport_private_dns_log": {
         "name": "Bug Report - Private DNS Log",
-        "description": "The PrivateDnsLog lines of the dnsresolver service dump in an Android bug report text, with the time of day, "
-                       "network, server and state as printed.",
+        "description": "The PrivateDnsLog lines of the dnsresolver service dump in an Android bug report text for a private "
+                       "DNS server set by host name (strict mode), with the time of day, network, server and state as "
+                       "printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per line of the PrivateDnsLog list: Time Of Day As Printed (hours, minutes, seconds and milliseconds with "
-                 "no date), Net ID, Server (the address, port and path text in braces) and State (for example in_process, success, "
-                 "fail). The list has no date, so there is no UTC value and no time column; the entries are older than the dump by "
-                 "an amount the dump does not give. A row records that the resolver logged that validation state for the server; it "
-                 "does not say what was queried. The Huawei and Transsion-brand builds (Android 10) print no such list, so the "
-                 "table is empty for them, which says nothing about the device. "
-                 "Net ID held 100 on all four rows of the Samsung S-series report.\n"
-                 "Evidence tiers. Data-proven on three real bug reports (Samsung A-series and S-series on Android 16 and Motorola "
-                 "on Android 15): 10, 4 and 54 rows, each equal to a count of the list's lines in the raw text made by a separate "
-                 "script; none on the two Android 10 reports, which print none. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its PrivateDnsLog is empty.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
+        "notes": "One row per line of the PrivateDnsLog list whose server carries a provider host name after the slash"
+                 " (PrivateDns={address/host}). A host name is set only in strict mode, the Private DNS setting with a"
+                 " provider host name; in the automatic mode the resolver checks the network's own DNS servers with no"
+                 " name, and those lines are not listed (AOSP android-15.0.0_r1 "
+                 "https://android.googlesource.com/platform/packages/modules/DnsResolver/+/84630c525378e28a82f48c0b8e4fd1400693f127/PrivateDnsConfiguration.cpp#129"
+                 " and #567). Time Of Day As Printed is hours, minutes, seconds and milliseconds with no date, so "
+                 "there is no UTC value and no time column; Net ID, Server and State (for example in_process, success,"
+                 " fail) are as printed. A row records that the resolver logged that validation state for the server; "
+                 "it does not say what was queried or who set the mode. The list keeps at most 100 lines. The mode and"
+                 " its host name are also in Bug Report - DNS Servers (Private DNS Mode). The Huawei and "
+                 "Transsion-brand builds (Android 10) print no such list.\nEvidence tiers. The line parsing is "
+                 "data-proven on three real bug reports (Samsung A-series and S-series on Android 16 and Motorola on "
+                 "Android 15), where the rows equalled a count of the list's lines in the raw text. Keeping only named"
+                 " servers is source-verified (the AOSP lines cited above, the same on Android 13 and 16) and was not "
+                 "exercised on the corpus. Not examined: Android 11, 12 and 14, other vendors.\nOn the corpus the two "
+                 "emulator reports log only automatic checks of the network's servers, and the PrivateDnsLog of "
+                 "s20fe_a13 is empty.\nSource File is shown when the rows come from more than one bug report, or from a"
+                 " text inside a zip (it then names the zip member); with one plain text, that text is the source file"
+                 " of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "world",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 10 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 12 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the PrivateDnsLog lists no server with a host name, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the PrivateDnsLog lists no server with a host name, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the PrivateDnsLog is empty, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no dnsresolver dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no dnsresolver dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no dnsresolver dump in either text, 0 rows",
         }
     },
     "bugreport_open_sockets": {
@@ -659,36 +677,42 @@ __artifacts_v2__ = {
     },
     "bugreport_tethering_state": {
         "name": "Bug Report - Tethering State",
-        "description": "The configuration, entitlement, tether state and offload lines of the tethering service dump in an Android "
-                       "bug report text, with heading, name and value as printed.",
+        "description": "The Tether state lines of the tethering service dump in an Android bug report text: each downstream "
+                       "interface and its state, and the upstream, as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per indented line of the tethering service dump outside the Log list. Group is the heading above the line "
-                 "(Tethering, Configuration, Entitlement, Tether state, Hardware offload, BPF offload and so on), Name is the "
-                 "text before the first colon when that text is plain words, otherwise empty, and Value is the rest, cut at 1,500 "
-                 "characters. The values are the service state when the dump ran; a setting that is not listed says nothing "
-                 "about the default in effect.\n"
-                 "Only the Samsung A-series, Samsung S-series and Motorola reports print this service, with 132 rows each; the "
-                 "table is empty for the two Android 10 reports, which says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on three real bug reports (Samsung A-series and S-series on Android 16 and Motorola "
-                 "on Android 15): 132 rows each, equal to a count of the indented "
-                 "non-Log lines in the raw text made by a separate script. Not examined: "
-                 "Android 11, 12 and 14, other vendors, a report with an active tether."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 142 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
+        "notes": "One row per line under the Tether state: heading of the tethering service dump: one line per "
+                 "downstream interface (<interface> - <state> - lastError = N, with an empty Name and the whole line "
+                 "in Value), then Upstream wanted and Current upstream interface(s) (AOSP android-15.0.0_r1 "
+                 "https://android.googlesource.com/platform/packages/modules/Connectivity/+/355670c19612b43b73d496fee4b4fc7d4c13bf01/Tethering/src/com/android/networkstack/tethering/Tethering.java#2622)."
+                 " An interface in TetheredState or LocalHotspotState with Upstream wanted true and an upstream "
+                 "interface named means the device was sharing its connection when the dump ran; AvailableState, false"
+                 " and null mean it was not. The configuration, entitlement and offload groups of the same dump are "
+                 "service settings and are not listed; the Log list is in Bug Report - Tethering Log. The values are "
+                 "the state when the dump ran and say nothing about tethering at another time.\nEvidence tiers. The "
+                 "line parsing is data-proven on three real bug reports (Samsung A-series and S-series on Android 16 "
+                 "and Motorola on Android 15), where the rows equalled a count of the indented lines in the raw text. "
+                 "Not examined: Android 11, 12 and 14, other vendors, a report with an active tether.\nOn the corpus "
+                 "each report that prints the tethering dump prints it twice (two dumpsys tethering sections), so "
+                 "every row appears twice: the two emulator reports gave 6 rows (one interface line, wlan0 in "
+                 "AvailableState, Upstream wanted false and upstream null, each twice) and s20fe_a13 gave 4 (no "
+                 "interface line, Upstream wanted false and upstream null, each twice).\nSource File is shown when the "
+                 "rows come from more than one bug report, or from a text inside a zip (it then names the zip member);"
+                 " with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "antenna",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 138 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 138 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 142 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 6 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 6 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 4 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no tethering dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no tethering dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no tethering dump in either text, 0 rows",
         }
     },
 }
@@ -914,6 +938,40 @@ def bugreport_network_usage_buckets(context):
     return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
+_POLICY_NAMES = re.compile(r'\(([^)]*)\)')
+_EFFECTIVE = re.compile(r'effective=([^,}]*)')
+METERED_REASONS = ('METERED_USER_RESTRICTED', 'METERED_ADMIN_DISABLED', 'METERED_DATA_SAVER')
+DEFAULT_ALLOWLIST = 'Default restrict background allowlist uids'
+REVOKED_LIST = 'Default restrict background allowlist uids revoked by users'
+
+
+def _policy_rows_set_by_choice(rows):
+    """The rows that are not the platform's default: a UID policy other than the default allow entry, the revoked list,
+    and a status whose effective block reasons include a metered (policy or setting) reason."""
+    allowlisted, revoked = {}, {}
+    for group, uid, _value, _line, label in rows:
+        if group in (DEFAULT_ALLOWLIST, DEFAULT_ALLOWLIST.replace('allowlist', 'whitelist')):
+            allowlisted.setdefault(label, set()).add(uid)
+        elif group in (REVOKED_LIST, REVOKED_LIST.replace('allowlist', 'whitelist')):
+            revoked.setdefault(label, set()).add(uid)
+    kept = []
+    for row in rows:
+        group, uid, value, _line, label = row
+        if group == 'Policy for UIDs':
+            names = _POLICY_NAMES.search(value)
+            default = (names is not None and names.group(1).strip() == 'ALLOW_METERED_BACKGROUND'
+                       and uid in allowlisted.get(label, ()) and uid not in revoked.get(label, ()))
+            if not default:
+                kept.append(row)
+        elif group in (REVOKED_LIST, REVOKED_LIST.replace('allowlist', 'whitelist')):
+            kept.append(row)
+        elif group.startswith('Status for'):
+            effective = _EFFECTIVE.search(value)
+            if effective and any(reason in effective.group(1) for reason in METERED_REASONS):
+                kept.append(row)
+    return kept
+
+
 @artifact_processor
 def bugreport_netpolicy_uid_entries(context):
     headers = ('List', 'UID', 'Value (as printed)', 'Source Line', 'Source File')
@@ -921,6 +979,7 @@ def bugreport_netpolicy_uid_entries(context):
     def build(_report, label, item):
         return item.group, item.uid, item.value, item.line, label
     rows, reports = _collect(context, 'policy_uids', 'netpolicy', build)
+    rows = _policy_rows_set_by_choice(rows)
     return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
@@ -979,6 +1038,11 @@ def bugreport_dns_servers(context):
     return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
+def _dns_provider(server):
+    """The provider host name after the slash of a PrivateDns={address/provider} value, or ''."""
+    return str(server).strip().strip('{}').rpartition('/')[2].strip()
+
+
 @artifact_processor
 def bugreport_private_dns_log(context):
     headers = ('Time Of Day As Printed', 'Net ID', 'Server', 'State', 'Source Line', 'Source File')
@@ -986,6 +1050,7 @@ def bugreport_private_dns_log(context):
     def build(_report, label, item):
         return item.time_text, item.net_id, item.server, item.state, item.line, label
     rows, reports = _collect(context, 'private_dns', 'dnsresolver', build)
+    rows = [row for row in rows if _dns_provider(row[2])]
     return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
@@ -1031,4 +1096,5 @@ def bugreport_tethering_state(context):
     def build(_report, label, item):
         return item.group, item.name, item.value, item.line, label
     rows, reports = _collect(context, 'tethering_state', 'tethering', build)
+    rows = [row for row in rows if row[0] == 'Tether state']
     return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())

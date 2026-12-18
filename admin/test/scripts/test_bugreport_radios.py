@@ -447,7 +447,18 @@ class ArtifactTests(unittest.TestCase):
         event = [row for row in rows if row[2]][0]
         self.assertEqual((event[2], event[3]), ('11-02 06:05:38:034', utc(2026, 11, 2, 0, 35, 38, 34000)))
         _h, rows, _s = self.run_artifact(artifacts.bugreport_telephony_state_records, path)
-        self.assertEqual(rows[0][0], utc(2026, 11, 2, 0, 35, 37, 133000))
+        self.assertEqual([(row[0], row[8]) for row in rows], [(utc(2026, 11, 2, 6, 4, 28, 460000), 'EVENT_NEW_SMS')])
+
+    def test_only_records_of_an_incoming_message_are_kept(self):
+        keep = artifacts._message_received
+        self.assertTrue(keep('GsmInboundSmsHandler', 'EVENT_NEW_SMS'))
+        self.assertTrue(keep('CdmaInboundSmsHandler', 'EVENT_INJECT_SMS'))
+        self.assertTrue(keep('GsmInboundSmsHandler', 'EVENT_BROADCAST_SMS'))
+        self.assertTrue(keep('GsmCellBroadcastHandler', '1(0x1)'))
+        self.assertFalse(keep('GsmInboundSmsHandler', 'EVENT_START_ACCEPTING_SMS'))
+        self.assertFalse(keep('GsmInboundSmsHandler', 'EVENT_RELEASE_WAKELOCK'))
+        self.assertFalse(keep('CellBroadcastHandler', '3(0x3)'))
+        self.assertFalse(keep('SomeOtherMachine', '1(0x1)'))
 
     def test_no_zone_gives_no_utc_and_says_why(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a15', zone=''))

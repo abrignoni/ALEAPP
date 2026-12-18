@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "each",
         "author": "@G33KF, Claude",
         "creation_date": "2026-11-27",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Device Information",
         "notes": "One row per entry of fb-schedule, which UserBackupManagerService writes with DataOutputStream "
@@ -14,8 +14,7 @@ __artifacts_v2__ = {
                  "service discards it too. AOSP writes that number when a package is queued, when it is deferred "
                  "and after a pass regardless of success or failure (PerformFullTransportBackupTask), so what it "
                  "records is not stated by the file: Time (UTC) is the number read as Unix milliseconds, the "
-                 "number read as a time and nothing more, as in Bug Report - Backup Queues, which reads the same "
-                 "queue from a bug report. Number (as stored) keeps it; 0 gets no time. On pixel3_a12 24 of the "
+                 "number read as a time and nothing more. Number (as stored) keeps it; 0 gets no time. On pixel3_a12 24 of the "
                  "126 entries are non-zero while backup_enabled holds 0. A row says that the package was in the "
                  "queue; it does not say that a backup happened, and a listed package may since have been "
                  "removed. Android User comes from the folder: /data/backup is user 0's and "

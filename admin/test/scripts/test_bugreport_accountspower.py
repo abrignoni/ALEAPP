@@ -294,19 +294,6 @@ class PowerIdleTests(unittest.TestCase):
         self.assertEqual(ap.tables(A16).counts['power_event_unread'], 1)
         self.assertEqual(ap.rows(A10, 'power_events'), [])
 
-    def test_device_idle(self):
-        facts = {(f.block, f.name): f.value for f in ap.rows(A16, 'idle_facts')}
-        self.assertEqual(facts[('Settings', 'light_idle_to')], '+15m0s0ms')
-        self.assertEqual(facts[('State', 'mLightEnabled')], 'true')
-        self.assertEqual(facts[('State', 'mDeepEnabled')], 'true')
-        self.assertTrue(facts[('State', 'mMotionSensor')].startswith('{Sensor name="significant"'))
-        self.assertEqual(facts[('State', 'mState')], 'ACTIVE')
-        self.assertNotIn(('State', 'name'), facts)
-        history = ap.rows(A16, 'idle_history')
-        self.assertEqual([(h.position, h.state, h.ago, h.reason) for h in history],
-                         [(0, 'light-idle', '-7h28m15s23ms', ''), (1, 'light-maint', '-7h12m14s687ms', ''),
-                          (2, 'normal', '-6h17m7s310ms', 'motion'), (3, 'deep-idle', '-3h50m49s292ms', '')])
-
 
 class ProcessAndMemoryTests(unittest.TestCase):
     def test_process_stats_periods(self):
@@ -356,7 +343,7 @@ class ArtifactTests(unittest.TestCase):
     FUNCTIONS = [getattr(artifacts, name) for name in sorted(artifacts.__artifacts_v2__)]
 
     def test_every_artifact_is_declared_with_its_function(self):
-        self.assertEqual(len(self.FUNCTIONS), 23)
+        self.assertEqual(len(self.FUNCTIONS), 18)
         for name, block in artifacts.__artifacts_v2__.items():
             self.assertEqual(block['category'], 'Android Bug Report')
             self.assertEqual(block['paths'], ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
@@ -416,8 +403,8 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(rows[1][0], utc(2026, 11, 1, 15, 35, 38, 650000))
         rows = self.run_artifact(artifacts.bugreport_sync_adapter_status, path)[1]
         self.assertEqual((rows[0][0], rows[1][1], rows[2][0]), (utc(2026, 11, 1, 17, 18, 43), utc(2026, 11, 2, 1, 13, 33), None))
-        rows = self.run_artifact(artifacts.bugreport_battery_daily_summary, path)[1]
-        self.assertEqual((rows[0][0], rows[0][1], rows[1][0]), (utc(2026, 11, 1, 21, 30), None, utc(2026, 10, 31, 20, 43, 28)))
+        rows = self.run_artifact(artifacts.bugreport_battery_package_changes, path)[1]
+        self.assertEqual((rows[0][0], rows[0][1]), (utc(2026, 10, 31, 20, 43, 28), utc(2026, 11, 1, 21, 30)))
 
     def test_no_zone_gives_no_utc(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16', zone=''))
@@ -426,19 +413,17 @@ class ArtifactTests(unittest.TestCase):
         self.assertTrue(all(row[7] is None for row in self.run_artifact(artifacts.bugreport_process_stats, path)[1]))
 
     def test_unset_battery_period_end_gets_no_utc(self):
-        text = fixture.build_report('a16').replace('Daily from 2026-10-31-01-00-00 to 2026-11-01-02-13-28:', 'Daily from 2026-10-31-01-00-00 to 1970-01-01-00-00-16:')
+        text = fixture.build_report('a16').replace('Daily from 2026-11-01-02-13-28 to 2026-11-02-03-00-00:', 'Daily from 2026-11-01-02-13-28 to 1970-01-01-00-00-16:')
         path = self.stage('Dump/dumpstate.txt', text)
-        rows = self.run_artifact(artifacts.bugreport_battery_daily_summary, path)[1]
-        self.assertEqual((rows[2][1], rows[2][4]), (None, '1970-01-01-00-00-16'))
-        self.assertIsNotNone(rows[2][0])
+        rows = self.run_artifact(artifacts.bugreport_battery_package_changes, path)[1]
+        self.assertEqual((rows[0][1], rows[0][3]), (None, '1970-01-01-00-00-16'))
+        self.assertIsNotNone(rows[0][0])
 
     def test_backup_epoch_times(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))
         rows = self.run_artifact(artifacts.bugreport_backup_state, path)[1]
         times = {row[0]: row[2] for row in rows if row[2] is not None}
         self.assertEqual(times, {'now (in the Last backup pass started line)': utc(2026, 11, 2, 10, 12), 'next scheduled': utc(2026, 11, 2, 19, 22)})
-        rows = self.run_artifact(artifacts.bugreport_backup_queues, path)[1]
-        self.assertEqual([row[3] for row in rows], [None, None, None, utc(2026, 10, 30, 10, 12), utc(2026, 11, 2, 9, 12)])
 
 
     def test_lines_not_read_are_logged(self):

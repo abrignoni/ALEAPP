@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - USB Manager State",
+    "function_name": "bugreport_usb_state",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 6,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_usb_state.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:52:54.866286+00:00",
+    "end_time": "2026-12-18T20:52:54.886575+00:00",
+    "run_time_seconds": 0.001371145248413086,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Path",
+    "Value",
+    "Time As Printed",
+    "Time (UTC)",
+    "Time Note",
+    "Source Line"
+  ],
+  "data": []
+}

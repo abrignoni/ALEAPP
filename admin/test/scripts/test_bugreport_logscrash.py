@@ -188,7 +188,14 @@ class KernelTests(unittest.TestCase):
 
 class TraceTests(unittest.TestCase):
     def rows(self, layout='l16'):
-        return logscrash.tables(scan_text(fixture.build_report(layout))).anr_threads
+        """The rows the report gives, after the rows the parser gives for the VM TRACES JUST NOW block, which the report no
+        longer reads (it is a dump made while the report is written, not an ANR)."""
+        just_now = logscrash.read_trace_text('VM TRACES JUST NOW', fixture.traces_just_now(layout).split('\n'))[0]
+        return just_now + logscrash.tables(scan_text(fixture.build_report(layout))).anr_threads
+
+    def test_the_just_now_section_is_not_read(self):
+        sections = {row[0] for row in logscrash.tables(scan_text(fixture.build_report('l16'))).anr_threads}
+        self.assertEqual(sections, {'VM TRACES AT LAST ANR'})
 
     def test_native_and_java_threads(self):
         rows = self.rows()
@@ -408,15 +415,12 @@ class ArtifactTests(unittest.TestCase):
         sections = {}
         for row in rows:
             sections[row[19]] = sections.get(row[19], 0) + 1
-        self.assertEqual(sections, {'VM TRACES JUST NOW': 5, 'VM TRACES AT LAST ANR': 1,
-                                    'FS/data/anr/anr_2026-10-14-04-23-05-111': 2})
+        self.assertEqual(sections, {'VM TRACES AT LAST ANR': 1, 'FS/data/anr/anr_2026-10-14-04-23-05-111': 2})
         member = [row for row in rows if row[19].startswith('FS/data/anr')][0]
         self.assertEqual((member[0], member[1], member[2], member[3], member[4]),
                          (utc(2026, 10, 14, 4, 22, 59, 123456), '2026-10-14 04:22:59.123456789+0000', '4321',
                           'com.example.user.chat', 'No response to onStopJob, (1234567, com.example.user.chat)'))
         self.assertEqual(member[21], 'Dump/bugreport-example-2026-11-02.zip')
-        offset = [row for row in rows if row[1] == '2026-11-02 10:15:01.000000001+0100'][0]
-        self.assertEqual(offset[0], utc(2026, 11, 2, 9, 15, 1, 0))
 
     def test_tombstone_rows_come_from_the_zip(self):
         zipped = self.stage('Dump/bugreport-example-2026-11-02.zip', fixture.bug_report_zip('l16'))
@@ -456,7 +460,7 @@ class ArtifactTests(unittest.TestCase):
         path = self.stage('Dump/bugreport-example-2026-11-02.zip', fixture.bug_report_zip('l16', members=False))
         self.assertEqual(self.run_artifact(artifacts.bugreport_tombstones, path)[1], [])
         rows = self.run_artifact(artifacts.bugreport_anr_threads, path)[1]
-        self.assertEqual({row[19] for row in rows}, {'VM TRACES JUST NOW', 'VM TRACES AT LAST ANR'})
+        self.assertEqual({row[19] for row in rows}, {'VM TRACES AT LAST ANR'})
 
     def test_dropbox_rows(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('l16', zone='Europe/Paris'))
@@ -545,6 +549,18 @@ def scan_text_with_source(path):
     report = scan_text(fixture.build_report('l16'))
     report.source = reader.Source(str(path), 'main.txt')
     return report
+
+
+
+class FirstProcessTests(unittest.TestCase):
+    def test_only_the_first_process_of_each_dump_is_kept(self):
+        def row(pid, section, label='r'):
+            return (None, '', pid) + ('',) * 16 + (section, 1, label)
+        rows = [row('10', 'VM TRACES AT LAST ANR'), row('10', 'VM TRACES AT LAST ANR'), row('20', 'VM TRACES AT LAST ANR'),
+                row('30', 'FS/data/anr/anr_x'), row('10', 'FS/data/anr/anr_x'), row('20', 'VM TRACES AT LAST ANR', 'other')]
+        self.assertEqual([(r[2], r[19], r[21]) for r in artifacts._first_process(rows)],
+                         [('10', 'VM TRACES AT LAST ANR', 'r'), ('10', 'VM TRACES AT LAST ANR', 'r'), ('30', 'FS/data/anr/anr_x', 'r'),
+                          ('20', 'VM TRACES AT LAST ANR', 'other')])
 
 
 if __name__ == '__main__':

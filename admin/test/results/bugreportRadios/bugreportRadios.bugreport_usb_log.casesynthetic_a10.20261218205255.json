@@ -1,0 +1,37 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - USB Log",
+    "function_name": "bugreport_usb_log",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 10,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_usb_log.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:52:55.393996+00:00",
+    "end_time": "2026-12-18T20:52:55.414070+00:00",
+    "run_time_seconds": 0.0012619495391845703,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Block",
+    "Kernel Time (as stored)",
+    "Time As Printed",
+    "Time (UTC)",
+    "Event",
+    "Vendor ID",
+    "Product ID",
+    "Message",
+    "Time Note",
+    "Source Line"
+  ],
+  "data": []
+}
