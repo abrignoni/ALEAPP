@@ -103,7 +103,8 @@ class NumberAttributes(unittest.TestCase):
     def test_malformed_protobufs_raise(self):
         read = module._number_attributes  # pylint: disable=protected-access
         for blob in (b'\x0a\x05abc', b'\x08', b'\x08\xff', b'\x0b', b'\x00\x01', b'\x09' + b'\x00' * 7,
-                     b'\x08' + b'\xff' * 10 + b'\x01', b'\x50' + b'\x80' * 9 + b'\x02'):
+                     b'\x08' + b'\xff' * 10 + b'\x01', b'\x50' + b'\x80' * 9 + b'\x02',
+                     fixture.text_field(1, 'Eve') + b'\x80\x80\x80\x80\x10\x00'):  # field number 2^29
             with self.subTest(blob=blob):
                 with self.assertRaises(ValueError):
                     read(blob)
@@ -119,6 +120,17 @@ class NumberAttributes(unittest.TestCase):
     def test_a_ten_byte_varint_up_to_64_bits_is_read(self):
         blob = b'\x50' + b'\xff' * 9 + b'\x01'  # spam = 2**64 - 1, the widest valid varint
         self.assertEqual(module._number_attributes(blob)[4], 'Yes')  # pylint: disable=protected-access
+
+    def test_the_largest_field_number_is_accepted(self):
+        blob = fixture.text_field(1, 'Eve') + b'\xf8\xff\xff\xff\x0f\x00'  # field 2^29 - 1, varint 0
+        self.assertEqual(module._number_attributes(blob)[0], 'Eve')  # pylint: disable=protected-access
+
+    def test_a_negative_contact_source_is_shown_as_stored(self):
+        read = module._number_attributes  # pylint: disable=protected-access
+        minus_one = b'\x58' + b'\xff' * 9 + b'\x01'  # -1 as protobuf writes an int32 enum
+        self.assertEqual(read(minus_one)[3], -1)
+        self.assertEqual(read(fixture.int_field(11, 3))[3], 'Business (People API)')
+        self.assertEqual(read(fixture.int_field(11, 0x80000000))[3], -(1 << 31))
 
     def test_the_column_name_is_matched_without_case(self):
         _, rows, _, log = self._run([self._database(attributes_column='NUMBER_ATTRIBUTES')])

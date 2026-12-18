@@ -162,6 +162,8 @@ PRESENTATIONS = {
 }
 
 
+_MAX_FIELD_NUMBER = (1 << 29) - 1  # the largest field number protobuf allows
+
 # NumberAttributes field numbers (AOSP number_attributes.proto).
 _NA_NAME, _NA_LABEL, _NA_BUSINESS, _NA_BLOCKED, _NA_SPAM, _NA_SOURCE, _NA_LOCATION = 1, 5, 6, 9, 10, 11, 13
 
@@ -221,8 +223,8 @@ def _protobuf_fields(blob):
             value, pos = buf[pos:pos + size], pos + size
         else:
             raise ValueError(f'wire type {wire_type}')
-        if number == 0:
-            raise ValueError('field number 0')
+        if not 1 <= number <= _MAX_FIELD_NUMBER:
+            raise ValueError(f'field number {number} outside 1 to 2^29 - 1')
         fields[(number, wire_type)] = value
     return fields
 
@@ -245,7 +247,10 @@ def _number_attributes(blob):
         return ('Yes' if value else 'No') if value is not None else ''
 
     source = fields.get((_NA_SOURCE, 0))
-    source = CONTACT_SOURCES.get(source, source) if isinstance(source, int) else ''
+    if source is not None:
+        source &= 0xFFFFFFFF  # an enum is a signed 32-bit value; a negative one is written as ten bytes
+        source -= (1 << 32) if source >= 1 << 31 else 0
+    source = CONTACT_SOURCES.get(source, source) if source is not None else ''
     return (text(_NA_NAME), text(_NA_LABEL), text(_NA_LOCATION), source, flag(_NA_SPAM), flag(_NA_BLOCKED),
             flag(_NA_BUSINESS))
 
