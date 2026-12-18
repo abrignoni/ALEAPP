@@ -633,7 +633,8 @@ class ArtifactTests(unittest.TestCase):
         path = self.stage(data[0], data[1])
         headers, rows, source = self.run_artifact(artifacts.bugreport_wifi_saved_networks, path)
         self.assertEqual(len(rows), 3)
-        self.assertNotIn('Source File', headers)
+        self.assertTrue(rows[0][-1].endswith('.zip!/bugreport-example-EXAMPLE-2026-11-02-10-15-30.txt'))
+        self.assertEqual(headers[-1], 'Source File')
         self.assertEqual(source, str(path))
 
     def test_the_section_index_names_these_artifacts(self):

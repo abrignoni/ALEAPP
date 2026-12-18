@@ -1,0 +1,37 @@
+{
+  "metadata": {
+    "module_name": "bugreportActivity",
+    "artifact_name": "Bug Report - Usage Events",
+    "function_name": "bugreport_usage_events",
+    "case_number": "casesynthetic_not_a_report",
+    "number_of_columns": 10,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportActivity/testdata.bugreportActivity.bugreport_usage_events.casesynthetic_not_a_report.zip",
+    "start_time": "2026-12-18T20:29:05.541786+00:00",
+    "end_time": "2026-12-18T20:29:05.557370+00:00",
+    "run_time_seconds": 0.00012493133544921875,
+    "last_commit": {
+      "hash": "11e5438505e05cbe9864b4f85c6e95350c948d56",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:09:23-05:00",
+      "message": "Drop bug report state and catalogue artifacts, show Source File only for several reports"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "User",
+    "Event Type",
+    "Package",
+    "Class",
+    "Flags (as stored)",
+    "Extras",
+    "Source Section",
+    "Source Line"
+  ],
+  "data": []
+}

@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Network Interfaces",
+    "function_name": "bugreport_network_interfaces",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 26,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_network_interfaces.casesynthetic_empty.zip",
+    "start_time": "2026-12-18T20:29:10.187250+00:00",
+    "end_time": "2026-12-18T20:29:10.203183+00:00",
+    "run_time_seconds": 0.0002970695495605469,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Index",
+    "Name",
+    "Linked",
+    "Flags",
+    "MTU",
+    "Qdisc",
+    "State",
+    "Mode",
+    "Group",
+    "Queue Length",
+    "Link Type",
+    "Link Address",
+    "Broadcast",
+    "RX Bytes",
+    "RX Packets",
+    "RX Errors",
+    "RX Dropped",
+    "RX Overrun",
+    "RX Multicast",
+    "TX Bytes",
+    "TX Packets",
+    "TX Errors",
+    "TX Dropped",
+    "TX Carrier",
+    "TX Collisions",
+    "Source Line"
+  ],
+  "data": []
+}

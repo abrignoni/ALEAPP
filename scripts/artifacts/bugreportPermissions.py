@@ -37,7 +37,7 @@ __artifacts_v2__ = {
                  "granted= value other than true or false, a report with more than two Android users. Run together, the five "
                  "tested reports gave 59,380 rows, above the 50,000-row limit the report builder sets for an HTML page, so "
                  "the page left the table out; the TSV and LAVA outputs hold the rows."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a package service dump. s20fe_a13 gave 8,470 rows, equal to the granted= lines of its package dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a package service dump. s20fe_a13 gave 8,470 rows, equal to the granted= lines of its package dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -89,7 +89,7 @@ __artifacts_v2__ = {
                  "to the rows of an independent parser (an indentation tree) on every field including the source line. The "
                  "Motorola report prints uid headings of users 0 and 11. Not examined: Android 11, 12 and 14, other vendors, and a "
                  "dump with a package heading under a uid that also prints uid-level modes after it."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 391 rows: 213 package rows, equal to its package op lines, and 178 uid rows whose Op Count adds up to its 592 uid-level mode= lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 391 rows: 213 package rows, equal to its package op lines, and 178 uid rows whose Op Count adds up to its 592 uid-level mode= lines.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -149,7 +149,7 @@ __artifacts_v2__ = {
                  "daylight saving, so the conversion to UTC was the identity on every real row; other offsets and daylight "
                  "saving were tested on constructed text only. Not examined: Android 11, 12 and 14, other vendors, and a "
                  "dump that prints an access line outside an op line."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 274 rows, equal to its Access:, Reject: and Running start at: lines (165, 104 and 5).\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 274 rows, equal to its Access:, Reject: and Running start at: lines (165, 104 and 5).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
@@ -185,7 +185,7 @@ __artifacts_v2__ = {
                  "(Android 10, user 0) and 76 rows on the Motorola phone (Android 15, users 0 and 11, 37 of the rows without a "
                  "holder), each equal to the rows of an independent regular expression parser on every field. Not examined: "
                  "Android 11, 12 and 14, other vendors, a holders= line with several holders."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a role dump. s20fe_a13 gave 33 rows: 23 with a holders= line and 10 roles printed without one.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a role dump. s20fe_a13 gave 33 rows: 23 with a holders= line and 10 roles printed without one.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -225,7 +225,7 @@ __artifacts_v2__ = {
                  "value 0 on all rows of the two Samsung reports. Run together, the three reports gave 55,041 rows, above the "
                  "50,000-row limit the report builder sets for an HTML page, so the page left the table out; the TSV and LAVA "
                  "outputs hold the rows. Not examined: Android 11, 12 and 14 and other vendors."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a permissionmgr dump, and the one of s20fe_a13 prints only its service header lines, so it gave no rows.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a permissionmgr dump, and the one of s20fe_a13 prints only its service header lines, so it gave no rows.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],

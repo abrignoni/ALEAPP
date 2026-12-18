@@ -1444,15 +1444,17 @@ def load_reports(paths, relative_path, log):
 def name_reports(headers, rows, reports, matched_paths):
     """``(headers, rows, source path)`` for an artifact whose last column is Source File holding the report label.
 
-    The column is kept only when the rows come from more than one report; otherwise the source path
-    already names the one report. The source path lists the reports that gave rows; with no rows,
+    The column is kept when the rows come from more than one report, or from a text inside a zip (the
+    label then names the member, which the source path cannot); otherwise the source path already
+    names the one report. The source path lists the reports that gave rows; with no rows,
     every report read, or the matched files when none was a bug report. A row label that names a zip
     (rows read from the zip's other members) matches the report text inside that zip.
     """
     headers = tuple(headers)
     labels = {row[-1] for row in rows}
     last = headers[-1] if headers else None
-    if (last[0] if isinstance(last, tuple) else last) == 'Source File' and len(labels) < 2:
+    if ((last[0] if isinstance(last, tuple) else last) == 'Source File' and len(labels) < 2
+            and not any('!/' in str(label) for label in labels)):
         headers = headers[:-1]
         rows = [row[:-1] for row in rows]
     paths = ([report.source.path for label, report in reports

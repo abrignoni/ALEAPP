@@ -1,0 +1,75 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Backup Package State",
+    "function_name": "bugreport_backup_package_state",
+    "case_number": "casesynthetic_two_reports",
+    "number_of_columns": 5,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 566,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_backup_package_state.casesynthetic_two_reports.zip",
+    "start_time": "2026-12-18T20:29:03.395067+00:00",
+    "end_time": "2026-12-18T20:29:03.414693+00:00",
+    "run_time_seconds": 0.002537250518798828,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Transport",
+    "Package",
+    "State Bytes (as printed)",
+    "Source Line",
+    "Source File"
+  ],
+  "data": [
+    [
+      "com.example.cloud/.BackupTransportService",
+      "@pm@",
+      7565,
+      262,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "com.example.cloud/.BackupTransportService",
+      "com.example.chat",
+      88,
+      263,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "com.example.cloud/.BackupTransportService",
+      "com.example.maps",
+      0,
+      264,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "com.example.cloud/.BackupTransportService",
+      "@pm@",
+      7565,
+      190,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "com.example.cloud/.BackupTransportService",
+      "com.example.chat",
+      88,
+      191,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "com.example.cloud/.BackupTransportService",
+      "com.example.maps",
+      0,
+      192,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ]
+  ]
+}

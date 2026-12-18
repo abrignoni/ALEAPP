@@ -465,7 +465,8 @@ class ArtifactTests(unittest.TestCase):
         fixture.base.write_zip(str(path), [('main_entry.txt', member.encode()), (member, fixture.build_report('a16').encode('utf-8'))])
         headers, rows, source = self.run_artifact(artifacts.bugreport_accounts, path)
         self.assertEqual(len(rows), 5)
-        self.assertNotIn('Source File', headers)
+        self.assertEqual(rows[0][-1], 'Dump/bugreport-example.zip!/' + member)
+        self.assertEqual(headers[-1], 'Source File')
         self.assertEqual(source, str(path))
 
     def test_row_limit_is_reported(self):

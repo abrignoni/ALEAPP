@@ -1,0 +1,44 @@
+{
+  "metadata": {
+    "module_name": "bugreportDevice",
+    "artifact_name": "Bug Report - Installed Packages",
+    "function_name": "bugreport_packages",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 17,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportDevice/testdata.bugreportDevice.bugreport_packages.casesynthetic_empty.zip",
+    "start_time": "2026-12-18T20:29:06.555213+00:00",
+    "end_time": "2026-12-18T20:29:06.571689+00:00",
+    "run_time_seconds": 0.00039887428283691406,
+    "last_commit": {
+      "hash": "11e5438505e05cbe9864b4f85c6e95350c948d56",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:09:23-05:00",
+      "message": "Drop bug report state and catalogue artifacts, show Source File only for several reports"
+    }
+  },
+  "headers": [
+    "Package",
+    "Block",
+    "App ID",
+    "Shared User",
+    "Version Code",
+    "Version Name",
+    "Min SDK",
+    "Target SDK",
+    "Code Path",
+    "Flags",
+    "Installer",
+    "Initiating Package",
+    "Originating Package",
+    "Package Source",
+    "Users Installed",
+    "User State",
+    "Source Line"
+  ],
+  "data": []
+}

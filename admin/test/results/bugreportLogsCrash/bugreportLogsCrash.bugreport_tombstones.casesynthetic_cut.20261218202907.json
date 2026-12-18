@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "module_name": "bugreportLogsCrash",
+    "artifact_name": "Bug Report - Tombstones",
+    "function_name": "bugreport_tombstones",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 14,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportLogsCrash/testdata.bugreportLogsCrash.bugreport_tombstones.casesynthetic_cut.zip",
+    "start_time": "2026-12-18T20:29:07.652989+00:00",
+    "end_time": "2026-12-18T20:29:07.670183+00:00",
+    "run_time_seconds": 0.0008699893951416016,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Timestamp (UTC)",
+    "Process",
+    "Command Line",
+    "Thread",
+    "PID",
+    "TID",
+    "UID",
+    "Signal",
+    "Abort Message",
+    "Process Uptime",
+    "Build Fingerprint",
+    "Format",
+    "Size (bytes)",
+    "Zip Member"
+  ],
+  "data": []
+}

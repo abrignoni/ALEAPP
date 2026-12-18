@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Connected Networks",
+    "function_name": "bugreport_connected_networks",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 16,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 207,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_connected_networks.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:29:08.662336+00:00",
+    "end_time": "2026-12-18T20:29:08.679958+00:00",
+    "run_time_seconds": 0.0011858940124511719,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Created (UTC)",
+    "Created As Printed",
+    "Network ID",
+    "Default Network",
+    "Network Info",
+    "Interface",
+    "Link Addresses",
+    "DNS Addresses",
+    "Domains",
+    "Routes",
+    "Transports",
+    "Capabilities",
+    "Signal Strength",
+    "SSID (as printed)",
+    "Score",
+    "Source Line"
+  ],
+  "data": [
+    [
+      null,
+      "",
+      100,
+      "true",
+      "[type: WIFI[], state: CONNECTED/CONNECTED, reason: (unspecified), extra: (none), failover: false, available: true, roaming: false]",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "WIFI",
+      "INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED",
+      "-36",
+      "*****",
+      "60",
+      309
+    ]
+  ]
+}

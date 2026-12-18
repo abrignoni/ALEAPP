@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Backup Participants",
+    "function_name": "bugreport_backup_participants",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 3,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 69,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_backup_participants.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:29:02.454770+00:00",
+    "end_time": "2026-12-18T20:29:02.472323+00:00",
+    "run_time_seconds": 0.001374959945678711,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "UID",
+    "Package",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1000,
+      "com.example.settings",
+      272
+    ],
+    [
+      1000,
+      "android",
+      273
+    ],
+    [
+      10101,
+      "com.example.accounts",
+      275
+    ]
+  ]
+}

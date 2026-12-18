@@ -32,7 +32,7 @@ __artifacts_v2__ = {
                  "vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; s20fe_a13 "
                  "prints Accounts: 0 with empty history and visibility lists, and the other three keys hold no account "
-                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -81,7 +81,7 @@ __artifacts_v2__ = {
                  "and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; s20fe_a13 "
                  "prints Accounts: 0 with empty history and visibility lists, and the other three keys hold no account "
-                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
@@ -121,7 +121,7 @@ __artifacts_v2__ = {
                  "one user. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; s20fe_a13 "
                  "prints Accounts: 0 with empty history and visibility lists, and the other three keys hold no account "
-                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -175,7 +175,7 @@ __artifacts_v2__ = {
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -226,7 +226,7 @@ __artifacts_v2__ = {
                  "contains two adjacent spaces, which the columns would read apart."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
@@ -272,7 +272,7 @@ __artifacts_v2__ = {
                  "than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
@@ -314,7 +314,7 @@ __artifacts_v2__ = {
                  "report. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -355,7 +355,7 @@ __artifacts_v2__ = {
                  "and 18 rows. The rows were read, but they were not counted a second time. Value was empty on 1 "
                  "row of the Samsung and Motorola reports (the Agent timeouts heading). Not examined: Android 11, "
                  "12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 15 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus the run gave s20fe_a13 15 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -392,7 +392,7 @@ __artifacts_v2__ = {
                  "Every report marked one transport with an asterisk. Not examined: Android 11, 12 and 14 and vendors "
                  "other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 7 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its whitelist and transport lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "The s20fe_a13 count equals its whitelist and transport lines.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -429,7 +429,7 @@ __artifacts_v2__ = {
                  "held one value on all rows of every report that has rows. Not examined: Android 11, 12 and 14 and "
                  "vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the backup "
-                 "dump of s20fe_a13 holds no state bytes line; no other key holds a backup dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "dump of s20fe_a13 holds no state bytes line; no other key holds a backup dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -463,7 +463,7 @@ __artifacts_v2__ = {
                  "and 45 rows, each equal to a count of the package lines in the raw text. Not examined: Android "
                  "11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 20 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its package lines under the Participants list.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "The s20fe_a13 count equals its package lines under the Participants list.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -500,7 +500,7 @@ __artifacts_v2__ = {
                  "empty on 31, 175, 25, 31 and 52 rows (the pending entries and the entries printed with 0). Not "
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 132 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
-                 "none. The s20fe_a13 count equals its 20 BackupRequest lines and 112 Full backup queue lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "none. The s20fe_a13 count equals its 20 BackupRequest lines and 112 Full backup queue lines.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -546,7 +546,7 @@ __artifacts_v2__ = {
                  "restrictions), and User ID and Serial No were equal on every row. Not examined: Android 11, 12 "
                  "and 14, other vendors and devices with more than two users."
                  "\nOn the corpus the run gave s20fe_a13 1 row; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its one UserInfo{ line.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "The s20fe_a13 count equals its one UserInfo{ line.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -580,7 +580,7 @@ __artifacts_v2__ = {
                  "on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 0, 0, "
                  "7, 7 and 31 rows. The rows were read, but they were not counted a second time. Not examined: "
                  "Android 11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 23 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus the run gave s20fe_a13 23 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -641,7 +641,7 @@ __artifacts_v2__ = {
                  "on 1, 0, 1, 1 and 1, and Shutdown on 0, 0, 1, 1 and 0. Not examined: Android 11, 12 and 14 and "
                  "vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 1,281 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
-                 "none. The s20fe_a13 count equals its 1,280 offset record lines and its RESET:TIME line.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "none. The s20fe_a13 count equals its 1,280 offset record lines and its RESET:TIME line.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -686,7 +686,7 @@ __artifacts_v2__ = {
                  "the current period in the raw text. Period End was empty on the Current row of every report. Not "
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 1 row; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its one Daily from line.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "The s20fe_a13 count equals its one Daily from line.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -728,7 +728,7 @@ __artifacts_v2__ = {
                  "Transsion-brand report. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the "
                  "batterystats dump of s20fe_a13 prints no Package changes: heading; no other key holds a batterystats "
-                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -775,7 +775,7 @@ __artifacts_v2__ = {
                  "four seen."
                  "\nOn the corpus the run gave s20fe_a13 380 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
                  "none. The 371 UID rows of s20fe_a13 equal the UID lines of its block; the 9 Item rows were not "
-                 "counted a second time.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "counted a second time.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -811,7 +811,7 @@ __artifacts_v2__ = {
                  "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 115, 109, 82, 81 "
                  "and 103 rows. The rows were read, but they were not counted a second time. Not examined: Android 11 "
                  "and 12, and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 212 rows, sharon_a14 111 rows and userb2_a13 174 rows (87 from a partial text, 87 from a partial text); samsungs20_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus the run gave s20fe_a13 212 rows, sharon_a14 111 rows and userb2_a13 174 rows (87 from a partial text, 87 from a partial text); samsungs20_a13 gave none. Not compared with a second count.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -856,7 +856,7 @@ __artifacts_v2__ = {
                  "reports are in a UTC+0 zone without daylight saving, so the conversion was the identity; other "
                  "zones were tested on constructed text only. Not examined: other Android versions and vendors."
                  "\nOn the corpus the run gave s20fe_a13 8 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its WakeUp lines (4 in each of the two copies of the power dump).\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "The s20fe_a13 count equals its WakeUp lines (4 in each of the two copies of the power dump).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
@@ -894,7 +894,7 @@ __artifacts_v2__ = {
                  "5, 0 and 38 rows, each equal to a count of the list lines in the raw text. Reason was empty on "
                  "3, 50, 2 and 25 rows. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 2 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its Idling history lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "The s20fe_a13 count equals its Idling history lines.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -938,7 +938,7 @@ __artifacts_v2__ = {
                  "the raw text (a separate pass over the section). Each report printed five periods: two COMMITTED "
                  "STATS FROM periods, CURRENT STATS and AGGREGATED OVER LAST 24 HOURS and LAST 3 HOURS. Not "
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 3,330 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus the run gave s20fe_a13 3,330 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
@@ -980,7 +980,7 @@ __artifacts_v2__ = {
                  "\nOn the corpus the run gave s20fe_a13 11,859 rows (3,799 from the dumpState text, 4,086 from an "
                  "automatically generated dump, 3,974 from an automatically generated dump), samsungs20_a13 5,738 rows "
                  "and sharon_a14 3,213 rows; userb2_a13 gave none. Each count equals the ps lines after the header of "
-                 "its texts.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "its texts.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
