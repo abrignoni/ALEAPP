@@ -77,11 +77,11 @@ ROWS = (
 )
 
 
-def build_database(path, rows=ROWS, with_attributes=True):
+def build_database(path, rows=ROWS, with_attributes=True, attributes_column='number_attributes'):
     if os.path.exists(path):
         os.remove(path)
     connection = sqlite3.connect(path)
-    attributes = 'number_attributes BLOB, ' if with_attributes else ''
+    attributes = f'{attributes_column} BLOB, ' if with_attributes else ''
     connection.execute(
         'CREATE TABLE AnnotatedCallLog (_id INTEGER PRIMARY KEY, timestamp INTEGER, number BLOB, '
         'formatted_number TEXT, raw_number TEXT, presentation INTEGER, duration INTEGER, is_read INTEGER, '

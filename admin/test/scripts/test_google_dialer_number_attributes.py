@@ -103,7 +103,7 @@ class NumberAttributes(unittest.TestCase):
     def test_malformed_protobufs_raise(self):
         read = module._number_attributes  # pylint: disable=protected-access
         for blob in (b'\x0a\x05abc', b'\x08', b'\x08\xff', b'\x0b', b'\x00\x01', b'\x09' + b'\x00' * 7,
-                     b'\x08' + b'\xff' * 10 + b'\x01'):
+                     b'\x08' + b'\xff' * 10 + b'\x01', b'\x50' + b'\x80' * 9 + b'\x02'):
             with self.subTest(blob=blob):
                 with self.assertRaises(ValueError):
                     read(blob)
@@ -115,6 +115,15 @@ class NumberAttributes(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(self._added(rows['+15550000001']), ('',) * 7)
         self.assertEqual(log, [])
+
+    def test_a_ten_byte_varint_up_to_64_bits_is_read(self):
+        blob = b'\x50' + b'\xff' * 9 + b'\x01'  # spam = 2**64 - 1, the widest valid varint
+        self.assertEqual(module._number_attributes(blob)[4], 'Yes')  # pylint: disable=protected-access
+
+    def test_the_column_name_is_matched_without_case(self):
+        _, rows, _, log = self._run([self._database(attributes_column='NUMBER_ATTRIBUTES')])
+        self.assertEqual(self._added(rows['+15550000001'])[:2], ('Alice Example', 'Mobile'))
+        self.assertEqual(len(log), 1)  # the damaged blob only
 
     def test_fixture_zip(self):
         target = self.root / 'case.zip'

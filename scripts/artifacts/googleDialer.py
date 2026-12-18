@@ -189,6 +189,8 @@ def _varint(buf, pos):
         if pos >= len(buf) or shift > 63:
             raise ValueError('truncated varint')
         byte = buf[pos]
+        if shift == 63 and byte > 1:
+            raise ValueError('varint wider than 64 bits')
         value |= (byte & 0x7F) << shift
         pos += 1
         shift += 7
@@ -303,7 +305,9 @@ def googleDialerAnnotatedCallLog(context):
 
     unreadable = 0
     for file_found in _db_files(context):
-        columns = {row[1] for row in get_sqlite_db_records(file_found, 'PRAGMA table_info(AnnotatedCallLog)')}
+        # SQLite matches column names without regard to case
+        columns = {str(row[1]).casefold()
+                   for row in get_sqlite_db_records(file_found, 'PRAGMA table_info(AnnotatedCallLog)')}
         attributes = 'number_attributes' if 'number_attributes' in columns else 'NULL'
         db_records = get_sqlite_db_records(file_found, f'''
             SELECT timestamp, formatted_number, raw_number, call_type, presentation,
