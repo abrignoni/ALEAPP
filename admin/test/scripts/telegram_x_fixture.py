@@ -230,10 +230,12 @@ def _messages():
 
 
 def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG, SUPERGROUP_DIALOG,
-                                                     SECRET_DIALOG, BOB), sender_column=True, broken_common=False):
+                                                     SECRET_DIALOG, BOB), sender_column=True, broken_common=False,
+                         messages_table='normal'):
     """A plain SQLite file with 80 bytes reserved at the end of each page, as SQLCipher 4 leaves.
 
     broken_common renames common.v, so `SELECT k, v FROM common` fails as on a damaged table.
+    messages_table 'no data' renames messages.data the same way; 'missing' drops the table.
     """
     connection = sqlite3.connect(path)
     connection.execute(f'PRAGMA page_size={PAGE_SIZE}')
@@ -280,6 +282,10 @@ def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG
     connection.executemany('INSERT INTO common VALUES (?, ?)', [(k.encode(), v) for k, v in common])
     if broken_common:
         connection.execute('ALTER TABLE common RENAME COLUMN v TO value')
+    if messages_table == 'no data':
+        connection.execute('ALTER TABLE messages RENAME COLUMN data TO payload')
+    elif messages_table == 'missing':
+        connection.execute('DROP TABLE messages')
     connection.commit()
     connection.close()
 
@@ -342,7 +348,7 @@ def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv
 
 
 def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=b'cucumber', binlog_sqlite_key=None,
-                  sender_column=True, dialogs=None, broken_common=False):
+                  sender_column=True, dialogs=None, broken_common=False, messages_table='normal'):
     """Write td.binlog and an encrypted db.sqlite into folder; return their paths.
 
     binlog_sqlite_key, when given, is the sqlite_key written to td.binlog instead of the database's own.
@@ -354,7 +360,8 @@ def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=
     with tempfile.TemporaryDirectory() as scratch:
         plain = os.path.join(scratch, 'plain.db')
         extra = {} if dialogs is None else {'dialogs': dialogs}
-        build_plain_database(plain, rows=rows, sender_column=sender_column, broken_common=broken_common, **extra)
+        build_plain_database(plain, rows=rows, sender_column=sender_column, broken_common=broken_common,
+                             messages_table=messages_table, **extra)
         encrypt_sqlcipher(plain, database, sqlite_key)
     return binlog, database
 

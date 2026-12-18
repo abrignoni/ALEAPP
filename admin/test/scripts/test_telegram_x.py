@@ -295,6 +295,38 @@ class TelegramX(unittest.TestCase):
         self.assertEqual([row[MESSAGE_HEADERS.index('Text')] for row in messages], ['Kept'])
         self.assertIn('Telegram X: 1 message record(s) have no chat identifier and are not listed', log)
 
+    def test_a_damaged_messages_table_does_not_stop_other_accounts(self):
+        files = self._account(messages_table='no data') + self._account(name='tdlib1', sqlite_key=b'L' * 32)
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual([(row[0], row[5]) for row in rows], [('tdlib', 'read'), ('tdlib1', 'read')])
+        _, chats, _, log = self._run('telegram_x_chats', files)
+        broken = [row for row in chats if row[2] == 'tdlib']
+        self.assertTrue(broken and all(row[7] == '' and row[0] == '' for row in broken))
+        self.assertTrue(any(row[2] == 'tdlib1' and row[7] for row in chats))
+        self.assertTrue(any('tdlib: the messages table could not be read' in line for line in log))
+        _, messages, _, log = self._run('telegram_x_messages', files)
+        self.assertEqual({row[MESSAGE_HEADERS.index('Account Folder')] for row in messages}, {'tdlib1'})
+        self.assertTrue(any('the messages table could not be read' in line for line in log))
+
+    def test_a_missing_messages_table_leaves_counts_blank(self):
+        files = self._account(messages_table='missing')
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual((rows[0][5], rows[0][6], rows[0][7]), ('read', '', ''))
+        self.assertTrue(any('has no messages table' in line for line in log))
+        _, chats, _, _ = self._run('telegram_x_chats', files)
+        self.assertTrue(chats and all(row[7] == '' for row in chats))
+
+    def test_a_sender_that_is_not_a_number_falls_back_to_the_record(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), 'text', fixture.message(server(1), fixture.T0, sender=fixture.ALICE,
+                                                                   text='One')),
+                (fixture.ALICE, server(2), b'\x01', fixture.message(server(2), fixture.T0 + 1, sender=fixture.ALICE,
+                                                                     text='Two'))]
+        col = MESSAGE_HEADERS.index
+        messages = self._run('telegram_x_messages', self._account(rows=rows))[1]
+        self.assertEqual([(row[col('Sender ID')], row[col('Sender Name')]) for row in messages],
+                         [(fixture.ALICE, 'Alice Example')] * 2)
+
     def test_identical_storage_views_are_read_once(self):
         files = self._account()
         mirror = self.root / 'data/user/0' / fixture.PACKAGE / 'files' / 'tdlib'

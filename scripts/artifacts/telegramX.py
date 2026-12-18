@@ -44,7 +44,8 @@ __artifacts_v2__ = {
                   " my_id option TDLib keeps in the binlog; Name and Phone come from that user's stored record in "
                   'db.sqlite, and are blank when it has none. Database says whether db.sqlite was read, or why not. '
                   'Chats counts the distinct chat identifiers in the dialogs and messages tables, and Messages the rows of the '
-                  'messages table. Checked on two private extractions (TDLib format version 57): every database '
+                  'messages table; each is blank when a table it needs is missing or cannot be read, and the log '
+                  'says which. Checked on two private extractions (TDLib format version 57): every database '
                   'decrypted with every page authenticated, every message was read through its content, and each '
                   'decoded text matched the offsets of its formatting entities. None of the public images listed in '
                   'admin/image_manifest.json was checked here for Telegram X; the test fixture is synthetic. On the '
@@ -79,7 +80,8 @@ __artifacts_v2__ = {
                   'chat, from the records in the common table; it is blank when TDLib keeps no record. Messages '
                   'counts the rows of the messages table for the chat, and First Message and Last Message are the '
                   'earliest and latest date among those rows whose record could be read: a chat can have more history'
-                  ' on the server than the device holds. Last Message is blank on many rows, as is First'
+                  ' on the server than the device holds. Messages is blank when the messages table is missing or '
+                  'cannot be read. Last Message is blank on many rows, as is First'
                   ' Message: a chat with no stored message has neither. Checked on two private extractions (TDLib '
                   'format version 57): every database decrypted with every page authenticated, every message was read'
                   ' through its content, and each decoded text matched the offsets of its formatting entities. None '
@@ -112,7 +114,7 @@ __artifacts_v2__ = {
                   ' message number, the stored TDLib identifier shifted right by 20 bits; it is blank for a message '
                   'that has no server number yet (MessageId.h). Sender ID is the sender_user_id column, which holds '
                   'the sending user or, for a message sent as a channel or group, that chat; where that column is '
-                  'missing or empty, it is the sender the message record stores (the user, or the chat a message '
+                  'missing, empty or not a number, it is the sender the message record stores (the user, or the chat a message '
                   'was sent as). A row with no chat identifier is not listed, and the log counts such rows. Direction is Outgoing '
                   "when TDLib's is_outgoing flag is set, otherwise Incoming. Content Type is TDLib's "
                   "MessageContentType name; Text is read for Text messages only, so a photo's or video's caption is "
@@ -520,6 +522,15 @@ def _tables(connection):
     return {name for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
 
 
+def _rows(store, sql, what):
+    """All rows of a query on the account's database, or None (logged) when the query fails."""
+    try:
+        return store['connection'].execute(sql).fetchall()
+    except sqlite3.Error as error:
+        logfunc(f"Telegram X: {store['relative']}: the {what} could not be read ({type(error).__name__})")
+        return None
+
+
 def _read_common(store):
     """Users, groups, channels and secret chats from the common key-value table."""
     connection = store['connection']
@@ -633,7 +644,7 @@ def _chat(store, dialog_id):
 
 
 def _sender_name(store, sender_id):
-    if sender_id is None:
+    if not isinstance(sender_id, int):
         return ''
     if sender_id > 0:
         user = store['users'].get(sender_id)
@@ -862,12 +873,18 @@ def telegram_x_accounts(context):
             tables = _tables(connection)
             ids = set()
             for table in ('dialogs', 'messages'):
-                if table in tables:
-                    ids.update(row[0] for row in connection.execute(f'SELECT DISTINCT dialog_id FROM {table}')
-                               if isinstance(row[0], int))
-            chats = len(ids)
-            messages = (connection.execute('SELECT count(*) FROM messages').fetchone()[0]
-                        if 'messages' in tables else 0)
+                rows = _rows(store, f'SELECT DISTINCT dialog_id FROM {table}', f'{table} table') \
+                    if table in tables else None
+                if rows is None:
+                    ids = None
+                    break
+                ids.update(row[0] for row in rows if isinstance(row[0], int))
+            chats = '' if ids is None else len(ids)
+            if 'messages' not in tables:
+                logfunc(f"Telegram X: {store['relative']}: db.sqlite has no messages table")
+            else:
+                rows = _rows(store, 'SELECT count(*) FROM messages', 'messages table')
+                messages = '' if rows is None else rows[0][0]
         data_list.append((store['folder'], store['user'], store['my_id'] if store['my_id'] is not None else '',
                           _user_name(user) if user else '', user.get('phone', ''), store['state'], chats, messages,
                           store['relative']))
@@ -885,25 +902,33 @@ def telegram_x_chats(context):
         if connection is None:
             continue
         tables = _tables(connection)
-        counts = {}
+        counts = None
         if 'messages' in tables:
-            counts = _first_last_dates(connection)
-        ids = set(counts)
+            counts = _first_last_dates(store)
+        else:
+            logfunc(f"Telegram X: {store['relative']}: db.sqlite has no messages table")
+        ids = set(counts or ())
         if 'dialogs' in tables:
-            ids.update(row[0] for row in connection.execute('SELECT dialog_id FROM dialogs') if isinstance(row[0], int))
+            rows = _rows(store, 'SELECT dialog_id FROM dialogs', 'dialogs table') or ()
+            ids.update(row[0] for row in rows if isinstance(row[0], int))
         for dialog_id in sorted(ids):
             kind, name = _chat(store, dialog_id)
-            count, first, last = counts.get(dialog_id, (0, None, None))
+            # without a readable messages table the count is unknown, not zero
+            count, first, last = counts.get(dialog_id, (0, None, None)) if counts is not None else ('', None, None)
             data_list.append((_utc(last), _utc(first), store['folder'], store['user'], dialog_id, kind, name, count))
     data_headers = (('Last Message', 'datetime'), ('First Message', 'datetime'), 'Account Folder', 'Android User',
                     'Chat ID', 'Chat Type', 'Chat Name', 'Messages')
     return data_headers, data_list, _sources(stores)
 
 
-def _first_last_dates(connection):
-    """{dialog_id: (rows, earliest date, latest date)} over the message records whose date could be read."""
+def _first_last_dates(store):
+    """{dialog_id: (rows, earliest date, latest date)} over the message records whose date could be read;
+    None when the messages table cannot be read."""
+    rows = _rows(store, 'SELECT dialog_id, message_id, data FROM messages', 'messages table')
+    if rows is None:
+        return None
     found = {}
-    for dialog_id, message_id, data in connection.execute('SELECT dialog_id, message_id, data FROM messages'):
+    for dialog_id, message_id, data in rows:
         if not isinstance(dialog_id, int):
             continue
         count, first, last = found.get(dialog_id, (0, None, None))
@@ -933,8 +958,9 @@ def telegram_x_messages(context):
         names = {}
         columns = {row[1] for row in connection.execute('PRAGMA table_info(messages)')}
         sender_column = 'sender_user_id' if 'sender_user_id' in columns else 'NULL'
-        for dialog_id, message_id, sender_id, data in connection.execute(
-                f'SELECT dialog_id, message_id, {sender_column}, data FROM messages ORDER BY dialog_id, message_id'):
+        rows = _rows(store, f'SELECT dialog_id, message_id, {sender_column}, data FROM messages '
+                            'ORDER BY dialog_id, message_id', 'messages table')
+        for dialog_id, message_id, sender_id, data in rows or ():
             if not isinstance(dialog_id, int):
                 no_chat += 1
                 continue
@@ -948,15 +974,15 @@ def telegram_x_messages(context):
             if message is None or message['id'] != message_id:
                 unread += 1
                 continue
-            if not sender_id:
-                sender_id = message['sender'] or message['sender_dialog'] or sender_id
+            if not isinstance(sender_id, int) or isinstance(sender_id, bool) or not sender_id:
+                sender_id = message['sender'] or message['sender_dialog'] or ''
             server_id = message_id >> SERVER_ID_SHIFT if message_id % (1 << SERVER_ID_SHIFT) == 0 else ''
             origin, forward_date = message['forward'] or (None, None)
             data_list.append((
                 _utc(message['date']), _utc(message['edit_date']), _utc(forward_date),
                 'Outgoing' if message['outgoing'] else 'Incoming', _sender_name(store, sender_id), chat_name,
                 message['text'], store['folder'], store['user'], dialog_id, kind, server_id,
-                sender_id if sender_id is not None else '', message['content'], _forwarded_from(store, origin),
+                sender_id, message['content'], _forwarded_from(store, origin),
                 'Yes' if message['pinned'] else 'No', message['note'], f"{store['folder']} {store['user']} {dialog_id}"))
     if unread:
         logfunc(f'Telegram X: {unread} message record(s) could not be read and are not listed')
