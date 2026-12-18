@@ -648,15 +648,6 @@ def record_time_text(text):
     return '20%s-%s-%s %s' % found.groups() if found else ''
 
 
-# ---------------------------------------------------------------------------------------------
-# Vendor services
-# ---------------------------------------------------------------------------------------------
-# Samsung services that two of the five tested reports (a Samsung A-series and a Samsung S-series phone, Android 16) print
-# with an event history or a policy state. Counters, statistics and parameter lists are not read. knoxguard_service and
-# knoxcustom are not in this list: the Security artifacts "knoxguard_service Log" and "knoxcustom State" read them, so each
-# fact appears once.
-
-
 READERS = [SystemLogReader, SystemLogAfterDoneReader, EventLogReader, KernelLogReader, LastKmsgReader,
            VmTracesJustNowReader, VmTracesAtLastAnrReader, HistoricalAnrReader, DropboxServiceReader,
            DropboxServerCrashesReader, DropboxAppCrashesReader, DropboxWatchdogReader, ApResetInfoReader,

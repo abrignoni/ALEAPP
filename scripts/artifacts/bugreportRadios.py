@@ -84,7 +84,7 @@ __artifacts_v2__ = {
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the Bluetooth dump lists no bonded devices, 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no bluetooth_manager dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no bluetooth_manager dump in either text, 0 rows",
         }
     },
     "bugreport_bluetooth_events": {
@@ -167,7 +167,7 @@ __artifacts_v2__ = {
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the Bluetooth dump lists no bonded devices, 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | no bluetooth_manager dump in this report, 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no bluetooth_manager dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no bluetooth_manager dump in either text, 0 rows",
         }
     },
     "bugreport_nfc_state": {
@@ -286,7 +286,7 @@ __artifacts_v2__ = {
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the nfc dump prints no event log, 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no nfc dump in this report, 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | no nfc dump in this report, 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no nfc dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no nfc dump in either text, 0 rows",
         }
     },
     "bugreport_usb_state": {

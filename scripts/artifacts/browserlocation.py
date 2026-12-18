@@ -8,8 +8,8 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Locations & Maps",
-        "notes": "The store is CachedGeoposition.db in the app_geolocation folder of the stock Android Browser "
-                 "(com.android.browser). None of the images in sample_data holds it, so no row has been checked "
+        "notes": "The store is CachedGeoposition.db in the app_geolocation folder of the com.android.browser "
+                 "package. None of the images in sample_data holds it, so no row has been checked "
                  "against real data.",
         "paths": ('*/com.android.browser/app_geolocation/CachedGeoposition.db*',),
         "output_types": "standard",

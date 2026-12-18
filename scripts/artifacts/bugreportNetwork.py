@@ -565,7 +565,7 @@ __artifacts_v2__ = {
                  "State. The table is a snapshot of the sockets the "
                  "kernel listed when the section ran: a row says that a socket existed with that state then, not when it was "
                  "opened, how much data it carried or what it was used for. A foreign address is the peer the kernel recorded and "
-                 "is not resolved to a name. The Active UNIX domain sockets table is not read. "
+                 "is not resolved to a name. The Active UNIX domain sockets table is not shown by any artifact. "
                  "Send Queue held 0 on all rows of the Huawei report.\n"
                  "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 39, 39, 51, 57 and 21 rows, each equal to a count of "

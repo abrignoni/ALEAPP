@@ -160,7 +160,7 @@ __artifacts_v2__ = {
                  "header, a dump time without an offset on an Android 10 layout in another zone, and the 500,000 thread limit "
                  "(the log says when it is reached). Not examined: Android 11, 12 and 14, other vendors, and files of other names in "
                  "the anr folder."
-                 "\nOn the corpus the run gave s20fe_a13 2,600 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. The 2,600 equals the thread header lines of its VM TRACES JUST NOW section.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
+                 "\nOn the corpus the run gave s20fe_a13 2,600 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. The 2,600 equals the thread header lines of its VM TRACES JUST NOW section.\nSource File is shown when the rows carry more than one Source File value: more than one bug report, or one zip whose text and anr files both gave rows. With one value, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
