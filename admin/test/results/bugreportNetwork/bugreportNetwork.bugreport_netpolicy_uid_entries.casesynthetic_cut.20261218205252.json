@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Network Policy UID Entries",
+    "function_name": "bugreport_netpolicy_uid_entries",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 4,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 57,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_netpolicy_uid_entries.casesynthetic_cut.zip",
+    "start_time": "2026-12-18T20:52:52.966618+00:00",
+    "end_time": "2026-12-18T20:52:52.986906+00:00",
+    "run_time_seconds": 0.0016598701477050781,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "List",
+    "UID",
+    "Value (as printed)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Policy for UIDs",
+      1000,
+      "policy=4 (ALLOW_METERED_BACKGROUND)",
+      333
+    ]
+  ]
+}

@@ -509,41 +509,50 @@ __artifacts_v2__ = {
     },
     "bugreport_telephony_state_records": {
         "name": "Bug Report - Telephony State Machine Records",
-        "description": "The state machine records (rec[n] lines) of the isms and other telephony service dumps in an Android "
-                       "bug report text, with the time, states and event name as printed.",
+        "description": "The state machine records of the SMS and cell broadcast handlers in the telephony service dumps of "
+                       "an Android bug report text (isms in the reports examined) that record an incoming message, with the "
+                       "time, states and event as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per rec[n] line (time=MM-DD HH:MM:SS.mmm processed=... org=... dest=... what=...) of the state "
-                 "machines in the telephony service dumps. State Machine is the heading above the total records line (for "
-                 "example the inbound SMS or cell broadcast handler), Position the number n, Processed In, From and To the "
-                 "processed, org and dest states and Message the what= text (an event name such as EVENT_NEW_SMS or a number), "
-                 "all as printed and not decoded. A record says that the handler's state machine logged that transition; the "
-                 "records hold no message text, sender or recipient. A handler lists a short history: the dump prints a total "
-                 "records count that can be larger than the records it lists (the Samsung S-series report says 144 and lists 20 "
-                 "for each of two handlers), so a transition that is not listed says nothing about earlier activity.\n"
-                 "Time As Printed has no year: Time (UTC) takes it as in Bug Report - Bluetooth Events. Time Note was empty on all "
-                 "rows of all five tested reports, which are in a UTC+0 zone, so the conversion was the identity on every real "
-                 "row. In the tested reports every row came from the isms dump (Service held one value, isms, on all rows of all "
-                 "five reports) and Processed In and From were identical on every row of all five reports.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei on Android 10, Motorola on Android 15 and a Transsion-brand phone on Android 10): 20, 56, 4, 48 and 8 rows, each equal to the "
-                 "number of rec[n] lines counted in the raw text in the six telephony dumps. Not examined: Android 11, 12 and 14, "
-                 "other vendors, and records in the phone, isub, telecom, carrier_config or telephony.registry dumps, which the "
-                 "tested reports did not print."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 10 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
+        "notes": "One row per rec[n] line (time=MM-DD HH:MM:SS.mmm processed=... org=... dest=... what=...) that "
+                 "records an incoming message: an inbound SMS handler record whose event is EVENT_NEW_SMS, "
+                 "EVENT_INJECT_SMS or EVENT_BROADCAST_SMS (AOSP android-15.0.0_r1 "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/fd916079a28b535deb40473a4483752c3a7ab387/src/java/com/android/internal/telephony/InboundSmsHandler.java#163),"
+                 " or a cell broadcast handler record (CellBroadcastHandler, GsmCellBroadcastHandler, "
+                 "CdmaServiceCategoryProgramHandler) whose event is printed as 1(0x1), EVENT_NEW_SMS_MESSAGE in "
+                 "https://android.googlesource.com/platform/packages/modules/CellBroadcastService/+/f6138f08946d96a77c8d9c1062ecf76c82240750/src/com/android/cellbroadcastservice/WakeLockStateMachine.java#52."
+                 " One message can leave several records, because the handler defers it and processes it again, so "
+                 "rows are not a count of messages. The other records (start accepting SMS, wake lock release, return "
+                 "to idle and the like) are the handler's own housekeeping and are not listed. State Machine is the "
+                 "handler, Position the number n, Processed In, From and To the processed, org and dest states and "
+                 "Message the what= text, as printed. A record says that the handler logged that event; it holds no "
+                 "message text, sender or recipient. A handler keeps only its latest records (20 by default, "
+                 "https://android.googlesource.com/platform/frameworks/libs/modules-utils/+/810bd8c57bb39c232cad66e5aa007839dd4e55e3/java/com/android/internal/util/StateMachine.java#579),"
+                 " so a message older than those is not listed and no rows says nothing about earlier messages.\nTime "
+                 "As Printed has no year: Time (UTC) takes it as in Bug Report - Bluetooth Events.\nEvidence tiers. The"
+                 " rec[n] parsing is data-proven on five real bug reports (Samsung A-series and S-series on Android "
+                 "16, Huawei on Android 10, Motorola on Android 15 and a Transsion-brand phone on Android 10), where "
+                 "the rows equalled the rec[n] lines counted in the raw text, before the event rule was added. The "
+                 "event rule is source-verified (the AOSP lines cited above, the same names on Android 13 and 16) and "
+                 "was not exercised on the corpus. Not examined: Android 11, 12 and 14, other vendors.\nOn the corpus "
+                 "the isms dump of s20fe_a13 and of the two emulator reports lists 10 records each, none of an "
+                 "incoming message.\nSource File is shown when the rows come from more than one bug report, or from a "
+                 "text inside a zip (it then names the zip member); with one plain text, that text is the source file "
+                 "of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "message",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 10 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 10 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 10 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | the isms records list no incoming message event, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | the isms records list no incoming message event, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | the isms records list no incoming message event, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no isms dump in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no isms dump in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no isms dump in either text, 0 rows",
         }
     },
     "bugreport_telecom_accounts": {
@@ -894,6 +903,19 @@ def bugreport_telephony_logs(context):
     return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
+SMS_EVENTS = ('EVENT_NEW_SMS', 'EVENT_INJECT_SMS', 'EVENT_BROADCAST_SMS')
+BROADCAST_MACHINES = ('CellBroadcastHandler', 'GsmCellBroadcastHandler', 'CdmaServiceCategoryProgramHandler')
+
+
+def _message_received(machine, what):
+    """True for a record of an incoming message: an SMS handler's new, injected or broadcast SMS event, or a cell
+    broadcast handler's event 1 (EVENT_NEW_SMS_MESSAGE, printed as a number)."""
+    machine, what = str(machine).strip(), str(what).strip()
+    if machine.endswith('InboundSmsHandler'):
+        return what in SMS_EVENTS
+    return machine in BROADCAST_MACHINES and what == '1(0x1)'
+
+
 @artifact_processor
 def bugreport_telephony_state_records(context):
     headers = (('Time (UTC)', 'datetime'), 'Time As Printed', 'Service', 'State Machine', 'Position', 'Processed In', 'From',
@@ -903,6 +925,8 @@ def bugreport_telephony_state_records(context):
     for label, report in reports:
         _telephony_checks(label, report, ('isms', 'phone', 'isub', 'telecom', 'carrier_config', 'telephony.registry'))
         for item in _rows(report, 'state_records'):
+            if not _message_received(item.machine, item.what):
+                continue
             moment, note = _month_day(report, item.time_text)
             rows.append((moment, item.time_text, item.service, item.machine, item.position, item.processed, item.origin,
                          item.destination, item.what, note, item.line, label))

@@ -514,8 +514,10 @@ class ArtifactTests(unittest.TestCase):
                 headers, rows, source_path = self.run_artifact(function, path)
                 self.assertTrue(all(len(row) == len(headers) for row in rows), function.__name__)
                 self.assertEqual(source_path, str(path))
-                if layout == 'a16' or function.__name__ not in ('bugreport_tethering_log', 'bugreport_tethering_state',
-                                                                'bugreport_private_dns_log'):
+                optional = {'bugreport_private_dns_log'}                    # the fixture logs no strict-mode server
+                if layout == 'a10':
+                    optional |= {'bugreport_tethering_log', 'bugreport_tethering_state'}
+                if function.__name__ not in optional:
                     self.assertTrue(rows, '%s %s' % (layout, function.__name__))
                 self.assertNotIn('Source File', headers)
 
@@ -648,6 +650,29 @@ class ArtifactTests(unittest.TestCase):
 
 def headers_index(headers, name):
     return [h[0] if isinstance(h, tuple) else h for h in headers].index(name)
+
+
+
+class NarrowingTests(unittest.TestCase):
+    def test_private_dns_keeps_a_named_provider_only(self):
+        self.assertEqual(artifacts._dns_provider('192.0.2.1:853/dns.example'), 'dns.example')
+        self.assertEqual(artifacts._dns_provider('{[2001:db8::1]:853/dns.example}'), 'dns.example')
+        self.assertEqual(artifacts._dns_provider('192.0.2.1:853/'), '')
+
+    def test_policy_rows_keep_what_the_platform_did_not_set_by_default(self):
+        rows = [('Policy for UIDs', 1000, 'policy=4 (ALLOW_METERED_BACKGROUND)', 1, 'a'),
+                ('Policy for UIDs', 10200, 'policy=4 (ALLOW_METERED_BACKGROUND)', 2, 'a'),
+                ('Policy for UIDs', 10300, 'policy=1 (REJECT_METERED_BACKGROUND)', 3, 'a'),
+                ('Default restrict background allowlist uids', 1000, '', 4, 'a'),
+                ('Default restrict background allowlist uids', 10400, '', 5, 'a'),
+                ('Default restrict background allowlist uids revoked by users', 10400, '', 6, 'a'),
+                ('Power save whitelist app ids', 1000, 'true', 7, 'a'),
+                ('Status for all known UIDs', 10300,
+                 'state=null blocked_state={blocked=METERED_USER_RESTRICTED,allowed=NONE,effective=METERED_USER_RESTRICTED}', 8, 'a'),
+                ('Status for all known UIDs', 10500, 'state=null blocked_state={blocked=APP_BACKGROUND,allowed=NONE,effective=APP_BACKGROUND}', 9, 'a'),
+                ('Status for all known UIDs', 10600, 'state=null blocked_state={blocked=DATA_SAVER,allowed=NONE,effective=DATA_SAVER}', 11, 'a'),
+                ('Policy for UIDs', 1000, 'policy=4 (ALLOW_METERED_BACKGROUND)', 10, 'b')]
+        self.assertEqual([row[3] for row in artifacts._policy_rows_set_by_choice(rows)], [2, 3, 6, 8, 11, 10])
 
 
 if __name__ == '__main__':

@@ -125,53 +125,64 @@ __artifacts_v2__ = {
     },
     "bugreport_anr_threads": {
         "name": "Bug Report - ANR Trace Threads",
-        "description": "The threads of the thread dumps in an Android bug report: the VM TRACES sections of the text and the "
-                       "anr files inside a bug report zip, with process, thread name, ids, state and top frame as printed.",
+        "description": "The threads of the first process in each ANR (app not responding) dump of an Android bug report, "
+                       "which AOSP makes the app the ANR was raised for: the VM TRACES AT LAST ANR and HISTORICAL ANR "
+                       "sections of the text and the anr files inside a bug report zip, with process, thread name, ids, "
+                       "state and top frame as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per thread of each process dump (a block headed '----- pid N at TIME -----') in the VM TRACES JUST NOW, "
-                 "VM TRACES AT LAST ANR and HISTORICAL ANR sections of the text, and in the anr_* and trace* files under "
-                 "FS/data/anr of a bug report zip (the zip made by adb bugreport or kept by the Shell app). Source Section is the "
-                 "section name or the zip member; Source File is the text or the zip. Dump Time As Printed is the time in the dump "
-                 "header: nanoseconds and a UTC offset on the Android 13, 15 and 16 reports (read exactly), seconds without an offset "
-                 "on the Android 10 reports (converted with the report zone). Process is the Cmd line of the dump and Subject is "
-                 "the 'Subject:' line that precedes the first dump of a file or section (empty where there is none). Thread, "
-                 "Priority, Thread ID, State, Daemon, System Thread ID, Nice, Cgroup, OS State, User Ticks, System Ticks and Core "
-                 "are the values the runtime prints for the thread (prio=, tid=, the state word after tid, sysTid=, nice=, cgrp=, "
-                 "state=, utm=, stm=, core=); native threads listed as '\"name\" sysTid=N' have no priority, Thread ID or State. "
-                 "State is the runtime's word as printed (Native, Waiting, TimedWaiting, Runnable, Blocked, '(not attached)'). Top Frame is "
-                 "the first frame line of the thread as printed, cut at 300 characters, and Frames counts its frame lines; the "
-                 "rest of the stack, held locks, mutexes and the 'Waiting Channels' blocks are not read. A dump is a snapshot of "
-                 "the process at the dump time: a row does not say that a thread caused or took part in an ANR. VM TRACES JUST NOW "
-                 "is taken when the report is made; the heading of VM TRACES AT LAST ANR names the anr file it repeats. In all "
-                 "five tested reports that section equals the anr file it names, row for row, so its threads appear twice; HISTORICAL "
-                 "ANR (Motorola) equals VM TRACES AT LAST ANR the same way.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
-                 "Transsion-brand phone on Android 10, Motorola on Android 15): thread rows from the text sections 3,088, 4,143, "
-                 "4,575, 2,956 and 1,847 and from zip members 46, 145, 702, 113 and 16 (A-series, S-series, Huawei, Motorola, "
-                 "Transsion-brand), each equal to a count of thread header lines in the raw text and in the zip members, with the "
-                 "name, tid, priority and line equal to an independent regular expression on every row (control characters "
-                 "in a name are shown as spaces). Subject is empty on both Android 10 reports. All five reports record UTC+0, "
-                 "so conversion of a dump time without an offset was the identity. The S-series zip also holds trace_00, an older "
-                 "dump file with a different content, read in the same way. Constructed only: other zones and offsets in a dump "
-                 "header, a dump time without an offset on an Android 10 layout in another zone, and the 500,000 thread limit "
-                 "(the log says when it is reached). Not examined: Android 11, 12 and 14, other vendors, and files of other names in "
-                 "the anr folder."
-                 "\nOn the corpus the run gave s20fe_a13 2,600 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. The 2,600 equals the thread header lines of its VM TRACES JUST NOW section.\nSource File is shown when the rows carry more than one Source File value (more than one bug report, or one zip whose text and anr files both gave rows) or come from a text inside a zip (it then names the zip member). With one plain text, or only the anr files of one zip, that file is the source file of the artifact.",
+        "notes": "An ANR dump can start with a Subject: line (AOSP android-15.0.0_r1 "
+                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/services/core/java/com/android/server/am/StackTracesDumpHelper.java#L164-L165)"
+                 " and dumps the app the ANR was raised for first, then other processes such as the system server "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/services/core/java/com/android/server/am/ProcessErrorStateRecord.java#L395)."
+                 " This artifact reads the VM TRACES AT LAST ANR and HISTORICAL ANR sections of the text and each "
+                 "anr_* file under FS/data/anr of a bug report zip (the zip made by adb bugreport or kept by the Shell"
+                 " app), and keeps the threads whose process id equals that of the first thread read in each section "
+                 "or file (each section printed is read on its own, so a text that prints two HISTORICAL ANR sections "
+                 "keeps the first process of each). A section that holds more than one dump keeps only the first "
+                 "dump's process, and a first process with no thread lines is not recognised, so the next process is "
+                 "kept instead. It does not read VM TRACES JUST NOW, a dump dumpstate makes while the report is "
+                 "written, or the trace_* files, which dumpstate adds for dumps such as the Finalizer Watchdog's "
+                 "(https://android.googlesource.com/platform/frameworks/native/+/f7274fca5e36082674740bc6c976f73c4578d009/cmds/dumpstate/dumpstate.cpp#1171,"
+                 " #1181 and #1193). Source Section is the section name or the zip member; Source File is the text or "
+                 "the zip. Dump Time As Printed is the time in the dump header: nanoseconds and a UTC offset on the "
+                 "Android 13, 15 and 16 reports (read exactly), seconds without an offset on the Android 10 reports "
+                 "(converted with the report zone). Process is the Cmd line of the dump and Subject is the 'Subject:' "
+                 "line, which holds the reason text the platform recorded for the ANR (empty where there is none). "
+                 "Thread, Priority, Thread ID, State, Daemon, System Thread ID, Nice, Cgroup, OS State, User Ticks, "
+                 "System Ticks and Core are the values the runtime prints for the thread (prio=, tid=, the state word "
+                 "after tid, sysTid=, nice=, cgrp=, state=, utm=, stm=, core=); native threads listed as '\"name\" "
+                 "sysTid=N' have no priority, Thread ID or State. Top Frame is the first frame line of the thread as "
+                 "printed, cut at 300 characters, and Frames counts its frame lines; the rest of the stack, held "
+                 "locks, mutexes and the 'Waiting Channels' blocks are not read. A dump is a snapshot of the process "
+                 "at the dump time: a row does not say that a thread caused the ANR. VM TRACES AT LAST ANR prints the "
+                 "newest anr file again, so where the text and the zip are both read its threads appear twice; "
+                 "HISTORICAL ANR, seen in the text of the Motorola report, held the same dump there.\nEvidence tiers. "
+                 "The thread parsing is data-proven on five real bug reports (Samsung A-series and S-series on Android"
+                 " 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15), where the thread "
+                 "rows equalled a count of thread header lines in the raw text and in the zip members, before the "
+                 "first-process selection was added; the output now holds fewer rows than that count. Keeping only the"
+                 " first process of a dump is source-verified (the AOSP lines cited above) and was not checked on a "
+                 "real ANR. Not examined: Android 11, 12 and 14, other vendors.\nOn the corpus no report printed an "
+                 "ANR: s20fe_a13 and the two emulator reports print an ANR FILES section of one line and no VM TRACES "
+                 "AT LAST ANR section, and none of the zips read holds an anr file.\nSource File is shown when the rows"
+                 " carry more than one Source File value (more than one bug report, or one zip whose text and anr "
+                 "files both gave rows) or come from a text inside a zip (it then names the zip member). With one "
+                 "plain text, or only the anr files of one zip, that file is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "alert-triangle",
         "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 1,363 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1,392 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 2,600 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | no VM TRACES AT LAST ANR section in this report, 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | no VM TRACES AT LAST ANR section in this report, 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | no VM TRACES AT LAST ANR section and no anr file in the zips, 0 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | no VM TRACES AT LAST ANR section in this report, 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | no VM TRACES AT LAST ANR section in this report, 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | no VM TRACES AT LAST ANR section in either text, 0 rows",
         }
     },
     "bugreport_tombstones": {
@@ -326,7 +337,7 @@ from scripts.artifacts.androidDropbox import _offset_ts, _text, _tombstone_proto
 from scripts.ilapfuncs import artifact_processor, logfunc
 
 TOMBSTONE_MEMBER = re.compile(r'^FS/data/tombstones/tombstone_\d+(?:\.pb)?$')
-ANR_MEMBER = re.compile(r'^FS/data/anr/(?:anr_|trace)[^/]*$')
+ANR_MEMBER = re.compile(r'^FS/data/anr/anr_[^/]*$')
 TEXT_TOMBSTONE_CAP = 512 * 1024
 PROTO_TOMBSTONE_CAP = 8 * 1024 * 1024
 
@@ -472,7 +483,7 @@ def bugreport_anr_threads(context):
                 if full:
                     dumpstate_reader.say_once(logfunc, f'Bug report {label}: {name} holds more than '
                                                        f'{dumpstate_reader.MAX_ROWS} threads, the rest were not kept')
-                rows.extend(_thread_row(report, item, label) for item in found)
+                rows.extend(_thread_row(report, item, label) for item in logscrash.first_process(found))
     return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
