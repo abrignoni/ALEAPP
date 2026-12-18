@@ -4,21 +4,21 @@
     "artifact_name": "Tonkeeper - Spam Events",
     "function_name": "tonkeeper_spam_events",
     "case_number": "case1",
-    "number_of_columns": 16,
+    "number_of_columns": 17,
     "number_of_rows": 3,
-    "total_data_size_bytes": 847,
+    "total_data_size_bytes": 913,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/tonkeeper/testdata.tonkeeper.tonkeeper_spam_events.case1.zip",
-    "start_time": "2026-12-17T07:11:59.461226+00:00",
-    "end_time": "2026-12-17T07:11:59.466586+00:00",
-    "run_time_seconds": 0.00040721893310546875,
+    "start_time": "2026-12-17T14:38:28.395918+00:00",
+    "end_time": "2026-12-17T14:38:28.405688+00:00",
+    "run_time_seconds": 0.0005173683166503906,
     "last_commit": {
-      "hash": "6342db163178d3b4aabc5b5c68d41def8fd06c19",
+      "hash": "282da4aa51b5e013ad2ae9f69d6f0006a714999a",
       "author_name": "Charan P R",
       "author_email": "charan.pr@dsci.in",
-      "date": "2026-12-17T04:33:51+00:00",
-      "message": "Tonkeeper: owner review, spam events and sample_data"
+      "date": "2026-12-17T07:15:02+00:00",
+      "message": "Tonkeeper: derived headers, rolled-back journal as a source, rollback notes"
     }
   },
   "headers": [
@@ -35,6 +35,7 @@
     "Recipient",
     "Amount (smallest unit)",
     "Asset",
+    "Jetton Address",
     "Comment",
     "Event ID",
     "In Progress"
@@ -54,6 +55,7 @@
       "0:e0e92fabe2b74d53e3eebe0486bf54887f212d3f79b884593347b834b776b20a",
       "1",
       "TON",
+      "",
       "synthetic comment",
       "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "No"
@@ -72,6 +74,7 @@
       "0:2222222222222222222222222222222222222222222222222222222222222222",
       "2500000000",
       "SYN",
+      "0:5555555555555555555555555555555555555555555555555555555555555555",
       "",
       "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "No"
@@ -82,6 +85,7 @@
       "0:e0e92fabe2b74d53e3eebe0486bf54887f212d3f79b884593347b834b776b20a",
       "mainnet",
       "Yes",
+      "",
       "",
       "",
       "",
