@@ -1,0 +1,98 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - Radio Log State Lines",
+    "function_name": "bugreport_radio_state_log",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 10,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 600,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_radio_state_log.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:29:12.908845+00:00",
+    "end_time": "2026-12-18T20:29:12.939127+00:00",
+    "run_time_seconds": 0.0013120174407958984,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "UID",
+    "PID",
+    "TID",
+    "Level",
+    "Tag",
+    "Message",
+    "Time Note",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1793595947,
+      "11-02 06:05:47.082",
+      "radio",
+      "2529",
+      "2529",
+      "D",
+      "NetworkTypeController",
+      "[0] ServiceState updated: {mVoiceRegState=1(OUT_OF_SERVICE)}",
+      "",
+      46
+    ],
+    [
+      1793595947,
+      "11-02 06:05:47.083",
+      "radio",
+      "2529",
+      "2529",
+      "D",
+      "DNC-0",
+      "onServiceStateChanged: changed to {mVoiceRegState=1(OUT_OF_SERVICE), mDataRegState=1(OUT_OF_SERVICE)}",
+      "",
+      47
+    ],
+    [
+      1793595947,
+      "11-02 06:05:47.090",
+      "radio",
+      "2529",
+      "2529",
+      "D",
+      "SST",
+      "[0] pollState: modemTriggered=true, radioState=1",
+      "",
+      48
+    ],
+    [
+      1793595947,
+      "11-02 06:05:47.100",
+      "radio",
+      "2529",
+      "2529",
+      "D",
+      "DefaultPhoneNotifier",
+      "notifyServiceStateForSubId: subId=1",
+      "",
+      49
+    ],
+    [
+      1793595947,
+      "11-02 06:05:47.500",
+      "radio",
+      "2529",
+      "2529",
+      "D",
+      "SST",
+      "[0] subscriber info imsi=001010000000001 number=+15550101 iccid=89990000000000000011",
+      "",
+      53
+    ]
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - NFC State",
+    "function_name": "bugreport_nfc_state",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 4,
+    "number_of_rows": 17,
+    "total_data_size_bytes": 760,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_nfc_state.casesynthetic_cut.zip",
+    "start_time": "2026-12-18T20:29:13.016161+00:00",
+    "end_time": "2026-12-18T20:29:13.033876+00:00",
+    "run_time_seconds": 0.0012919902801513672,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Group",
+    "Item",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Adapter state",
+      "mState",
+      "on",
+      98
+    ],
+    [
+      "Adapter state",
+      "mAlwaysOnState",
+      "off",
+      99
+    ],
+    [
+      "Adapter state",
+      "mScreenState",
+      "ON_UNLOCKED",
+      100
+    ],
+    [
+      "Adapter state",
+      "mIsSecureNfcEnabled",
+      "false",
+      101
+    ],
+    [
+      "Adapter state",
+      "SnoopLogMode",
+      "FILTERED",
+      102
+    ],
+    [
+      "Adapter state",
+      "listenTech",
+      "0x7",
+      103
+    ],
+    [
+      "Adapter state",
+      "pollTech",
+      "0x2f",
+      104
+    ],
+    [
+      "Adapter state",
+      "mTechMask",
+      "default",
+      105
+    ],
+    [
+      "Adapter state",
+      "mEnableLPD",
+      "true",
+      106
+    ],
+    [
+      "Adapter state",
+      "mEnableHostRouting",
+      "true",
+      107
+    ],
+    [
+      "Preferred services",
+      "Current preferred foreground service",
+      "null (UID:0)",
+      147
+    ],
+    [
+      "Preferred services",
+      "Current preferred payment service",
+      "ComponentInfo{com.example.pay/com.example.pay.HceService}",
+      148
+    ],
+    [
+      "Preferred services",
+      "Next tap default",
+      "null (Gid***)",
+      149
+    ],
+    [
+      "Preferred services",
+      "Default for foreground app (UID: 0)",
+      "null",
+      150
+    ],
+    [
+      "Preferred services",
+      "Service preferred by foreground app",
+      "null",
+      156
+    ],
+    [
+      "Preferred services",
+      "Preferred payment service",
+      "null",
+      157
+    ],
+    [
+      "Routing table",
+      "Default route",
+      "host",
+      160
+    ]
+  ]
+}

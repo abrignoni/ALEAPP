@@ -31,12 +31,9 @@ ATTRIBUTE = 'logscrash'
 MESSAGE_CHARS = 2000
 DETAIL_CHARS = 400
 FRAME_CHARS = 300
-VENDOR_LINE_CHARS = 400
-VENDOR_MAX_LINES = 20000
 MAX_REPORTED_FRAMES = 3
 
 NOTE_PRE_2009 = 'time before 2009: no UTC value'
-NOTE_MASKED_YEAR = 'year masked in the report: no UTC value'
 NOTE_NO_YEAR = 'printed without a year'
 
 
@@ -50,13 +47,10 @@ class Tables:
         self.anr_threads = []      # see TraceParser.finish_thread
         self.dropbox_entries = []  # lists, see DropboxServiceReader and DropboxPrintReader
         self.reset_events = []     # lists, see ResetReader
-        self.vendor_lines = []     # (service, indent, time text, text, line)
         self.cut_sections = set()  # command sections in which the platform printed a "timed out" line
         self.truncated = set()
         self.minute_cache = {}
         self.dropbox_totals = []   # (section, "Drop box contents" text, "Max entries" text)
-        self.vendor_counts = {}    # service -> lines kept
-        self.vendor_blobs = {}     # service -> encoded blob lines left out
         self.unparsed = {}         # section -> non-blank lines that are not in logcat form
 
 
@@ -654,90 +648,10 @@ def record_time_text(text):
     return '20%s-%s-%s %s' % found.groups() if found else ''
 
 
-# ---------------------------------------------------------------------------------------------
-# Vendor services
-# ---------------------------------------------------------------------------------------------
-# Samsung services that two of the five tested reports (a Samsung A-series and a Samsung S-series phone, Android 16) print
-# with an event history or a policy state. Counters, statistics and parameter lists are not read. knoxguard_service and
-# knoxcustom are not in this list: the Security artifacts "knoxguard_service Log" and "knoxcustom State" read them, so each
-# fact appears once.
-VENDOR_SERVICES = ('SveService', 'secims', 'sec_location', 'sem_wifi', 'nfc SamsungExtension',
-                   'advanced_protection', 'application_policy', 'enterprise_policy', 'persona',
-                   'motion_recognition', 'PkgPredictorService')
-_VENDOR_SKIP = ('Service host process', 'Threads in use', 'Client PIDs', 'Unknown argument')
-_VENDOR_TIME = re.compile(
-    r'(\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:\.\d+)?)'
-    r'|(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d(?:[.:]\d+)?)'
-    r'|(\d\d/\d\d/\d{4} \d\d:\d\d:\d\d(?:[.:]\d+)?)'
-    r'|(\d\d/\d\d/\*\d{3} \d\d:\d\d:\d\d(?:[.:]\d+)?)'
-    r'|((?<![\d/-])\d\d-\d\d \d\d:\d\d:\d\d\.\d{3})')
-_BLOB = re.compile(r'^[A-Za-z0-9+/=]{60,}$')
-
-
-def vendor_time(text):
-    """The first time printed in the first 80 characters of a line, as printed ('' when there is none)."""
-    found = _VENDOR_TIME.search(text[:80])
-    return found.group(0) if found else ''
-
-
-def vendor_time_to_wall(text):
-    """``(YYYY-MM-DD HH:MM:SS[.fff] or '', note)`` for a time returned by :func:`vendor_time`."""
-    if not text:
-        return '', ''
-    if '*' in text:
-        return '', NOTE_MASKED_YEAR
-    if len(text) == 18 and text[2] == '-':
-        return '', NOTE_NO_YEAR
-    value = text.replace('T', ' ')
-    if value[4:5] == '/':
-        value = value.replace('/', '-')
-    elif value[2:3] == '/':
-        value = '%s-%s-%s%s' % (value[6:10], value[0:2], value[3:5], value[10:])
-    if len(value) > 19 and value[19] == ':':
-        value = value[:19] + '.' + value[20:]
-    return value, ''
-
-
-class VendorLinesReader(SectionReader):
-    """Every non-blank line of one vendor service, with its indent and the first time printed in it."""
-    kind = 'service'
-
-    def __init__(self, report, section):
-        SectionReader.__init__(self, report, section)
-        self.lines = 0
-        self.full = False
-
-    def feed(self, line_no, text):
-        if self.full:
-            return
-        body = text.strip()
-        if not body or body.startswith(_VENDOR_SKIP) or not body.strip('-') or (
-                body.startswith('---------') and ' was the duration of ' in body):
-            return
-        store = tables(self.report)
-        if _BLOB.match(body):
-            store.vendor_blobs[self.name] = store.vendor_blobs.get(self.name, 0) + 1
-            return
-        if self.lines >= VENDOR_MAX_LINES:
-            self.full = True
-            self.report.warn('%s: more than %d lines, the rest were not kept' % (self.name, VENDOR_MAX_LINES))
-            return
-        self.lines += 1
-        store.vendor_counts[self.name] = self.lines
-        indent = len(text) - len(text.lstrip(' '))
-        add_row(self.report, 'vendor_lines', (self.name, indent, vendor_time(text), tidy(body)[:VENDOR_LINE_CHARS], line_no))
-
-
-def _vendor_class(service):
-    return type('Vendor' + re.sub(r'\W', '', service) + 'Reader', (VendorLinesReader,), {'name': service})
-
-
-VENDOR_READERS = [_vendor_class(service) for service in VENDOR_SERVICES]
-
 READERS = [SystemLogReader, SystemLogAfterDoneReader, EventLogReader, KernelLogReader, LastKmsgReader,
            VmTracesJustNowReader, VmTracesAtLastAnrReader, HistoricalAnrReader, DropboxServiceReader,
            DropboxServerCrashesReader, DropboxAppCrashesReader, DropboxWatchdogReader, ApResetInfoReader,
-           PowerOffResetReader, PowerOffResetBackupReader] + VENDOR_READERS
+           PowerOffResetReader, PowerOffResetBackupReader]
 READ_BY = {
     ('command', 'SYSTEM LOG'): 'System Log',
     ('command', 'SYSTEM LOG AFTER DONE'): 'System Log',
@@ -755,7 +669,6 @@ READ_BY = {
     ('command', 'POWER OFF RESET REASON'): 'Reset Reasons',
     ('command', 'POWER OFF RESET REASON BACKUP'): 'Reset Reasons',
 }
-READ_BY.update({('service', service): 'Vendor Service Lines' for service in VENDOR_SERVICES})
 
 
 def register():

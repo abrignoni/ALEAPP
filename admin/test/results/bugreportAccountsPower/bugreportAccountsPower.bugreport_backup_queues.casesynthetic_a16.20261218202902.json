@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Backup Queues",
+    "function_name": "bugreport_backup_queues",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 5,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 245,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_backup_queues.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:29:02.244017+00:00",
+    "end_time": "2026-12-18T20:29:02.263814+00:00",
+    "run_time_seconds": 0.0031921863555908203,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Queue",
+    "Package",
+    "Number Before Package (as printed)",
+    "Time (UTC)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Pending key/value backup",
+      "com.example.maps",
+      "",
+      null,
+      279
+    ],
+    [
+      "Pending key/value backup",
+      "android",
+      "",
+      null,
+      280
+    ],
+    [
+      "Full backup queue",
+      "com.example.never",
+      "0",
+      null,
+      282
+    ],
+    [
+      "Full backup queue",
+      "com.example.chat",
+      "1793355120000",
+      1793355120,
+      283
+    ],
+    [
+      "Full backup queue",
+      "com.example.maps",
+      "1793610720000",
+      1793610720,
+      284
+    ]
+  ]
+}

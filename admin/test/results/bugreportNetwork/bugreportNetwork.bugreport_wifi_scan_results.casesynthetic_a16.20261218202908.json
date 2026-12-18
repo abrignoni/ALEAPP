@@ -1,0 +1,81 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Wi-Fi Scan Results",
+    "function_name": "bugreport_wifi_scan_results",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 9,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 366,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_wifi_scan_results.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:29:08.296836+00:00",
+    "end_time": "2026-12-18T20:29:08.338301+00:00",
+    "run_time_seconds": 0.020109176635742188,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Scan Table",
+    "BSSID (as printed)",
+    "Frequency",
+    "RSSI",
+    "RSSI Detail",
+    "Age (sec)",
+    "SSID (as printed)",
+    "Flags",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Latest scan results",
+      "02:00:5e:30:00:01",
+      2437,
+      -58,
+      "(0:-61/1:-62)",
+      "226.141",
+      "Example-Home",
+      "[WPA2-PSK-CCMP-128][RSN-PSK-CCMP-128][ESS]",
+      267
+    ],
+    [
+      "Latest scan results",
+      "02:00:5e:30:00:02",
+      5180,
+      -86,
+      "",
+      ">1000.0",
+      "Example Neighbor 5G",
+      "[RSN-SAE-CCMP-128][ESS][WPS]",
+      268
+    ],
+    [
+      "Latest scan results",
+      "02:00:5e:30:00:03",
+      2412,
+      -90,
+      "",
+      "12.5",
+      "",
+      "",
+      269
+    ],
+    [
+      "Latest native scan results",
+      "02:00:5e:30:00:01",
+      2437,
+      -57,
+      "",
+      "226.150",
+      "Example-Home",
+      "[WPA2-PSK-CCMP-128][ESS]",
+      273
+    ]
+  ]
+}

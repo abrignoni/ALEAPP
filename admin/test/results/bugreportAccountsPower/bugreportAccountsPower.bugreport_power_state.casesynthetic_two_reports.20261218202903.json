@@ -1,0 +1,187 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Power Manager State",
+    "function_name": "bugreport_power_state",
+    "case_number": "casesynthetic_two_reports",
+    "number_of_columns": 5,
+    "number_of_rows": 22,
+    "total_data_size_bytes": 1766,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_power_state.casesynthetic_two_reports.zip",
+    "start_time": "2026-12-18T20:29:03.246958+00:00",
+    "end_time": "2026-12-18T20:29:03.266821+00:00",
+    "run_time_seconds": 0.002427816390991211,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "Block",
+    "Name",
+    "Value",
+    "Source Line",
+    "Source File"
+  ],
+  "data": [
+    [
+      "Power Manager State",
+      "Settings power_manager_constants.no_cached_wake_locks",
+      "true",
+      67,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Power Manager State",
+      "mDirty",
+      "0x0",
+      68,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Power Manager State",
+      "mWakefulness",
+      "Awake",
+      69,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Power Manager State",
+      "mIsPowered",
+      "false",
+      70,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Power Manager State",
+      "mBatteryLevel",
+      "15",
+      71,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Power Manager State",
+      "mLastWakeTime",
+      "85435552 (315377 ms ago)",
+      72,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Settings and Configuration",
+      "mDreamsSupportedConfig",
+      "true",
+      75,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Settings and Configuration",
+      "mScreenOffTimeoutSetting",
+      "60000",
+      76,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Settings and Configuration",
+      "mLastWakeUpReason",
+      "1",
+      77,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Settings and Configuration",
+      "SEC_FEATURE_EXAMPLE",
+      "false",
+      78,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Timeouts",
+      "Attentive timeout",
+      "-1 ms",
+      80,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Timeouts",
+      "Screen off timeout",
+      "60000 ms",
+      81,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      "Power Manager State",
+      "Settings power_manager_constants.no_cached_wake_locks",
+      "true",
+      63,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Power Manager State",
+      "mDirty",
+      "0x0",
+      64,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Power Manager State",
+      "mWakefulness",
+      "Awake",
+      65,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Power Manager State",
+      "mIsPowered",
+      "false",
+      66,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Power Manager State",
+      "mBatteryLevel",
+      "15",
+      67,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Power Manager State",
+      "mLastWakeTime",
+      "85435552 (315377 ms ago)",
+      68,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Settings and Configuration",
+      "mDreamsSupportedConfig",
+      "true",
+      71,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Settings and Configuration",
+      "mScreenOffTimeoutSetting",
+      "60000",
+      72,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Timeouts",
+      "Attentive timeout",
+      "-1 ms",
+      74,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      "Timeouts",
+      "Screen off timeout",
+      "60000 ms",
+      75,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ]
+  ]
+}

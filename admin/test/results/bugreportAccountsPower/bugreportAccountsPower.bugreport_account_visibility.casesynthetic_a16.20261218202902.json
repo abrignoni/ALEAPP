@@ -1,0 +1,75 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Account Visibility",
+    "function_name": "bugreport_account_visibility",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 5,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 245,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_account_visibility.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:29:02.377956+00:00",
+    "end_time": "2026-12-18T20:29:02.396441+00:00",
+    "run_time_seconds": 0.0015540122985839844,
+    "last_commit": {
+      "hash": "ab40e4813c10357e9a0299b5439e1d58d6dc3326",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:17:15-05:00",
+      "message": "Tighten wording from the notes audit"
+    }
+  },
+  "headers": [
+    "User",
+    "Account",
+    "Package",
+    "Visibility (as stored)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      0,
+      "person.one@example.test",
+      "com.example.maps",
+      "2",
+      210
+    ],
+    [
+      0,
+      "person.one@example.test",
+      "com.example.mail",
+      "2",
+      211
+    ],
+    [
+      0,
+      "Example Chat",
+      "com.example.chat",
+      "1",
+      213
+    ],
+    [
+      10,
+      "person.one@example.test",
+      "com.example.maps",
+      "2",
+      232
+    ],
+    [
+      10,
+      "person.one@example.test",
+      "com.example.mail",
+      "2",
+      233
+    ],
+    [
+      10,
+      "Example Chat",
+      "com.example.chat",
+      "1",
+      235
+    ]
+  ]
+}

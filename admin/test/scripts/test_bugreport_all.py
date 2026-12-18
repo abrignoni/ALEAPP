@@ -32,7 +32,7 @@ class CategoryTests(unittest.TestCase):
         for module, key, value in all_artifacts():
             self.assertEqual(value['category'], CATEGORY, (module, key))
             count += 1
-        self.assertEqual(count, 160)
+        self.assertEqual(count, 143)
 
     def test_names_and_paths_are_the_same_kind_everywhere(self):
         names = collections.Counter()
@@ -49,7 +49,7 @@ class RegistrationTests(unittest.TestCase):
 
     def test_section_index_names_every_reading_artifact(self):
         self.assertEqual(reader.READ_BY[('service', 'package')],
-                         'Installed Packages; Package Times; Package Permissions; Permission Definitions')
+                         'Installed Packages; Package Times; Package Permissions')
         self.assertEqual(reader.READ_BY[('service', 'usagestats')],
                          'Usage Events; Usage Intervals; Usage Interval Event Counts; Standby Buckets')
         self.assertEqual(reader.READ_BY[('service', 'knoxguard_service')], 'knoxguard_service Log')

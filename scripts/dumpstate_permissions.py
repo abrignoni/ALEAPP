@@ -515,7 +515,7 @@ class PermissionManagerReader(PermissionReader):
 
 PERMISSION_READERS = [PackagePermissionsReader, AppOpsReader, RoleReader, PermissionManagerReader]
 # Which artifacts present each section, for the section index. The package entry of the shared table is not changed here
-# (it would also name Package Permissions and Permission Definitions); see the report of this branch.
+# (it would also name Package Permissions).
 PERMISSION_READ_BY = {
     ('service', 'appops'): 'App Ops Modes; App Ops Accesses',
     ('service', 'role'): 'Role Holders',

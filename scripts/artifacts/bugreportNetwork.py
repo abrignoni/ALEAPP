@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "selection status, security, creation and update times and the creator fields as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per entry of the WifiConfigManager - Configured networks block in the wifi service dump. The ConfigurationMap "
@@ -60,12 +60,14 @@ __artifacts_v2__ = {
                  "choice text, which the other parser leaves empty and this reader reads. All five record a UTC+0 zone without daylight saving, so the UTC conversion was the identity on the real rows; offsets and daylight saving were "
                  "tested on constructed text only. Not examined: Android 11, 12 and 14, other vendors, Passpoint entries (none in the "
                  "tested reports)."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its Configured networks block is empty and the wifi dump prints numSavedNetworks=0.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its Configured networks block is empty and the wifi dump prints numSavedNetworks=0.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "wifi",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 1 row",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1 row",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -78,21 +80,21 @@ __artifacts_v2__ = {
                        "with start time, SSID, BSSID, duration, result and signal strength as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per startTime= line under mConnectionEvents in the WifiMetrics part of the wifi service dump. SSID, BSSID, Duration (ms), Roam Type, Connection Result, Level 2 Failure Code, Connectivity Failure Code, Signal Strength, Wi-Fi State, Screen On, Network Type, Connection Nominator and Network Creator are the key=value pairs of the line as printed; Connection Result and Channel Info are shown as stored (no meaning is given to the numbers), Other Fields holds the remaining pairs in the order printed, cut at 1,500 characters. The Android 10 builds print fewer pairs, so Network Type and Network Creator are empty on those two reports. Start Time As Printed is month, day and clock time without a year and with unpadded hours, minutes and seconds; Start Time (UTC) uses the year rule of Bug Report - Wi-Fi Saved Networks and the zone of Bug Report - Device Facts. The fraction after the seconds is printed unpadded on some builds (.45 was seen), so the UTC value is given to the whole second and the fraction is kept only in the printed text.\nThe platform keeps a short list: the tested reports held 0 to 6 lines. A row records that the Wi-Fi metrics noted a connection attempt with that outcome; it does not say who started it. The wifip2p service prints a list of the same name that was empty on the three reports that print it and is not read.\nAll rows of the Samsung A-series, Huawei, Transsion-brand and Motorola reports held ROAM_UNRELATED in Roam Type, 1 in Connection Result, NONE in both failure code columns and WIFI_DISCONNECTED in Wi-Fi State; the Samsung A-series, Huawei and Transsion-brand reports hold one row each, so the other columns are uniform there too. Channel Info held 0 on the Huawei row. On the Motorola report, whose six rows are the same network, SSID, BSSID, Level 2 Failure Code, Connectivity Failure Code, Channel Info, Network Type, Connection Nominator and Network Creator held one value on all rows.\nEvidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 1, 0, 1, 1 and 6 rows, each equal to a count of startTime= lines in the raw text made by a separate script and to an independent parser on SSID, BSSID, duration, roam type, result, signal strength, state and screen flag; the Samsung S-series report printed none (its Wi-Fi was off at the dump). The zone of all five is UTC+0, so the conversion was the identity on the rows of these five. Not examined: Android 11, 12 and 14, other vendors, and failed attempts (every tested row reports result 1). In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its mConnectionEvents list is empty. The known data emu_a15_bugreport_known_20261116 (Android 15 emulator, America/New_York) gave the first rows from a registered corpus key: one row, result 1, starting at 02:12:24 UTC, 20 seconds after the reboot in the mint record, converted from a printed local time 5 hours earlier. The mint record lists svc wifi disable and svc wifi enable commands about 50 and 35 seconds before that reboot. No row carries those times, and no Wi-Fi table of the report holds anything from before the reboot, so the report does not show whether they took effect.",
+        "notes": "One row per startTime= line under mConnectionEvents in the WifiMetrics part of the wifi service dump. SSID, BSSID, Duration (ms), Roam Type, Connection Result, Level 2 Failure Code, Connectivity Failure Code, Signal Strength, Wi-Fi State, Screen On, Network Type, Connection Nominator and Network Creator are the key=value pairs of the line as printed; Connection Result and Channel Info are shown as stored (no meaning is given to the numbers), Other Fields holds the remaining pairs in the order printed, cut at 1,500 characters. The Android 10 builds print fewer pairs, so Network Type and Network Creator are empty on those two reports. Start Time As Printed is month, day and clock time without a year and with unpadded hours, minutes and seconds; Start Time (UTC) uses the year rule of Bug Report - Wi-Fi Saved Networks and the zone of Bug Report - Device Facts. The fraction after the seconds is printed unpadded on some builds (.45 was seen), so the UTC value is given to the whole second and the fraction is kept only in the printed text.\nThe platform keeps a short list: the tested reports held 0 to 6 lines. A row records that the Wi-Fi metrics noted a connection attempt with that outcome; it does not say who started it. The wifip2p service prints a list of the same name that was empty on the three reports that print it and is not read.\nAll rows of the Samsung A-series, Huawei, Transsion-brand and Motorola reports held ROAM_UNRELATED in Roam Type, 1 in Connection Result, NONE in both failure code columns and WIFI_DISCONNECTED in Wi-Fi State; the Samsung A-series, Huawei and Transsion-brand reports hold one row each, so the other columns are uniform there too. Channel Info held 0 on the Huawei row. On the Motorola report, whose six rows are the same network, SSID, BSSID, Level 2 Failure Code, Connectivity Failure Code, Channel Info, Network Type, Connection Nominator and Network Creator held one value on all rows.\nEvidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 1, 0, 1, 1 and 6 rows, each equal to a count of startTime= lines in the raw text made by a separate script and to an independent parser on SSID, BSSID, duration, roam type, result, signal strength, state and screen flag; the Samsung S-series report printed none (its Wi-Fi was off at the dump). The zone of all five is UTC+0, so the conversion was the identity on the rows of these five. Not examined: Android 11, 12 and 14, other vendors, and failed attempts (every tested row reports result 1). In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its mConnectionEvents list is empty. The known data emu_a15_bugreport_known_20261116 (Android 15 emulator, America/New_York) gave the first rows from a registered corpus key: one row, result 1, starting at 02:12:24 UTC, 20 seconds after the reboot in the mint record, converted from a printed local time 5 hours earlier. The mint record lists svc wifi disable and svc wifi enable commands about 50 and 35 seconds before that reboot. No row carries those times, and no Wi-Fi table of the report holds anything from before the reboot, so the report does not show whether they took effect.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "plug-connected",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 1 row",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1 row",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 1 row",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1 row",
         }
     },
     "bugreport_wifi_current_state": {
@@ -101,7 +103,7 @@ __artifacts_v2__ = {
                        "text, with SSID, BSSID, signal, link speed and frequency as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per mWifiInfo line of the wifi service dump, and one row with the Wi-Fi status and mode lines alone where "
@@ -128,13 +130,15 @@ __artifacts_v2__ = {
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 1, 1, 1, 1 and 3 rows, equal to the mWifiInfo lines "
                  "of the raw text (one row for the report without such a line) made by a separate script. Not examined: Android 11, "
                  "12 and 14, other vendors, and an SSID that itself contains a comma followed by a key name, which would be split there."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 1 row.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 1 row.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "wifi",
         "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 1 row",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1 row",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1 row",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -146,7 +150,7 @@ __artifacts_v2__ = {
                        "frequency, signal, age, SSID and flags as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per access point line of the Latest scan results and Latest native scan results tables of the wifiscanner "
@@ -163,12 +167,14 @@ __artifacts_v2__ = {
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 9, 8, 28, 2 and 2 rows, each equal to a count of "
                  "access point lines in the two tables made from the raw text by a separate script. RSSI Detail is empty on four "
                  "reports and printed on the Samsung S-series report only. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows; its wifi dump prints numTotalScanResults=0.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows; its wifi dump prints numTotalScanResults=0.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "radar",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 2 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 2 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -181,7 +187,7 @@ __artifacts_v2__ = {
                        "Android bug report text, with time, states and message as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per rec[N]: time= line of the three Wi-Fi services. Service is the dump the line is in; State Machine is "
@@ -199,12 +205,14 @@ __artifacts_v2__ = {
                  "of rec[N]: time= lines in the three services made from the raw text by a separate script. The zone of all five is "
                  "UTC+0, so the conversion was the identity on the real rows. Not examined: Android 11, 12 and 14, other vendors, state "
                  "machine records of services other than these three."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 18 rows (not compared with a second count).",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 18 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "arrows-transfer-down",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 72 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 76 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 18 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -217,7 +225,7 @@ __artifacts_v2__ = {
                        "report text, with the log name, time and message as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line that starts with an ISO time (YYYY-MM-DDTHH:MM:SS with an optional fraction) between a <name> - Log Begin "
@@ -234,12 +242,14 @@ __artifacts_v2__ = {
                  "count of time-stamped lines inside the Log Begin and Log End markers made from the raw text by a separate "
                  "script. The zone of all five is UTC+0, so the conversion was the identity on the real rows. Not examined: Android "
                  "11, 12 and 14, other vendors, a block with no Log End line."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 21 rows (not compared with a second count).",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 21 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "list-details",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 98 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 98 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 21 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -252,7 +262,7 @@ __artifacts_v2__ = {
                        "bug report text, with identity, UID, set, tag and byte and packet counts as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per history bucket. Statistics Table is the table the bucket is printed in: Dev stats, Xt stats, UID stats "
@@ -287,12 +297,14 @@ __artifacts_v2__ = {
                  "lines (7, 19 and 32 rows of the Huawei, Transsion-brand and Motorola reports). The five counters of a "
                  "checkin b, line were compared with the same bucket of the Xt stats table of the service dump in the Motorola "
                  "report: one wifi bucket was identical in all five numbers, and for the bucket one hour earlier the checkin cell and wifi values equalled the sums of the two cell entries and the three wifi entries of the service table. Not examined: Android 11, 12 and 14, other vendors, and a UID tag table."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its netstats dump prints the Dev stats and Xt stats headings with no bucket under them.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its netstats dump prints the Dev stats and Xt stats headings with no bucket under them.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "chart-bar",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 5 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 5 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -305,7 +317,7 @@ __artifacts_v2__ = {
                        "lists, status), with the UID and the value as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per UID= line, indented by two spaces, under a heading of the netpolicy service dump. List is the heading "
@@ -322,46 +334,15 @@ __artifacts_v2__ = {
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 585, 742, 269, 49 and 1,118 rows, each equal to a "
                  "count of two-space-indented UID= lines in the service dump made from the raw text by a separate script. Not "
                  "examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 508 rows, equal to the UID= lines of its netpolicy dump.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 508 rows, equal to the UID= lines of its netpolicy dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "list-check",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 243 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 243 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 508 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_netpolicy_settings": {
-        "name": "Bug Report - Network Policy Settings",
-        "description": "The state, flag and policy lines of the netpolicy service dump in an Android bug report text, with the "
-                       "heading, name and value as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per line of the netpolicy service dump that is not a UID line and not a line of the three event logs: the "
-                 "state lines at the top (System ready, Restrict background, Restrict power, Device idle and others), the flag lines, "
-                 "the Network policies and Subscription plans lines, the active subscriptions, the network to interface map, the "
-                 "per-call statistics and the multipath tracker line. Group is the heading above the line (empty for a line with "
-                 "none), Name is the text before the first colon when that text is plain words, otherwise empty, and Value is the "
-                 "rest, cut at 1,500 characters. Subscriber ids in the policy lines are shortened by the platform. Nothing is "
-                 "decoded; the process id lines at the top of the dump are not rows.\n"
-                 "The values are the service state when the dump ran. A flag or policy that is not listed says nothing about the "
-                 "factory default in effect.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
-                 "Transsion-brand phone on Android 10, Motorola on Android 15): 25, 26, 12, 13 and 26 rows, equal to a count of the "
-                 "line classes above in the raw text made by a separate script. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 14 rows (not compared with a second count).",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "settings",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 14 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -373,7 +354,7 @@ __artifacts_v2__ = {
                        "Android bug report text, with time and message as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per time-stamped line of the three logs, printed most recent first. Log is mEventLogs (for example Firewall "
@@ -390,12 +371,14 @@ __artifacts_v2__ = {
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 973, 1,203, 1,173, 300 and 800 rows, each equal to a "
                  "count of time-stamped lines in the service dump made from the raw text by a separate script. The zone of all five "
                  "is UTC+0, so the conversion was the identity on the real rows. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 743 rows (not compared with a second count).",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 743 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "history",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 628 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 580 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 743 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -408,7 +391,7 @@ __artifacts_v2__ = {
                        "text, with interface, addresses, DNS servers, routes, transports and capabilities as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per NetworkAgentInfo line under Current Networks in the connectivity service dump. Network ID is network{N}; "
@@ -435,12 +418,14 @@ __artifacts_v2__ = {
                  "default flag also equal an independent parser as sets (that parser reads one of the two dumps of a service "
                  "dumped twice). Not examined: Android 11, 12 and 14, other vendors, "
                  "a VPN network."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: nothing is listed under Current Networks in its connectivity dump.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: nothing is listed under Current Networks in its connectivity dump.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "network",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 2 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 2 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -453,7 +438,7 @@ __artifacts_v2__ = {
                        "MTU, link address and the counters the section prints.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per interface entry (N: name: <flags> mtu ...) of the NETWORK INTERFACES command section. Linked is the "
@@ -475,46 +460,15 @@ __artifacts_v2__ = {
                  "Huawei report.\n"
                  "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 54, 46, 35, 22 and 38 rows, each equal to a count of "
-                 "interface entries in the raw text and to the number of rows of Bug Report - Network Interface Counters of the "
-                 "same report. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 70 rows (not compared with a second count).",
+                 "interface entries in the raw text. Not examined: Android 11, 12 and 14, other vendors."
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 70 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "network",
         "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 70 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_interface_counters": {
-        "name": "Bug Report - Network Interface Counters",
-        "description": "The per-interface receive and transmit counters of the NETWORK DEV INFO section (/proc/net/dev) of an "
-                       "Android bug report text.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per interface line of /proc/net/dev. The columns are the sixteen counters of the table in the order "
-                 "printed: bytes, packets, errs, drop, fifo, frame, compressed and multicast for receive, and bytes, packets, errs, "
-                 "drop, fifo, colls, carrier and compressed for transmit. The counters are the totals printed when the dump ran, not figures for a period; "
-                 "they carry no app, no destination and no time. An interface that is not listed says nothing.\n"
-                 "RX Errs, RX Fifo, RX Frame, RX Compressed, RX Multicast, TX Fifo, TX Colls, TX Carrier and TX "
-                 "Compressed held 0 on all rows of every tested report; RX Drop and TX Errs held 0 on all rows of four "
-                 "reports and TX Drop on three.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
-                 "Transsion-brand phone on Android 10, Motorola on Android 15): 54, 46, 35, 22 and 38 rows, each equal to a count of "
-                 "lines with sixteen numbers after the colon in the raw text, and to the interface count of the NETWORK INTERFACES "
-                 "section of the same report. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 70 rows, equal to the interface lines of its two /proc/net/dev sections (35 each).",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "arrows-up-down",
-        "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 16 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 16 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 70 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -527,7 +481,7 @@ __artifacts_v2__ = {
                        "query counters, interface names and private DNS mode as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per server line under DNS servers in each NetId block of the dnsresolver service dump. Server is the address "
@@ -547,12 +501,14 @@ __artifacts_v2__ = {
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 1, 2, 3, 3 and 1 rows, each equal to a count of "
                  "server lines in the raw text made by a separate script. Not examined: Android 11, 12 and 14, other vendors, a network "
                  "with search domains."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its dnsresolver dump prints no network.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its dnsresolver dump prints no network.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "world",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 2 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 2 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -565,7 +521,7 @@ __artifacts_v2__ = {
                        "network, server and state as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line of the PrivateDnsLog list: Time Of Day As Printed (hours, minutes, seconds and milliseconds with "
@@ -578,12 +534,14 @@ __artifacts_v2__ = {
                  "Evidence tiers. Data-proven on three real bug reports (Samsung A-series and S-series on Android 16 and Motorola "
                  "on Android 15): 10, 4 and 54 rows, each equal to a count of the list's lines in the raw text made by a separate "
                  "script; none on the two Android 10 reports, which print none. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its PrivateDnsLog is empty.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its PrivateDnsLog is empty.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "world",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 10 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 12 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -596,7 +554,7 @@ __artifacts_v2__ = {
                        "queues, local and foreign address, state, UID and inode as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per tcp, udp or raw line of the Active Internet connections table of the NETSTAT command section "
@@ -607,52 +565,21 @@ __artifacts_v2__ = {
                  "State. The table is a snapshot of the sockets the "
                  "kernel listed when the section ran: a row says that a socket existed with that state then, not when it was "
                  "opened, how much data it carried or what it was used for. A foreign address is the peer the kernel recorded and "
-                 "is not resolved to a name. The Active UNIX domain sockets table is in Bug Report - Unix Domain Sockets. "
+                 "is not resolved to a name. The Active UNIX domain sockets table is not shown by any artifact. "
                  "Send Queue held 0 on all rows of the Huawei report.\n"
                  "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 39, 39, 51, 57 and 21 rows, each equal to a count of "
                  "tcp, udp and raw lines in the raw text made by a separate script. Send-Q held 0 on all rows of the Huawei report. "
                  "Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its two netstat sections print no tcp or udp line.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave no rows: its two netstat sections print no tcp or udp line.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "plug",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 36 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 32 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_unix_sockets": {
-        "name": "Bug Report - Unix Domain Sockets",
-        "description": "The Active UNIX domain sockets table of the NETSTAT section of an Android bug report text, with type, "
-                       "state, inode and path as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per unix line of the Active UNIX domain sockets table of the NETSTAT command section. Reference Count, "
-                 "Flags, Socket Type, State, Inode and Path are the columns as printed (State is empty for a socket that prints "
-                 "none; Path is empty for an unnamed socket). Program is the PID/Program column printed by the Samsung reports "
-                 "only; it held the text - on 617 of 618 rows of the A-series report (one row names a process) and on all rows of "
-                 "the S-series report. The rows are a snapshot of the sockets listed when the section "
-                 "ran and say nothing about what the sockets carried. Paths such as /dev/socket/... are the platform's own names. "
-                 "Flags held [ ] on all rows of the Huawei, Transsion-brand and Motorola reports, and Program has no "
-                 "value on them.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a "
-                 "Transsion-brand phone on Android 10, Motorola on Android 15): 618, 1,380, 604, 381 and 712 rows, each equal to a "
-                 "count of unix lines in the raw text made by a separate script. Protocol held the text unix on all rows. Not "
-                 "examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 1,116 rows, equal to the unix lines of its two netstat sections (581 and 535).",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "plug",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1,116 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -664,7 +591,7 @@ __artifacts_v2__ = {
                        "queues, addresses, UID, inode and the TCP information line as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per socket line of the DETAILED SOCKET STATE command section (ss -eionptu on the tested builds). Netid, "
@@ -680,12 +607,14 @@ __artifacts_v2__ = {
                  "Transsion-brand phone on Android 10, Motorola on Android 15): 36, 26, 51, 29 and 23 rows, each equal to a count of "
                  "non-indented non-header lines in the raw text made by a separate script. Not examined: Android 11, 12 and 14, other "
                  "vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus the ss section of s20fe_a13 prints its header line only, so it gave no rows; the two partial texts of userb2_a13 gave 3 and 5 rows (not compared with a second count). The error dumps of samsungs20_a13 and sharon_a14 print no ss section.",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus the ss section of s20fe_a13 prints its header line only, so it gave no rows; the two partial texts of userb2_a13 gave 3 and 5 rows (not compared with a second count). The error dumps of samsungs20_a13 and sharon_a14 print no ss section.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "plug",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 11 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 9 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -698,7 +627,7 @@ __artifacts_v2__ = {
                        "message as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per time-stamped line under the Log heading of the tethering service dump. Message is the text after the "
@@ -714,12 +643,14 @@ __artifacts_v2__ = {
                  "on Android 15): 80, 1,000 and 188 rows, each equal to a count of time-stamped Log lines in the raw text made by a "
                  "separate script; none on the two Android 10 reports. The zone of all five is UTC+0, so the conversion was the "
                  "identity on the real rows. Not examined: Android 11, 12 and 14, other vendors."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 34 rows (not compared with a second count).",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 34 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "antenna",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 52 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 54 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 34 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -732,7 +663,7 @@ __artifacts_v2__ = {
                        "bug report text, with heading, name and value as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per indented line of the tethering service dump outside the Log list. Group is the heading above the line "
@@ -746,12 +677,14 @@ __artifacts_v2__ = {
                  "on Android 15): 132 rows each, equal to a count of the indented "
                  "non-Log lines in the raw text made by a separate script. Not examined: "
                  "Android 11, 12 and 14, other vendors, a report with an active tether."
-                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 142 rows (not compared with a second count).",
+                 " In a value read from the report text, ASCII control characters other than a tab are shown as spaces, and values longer than the limits named here are cut.\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints this section; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not. s20fe_a13 gave 142 rows (not compared with a second count).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "antenna",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 138 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 138 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 142 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -774,12 +707,6 @@ _MONTH_DAY = re.compile(r'^(\d{1,2})-(\d{1,2}) (\d{1,2}):(\d{1,2}):(\d{1,2})(?:\
 def _reports(context):
     """The bug report texts among the staged files, as (Source File label, Report) pairs."""
     return dumpstate_reader.load_reports(context.get_files_found(), context.get_relative_path, logfunc)
-
-
-def _source_path(context, reports):
-    """The staged files that were read; the matched files when none was a bug report."""
-    paths = [report.source.path for _label, report in reports] or sorted(str(path) for path in context.get_files_found())
-    return '\n'.join(dict.fromkeys(str(path) for path in paths))
 
 
 def _rows(report, table):
@@ -856,7 +783,7 @@ def _printed_utc(text):
 
 
 def _collect(context, table, service, build):
-    """``(rows, source path)`` over every report: ``build(report, label, item)`` gives one row for each item of the table."""
+    """``(rows, reports)`` over every report: ``build(report, label, item)`` gives one row for each item of the table."""
     rows = []
     reports = _reports(context)
     for label, report in reports:
@@ -865,7 +792,7 @@ def _collect(context, table, service, build):
             _log_cuts(label, report, service, [item.line for item in items])
         for item in items:
             rows.append(build(report, label, item))
-    return rows, _source_path(context, reports)
+    return rows, reports
 
 
 @artifact_processor
@@ -887,8 +814,8 @@ def bugreport_wifi_saved_networks(context):
                 item.protocols, item.mac_setting, item.random_mac, item.creator_uid, item.creator_name, item.update_uid,
                 item.update_name, item.connect_uid, item.most_recent, item.reboots, item.recent_failure, item.connect_choice,
                 item.carrier_id, item.subscription_id, item.line, label)
-    rows, source = _collect(context, 'wifi_networks', 'wifi', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'wifi_networks', 'wifi', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -903,8 +830,8 @@ def bugreport_wifi_connection_events(context):
         return (moment, item.start, item.ssid, item.bssid, item.duration, item.roam, item.result, item.l2_failure,
                 item.connectivity_failure, item.rssi, item.wifi_state, item.screen_on, item.channel, item.network_type,
                 item.nominator, item.creator, item.other, item.line, label)
-    rows, source = _collect(context, 'wifi_connections', 'wifi', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'wifi_connections', 'wifi', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -918,8 +845,8 @@ def bugreport_wifi_current_state(context):
         return (item.power, item.mode, item.ssid, item.bssid, item.mac, item.ip, item.security, item.supplicant, item.standard,
                 item.rssi, item.link_speed, item.tx_speed, item.rx_speed, item.frequency, item.net_id, item.metered,
                 item.last_bssid, item.link_properties, item.other, item.line, label)
-    rows, source = _collect(context, 'wifi_state', 'wifi', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'wifi_state', 'wifi', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -930,8 +857,8 @@ def bugreport_wifi_scan_results(context):
     def build(_report, label, item):
         return (item.table, item.bssid, item.frequency, item.rssi, item.rssi_detail, item.age, item.ssid, item.flags, item.line,
                 label)
-    rows, source = _collect(context, 'wifi_scan_results', 'wifiscanner', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'wifi_scan_results', 'wifiscanner', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -950,7 +877,7 @@ def bugreport_wifi_state_records(context):
         for service in ('wifi', 'wifiscanner', 'wifip2p'):
             _log_cuts(label, report, service, [item.line for item in items if item.service == service])
         rows.extend(build(report, label, item) for item in items)
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -967,7 +894,7 @@ def bugreport_wifi_service_log(context):
         for service in ('wifi', 'wifiscanner'):
             _log_cuts(label, report, service, [item.line for item in items if item.service == service])
         rows.extend(build(report, label, item) for item in items)
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -984,7 +911,7 @@ def bugreport_network_usage_buckets(context):
             rows.append((_epoch(item.start), item.start, item.bucket_seconds, item.table, item.uid, item.net_set, item.tag,
                          item.identity, item.rx_bytes, item.rx_packets, item.tx_bytes, item.tx_packets, item.operations,
                          item.extra, item.origin, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -993,18 +920,8 @@ def bugreport_netpolicy_uid_entries(context):
 
     def build(_report, label, item):
         return item.group, item.uid, item.value, item.line, label
-    rows, source = _collect(context, 'policy_uids', 'netpolicy', build)
-    return headers, rows, source
-
-
-@artifact_processor
-def bugreport_netpolicy_settings(context):
-    headers = ('Group', 'Name', 'Value (as printed)', 'Source Line', 'Source File')
-
-    def build(_report, label, item):
-        return item.group, item.name, item.value, item.line, label
-    rows, source = _collect(context, 'policy_settings', 'netpolicy', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'policy_uids', 'netpolicy', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1014,8 +931,8 @@ def bugreport_netpolicy_events(context):
     def build(report, label, item):
         moment, note = _policy_wall(report, item.time_text)
         return moment, item.time_text, note, item.log, item.message, item.line, label
-    rows, source = _collect(context, 'policy_events', 'netpolicy', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'policy_events', 'netpolicy', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1028,8 +945,8 @@ def bugreport_connected_networks(context):
         return (_printed_utc(item.created), item.created, item.network_id, item.default, item.info, item.interface,
                 item.addresses, item.dns, item.domains, item.routes, item.transports, item.capabilities, item.signal,
                 item.ssid, item.score, item.line, label)
-    rows, source = _collect(context, 'connectivity_networks', 'connectivity', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'connectivity_networks', 'connectivity', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1044,22 +961,8 @@ def bugreport_network_interfaces(context):
                 item.qlen, item.link_type, item.link_address, item.broadcast, item.rx_bytes, item.rx_packets, item.rx_errors,
                 item.rx_dropped, item.rx_overrun, item.rx_mcast, item.tx_bytes, item.tx_packets, item.tx_errors,
                 item.tx_dropped, item.tx_carrier, item.tx_collisions, item.line, label)
-    rows, source = _collect(context, 'interfaces', None, build)
-    return headers, rows, source
-
-
-@artifact_processor
-def bugreport_interface_counters(context):
-    headers = ('Interface', 'RX Bytes', 'RX Packets', 'RX Errs', 'RX Drop', 'RX Fifo', 'RX Frame', 'RX Compressed',
-               'RX Multicast', 'TX Bytes', 'TX Packets', 'TX Errs', 'TX Drop', 'TX Fifo', 'TX Colls', 'TX Carrier',
-               'TX Compressed', 'Source Line', 'Source File')
-
-    def build(_report, label, item):
-        return (item.name, item.rx_bytes, item.rx_packets, item.rx_errs, item.rx_drop, item.rx_fifo, item.rx_frame,
-                item.rx_compressed, item.rx_multicast, item.tx_bytes, item.tx_packets, item.tx_errs, item.tx_drop,
-                item.tx_fifo, item.tx_colls, item.tx_carrier, item.tx_compressed, item.line, label)
-    rows, source = _collect(context, 'interface_counters', None, build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'interfaces', None, build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1072,8 +975,8 @@ def bugreport_dns_servers(context):
         return (item.net_id, item.server, item.total, item.successes, item.errors, item.timeouts, item.internal_errors,
                 item.rtt_ms, item.last_sample, item.interfaces, item.search_domains, item.private_mode, item.transport,
                 item.metered, item.line, label)
-    rows, source = _collect(context, 'dns_servers', 'dnsresolver', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'dns_servers', 'dnsresolver', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1082,8 +985,8 @@ def bugreport_private_dns_log(context):
 
     def build(_report, label, item):
         return item.time_text, item.net_id, item.server, item.state, item.line, label
-    rows, source = _collect(context, 'private_dns', 'dnsresolver', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'private_dns', 'dnsresolver', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1094,20 +997,8 @@ def bugreport_open_sockets(context):
     def build(_report, label, item):
         return (item.protocol, item.recv_q, item.send_q, item.local, item.foreign, item.state, item.uid, item.inode,
                 item.program, item.line, label)
-    rows, source = _collect(context, 'inet_sockets', None, build)
-    return headers, rows, source
-
-
-@artifact_processor
-def bugreport_unix_sockets(context):
-    headers = ('Protocol', 'Reference Count', 'Flags', 'Socket Type', 'State', 'Inode', 'Program', 'Path (as printed)',
-               'Source Line', 'Source File')
-
-    def build(_report, label, item):
-        return (item.protocol, item.ref_count, item.flags, item.socket_type, item.state, item.inode, item.program, item.path,
-                item.line, label)
-    rows, source = _collect(context, 'unix_sockets', None, build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'inet_sockets', None, build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1118,8 +1009,8 @@ def bugreport_socket_details(context):
     def build(_report, label, item):
         return (item.netid, item.state, item.recv_q, item.send_q, item.local, item.peer, item.uid, item.inode, item.socket,
                 item.timer, item.users, item.other, item.info, item.line, label)
-    rows, source = _collect(context, 'socket_state', None, build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'socket_state', None, build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1129,8 +1020,8 @@ def bugreport_tethering_log(context):
     def build(report, label, item):
         moment, _note = _wall(report, item.time_text)
         return moment, item.time_text, item.message, item.line, label
-    rows, source = _collect(context, 'tethering_log', 'tethering', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'tethering_log', 'tethering', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1139,5 +1030,5 @@ def bugreport_tethering_state(context):
 
     def build(_report, label, item):
         return item.group, item.name, item.value, item.line, label
-    rows, source = _collect(context, 'tethering_state', 'tethering', build)
-    return headers, rows, source
+    rows, reports = _collect(context, 'tethering_state', 'tethering', build)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())

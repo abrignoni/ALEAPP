@@ -685,74 +685,6 @@ class UserReader(Reader):
 
 
 # ---------------------------------------------------------------------------------------------
-# battery service, thermal service
-# ---------------------------------------------------------------------------------------------
-class BatteryServiceReader(Reader):
-    """``dumpsys battery``: the ``name: value`` lines of the Battery Service state."""
-    kind = 'service'
-    name = 'battery'
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body or body.startswith(HEAD_SKIP) or ': ' not in body:
-            return
-        name, _sep, value = body.partition(': ')
-        add(self.report, 'battery_facts', _fact(name, value, line_no))
-
-
-ThermalRow = collections.namedtuple('ThermalRow', 'group kind name item_type value status detail line')
-_THERMAL_ITEM = re.compile(r'^(Temperature|CoolingDevice|TemperatureThreshold)\{(.*)\}$')
-
-
-class ThermalReader(Reader):
-    """``dumpsys thermalservice``: status lines, the temperatures, cooling devices and thresholds the dump prints."""
-    kind = 'service'
-    name = 'thermalservice'
-
-    def __init__(self, report, section):
-        Reader.__init__(self, report, section)
-        self.group = ''
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body or body.startswith(HEAD_SKIP):
-            return
-        found = _THERMAL_ITEM.match(body)
-        if found:
-            kind = {'Temperature': 'Temperature', 'CoolingDevice': 'Cooling Device',
-                    'TemperatureThreshold': 'Threshold'}[found.group(1)]
-            inner = found.group(2)
-            if kind == 'Threshold':
-                name = inner.partition('mName=')[2].partition(',')[0]
-                item_type = inner.partition('mType=')[2].partition(',')[0]
-                detail = inner.partition('mName=')[2].partition(',')[2].strip()
-                add(self.report, 'thermal', ThermalRow(self.group, kind, tidy(name), tidy(item_type), '', '', tidy(detail)[:VALUE_CHARS], line_no))
-            else:
-                values = {}
-                for part in inner.split(', '):
-                    key, equals, value = part.partition('=')
-                    if equals:
-                        values[key] = value
-                add(self.report, 'thermal', ThermalRow(self.group, kind, tidy(values.get('mName', '')), tidy(values.get('mType', '')),
-                                                       tidy(values.get('mValue', '')), tidy(values.get('mStatus', '')), '', line_no))
-            return
-        if body.startswith('['):
-            add(self.report, 'thermal', ThermalRow(self.group, 'Status', 'Values', '', tidy(body)[:200], '', '', line_no))
-        elif not text.startswith((' ', '\t')):
-            name, separator, value = body.partition(':')
-            if separator and value.strip():
-                self.group = ''
-                add(self.report, 'thermal', ThermalRow('', 'Status', tidy(name)[:200], '', tidy(value.strip())[:200], '', '', line_no))
-            else:
-                self.group = tidy(name)[:200]
-        elif ':' in body and not body.endswith(':'):
-            name, _sep, value = body.partition(':')
-            add(self.report, 'thermal', ThermalRow(self.group, 'Status', tidy(name)[:200], '', tidy(value.strip())[:200], '', '', line_no))
-        else:
-            bump(self.report, 'thermal_unread')
-
-
-# ---------------------------------------------------------------------------------------------
 # power
 # ---------------------------------------------------------------------------------------------
 PowerFact = collections.namedtuple('PowerFact', 'block name value line')
@@ -1009,125 +941,6 @@ class PsReader(Reader):
 
 
 # ---------------------------------------------------------------------------------------------
-# meminfo
-# ---------------------------------------------------------------------------------------------
-MemoryEntry = collections.namedtuple('MemoryEntry', 'basis kilobytes process pid note user swap_kilobytes line')
-MemoryProcess = collections.namedtuple(
-    'MemoryProcess', 'pid process pss_total private_dirty shared_dirty swap_pss rss_total heap_size heap_alloc heap_free '
-                     'native_heap_pss dalvik_heap_pss java_heap native_heap code stack graphics private_other system views '
-                     'activities line')
-MemoryFact = collections.namedtuple('MemoryFact', 'name value line')
-_MEM_ENTRY = re.compile(r'^([\d,]+)K: (.*?) \(pid (\d+)(?: / ([^)]*))?\)\s*(?:\(user (\d+)\))?\s*(?:\(\s*([\d,]+)K in swap\))?$')
-_MEM_HEADER = re.compile(r'^\*\* MEMINFO in pid (\d+) \[(.*)\] \*\*$')
-_MEM_ROW = re.compile(r'^\s*(?P<label>.*?)\s+(?P<numbers>-?\d+(?:\s+-?\d+)*)\s*$')
-MEM_FACT_NAMES = ('Total RAM', 'Free RAM', 'Used RAM', 'Lost RAM', 'ZRAM', 'Tuning', 'DMA-BUF', 'DMA-BUF Heaps', 'DMA-BUF Heaps pool',
-                  'GPU', 'Kernel CMA')
-MEM_SUMMARY_FIELDS = {'Java Heap': 'java_heap', 'Native Heap': 'native_heap', 'Code': 'code', 'Stack': 'stack',
-                      'Graphics': 'graphics', 'Private Other': 'private_other', 'System': 'system'}
-
-
-class MeminfoReader(Reader):
-    """``dumpsys meminfo``: the process lists, the per process blocks and the memory totals the dump prints."""
-    kind = 'service'
-    name = 'meminfo'
-
-    def __init__(self, report, section):
-        Reader.__init__(self, report, section)
-        self.mode = ''
-        self.basis = ''
-        self.block = None
-        self.header = []
-        self.names = []
-
-    def _close_block(self):
-        block = self.block
-        self.block = None
-        if block is None:
-            return
-        total = block['heap'].get('TOTAL', {})
-        if not total and not block['summary']:
-            bump(self.report, 'meminfo_blocks_unread')
-            return
-        summary = block['summary']
-        add(self.report, 'memory_processes', MemoryProcess(
-            block['pid'], block['process'], total.get('Pss Total'), total.get('Private Dirty'), total.get('Shared Dirty'),
-            total.get('SwapPss Dirty'), total.get('Rss Total'), total.get('Heap Size'), total.get('Heap Alloc'),
-            total.get('Heap Free'), block['heap'].get('Native Heap', {}).get('Pss Total'),
-            block['heap'].get('Dalvik Heap', {}).get('Pss Total'), summary.get('java_heap'), summary.get('native_heap'),
-            summary.get('code'), summary.get('stack'), summary.get('graphics'), summary.get('private_other'),
-            summary.get('system'), block['objects'].get('Views'), block['objects'].get('Activities'), block['line']))
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body:
-            if self.mode == 'list':
-                self.mode = ''
-            return
-        header = _MEM_HEADER.match(body)
-        if header:
-            self._close_block()
-            self.block = {'pid': to_int(header.group(1)), 'process': tidy(header.group(2))[:400], 'heap': {}, 'summary': {},
-                          'objects': {}, 'line': line_no}
-            self.mode, self.header, self.names = 'heap', [], []
-            return
-        if body.startswith('Total ') and ' by ' in body and body.endswith(':'):
-            self._close_block()
-            self.basis = body.split(' ')[1] if body.startswith(('Total PSS by process', 'Total RSS by process')) else ''
-            self.mode = 'list' if self.basis else ''
-            return
-        if self.mode == 'list':
-            found = _MEM_ENTRY.match(body)
-            if found:
-                add(self.report, 'memory_entries', MemoryEntry(self.basis, to_int(found.group(1).replace(',', '')), tidy(found.group(2))[:400],
-                                                               to_int(found.group(3)), tidy(found.group(4) or '')[:100],
-                                                               to_int(found.group(5)), to_int((found.group(6) or '').replace(',', '')), line_no))
-            else:
-                bump(self.report, 'memory_entry_unread')
-            return
-        uptime = re.match(r'^Uptime: (\d+) Realtime: (\d+)$', body)
-        if uptime:
-            add(self.report, 'memory_facts', MemoryFact('Uptime', uptime.group(1), line_no))
-            add(self.report, 'memory_facts', MemoryFact('Realtime', uptime.group(2), line_no))
-            return
-        for name in MEM_FACT_NAMES:
-            if body.startswith(name + ':'):
-                add(self.report, 'memory_facts', MemoryFact(name, tidy(body[len(name) + 1:].strip())[:VALUE_CHARS], line_no))
-                return
-        if self.block is not None:
-            self._block_line(text, body)
-
-    def _block_line(self, text, body):
-        block = self.block
-        if body in ('Dalvik Details', 'App Summary', 'Objects', 'SQL', 'DATABASES', 'Asset Allocations', 'Unreachable memory'):
-            self.mode = {'App Summary': 'summary', 'Objects': 'objects'}.get(body, '')
-            return
-        if self.mode == 'heap':
-            tokens = body.split()
-            if tokens[0] == 'Pss' and 'Heap' in tokens:
-                self.header = tokens
-                return
-            if self.header and tokens[0] == 'Total' and not self.names:
-                self.names = [' '.join(pair) for pair in zip(self.header, tokens)]
-                return
-            found = _MEM_ROW.match(text)
-            if found and self.names and not body.startswith('---'):
-                label = found.group('label').strip()
-                if label in ('Native Heap', 'Dalvik Heap', 'TOTAL'):
-                    block['heap'][label] = dict(zip(self.names, [int(number) for number in found.group('numbers').split()]))
-        elif self.mode == 'summary':
-            found = re.match(r'^([A-Za-z ]+?):\s+(\d+)(?:\s+(\d+))?\s*$', body)
-            if found and found.group(1) in MEM_SUMMARY_FIELDS:
-                block['summary'][MEM_SUMMARY_FIELDS[found.group(1)]] = int(found.group(2))
-        elif self.mode == 'objects':
-            for name, number in re.findall(r'([A-Za-z]+(?: [A-Za-z]+)*):\s+(\d+)', body):
-                if name in ('Views', 'Activities'):
-                    block['objects'][name] = int(number)
-
-    def finish(self):
-        self._close_block()
-
-
-# ---------------------------------------------------------------------------------------------
 # batterystats
 # ---------------------------------------------------------------------------------------------
 BatteryEvent = collections.namedtuple('BatteryEvent', 'form time_text anchor delta_ms level state marker changes line')
@@ -1358,19 +1171,16 @@ class BatteryStatsReader(Reader):
             self._flush_power()
 
 
-READERS = [AccountReader, ContentReader, BackupReader, UserReader, BatteryServiceReader, ThermalReader, PowerReader,
-           DeviceIdleReader, ProcStatsReader, PsReader, MeminfoReader, BatteryStatsReader]
+READERS = [AccountReader, ContentReader, BackupReader, UserReader, PowerReader,
+           DeviceIdleReader, ProcStatsReader, PsReader, BatteryStatsReader]
 READ_BY = {
-    ('service', 'account'): 'Accounts; Account History; Account Authenticators; Account Visibility',
-    ('service', 'content'): 'Sync Adapter Status; Sync Recent History; Sync Adapter Last Syncs; Sync Jobs; Sync State',
+    ('service', 'account'): 'Accounts; Account History; Account Visibility',
+    ('service', 'content'): 'Sync Adapter Status; Sync Recent History; Sync Adapter Last Syncs; Sync Jobs',
     ('service', 'backup'): 'Backup State; Backup Transports; Backup Package State; Backup Participants; Backup Queues',
     ('service', 'user'): 'Users; User Manager Facts',
-    ('service', 'battery'): 'Battery Service State',
-    ('service', 'thermalservice'): 'Thermal Service State',
-    ('service', 'power'): 'Power Manager State; Power Wake Locks; Power Events',
-    ('service', 'deviceidle'): 'Device Idle State; Device Idle History',
+    ('service', 'power'): 'Power Manager State; Power Events',
+    ('service', 'deviceidle'): 'Device Idle History',
     ('service', 'procstats'): 'Process Stats',
     ('command', 'PROCESSES AND THREADS'): 'Process Threads',
-    ('service', 'meminfo'): 'Memory By Process; Memory Process Detail; Memory Summary',
-    ('service', 'batterystats'): 'Battery History; Battery Daily Summary; Battery Package Changes; Battery Power Use; Battery Wake Locks',
+    ('service', 'batterystats'): 'Battery History; Battery Daily Summary; Battery Package Changes; Battery Power Use',
 }
