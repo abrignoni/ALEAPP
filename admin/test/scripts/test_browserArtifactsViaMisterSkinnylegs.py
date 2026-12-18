@@ -132,6 +132,30 @@ class TypedTimeColumnTests(SimpleCacheWithUnopenableFilesTests):
         self.assertEqual(rows[0][1], datetime.datetime(2026, 12, 9))
 
 
+class RobloxSortIndexTests(SimpleCacheWithUnopenableFilesTests):
+    """The Roblox plugin decodes sort_index as Unix milliseconds; the stored number is reported."""
+
+    def _conversations(self, rows_in):
+        spec = SimpleNamespace(name='Roblox Chat Conversations', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs',
+                               SimpleNamespace(run_plugin_on_path=lambda **_k: SimpleNamespace(result=rows_in))), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'Roblox Chat Conversations': spec}), \
+                mock.patch.object(module, 'logfunc'):
+            return module.roblox_chat_conversations_msl_plugin.__wrapped__(self._context())
+
+    def test_sort_index_is_reported_as_stored(self):
+        epoch = datetime.datetime(1970, 1, 1)
+        rows_in = [
+            {'conversation id': 'a', 'last activity': epoch + datetime.timedelta(milliseconds=1734470000123)},
+            {'conversation id': 'b', 'last activity': epoch + datetime.timedelta(milliseconds=1.5)},
+            {'conversation id': 'c', 'last activity': None},
+        ]
+        headers, rows, _ = self._conversations(rows_in)
+        self.assertEqual(headers, ['Profile Path', 'conversation id', 'sort index (as stored)'])
+        self.assertEqual([r[2] for r in rows], [1734470000123, 1.5, None])
+        self.assertIsInstance(rows[0][2], int)
+
+
 def _reader_utf16_decode(path):
     """What the pinned reader returns for a path Chromium on Android pickled: a byte count, the
     UTF-8 bytes padded to four, of which it decodes up to twice the count as UTF-16-LE."""
