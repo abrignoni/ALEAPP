@@ -1,7 +1,7 @@
 """Telegram X (org.thunderdog.challegram): accounts, chats, messages and users from TDLib's stores.
 
 Telegram X is built on TDLib, not on Telegram's Android source, so it keeps no cache4.db. Each
-signed-in account has a ``files/tdlib<N>/`` folder (``tdlib`` for the first) holding TDLib's
+account has a ``files/tdlib<N>/`` folder (``tdlib`` for the first) holding TDLib's
 ``td.binlog`` and ``db.sqlite`` with its -wal.
 
 Both are encrypted, and both open without anything from outside the extraction. Telegram X sets
@@ -26,7 +26,7 @@ reply counters' preview of channels) leave that message's text undecoded, and th
 __artifacts_v2__ = {
     "telegram_x_accounts": {
         "name": "Telegram X - Accounts",
-        "description": "Accounts signed in to Telegram X: each TDLib account folder, the account's "
+        "description": "Telegram X accounts found on the device: each TDLib account folder, the account's "
                        "user and whether its database was read.",
         "author": "@prcharan592",
         "creation_date": "2026-12-18",
