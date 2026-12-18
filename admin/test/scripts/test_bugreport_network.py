@@ -670,8 +670,9 @@ class NarrowingTests(unittest.TestCase):
                 ('Status for all known UIDs', 10300,
                  'state=null blocked_state={blocked=METERED_USER_RESTRICTED,allowed=NONE,effective=METERED_USER_RESTRICTED}', 8, 'a'),
                 ('Status for all known UIDs', 10500, 'state=null blocked_state={blocked=APP_BACKGROUND,allowed=NONE,effective=APP_BACKGROUND}', 9, 'a'),
+                ('Status for all known UIDs', 10600, 'state=null blocked_state={blocked=DATA_SAVER,allowed=NONE,effective=DATA_SAVER}', 11, 'a'),
                 ('Policy for UIDs', 1000, 'policy=4 (ALLOW_METERED_BACKGROUND)', 10, 'b')]
-        self.assertEqual([row[3] for row in artifacts._policy_rows_set_by_choice(rows)], [2, 3, 6, 8, 10])
+        self.assertEqual([row[3] for row in artifacts._policy_rows_set_by_choice(rows)], [2, 3, 6, 8, 11, 10])
 
 
 if __name__ == '__main__':

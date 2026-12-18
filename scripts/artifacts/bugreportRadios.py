@@ -509,8 +509,9 @@ __artifacts_v2__ = {
     },
     "bugreport_telephony_state_records": {
         "name": "Bug Report - Telephony State Machine Records",
-        "description": "The state machine records of the SMS and cell broadcast handlers in the isms service dump of an "
-                       "Android bug report text that record an incoming message, with the time, states and event as printed.",
+        "description": "The state machine records of the SMS and cell broadcast handlers in the telephony service dumps of "
+                       "an Android bug report text (isms in the reports examined) that record an incoming message, with the "
+                       "time, states and event as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-18",
@@ -523,21 +524,24 @@ __artifacts_v2__ = {
                  " or a cell broadcast handler record (CellBroadcastHandler, GsmCellBroadcastHandler, "
                  "CdmaServiceCategoryProgramHandler) whose event is printed as 1(0x1), EVENT_NEW_SMS_MESSAGE in "
                  "https://android.googlesource.com/platform/packages/modules/CellBroadcastService/+/f6138f08946d96a77c8d9c1062ecf76c82240750/src/com/android/cellbroadcastservice/WakeLockStateMachine.java#52."
-                 " The other records (start accepting SMS, wake lock release, return to idle and the like) are the "
-                 "handler's own housekeeping and are not listed. State Machine is the handler, Position the number n, "
-                 "Processed In, From and To the processed, org and dest states and Message the what= text, as printed."
-                 " A record says that the handler logged that event; it holds no message text, sender or recipient. A "
-                 "handler keeps only its latest records (20 by default), so a message older than those is not listed "
-                 "and no rows says nothing about earlier messages.\nTime As Printed has no year: Time (UTC) takes it as"
-                 " in Bug Report - Bluetooth Events.\nEvidence tiers. The rec[n] parsing is data-proven on five real "
-                 "bug reports (Samsung A-series and S-series on Android 16, Huawei on Android 10, Motorola on Android "
-                 "15 and a Transsion-brand phone on Android 10), where the rows equalled the rec[n] lines counted in "
-                 "the raw text. The event rule is source-verified (the AOSP lines cited above, the same names on "
-                 "Android 13 and 16) and was not exercised on the corpus. Not examined: Android 11, 12 and 14, other "
-                 "vendors.\nOn the corpus the isms dump of s20fe_a13 and of the two emulator reports lists 10 records "
-                 "each, none of an incoming message.\nSource File is shown when the rows come from more than one bug "
-                 "report, or from a text inside a zip (it then names the zip member); with one plain text, that text "
-                 "is the source file of the artifact.",
+                 " One message can leave several records, because the handler defers it and processes it again, so "
+                 "rows are not a count of messages. The other records (start accepting SMS, wake lock release, return "
+                 "to idle and the like) are the handler's own housekeeping and are not listed. State Machine is the "
+                 "handler, Position the number n, Processed In, From and To the processed, org and dest states and "
+                 "Message the what= text, as printed. A record says that the handler logged that event; it holds no "
+                 "message text, sender or recipient. A handler keeps only its latest records (20 by default, "
+                 "https://android.googlesource.com/platform/frameworks/libs/modules-utils/+/810bd8c57bb39c232cad66e5aa007839dd4e55e3/java/com/android/internal/util/StateMachine.java#579),"
+                 " so a message older than those is not listed and no rows says nothing about earlier messages.\nTime "
+                 "As Printed has no year: Time (UTC) takes it as in Bug Report - Bluetooth Events.\nEvidence tiers. The"
+                 " rec[n] parsing is data-proven on five real bug reports (Samsung A-series and S-series on Android "
+                 "16, Huawei on Android 10, Motorola on Android 15 and a Transsion-brand phone on Android 10), where "
+                 "the rows equalled the rec[n] lines counted in the raw text, before the event rule was added. The "
+                 "event rule is source-verified (the AOSP lines cited above, the same names on Android 13 and 16) and "
+                 "was not exercised on the corpus. Not examined: Android 11, 12 and 14, other vendors.\nOn the corpus "
+                 "the isms dump of s20fe_a13 and of the two emulator reports lists 10 records each, none of an "
+                 "incoming message.\nSource File is shown when the rows come from more than one bug report, or from a "
+                 "text inside a zip (it then names the zip member); with one plain text, that text is the source file "
+                 "of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
