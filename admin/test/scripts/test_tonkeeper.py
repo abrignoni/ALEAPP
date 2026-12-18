@@ -32,8 +32,8 @@ DAPP_HEADERS = ('Connected', 'Android User', 'dApp Name', 'dApp URL', 'Wallet Ad
                 'Wallet ID',
                 'Network', 'Connection Type', 'Provider', 'Client ID')
 SPAM_HEADERS = ('Event Time', 'Android User', 'Account', 'Network', 'Scam per TonAPI', 'Action Type', 'Status',
-                'Description', 'Value', 'Sender', 'Recipient', 'Amount (smallest unit)', 'Asset', 'Comment',
-                'Event ID', 'In Progress')
+                'Description', 'Value', 'Sender', 'Recipient', 'Amount (smallest unit)', 'Asset', 'Jetton Address',
+                'Comment', 'Event ID', 'In Progress')
 
 
 def digest(path):
@@ -299,8 +299,9 @@ class TonkeeperArtifacts(unittest.TestCase):
         ton = by_id['ee' * 32]
         self.assertEqual((ton['Scam per TonAPI'], ton['Action Type'], ton['Status'], ton['Value']),
                          ('Yes', 'TonTransfer', 'ok', '0.000000001 TON'))
-        self.assertEqual((ton['Sender'], ton['Amount (smallest unit)'], ton['Asset'], ton['Comment']),
-                         (fixture.SENDER, '1', 'TON', 'synthetic comment'))
+        self.assertEqual((ton['Sender'], ton['Amount (smallest unit)'], ton['Asset'], ton['Jetton Address'],
+                          ton['Comment']),
+                         (fixture.SENDER, '1', 'TON', '', 'synthetic comment'))
         self.assertEqual((ton['Account'], ton['Network'], ton['In Progress']),
                          (fixture.KNOWN_ADDRESSES[(fixture.KEY_ZERO, -239)][0], 'mainnet', 'No'))
         self.assertEqual(ton['Event Time'], module._utc(fixture.T0_SECONDS + 300, 'seconds'))  # pylint: disable=protected-access
@@ -308,8 +309,11 @@ class TonkeeperArtifacts(unittest.TestCase):
         self.assertEqual((jetton['Scam per TonAPI'], jetton['Status'], jetton['Asset'], jetton['Amount (smallest unit)'],
                           jetton['Recipient'], jetton['Description']),
                          ('No', 'failed', 'SYN', '2500000000', fixture.SENDER, 'Sent 2.5 SYN'))
+        # the jetton's address from JettonPreview.address, so two jettons with one symbol stay apart
+        self.assertEqual(jetton['Jetton Address'], '0:' + '55' * 32)
         empty = by_id['aa' * 31 + 'ab']
-        self.assertEqual((empty['Action Type'], empty['Sender'], empty['Scam per TonAPI']), ('', '', 'Yes'))
+        self.assertEqual((empty['Action Type'], empty['Sender'], empty['Jetton Address'], empty['Scam per TonAPI']),
+                         ('', '', '', 'Yes'))
         self.assertIn('1 spam row(s) without a readable JSON body skipped', log.call_args.args[0])
         self.assertNotIn(fixture.EVENTS_SENTINEL.decode(), repr(rows))
 

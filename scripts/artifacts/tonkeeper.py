@@ -38,7 +38,10 @@ Sources, Tonkeeper's published Android code at commit 67154ca2ec75f62a46cc392657
   unmarked (apps/wallet/data/events/src/main/java/com/tonapps/wallet/data/events/EventsRepository.kt#L208-L210, #L222-L246, #L268-L269).
   The events table is written by insertEvent (DatabaseSource.kt#L104-L110), which nothing calls.
   The AccountEvent, Action, TonTransferAction and JettonTransferAction fields are TonAPI's
-  (tonapi/tonkeeper/src/main/kotlin/io/tonapi/models/).
+  (tonapi/tonkeeper/src/main/kotlin/io/tonapi/models/). JettonTransferAction.jetton is a
+  JettonPreview whose address field is typed as an address in TonAPI's spec (api/tonapi.yaml,
+  JettonPreview; models/JettonPreview.kt#L19-L20); the app takes the same field as the token's
+  address (apps/wallet/api/src/main/java/com/tonapps/wallet/api/extensions/JettonExt.kt#L23).
 * backup.backup: date is epoch milliseconds (apps/wallet/data/backup/src/main/java/com/tonapps/wallet/data/backup/source/LocalDataSource.kt#L61-L74).
 """
 
@@ -199,7 +202,10 @@ __artifacts_v2__ = {
                  "Status, Description and Value are the action's type, status and simple_preview description "
                  "and value as TonAPI sent them. Sender, Recipient, Amount (smallest unit), Asset and Comment "
                  "come from a TonTransfer (Asset TON, amount in nanoton) or JettonTransfer (Asset the jetton's "
-                 "symbol, amount in its smallest unit) action and are blank for other action types. An "
+                 "symbol, amount in its smallest unit) action and are blank for other action types. Jetton "
+                 "Address is the jetton's address from a JettonTransfer action, as TonAPI sent it (the field the "
+                 "app uses as the token's address); two jettons can carry the same symbol, and the address tells "
+                 "them apart. It is blank for other action types. An "
                  "encrypted comment is not decrypted. A body that is not valid JSON is logged and skipped.\n"
                  "A database with a pending rollback journal is read from a temporary copy where SQLite rolls "
                  "the journal back (scripts/sqlite_journal.py), so its rows show the database with the journal's "
@@ -211,7 +217,8 @@ __artifacts_v2__ = {
                  "marked in the report: the run log says which state was read, and a journal that was rolled back "
                  "is listed among the source files. A database for which neither passes is not read, and the run "
                  "log says so. This path was tested only on databases built for the tests.\n"
-                 "On the two real extractions tested, Network held mainnet, Scam per TonAPI held Yes, Status "
+                 "On the two real extractions tested, no action was a JettonTransfer, so Jetton Address was "
+                 "blank on every row; Network held mainnet, Scam per TonAPI held Yes, Status "
                  "held ok and In Progress held No on every row, and Android User and Account each held one "
                  "value on every row of one of them; every row matched an independent read of the JSON.\n"
                  "Not read: the events table of the same database. Tonkeeper's code at the commit cited in "
@@ -560,19 +567,21 @@ def _account(value):
 
 
 def _transfer(action):
-    """(sender, recipient, amount, asset, comment) of a TonTransfer or JettonTransfer action, else blanks."""
+    """(sender, recipient, amount, asset, jetton address, comment) of a TonTransfer or JettonTransfer action,
+    else blanks."""
     kind = action.get('type')
     detail = action.get(kind) if kind in ('TonTransfer', 'JettonTransfer') else None
     if not isinstance(detail, dict):
-        return '', '', '', '', ''
+        return '', '', '', '', '', ''
     if kind == 'TonTransfer':
-        asset = 'TON'
+        asset, jetton_address = 'TON', ''
     else:
-        jetton = detail.get('jetton')
-        asset = str(jetton.get('symbol') or '') if isinstance(jetton, dict) else ''
+        jetton = detail.get('jetton') if isinstance(detail.get('jetton'), dict) else {}
+        asset = str(jetton.get('symbol') or '')
+        jetton_address = str(jetton.get('address') or '')
     amount = detail.get('amount')
     return (_account(detail.get('sender')), _account(detail.get('recipient')),
-            '' if amount is None else str(amount), asset, str(detail.get('comment') or ''))
+            '' if amount is None else str(amount), asset, jetton_address, str(detail.get('comment') or ''))
 
 
 @artifact_processor
@@ -620,7 +629,7 @@ def tonkeeper_spam_events(context):
 
     data_headers = (
         ('Event Time', 'datetime'), 'Android User', 'Account', 'Network', 'Scam per TonAPI', 'Action Type',
-        'Status', 'Description', 'Value', 'Sender', 'Recipient', 'Amount (smallest unit)', 'Asset', 'Comment',
-        'Event ID', 'In Progress',
+        'Status', 'Description', 'Value', 'Sender', 'Recipient', 'Amount (smallest unit)', 'Asset',
+        'Jetton Address', 'Comment', 'Event ID', 'In Progress',
     )
     return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
