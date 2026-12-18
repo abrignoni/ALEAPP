@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Backup Participants",
+    "function_name": "bugreport_backup_participants",
+    "case_number": "casesynthetic_two_reports",
+    "number_of_columns": 4,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 354,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_backup_participants.casesynthetic_two_reports.zip",
+    "start_time": "2026-12-18T20:01:20.676903+00:00",
+    "end_time": "2026-12-18T20:01:20.727055+00:00",
+    "run_time_seconds": 0.002501249313354492,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "UID",
+    "Package",
+    "Source Line",
+    "Source File"
+  ],
+  "data": [
+    [
+      1000,
+      "com.example.settings",
+      272,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      1000,
+      "android",
+      273,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      10101,
+      "com.example.accounts",
+      275,
+      "Dump1/dumpstate.txt"
+    ],
+    [
+      1000,
+      "com.example.settings",
+      200,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      1000,
+      "android",
+      201,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ],
+    [
+      10101,
+      "com.example.accounts",
+      203,
+      "Dump2/bugreport-example-EXOLD-2026-11-02-10-15-30.txt"
+    ]
+  ]
+}

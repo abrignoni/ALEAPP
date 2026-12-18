@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - USB Manager State",
+    "function_name": "bugreport_usb_state",
+    "case_number": "casesynthetic_a15",
+    "number_of_columns": 6,
+    "number_of_rows": 17,
+    "total_data_size_bytes": 1032,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_usb_state.casesynthetic_a15.zip",
+    "start_time": "2026-12-18T20:01:47.752949+00:00",
+    "end_time": "2026-12-18T20:01:47.795488+00:00",
+    "run_time_seconds": 0.0016472339630126953,
+    "last_commit": {
+      "hash": "6f7f5f9969cf346451fc9d8dbbc704b25f1999a4",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T06:33:01-05:00",
+      "message": "Lead Fast Pair and Orgzly with their time; drop two bugreport logs from the timeline"
+    }
+  },
+  "headers": [
+    "Path",
+    "Value",
+    "Time As Printed",
+    "Time (UTC)",
+    "Time Note",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "device_manager.handler.current_functions_applied",
+      "true",
+      "",
+      null,
+      "",
+      192
+    ],
+    [
+      "device_manager.handler.connected",
+      "false",
+      "",
+      null,
+      "",
+      193
+    ],
+    [
+      "device_manager.handler.kernel_state",
+      "DISCONNECTED",
+      "",
+      null,
+      "",
+      194
+    ],
+    [
+      "device_manager.USB Event Log",
+      "UsbDeviceManager activity",
+      "",
+      null,
+      "",
+      196
+    ],
+    [
+      "device_manager.USB Event",
+      "USB intent: Intent { act=android.hardware.usb.action.USB_STATE flg=0x31000000 (has extras) }",
+      "11-02 06:05:38:034",
+      1793579738,
+      "",
+      198
+    ],
+    [
+      "device_manager.USB Event",
+      "USB intent: Intent { act=android.hardware.usb.action.USB_STATE flg=0x31000000 (has extras) }",
+      "11-02 06:05:38:039",
+      1793579738,
+      "",
+      199
+    ],
+    [
+      "host_manager.num_connects",
+      "0",
+      "",
+      null,
+      "",
+      203
+    ],
+    [
+      "port_manager.is_simulation_active",
+      "false",
+      "",
+      null,
+      "",
+      206
+    ],
+    [
+      "port_manager.usb_ports.port.id",
+      "port0",
+      "",
+      null,
+      "",
+      209
+    ],
+    [
+      "port_manager.usb_ports.port.supported_modes",
+      "dual",
+      "",
+      null,
+      "",
+      210
+    ],
+    [
+      "port_manager.usb_ports.status.connected",
+      "false",
+      "",
+      null,
+      "",
+      213
+    ],
+    [
+      "port_manager.usb_ports.status.current_mode",
+      "none",
+      "",
+      null,
+      "",
+      214
+    ],
+    [
+      "port_manager.usb_ports.status.role_combinations.power_role",
+      "no-power",
+      "",
+      null,
+      "",
+      216
+    ],
+    [
+      "port_manager.usb_ports.can_change_mode",
+      "true",
+      "",
+      null,
+      "",
+      219
+    ],
+    [
+      "port_manager.usb_ports.connected_at_millis",
+      "0",
+      "",
+      null,
+      "",
+      220
+    ],
+    [
+      "port_manager.usb_hal_version",
+      "13",
+      "",
+      null,
+      "",
+      222
+    ],
+    [
+      "alsa_manager.cards_parser",
+      "-1",
+      "",
+      null,
+      "",
+      225
+    ]
+  ]
+}

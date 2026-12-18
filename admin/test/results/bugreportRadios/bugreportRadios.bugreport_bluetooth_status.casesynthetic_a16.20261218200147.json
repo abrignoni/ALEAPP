@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - Bluetooth Adapter Status",
+    "function_name": "bugreport_bluetooth_status",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 3,
+    "number_of_rows": 14,
+    "total_data_size_bytes": 328,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_bluetooth_status.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:01:47.211638+00:00",
+    "end_time": "2026-12-18T20:01:47.246511+00:00",
+    "run_time_seconds": 0.0015017986297607422,
+    "last_commit": {
+      "hash": "6f7f5f9969cf346451fc9d8dbbc704b25f1999a4",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T06:33:01-05:00",
+      "message": "Lead Fast Pair and Orgzly with their time; drop two bugreport logs from the timeline"
+    }
+  },
+  "headers": [
+    "Item",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "enabled",
+      "true",
+      291
+    ],
+    [
+      "state",
+      "ON",
+      292
+    ],
+    [
+      "address",
+      "XX:XX:XX:XX:AA:01",
+      293
+    ],
+    [
+      "name",
+      "Example Phone BT",
+      294
+    ],
+    [
+      "time since enabled",
+      "02:58:14.660",
+      295
+    ],
+    [
+      "Bluetooth crashed (times)",
+      "0",
+      300
+    ],
+    [
+      "BLE apps registered",
+      "2",
+      302
+    ],
+    [
+      "ConnectionState",
+      "STATE_DISCONNECTED",
+      315
+    ],
+    [
+      "State",
+      "ON",
+      316
+    ],
+    [
+      "MaxConnectedAudioDevices",
+      "2",
+      317
+    ],
+    [
+      "A2dpOffloadEnabled",
+      "false",
+      318
+    ],
+    [
+      "Discovering",
+      "false",
+      319
+    ],
+    [
+      "DiscoveryEndMs",
+      "0",
+      320
+    ],
+    [
+      "ScanMode",
+      "SCAN_MODE_CONNECTABLE",
+      329
+    ]
+  ]
+}

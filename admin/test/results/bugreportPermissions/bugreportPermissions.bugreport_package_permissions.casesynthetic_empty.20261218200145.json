@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "module_name": "bugreportPermissions",
+    "artifact_name": "Bug Report - Package Permissions",
+    "function_name": "bugreport_package_permissions",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 9,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportPermissions/testdata.bugreportPermissions.bugreport_package_permissions.casesynthetic_empty.zip",
+    "start_time": "2026-12-18T20:01:45.574005+00:00",
+    "end_time": "2026-12-18T20:01:45.621358+00:00",
+    "run_time_seconds": 0.0008139610290527344,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Package Or Shared User",
+    "Holder Type",
+    "App ID",
+    "Permission Type",
+    "User",
+    "Permission",
+    "Granted",
+    "Flags (as printed)",
+    "Source Line"
+  ],
+  "data": []
+}

@@ -518,7 +518,8 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(facts['Report time (UTC)'][1], '2026-11-02 09:15:30')
         self.assertEqual(facts['Time zone used for UTC values'][1], 'Europe/Paris')
         self.assertEqual(facts['persist.sys.timezone'][2], 'getprop')
-        self.assertEqual(facts['Kernel'][4], 'Dump/dumpstate.txt')
+        self.assertNotIn('Source File', _headers)          # one report: the source path names it
+        self.assertEqual(_source, str(path))
 
     def test_identifiers_are_rows_of_device_identifiers_only(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))
@@ -528,7 +529,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(by_name[('ro.serialno', 'getprop')][1], 'SYNTH0000EXAMPLE')
         self.assertIn(('Command line', 'header'), by_name)
         self.assertEqual(by_name[('androidboot.serialno', 'bootconfig')][1], '"SYNTH0000EXAMPLE"')
-        self.assertEqual(by_name[('ro.serialno', 'getprop')][4], 'Dump/dumpstate.txt')
+        self.assertEqual(_source, str(path))
         fact_keys = {(row[0], row[2]) for row in facts}
         self.assertFalse(fact_keys & set(by_name))
         self.assertFalse([row for row in facts if row[2] == 'bootconfig' or row[0] in reader.IDENTIFIER_PROPERTIES
@@ -553,7 +554,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(by_name['package'][1], 'dumpsys service')
         self.assertEqual(by_name['package'][5], 0.321)
         self.assertEqual(by_name['package'][6], None)
-        self.assertEqual(by_name['package'][7], 'Installed Packages; Package Times; Package Permissions; Permission Definitions')
+        self.assertEqual(by_name['package'][7], 'Installed Packages; Package Times; Package Permissions')
         self.assertEqual(by_name['DUMPSYS CRITICAL'][1], 'dumpsys group')
         self.assertEqual(by_name['DUMPSYS'][7], 'not read')
         self.assertTrue(all(row[3] >= row[2] for row in rows))
@@ -597,7 +598,8 @@ class ArtifactTests(unittest.TestCase):
                           fixture.bug_report_zip('a16'))
         _headers, rows, _source = self.run_artifact(device.bugreport_packages, path)
         self.assertEqual(len(rows), 52)
-        self.assertTrue(rows[0][-1].endswith('bugreport-example.zip!/bugreport-example-EXAMPLE-2026-11-02-10-15-30.txt'))
+        self.assertNotIn('Source File', _headers)
+        self.assertEqual(_source, str(path))
 
 
 if __name__ == '__main__':

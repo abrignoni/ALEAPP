@@ -98,18 +98,6 @@
           "headers": [],
           "data": []
         }
-      },
-      "bugreport_vendor_services": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
       }
     }
   },
@@ -202,18 +190,6 @@
         }
       },
       "bugreport_reset_reasons": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_vendor_services": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -326,18 +302,6 @@
           "headers": [],
           "data": []
         }
-      },
-      "bugreport_vendor_services": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
       }
     }
   },
@@ -430,18 +394,6 @@
         }
       },
       "bugreport_reset_reasons": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_vendor_services": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -554,18 +506,6 @@
           "headers": [],
           "data": []
         }
-      },
-      "bugreport_vendor_services": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
       }
     }
   },
@@ -658,18 +598,6 @@
         }
       },
       "bugreport_reset_reasons": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_vendor_services": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -782,18 +710,6 @@
           "headers": [],
           "data": []
         }
-      },
-      "bugreport_vendor_services": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
       }
     }
   },
@@ -886,18 +802,6 @@
         }
       },
       "bugreport_reset_reasons": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_vendor_services": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",

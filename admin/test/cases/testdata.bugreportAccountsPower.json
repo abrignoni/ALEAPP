@@ -32,18 +32,6 @@
           "data": []
         }
       },
-      "bugreport_account_authenticators": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_account_visibility": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -93,18 +81,6 @@
         }
       },
       "bugreport_sync_jobs": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_sync_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -248,42 +224,6 @@
           "data": []
         }
       },
-      "bugreport_battery_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_service_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_thermal_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -296,31 +236,7 @@
           "data": []
         }
       },
-      "bugreport_power_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -357,42 +273,6 @@
         }
       },
       "bugreport_process_threads": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_by_process": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_process_detail": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_summary": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -439,18 +319,6 @@
           "data": []
         }
       },
-      "bugreport_account_authenticators": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_account_visibility": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -500,18 +368,6 @@
         }
       },
       "bugreport_sync_jobs": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_sync_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -655,42 +511,6 @@
           "data": []
         }
       },
-      "bugreport_battery_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_service_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_thermal_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -703,31 +523,7 @@
           "data": []
         }
       },
-      "bugreport_power_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -764,42 +560,6 @@
         }
       },
       "bugreport_process_threads": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_by_process": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_process_detail": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_summary": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -846,18 +606,6 @@
           "data": []
         }
       },
-      "bugreport_account_authenticators": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_account_visibility": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -907,18 +655,6 @@
         }
       },
       "bugreport_sync_jobs": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_sync_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1062,42 +798,6 @@
           "data": []
         }
       },
-      "bugreport_battery_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_service_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_thermal_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1110,31 +810,7 @@
           "data": []
         }
       },
-      "bugreport_power_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1171,42 +847,6 @@
         }
       },
       "bugreport_process_threads": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_by_process": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_process_detail": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_summary": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1253,18 +893,6 @@
           "data": []
         }
       },
-      "bugreport_account_authenticators": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_account_visibility": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1314,18 +942,6 @@
         }
       },
       "bugreport_sync_jobs": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_sync_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1469,42 +1085,6 @@
           "data": []
         }
       },
-      "bugreport_battery_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_service_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_thermal_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1517,31 +1097,7 @@
           "data": []
         }
       },
-      "bugreport_power_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1578,42 +1134,6 @@
         }
       },
       "bugreport_process_threads": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_by_process": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_process_detail": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_summary": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1660,18 +1180,6 @@
           "data": []
         }
       },
-      "bugreport_account_authenticators": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_account_visibility": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1721,18 +1229,6 @@
         }
       },
       "bugreport_sync_jobs": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_sync_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1876,42 +1372,6 @@
           "data": []
         }
       },
-      "bugreport_battery_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_service_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_thermal_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1924,31 +1384,7 @@
           "data": []
         }
       },
-      "bugreport_power_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1985,42 +1421,6 @@
         }
       },
       "bugreport_process_threads": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_by_process": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_process_detail": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_summary": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -2067,18 +1467,6 @@
           "data": []
         }
       },
-      "bugreport_account_authenticators": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_account_visibility": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -2128,18 +1516,6 @@
         }
       },
       "bugreport_sync_jobs": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_sync_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -2283,42 +1659,6 @@
           "data": []
         }
       },
-      "bugreport_battery_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_battery_service_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_thermal_state": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -2331,31 +1671,7 @@
           "data": []
         }
       },
-      "bugreport_power_wake_locks": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_power_events": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_device_idle_state": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -2392,42 +1708,6 @@
         }
       },
       "bugreport_process_threads": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_by_process": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_process_detail": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_memory_summary": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",

@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "module_name": "bugreportDevice",
+    "artifact_name": "Bug Report - Sections",
+    "function_name": "bugreport_sections",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 8,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 293,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportDevice/testdata.bugreportDevice.bugreport_sections.casesynthetic_cut.zip",
+    "start_time": "2026-12-18T20:01:29.872189+00:00",
+    "end_time": "2026-12-18T20:01:29.948488+00:00",
+    "run_time_seconds": 0.0044591426849365234,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Section",
+    "Kind",
+    "Start Line",
+    "Last Line",
+    "Lines",
+    "Printed Duration (s)",
+    "Timeout Marker (ms)",
+    "Read By"
+  ],
+  "data": [
+    [
+      "preamble",
+      "header",
+      1,
+      20,
+      20,
+      null,
+      null,
+      "Device Facts; Device Identifiers"
+    ],
+    [
+      "SYSTEM PROPERTIES",
+      "command",
+      21,
+      47,
+      26,
+      0.05,
+      null,
+      "Device Facts; Device Identifiers; Boot Reasons"
+    ],
+    [
+      "DUMPSYS CRITICAL",
+      "dumpsys group",
+      50,
+      1316,
+      1266,
+      null,
+      null,
+      "not read"
+    ],
+    [
+      "package",
+      "dumpsys service",
+      52,
+      1316,
+      1264,
+      null,
+      10000,
+      "Installed Packages; Package Times; Package Permissions"
+    ]
+  ]
+}

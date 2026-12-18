@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                       "text, with the account name and type as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per Account {name=..., type=...} line under the Accounts: heading of each Android user "
@@ -32,12 +32,14 @@ __artifacts_v2__ = {
                  "vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; s20fe_a13 "
                  "prints Accounts: 0 with empty history and visibility lists, and the other three keys hold no account "
-                 "dump.",
+                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "user",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -50,7 +52,7 @@ __artifacts_v2__ = {
                       "report text, with the time, action, account id and uid as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line of the table printed under the AccountId, Action_Type, timestamp, UID, "
@@ -79,51 +81,15 @@ __artifacts_v2__ = {
                  "and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; s20fe_a13 "
                  "prints Accounts: 0 with empty history and visibility lists, and the other three keys hold no account "
-                 "dump.",
+                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "history",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_account_authenticators": {
-        "name": "Bug Report - Account Authenticators",
-        "description": "The RegisteredServicesCache entries of each Android user in the account service dump of an "
-                      "Android bug report text, with the account type, component and uid as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per ServiceInfo: AuthenticatorDescription line under the RegisteredServicesCache heading "
-                 "of each Android user. Account Type is the text after type=, Component the ComponentInfo{...} "
-                 "text (package and class), UID the number after uid and Last Update Time (as printed) the text "
-                 "after lastUpdateTime. The list is the account types that installed apps register with the "
-                 "account manager; it is not the list of accounts on the device (see Bug Report - Accounts), and a "
-                 "row does not say that any account of that type exists. Last Update Time (as printed) held -1 on "
-                 "all rows of the Samsung A-series report, a number on the Samsung S-series rows and was empty on "
-                 "all rows of the Huawei, Transsion-brand and Motorola reports, whose builds print no such text; "
-                 "the numbers are shown as printed and are not converted.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android "
-                 "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 20, 37, 15, 14 "
-                 "and 46 rows, each equal to a count of ServiceInfo: AuthenticatorDescription lines in the raw "
-                 "text. User held one value, 0, on all rows of the four reports with one user. Not examined: "
-                 "Android 11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 11 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its ServiceInfo: AuthenticatorDescription lines.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "key",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 11 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -135,7 +101,7 @@ __artifacts_v2__ = {
                       "report text, with the account, the package and the number printed after it.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per package line under an account name in the Account visibility: list of each Android "
@@ -155,12 +121,14 @@ __artifacts_v2__ = {
                  "one user. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; s20fe_a13 "
                  "prints Accounts: 0 with empty history and visibility lists, and the other three keys hold no account "
-                 "dump.",
+                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "eye",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -173,7 +141,7 @@ __artifacts_v2__ = {
                       "for each account and sync authority and the counts and last sync times as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per authority line of the table printed under each Account <name> u<user> <type> heading "
@@ -207,12 +175,14 @@ __artifacts_v2__ = {
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "refresh-cw",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -225,7 +195,7 @@ __artifacts_v2__ = {
                       "time, source, duration, account, authority, reason and extras as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per #N: line of the Recent Sync History list in the content service dump, in the order "
@@ -256,12 +226,14 @@ __artifacts_v2__ = {
                  "contains two adjacent spaces, which the columns would read apart."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "refresh-cw",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -274,7 +246,7 @@ __artifacts_v2__ = {
                       "bug report text, with the time, result, source, reason and extras as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per dated line under a Last syncs: heading of an account, type and authority in the Per "
@@ -300,12 +272,14 @@ __artifacts_v2__ = {
                  "than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "history",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -318,7 +292,7 @@ __artifacts_v2__ = {
                       "Android bug report text, with one row for each JobId line.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per JobId= line under the Active Syncs:, Pending Syncs: and Periodic Syncs: headings of "
@@ -340,52 +314,15 @@ __artifacts_v2__ = {
                  "report. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the content "
                  "dump of s20fe_a13 prints Active Syncs: 0, Pending Syncs: 0, Periodic Syncs: 0 and the Sync Status "
-                 "and Per Adapter History headings with no entries; no other key holds a content dump.",
+                 "and Per Adapter History headings with no entries; no other key holds a content dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "list",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_sync_state": {
-        "name": "Bug Report - Sync State",
-        "description": "The state lines, the list counts and the sync statistics of the content service dump of an "
-                      "Android bug report text, as name and value pairs.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per Name: value line before the Active Syncs heading (for example Data connected, Auto "
-                 "sync, Clock valid, Accounts, Now, Uptime and Time spent syncing), one row for each of the Active "
-                 "Syncs, Pending Syncs and Periodic Syncs counts, and one row for each line of the Sync Statistics "
-                 "list (Today, Day-1 to Day-6 and Week-1 to Week-3 as printed, with the Success and Failure text). "
-                 "Value is the text as printed. Time (UTC) is set on the Now row only, from the date and time in "
-                 "its parentheses; the other rows hold device counters or lasting times. Time (UTC) converts the "
-                 "printed time with the zone shown in Bug Report - Device Facts, and is empty where the report "
-                 "records no zone, where the text is not a time or where it is before 2009. All five real reports "
-                 "record the same UTC+0 zone without daylight saving, so the conversion was the identity on every "
-                 "real row; other zones and daylight saving were tested on constructed text only. The values are a "
-                 "snapshot taken when the dump ran. The Service host process, Threads in use and Client PIDs lines "
-                 "are not listed.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android "
-                 "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 23, 23, 25, 25 "
-                 "and 23 rows. The rows were read, but they were not counted a second time. Not examined: Android "
-                 "11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 13 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "info",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 13 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -397,7 +334,7 @@ __artifacts_v2__ = {
                       "pairs.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per Name: value line at the start of a line in the backup service dump outside the "
@@ -418,12 +355,14 @@ __artifacts_v2__ = {
                  "and 18 rows. The rows were read, but they were not counted a second time. Value was empty on 1 "
                  "row of the Samsung and Motorola reports (the Agent timeouts heading). Not examined: Android 11, "
                  "12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 15 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.",
+                 "\nOn the corpus the run gave s20fe_a13 15 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cloud",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 18 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 18 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 15 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -436,7 +375,7 @@ __artifacts_v2__ = {
                       "bug report text, with the destination and intent as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line of the Transport whitelist: list (List is Whitelist) and per transport of the "
@@ -453,12 +392,14 @@ __artifacts_v2__ = {
                  "Every report marked one transport with an asterisk. Not examined: Android 11, 12 and 14 and vendors "
                  "other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 7 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its whitelist and transport lines.",
+                 "The s20fe_a13 count equals its whitelist and transport lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cloud",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 9 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 9 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 7 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -471,7 +412,7 @@ __artifacts_v2__ = {
                       "Android bug report text, with the state bytes as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line of the form package - N state bytes under the transport marked with an asterisk "
@@ -488,12 +429,14 @@ __artifacts_v2__ = {
                  "held one value on all rows of every report that has rows. Not examined: Android 11, 12 and 14 and "
                  "vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the backup "
-                 "dump of s20fe_a13 holds no state bytes line; no other key holds a backup dump.",
+                 "dump of s20fe_a13 holds no state bytes line; no other key holds a backup dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cloud",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -506,7 +449,7 @@ __artifacts_v2__ = {
                       "package as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per package line under a uid: line of the Participants: list. UID is the number after "
@@ -520,12 +463,14 @@ __artifacts_v2__ = {
                  "and 45 rows, each equal to a count of the package lines in the raw text. Not examined: Android "
                  "11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 20 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its package lines under the Participants list.",
+                 "The s20fe_a13 count equals its package lines under the Participants list.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cloud",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 31 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 31 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 20 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -538,7 +483,7 @@ __artifacts_v2__ = {
                       "Android bug report text, with the package and the number printed before it.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per BackupRequest{pkg=...} line under Pending key/value backup (Number Before Package is "
@@ -555,12 +500,14 @@ __artifacts_v2__ = {
                  "empty on 31, 175, 25, 31 and 52 rows (the pending entries and the entries printed with 0). Not "
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 132 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
-                 "none. The s20fe_a13 count equals its 20 BackupRequest lines and 112 Full backup queue lines.",
+                 "none. The s20fe_a13 count equals its 20 BackupRequest lines and 112 Full backup queue lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cloud",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 191 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 191 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 132 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -573,7 +520,7 @@ __artifacts_v2__ = {
                       "flags, state and the times as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per UserInfo{id:name:flags} line of the Users: list in the user service dump (DUMP OF "
@@ -599,13 +546,15 @@ __artifacts_v2__ = {
                  "restrictions), and User ID and Serial No were equal on every row. Not examined: Android 11, 12 "
                  "and 14, other vendors and devices with more than two users."
                  "\nOn the corpus the run gave s20fe_a13 1 row; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its one UserInfo{ line.",
+                 "The s20fe_a13 count equals its one UserInfo{ line.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "users",
         "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 1 row",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1 row",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1 row",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -617,7 +566,7 @@ __artifacts_v2__ = {
                       "records, as name and value pairs.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per Name: value line at the start of the user service dump or after the Users: list (for "
@@ -631,12 +580,14 @@ __artifacts_v2__ = {
                  "on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 0, 0, "
                  "7, 7 and 31 rows. The rows were read, but they were not counted a second time. Not examined: "
                  "Android 11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 23 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.",
+                 "\nOn the corpus the run gave s20fe_a13 23 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "users",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 30 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 30 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 23 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -649,7 +600,7 @@ __artifacts_v2__ = {
                       "the time, battery level, state bits and the changes as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per record of the Battery History list in the batterystats service dump (DUMP OF SERVICE "
@@ -684,19 +635,20 @@ __artifacts_v2__ = {
                  "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 98,779, 32,540, "
                  "11,367, 17,095 and 87,219 rows, each equal to a count of the record lines between the Battery "
                  "History heading and the Per-PID Stats heading in the raw text. In each of the five reports the "
-                 "level of the last record equals the level printed in the battery service dump (see Bug Report - "
-                 "Battery Service State), and the last record falls 50 to 118 seconds after the report time "
+                 "level of the last record equals the level printed in the battery service dump, and the last record falls 50 to 118 seconds after the report time "
                  "printed in the banner. Clock Record Used (as printed) was empty on all rows of the two Android "
                  "16 reports. Marker held Reset on 1 row of every report, Clock on 31, 10, 4, 7 and 28 rows, Start "
                  "on 1, 0, 1, 1 and 1, and Shutdown on 0, 0, 1, 1 and 0. Not examined: Android 11, 12 and 14 and "
                  "vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 1,281 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
-                 "none. The s20fe_a13 count equals its 1,280 offset record lines and its RESET:TIME line.",
+                 "none. The s20fe_a13 count equals its 1,280 offset record lines and its RESET:TIME line.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "battery",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 665 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 182 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1,281 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -709,7 +661,7 @@ __artifacts_v2__ = {
                       "start and end, the number of discharge and charge steps and the step totals as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per Daily from <start> to <end>: period of the Daily stats part of the batterystats "
@@ -734,13 +686,15 @@ __artifacts_v2__ = {
                  "the current period in the raw text. Period End was empty on the Current row of every report. Not "
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 1 row; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its one Daily from line.",
+                 "The s20fe_a13 count equals its one Daily from line.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "battery-charging",
         "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1 rows",
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1 row",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -752,7 +706,7 @@ __artifacts_v2__ = {
                       "Android bug report text, with the change, package and version as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line under a Package changes: heading of a Daily from period. Change is the first "
@@ -774,12 +728,14 @@ __artifacts_v2__ = {
                  "Transsion-brand report. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus none of s20fe_a13, samsungs20_a13, sharon_a14 and userb2_a13 gave a row; the "
                  "batterystats dump of s20fe_a13 prints no Package changes: heading; no other key holds a batterystats "
-                 "dump.",
+                 "dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "package",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -792,7 +748,7 @@ __artifacts_v2__ = {
                       "text, with one row for each item and uid line and the figures as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per item line (Capacity, Global items, Screen, Idle and similar) and per UID or Uid line "
@@ -819,130 +775,15 @@ __artifacts_v2__ = {
                  "four seen."
                  "\nOn the corpus the run gave s20fe_a13 380 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
                  "none. The 371 UID rows of s20fe_a13 equal the UID lines of its block; the 9 Item rows were not "
-                 "counted a second time.",
+                 "counted a second time.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "battery",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 57 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 46 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 380 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_battery_wake_locks": {
-        "name": "Bug Report - Battery Wake Locks",
-        "description": "The Wake lock lines of each uid block and the kernel wake lock list in the Statistics since last "
-                      "charge part of the batterystats service dump of an Android bug report text, with the usage text "
-                      "as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per Wake lock line inside a uid block (Kind is UID; UID is the label of the block such as "
-                 "u0aNNN or 1000) and per Kernel Wake lock line of the All kernel wake locks list (Kind is "
-                 "Kernel; UID is empty). Wake Lock is the name before the usage text and Usage (as printed) the "
-                 "text after it, shaped like Nms partial (N times) max=N actual=N or Nm Ns Nms (N times) realtime; the "
-                 "words, times and counts are as printed and are not unified, and a line that prints "
-                 "a name only has an empty Usage (as printed). Packages In UID Block lists the names of the Apk "
-                 "lines printed in the same uid block (empty where there are none; a uid shared by several "
-                 "packages lists them all); it names the packages the dump printed there and does not say which "
-                 "one held the lock. The usage is cumulative over the statistics period the dump covers "
-                 "(Statistics since last charge), not a list of events. Not read: the All partial wake locks list, "
-                 "which repeats the uid block lines with the uid in front, the wakeup reasons, the job lines and "
-                 "the other lines of a uid block.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android "
-                 "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 740, 634, 833, "
-                 "436 and 897 rows, each equal to a count of the indented Wake lock lines plus the Kernel Wake "
-                 "lock lines in the raw text. UID rows were 692, 583, 723, 394 and 828 and Kernel rows 48, 51, "
-                 "110, 42 and 69. Usage (as printed) was empty on 251, 320, 551, 252 and 461 rows. Not examined: "
-                 "Android 11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 315 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
-                 "none. The s20fe_a13 count equals its 272 Wake lock lines and 43 Kernel Wake lock lines.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "battery",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 315 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_battery_service_state": {
-        "name": "Bug Report - Battery Service State",
-        "description": "The Current Battery Service state lines of the battery service dump of an Android bug report "
-                      "text, as name and value pairs.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per name: value line of the battery service dump (DUMP OF SERVICE battery), for example "
-                 "status, health, present, level, scale, voltage, temperature, technology and the charge counter, "
-                 "plus the vendor lines the dump adds. Value is the text as printed; status, health and the other "
-                 "codes are numbers that are not decoded here, and units are not added. The values are a snapshot "
-                 "taken when the dump ran and are not a history (see Bug Report - Battery History). The Service "
-                 "host process, Threads in use and Client PIDs lines are not listed, and a line without a value is "
-                 "not listed.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android "
-                 "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 72, 80, 14, 13 "
-                 "and 39 rows, each equal to a count of the name: value lines in the raw text. The level row "
-                 "equals the level of the last Battery History record in each report. Not examined: Android 11, 12 "
-                 "and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 43 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its name: value lines.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "battery",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 43 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_thermal_state": {
-        "name": "Bug Report - Thermal Service State",
-        "description": "The status lines, temperatures, cooling devices and thresholds of the thermalservice dump of an "
-                      "Android bug report text, as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per status line (Kind is Status; Group is the heading above a tab indented line, for "
-                 "example ThermalEventListeners), per Temperature{...} line (Kind is Temperature; Name, Type (as "
-                 "stored), Value (as printed) and Status (as stored) are the mName=, mType=, mValue= and mStatus= "
-                 "values; Group is the heading of the list: cached temperatures or temperatures read from the "
-                 "HAL), per CoolingDevice{...} line (Kind is Cooling Device) and per TemperatureThreshold{...} "
-                 "line (Kind is Threshold; Detail (as printed) holds the threshold lists). The type and status "
-                 "numbers are not decoded and no unit is added to the values. The figures are a snapshot taken "
-                 "when the dump ran. The thermalservice section is not in the two Samsung reports.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on three of the five real bug reports (Samsung A-series and S-series "
-                 "on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 0, 0, "
-                 "24, 13 and 36 rows, each equal to a count of the item lines (14, 3 and 25) and of the status "
-                 "lines (10, 10 and 11) in the raw text. Detail (as printed) was empty on all rows of the Huawei "
-                 "and Transsion-brand reports, which print no thresholds. Not examined: Android 11, 12 and 14 and other "
-                 "vendors."
-                 "\nOn the corpus the run gave s20fe_a13 20 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its 10 status lines and 10 Temperature lines.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "thermometer",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 20 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -954,7 +795,7 @@ __artifacts_v2__ = {
                       "service dump of an Android bug report text, as name and value pairs.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per key=value or key: value line in the Power Manager State: and Settings and "
@@ -970,54 +811,18 @@ __artifacts_v2__ = {
                  "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 115, 109, 82, 81 "
                  "and 103 rows. The rows were read, but they were not counted a second time. Not examined: Android 11 "
                  "and 12, and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 212 rows, sharon_a14 111 rows and userb2_a13 174 rows (87 from a partial text, 87 from a partial text); samsungs20_a13 gave none. Not compared with a second count.",
+                 "\nOn the corpus the run gave s20fe_a13 212 rows, sharon_a14 111 rows and userb2_a13 174 rows (87 from a partial text, 87 from a partial text); samsungs20_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "power",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 90 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 90 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 212 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 111 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 174 rows",
-        }
-    },
-    "bugreport_power_wake_locks": {
-        "name": "Bug Report - Power Wake Locks",
-        "description": "The Wake Locks list of the power service dump of an Android bug report text, with the level, "
-                      "tag, time held and uid as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per line under Wake Locks: size=N in the power service dump. Level is the wake lock "
-                 "level word (for example PARTIAL_WAKE_LOCK), Tag the quoted text, Flags the words between the tag "
-                 "and ACQ= and after the time before the parenthesis, and Held (as printed, relative) the ACQ= "
-                 "text, which the dump prints as a time before the dump (shaped -NNNms) and which is not "
-                 "converted. UID and PID are read from uid= and pid=, and Details (as printed) holds the rest of "
-                 "the line. A row says that the power manager listed that wake lock when the dump ran; it does not "
-                 "say what the holder did. The Motorola report prints size=0 and has no rows.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on four of the five real bug reports (Samsung A-series and S-series "
-                 "on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 2, 3, "
-                 "1, 4 and 0 rows, each equal to a count of the lines under the heading in the raw text. Level "
-                 "held one value, PARTIAL_WAKE_LOCK, on all rows of the Samsung and Transsion-brand reports; Flags "
-                 "held one value, LONG, on all rows of the Samsung S-series report and was empty on all rows of "
-                 "the Samsung A-series one. Not examined: Android 11, 12 and 14 and other vendors."
-                 "\nOn the corpus the run gave s20fe_a13 8 rows and userb2_a13 3 rows (1 from a partial text, 2 from a "
-                 "partial text); samsungs20_a13 and sharon_a14 gave none. Each count equals the lines under the Wake "
-                 "Locks heading (5 and 3 in the two copies of the power dump in the s20fe_a13 text).",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "power",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 8 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 3 rows",
         }
     },
     "bugreport_power_events": {
@@ -1026,7 +831,7 @@ __artifacts_v2__ = {
                       "bug report text, with the time, uid, reason and package as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per numbered line of the WakeUp History and WakeLock Release History lists printed under "
@@ -1051,46 +856,15 @@ __artifacts_v2__ = {
                  "reports are in a UTC+0 zone without daylight saving, so the conversion was the identity; other "
                  "zones were tested on constructed text only. Not examined: other Android versions and vendors."
                  "\nOn the corpus the run gave s20fe_a13 8 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its WakeUp lines (4 in each of the two copies of the power dump).",
+                 "The s20fe_a13 count equals its WakeUp lines (4 in each of the two copies of the power dump).\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "power",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 8 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_device_idle_state": {
-        "name": "Bug Report - Device Idle State",
-        "description": "The settings and state lines of the deviceidle service dump of an Android bug report text, as "
-                      "name and value pairs.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per key=value line under the Settings: heading of the deviceidle service dump (Block is "
-                 "Settings) and per key=value pair of the state lines at the end of the dump (Block is State, for "
-                 "example mState, mLightState, mScreenOn, mCharging and mNextLightIdleDelay). Value is the text as "
-                 "printed, with relative times such as +NmNsNms. The values are a snapshot taken when the dump "
-                 "ran. Not read: the allowlist lines (Whitelist ... apps and app ids) and the Idling history "
-                 "lines, which are rows of Bug Report - Device Idle History.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android "
-                 "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 59, 58, 48, 48 "
-                 "and 59 rows. The rows were read, but they were not counted a second time. Not examined: Android "
-                 "11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 54 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "moon",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 54 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -1102,7 +876,7 @@ __artifacts_v2__ = {
                       "state, the time before the dump and the reason as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line of the Idling history: list, in the order printed (newest first in the real "
@@ -1120,12 +894,14 @@ __artifacts_v2__ = {
                  "5, 0 and 38 rows, each equal to a count of the list lines in the raw text. Reason was empty on "
                  "3, 50, 2 and 25 rows. Not examined: Android 11, 12 and 14 and vendors other than the four seen."
                  "\nOn the corpus the run gave s20fe_a13 2 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its Idling history lines.",
+                 "The s20fe_a13 count equals its Idling history lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "moon",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 2 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -1138,7 +914,7 @@ __artifacts_v2__ = {
                       "service dump of an Android bug report text, with the state share and the figures as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per state line (TOTAL, Persistent, Top, Imp Fg, Service and the other labels, as "
@@ -1162,12 +938,14 @@ __artifacts_v2__ = {
                  "the raw text (a separate pass over the section). Each report printed five periods: two COMMITTED "
                  "STATS FROM periods, CURRENT STATS and AGGREGATED OVER LAST 24 HOURS and LAST 3 HOURS. Not "
                  "examined: Android 11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 3,330 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.",
+                 "\nOn the corpus the run gave s20fe_a13 3,330 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cpu",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 635 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 423 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 3,330 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -1180,7 +958,7 @@ __artifacts_v2__ = {
                       "with the pid, tid, user, security label and command as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per thread line of the PROCESSES AND THREADS (ps -A -T -Z -O "
@@ -1202,134 +980,17 @@ __artifacts_v2__ = {
                  "\nOn the corpus the run gave s20fe_a13 11,859 rows (3,799 from the dumpState text, 4,086 from an "
                  "automatically generated dump, 3,974 from an automatically generated dump), samsungs20_a13 5,738 rows "
                  "and sharon_a14 3,213 rows; userb2_a13 gave none. Each count equals the ps lines after the header of "
-                 "its texts.",
+                 "its texts.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cpu",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 2,208 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 2,290 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 11,859 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 5,738 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 3,213 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_memory_by_process": {
-        "name": "Bug Report - Memory By Process",
-        "description": "The Total PSS by process and Total RSS by process lists of the meminfo service dump of an "
-                      "Android bug report text, with the kilobytes, process and pid as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per line of the Total PSS by process: and Total RSS by process: lists in the meminfo "
-                 "service dump (List is PSS or RSS). Kilobytes is the number before K:, Process the name, PID the "
-                 "number after pid and Note the text after a slash in the parentheses (for example activities). "
-                 "User (as printed) is the number of a (user N) text and In Swap (KB) the number of the (N K in "
-                 "swap) text that the PSS lists print. The lists are a snapshot of the processes that existed when "
-                 "the dump ran. The By OOM adjustment and By category lists are not read. The meminfo service dump "
-                 "is cut by the device time limit in two of the five real reports (the Samsung S-series report at "
-                 "60000 ms and the Transsion-brand report at 30000 ms): a cut dump is logged once and its rows may "
-                 "be partial; the Samsung S-series report still holds both lists, and the Transsion-brand report "
-                 "holds neither. The Huawei report holds the PSS list only (List held one value, PSS, on all its "
-                 "rows), and User (as printed) was empty on all rows of the Samsung and Huawei reports. No rows in "
-                 "a report says nothing about the device.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on four of the five real bug reports (Samsung A-series and S-series "
-                 "on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15) (the "
-                 "lists are absent from the Transsion-brand report): 342, 712, 200, 0 and 416 rows, each equal to "
-                 "a count of the list lines in the raw text. Not examined: Android 11, 12 and 14 and other vendors."
-                 "\nOn the corpus the run gave s20fe_a13 440 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave "
-                 "none. The s20fe_a13 count equals its 220 PSS and 220 RSS list lines.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "cpu",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 440 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_memory_process_detail": {
-        "name": "Bug Report - Memory Process Detail",
-        "description": "The ** MEMINFO in pid blocks of the meminfo service dump of an Android bug report text, with the "
-                      "totals of the heap table and the App Summary figures as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per ** MEMINFO in pid N [name] ** block of the meminfo service dump. The figures "
-                 "(kilobytes) are the TOTAL row of the heap table (Pss Total, Private Dirty, Shared Dirty, SwapPss "
-                 "Dirty, Rss Total, Heap Size, Heap Alloc and Heap Free, read by their printed column names), the "
-                 "Native Heap and Dalvik Heap Pss Total, the App Summary rows (Java Heap, Native Heap, Code, "
-                 "Stack, Graphics, Private Other and System; the Pss figure, which is the first number of a row) "
-                 "and the Views and Activities numbers of the Objects part. A figure that the block does not print "
-                 "is empty (the Android 10 builds print no Rss Total). A block with no TOTAL row and no App "
-                 "Summary is not listed (1 block of the Huawei report). The blocks are a snapshot of the processes "
-                 "that the dump reached; the dump is cut by the device time limit in the Samsung S-series report "
-                 "(60000 ms) and the Transsion-brand report (30000 ms), logged once, and the blocks after the cut "
-                 "are missing, so a process that has no row says nothing about the device. Not read: the Dalvik "
-                 "Details, SQL and DATABASES parts.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android "
-                 "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 55, 204, 68, 43 "
-                 "and 91 rows, equal to the counts of MEMINFO in pid blocks (55, 204, 69, 43 and 91) except for "
-                 "the one block of the Huawei report that prints no table. The Pss Total of the TOTAL row equaled "
-                 "the total printed in the App Summary in every block that prints both (55, 204, 68, 43 and 91 "
-                 "blocks, counted separately from the reader). Rss Total (KB) was empty on all rows of the Huawei "
-                 "and Transsion-brand reports. Not examined: Android 11, 12 and 14 and vendors other than the four "
-                 "seen."
-                 "\nOn the corpus the run gave s20fe_a13 77 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. "
-                 "The s20fe_a13 count equals its ** MEMINFO in pid blocks.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "cpu",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 77 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_memory_summary": {
-        "name": "Bug Report - Memory Summary",
-        "description": "The uptime lines and the Total RAM, Free RAM, Used RAM, Lost RAM and related lines of the "
-                      "meminfo service dump of an Android bug report text, as name and value pairs.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per line that starts with Uptime and Realtime (two rows, the numbers as printed), Total "
-                 "RAM, Free RAM, Used RAM, Lost RAM, ZRAM, Tuning, DMA-BUF, DMA-BUF Heaps, DMA-BUF Heaps pool, GPU "
-                 "or Kernel CMA in the meminfo service dump. Value is the text after the colon as printed, with "
-                 "its kilobytes and parentheses. The totals are printed after the per process lists, so a meminfo "
-                 "dump cut by the device time limit does not hold them (the Transsion-brand report has the uptime "
-                 "rows only; the Samsung S-series report, also cut, holds them). The values are a snapshot taken "
-                 "when the dump ran.\n"
-                 "A report that has no such section gives no rows, and a section that the device cut at its time "
-                 "limit is logged once and the rows from it may be partial; no rows says nothing about the device.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android "
-                 "16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 15, 14, 8, 2 and "
-                 "12 rows. The rows were read, but they were not counted a second time. Value held one value on "
-                 "both rows of the Transsion-brand report (the uptime and realtime numbers were equal). Not "
-                 "examined: Android 11, 12 and 14 and vendors other than the four seen."
-                 "\nOn the corpus the run gave s20fe_a13 11 rows; samsungs20_a13, sharon_a14 and userb2_a13 gave none. Not compared with a second count.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "cpu",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 11 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
         }
     },
@@ -1348,12 +1009,6 @@ REPORT_GLOBS = ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/
 def _reports(context):
     """The bug report texts among the staged files, as (Source File label, Report) pairs."""
     return dumpstate_reader.load_reports(context.get_files_found(), context.get_relative_path, logfunc)
-
-
-def _source_path(context, reports):
-    """The staged files that were read; the matched files when none was a bug report."""
-    paths = [report.source.path for _label, report in reports] or sorted(str(path) for path in context.get_files_found())
-    return '\n'.join(dict.fromkeys(str(path) for path in paths))
 
 
 def _log_cuts(label, report, service, lines):
@@ -1424,7 +1079,7 @@ def bugreport_accounts(context):
     headers = ('User', 'User Name', 'User Flags (as stored)', 'Account Name', 'Account Type', 'Source Line', 'Source File')
     reports, items = _each(context, 'accounts', 'account')
     rows = [(r.user, r.user_name, r.user_flags, r.name, r.account_type, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1434,15 +1089,7 @@ def bugreport_account_history(context):
     reports, items = _each(context, 'account_history', 'account')
     rows = [(_wall_utc(report, r.time_text), r.time_text, r.user, r.account_id, r.action, r.uid, r.table, r.key, r.line, label)
             for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_account_authenticators(context):
-    headers = ('User', 'Account Type', 'Component', 'UID', 'Last Update Time (as printed)', 'Source Line', 'Source File')
-    reports, items = _each(context, 'authenticators', 'account')
-    rows = [(r.user, r.account_type, r.component, r.uid, r.updated, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1450,7 +1097,7 @@ def bugreport_account_visibility(context):
     headers = ('User', 'Account', 'Package', 'Visibility (as stored)', 'Source Line', 'Source File')
     reports, items = _each(context, 'account_visibility', 'account')
     rows = [(r.user, r.account, r.package, r.value, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1465,7 +1112,7 @@ def bugreport_sync_adapter_status(context):
              r.authority, r.syncable, r.enabled, r.loc, r.poll, r.per, r.feed, r.user_req, r.othr, r.total, r.fail, r.cancel, r.time,
              r.success_source, r.success_time, r.failure_source, r.failure_time, r.failure_message, r.backoff, r.line, label)
             for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1476,7 +1123,7 @@ def bugreport_sync_recent_history(context):
     reports, items = _each(context, 'sync_history', 'content')
     rows = [(_wall_utc(report, r.time_text), r.time_text, r.source, r.duration, r.extra, r.user, r.account, r.account_type,
              r.authority, r.reason, r.message, r.extras, r.index, r.text, r.line, label) for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1486,7 +1133,7 @@ def bugreport_sync_adapter_last_syncs(context):
     reports, items = _each(context, 'sync_last', 'content')
     rows = [(_wall_utc(report, r.time_text), r.time_text, r.result, r.source, r.elapsed, r.reason, r.exemption, r.extras, r.user,
              r.account, r.account_type, r.authority, r.line, label) for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1496,20 +1143,7 @@ def bugreport_sync_jobs(context):
     reports, items = _each(context, 'sync_jobs', 'content')
     rows = [(r.kind, r.job_id, r.user, r.account, r.account_type, r.authority, r.source, r.details, r.line, label)
             for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-def _paren_time(value):
-    return value.partition('(')[2].partition(')')[0]
-
-
-@artifact_processor
-def bugreport_sync_state(context):
-    headers = ('Name', 'Value', ('Time (UTC)', 'datetime'), 'Source Line', 'Source File')
-    reports, items = _each(context, 'sync_facts', 'content')
-    rows = [(r.name, r.value, _wall_utc(report, _paren_time(r.value)) if r.name == 'Now' else None, r.line, label)
-            for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 BACKUP_TIME_FACTS = ('next scheduled', 'now (in the Last backup pass started line)', 'Last backup pass started')
@@ -1521,7 +1155,7 @@ def bugreport_backup_state(context):
     reports, items = _each(context, 'backup_facts', 'backup')
     rows = [(r.name, r.value, _epoch_ms_utc(r.value) if r.name in BACKUP_TIME_FACTS else None, r.line, label)
             for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1529,7 +1163,7 @@ def bugreport_backup_transports(context):
     headers = ('List', 'Transport', 'Marked With * (current)', 'Destination', 'Intent', 'Source Line', 'Source File')
     reports, items = _each(context, 'backup_transports', 'backup')
     rows = [(r.kind, r.name, 'yes' if r.current else '', r.destination, r.intent, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1537,7 +1171,7 @@ def bugreport_backup_package_state(context):
     headers = ('Transport', 'Package', 'State Bytes (as printed)', 'Source Line', 'Source File')
     reports, items = _each(context, 'backup_package_state', 'backup')
     rows = [(r.transport, r.package, r.state_bytes, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1545,7 +1179,7 @@ def bugreport_backup_participants(context):
     headers = ('UID', 'Package', 'Source Line', 'Source File')
     reports, items = _each(context, 'backup_participants', 'backup')
     rows = [(r.uid, r.package, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1553,7 +1187,7 @@ def bugreport_backup_queues(context):
     headers = ('Queue', 'Package', 'Number Before Package (as printed)', ('Time (UTC)', 'datetime'), 'Source Line', 'Source File')
     reports, items = _each(context, 'backup_queues', 'backup')
     rows = [(r.queue, r.package, r.value, _epoch_ms_utc(r.value), r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1566,7 +1200,7 @@ def bugreport_users(context):
     rows = [(r.user_id, r.name, r.flags_hex, r.serial, r.primary, r.parent, r.user_type, r.flags, r.state, r.created,
              r.last_logged_in, r.start_time, r.unlock_time, r.last_foreground, r.profile_owner, r.restrictions,
              r.effective_restrictions, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1574,7 +1208,7 @@ def bugreport_user_manager_facts(context):
     headers = ('Name', 'Value', 'Source Line', 'Source File')
     reports, items = _each(context, 'user_facts', 'user')
     rows = [(r.name, r.value, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 def _history_time(report, event):
@@ -1594,7 +1228,7 @@ def bugreport_battery_history(context):
     reports, items = _each(context, 'battery_history', 'batterystats')
     rows = [(_history_time(report, r), r.time_text, r.anchor if r.form == 'F1' else '', r.level, r.state, r.marker, r.changes, r.line, label)
             for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1605,7 +1239,7 @@ def bugreport_battery_daily_summary(context):
     reports, items = _each(context, 'battery_daily', 'batterystats')
     rows = [(_dash_utc(report, r.start), _dash_utc(report, r.end), r.kind, r.start, r.end, r.discharge_steps, r.charge_steps,
              r.totals, r.package_changes, r.line, label) for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1615,11 +1249,7 @@ def bugreport_battery_package_changes(context):
     reports, items = _each(context, 'battery_packages', 'batterystats')
     rows = [(_dash_utc(report, r.period_start), _dash_utc(report, r.period_end), r.period_start, r.period_end, r.change, r.package,
              r.version, r.line, label) for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-def _uid_packages(report, uid):
-    return ', '.join(ap.tables(report).uid_packages.get(uid, []))
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1627,32 +1257,7 @@ def bugreport_battery_power_use(context):
     headers = ('Kind', 'Name', 'Context (as printed)', 'Total (as printed)', 'Detail (as printed)', 'Source Line', 'Source File')
     reports, items = _each(context, 'battery_power', 'batterystats')
     rows = [(r.kind, r.name, r.context, r.total, r.detail, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_battery_wake_locks(context):
-    headers = ('Kind', 'UID', 'Packages In UID Block', 'Wake Lock', 'Usage (as printed)', 'Source Line', 'Source File')
-    reports, items = _each(context, 'battery_wake_locks', 'batterystats')
-    rows = [(r.kind, r.uid, _uid_packages(report, r.uid), r.name, r.usage, r.line, label) for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_battery_service_state(context):
-    headers = ('Name', 'Value', 'Source Line', 'Source File')
-    reports, items = _each(context, 'battery_facts', 'battery')
-    rows = [(r.name, r.value, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_thermal_state(context):
-    headers = ('Group', 'Kind', 'Name', 'Type (as stored)', 'Value (as printed)', 'Status (as stored)', 'Detail (as printed)',
-               'Source Line', 'Source File')
-    reports, items = _each(context, 'thermal', 'thermalservice')
-    rows = [(r.group, r.kind, r.name, r.item_type, r.value, r.status, r.detail, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1660,15 +1265,7 @@ def bugreport_power_state(context):
     headers = ('Block', 'Name', 'Value', 'Source Line', 'Source File')
     reports, items = _each(context, 'power_facts', 'power')
     rows = [(r.block, r.name, r.value, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_power_wake_locks(context):
-    headers = ('Level', 'Tag', 'Flags', 'Held (as printed, relative)', 'UID', 'PID', 'Details (as printed)', 'Source Line', 'Source File')
-    reports, items = _each(context, 'power_wake_locks', 'power')
-    rows = [(r.level, r.tag, r.flags, r.held, r.uid, r.pid, r.details, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1679,15 +1276,7 @@ def bugreport_power_events(context):
     reports, items = _each(context, 'power_events', 'power')
     rows = [(report.setting_change_time(r.time_text)[1], r.time_text, r.kind, r.index, r.uid, r.display, r.state, r.reason,
              r.foreground, r.caller, r.held, r.level, r.tag, r.details, r.line, label) for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_device_idle_state(context):
-    headers = ('Block', 'Name', 'Value', 'Source Line', 'Source File')
-    reports, items = _each(context, 'idle_facts', 'deviceidle')
-    rows = [(r.block, r.name, r.value, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1695,7 +1284,7 @@ def bugreport_device_idle_history(context):
     headers = ('Position', 'State', 'Time Ago (as printed)', 'Reason', 'Source Line', 'Source File')
     reports, items = _each(context, 'idle_history', 'deviceidle')
     rows = [(r.position, r.state, r.ago, r.reason, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1705,7 +1294,7 @@ def bugreport_process_stats(context):
     reports, items = _each(context, 'procstats', 'procstats')
     rows = [(r.period, r.process, r.uid, r.version, r.state, r.share, r.measures, _dash_utc(report, r.period_start), r.period_start,
              r.line, label) for label, report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -1715,34 +1304,6 @@ def bugreport_process_threads(context):
     reports, items = _each(context, 'ps', 'PROCESSES AND THREADS', kind='command')
     rows = [(r.pid, r.tid, r.ppid, r.user, r.command, r.label, r.state, r.vsz, r.rss, r.wchan, r.addr, r.pri, r.nice, r.rtprio,
              r.sched, r.policy, r.cpu_time, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
-@artifact_processor
-def bugreport_memory_by_process(context):
-    headers = ('List', 'Kilobytes', 'Process', 'PID', 'Note', 'User (as printed)', 'In Swap (KB)', 'Source Line', 'Source File')
-    reports, items = _each(context, 'memory_entries', 'meminfo')
-    rows = [(r.basis, r.kilobytes, r.process, r.pid, r.note, r.user, r.swap_kilobytes, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_memory_process_detail(context):
-    headers = ('PID', 'Process', 'Pss Total (KB)', 'Private Dirty (KB)', 'Shared Dirty (KB)', 'SwapPss Dirty (KB)', 'Rss Total (KB)',
-               'Heap Size (KB)', 'Heap Alloc (KB)', 'Heap Free (KB)', 'Native Heap Pss (KB)', 'Dalvik Heap Pss (KB)',
-               'Summary Java Heap (KB)', 'Summary Native Heap (KB)', 'Summary Code (KB)', 'Summary Stack (KB)',
-               'Summary Graphics (KB)', 'Summary Private Other (KB)', 'Summary System (KB)', 'Views', 'Activities',
-               'Source Line', 'Source File')
-    reports, items = _each(context, 'memory_processes', 'meminfo')
-    rows = [(r.pid, r.process, r.pss_total, r.private_dirty, r.shared_dirty, r.swap_pss, r.rss_total, r.heap_size, r.heap_alloc,
-             r.heap_free, r.native_heap_pss, r.dalvik_heap_pss, r.java_heap, r.native_heap, r.code, r.stack, r.graphics,
-             r.private_other, r.system, r.views, r.activities, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_memory_summary(context):
-    headers = ('Name', 'Value', 'Source Line', 'Source File')
-    reports, items = _each(context, 'memory_facts', 'meminfo')
-    rows = [(r.name, r.value, r.line, label) for label, _report, r in items]
-    return headers, rows, _source_path(context, reports)

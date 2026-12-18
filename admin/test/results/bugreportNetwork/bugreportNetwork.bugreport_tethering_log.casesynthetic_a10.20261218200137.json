@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Tethering Log",
+    "function_name": "bugreport_tethering_log",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 4,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_tethering_log.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:01:37.604406+00:00",
+    "end_time": "2026-12-18T20:01:37.641028+00:00",
+    "run_time_seconds": 0.0013778209686279297,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Message",
+    "Source Line"
+  ],
+  "data": []
+}

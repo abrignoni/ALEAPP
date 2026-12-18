@@ -1,0 +1,32 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Device Idle History",
+    "function_name": "bugreport_device_idle_history",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 5,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_device_idle_history.casesynthetic_empty.zip",
+    "start_time": "2026-12-18T20:01:22.938971+00:00",
+    "end_time": "2026-12-18T20:01:22.989514+00:00",
+    "run_time_seconds": 0.0005388259887695312,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Position",
+    "State",
+    "Time Ago (as printed)",
+    "Reason",
+    "Source Line"
+  ],
+  "data": []
+}

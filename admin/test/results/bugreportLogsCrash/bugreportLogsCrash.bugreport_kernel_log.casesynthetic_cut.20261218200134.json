@@ -1,0 +1,114 @@
+{
+  "metadata": {
+    "module_name": "bugreportLogsCrash",
+    "artifact_name": "Bug Report - Kernel Log",
+    "function_name": "bugreport_kernel_log",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 6,
+    "number_of_rows": 10,
+    "total_data_size_bytes": 600,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportLogsCrash/testdata.bugreportLogsCrash.bugreport_kernel_log.casesynthetic_cut.zip",
+    "start_time": "2026-12-18T20:01:34.360460+00:00",
+    "end_time": "2026-12-18T20:01:34.398578+00:00",
+    "run_time_seconds": 0.000982046127319336,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Seconds Since Boot (as printed)",
+    "Level (as printed)",
+    "CPU or Task (as printed)",
+    "Message",
+    "Source Section",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "0.000000",
+      "6",
+      "",
+      "Booting Linux on physical CPU 0x0",
+      "KERNEL LOG",
+      82
+    ],
+    [
+      "12345.678901",
+      "6",
+      "T21461",
+      "invented_driver: input id(0) value(1)",
+      "KERNEL LOG",
+      83
+    ],
+    [
+      "12345.678950",
+      "6",
+      "T9474",
+      "[wlan] invented line with a space in the task tag",
+      "KERNEL LOG",
+      84
+    ],
+    [
+      "12346.000001",
+      "4",
+      "C1",
+      "invented line with a cpu tag",
+      "KERNEL LOG",
+      85
+    ],
+    [
+      "12347.123456",
+      "6",
+      "2:  kworker/u16:2:   86",
+      "invented line with cpu, comm and pid",
+      "KERNEL LOG",
+      86
+    ],
+    [
+      "",
+      "",
+      "",
+      "a line without a stamp",
+      "KERNEL LOG",
+      87
+    ],
+    [
+      "12348.000000",
+      "6",
+      "",
+      "",
+      "KERNEL LOG",
+      89
+    ],
+    [
+      "",
+      "",
+      "",
+      " 0.785203]  [ 2:  kworker/u16:2:   86] invented first line cut by the ring buffer",
+      "LAST KMSG",
+      93
+    ],
+    [
+      "0.785860",
+      "",
+      "2:  kworker/u16:2:   86",
+      "invented message",
+      "LAST KMSG",
+      94
+    ],
+    [
+      "62.000001",
+      "",
+      "T1",
+      "invented line with a task tag",
+      "LAST KMSG",
+      95
+    ]
+  ]
+}

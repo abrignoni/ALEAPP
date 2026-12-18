@@ -53,9 +53,6 @@ class RegistrationTests(unittest.TestCase):
             self.assertEqual(reader.READERS.count(cls), 1, cls.__name__)
             self.assertIn((cls.kind, cls.name), reader.READ_BY, cls.__name__)
         self.assertEqual(reader.READ_BY[('command', 'SYSTEM LOG')], 'System Log')
-        for service in ('knoxguard_service', 'knoxcustom'):         # read by the security artifacts only, each fact once
-            self.assertNotIn(service, logscrash.VENDOR_SERVICES)
-            self.assertNotIn('Vendor Service Lines', reader.READ_BY[('service', service)])
 
 
 class LogcatTests(unittest.TestCase):
@@ -327,56 +324,6 @@ class ResetTests(unittest.TestCase):
         self.assertEqual(logscrash.record_time_text('2026-09-20 02:12:41'), '')
 
 
-class VendorTests(unittest.TestCase):
-    def test_times_in_the_first_eighty_characters(self):
-        self.assertEqual(logscrash.vendor_time('2026-02-03 10:13:14 : [action] x'), '2026-02-03 10:13:14')
-        self.assertEqual(logscrash.vendor_time('  02/03/2026 03:05:06.789   > Created'), '02/03/2026 03:05:06.789')
-        self.assertEqual(logscrash.vendor_time('lastControlTime: 2026/08/14 18:20:30 , packageName: x'), '2026/08/14 18:20:30')
-        self.assertEqual(logscrash.vendor_time('  02/03/*026 02:54:29.863   > Created'), '02/03/*026 02:54:29.863')
-        self.assertEqual(logscrash.vendor_time('05-09 08:41:12.345 D [NFC_SE]x'), '05-09 08:41:12.345')
-        self.assertEqual(logscrash.vendor_time('[2026-10-30 08:15:30.111] L/ab12/x'), '2026-10-30 08:15:30.111')
-        self.assertEqual(logscrash.vendor_time('+ 2026/10/24 20:21:52:209\t3\tx'), '2026/10/24 20:21:52:209')
-        self.assertEqual(logscrash.vendor_time('no time here'), '')
-        self.assertEqual(logscrash.vendor_time('x' * 90 + ' 2026-02-03 10:13:14'), '')
-
-    def test_conversion_to_wall_time(self):
-        self.assertEqual(logscrash.vendor_time_to_wall('02/03/2026 03:05:06.789'), ('2026-02-03 03:05:06.789', ''))
-        self.assertEqual(logscrash.vendor_time_to_wall('2026/10/24 20:21:52:209'), ('2026-10-24 20:21:52.209', ''))
-        self.assertEqual(logscrash.vendor_time_to_wall('2026-10-25T06:06:22'), ('2026-10-25 06:06:22', ''))
-        self.assertEqual(logscrash.vendor_time_to_wall('02/03/*026 02:54:29.863'), ('', logscrash.NOTE_MASKED_YEAR))
-        self.assertEqual(logscrash.vendor_time_to_wall('05-09 08:41:12.345'), ('', logscrash.NOTE_NO_YEAR))
-        self.assertEqual(logscrash.vendor_time_to_wall(''), ('', ''))
-
-    def test_lines_of_the_listed_services_only(self):
-        report = scan_text(fixture.build_report('l16'))
-        rows = logscrash.tables(report).vendor_lines
-        self.assertEqual({row[0] for row in rows}, {'SveService', 'secims', 'sec_location', 'sem_wifi',
-                                                    'nfc SamsungExtension', 'persona'})
-        self.assertFalse([row for row in rows if row[0] in ('knoxguard_service', 'knoxcustom')])   # read by the Security artifacts
-        sve = [row for row in rows if row[0] == 'SveService']
-        self.assertEqual([row[1] for row in sve], [0, 2, 2])
-        persona = [row for row in rows if row[0] == 'persona']
-        self.assertEqual(persona[-1][3], '2010.01.01.00.01.22')
-
-    def test_encoded_blobs_are_counted_not_kept(self):
-        report = scan_text(fixture.build_report('l16'))
-        nfc = [row for row in logscrash.tables(report).vendor_lines if row[0] == 'nfc SamsungExtension']
-        self.assertEqual(len(nfc), 4)
-        self.assertEqual(logscrash.tables(report).vendor_blobs, {'nfc SamsungExtension': 3})
-        self.assertFalse([row for row in nfc if row[3].startswith('QmFzZTY0')])
-
-    def test_the_line_limit_gives_one_warning(self):
-        with mock.patch.object(logscrash, 'VENDOR_MAX_LINES', 2):
-            report = scan_text(fixture.build_report('l16'))
-        self.assertEqual(len([row for row in logscrash.tables(report).vendor_lines if row[0] == 'secims']), 2)
-        self.assertEqual(len([w for w in report.warnings if w.startswith('secims: more than 2 lines')]), 1)
-
-    def test_the_cut_dumps_carry_a_timeout_marker(self):
-        report = scan_text(fixture.build_cut_report())
-        cut = sorted(section.name for section in report.sections if section.kind == 'service' and section.timeout_ms)
-        self.assertEqual(cut, ['knoxguard_service', 'sem_wifi'])
-
-
 class ArtifactTests(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.mkdtemp()
@@ -395,7 +342,7 @@ class ArtifactTests(unittest.TestCase):
 
     FUNCTIONS = (artifacts.bugreport_system_log, artifacts.bugreport_event_log, artifacts.bugreport_kernel_log,
                  artifacts.bugreport_anr_threads, artifacts.bugreport_tombstones, artifacts.bugreport_dropbox_entries,
-                 artifacts.bugreport_reset_reasons, artifacts.bugreport_vendor_services)
+                 artifacts.bugreport_reset_reasons)
 
     def test_row_width_matches_the_headers(self):
         text = self.stage('Dump/dumpstate.txt', fixture.build_report('l16'))
@@ -426,7 +373,8 @@ class ArtifactTests(unittest.TestCase):
         first = [row for row in rows if row[7] == 'invented message one'][0]
         self.assertEqual(first[:8], (utc(2026, 11, 1, 20, 5, 2, 250000), '11-01 21:05:02.250', '10201', 2201, 2260, 'D',
                                      'ExampleChat', 'invented message one'))
-        self.assertEqual((first[8], first[9], first[11]), ('system', 'SYSTEM LOG', 'Dump/dumpstate.txt'))
+        self.assertEqual((first[8], first[9]), ('system', 'SYSTEM LOG'))
+        self.assertEqual((len(headers), _source), (11, str(path)))   # one report: no Source File
         self.assertEqual([row[0] for row in rows if row[1] == '11-04 01:00:00.000'], [utc(2025, 11, 4, 0, 0, 0)])
         self.assertEqual({row[9] for row in rows}, {'SYSTEM LOG', 'SYSTEM LOG AFTER DONE'})
 
@@ -436,7 +384,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[0][6], 'am_proc_bound')
         self.assertNotIn('Source Section', headers)             # one section: the column would hold one value
-        self.assertEqual(headers[-2:], ('Source Line', 'Source File'))
+        self.assertEqual(headers[-2:], ('Buffer', 'Source Line'))
 
     def test_lines_that_are_not_rows_are_logged(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('l16'))
@@ -444,11 +392,9 @@ class ArtifactTests(unittest.TestCase):
         with mock.patch.object(artifacts, 'logfunc', messages.append), mock.patch.object(reader, 'say_once', lambda log, m: log(m)):
             self.run_artifact(artifacts.bugreport_system_log, path)
             self.run_artifact(artifacts.bugreport_event_log, path)
-            self.run_artifact(artifacts.bugreport_vendor_services, path)
         text = '\n'.join(messages)
         self.assertIn('1 non-blank lines of SYSTEM LOG are not in logcat form and are not rows', text)
         self.assertIn('1 non-blank lines of EVENT LOG are not in logcat form and are not rows', text)
-        self.assertIn('3 encoded blob lines of nfc SamsungExtension are not rows', text)
 
     def test_kernel_log_rows(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('l16'))
@@ -496,7 +442,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(wrapped_text[0], utc(2026, 10, 8, 15, 0, 0))
         self.assertEqual(wrapped_proto[1], '')              # the wrapped message is not unwrapped here
         self.assertEqual(bad_proto[1], '')
-        self.assertTrue(all(row[14] == 'Dump/bugreport-example-2026-11-02.zip' for row in rows))
+        self.assertEqual((len(_headers), _source), (14, str(zipped)))     # rows from one zip: no Source File
 
     def test_a_tombstone_that_does_not_decode_is_logged(self):
         zipped = self.stage('Dump/bugreport-example-2026-11-02.zip', fixture.bug_report_zip('l16'))
@@ -539,34 +485,14 @@ class ArtifactTests(unittest.TestCase):
                                                         + reader.NOTE_NO_ZONE))
         self.assertEqual([row for row in rows if row[1] == '2026-02-03 10:11:12+0700'][0][0], utc(2026, 2, 3, 3, 11, 12))
 
-    def test_vendor_rows(self):
-        path = self.stage('Dump/dumpstate.txt', fixture.build_report('l16', zone='Europe/Paris'))
-        headers, rows, _source = self.run_artifact(artifacts.bugreport_vendor_services, path)
-        self.assertEqual(headers[:4], (('Time (UTC)', 'datetime'), 'Time As Printed', 'Time Note', 'Service'))
-        by_text = {row[4]: row for row in rows}
-        iso = by_text['[2026-10-30 08:15:30.111] L/ab12/example.user.chat/0/10300/Bg/{Prm:Fn/Bg}/AcLmt:true']
-        self.assertEqual((iso[0], iso[1], iso[2]), (utc(2026, 10, 30, 7, 15, 30, 111000), '2026-10-30 08:15:30.111', ''))
-        slash = by_text['02/03/2026 03:05:06.789   > Created (pid: 3333, binary: EXAMPLEBUILD1)']
-        self.assertEqual(slash[0], utc(2026, 2, 3, 2, 5, 6, 789000))
-        masked = by_text['02/03/*026 02:54:29.863   > Created (pid: *489, binary: EXAMPLEBUILD1)']
-        self.assertEqual((masked[0], masked[2]), (None, logscrash.NOTE_MASKED_YEAR))
-        nfc = by_text['05-09 08:41:12.345 D [NFC_SE]SamsungExtension invented state line']
-        self.assertEqual((nfc[0], nfc[2]), (utc(2026, 5, 9, 6, 41, 12, 345000),
-                                            'printed without a year, the year is taken from the report time'))
-        old = by_text['11-20 12:58:59.973 D [NFC_SE]SamsungExtension a line of the previous year']
-        self.assertEqual(old[0], utc(2025, 11, 20, 11, 58, 59, 973000))
-        plain = by_text['Wi-Fi api call history:']
-        self.assertEqual((plain[0], plain[1], plain[2]), (None, '', ''))
 
     def test_cut_dumps_are_logged_once(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_cut_report())
         messages = []
         with mock.patch.object(artifacts, 'logfunc', messages.append), mock.patch.object(reader, 'say_once', lambda log, m: log(m)):
-            self.run_artifact(artifacts.bugreport_vendor_services, path)
             self.run_artifact(artifacts.bugreport_system_log, path)
         text = '\n'.join(messages)
         self.assertNotIn('knoxguard_service', text)     # that dump is read by the Security artifact
-        self.assertIn('the sem_wifi service dump was cut by a 10000 ms timeout', text)
 
     def test_two_reports_give_both_sets_of_rows(self):
         first = self.stage('Dump1/dumpstate.txt', fixture.build_report('l16'))

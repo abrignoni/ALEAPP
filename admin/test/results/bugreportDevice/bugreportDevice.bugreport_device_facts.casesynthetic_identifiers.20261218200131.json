@@ -1,0 +1,230 @@
+{
+  "metadata": {
+    "module_name": "bugreportDevice",
+    "artifact_name": "Bug Report - Device Facts",
+    "function_name": "bugreport_device_facts",
+    "case_number": "casesynthetic_identifiers",
+    "number_of_columns": 4,
+    "number_of_rows": 33,
+    "total_data_size_bytes": 1580,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportDevice/testdata.bugreportDevice.bugreport_device_facts.casesynthetic_identifiers.zip",
+    "start_time": "2026-12-18T20:01:31.291732+00:00",
+    "end_time": "2026-12-18T20:01:31.372567+00:00",
+    "run_time_seconds": 0.009272098541259766,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Fact",
+    "Value",
+    "Origin",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Report time (as printed)",
+      "2026-11-02 10:15:30",
+      "header",
+      2
+    ],
+    [
+      "Build",
+      "EXAMPLE.260101.001.A1",
+      "header",
+      5
+    ],
+    [
+      "Build fingerprint",
+      "example/examplephone/examplephone:16/EXAMPLE.260101.001/1001:user/release-keys",
+      "header",
+      6
+    ],
+    [
+      "Bootloader",
+      "EXAMPLEBL1",
+      "header",
+      7
+    ],
+    [
+      "Radio",
+      "EXAMPLERADIO1",
+      "header",
+      8
+    ],
+    [
+      "Network",
+      "ExampleNet,ExampleNet2",
+      "header",
+      9
+    ],
+    [
+      "Module Metadata version",
+      "473318123",
+      "header",
+      10
+    ],
+    [
+      "Android SDK version",
+      "36",
+      "header",
+      11
+    ],
+    [
+      "SDK extensions",
+      "[ad_services=23, b=23, c=<not set>]",
+      "header",
+      12
+    ],
+    [
+      "Kernel",
+      "Linux version 6.12.0-example (builder@example-host) #1 SMP PREEMPT Mon Jan 5 10:00:00 UTC 2026",
+      "header",
+      13
+    ],
+    [
+      "Uptime",
+      "up 0 weeks, 1 days, 2 hours, 3 minutes,  load average: 1.00, 1.00, 1.00",
+      "header",
+      17
+    ],
+    [
+      "Bugreport format version",
+      "2.0",
+      "header",
+      18
+    ],
+    [
+      "Dumpstate info",
+      "id=1 pid=4242 dry_run=0 args=/system/bin/dumpstate -d -p -z -o /data/user_de/0/com.android.shell/files/bugreports/bugreport",
+      "header",
+      19
+    ],
+    [
+      "persist.sys.boot.reason",
+      "",
+      "getprop",
+      24
+    ],
+    [
+      "persist.sys.locale",
+      "en-US",
+      "getprop",
+      28
+    ],
+    [
+      "persist.sys.timezone",
+      "Europe/Paris",
+      "getprop",
+      29
+    ],
+    [
+      "ro.adb.secure",
+      "1",
+      "getprop",
+      30
+    ],
+    [
+      "ro.boot.bootreason",
+      "reboot",
+      "getprop",
+      31
+    ],
+    [
+      "ro.boot.verifiedbootstate",
+      "green",
+      "getprop",
+      33
+    ],
+    [
+      "ro.build.characteristics",
+      "default",
+      "getprop",
+      34
+    ],
+    [
+      "ro.build.fingerprint",
+      "example/examplephone/examplephone:16/EXAMPLE.260101.001/1001:user/release-keys",
+      "getprop",
+      35
+    ],
+    [
+      "ro.build.type",
+      "user",
+      "getprop",
+      36
+    ],
+    [
+      "ro.build.version.release",
+      "16",
+      "getprop",
+      37
+    ],
+    [
+      "ro.build.version.sdk",
+      "36",
+      "getprop",
+      38
+    ],
+    [
+      "ro.build.version.security_patch",
+      "2026-01-05",
+      "getprop",
+      39
+    ],
+    [
+      "ro.debuggable",
+      "0",
+      "getprop",
+      40
+    ],
+    [
+      "ro.product.manufacturer",
+      "Example",
+      "getprop",
+      41
+    ],
+    [
+      "ro.product.model",
+      "Example Phone 1",
+      "getprop",
+      42
+    ],
+    [
+      "sys.boot.reason",
+      "reboot,userrequested",
+      "getprop",
+      44
+    ],
+    [
+      "sys.boot.reason.last",
+      "reboot,userrequested",
+      "getprop",
+      45
+    ],
+    [
+      "sys.reset_reason",
+      "",
+      "getprop",
+      46
+    ],
+    [
+      "Report time (UTC)",
+      "2026-11-02 09:15:30",
+      "derived",
+      null
+    ],
+    [
+      "Time zone used for UTC values",
+      "Europe/Paris",
+      "derived",
+      null
+    ]
+  ]
+}

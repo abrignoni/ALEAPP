@@ -1,0 +1,218 @@
+{
+  "metadata": {
+    "module_name": "bugreportDevice",
+    "artifact_name": "Bug Report - Device Facts",
+    "function_name": "bugreport_device_facts",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 4,
+    "number_of_rows": 31,
+    "total_data_size_bytes": 1337,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportDevice/testdata.bugreportDevice.bugreport_device_facts.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:01:28.716884+00:00",
+    "end_time": "2026-12-18T20:01:28.773425+00:00",
+    "run_time_seconds": 0.004992008209228516,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Fact",
+    "Value",
+    "Origin",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Report time (as printed)",
+      "2026-11-02 10:15:30",
+      "header",
+      2
+    ],
+    [
+      "Build",
+      "EXAMPLE-OLD-10.0.1",
+      "header",
+      5
+    ],
+    [
+      "Build fingerprint",
+      "Example/EXOLD/exold:10/QP1A.190711.020/1001:user/release-keys",
+      "header",
+      6
+    ],
+    [
+      "Bootloader",
+      "unknown",
+      "header",
+      7
+    ],
+    [
+      "Radio",
+      "EXAMPLERADIO0",
+      "header",
+      8
+    ],
+    [
+      "Network",
+      "ExampleNet",
+      "header",
+      9
+    ],
+    [
+      "Module Metadata version",
+      "133990923",
+      "header",
+      10
+    ],
+    [
+      "Kernel",
+      "Linux version 4.14.0-example (builder@example-host) #1 SMP PREEMPT",
+      "header",
+      11
+    ],
+    [
+      "Uptime",
+      "up 0 weeks, 0 days, 3 hours, 1 minutes",
+      "header",
+      13
+    ],
+    [
+      "Bugreport format version",
+      "2.0",
+      "header",
+      14
+    ],
+    [
+      "Dumpstate info",
+      "id=1 pid=4243 dry_run=0 args=/system/bin/dumpstate -d -p -z -B",
+      "header",
+      15
+    ],
+    [
+      "persist.sys.boot.reason",
+      "",
+      "getprop",
+      20
+    ],
+    [
+      "persist.sys.locale",
+      "en-US",
+      "getprop",
+      24
+    ],
+    [
+      "persist.sys.timezone",
+      "Europe/Paris",
+      "getprop",
+      25
+    ],
+    [
+      "ro.adb.secure",
+      "1",
+      "getprop",
+      26
+    ],
+    [
+      "ro.boot.bootreason",
+      "reboot",
+      "getprop",
+      27
+    ],
+    [
+      "ro.boot.verifiedbootstate",
+      "green",
+      "getprop",
+      29
+    ],
+    [
+      "ro.build.characteristics",
+      "default",
+      "getprop",
+      30
+    ],
+    [
+      "ro.build.fingerprint",
+      "example/examplephone/examplephone:10/EXAMPLE.260101.001/1001:user/release-keys",
+      "getprop",
+      31
+    ],
+    [
+      "ro.build.type",
+      "user",
+      "getprop",
+      32
+    ],
+    [
+      "ro.build.version.release",
+      "10",
+      "getprop",
+      33
+    ],
+    [
+      "ro.build.version.sdk",
+      "29",
+      "getprop",
+      34
+    ],
+    [
+      "ro.build.version.security_patch",
+      "2026-01-05",
+      "getprop",
+      35
+    ],
+    [
+      "ro.debuggable",
+      "0",
+      "getprop",
+      36
+    ],
+    [
+      "ro.product.manufacturer",
+      "Example",
+      "getprop",
+      37
+    ],
+    [
+      "ro.product.model",
+      "Example Phone 1",
+      "getprop",
+      38
+    ],
+    [
+      "sys.boot.reason",
+      "reboot,userrequested",
+      "getprop",
+      40
+    ],
+    [
+      "sys.boot.reason.last",
+      "reboot,userrequested",
+      "getprop",
+      41
+    ],
+    [
+      "sys.reset_reason",
+      "",
+      "getprop",
+      42
+    ],
+    [
+      "Report time (UTC)",
+      "2026-11-02 09:15:30",
+      "derived",
+      null
+    ],
+    [
+      "Time zone used for UTC values",
+      "Europe/Paris",
+      "derived",
+      null
+    ]
+  ]
+}

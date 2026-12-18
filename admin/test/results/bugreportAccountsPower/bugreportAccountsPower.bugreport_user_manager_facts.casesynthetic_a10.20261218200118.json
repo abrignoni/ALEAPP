@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - User Manager Facts",
+    "function_name": "bugreport_user_manager_facts",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 3,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 132,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_user_manager_facts.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:01:18.002839+00:00",
+    "end_time": "2026-12-18T20:01:18.136643+00:00",
+    "run_time_seconds": 0.0019249916076660156,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Name",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Device owner id",
+      "-10000",
+      532
+    ],
+    [
+      "Guest restrictions",
+      "no_sms, no_outgoing_calls",
+      534
+    ],
+    [
+      "Device managed",
+      "false",
+      538
+    ],
+    [
+      "Started users state",
+      "{0=3}",
+      539
+    ],
+    [
+      "Max users",
+      "4",
+      541
+    ]
+  ]
+}

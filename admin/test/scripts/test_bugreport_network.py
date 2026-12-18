@@ -280,17 +280,6 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual([r.rx_bytes for r in rows], ['', '', ''])
         self.assertEqual(rows[1].state, 'UP')
 
-    def test_dev_counters(self):
-        rows = table(scan_text(A16), 'interface_counters')
-        self.assertEqual([r.name for r in rows], ['lo', 'wlan0', 'rmnet0'])
-        self.assertEqual((rows[1].rx_bytes, rows[1].rx_packets, rows[1].tx_bytes, rows[1].tx_packets, rows[1].tx_drop),
-                         (84368415, 14685, 1641480, 5516, 3))
-        self.assertEqual(rows[2].tx_bytes, 280)
-
-    def test_a_damaged_counter_line_is_skipped(self):
-        text = A16.replace(' wlan0: 84368415   14685', ' wlan0: 84368415   x')
-        self.assertEqual([r.name for r in table(scan_text(text), 'interface_counters')], ['lo', 'rmnet0'])
-
 
 class DnsTests(unittest.TestCase):
     def test_servers_and_private_dns_log(self):
@@ -515,8 +504,8 @@ class ArtifactTests(unittest.TestCase):
     FUNCTIONS = tuple(getattr(artifacts, key) for key in artifacts.__artifacts_v2__)
 
     def test_every_artifact_has_a_function(self):
-        self.assertEqual(len(self.FUNCTIONS), 20)
-        self.assertEqual(len({function.__name__ for function in self.FUNCTIONS}), 20)
+        self.assertEqual(len(self.FUNCTIONS), 17)
+        self.assertEqual(len({function.__name__ for function in self.FUNCTIONS}), 17)
 
     def test_row_width_matches_the_headers(self):
         for layout in ('a16', 'a10'):
@@ -528,7 +517,7 @@ class ArtifactTests(unittest.TestCase):
                 if layout == 'a16' or function.__name__ not in ('bugreport_tethering_log', 'bugreport_tethering_state',
                                                                 'bugreport_private_dns_log'):
                     self.assertTrue(rows, '%s %s' % (layout, function.__name__))
-                self.assertEqual(headers[-1], 'Source File')
+                self.assertNotIn('Source File', headers)
 
     def test_nothing_to_read(self):
         path = self.stage('Dump/dumpstate.txt', 'not a bug report\n')
@@ -612,8 +601,7 @@ class ArtifactTests(unittest.TestCase):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16', cut=True))
         messages = []
         with mock.patch.object(artifacts, 'logfunc', messages.append):
-            for function in (artifacts.bugreport_netpolicy_uid_entries, artifacts.bugreport_netpolicy_settings,
-                             artifacts.bugreport_netpolicy_events):
+            for function in (artifacts.bugreport_netpolicy_uid_entries, artifacts.bugreport_netpolicy_events):
                 rows = self.run_artifact(function, path)[1]
                 self.assertTrue(rows)
         cut = [message for message in messages if 'netpolicy service dump was cut by a 10000 ms timeout' in message]
@@ -630,17 +618,23 @@ class ArtifactTests(unittest.TestCase):
     def test_two_reports_give_both_sets_of_rows(self):
         first = self.stage('Dump1/dumpstate.txt', fixture.build_report('a16'))
         second = self.stage('Dump2/bugreport-example.txt', fixture.build_report('a10'))
-        alone = len(self.run_artifact(artifacts.bugreport_unix_sockets, first)[1])
-        both = self.run_artifact(artifacts.bugreport_unix_sockets, first, second)[1]
-        self.assertEqual(len(both), alone + 2)
+        headers, alone, source = self.run_artifact(artifacts.bugreport_open_sockets, first)
+        self.assertNotIn('Source File', headers)                    # one report: the source path names it
+        self.assertEqual(source, str(first))
+        other = self.run_artifact(artifacts.bugreport_open_sockets, second)[1]
+        headers, both, source = self.run_artifact(artifacts.bugreport_open_sockets, first, second)
+        self.assertEqual(headers[-1], 'Source File')
+        self.assertEqual(len(both), len(alone) + len(other))
         self.assertEqual({row[-1] for row in both}, {'Dump1/dumpstate.txt', 'Dump2/bugreport-example.txt'})
+        self.assertEqual(source.split('\n'), [str(first), str(second)])
 
     def test_a_zip_on_the_device_is_read(self):
         data = fixture.cases()['synthetic_zip_on_device'][0]
         path = self.stage(data[0], data[1])
-        _headers, rows, _source = self.run_artifact(artifacts.bugreport_wifi_saved_networks, path)
+        headers, rows, source = self.run_artifact(artifacts.bugreport_wifi_saved_networks, path)
         self.assertEqual(len(rows), 3)
-        self.assertTrue(rows[0][-1].endswith('.zip!/bugreport-example-EXAMPLE-2026-11-02-10-15-30.txt'))
+        self.assertNotIn('Source File', headers)
+        self.assertEqual(source, str(path))
 
     def test_the_section_index_names_these_artifacts(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))

@@ -1,0 +1,200 @@
+{
+  "metadata": {
+    "module_name": "bugreportDevice",
+    "artifact_name": "Bug Report - Device Identifiers",
+    "function_name": "bugreport_device_identifiers",
+    "case_number": "casesynthetic_identifiers",
+    "number_of_columns": 4,
+    "number_of_rows": 28,
+    "total_data_size_bytes": 1294,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportDevice/testdata.bugreportDevice.bugreport_device_identifiers.casesynthetic_identifiers.zip",
+    "start_time": "2026-12-18T20:01:31.374995+00:00",
+    "end_time": "2026-12-18T20:01:31.447602+00:00",
+    "run_time_seconds": 0.010157108306884766,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Name",
+    "Value",
+    "Origin",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Command line",
+      "console=ttynull androidboot.serialno=SYNTH0000EXAMPLE androidboot.hardware=example",
+      "header",
+      14
+    ],
+    [
+      "androidboot.hardware",
+      "\"example\"",
+      "bootconfig",
+      15
+    ],
+    [
+      "androidboot.serialno",
+      "\"SYNTH0000EXAMPLE\"",
+      "bootconfig",
+      16
+    ],
+    [
+      "ro.boot.serialno",
+      "SYNTH0000EXAMPLE",
+      "getprop",
+      32
+    ],
+    [
+      "ro.serialno",
+      "SYNTH0000EXAMPLE",
+      "getprop",
+      43
+    ],
+    [
+      "ro.vendor.boot.serialno",
+      "SYNTH0002EXAMPLE",
+      "getprop",
+      48
+    ],
+    [
+      "ro.boot.ap_serial",
+      "SYNTH0003EXAMPLE",
+      "getprop",
+      49
+    ],
+    [
+      "ro.ril.oem.sno",
+      "SYNTH0004EXAMPLE",
+      "getprop",
+      50
+    ],
+    [
+      "ro.ril.oem.psno",
+      "SYNTH0005EXAMPLE",
+      "getprop",
+      51
+    ],
+    [
+      "ro.ril.oem.imei",
+      "000000000000001",
+      "getprop",
+      52
+    ],
+    [
+      "ro.ril.oem.imei1",
+      "000000000000002",
+      "getprop",
+      53
+    ],
+    [
+      "ro.ril.oem.imei2",
+      "000000000000003",
+      "getprop",
+      54
+    ],
+    [
+      "ro.ril.oem.meid",
+      "00000000000004",
+      "getprop",
+      55
+    ],
+    [
+      "ro.product.imeisv",
+      "00",
+      "getprop",
+      56
+    ],
+    [
+      "ro.vendor.radio.imei.sv",
+      "00",
+      "getprop",
+      57
+    ],
+    [
+      "persist.radio.sim.iccid",
+      "00000000000000000001,00000000000000000002",
+      "getprop",
+      58
+    ],
+    [
+      "gsm.sim.preiccid_0",
+      "0000001",
+      "getprop",
+      59
+    ],
+    [
+      "gsm.sim.preiccid_1",
+      "0000002",
+      "getprop",
+      60
+    ],
+    [
+      "odm.gsm.sim.preiccid_0",
+      "0000003",
+      "getprop",
+      61
+    ],
+    [
+      "odm.gsm.sim.preiccid_1",
+      "0000004",
+      "getprop",
+      62
+    ],
+    [
+      "persist.odm.radio.preiccid_0",
+      "0000005",
+      "getprop",
+      63
+    ],
+    [
+      "persist.odm.radio.preiccid_1",
+      "0000006",
+      "getprop",
+      64
+    ],
+    [
+      "persist.vendor.radio.ss.hashed_last_iccid1",
+      "0123456789abcdef0123456789abcdef",
+      "getprop",
+      65
+    ],
+    [
+      "ro.boot.btmacaddr",
+      "00:00:5e:00:53:01",
+      "getprop",
+      66
+    ],
+    [
+      "ro.boot.wifimacaddr",
+      "00:00:5e:00:53:02,00:00:5e:00:53:03",
+      "getprop",
+      67
+    ],
+    [
+      "persist.sys.nearby.uuid",
+      "00000000-0000-4000-8000-000000000000",
+      "getprop",
+      68
+    ],
+    [
+      "ro.quick_start.device_id",
+      "ex-0001",
+      "getprop",
+      69
+    ],
+    [
+      "sys.fingerprint.deviceId",
+      "7",
+      "getprop",
+      70
+    ]
+  ]
+}

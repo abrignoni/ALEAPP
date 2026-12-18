@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Wi-Fi Connection Events",
+    "function_name": "bugreport_wifi_connection_events",
+    "case_number": "casesynthetic_not_a_report",
+    "number_of_columns": 18,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_wifi_connection_events.casesynthetic_not_a_report.zip",
+    "start_time": "2026-12-18T20:01:42.084057+00:00",
+    "end_time": "2026-12-18T20:01:42.146504+00:00",
+    "run_time_seconds": 0.0004987716674804688,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Start Time (UTC)",
+    "Start Time As Printed",
+    "SSID (as printed)",
+    "BSSID (as printed)",
+    "Duration (ms)",
+    "Roam Type",
+    "Connection Result (as stored)",
+    "Level 2 Failure Code",
+    "Connectivity Failure Code",
+    "Signal Strength",
+    "Wi-Fi State",
+    "Screen On",
+    "Channel Info (as stored)",
+    "Network Type",
+    "Connection Nominator",
+    "Network Creator",
+    "Other Fields",
+    "Source Line"
+  ],
+  "data": []
+}

@@ -99,18 +99,6 @@
           "data": []
         }
       },
-      "bugreport_nfc_driver_log": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_usb_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -148,18 +136,6 @@
         }
       },
       "bugreport_sim_subscriptions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_carrier_config": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -321,18 +297,6 @@
           "data": []
         }
       },
-      "bugreport_nfc_driver_log": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_usb_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -370,18 +334,6 @@
         }
       },
       "bugreport_sim_subscriptions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_carrier_config": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -543,18 +495,6 @@
           "data": []
         }
       },
-      "bugreport_nfc_driver_log": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_usb_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -592,18 +532,6 @@
         }
       },
       "bugreport_sim_subscriptions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_carrier_config": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -765,18 +693,6 @@
           "data": []
         }
       },
-      "bugreport_nfc_driver_log": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_usb_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -814,18 +730,6 @@
         }
       },
       "bugreport_sim_subscriptions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_carrier_config": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -987,18 +891,6 @@
           "data": []
         }
       },
-      "bugreport_nfc_driver_log": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_usb_state": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1036,18 +928,6 @@
         }
       },
       "bugreport_sim_subscriptions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_carrier_config": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",

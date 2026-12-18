@@ -1,0 +1,180 @@
+{
+  "metadata": {
+    "module_name": "bugreportPermissions",
+    "artifact_name": "Bug Report - Package Permissions",
+    "function_name": "bugreport_package_permissions",
+    "case_number": "casesynthetic_a15",
+    "number_of_columns": 9,
+    "number_of_rows": 13,
+    "total_data_size_bytes": 1230,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportPermissions/testdata.bugreportPermissions.bugreport_package_permissions.casesynthetic_a15.zip",
+    "start_time": "2026-12-18T20:01:44.197374+00:00",
+    "end_time": "2026-12-18T20:01:44.241024+00:00",
+    "run_time_seconds": 0.0024099349975585938,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Package Or Shared User",
+    "Holder Type",
+    "App ID",
+    "Permission Type",
+    "User",
+    "Permission",
+    "Granted",
+    "Flags (as printed)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "com.example.user.chat",
+      "Package",
+      10100,
+      "install",
+      null,
+      "android.permission.INTERNET",
+      "true",
+      "",
+      90
+    ],
+    [
+      "com.example.user.chat",
+      "Package",
+      10100,
+      "install",
+      null,
+      "android.permission.EXAMPLE_PRIV",
+      "false",
+      "",
+      91
+    ],
+    [
+      "com.example.user.chat",
+      "Package",
+      10100,
+      "install",
+      null,
+      "android.permission.SCHEDULE_EXACT_ALARM",
+      "true",
+      "GRANTED_BY_ROLE",
+      92
+    ],
+    [
+      "com.example.user.chat",
+      "Package",
+      10100,
+      "install",
+      11,
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "false",
+      "",
+      93
+    ],
+    [
+      "com.example.user.chat",
+      "Package",
+      10100,
+      "runtime",
+      0,
+      "android.permission.CAMERA",
+      "false",
+      "USER_SENSITIVE_WHEN_GRANTED",
+      97
+    ],
+    [
+      "com.example.user.chat",
+      "Package",
+      10100,
+      "runtime",
+      0,
+      "android.permission.READ_CONTACTS",
+      "true",
+      "USER_SET|USER_SENSITIVE_WHEN_GRANTED",
+      98
+    ],
+    [
+      "com.example.user.chat",
+      "Package",
+      10100,
+      "runtime",
+      11,
+      "android.permission.CAMERA",
+      "true",
+      "USER_SET",
+      102
+    ],
+    [
+      "com.example.system.settings",
+      "Package",
+      1000,
+      "runtime",
+      0,
+      "android.permission.POST_NOTIFICATIONS",
+      "true",
+      "GRANTED_BY_DEFAULT",
+      116
+    ],
+    [
+      "com.example.system.updated",
+      "Hidden system package",
+      10120,
+      "install",
+      null,
+      "android.permission.VIBRATE",
+      "true",
+      "",
+      140
+    ],
+    [
+      "com.example.system.updated",
+      "Hidden system package",
+      10120,
+      "runtime",
+      0,
+      "android.permission.READ_CALENDAR",
+      "false",
+      "",
+      144
+    ],
+    [
+      "android.uid.example",
+      "Shared user",
+      1000,
+      "install",
+      null,
+      "android.permission.WRITE_SECURE_SETTINGS",
+      "true",
+      "",
+      156
+    ],
+    [
+      "android.uid.example",
+      "Shared user",
+      1000,
+      "install",
+      null,
+      "android.permission.MANAGE_EXAMPLE",
+      "false",
+      "",
+      157
+    ],
+    [
+      "android.uid.example",
+      "Shared user",
+      1000,
+      "runtime",
+      0,
+      "android.permission.RECORD_AUDIO",
+      "true",
+      "SYSTEM_FIXED|PREGRANT",
+      160
+    ]
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "metadata": {
+    "module_name": "bugreportLogsCrash",
+    "artifact_name": "Bug Report - Event Log",
+    "function_name": "bugreport_event_log",
+    "case_number": "casesynthetic_odd_bytes",
+    "number_of_columns": 10,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 286,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportLogsCrash/testdata.bugreportLogsCrash.bugreport_event_log.casesynthetic_odd_bytes.zip",
+    "start_time": "2026-12-18T20:01:35.230677+00:00",
+    "end_time": "2026-12-18T20:01:35.286938+00:00",
+    "run_time_seconds": 0.0009799003601074219,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "UID",
+    "PID",
+    "TID",
+    "Level",
+    "Tag",
+    "Message",
+    "Buffer",
+    "Source Line"
+  ],
+  "data": [
+    [
+      null,
+      "11-01 21:05:10.100",
+      "1000",
+      1500,
+      1520,
+      "I",
+      "am_proc_bound",
+      "[0,4321,com.example.user.chat]",
+      "events",
+      74
+    ],
+    [
+      null,
+      "11-01 21:05:10.200",
+      "1000",
+      1500,
+      1520,
+      "I",
+      "notification_enqueue",
+      "[10300,1,com.example.user.chat,1,invented-key",
+      "events",
+      75
+    ],
+    [
+      null,
+      "11-01 21:05:11.000",
+      "1000",
+      1500,
+      1520,
+      "I",
+      "power_partial_wake_state",
+      "[REL,408,*job*r/@example]",
+      "events",
+      77
+    ]
+  ]
+}

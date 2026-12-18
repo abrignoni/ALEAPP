@@ -1,0 +1,72 @@
+{
+  "metadata": {
+    "module_name": "bugreportLogsCrash",
+    "artifact_name": "Bug Report - ANR Trace Threads",
+    "function_name": "bugreport_anr_threads",
+    "case_number": "casesynthetic_l10",
+    "number_of_columns": 21,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 181,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportLogsCrash/testdata.bugreportLogsCrash.bugreport_anr_threads.casesynthetic_l10.zip",
+    "start_time": "2026-12-18T20:01:32.761819+00:00",
+    "end_time": "2026-12-18T20:01:32.828457+00:00",
+    "run_time_seconds": 0.0008409023284912109,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Dump Time (UTC)",
+    "Dump Time As Printed",
+    "Process ID",
+    "Process",
+    "Subject",
+    "Thread",
+    "Daemon",
+    "Priority",
+    "Thread ID",
+    "State",
+    "System Thread ID",
+    "Nice",
+    "Cgroup",
+    "OS State",
+    "User Ticks",
+    "System Ticks",
+    "Core",
+    "Top Frame",
+    "Frames",
+    "Source Section",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1793610900,
+      "2026-11-02 10:15:00",
+      "2201",
+      "com.example.user.chat",
+      "",
+      "main",
+      false,
+      5,
+      1,
+      "Native",
+      2201,
+      -1,
+      "default",
+      "S",
+      1,
+      2,
+      0,
+      "native: #00 pc 000000000007f1e4  /system/lib64/libc.so (__epoll_pwait+8)",
+      2,
+      "VM TRACES JUST NOW",
+      73
+    ]
+  ]
+}

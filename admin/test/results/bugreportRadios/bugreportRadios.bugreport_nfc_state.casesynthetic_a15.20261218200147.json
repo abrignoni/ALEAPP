@@ -1,0 +1,110 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - NFC State",
+    "function_name": "bugreport_nfc_state",
+    "case_number": "casesynthetic_a15",
+    "number_of_columns": 4,
+    "number_of_rows": 13,
+    "total_data_size_bytes": 626,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_nfc_state.casesynthetic_a15.zip",
+    "start_time": "2026-12-18T20:01:47.796478+00:00",
+    "end_time": "2026-12-18T20:01:47.842236+00:00",
+    "run_time_seconds": 0.0014526844024658203,
+    "last_commit": {
+      "hash": "6f7f5f9969cf346451fc9d8dbbc704b25f1999a4",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T06:33:01-05:00",
+      "message": "Lead Fast Pair and Orgzly with their time; drop two bugreport logs from the timeline"
+    }
+  },
+  "headers": [
+    "Group",
+    "Item",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Adapter state",
+      "mState",
+      "off",
+      105
+    ],
+    [
+      "Adapter state",
+      "mAlwaysOnState",
+      "off",
+      106
+    ],
+    [
+      "Adapter state",
+      "mScreenState",
+      "ON_UNLOCKED",
+      107
+    ],
+    [
+      "Adapter state",
+      "mIsSecureNfcEnabled",
+      "false",
+      108
+    ],
+    [
+      "Adapter state",
+      "mTechMask",
+      "0",
+      109
+    ],
+    [
+      "Adapter state",
+      "mEnableLPD",
+      "true",
+      110
+    ],
+    [
+      "Preferred services",
+      "Current preferred foreground service",
+      "null (UID:0)",
+      150
+    ],
+    [
+      "Preferred services",
+      "Current preferred payment service",
+      "ComponentInfo{com.example.pay/com.example.pay.HceService}",
+      151
+    ],
+    [
+      "Preferred services",
+      "Next tap default",
+      "null (Gid***)",
+      152
+    ],
+    [
+      "Preferred services",
+      "Default for foreground app (UID: 0)",
+      "null",
+      153
+    ],
+    [
+      "Preferred services",
+      "Service preferred by foreground app",
+      "null",
+      159
+    ],
+    [
+      "Preferred services",
+      "Preferred payment service",
+      "null",
+      160
+    ],
+    [
+      "Routing table",
+      "Default route",
+      "host",
+      163
+    ]
+  ]
+}

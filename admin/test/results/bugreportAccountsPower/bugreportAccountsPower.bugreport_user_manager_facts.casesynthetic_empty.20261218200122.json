@@ -1,0 +1,30 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - User Manager Facts",
+    "function_name": "bugreport_user_manager_facts",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 3,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_user_manager_facts.casesynthetic_empty.zip",
+    "start_time": "2026-12-18T20:01:22.307759+00:00",
+    "end_time": "2026-12-18T20:01:22.352672+00:00",
+    "run_time_seconds": 0.0004439353942871094,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Name",
+    "Value",
+    "Source Line"
+  ],
+  "data": []
+}

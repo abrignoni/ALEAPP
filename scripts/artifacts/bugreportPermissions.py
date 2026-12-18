@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "user in the package service dump of an Android bug report text, with the granted value and flags as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per permission line under an install permissions: heading (Permission Type install) or under a runtime "
@@ -24,7 +24,7 @@ __artifacts_v2__ = {
                  "the dump printed for that entry; it does not say when or how the state was reached, whether the app asked "
                  "for the permission in its manifest, or whether it used it (see Bug Report - App Ops Accesses for printed access "
                  "times). A permission that is not listed says nothing about the package. The declared permissions: lists of "
-                 "the packages are not read here (see Bug Report - Permission Definitions) and neither are the "
+                 "the packages are not read here, and neither are the "
                  "AppOp Permissions: and Service permissions: lists of the same dump.\n"
                  "The Samsung A-series report's package dump ends with a 10,000 ms DUMP TIMEOUT marker inside the Dexopt state "
                  "part, after the Shared users block, so its permission lines were all printed; a report cut earlier would lose "
@@ -37,51 +37,15 @@ __artifacts_v2__ = {
                  "granted= value other than true or false, a report with more than two Android users. Run together, the five "
                  "tested reports gave 59,380 rows, above the 50,000-row limit the report builder sets for an HTML page, so "
                  "the page left the table out; the TSV and LAVA outputs hold the rows."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a package service dump. s20fe_a13 gave 8,470 rows, equal to the granted= lines of its package dump.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a package service dump. s20fe_a13 gave 8,470 rows, equal to the granted= lines of its package dump.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 3,287 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 3,287 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 8,470 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        }
-    },
-    "bugreport_permission_definitions": {
-        "name": "Bug Report - Permission Definitions",
-        "description": "The Permissions: table of the package service dump of an Android bug report text, with the source package, "
-                       "uid, group ids, type, protection text and flags of each permission as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per Permission [name] entry of the Permissions: heading of the package service dump. Source Package is "
-                 "sourcePackage=, Source Uid and Gids (as printed) are uid= and gids=, Type (as stored) is type= and Protection "
-                 "(as printed) is the text after prot= (for example signature|privileged), all as printed and not decoded. Flags "
-                 "(as stored) is flags= (a hexadecimal text); the Huawei and Transsion-brand reports (Android 10) print no flags= "
-                 "line, so it is empty on 2,192 of the 2,212 and 870 of the 890 rows there. Gids is null where the dump prints "
-                 "null, which the Android 10 reports do. The table lists permissions that packages define, system and "
-                 "application ones; a row says that the dump listed the permission with that source package, not that the "
-                 "permission is held by anything (see Bug Report - Package Permissions) and not what an app does with it.\n"
-                 "The Permission groups: and Permission trees: lists that the permissionmgr dump prints, the declared "
-                 "permissions: list of each package and the AppOp Permissions: list are not read. The same permissions are "
-                 "printed again by the permissionmgr service on the Android 15 and 16 reports; this table reads the package "
-                 "dump because all five tested reports print it.\n"
-                 "Evidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and "
-                 "a Transsion-brand phone on Android 10, Motorola on Android 15): 3,141, 3,631, 2,212, 890 and 2,302 rows, each "
-                 "equal to the rows of an independent parser on every field including the source line. Type held the single "
-                 "value 0 on all rows of the three Android 15 and 16 reports and the values 0, 1 and 2 on the Android 10 "
-                 "reports. Not examined: Android 11, 12 and 14 and other vendors."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a package service dump. s20fe_a13 gave 2,142 rows, equal to the Permission [ entries under its Permissions: heading.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ['html', 'tsv', 'lava'],
-        "artifact_icon": "list",
-        "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 2,142 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
@@ -93,7 +57,7 @@ __artifacts_v2__ = {
                        "with the mode, the switch text, the uid state and the capability as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "Rows come from the Uid N: blocks of the appops service dump. Scope Uid: the uid-level lines OP: mode=X of a "
@@ -125,12 +89,14 @@ __artifacts_v2__ = {
                  "to the rows of an independent parser (an indentation tree) on every field including the source line. The "
                  "Motorola report prints uid headings of users 0 and 11. Not examined: Android 11, 12 and 14, other vendors, and a "
                  "dump with a package heading under a uid that also prints uid-level modes after it."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 391 rows: 213 package rows, equal to its package op lines, and 178 uid rows whose Op Count adds up to its 592 uid-level mode= lines.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 391 rows: 213 package rows, equal to its package op lines, and 178 uid rows whose Op Count adds up to its 592 uid-level mode= lines.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "shield",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 566 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 562 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 391 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -143,7 +109,7 @@ __artifacts_v2__ = {
                        "bug report text, with the time, uid state, flags, duration and proxy text as printed, and the time and duration converted.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per Access: or Reject: line under an OP (mode): line of a Package heading in a Uid N: block of the "
@@ -183,12 +149,14 @@ __artifacts_v2__ = {
                  "daylight saving, so the conversion to UTC was the identity on every real row; other offsets and daylight "
                  "saving were tested on constructed text only. Not examined: Android 11, 12 and 14, other vendors, and a "
                  "dump that prints an access line outside an op line."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 274 rows, equal to its Access:, Reject: and Running start at: lines (165, 104 and 5).",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print an appops dump. s20fe_a13 gave 274 rows, equal to its Access:, Reject: and Running start at: lines (165, 104 and 5).\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "clock",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 127 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 123 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 274 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -201,7 +169,7 @@ __artifacts_v2__ = {
                        "with the fallback_enabled value as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per name= entry of the roles list of each user_id= block in the role service dump (ROLE MANAGER STATE "
@@ -217,12 +185,14 @@ __artifacts_v2__ = {
                  "(Android 10, user 0) and 76 rows on the Motorola phone (Android 15, users 0 and 11, 37 of the rows without a "
                  "holder), each equal to the rows of an independent regular expression parser on every field. Not examined: "
                  "Android 11, 12 and 14, other vendors, a holders= line with several holders."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a role dump. s20fe_a13 gave 33 rows: 23 with a holders= line and 10 roles printed without one.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a role dump. s20fe_a13 gave 33 rows: 23 with a holders= line and 10 roles printed without one.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user-check",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 40 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 40 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 33 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -235,7 +205,7 @@ __artifacts_v2__ = {
                        "text, with the granted value and flags as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per permission line under a Permissions: heading of a User: block of an App ID: block in the "
@@ -247,9 +217,7 @@ __artifacts_v2__ = {
                  "report.\n"
                  "Only the Android 15 and 16 reports print this section (the Huawei and Transsion-brand reports on Android 10 "
                  "have none, which says nothing about their permissions: see Bug Report - Package Permissions). Not read: the "
-                 "Permissions:, Permission groups: and Permission trees: lists at the start of the dump (the permission "
-                 "definitions are in Bug Report - Permission Definitions, from the package dump that all tested reports "
-                 "print), and the Package: / version= / App ops: parts under each user (the App ops: lists, 151, 1,691 and 979 "
+                 "Permissions:, Permission groups: and Permission trees: lists at the start of the dump, and the Package: / version= / App ops: parts under each user (the App ops: lists, 151, 1,691 and 979 "
                  "lines on the Samsung A-series, Samsung S-series and Motorola reports).\n"
                  "Evidence tiers. Data-proven on three real bug reports: 14,531 rows (Samsung A-series, Android 16), 19,361 "
                  "(Samsung S-series, Android 16) and 21,149 (Motorola, Android 15, users 0 and 11), each equal to the rows of an "
@@ -257,12 +225,14 @@ __artifacts_v2__ = {
                  "value 0 on all rows of the two Samsung reports. Run together, the three reports gave 55,041 rows, above the "
                  "50,000-row limit the report builder sets for an HTML page, so the page left the table out; the TSV and LAVA "
                  "outputs hold the rows. Not examined: Android 11, 12 and 14 and other vendors."
-                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a permissionmgr dump, and the one of s20fe_a13 prints only its service header lines, so it gave no rows.",
+                 "\nOn the corpus only the full Samsung dumpState text of s20fe_a13 (Android 13) prints the service dumps read here; the error dumps of s20fe_a13, samsungs20_a13 and sharon_a14 and the partial texts of userb2_a13 do not print a permissionmgr dump, and the one of s20fe_a13 prints only its service header lines, so it gave no rows.\nSource File is shown only when the rows come from more than one bug report; with one, that report is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 3,446 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 3,446 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
@@ -278,12 +248,6 @@ from scripts.ilapfuncs import artifact_processor, logfunc
 def _reports(context):
     """The bug report texts among the staged files, as (Source File label, Report) pairs."""
     return dumpstate_reader.load_reports(context.get_files_found(), context.get_relative_path, logfunc)
-
-
-def _source_path(context, reports):
-    """The staged files that were read; the matched files when none was a bug report."""
-    paths = [report.source.path for _label, report in reports] or sorted(str(path) for path in context.get_files_found())
-    return '\n'.join(dict.fromkeys(str(path) for path in paths))
 
 
 def _log_service(label, report, service, rows):
@@ -327,22 +291,7 @@ def bugreport_package_permissions(context):
         for item in items:
             rows.append((item.holder, item.holder_type, item.app_id, item.kind, item.user, item.permission, item.granted,
                          item.flags, item.line, label))
-    return headers, rows, _source_path(context, reports)
-
-
-@artifact_processor
-def bugreport_permission_definitions(context):
-    headers = ('Permission', 'Source Package', 'Source Uid', 'Gids (as printed)', 'Type (as stored)',
-               'Protection (as printed)', 'Flags (as stored)', 'Source Line', 'Source File')
-    rows = []
-    reports = _reports(context)
-    for label, report in reports:
-        items = dumpstate_permissions.rows_of(report, 'permission_definitions')
-        _log_service(label, report, 'package', items)
-        for item in items:
-            rows.append((item.permission, item.source_package, item.uid, item.gids, item.perm_type, item.protection,
-                         item.flags, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -357,7 +306,7 @@ def bugreport_appops_modes(context):
         for item in items:
             rows.append((item.scope, item.uid, dumpstate_permissions.uid_number(item.uid), item.package, item.mode,
                          item.op_count, item.ops, item.switch, item.uid_state, item.capability, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -377,7 +326,7 @@ def bugreport_appops_accesses(context):
                          item.package, item.op, item.op_mode, item.tag, item.uid_state, item.op_flags, item.duration_text,
                          item.duration_ms, item.offset, item.proxy_uid, item.proxy_package, item.proxy_tag,
                          item.running_start, item.start_nesting, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -390,7 +339,7 @@ def bugreport_role_holders(context):
         _log_service(label, report, 'role', items)
         for item in items:
             rows.append((item.user, item.role, item.holders, item.fallback, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -403,4 +352,4 @@ def bugreport_permission_grants(context):
         _log_service(label, report, 'permissionmgr', items)
         for item in items:
             rows.append((item.app_id, item.user, item.permission, item.granted, item.flags, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())

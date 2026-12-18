@@ -1,0 +1,32 @@
+{
+  "metadata": {
+    "module_name": "bugreportPermissions",
+    "artifact_name": "Bug Report - Role Holders",
+    "function_name": "bugreport_role_holders",
+    "case_number": "casesynthetic_not_a_report",
+    "number_of_columns": 5,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportPermissions/testdata.bugreportPermissions.bugreport_role_holders.casesynthetic_not_a_report.zip",
+    "start_time": "2026-12-18T20:01:45.869364+00:00",
+    "end_time": "2026-12-18T20:01:45.907805+00:00",
+    "run_time_seconds": 0.00019788742065429688,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "User",
+    "Role",
+    "Holders (as printed)",
+    "Fallback Enabled (as printed)",
+    "Source Line"
+  ],
+  "data": []
+}

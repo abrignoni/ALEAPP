@@ -27,18 +27,6 @@
           "data": []
         }
       },
-      "bugreport_permission_definitions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_appops_modes": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -106,18 +94,6 @@
     },
     "artifacts": {
       "bugreport_package_permissions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_permission_definitions": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -207,18 +183,6 @@
           "data": []
         }
       },
-      "bugreport_permission_definitions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_appops_modes": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -286,18 +250,6 @@
     },
     "artifacts": {
       "bugreport_package_permissions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_permission_definitions": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -387,18 +339,6 @@
           "data": []
         }
       },
-      "bugreport_permission_definitions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_appops_modes": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -466,18 +406,6 @@
     },
     "artifacts": {
       "bugreport_package_permissions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_permission_definitions": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -567,18 +495,6 @@
           "data": []
         }
       },
-      "bugreport_permission_definitions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_appops_modes": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -657,18 +573,6 @@
           "data": []
         }
       },
-      "bugreport_permission_definitions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_appops_modes": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -736,18 +640,6 @@
     },
     "artifacts": {
       "bugreport_package_permissions": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_permission_definitions": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",

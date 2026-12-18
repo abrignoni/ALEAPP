@@ -159,18 +159,10 @@ class NfcTests(unittest.TestCase):
         self.assertEqual([e.event for e in events], ['reader_mode_change', 'reader_mode_change', 'bootup_state', 'aid_registration'])
         self.assertEqual(events[0].time_text, '2026-11-01 11:57:17.101')
 
-    def test_driver_log_lines_with_and_without_wall_time(self):
-        lines = rows_of(scan_text(fixture.build_report('a16')), 'nfc_driver_log')
-        self.assertEqual(len(lines), 9)
-        self.assertEqual((lines[0].kernel_time, lines[0].wall_text, lines[0].message), ('B   1.670555', '', 'sec_nfc_init'))
-        self.assertEqual((lines[4].wall_text, lines[4].message), ('11-01 16:33:33.757', 'en(0) firm(1) pvdd(1) irq(0) mode(2) clk_state(0)'))
-        self.assertEqual((lines[6].kernel_time, lines[6].wall_text), ('687861.569311', '11-02 05:54:38.685'))
-        self.assertEqual((lines[8].kernel_time, lines[8].message), ('', '32.684900] clk'))      # a damaged line is kept as printed
 
     def test_no_nfc_section_gives_no_rows(self):
         report = scan_text(fixture.build_report('a10'))
         self.assertEqual(rows_of(report, 'nfc_events'), [])
-        self.assertEqual(rows_of(report, 'nfc_driver_log'), [])
         self.assertEqual(len(rows_of(report, 'nfc_services')), 5)
 
 
@@ -403,8 +395,8 @@ class ArtifactTests(unittest.TestCase):
 
     FUNCTIONS = tuple(getattr(artifacts, name) for name in dir(artifacts) if name.startswith('bugreport_'))
 
-    def test_there_are_seventeen_artifacts_and_the_info_block_names_them(self):
-        self.assertEqual(len(self.FUNCTIONS), 17)
+    def test_there_are_fifteen_artifacts_and_the_info_block_names_them(self):
+        self.assertEqual(len(self.FUNCTIONS), 15)
         self.assertEqual(sorted(artifacts.__artifacts_v2__), sorted(function.__name__ for function in self.FUNCTIONS))
         for info in artifacts.__artifacts_v2__.values():
             self.assertEqual(info['category'], 'Android Bug Report')
@@ -418,7 +410,11 @@ class ArtifactTests(unittest.TestCase):
             headers, rows, source_path = self.run_artifact(function, path, path16)
             self.assertTrue(rows, function.__name__)
             self.assertTrue(all(len(row) == len(headers) for row in rows), function.__name__)
-            self.assertEqual(set(source_path.split('\n')), {str(path), str(path16)})
+            self.assertTrue(set(source_path.split('\n')) <= {str(path), str(path16)}, function.__name__)
+            if headers[-1] == 'Source File':                  # kept only for rows from both reports
+                self.assertEqual(len({row[-1] for row in rows}), 2, function.__name__)
+            else:
+                self.assertEqual(len(source_path.split('\n')), 1, function.__name__)
 
     def test_nothing_to_read(self):
         path = self.stage('Dump/dumpstate.txt', 'not a bug report\n')
@@ -471,8 +467,6 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(early[8], artifacts.NOTE_CLOCK_NOT_SET)
         later = by_kernel['1866.503644']                   # 11-01 20:38:23, after the start (2026-11-01 08:12:30)
         self.assertEqual((later[3], later[8]), (utc(2026, 11, 1, 20, 38, 23), ''))
-        _h, rows, _s = self.run_artifact(artifacts.bugreport_nfc_driver_log, path)
-        self.assertEqual([row[4] for row in rows if row[2]], ['', ''])
         self.assertEqual(artifacts._boot_wall(scan_text(fixture.build_report('a16'))), datetime(2026, 11, 1, 8, 12, 30))
         self.assertIsNone(artifacts._boot_wall(scan_text(section_text())))
 
@@ -525,12 +519,6 @@ Registered HCE-F services for current user:
             self.run_artifact(artifacts.bugreport_radio_state_log, path)
         self.assertTrue([m for m in messages if '5 of 9 lines of the RADIO LOG section are listed' in m])
 
-    def test_the_carrier_default_block_is_logged(self):
-        path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))
-        messages = []
-        with mock.patch.object(artifacts, 'logfunc', messages.append):
-            self.run_artifact(artifacts.bugreport_carrier_config, path)
-        self.assertEqual(len([m for m in messages if 'default values block of the carrier_config dump' in m]), 2)
 
     def test_two_reports_give_both_sets_of_rows(self):
         first = self.stage('Dump1/dumpstate.txt', fixture.build_report('a16'))
