@@ -227,6 +227,19 @@ class AllTrailsTests(unittest.TestCase):
             ],
         )
         con.commit()
+        stored_types = {
+            row[0]: (row[1], row[2])
+            for row in con.execute('SELECT user_name, typeof(first_name), typeof(last_name) FROM users')
+        }
+        self.assertEqual(
+            stored_types,
+            {
+                'u1': ('text', 'integer'),
+                'u2': ('integer', 'null'),
+                'u3': ('integer', 'integer'),
+                'u4': ('text', 'null'),
+            },
+        )
         con.close()
         headers, rows, _, _ = self._run(module.alltrails_user, [path])
         name_idx = headers.index('Display Name')
