@@ -23,13 +23,16 @@
 # Versions below are the exact commits/releases run against the Android test
 # corpus. Last bumped 2026-12-17 (third time that day): ccl_chromium_reader to upstream master
 # ba41fda2 (cclgroupltd/ccl_chromium_reader#67), which picks UTF-8 or UTF-16 for a
-# shared_proto_db download path from its stored length, falls back to Latin-1 with a logged
-# warning when neither decodes, and no longer raises on such a path. Android stores these paths
-# as UTF-8; the earlier pin read them as UTF-16, and browserArtifactsViaMisterSkinnylegs.py
-# re-encoded them, which this bump removes.
-# On anne_a15 and emu_a16_chrome_cache_known_20261209 the 33 mister_skinnylegs, 3 Tutanota and
-# 9 Roblox artifacts gave the same rows, cell for cell, as at 9e02ddf with that re-encoding
-# (Downloads 39 and 42), and no Latin-1 warning was logged.
+# shared_proto_db download path from its stored character count and data size, falls back to
+# Latin-1 with a logged warning when the count fits neither or the bytes do not decode, and no
+# longer raises on a path it cannot decode. Chromium on Android stores these paths as a byte count
+# and the path's bytes, not as UTF-16; the earlier pin read them as UTF-16, and
+# browserArtifactsViaMisterSkinnylegs.py re-encoded them, which this bump removes.
+# On anne_a15 and emu_a16_chrome_cache_known_20261209 the 45 artifacts of the profile were run
+# (33 mister_skinnylegs, 3 Tutanota, 9 Roblox). The 5 and 2 that gave rows gave the same rows,
+# cell for cell, as at 9e02ddf with that re-encoding (Downloads 39 and 42), and no Latin-1
+# warning was logged. The others gave no rows at either pin. Every download path on both images
+# is ASCII, so a non-ASCII path was read only in the unit tests.
 # This commit also carries the merge 440b112 (cclgroupltd/ccl_chromium_reader#65), which
 # recovers unindexed entries of a blockfile cache. For a simple cache it adds only a recovered
 # flag that is always false.

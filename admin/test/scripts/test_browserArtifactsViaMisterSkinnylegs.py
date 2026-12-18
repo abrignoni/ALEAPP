@@ -185,7 +185,8 @@ def _download_record(path_bytes, char_count):
 @unittest.skipUnless(download_common, 'ccl_chromium_reader is not installed')
 class PinnedReaderDownloadPathTests(unittest.TestCase):
     """The pinned reader decodes a path Chromium on Android pickled as UTF-8 bytes, which the
-    module then reports unchanged. Paths that decode neither way come back as Latin-1 with a warning."""
+    module then reports unchanged. A path whose count fits neither length, or whose bytes do not decode, comes back
+    as Latin-1 with a warning."""
 
     def _path(self, path_bytes, char_count):
         return download_common.Download.from_pb('f', 7, _download_record(path_bytes, char_count)).target_path
