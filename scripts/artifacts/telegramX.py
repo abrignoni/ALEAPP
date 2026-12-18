@@ -43,7 +43,7 @@ __artifacts_v2__ = {
                   'the stored format version. No password, login key or authorization key is reported. User ID is the'
                   " my_id option TDLib keeps in the binlog; Name and Phone come from that user's stored record in "
                   'db.sqlite, and are blank when it has none. Database says whether db.sqlite was read, or why not. '
-                  'Chats counts the distinct chats in the dialogs and messages tables, and Messages the rows of the '
+                  'Chats counts the distinct chat identifiers in the dialogs and messages tables, and Messages the rows of the '
                   'messages table. Checked on two private extractions (TDLib format version 57): every database '
                   'decrypted with every page authenticated, every message was read through its content, and each '
                   'decoded text matched the offsets of its formatting entities. None of the public images listed in '
@@ -112,7 +112,8 @@ __artifacts_v2__ = {
                   ' message number, the stored TDLib identifier shifted right by 20 bits; it is blank for a message '
                   'that has no server number yet (MessageId.h). Sender ID is the sender_user_id column, which holds '
                   'the sending user or, for a message sent as a channel or group, that chat; where that column is '
-                  'missing or empty, it is the sending user stored in the message record. Direction is Outgoing '
+                  'missing or empty, it is the sender the message record stores (the user, or the chat a message '
+                  'was sent as). A row with no chat identifier is not listed, and the log counts such rows. Direction is Outgoing '
                   "when TDLib's is_outgoing flag is set, otherwise Incoming. Content Type is TDLib's "
                   "MessageContentType name; Text is read for Text messages only, so a photo's or video's caption is "
                   'not shown. Forwarded From names the original sender, chat, hidden sender name or signature that '
@@ -443,7 +444,8 @@ def _account_folders(context):
         path = str(path)
         name = os.path.basename(path)
         folder = os.path.dirname(path)
-        if not re.fullmatch(r'tdlib\d*', os.path.basename(folder)) or PACKAGE not in path.replace('\\', '/'):
+        parts = path.replace('\\', '/').split('/')
+        if len(parts) < 4 or parts[-4:-1] != [PACKAGE, 'files', parts[-2]] or not re.fullmatch(r'tdlib\d*', parts[-2]):
             continue
         if name == 'td.binlog':
             folders.setdefault(folder, {})['binlog'] = path
@@ -524,7 +526,13 @@ def _read_common(store):
     if 'common' not in _tables(connection):
         return
     failed = 0
-    for key, value in connection.execute('SELECT k, v FROM common'):
+    try:
+        rows = connection.execute('SELECT k, v FROM common').fetchall()
+    except sqlite3.Error as error:
+        logfunc(f"Telegram X: {store['relative']}: the common table could not be read ({type(error).__name__}); "
+                'user and chat names are blank')
+        return
+    for key, value in rows:
         key = key.decode('utf-8', 'replace') if isinstance(key, bytes) else str(key)
         match = _COMMON_KEY.fullmatch(key)
         if not match or not isinstance(value, bytes):
@@ -771,7 +779,7 @@ def _before_content(reader, flags, message):
     if 'has_restriction_reasons' in flags:
         reader.vector(lambda: (reader.string(), reader.string(), reader.string()))
     if 'has_sender_dialog_id' in flags:
-        reader.int64()
+        message['sender_dialog'] = reader.int64()
     for name in ('legacy_has_reply_in_dialog_id', 'has_top_thread_message_id'):
         if name in flags:
             reader.int64()
@@ -798,7 +806,7 @@ def _message(data):
     if 'has_flags4' in flags:
         reader.uint32()
     message = {'id': reader.int64(), 'outgoing': 'is_outgoing' in flags, 'pinned': 'is_pinned' in flags,
-               'edit_date': None, 'forward': None, 'content': '', 'text': '', 'note': ''}
+               'edit_date': None, 'forward': None, 'content': '', 'text': '', 'note': '', 'sender_dialog': None}
     message['sender'] = reader.id64() if 'has_sender_user_id' in flags else None
     message['date'] = reader.int32()
     try:
@@ -855,7 +863,8 @@ def telegram_x_accounts(context):
             ids = set()
             for table in ('dialogs', 'messages'):
                 if table in tables:
-                    ids.update(row[0] for row in connection.execute(f'SELECT DISTINCT dialog_id FROM {table}'))
+                    ids.update(row[0] for row in connection.execute(f'SELECT DISTINCT dialog_id FROM {table}')
+                               if isinstance(row[0], int))
             chats = len(ids)
             messages = (connection.execute('SELECT count(*) FROM messages').fetchone()[0]
                         if 'messages' in tables else 0)
@@ -881,7 +890,7 @@ def telegram_x_chats(context):
             counts = _first_last_dates(connection)
         ids = set(counts)
         if 'dialogs' in tables:
-            ids.update(row[0] for row in connection.execute('SELECT dialog_id FROM dialogs'))
+            ids.update(row[0] for row in connection.execute('SELECT dialog_id FROM dialogs') if isinstance(row[0], int))
         for dialog_id in sorted(ids):
             kind, name = _chat(store, dialog_id)
             count, first, last = counts.get(dialog_id, (0, None, None))
@@ -895,6 +904,8 @@ def _first_last_dates(connection):
     """{dialog_id: (rows, earliest date, latest date)} over the message records whose date could be read."""
     found = {}
     for dialog_id, message_id, data in connection.execute('SELECT dialog_id, message_id, data FROM messages'):
+        if not isinstance(dialog_id, int):
+            continue
         count, first, last = found.get(dialog_id, (0, None, None))
         date = None
         try:
@@ -914,7 +925,7 @@ def _first_last_dates(connection):
 def telegram_x_messages(context):
     stores = _stores_of(context)
     data_list = []
-    unread = 0
+    unread = no_chat = 0
     for store in stores:
         connection = store['connection']
         if connection is None or 'messages' not in _tables(connection):
@@ -924,6 +935,9 @@ def telegram_x_messages(context):
         sender_column = 'sender_user_id' if 'sender_user_id' in columns else 'NULL'
         for dialog_id, message_id, sender_id, data in connection.execute(
                 f'SELECT dialog_id, message_id, {sender_column}, data FROM messages ORDER BY dialog_id, message_id'):
+            if not isinstance(dialog_id, int):
+                no_chat += 1
+                continue
             if dialog_id not in names:
                 names[dialog_id] = _chat(store, dialog_id)
             kind, chat_name = names[dialog_id]
@@ -934,8 +948,8 @@ def telegram_x_messages(context):
             if message is None or message['id'] != message_id:
                 unread += 1
                 continue
-            if not sender_id and message['sender']:
-                sender_id = message['sender']
+            if not sender_id:
+                sender_id = message['sender'] or message['sender_dialog'] or sender_id
             server_id = message_id >> SERVER_ID_SHIFT if message_id % (1 << SERVER_ID_SHIFT) == 0 else ''
             origin, forward_date = message['forward'] or (None, None)
             data_list.append((
@@ -946,6 +960,8 @@ def telegram_x_messages(context):
                 'Yes' if message['pinned'] else 'No', message['note'], f"{store['folder']} {store['user']} {dialog_id}"))
     if unread:
         logfunc(f'Telegram X: {unread} message record(s) could not be read and are not listed')
+    if no_chat:
+        logfunc(f'Telegram X: {no_chat} message record(s) have no chat identifier and are not listed')
     data_headers = (('Date', 'datetime'), ('Edited', 'datetime'), ('Forward Date', 'datetime'), 'Direction',
                     'Sender Name', 'Chat Name', 'Text', 'Account Folder', 'Android User', 'Chat ID', 'Chat Type',
                     'Message ID', 'Sender ID', 'Content Type', 'Forwarded From', 'Pinned', 'Decoding Note', 'Thread')

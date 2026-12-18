@@ -230,8 +230,11 @@ def _messages():
 
 
 def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG, SUPERGROUP_DIALOG,
-                                                     SECRET_DIALOG, BOB), sender_column=True):
-    """A plain SQLite file with 80 bytes reserved at the end of each page, as SQLCipher 4 leaves."""
+                                                     SECRET_DIALOG, BOB), sender_column=True, broken_common=False):
+    """A plain SQLite file with 80 bytes reserved at the end of each page, as SQLCipher 4 leaves.
+
+    broken_common renames common.v, so `SELECT k, v FROM common` fails as on a damaged table.
+    """
     connection = sqlite3.connect(path)
     connection.execute(f'PRAGMA page_size={PAGE_SIZE}')
     connection.execute('PRAGMA journal_mode=DELETE')
@@ -275,6 +278,8 @@ def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG
         ('wp1', b'not a record the parser reads'),
     ]
     connection.executemany('INSERT INTO common VALUES (?, ?)', [(k.encode(), v) for k, v in common])
+    if broken_common:
+        connection.execute('ALTER TABLE common RENAME COLUMN v TO value')
     connection.commit()
     connection.close()
 
@@ -337,7 +342,7 @@ def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv
 
 
 def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=b'cucumber', binlog_sqlite_key=None,
-                  sender_column=True):
+                  sender_column=True, dialogs=None, broken_common=False):
     """Write td.binlog and an encrypted db.sqlite into folder; return their paths.
 
     binlog_sqlite_key, when given, is the sqlite_key written to td.binlog instead of the database's own.
@@ -348,7 +353,8 @@ def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=
     build_binlog(binlog, binlog_sqlite_key or sqlite_key, my_id=my_id, key=binlog_key)
     with tempfile.TemporaryDirectory() as scratch:
         plain = os.path.join(scratch, 'plain.db')
-        build_plain_database(plain, rows=rows, sender_column=sender_column)
+        extra = {} if dialogs is None else {'dialogs': dialogs}
+        build_plain_database(plain, rows=rows, sender_column=sender_column, broken_common=broken_common, **extra)
         encrypt_sqlcipher(plain, database, sqlite_key)
     return binlog, database
 

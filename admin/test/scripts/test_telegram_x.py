@@ -250,6 +250,51 @@ class TelegramX(unittest.TestCase):
             row = self._run('telegram_x_messages', files)[1][0]
             self.assertEqual((row[col('Sender ID')], row[col('Sender Name')]), (fixture.ALICE, 'Alice Example'))
 
+    def test_a_nested_copy_is_not_another_account(self):
+        files = self._account()
+        nested = self.root / 'data/data' / fixture.PACKAGE / 'files' / 'tdlib' / 'backup' / 'tdlib1'
+        shutil.copytree(pathlib.Path(files[0]).parent, nested, ignore=shutil.ignore_patterns('backup'))
+        files += [str(nested / 'td.binlog'), str(nested / 'db.sqlite')]
+        _, rows, source, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual([(row[0], row[1]) for row in rows], [('tdlib', '0')])
+        self.assertNotIn('backup', source)
+
+    def test_a_damaged_common_table_keeps_the_messages(self):
+        files = self._account(broken_common=True)
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual((rows[0][3], rows[0][5]), ('', 'read'))
+        self.assertTrue(any('the common table could not be read' in line for line in log))
+        _, by_key, _, _ = self._messages(files)
+        alice = by_key[(fixture.ALICE, utc(fixture.T0 + 60))]
+        self.assertEqual((alice[MESSAGE_HEADERS.index('Text')], alice[MESSAGE_HEADERS.index('Chat Name')]),
+                         ('Hello from Alice', ''))
+
+    def test_a_channel_post_keeps_its_sender_without_the_column(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.CHANNEL_DIALOG, server(10), None,
+                 fixture.message(server(10), fixture.T0, text='Post', sender_dialog=fixture.CHANNEL_DIALOG))]
+        col = MESSAGE_HEADERS.index
+        for files in (self._account(rows=rows), self._account(name='tdlib2', rows=rows, sender_column=False)):
+            module._stores.clear()  # pylint: disable=protected-access
+            row = self._run('telegram_x_messages', files)[1][0]
+            self.assertEqual((row[col('Sender ID')], row[col('Sender Name')]),
+                             (fixture.CHANNEL_DIALOG, 'Example Channel'))
+
+    def test_rows_without_a_chat_identifier_are_skipped_and_logged(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(None, server(1), fixture.ALICE, fixture.message(server(1), fixture.T0, sender=fixture.ALICE,
+                                                                 text='No chat')),
+                (fixture.ALICE, server(2), fixture.ALICE, fixture.message(server(2), fixture.T0 + 1,
+                                                                          sender=fixture.ALICE, text='Kept'))]
+        files = self._account(rows=rows, dialogs=(None, fixture.ALICE, fixture.BOB))
+        _, chats, _, _ = self._run('telegram_x_chats', files)
+        self.assertEqual(sorted(row[4] for row in chats), sorted([fixture.BOB, fixture.ALICE]))
+        _, accounts, _, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual((accounts[0][6], accounts[0][7]), (2, 2))
+        _, messages, _, log = self._run('telegram_x_messages', files)
+        self.assertEqual([row[MESSAGE_HEADERS.index('Text')] for row in messages], ['Kept'])
+        self.assertIn('Telegram X: 1 message record(s) have no chat identifier and are not listed', log)
+
     def test_identical_storage_views_are_read_once(self):
         files = self._account()
         mirror = self.root / 'data/user/0' / fixture.PACKAGE / 'files' / 'tdlib'
