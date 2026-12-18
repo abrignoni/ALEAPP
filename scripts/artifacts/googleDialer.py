@@ -26,12 +26,32 @@ __artifacts_v2__ = {
                        "https://android.googlesource.com/platform/packages/apps/Dialer/+/544da8ba78258e430b16f08dfd5a95133f66dfb1/java/com/android/dialer/calllog/database/contract/AnnotatedCallLogContract.java). "
                        "The Google build of the app is not open source, so this "
                        "mapping is taken from the AOSP code.",
-        "author": "@abrignoni",
+        "author": "@abrignoni, @prcharan592",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "",
+        "notes": "Contact Name, Number Label, Number Location, Contact Source, Spam, Blocked and Business are read "
+                 "from the number_attributes column, a NumberAttributes protobuf. Field numbers and meanings come "
+                 "from AOSP Dialer number_attributes.proto (https://android.googlesource.com/platform/packages/apps/Dialer/+/544da8ba78258e430b16f08dfd5a95133f66dfb1/java/com/android/dialer/calllog/database/contract/number_attributes.proto#L27-L79): "
+                 "1 name, 5 number_type_label, 6 is_business, 9 is_blocked, 10 is_spam, 11 contact_source and 13 "
+                 "geolocation. Contact Source is labelled with the ContactSource.Type values of AOSP "
+                 "contact_source.proto (https://android.googlesource.com/platform/packages/apps/Dialer/+/544da8ba78258e430b16f08dfd5a95133f66dfb1/java/com/android/dialer/logging/contact_source.proto#L18-L53); a value outside "
+                 "that list is shown as stored. The Google build of the app is not open source, so these field "
+                 "numbers are AOSP's. Each value is what the app last stored for the number on that row; Blocked "
+                 "and Spam describe the number, not that call. Number Location is the app's display "
+                 "description of the number's geolocation (for example a city or region), which describes the "
+                 "number, not where the phone or the other party was. A field the protobuf does not hold is blank; "
+                 "a protobuf that cannot be read leaves all seven blank, and the log counts such rows. Checked on "
+                 "four private extractions (2,053 rows): Contact Name matched the contact name in "
+                 "phone_lookup_history.db for the same number on every row where both were set, and so did Number "
+                 "Label; Contact Source was Personal contact on exactly those rows; Business was Yes on exactly the "
+                 "rows whose Contact Source was Business (People API). On those extractions the geocoded_location "
+                 "column (Geocoded Location) was empty on every row while Number Location was set on most rows, and "
+                 "on three of the four Blocked was No on every row, on one Spam was No on every row, and on two "
+                 "Business was No on every row. Spam and Blocked were not compared with another record. None of "
+                 "the public images listed in admin/image_manifest.json was checked for these columns; the test "
+                 "fixture is synthetic.",
         "paths": ('*/com.google.android.dialer/databases/annotated_call_log.db*',
                   '*/com.google.android.apps.messaging/databases/annotated_call_log.db*'),
         "output_types": "standard",
@@ -142,6 +162,91 @@ PRESENTATIONS = {
 }
 
 
+# NumberAttributes field numbers (AOSP number_attributes.proto).
+_NA_NAME, _NA_LABEL, _NA_BUSINESS, _NA_BLOCKED, _NA_SPAM, _NA_SOURCE, _NA_LOCATION = 1, 5, 6, 9, 10, 11, 13
+
+# ContactSource.Type (AOSP logging/contact_source.proto)
+CONTACT_SOURCES = {
+    0: 'Unknown',
+    1: 'Personal contact',
+    2: 'Extended directory',
+    3: 'Business (People API)',
+    4: 'Non-business (People API)',
+    5: 'CNAP',
+    6: 'Cequint caller ID',
+    7: 'Remote, other',
+    8: 'Remote, manual entry',
+    9: 'Google Voice short code',
+    10: 'Customer service applications',
+    11: 'Knowledge Graph',
+}
+
+
+def _varint(buf, pos):
+    '''(value, next position) of the protobuf varint at pos; ValueError when it runs off the end.'''
+    value = shift = 0
+    while True:
+        if pos >= len(buf) or shift > 63:
+            raise ValueError('truncated varint')
+        byte = buf[pos]
+        value |= (byte & 0x7F) << shift
+        pos += 1
+        shift += 7
+        if not byte & 0x80:
+            return value, pos
+
+
+def _protobuf_fields(blob):
+    '''{field number: first value} of a protobuf message: varints as int, length-delimited fields as
+    bytes. Every field is walked by its wire type, so a value that does not fit raises ValueError.'''
+    buf = bytes(blob)
+    fields, pos = {}, 0
+    while pos < len(buf):
+        key, pos = _varint(buf, pos)
+        number, wire_type = key >> 3, key & 7
+        if wire_type == 0:
+            value, pos = _varint(buf, pos)
+        elif wire_type == 2:
+            size, pos = _varint(buf, pos)
+            if pos + size > len(buf):
+                raise ValueError('length-delimited field runs off the end')
+            value, pos = buf[pos:pos + size], pos + size
+        elif wire_type in (1, 5):
+            size = 8 if wire_type == 1 else 4
+            if pos + size > len(buf):
+                raise ValueError('fixed-width field runs off the end')
+            value, pos = buf[pos:pos + size], pos + size
+        else:
+            raise ValueError(f'wire type {wire_type}')
+        if number == 0:
+            raise ValueError('field number 0')
+        fields.setdefault(number, value)
+    return fields
+
+
+def _number_attributes(blob):
+    '''(name, label, location, contact source, spam, blocked, business) from a NumberAttributes
+    protobuf; all blank when there is none. ValueError when it cannot be read.'''
+    if not blob:
+        return ('',) * 7
+    if not isinstance(blob, (bytes, bytearray, memoryview)):
+        raise ValueError('not a blob')
+    fields = _protobuf_fields(blob)
+
+    def text(number):
+        value = fields.get(number)
+        return value.decode('utf-8', 'replace') if isinstance(value, bytes) else ''
+
+    def flag(number):
+        value = fields.get(number)
+        return ('Yes' if value else 'No') if isinstance(value, int) else ''
+
+    source = fields.get(_NA_SOURCE)
+    source = CONTACT_SOURCES.get(source, source) if isinstance(source, int) else ''
+    return (text(_NA_NAME), text(_NA_LABEL), text(_NA_LOCATION), source, flag(_NA_SPAM), flag(_NA_BLOCKED),
+            flag(_NA_BUSINESS))
+
+
 def _db_files(context):
     '''The db globs also match -journal/-wal/-shm sidecars; keep only the databases.'''
     return [str(x) for x in unique_files(context) if str(x).endswith('.db')]
@@ -195,21 +300,30 @@ def googleDialerAnnotatedCallLog(context):
     data_list = []
     source_path = ''
 
+    unreadable = 0
     for file_found in _db_files(context):
-        db_records = get_sqlite_db_records(file_found, '''
+        columns = {row[1] for row in get_sqlite_db_records(file_found, 'PRAGMA table_info(AnnotatedCallLog)')}
+        attributes = 'number_attributes' if 'number_attributes' in columns else 'NULL'
+        db_records = get_sqlite_db_records(file_found, f'''
             SELECT timestamp, formatted_number, raw_number, call_type, presentation,
                    duration, geocoded_location, phone_account_id, is_read, new,
-                   is_voicemail_call, voicemail_transcription
+                   is_voicemail_call, voicemail_transcription, {attributes}
             FROM AnnotatedCallLog
             ORDER BY timestamp DESC
         ''')
 
         for row in db_records:
             source_path = file_found
+            try:
+                number_attributes = _number_attributes(row[12])
+            except ValueError:
+                number_attributes = ('',) * 7
+                unreadable += 1
             data_list.append((
                 _ms_to_utc(row[0]),
                 row[1],
                 row[2],
+                *number_attributes,
                 CALL_TYPES.get(row[3], row[3]),
                 PRESENTATIONS.get(row[4], row[4]),
                 row[5],
@@ -225,6 +339,13 @@ def googleDialerAnnotatedCallLog(context):
         ('Timestamp', 'datetime'),
         ('Formatted Number', 'phonenumber'),
         ('Raw Number', 'phonenumber'),
+        'Contact Name',
+        'Number Label',
+        'Number Location',
+        'Contact Source',
+        'Spam',
+        'Blocked',
+        'Business',
         'Call Type',
         'Presentation',
         'Duration (Seconds)',
@@ -235,6 +356,9 @@ def googleDialerAnnotatedCallLog(context):
         'Is Voicemail Call',
         'Voicemail Transcription',
     )
+    if unreadable:
+        logfunc(f'Google Dialer Annotated Call Log: number_attributes could not be read on {unreadable} row(s); '
+                'their Contact Name to Business columns are blank')
     return data_headers, data_list, source_path
 
 

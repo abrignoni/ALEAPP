@@ -1,0 +1,112 @@
+"""Tests for the number_attributes columns of googleDialerAnnotatedCallLog (scripts/artifacts/googleDialer.py).
+
+The database is built by google_dialer_fixture.py; every value is invented.
+"""
+import os
+import pathlib
+import shutil
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from admin.test.scripts import google_dialer_fixture as fixture
+from scripts.artifacts import googleDialer as module
+
+ADDED = ('Contact Name', 'Number Label', 'Number Location', 'Contact Source', 'Spam', 'Blocked', 'Business')
+
+
+class NumberAttributes(unittest.TestCase):
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+
+    def _database(self, name='data/data', **kwargs):
+        folder = self.root / name / fixture.PACKAGE / 'databases'
+        folder.mkdir(parents=True)
+        path = folder / 'annotated_call_log.db'
+        fixture.build_database(str(path), **kwargs)
+        return str(path)
+
+    def _run(self, files):
+        context = SimpleNamespace(get_files_found=lambda: files, get_report_folder=lambda: str(self.root),
+                                  get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
+        log = []
+        with mock.patch.object(module, 'logfunc', log.append):
+            headers, rows, source = module.googleDialerAnnotatedCallLog.__wrapped__(context)
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        self.assertEqual(len(set(len(row) for row in rows) | {len(names)}), 1)
+        by_number = {row[names.index('Raw Number')]: dict(zip(names, row)) for row in rows}
+        return names, by_number, source, log
+
+    def _added(self, row):
+        return tuple(row[name] for name in ADDED)
+
+    def test_columns_follow_the_numbers(self):
+        names, _, _, _ = self._run([self._database()])
+        self.assertEqual(tuple(names[3:10]), ADDED)
+
+    def test_fields_are_decoded(self):
+        _, rows, source, log = self._run([self._database()])
+        self.assertEqual(self._added(rows['+15550000001']),
+                         ('Alice Example', 'Mobile', 'Springfield, Region A', 'Personal contact', 'No', 'No', 'No'))
+        self.assertEqual(self._added(rows['+15550000002']),
+                         ('Example Pizza', '', 'Springfield, Region A', 'Business (People API)', 'No', 'Yes', 'Yes'))
+        self.assertEqual(self._added(rows['+15550000003']),
+                         ('', '', 'Shelbyville', 'CNAP', 'Yes', 'Yes', 'No'))
+        self.assertEqual(rows['+15550000003']['Call Type'], 'Missed')
+        self.assertTrue(source.endswith('annotated_call_log.db'))
+        self.assertEqual(log, ['Google Dialer Annotated Call Log: number_attributes could not be read on 1 row(s); '
+                               'their Contact Name to Business columns are blank'])
+
+    def test_fields_not_held_are_blank(self):
+        _, rows, _, _ = self._run([self._database()])
+        self.assertEqual(self._added(rows['+15550000008']),
+                         ('Bob', 'Work', 'Ogdenville', 'Personal contact', '', '', ''))
+
+    def test_unknown_contact_source_is_shown_as_stored(self):
+        _, rows, _, _ = self._run([self._database()])
+        self.assertEqual(rows['+15550000004']['Contact Source'], 42)
+
+    def test_empty_and_null_blobs_are_blank(self):
+        _, rows, _, _ = self._run([self._database()])
+        self.assertEqual(self._added(rows['+15550000005']), ('',) * 7)
+        self.assertEqual(self._added(rows['+15550000006']), ('',) * 7)
+
+    def test_a_damaged_blob_keeps_the_row_and_is_counted(self):
+        _, rows, _, log = self._run([self._database()])
+        damaged = rows['+15550000007']
+        self.assertEqual(self._added(damaged), ('',) * 7)
+        self.assertEqual(damaged['Call Type'], 'Incoming')
+        self.assertEqual(len(log), 1)
+
+    def test_fields_beyond_aosp_are_skipped(self):
+        blob = fixture.number_attributes('Carol', extra=fixture.GOOGLE_EXTRA + fixture.text_field(1, 'Later'))
+        self.assertEqual(module._number_attributes(blob)[0], 'Carol')  # pylint: disable=protected-access
+
+    def test_malformed_protobufs_raise(self):
+        read = module._number_attributes  # pylint: disable=protected-access
+        for blob in (b'\x0a\x05abc', b'\x08', b'\x08\xff', b'\x0b', b'\x00\x01', b'\x09' + b'\x00' * 7,
+                     b'\x08' + b'\xff' * 10 + b'\x01'):
+            with self.subTest(blob=blob):
+                with self.assertRaises(ValueError):
+                    read(blob)
+        with self.assertRaises(ValueError):
+            read('text')
+
+    def test_a_database_without_the_column_still_reads(self):
+        _, rows, _, log = self._run([self._database(rows=fixture.ROWS[:2], with_attributes=False)])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(self._added(rows['+15550000001']), ('',) * 7)
+        self.assertEqual(log, [])
+
+    def test_fixture_zip(self):
+        target = self.root / 'case.zip'
+        fixture.write_zip(str(target))
+        self.assertTrue(target.exists())
+        self.assertEqual(sorted(os.listdir(self.root)), ['case.zip'])
+
+
+if __name__ == '__main__':
+    unittest.main()
