@@ -21,7 +21,24 @@
 # only from whl_files/.
 #
 # Versions below are the exact commits/releases run against the Android test
-# corpus. Last bumped 2026-12-17 (second time that day): mister_skinnylegs to upstream main
+# corpus. Last bumped 2026-12-17 (third time that day): ccl_chromium_reader to upstream master
+# ba41fda2 (cclgroupltd/ccl_chromium_reader#67), which picks UTF-8 or UTF-16 for a
+# shared_proto_db download path from its stored length, falls back to Latin-1 with a logged
+# warning when neither decodes, and no longer raises on such a path. Android stores these paths
+# as UTF-8; the earlier pin read them as UTF-16, and browserArtifactsViaMisterSkinnylegs.py
+# re-encoded them, which this bump removes.
+# On anne_a15 and emu_a16_chrome_cache_known_20261209 the 33 mister_skinnylegs, 3 Tutanota and
+# 9 Roblox artifacts gave the same rows, cell for cell, as at 9e02ddf with that re-encoding
+# (Downloads 39 and 42), and no Latin-1 warning was logged.
+# This commit also carries the merge 440b112 (cclgroupltd/ccl_chromium_reader#65), which
+# recovers unindexed entries of a blockfile cache. For a simple cache it adds only a recovered
+# flag that is always false.
+# On 34 desktop blockfile caches that recovery failed to open the 8 that hold no live entries
+# (KeyError) and never set its recovered flag on the 913 entries it added
+# (cclgroupltd/ccl_chromium_reader#68). In member-name listings of 142 of the 146 registered
+# Android corpus images (the other 4 are memory images), no cache folder holds a file named
+# data_0 to data_3, the block files of a blockfile cache.
+# Before that, 2026-12-17 (second time that day): mister_skinnylegs to upstream main
 # 482e7b3, which adds Roblox, web filter and Google Translate plugins (not run by ALEAPP) and new
 # Google search columns,
 # and ccl_chromium_reader to 9e02ddf, which closes IndexedDB blob files after reading them and
@@ -29,12 +46,6 @@
 # in the run that produced rows gave the same rows as before (9 of the 28 mister_skinnylegs
 # artifacts, 2 of 3 Tutanota, 5 of 9 Roblox), except Google searches (new columns; see its notes).
 # The others gave no rows before or after.
-# ccl_chromium_reader stops at 9e02ddf on purpose, before the merge 440b112 (in master 41a71fc,
-# 0.4.1) that adds recovery of unindexed blockfile cache entries. On 34 desktop blockfile caches
-# that code failed to open the 8 that hold no live entries (KeyError) and never set its recovered
-# flag on the 913 entries it added. In
-# member-name listings of 132 of the 138 registered Android corpus images, no cache folder holds a
-# file named data_0 to data_3, the block files of a blockfile cache.
 # Before that, 2026-12-17, mister_skinnylegs moved to upstream main b4a6738,
 # whose Downloads plugin returns the records it builds (it returned none at 35f3890).
 # This pin was run on anne_a15 and emu_a16_chrome_cache_known_20261209. The upstream
@@ -52,7 +63,7 @@
 # browserArtifactsViaMisterSkinnylegs.py writes those warnings to the case log.
 
 mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f
-ccl_chromium_reader @ git+https://github.com/cclgroupltd/ccl_chrome_indexeddb.git@9e02ddf7492c5b98d833a40ece8b46d345be0ba6
+ccl_chromium_reader @ git+https://github.com/cclgroupltd/ccl_chrome_indexeddb.git@ba41fda2cb9332bf4d94fd96294b3e4b34f2d9ec
 ccl_mozilla_reader @ git+https://github.com/cclgroupltd/ccl_mozilla_reader.git@eb5053dfdbacf72bdce966654f53d24c6a01db85
 ccl_simplesnappy @ git+https://github.com/cclgroupltd/ccl_simplesnappy.git@3d085230baa8c46cf2090ebba29bf6e8eab31087
 lz4==4.3.3

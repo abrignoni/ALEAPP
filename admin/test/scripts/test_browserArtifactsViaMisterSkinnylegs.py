@@ -26,6 +26,10 @@ try:
     from ccl_chromium_reader import ccl_chromium_cache
 except ImportError:
     ccl_chromium_cache = None
+try:
+    from ccl_chromium_reader import download_common
+except ImportError:
+    download_common = None
 
 SIMPLE_INITIAL_MAGIC = 0xfcfb6d1ba7725c30
 GOOD = {'0123456789abcdef_0': 'https://a.example/', '0123456789abcde1_0': 'https://b.example/'}
@@ -156,35 +160,56 @@ class RobloxSortIndexTests(SimpleCacheWithUnopenableFilesTests):
         self.assertIsInstance(rows[0][2], int)
 
 
-def _reader_utf16_decode(path):
-    """What the pinned reader returns for a path Chromium on Android pickled: a byte count, the
-    UTF-8 bytes padded to four, of which it decodes up to twice the count as UTF-16-LE."""
-    data = path.encode('utf-8')
-    raw = struct.pack('<II', 4 + len(data) + (-len(data) % 4), len(data)) + data + b'\x00' * (-len(data) % 4)
-    return raw[8: 8 + len(data) * 2].decode('utf-16-le')
+class _Proto:
+    """The few protobuf accessors Download.from_pb reads, over a nested dict."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def only(self, name):
+        return _Proto(self.value[name])
+
+    def __getitem__(self, name):
+        return [_Proto(v) for v in self.value[name]]
 
 
-class SharedProtoDbPathTests(unittest.TestCase):
-    """A shared_proto_db download path decoded as UTF-16 by the reader is read back as UTF-8."""
+def _download_record(path_bytes, char_count):
+    """A shared_proto_db download record whose target path is a pickled string of these bytes."""
+    padded = path_bytes + b'\x00' * (-len(path_bytes) % 4)
+    in_progress = {'target_path': struct.pack('<II', 4 + len(padded), char_count) + padded,
+                   'hash': b'', 'url_chain': [], 'tab_url': '', 'tab_url_referrer': '', 'mime_type': '',
+                   'original_mime_type': '', 'total_bytes': 0, 'start_time': 0, 'end_time': 0}
+    return _Proto({'download_info': {'guid': 'g', 'in_progress_info': in_progress}})
 
-    def test_ascii_and_non_ascii_paths_come_back(self):
+
+@unittest.skipUnless(download_common, 'ccl_chromium_reader is not installed')
+class PinnedReaderDownloadPathTests(unittest.TestCase):
+    """The pinned reader decodes a path Chromium on Android pickled as UTF-8 bytes, which the
+    module then reports unchanged. Paths that decode neither way come back as Latin-1 with a warning."""
+
+    def _path(self, path_bytes, char_count):
+        return download_common.Download.from_pb('f', 7, _download_record(path_bytes, char_count)).target_path
+
+    def test_utf8_paths_are_read_as_utf8(self):
         for path in ('content://media/external/downloads/18', '/storage/emulated/0/Download/a.png',
-                     '/storage/emulated/0/Download/café résumé.pdf', 'abcd'):
-            garbled = _reader_utf16_decode(path)
-            self.assertNotEqual(garbled, path)
-            self.assertEqual(module._shared_proto_db_path(garbled), path)
+                     '/storage/emulated/0/Download/caf\u00e9.pdf', '/storage/emulated/0/Download/\u0645\u0644\u0641.pdf'):
+            data = path.encode('utf-8')
+            self.assertEqual(self._path(data, len(data)), path)
 
-    def test_empty_and_non_string_values_are_kept(self):
-        self.assertEqual(module._shared_proto_db_path(''), '')
-        self.assertIsNone(module._shared_proto_db_path(None))
+    def test_utf16_paths_are_read_as_utf16(self):
+        path = 'C:\\Users\\a\\Downloads\\b.zip'
+        self.assertEqual(self._path(path.encode('utf-16-le'), len(path)), path)
 
-    def test_bytes_that_are_not_utf8_give_no_path(self):
-        self.assertIsNone(module._shared_proto_db_path(b'\xff\xfe\xfd\xfc'.decode('utf-16-le')))
+    def test_undecodable_path_falls_back_to_latin1_and_warns(self):
+        data = b'\xff\xfe\xfd'
+        with self.assertLogs('ccl_chromium_reader', 'WARNING') as logs:
+            self.assertEqual(self._path(data, len(data)), '\xff\xfe\xfd\x00')
+        self.assertIn('seq no: 7', logs.output[0])
 
 
 @unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
 class DownloadsLocationTests(SimpleCacheWithUnopenableFilesTests):
-    """Only LevelDB rows of the Downloads plugin get their location read back."""
+    """The Downloads plugin's location reaches the report as the reader returned it."""
 
     def _downloads(self, rows_in):
         spec = SimpleNamespace(name='Downloads', media_field_names=[])
@@ -193,15 +218,33 @@ class DownloadsLocationTests(SimpleCacheWithUnopenableFilesTests):
                 mock.patch.dict(module._SPEC_LOOKUP, {'Downloads': spec}), mock.patch.object(module, 'logfunc'):
             return module.downloads_msl_plugin.__wrapped__(self._context())
 
-    def test_leveldb_row_is_repaired_and_history_row_is_not(self):
-        path = 'content://media/external/downloads/18'
+    def test_leveldb_and_history_paths_pass_through_unchanged(self):
+        paths = ['content://media/external/downloads/18', '/storage/emulated/0/Download/caf\u00e9 r\u00e9sum\u00e9.pdf',
+                 '/storage/emulated/0/Download/a.png']
         rows_in = [
-            {'record location': 'Leveldb Seq: 273', 'download location': _reader_utf16_decode(path)},
-            {'record location': 'SQLite Rowid: 10', 'download location': path},
+            {'record location': 'Leveldb Seq: 273', 'download location': paths[0]},
+            {'record location': 'Leveldb Seq: 274', 'download location': paths[1]},
+            {'record location': 'SQLite Rowid: 10', 'download location': paths[2]},
         ]
         headers, rows, _ = self._downloads(rows_in)
         column = headers.index('download location')
-        self.assertEqual([r[column] for r in rows], [path, path])
+        self.assertEqual([r[column] for r in rows], paths)
+
+    @unittest.skipUnless(download_common, 'ccl_chromium_reader is not installed')
+    def test_a_latin1_fallback_warning_reaches_the_case_log(self):
+        def plugin(**_k):
+            path = download_common.Download.from_pb('f', 7, _download_record(b'\xff\xfe\xfd', 3)).target_path
+            return SimpleNamespace(result=[{'record location': 'Leveldb Seq: 7', 'download location': path}])
+
+        spec = SimpleNamespace(name='Downloads', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs', SimpleNamespace(run_plugin_on_path=plugin)), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'Downloads': spec}), \
+                mock.patch.object(module, 'logfunc') as logfunc:
+            _, rows, _ = module.downloads_msl_plugin.__wrapped__(self._context())
+        self.assertEqual(len(rows), 1)
+        logged = [c.args[0] for c in logfunc.call_args_list if 'latin-1' in c.args[0]]
+        self.assertEqual(len(logged), 1)
+        self.assertIn('seq no: 7', logged[0])
 
 
 @unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
