@@ -8,6 +8,7 @@ import hashlib
 import os
 import pathlib
 import shutil
+import sqlite3
 import struct
 import tempfile
 import unittest
@@ -326,6 +327,43 @@ class TelegramX(unittest.TestCase):
         messages = self._run('telegram_x_messages', self._account(rows=rows))[1]
         self.assertEqual([(row[col('Sender ID')], row[col('Sender Name')]) for row in messages],
                          [(fixture.ALICE, 'Alice Example')] * 2)
+
+    def test_a_new_report_run_reads_the_files_again(self):
+        files = self._account()
+        def context(report):
+            return SimpleNamespace(get_files_found=lambda: files, get_report_folder=lambda: str(self.root / report),
+                                   get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
+        with mock.patch.object(module, 'logfunc', lambda _: None):
+            first = module.telegram_x_accounts.__wrapped__(context('report1'))[1]
+            old = list(module._stores.values())[0]['connection']  # pylint: disable=protected-access
+            self._account(my_id=fixture.ALICE)  # the same paths now hold another account
+            second = module.telegram_x_accounts.__wrapped__(context('report2'))[1]
+        self.assertEqual((first[0][2], second[0][2]), (fixture.ME, fixture.ALICE))
+        with self.assertRaises(sqlite3.ProgrammingError):
+            old.execute('SELECT 1')
+
+    def test_a_malformed_my_id_leaves_the_owner_unknown(self):
+        files = self._account()
+        fixture.build_binlog(files[0], b'K' * 32, my_id='--1')
+        _, rows, _, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual((rows[0][2], rows[0][5]), ('', 'read'))
+        _, users, _, _ = self._run('telegram_x_users', files)
+        self.assertEqual({row[-1] for row in users}, {''})
+
+    def test_a_signed_secret_chat_key_names_its_chat(self):
+        dialog = -2000000000000 - 4002
+        files = self._account(dialogs=(dialog,), extra_common=(('sc-4002', fixture.secret_chat(fixture.BOB)),))
+        _, chats, _, _ = self._run('telegram_x_chats', files)
+        self.assertIn((dialog, 'Secret chat', 'Bob'), [(row[4], row[5], row[6]) for row in chats])
+
+    def test_a_missing_dialogs_table_is_logged(self):
+        files = self._account(dialogs_table=False)
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual((rows[0][5], rows[0][6]), ('read', ''))
+        self.assertTrue(any('has no dialogs table; Chats is blank' in line for line in log))
+        _, chats, _, log = self._run('telegram_x_chats', files)
+        self.assertTrue(chats and all(row[7] for row in chats))  # chats found in messages are kept
+        self.assertTrue(any('has no dialogs table; only chats found in the messages table' in line for line in log))
 
     def test_identical_storage_views_are_read_once(self):
         files = self._account()

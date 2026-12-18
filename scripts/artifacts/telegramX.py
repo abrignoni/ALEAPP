@@ -280,9 +280,11 @@ _ENTITY_TYPES = 24  # MessageEntity::Type::Size
 _ENTITY_WITH_STRING = (9, 10)  # PreCode, TextUrl
 _ENTITY_MENTION_NAME, _ENTITY_MEDIA_TIMESTAMP, _ENTITY_CUSTOM_EMOJI, _ENTITY_FORMATTED_DATE = 11, 18, 20, 22
 
-_COMMON_KEY = re.compile(r'(us|gr|ch|sc)(\d+)')
+# A secret chat id lies on either side of ZERO_SECRET_CHAT_ID, so its key may carry a sign.
+_COMMON_KEY = re.compile(r'(us|gr|ch)(\d+)|(sc)(-?\d+)')
 
 _stores = {}
+_stores_run = {'report': None}  # the report folder _stores belongs to
 
 
 class _NotRead(Exception):
@@ -456,8 +458,20 @@ def _account_folders(context):
     return folders
 
 
+def _close_stores():
+    for store in _stores.values():
+        if store['connection'] is not None:
+            store['connection'].close()
+    _stores.clear()
+
+
 def _store(context, folder, files):
-    """Everything read from one account folder, once per run."""
+    """Everything read from one account folder, once per report run: a new report folder starts
+    afresh and closes the connections of the run before it."""
+    report = context.get_report_folder()
+    if report != _stores_run['report']:
+        _close_stores()
+        _stores_run['report'] = report
     key = (files.get('binlog'), files.get('database'))
     if key in _stores:
         return _stores[key]
@@ -480,9 +494,9 @@ def _store(context, folder, files):
         return store
     if note:
         logfunc(f'Telegram X: {relative}/td.binlog: {note}')
-    my_id = config_pmc.get(b'my_id', b'')
-    if my_id[:1] == b'I' and my_id[1:].lstrip(b'-').isdigit():
-        store['my_id'] = int(my_id[1:])
+    my_id = re.fullmatch(rb'I(-?[0-9]{1,20})', config_pmc.get(b'my_id', b''))
+    if my_id:  # anything else leaves the owner unknown
+        store['my_id'] = int(my_id.group(1))
     if 'database' not in files:
         store['state'] = 'not read: no db.sqlite'
         logfunc(f'Telegram X: {relative} has no db.sqlite; only td.binlog was read')
@@ -548,7 +562,7 @@ def _read_common(store):
         match = _COMMON_KEY.fullmatch(key)
         if not match or not isinstance(value, bytes):
             continue
-        kind, number = match.group(1), int(match.group(2))
+        kind, number = match.group(1) or match.group(3), int(match.group(2) or match.group(4))
         try:
             if kind == 'us':
                 store['users'][number] = _user(value)
@@ -873,6 +887,8 @@ def telegram_x_accounts(context):
             tables = _tables(connection)
             ids = set()
             for table in ('dialogs', 'messages'):
+                if table not in tables and table == 'dialogs':
+                    logfunc(f"Telegram X: {store['relative']}: db.sqlite has no dialogs table; Chats is blank")
                 rows = _rows(store, f'SELECT DISTINCT dialog_id FROM {table}', f'{table} table') \
                     if table in tables else None
                 if rows is None:
@@ -911,6 +927,9 @@ def telegram_x_chats(context):
         if 'dialogs' in tables:
             rows = _rows(store, 'SELECT dialog_id FROM dialogs', 'dialogs table') or ()
             ids.update(row[0] for row in rows if isinstance(row[0], int))
+        else:
+            logfunc(f"Telegram X: {store['relative']}: db.sqlite has no dialogs table; only chats found in "
+                    'the messages table are listed')
         for dialog_id in sorted(ids):
             kind, name = _chat(store, dialog_id)
             # without a readable messages table the count is unknown, not zero
