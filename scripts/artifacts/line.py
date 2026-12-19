@@ -35,12 +35,15 @@ __artifacts_v2__ = {
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
+            "hickman_a13": "Android 13 | jp.naver.line.android vc 121200277 | 6 rows",
             "pixel3_a11": "Android 11 | jp.naver.line.android | 6 rows",
             "pixel3_a12": "Android 12 | jp.naver.line.android | 5 rows",
-            "pixel7a_a14": "Android 14 | jp.naver.line.android vc 141220285 | 0 rows, "
-                           "contacts table empty while chat_history holds rows",
+            "pixel7a_a14": "Android 14 | jp.naver.line.android vc 141220285 | 2 rows, contact database; "
+                           "naver_line contacts table empty",
             "samsung_a166u_a16_known_20261116": "Android 16 | jp.naver.line.android 26.17.1 vc 261710173 | "
-                                                "0 rows, no contacts table in naver_line",
+                                                "2 rows, contact database; no contacts table in naver_line",
+            "samsung_a166u_a16_known_20261117": "Android 16 | jp.naver.line.android 26.17.1 vc 261710173 | "
+                                                "2 rows, contact database; no contacts table in naver_line",
         },
     },
     "get_line_messages": {
