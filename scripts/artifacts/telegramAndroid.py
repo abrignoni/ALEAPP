@@ -545,9 +545,9 @@ __artifacts_v2__ = {
         "description": (
             "Parses the Telegram chat list from the dialogs table of cache4.db, including a chat name where the dialog id as stored equals an id in the users or chats table, the time of the last activity, unread counts and whether the chat is pinned or filed in the archive folder."
         ),
-        "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
+        "author": "Alexis Brignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-03",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
@@ -558,7 +558,8 @@ __artifacts_v2__ = {
             'Chat, and each of those ids matches a chats row once its sign is dropped. No id was in both '
             'the users and chats tables on those two images (counted on runs of 3 Oct 2026). A folder_id '
             'of 1 is labelled Archived and any other value Main; that mapping is not sourced here. The '
-            'message count is taken from the messages_v2 rows carrying the same dialog id. Each cache4.db'
+            'message count is taken from the messages_v2 rows carrying the same dialog id, or from the '
+            'messages rows in a database without a messages_v2 table. Each cache4.db'
             ' matched at files/ or at files/account1 to files/account3 of an org.telegram.messenger '
             'package is read, one copy per package, Android user and folder: the same file under '
             'data/data, data/user/<n> or data_mirror/data_ce/<volume>/<n> is read once. When more than '
@@ -586,6 +587,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "messages",
         "sample_data": {
+            "pixel3_a11": "Android 11 | org.telegram.messenger vc 20657 | 4 rows, messages table (no messages_v2)",
             "anne_a15": "6 rows",
             "hc_pixel8pro_a16": "1 row",
             "hc_pixel8pro_a17": "17 | 1 row",
@@ -2382,8 +2384,9 @@ def get_telegramChats(context):
         names = _name_lookup(db_file)
         own_id = _own_id_for_db(db_file, own_ids)
         counts = {}
+        table = 'messages_v2' if does_table_exist_in_db(db_file, 'messages_v2') else 'messages'
         for uid, total in get_sqlite_db_records(
-                db_file, 'SELECT uid, count(*) FROM messages_v2 GROUP BY uid') or []:
+                db_file, f'SELECT uid, count(*) FROM {table} GROUP BY uid') or []:
             counts[uid] = total
 
         query = '''SELECT did, date, unread_count, pinned, folder_id

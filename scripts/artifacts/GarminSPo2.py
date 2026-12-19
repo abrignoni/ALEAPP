@@ -2,9 +2,9 @@ __artifacts_v2__ = {
     "get_garmin_spo2": {
         "name": "GarminSPO2",
         "description": "Reads the acclimation_pulse_ox_details table of the Garmin Connect cache-database. Rows with no spo2Value are not reported. spo2Value and spo2ValueAverage are reported separately without fallback; timestamps are as stored.",
-        "author": "Fabian Nunes {fabiannunes12@gmail.com}, @AlexisBrignoni, Codex",
+        "author": "Fabian Nunes {fabiannunes12@gmail.com}, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-19",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
@@ -17,6 +17,7 @@ __artifacts_v2__ = {
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "activity",
         "sample_data": {
+            "pixel3_a11": "Android 11 | com.garmin.android.apps.connectmobile vc 5598 | 0 rows, every acclimation_pulse_ox_details row has no spo2Value",
             "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows",
         },
     }
@@ -36,23 +37,31 @@ def get_garmin_spo2(context):
     source_path = str(files_found[0])
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()
-    try:
-        cursor.execute('''
-            SELECT
-            userProfilePk,
-            startTimestampGMT,
-            endTimestampGMT,
-            spo2Value,
-            spo2ValueAverage,
-            spo2ValuesArray
-            from acclimation_pulse_ox_details
-            where spo2Value is not null
-        ''')
-        all_rows = cursor.fetchall()
-    except sqlite3.OperationalError as ex:
-        # Newer Garmin Connect versions restructured the cache-database
-        logfunc(f'Unable to query the Garmin cache-database (unsupported schema version?): {ex}')
+    # Some Garmin Connect cache-databases lack some of these tables (pixel7a_a14, vc 8806).
+    present = {row[0] for row in cursor.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table'")}
+    missing = [table for table in ('acclimation_pulse_ox_details',) if table not in present]
+    if missing:
+        logfunc(f'Garmin SpO2: {context.get_relative_path(source_path)} holds no '
+                f'{", ".join(missing)} {"table" if len(missing) == 1 else "tables"}, so nothing was read from it.')
         all_rows = []
+    else:
+        try:
+            cursor.execute('''
+                SELECT
+                userProfilePk,
+                startTimestampGMT,
+                endTimestampGMT,
+                spo2Value,
+                spo2ValueAverage,
+                spo2ValuesArray
+                from acclimation_pulse_ox_details
+                where spo2Value is not null
+            ''')
+            all_rows = cursor.fetchall()
+        except sqlite3.OperationalError as ex:
+            logfunc(f'Garmin SpO2: could not query {context.get_relative_path(source_path)}: {ex}')
+            all_rows = []
     db.close()
     logfunc(f'Found {len(all_rows)} Garmin Pulse Ox details')
 

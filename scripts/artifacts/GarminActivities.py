@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "get_garmin_activities": {
         "name": "GarminActivities",
-        "description": "Reads the activity_details and activity_summaries tables of the Garmin Connect cache-database, one row per activityId. Where a summary JSON exists its values are used, otherwise the activity_details columns. No tested image produced a row.",
-        "author": "Fabian Nunes {fabiannunes12@gmail.com}",
+        "description": "Reads the activity_details and activity_summaries tables of the Garmin Connect cache-database, one row per activityId. Where a summary JSON exists its values are used, otherwise the activity_details columns.",
+        "author": "Fabian Nunes {fabiannunes12@gmail.com}, Claude",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-19",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
@@ -17,6 +17,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
+            "pixel3_a11": "Android 11 | com.garmin.android.apps.connectmobile vc 5598 | 3 rows",
             "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows",
         },
     }
@@ -45,25 +46,35 @@ def get_garmin_activities(context):
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()
     # Combine activity_details and activity_summaries (grouped by activityId to drop duplicates)
-    try:
-        cursor.execute('''
-        Select *
-        from (
-            SELECT activity_details.activityId, abd.json, lastUpdated, lastUpdate, calendarDate, activityName, activity_details.startTimeGMT, activityTypeKey, distance, duration, movingDuration, elevationGain, elevationLoss, averageSpeed, maxSpeed, startLatitude, startLongitude, ownerId, ownerProfileImageUrlLarge, calories, averageHR, maxHR, averageRunningCadenceInStepsPerMinute, maxRunningCadenceInStepsPerMinute, steps
-            from activity_details
-            LEFT JOIN activity_summaries abd on activity_details.activityId = abd.activityId
-            UNION
-            SELECT activity_summaries.activityId, json, lastUpdated, lastUpdate, calendarDate, activityName, acd.startTimeGMT, activityTypeKey, distance, duration, movingDuration, elevationGain, elevationLoss, averageSpeed, maxSpeed, startLatitude, startLongitude, ownerId, ownerProfileImageUrlLarge, calories, averageHR, maxHR, averageRunningCadenceInStepsPerMinute, maxRunningCadenceInStepsPerMinute, steps
-            from activity_summaries
-            LEFT JOIN activity_details acd on activity_summaries.activityId = acd.activityId
-        ) as t
-        group by activityId;
-        ''')
-        all_rows = cursor.fetchall()
-    except sqlite3.OperationalError as ex:
-        # Newer Garmin Connect versions restructured the cache-database
-        logfunc(f'Unable to query the Garmin cache-database (unsupported schema version?): {ex}')
+    # Some Garmin Connect cache-databases lack some of these tables (pixel7a_a14, vc 8806).
+    present = {row[0] for row in cursor.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table'")}
+    missing = [table for table in ('activity_details', 'activity_summaries') if table not in present]
+    if missing:
+        note = (' Its activity_summaries table is read by Garmin - Cache DB Activities.'
+                if 'activity_summaries' not in missing else '')
+        logfunc(f'Garmin Activities: {context.get_relative_path(source_path)} holds no '
+                f'{", ".join(missing)} {"table" if len(missing) == 1 else "tables"}, so nothing was read from it.{note}')
         all_rows = []
+    else:
+        try:
+            cursor.execute('''
+            Select *
+            from (
+                SELECT activity_details.activityId, abd.json, lastUpdated, lastUpdate, calendarDate, activityName, activity_details.startTimeGMT, activityTypeKey, distance, duration, movingDuration, elevationGain, elevationLoss, averageSpeed, maxSpeed, startLatitude, startLongitude, ownerId, ownerProfileImageUrlLarge, calories, averageHR, maxHR, averageRunningCadenceInStepsPerMinute, maxRunningCadenceInStepsPerMinute, steps
+                from activity_details
+                LEFT JOIN activity_summaries abd on activity_details.activityId = abd.activityId
+                UNION
+                SELECT activity_summaries.activityId, json, lastUpdated, lastUpdate, calendarDate, activityName, acd.startTimeGMT, activityTypeKey, distance, duration, movingDuration, elevationGain, elevationLoss, averageSpeed, maxSpeed, startLatitude, startLongitude, ownerId, ownerProfileImageUrlLarge, calories, averageHR, maxHR, averageRunningCadenceInStepsPerMinute, maxRunningCadenceInStepsPerMinute, steps
+                from activity_summaries
+                LEFT JOIN activity_details acd on activity_summaries.activityId = acd.activityId
+            ) as t
+            group by activityId;
+            ''')
+            all_rows = cursor.fetchall()
+        except sqlite3.OperationalError as ex:
+            logfunc(f'Garmin Activities: could not query {context.get_relative_path(source_path)}: {ex}')
+            all_rows = []
     db.close()
     logfunc(f"Found {len(all_rows)} Garmin Activities")
 

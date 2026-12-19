@@ -50,9 +50,9 @@ __artifacts_v2__ = {
     "get_googleMapsGmm_places": {
         "name": "Google Maps Label Places",
         "description": "Parse Google Maps GMM labeled places (gmm_myplaces.db)",
-        "author": "@AlexisBrignoni",
+        "author": "@AlexisBrignoni, Claude",
         "creation_date": "2022-12-30",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": ("Key (as stored) is the sync_item key_string column, reported as stored; what its "
@@ -65,11 +65,16 @@ __artifacts_v2__ = {
                   "that the address is the person's residence or workplace, only that the entry "
                   "carries that label.\n"
                   "Latitude and Longitude are the stored values multiplied by 0.000001 and rounded "
-                  "to six decimal places, that is read as E6-scaled integers."),
+                  "to six decimal places, that is read as E6-scaled integers.\n"
+                  "A gmm_myplaces.db whose schema SQLite cannot read is logged as not read and adds no "
+                  "rows. On cookbook_a11 the schema record of the sync_corpus table is damaged, so "
+                  "SQLite, opened as this module opens it, refuses every query on that file. Read "
+                  "with writable_schema on, its sync_item table holds 0 rows."),
         "paths": ('*/com.google.android.apps.maps/databases/gmm_myplaces.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
         "sample_data": {
+            "cookbook_a11": "Android 11 | com.google.android.apps.maps vc 1065906104 | not read, schema damaged",
             "anne_a15": "Android 15 | com.google.android.apps.maps vc 1068243484 | 1 row",
             "galaxys10_a10": "Android 10 | com.google.android.apps.maps vc 1064201040 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.apps.maps vc 1068624404 | 1 row",
@@ -91,7 +96,7 @@ import urllib.parse
 
 from scripts.ilapfuncs import decode_protobuf
 
-from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 from scripts.artifacts.storagePathViews import unique_files
 
 _PAIR = re.compile(r'\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*')
@@ -138,6 +143,19 @@ def _run(source_path, sql):
         rows = []
     db.close()
     return rows
+
+
+def _has_table(source_path, table):
+    """True when the database lists the table. Raises sqlite3.DatabaseError when SQLite cannot
+    read the schema, so that a damaged file is not reported as one without the table."""
+    db = open_sqlite_db_readonly(source_path)
+    if db is None:
+        raise sqlite3.DatabaseError('the file could not be opened')
+    try:
+        return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                               (table,)).fetchall())
+    finally:
+        db.close()
 
 
 def _url_at(data, idx):
@@ -248,10 +266,20 @@ def get_googleMapsGmm_places(context):
         if not file_found.endswith('gmm_myplaces.db'):
             continue
         source_paths.append(file_found)
+        source = context.get_relative_path(file_found)
         # Older gmm_myplaces.db generations have no sync_item table
         # (community report, PR #633).
-        if not does_table_exist_in_db(file_found, 'sync_item'):
-            logfunc(f'sync_item table not present in {file_found}; this gmm_myplaces.db generation is not covered')
+        try:
+            has_sync_item = _has_table(file_found, 'sync_item')
+        except sqlite3.DatabaseError as ex:
+            # A damaged schema record stops SQLite reading any table of the file, which is not
+            # the same finding as a file without the table (cookbook_a11).
+            logfunc(f'Google Maps Label Places: {source} was not read, because SQLite could not read '
+                    f'its schema: {ex}')
+            continue
+        if not has_sync_item:
+            logfunc(f'Google Maps Label Places: {source} holds no sync_item table; this gmm_myplaces.db '
+                    'generation is not covered')
             continue
         rows = _run(file_found, '''
             SELECT rowid, key_string, round(latitude*.000001, 6), round(longitude*.000001, 6),
