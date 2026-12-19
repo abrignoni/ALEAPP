@@ -57,7 +57,8 @@ fi
 docker run --rm -v "$PWD/dist:/pkgs:ro" -e WANT="$WANT" -e RPM="$(basename "$RPM")" \
   fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c bash -euo pipefail -c '
     cat /etc/fedora-release
-    dnf install -y -q /usr/bin/xvfb-run "/pkgs/$RPM"
+    # The bare image has no fonts, which Tk needs for --selfcheck; a Fedora desktop has them.
+    dnf install -y -q /usr/bin/xvfb-run fontconfig dejavu-sans-fonts "/pkgs/$RPM"
     got="$(aleapp --version)"
     if [ "$got" != "$WANT" ]; then
       echo "::error::the installed .rpm reports [$got], expected [$WANT]"
