@@ -226,7 +226,10 @@ tar (an artifact zip drops the executable bit and the symlinks). The check scrip
 the `.deb` on the Ubuntu 22.04 runner with apt and the `.rpm` with dnf in a Fedora 45
 container pinned by digest, requires `aleapp --version` to match, runs `aleapp --selfcheck`
 under `xvfb-run` and requires it to load as many artifacts as the folder build's own
-self-check, and removes both. In `release.yml` the release job needs
+self-check, and removes both. The dnf install gets three tries of at most six minutes each, gives up on a download
+slower than 64 KiB/s for a minute, and names packages, never paths, so dnf does not fetch
+Fedora's large file lists: on 19 December 2026 a slow mirror held three x64 runs in dnf
+until the job's 30-minute limit, where a normal install takes about a minute. In `release.yml` the release job needs
 `linux-packages` but runs when only `build` succeeded and the run was not cancelled, with
 a warning. The steps that hand the folder build over may fail without failing `build`, so
 a packaging failure leaves the two files out and never stops a release; the upload runs
