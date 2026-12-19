@@ -793,8 +793,11 @@ def build_rpm() -> Path:
     assert_artifact(built, "rpmbuild output")
     out = DIST / built.name
     partial = out.with_name(out.name + ".partial")
+    # Left over from an interrupted copy it could be a symlink, which copyfile writes through.
+    partial.unlink(missing_ok=True)
     shutil.copyfile(built, partial)
     assert_artifact(partial, "RPM package")
+    # Swapped in only once copied, so a failed rebuild leaves the previous package in place.
     partial.replace(out)
     return out
 

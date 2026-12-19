@@ -225,7 +225,10 @@ In both workflows the packages are their own `linux-packages` job, fed the folde
 tar (an artifact zip drops the executable bit and the symlinks). The check script installs
 the `.deb` on the Ubuntu 22.04 runner with apt and the `.rpm` with dnf in a Fedora 45
 container pinned by digest, requires `aleapp --version` to match, runs `aleapp --selfcheck`
-under `xvfb-run`, and removes both. In `release.yml` the release job needs
+under `xvfb-run` and requires it to load as many artifacts as the folder build's own
+self-check, and removes both. In `release.yml` the release job needs
 `linux-packages` but runs when only `build` succeeded and the run was not cancelled, with
 a warning. The steps that hand the folder build over may fail without failing `build`, so
-a packaging failure leaves the two files out and never stops a release.
+a packaging failure leaves the two files out and never stops a release; the upload runs
+only when the tar step succeeded. `build_deb()` and `build_rpm()` write to a `.partial`
+file and swap it in once complete, so a failed rebuild leaves the previous package.

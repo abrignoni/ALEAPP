@@ -22,6 +22,7 @@ that crashed on startup or shipped without something:
 The spec is plain Python that PyInstaller exec's, so it is exec'd here with PyInstaller's
 names stubbed out, and what it passed to them inspected.
 """
+import contextlib
 import functools
 import hashlib
 import importlib.metadata
@@ -868,6 +869,68 @@ class TestLinuxPackages(unittest.TestCase):
             sums = self.driver.debian_md5sums(root).splitlines()
             self.assertIn('usr/lib/aleapp/aleapp', {line.split('  ', 1)[1] for line in sums})
             self.assertNotIn('usr/bin/aleapp', {line.split('  ', 1)[1] for line in sums})
+
+    def _package_swap(self, tmp, build, fail):
+        """Run build_deb or build_rpm with the tools faked: the build either writes its
+        output or fails the way run() fails. Returns the package path in dist/."""
+        tmp = pathlib.Path(tmp)
+        dist, work = tmp / 'dist', tmp / 'build'
+        folder = dist / self.driver.APP
+        folder.mkdir(parents=True)
+        (folder / self.driver.EXE).write_text('the executable')
+
+        def fake_run(cmd, **_kwargs):
+            if fail:
+                sys.exit(f"build: '{cmd[0]}' exited 1")
+            if build == 'build_deb':
+                pathlib.Path(cmd[-1]).write_text('new deb')
+            else:
+                topdir = pathlib.Path(cmd[cmd.index('--define') + 1].split(' ', 1)[1])
+                rpms = topdir / 'RPMS' / 'x86_64'
+                rpms.mkdir(parents=True, exist_ok=True)
+                (rpms / f'{self.driver.LINUX_PKG}-1.0-1.x86_64.rpm').write_text('new rpm')
+
+        names = {'build_deb': f'{self.driver.LINUX_PKG}_1.0_amd64.deb',
+                 'build_rpm': f'{self.driver.LINUX_PKG}-1.0-1.x86_64.rpm'}
+        out = dist / names[build]
+        patches = (mock.patch.object(self.driver, 'DIST', dist),
+                   mock.patch.object(self.driver, 'BUILD', work),
+                   mock.patch.object(self.driver, '_require_tool', return_value='tool'),
+                   mock.patch.object(self.driver, 'read_version', return_value='1.0'),
+                   mock.patch.object(self.driver, 'deb_arch', return_value='amd64'),
+                   mock.patch.object(self.driver, 'appimage_arch', return_value='x86_64'),
+                   mock.patch.object(self.driver, 'run', side_effect=fake_run))
+        return out, patches
+
+    @unittest.skipIf(sys.platform == 'win32', 'the staging makes a symlink')
+    def test_a_failed_rebuild_keeps_the_previous_package(self):
+        for build in ('build_deb', 'build_rpm'):
+            with self.subTest(package=build), tempfile.TemporaryDirectory() as tmp:
+                out, patches = self._package_swap(tmp, build, fail=True)
+                out.write_text('previous')
+                with contextlib.ExitStack() as stack, self.assertRaises(SystemExit):
+                    for patch in patches:
+                        stack.enter_context(patch)
+                    getattr(self.driver, build)()
+                self.assertEqual(out.read_text(), 'previous')
+
+    @unittest.skipIf(sys.platform == 'win32', 'the staging makes a symlink')
+    def test_a_good_rebuild_replaces_the_package(self):
+        for build in ('build_deb', 'build_rpm'):
+            with self.subTest(package=build), tempfile.TemporaryDirectory() as tmp:
+                out, patches = self._package_swap(tmp, build, fail=False)
+                out.write_text('previous')
+                # A .partial left by an interrupted run, as a symlink to a file outside dist/.
+                outside = pathlib.Path(tmp) / 'outside'
+                outside.write_text('untouched')
+                out.with_name(out.name + '.partial').symlink_to(outside)
+                with contextlib.ExitStack() as stack:
+                    for patch in patches:
+                        stack.enter_context(patch)
+                    self.assertEqual(getattr(self.driver, build)(), out)
+                self.assertEqual(out.read_text(), f'new {build[-3:]}')
+                self.assertFalse(out.with_name(out.name + '.partial').exists())
+                self.assertEqual(outside.read_text(), 'untouched')
 
     def test_the_packages_need_the_folder_build(self):
         with tempfile.TemporaryDirectory() as tmp, \
