@@ -10,15 +10,15 @@
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_cached_bills.case2.zip",
-    "start_time": "2026-12-17T06:16:34.558984+00:00",
-    "end_time": "2026-12-17T06:16:34.620921+00:00",
-    "run_time_seconds": 0.001333475112915039,
+    "start_time": "2026-12-18T12:14:14.533890+00:00",
+    "end_time": "2026-12-18T12:14:14.609695+00:00",
+    "run_time_seconds": 0.01919412612915039,
     "last_commit": {
-      "hash": "c89732a7cd0795039185a0f87f8196f8e7929e93",
+      "hash": "5c90f25baddb5fc237c5aa49c13cfe51b40877d8",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-07T12:19:07+05:30",
-      "message": "Update paytm.py"
+      "date": "2026-12-17T11:54:11+05:30",
+      "message": "Paytm: recover passbook rows from the WAL, read cached bills and orders"
     }
   },
   "headers": [

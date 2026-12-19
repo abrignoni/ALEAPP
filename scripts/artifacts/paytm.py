@@ -1,5 +1,5 @@
-"""Parses Paytm (net.one97.paytm): the payments passbook and the passbook rows its write-ahead log still
-holds, payment chats, queued signal events, and the bill accounts and order details its web caches hold.
+"""Parses Paytm (net.one97.paytm): the payments passbook, payment chats, queued signal events, and the bill
+accounts and order details its web caches hold.
 
 Every database here is a Room database in WAL mode, and on the tested device several kept their
 recent rows only in the -wal, so the paths take the sidecars and the databases are opened
@@ -60,52 +60,6 @@ __artifacts_v2__ = {
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, net.one97.paytm 10.72.0), where this artifact gave 11 rows; no sample data is "
                  "recorded for it.",
-        "paths": ('*/net.one97.paytm/databases/passbook.db*',),
-        "output_types": "standard",
-        "artifact_icon": "credit-card",
-    },
-    "get_paytm_passbook_recovered": {
-        "name": "Paytm Passbook - Recovered",
-        "description": "Passbook payments read from earlier committed states that Paytm's passbook.db-wal still holds, "
-                       "and that are not in the current UthListingEntity table: the Paytm Passbook columns, with the "
-                       "log state each row was read from.",
-        "author": "@ganeshbs17, Claude",
-        "creation_date": "2026-12-17",
-        "last_update_date": "2026-12-17",
-        "requirements": "none",
-        "category": "Finance & Payments",
-        "notes": "Record origin. Every row here was read from the write-ahead log, not from the current table, and its "
-                 "Source Transaction ID, the table's primary key, is not in the current UthListingEntity table (Paytm "
-                 "Passbook). Why a row is no longer "
-                 "in the table is not established: removal by the app, a server re-sync and deletion all produce the "
-                 "same result. "
-                 "How it is read. The frames of the current log generation are taken by the WAL frame reader of "
-                 "scripts/android_memory/sqlite_pages.py, which keeps the frames whose salts match the log header and "
-                 "whose checksums chain from it, up to the last commit. For each committed state, every page takes its "
-                 "newest image at or before that state's commit frame, and the table is walked from its root page with "
-                 "the same module's table reader. A page the log does not hold is never taken from the database file, "
-                 "whose content is of a later time, so rows on such a page are not read. Table Pages In That State "
-                 "gives the table's leaf pages read and those its interior pages name but the log does not hold. "
-                 "Recovered From names the commit frame of the newest state that still held the row, and Whole Record "
-                 "says whether the sizes in the record's header add up to its length with every overflow page present. "
-                 "Instruments come from UthInstrumentEntity in the same state, then userInstrumentInfo, as in Paytm "
-                 "Passbook, and every label and derived column (Status, Type, UPI Ref No., Order ID) is derived as "
-                 "there. Txn Type 5, 14, 57 and 58 appeared only on rows here and are reported as Unknown with the "
-                 "code. The WAL file is read whole into memory. "
-                 "Not read: rows on pages the log does not hold, earlier log generations, freelist pages and free "
-                 "space in the database file. A row whose Source Transaction ID is still in the current table while its "
-                 "content changed is not reported. A row absent here is not evidence that it did not exist. "
-                 "On the tested device (Android 16, net.one97.paytm 10.72.0) the log held 11 committed states in 100 "
-                 "frames and this artifact gave 75 rows dated April 2023 to May 2024, all from one state: Recovered "
-                 "From held 'WAL state ending at frame 82 of 100' and Table Pages In That State '17 read, 22 not in "
-                 "the log' on all 75 rows, and Whole Record held Yes on all 75 rows. Order ID and Tag had no value on "
-                 "any of the 75 rows (none was an OMS row), and Self Transfer and Hidden held 0 on all 75 rows. The "
-                 "contributor matched the rows against the app's exported statement, which starts in January 2024: "
-                 "each of the 24 statement payments from its start to the last row here matched one row, 22 by UPI "
-                 "Ref No. and 2 PG rows with no UPI Ref No. by an id in Search Text, each with the same amount and a "
-                 "time within 2 minutes. The other 51 rows are older than the statement and were not checked. "
-                 "The test fixture is synthetic. The counts in these notes come from one private sample, the "
-                 "contributor's own test device; no sample data is recorded for it.",
         "paths": ('*/net.one97.paytm/databases/passbook.db*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
@@ -288,8 +242,6 @@ import re
 import struct
 import urllib.parse
 
-from scripts.android_memory.schema_match import parse_create
-from scripts.android_memory.sqlite_pages import table_rows, wal_frames
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
                                null_absent_columns)
@@ -431,52 +383,6 @@ def _label(labels, code):
     return labels.get(key, f'Unknown ({code})') if isinstance(key, (str, int, float)) else f'Unknown ({code})'
 
 
-#: The UthListingEntity columns a passbook row is built from, in the order _passbook_row reads them.
-_LISTING_COLUMNS = (
-    'txnDate', 'docUpdatedDate', 'txnActionLabel', 'amount', 'secondPartyInfo', 'countryCode', 'mobileNumber',
-    'txnTag', 'narration', 'remarks', 'errorCode', 'streamSource', 'statusKey', 'txnIndicator', 'txnType',
-    'txnCategory', 'isSelfTransfer', 'isHiddenTxn', 'txnId', 'sourceTxnId', 'userInstrumentInfo',
-    'searchableStrings',
-)
-
-def _add_instrument(instruments, txn, name, ident, acct):
-    """Keep one UthInstrumentEntity row under its sourceTxnId.
-
-    A row with no sourceTxnId belongs to no listing row, and a row with no value in any of the three
-    columns names no instrument, so neither stands in for the listing row's own userInstrumentInfo.
-    """
-    if _key(txn) and any(v not in (None, '') for v in (name, ident, acct)):
-        instruments.setdefault(_key(txn), []).append((name, ident, acct))
-
-
-def _passbook_row(rec, instruments):
-    """Paytm Passbook's values, without Source File, for one UthListingEntity row given as {column: value}, its owner
-    instruments taken from ``instruments`` ({sourceTxnId: rows})."""
-    (txn_date, updated, label, amount, second, country, mobile, tag, narration, remarks, error,
-     stream, status, indicator, txn_type, category, self_transfer, hidden, txn_id, source_txn,
-     user_instruments, search_text) = (rec.get(c) for c in _LISTING_COLUMNS)
-    party = _json(second)
-    if not isinstance(party, dict):
-        party = {}
-    used = instruments.get(_key(source_txn)) if _key(source_txn) else None
-    if not used:
-        stored = _json(user_instruments)
-        used = [(i.get('instrumentName'), i.get('identifier'), i.get('accountType'))
-                for i in (stored if isinstance(stored, list) else []) if isinstance(i, dict)]
-        used = [u for u in used if any(v not in (None, '') for v in u)]
-    phone = _phone(country, mobile)
-    upi_ref, order_id = _references(search_text, txn_id, stream, country, mobile)
-    return (
-        _utc(txn_date), _utc(updated), _value(label), _value(amount), _label(STATUS_LABELS, status),
-        _label(TYPE_LABELS, txn_type),
-        _value(party.get('name')), _value(party.get('identifier')), phone,
-        upi_ref, order_id, _value(tag), _value(narration), _value(remarks), _value(error),
-        _texts(used, 0), _texts(used, 1), _texts(used, 2), _value(stream),
-        _value(status), _value(indicator), _value(txn_type), _value(category),
-        _value(self_transfer), _value(hidden), _value(search_text), _value(txn_id), _value(source_txn),
-    )
-
-
 @artifact_processor
 def get_paytm_passbook(context):
     data_list = []
@@ -489,128 +395,47 @@ def get_paytm_passbook(context):
         source = context.get_relative_path(db_path)
         instruments = {}
         if does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
-            for txn, name, ident, acct in _records(db_path, """
+            for txn, name, ident, acct in _records(db_path, '''
                     SELECT sourceTxnId, instrumentName, identifier, accountType
-                    FROM UthInstrumentEntity ORDER BY id"""):
-                _add_instrument(instruments, txn, name, ident, acct)
-        query = f"SELECT {', '.join(_LISTING_COLUMNS)} FROM UthListingEntity ORDER BY txnDate"
-        for row in _records(db_path, query):
-            data_list.append(_passbook_row(dict(zip(_LISTING_COLUMNS, row)), instruments) + (source,))
+                    FROM UthInstrumentEntity ORDER BY id'''):
+                # A row with no sourceTxnId belongs to no listing row, and a row with no value in any
+                # of the three columns names no instrument, so neither stands in for the listing
+                # row's own userInstrumentInfo.
+                if _key(txn) and any(v not in (None, '') for v in (name, ident, acct)):
+                    instruments.setdefault(_key(txn), []).append((name, ident, acct))
+        for row in _records(db_path, '''
+                SELECT txnDate, docUpdatedDate, txnActionLabel, amount, secondPartyInfo, countryCode,
+                       mobileNumber, txnTag, narration, remarks, errorCode, streamSource, statusKey,
+                       txnIndicator, txnType, txnCategory, isSelfTransfer, isHiddenTxn, txnId, sourceTxnId,
+                       userInstrumentInfo, searchableStrings
+                FROM UthListingEntity ORDER BY txnDate'''):
+            (txn_date, updated, label, amount, second, country, mobile, tag, narration, remarks, error,
+             stream, status, indicator, txn_type, category, self_transfer, hidden, txn_id, source_txn,
+             user_instruments, search_text) = row
+            party = _json(second)
+            if not isinstance(party, dict):
+                party = {}
+            used = instruments.get(_key(source_txn)) if _key(source_txn) else None
+            if not used:
+                stored = _json(user_instruments)
+                used = [(i.get('instrumentName'), i.get('identifier'), i.get('accountType'))
+                        for i in (stored if isinstance(stored, list) else []) if isinstance(i, dict)]
+                used = [u for u in used if any(v not in (None, '') for v in u)]
+            phone = _phone(country, mobile)
+            upi_ref, order_id = _references(search_text, txn_id, stream, country, mobile)
+            data_list.append((
+                _utc(txn_date), _utc(updated), _value(label), _value(amount), _label(STATUS_LABELS, status),
+                _label(TYPE_LABELS, txn_type),
+                _value(party.get('name')), _value(party.get('identifier')), phone,
+                upi_ref, order_id, _value(tag), _value(narration), _value(remarks), _value(error),
+                _texts(used, 0), _texts(used, 1), _texts(used, 2), _value(stream),
+                _value(status), _value(indicator), _value(txn_type), _value(category),
+                _value(self_transfer), _value(hidden), _value(search_text), _value(txn_id), _value(source_txn),
+                source,
+            ))
 
     data_headers = (
         ('Transaction Date', 'datetime'), ('Updated', 'datetime'), 'Label', ('Amount (INR)', 'number'), 'Status',
-        'Type',
-        'Counterparty', 'Counterparty Identifier', 'Counterparty Mobile', 'UPI Ref No.', 'Order ID', 'Tag', 'Narration', 'Remarks',
-        'Error Code', 'Owner Instrument', 'Owner Instrument Identifier', 'Owner Account Type', 'Stream Source',
-        'Status Key (as stored)', 'Txn Indicator (as stored)', 'Txn Type (as stored)',
-        'Txn Category (as stored)', 'Self Transfer (as stored)', 'Hidden (as stored)', 'Search Text (as stored)',
-        'Transaction ID',
-        'Source Transaction ID', 'Source File',
-    )
-    return data_headers, data_list, '\n'.join(sources)
-
-
-class _LogState:
-    """The pages of one committed state of a database as its write-ahead log alone holds them: for each
-    page, its newest image in a frame at or before the state's commit frame. A page the log does not
-    hold is missing, never taken from the database file, whose content is of a later time."""
-
-    def __init__(self, page_size, images):
-        self.page_size = page_size
-        self.images = images
-
-    def get(self, number):
-        image = self.images.get(number)
-        return image if image is not None and any(image[:64]) else None
-
-    def overflow(self, number):
-        return self.images.get(number)
-
-    def dump_offset(self, _number, _within):
-        return None
-
-
-def _log_states(db_path):
-    """[(commit frame number, frame count, _LogState)] for every committed state of the current
-    generation of ``db_path``-wal, in order: the frames wal_frames keeps, whose salts match the log header
-    and whose checksums chain from it, up to the last commit."""
-    wal_path = db_path + '-wal'
-    if not os.path.isfile(wal_path):
-        return []
-    with open(wal_path, 'rb') as f:
-        wal = f.read()
-    page_size = int.from_bytes(wal[8:12], 'big')  # the log header's page size; wal_frames checks the magic
-    if page_size < 512 or page_size & (page_size - 1):
-        return []
-    frames = wal_frames(wal, page_size)[0]
-    states, images = [], {}
-    for number, (page, data, _offset, commit) in enumerate(frames, 1):
-        images[page] = data
-        if commit:
-            states.append((number, len(frames), _LogState(page_size, dict(images))))
-    return states
-
-
-def _table_layout(db_path, table):
-    """(root page, [(column, rowid alias)]) of ``table`` in the database as SQLite reads it, or None."""
-    rows = list(_records(db_path, f"SELECT rootpage, sql FROM sqlite_master WHERE type = 'table' AND name = '{table}'"))
-    if not rows or not rows[0][1]:
-        return None
-    parsed = parse_create(rows[0][1])
-    return (rows[0][0], [(name, alias) for name, _decl, alias in parsed[1]]) if parsed else None
-
-
-def _state_rows(state, root, columns):
-    """({column: value} rows of the table rooted at ``root`` in ``state``, leaf pages read, leaf pages
-    named by the table's interior pages). A rowid alias stored as NULL takes the row's rowid."""
-    rows, stats = table_rows(state, root)
-    out = []
-    for rowid, values, complete, _offset in rows:
-        rec = {name: (rowid if alias and value is None else value)
-               for (name, alias), value in zip(columns, values)}
-        out.append((rec, complete))
-    return out, stats
-
-
-@artifact_processor
-def get_paytm_passbook_recovered(context):
-    data_list = []
-    sources = []
-    for db_path in _databases(context, 'passbook.db'):
-        sources.append(db_path)
-        listing = _table_layout(db_path, 'UthListingEntity')
-        if not listing:
-            logfunc(f'Paytm passbook - recovered: no UthListingEntity in {db_path}')
-            continue
-        instrument_layout = _table_layout(db_path, 'UthInstrumentEntity')
-        source = context.get_relative_path(db_path)
-        live = {_key(r[0]) for r in _records(db_path, 'SELECT sourceTxnId FROM UthListingEntity')}
-        states = _log_states(db_path)
-        found = {}
-        for commit, frame_count, state in states:
-            listed, stats = _state_rows(state, *listing)
-            instruments = {}
-            if instrument_layout:
-                for rec, _complete in _state_rows(state, *instrument_layout)[0]:
-                    _add_instrument(instruments, rec.get('sourceTxnId'), rec.get('instrumentName'),
-                                    rec.get('identifier'), rec.get('accountType'))
-            pages = f"{stats['pages_read']} read, {stats['pages_missing']} not in the log"
-            for rec, complete in listed:
-                txn = _key(rec.get('sourceTxnId'))  # the table's primary key
-                if not txn or txn in live:
-                    continue
-                # the newest state that still held the row is the one reported
-                found[txn] = (_passbook_row(rec, instruments),
-                              f'WAL state ending at frame {commit} of {frame_count}', pages,
-                              'Yes' if complete else 'No')
-        logfunc(f'Paytm passbook - recovered: {len(states)} committed WAL states read, '
-                f'{len(found)} rows not in the current table, in {source}')
-        for row, state_name, pages, complete in sorted(found.values(), key=lambda r: str(r[0][0])):
-            data_list.append((row[0], state_name, pages, complete) + row[1:] + (source,))
-
-    data_headers = (
-        ('Transaction Date', 'datetime'), 'Recovered From', 'Table Pages In That State', 'Whole Record',
-        ('Updated', 'datetime'), 'Label', ('Amount (INR)', 'number'), 'Status',
         'Type',
         'Counterparty', 'Counterparty Identifier', 'Counterparty Mobile', 'UPI Ref No.', 'Order ID', 'Tag', 'Narration', 'Remarks',
         'Error Code', 'Owner Instrument', 'Owner Instrument Identifier', 'Owner Account Type', 'Stream Source',
@@ -640,7 +465,8 @@ def _cache_entries(context, folder, key_pattern):
             continue
         try:
             key = chromiumcacheprobe.raw_cache_key(path)
-        except OSError:
+        except (OSError, UnicodeError, struct.error) as error:
+            logfunc(f'Paytm: cache entry {context.get_relative_path(path)} has no readable key: {error}')
             continue
         urls = re.findall(r'https?://[^\s\x00]+', key)
         if not urls or not key_pattern.match(urls[-1]):
