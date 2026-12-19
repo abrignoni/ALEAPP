@@ -1,4 +1,5 @@
-"""Parses Paytm (net.one97.paytm): the payments passbook, payment chats and queued signal events.
+"""Parses Paytm (net.one97.paytm): the payments passbook, payment chats, queued signal events, and the bill
+accounts and order details its web caches hold.
 
 Every database here is a Room database in WAL mode, and on the tested device several kept their
 recent rows only in the -wal, so the paths take the sidecars and the databases are opened
@@ -14,7 +15,7 @@ __artifacts_v2__ = {
                        "and rows that only other states of its write-ahead log hold, marked by Record Origin.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-18",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per UthListingEntity row; the instrument columns come from UthInstrumentEntity "
@@ -49,16 +50,15 @@ __artifacts_v2__ = {
                  "opened by SQLite with the log cut at that commit, so each is read with its own schema and table "
                  "root; the previous generation's left-over frames where that reader's checks pass; and frames "
                  "after the last commit where SQLite's quick_check passes. A Recovered row is a sourceTxnId, the "
-                 "table's primary key, that the current table does not hold, reported once with the values of the "
-                 "newest state holding it; an Earlier version row is a sourceTxnId the current table holds whose "
-                 "stored values differed in another state, one row per distinct version. Why a row is no longer in "
+                 "table's primary key, that the current table does not hold, with the values of the newest state "
+                 "holding it. An Earlier version row holds other stored values of a Live or Recovered row's "
+                 "sourceTxnId, one row per distinct version. Why a row is no longer in "
                  "the table is not established: removal by the app, a server re-sync and deletion give the same "
                  "result. Recovery Method and Recovery Location are filled in only on those rows, Recovery Location "
-                 "naming the states the row was read in; their Source File is passbook.db-wal, or passbook.db when "
-                 "the row was read only in state 0, the database file without its log, and their instrument "
-                 "columns also use UthInstrumentEntity rows that other states hold. A state in which the query "
-                 "fails, because the table was not created yet or the state does not read as a database, gives no "
-                 "rows, and the reader's summary line in the run log still counts it as read. That happens to the "
+                 "naming the first and last state that version was read in and the file or files; Source File is "
+                 "passbook.db on every row. Their instrument columns also use UthInstrumentEntity rows that other "
+                 "states hold. A state in which the query fails, because the table was not created yet, it lacks a "
+                 "column the current table has or the state does not read as a database, gives no rows, and the reader's summary line in the run log still counts it as read. That happens to the "
                  "states before a checkpoint once the database file no longer holds the pages they need. On the "
                  "tested device the log held 11 committed transactions in 107 frames; states 0 (the database file "
                  "alone, which held the same 11 rows as the current state), 9, 10 and 11 were read and held no row "
@@ -83,6 +83,73 @@ __artifacts_v2__ = {
                  "(Android 16, net.one97.paytm 10.72.0), where this artifact gave 11 rows; no sample data is "
                  "recorded for it.",
         "paths": ('*/net.one97.paytm/databases/passbook.db*',),
+        "output_types": "standard",
+        "artifact_icon": "credit-card",
+    },
+    "get_paytm_cached_bills": {
+        "name": "Paytm Cached Bills and Recharges",
+        "description": "Parses the list of bill and recharge accounts that Paytm keeps in its WebView Cache Storage "
+                       "(the frequentOrders entry): operator, number as displayed, the subtitle text, amounts, bill and "
+                       "due dates, states as stored and the order id of the last payment where one is stored.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-17",
+        "last_update_date": "2026-12-17",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "Source. The Cache Storage entry whose key is http://rcinternalcache.paytm.com/frequentOrders/v<n>, "
+                 "under app_webview/<profile>/Service Worker/CacheStorage, read with the vendored chromiumcacheprobe "
+                 "(Chromium Simple Cache entry format). Its body is JSON with a data list; there is one row per list "
+                 "item. It is a cache of the list the app last received, not a history: an account absent here is not "
+                 "evidence that it was never added, and the meaning of the stored states is not established. "
+                 "Columns. Updated is updated_at, ISO text ending in Z. Txn Date and Created are text with no time "
+                 "zone and are reported as stored; on the tested device Txn Date was Updated plus 5 hours 30 minutes "
+                 "on the 3 rows that held both. Entry Type, Bill State and Event State are reported as stored. Amount "
+                 "is the item's amount as stored and Bill Amount, Bill Date, Due Date and Minimum Due come from its "
+                 "first bills entry. List Created is the body's created field (epoch milliseconds) and User ID its "
+                 "userId; List Created and User ID held one value on all 8 rows, as one list was cached. Updated is "
+                 "filled on 3 of 8 rows: the 3 rows stored as recent had it and the 5 stored as smsCard had none. "
+                 "On the tested device (Android 16, net.one97.paytm 10.72.0) the list held 8 accounts. The Order IDs "
+                 "of the 3 recent rows were each a payment on the contributor's exported Paytm statement, at the "
+                 "row's Txn Date. The contributor compared the rows with the app's My Bills & Recharges screen about "
+                 "eight months after the extraction: each of the 8 numbers was on it, 7 by their last four digits "
+                 "and the eighth shown as the user's own number with the same amount due, and the screen listed more "
+                 "accounts than the cache held. "
+                 "Not parsed: the other Cache Storage entries and the WebView HTTP cache (cache/WebView), which held "
+                 "the app's web code, images and server-supplied texts and offers on the tested device. "
+                 "The test fixture is synthetic. The counts in these notes come from one private sample, the "
+                 "contributor's own test device; no sample data is recorded for it.",
+        "paths": ('*/net.one97.paytm/app_webview/*/Service Worker/CacheStorage/*_0',),
+        "output_types": "standard",
+        "artifact_icon": "credit-card",
+    },
+    "get_paytm_cached_orders": {
+        "name": "Paytm Cached Order Details",
+        "description": "Parses the order detail pages that Paytm's Cronet HTTP cache holds (cart.paytm.com myOrders "
+                       "detail): order time, id, status, total, items, payment mode and bank transaction id, and the "
+                       "location the app sent with the request.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-17",
+        "last_update_date": "2026-12-17",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "Source. Entries of cache/cronet-cache whose key is https://cart.paytm.com/v<n>/myOrders/<order "
+                 "id>/detail, read with the vendored chromiumcacheprobe (Chromium Simple Cache entry format). The body "
+                 "is the order as JSON; there is one row per item. A detail page is in the cache only when the app "
+                 "fetched it and the cache kept it, so an order absent here is not evidence that it did not exist. "
+                 "Columns. Order Created is the order's created_at, ISO text ending in Z. Payment Mode and Bank "
+                 "Transaction ID come from pay_modes and Payment Method from payments, several joined with '; '. "
+                 "Cached Response Time is the response time in the entry's HTTP metadata. Request Latitude, Request "
+                 "Longitude and Location Time are the lat, long and locTime parameters of the cached request's URL, "
+                 "as the app sent them, with locTime read as epoch seconds. Which location source they come from is "
+                 "not established. "
+                 "On the tested device (Android 16, net.one97.paytm 10.72.0) the cache held one order detail, a "
+                 "credit card bill payment of one item. Its Bank Transaction ID was the UPI reference of a payment "
+                 "on the contributor's exported Paytm statement with the same amount and time, and that payment was "
+                 "not among the Paytm Passbook rows; its Location Time was about 3 minutes before the Cached Response "
+                 "Time. The other Cronet entries held the app's localisation texts and were not parsed. "
+                 "The test fixture is synthetic. The counts in these notes come from one private sample, the "
+                 "contributor's own test device; no sample data is recorded for it.",
+        "paths": ('*/net.one97.paytm/cache/cronet-cache/*_0',),
         "output_types": "standard",
         "artifact_icon": "credit-card",
     },
@@ -195,11 +262,14 @@ import math
 import os
 import re
 import sqlite3
+import struct
+import urllib.parse
 
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
                                null_absent_columns)
 from scripts.sqlite_wal import KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED, rows_not_in_current
+from scripts.vendor import chromiumcacheprobe
 
 
 def _records(db_path, query):
@@ -408,17 +478,16 @@ def _recovery_location(name, committed, earlier):
     return 'WAL committed states', '; '.join(parts)
 
 
-def _passbook_log_rows(db_path, live_rows, instruments):
-    """[(row values, origin, method, location, read from the database file alone)] of the passbook
-    rows another state of passbook.db and its -wal holds and the current one does not, read by
-    scripts/sqlite_wal.py. A sourceTxnId the current table does not hold is Recovered, once, as the
-    newest state holding it stored it; one it holds is an Earlier version, once per distinct version."""
+def _passbook_log_rows(db_path, listing_query, instrument_query, live_rows, instruments):
+    """[(row values, origin, method, location)] of the passbook rows another state of passbook.db and its
+    -wal holds and the current one does not, read by scripts/sqlite_wal.py: one per distinct version,
+    with the states that held it. The newest version of a sourceTxnId the current table does not hold is
+    Recovered; every other one is an Earlier version."""
     try:
-        _columns, found, wal = rows_not_in_current(db_path, _LISTING_QUERY, key_columns=(_SOURCE_TXN,),
-                                                   include=_WAL_KINDS)
+        _columns, found, wal = rows_not_in_current(db_path, listing_query, include=_WAL_KINDS)
         old_instruments = []
-        if found and does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
-            old_instruments = rows_not_in_current(db_path, _INSTRUMENT_QUERY, include=_WAL_KINDS)[1]
+        if found and instrument_query:
+            old_instruments = rows_not_in_current(db_path, instrument_query, include=_WAL_KINDS)[1]
     except (sqlite3.Error, OSError) as error:
         logfunc(f'Paytm passbook: write-ahead log not read for {db_path}: {error}')
         return []
@@ -426,28 +495,24 @@ def _passbook_log_rows(db_path, live_rows, instruments):
         logfunc(f'Paytm passbook: {wal.summary()}, {len(found)} rows not in the current state')
     instruments = {txn: list(used) for txn, used in instruments.items()}
     _add_instruments(instruments, (item.values for item in old_instruments))
+
+    def rank(item):
+        if item.first_state is not None:
+            return 2, item.last_state
+        return (1, item.earlier_generation[1]) if item.earlier_generation else (0, 0)
+
     live_ids = {_key(row[_SOURCE_TXN]) for row in live_rows}
-    entries = {}
+    newest = {}
+    for item in sorted(found, key=rank):
+        newest[_key(item.values[_SOURCE_TXN])] = item
+    rows = []
     for item in found:
         txn = _key(item.values[_SOURCE_TXN])
-        slot, origin = ((txn, item.values), 'Earlier version') if txn in live_ids else ((txn,), 'Recovered')
-        rank = ((2, item.last_state) if item.first_state is not None else
-                (1, item.earlier_generation[1]) if item.earlier_generation else (0, 0))
-        entry = entries.setdefault(slot, {'row': item.values, 'origin': origin, 'rank': rank,
-                                          'committed': None, 'earlier': None})
-        if rank > entry['rank']:
-            entry['row'], entry['rank'] = item.values, rank
-        for part, span in (('committed', (item.first_state, item.last_state)
-                            if item.first_state is not None else None),
-                           ('earlier', item.earlier_generation)):
-            if span:
-                old = entry[part]
-                entry[part] = span if old is None else (min(old[0], span[0]), max(old[1], span[1]))
-    name = os.path.basename(db_path)
-    return [(_passbook_row(e['row'], instruments), e['origin'],
-             *_recovery_location(name, e['committed'], e['earlier']),
-             bool(e['committed']) and e['committed'][1] == 0 and not e['earlier'])
-            for e in entries.values()]
+        committed = (item.first_state, item.last_state) if item.first_state is not None else None
+        rows.append((_passbook_row(item.values, instruments),
+                     'Recovered' if txn not in live_ids and newest[txn] is item else 'Earlier version',
+                     *_recovery_location(os.path.basename(db_path), committed, item.earlier_generation)))
+    return rows
 
 
 @artifact_processor
@@ -461,16 +526,17 @@ def get_paytm_passbook(context):
             continue
         source = context.get_relative_path(db_path)
         instruments = {}
+        instrument_query = None
         if does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
-            _add_instruments(instruments, _records(db_path, _INSTRUMENT_QUERY))
-        live_rows = list(_records(db_path, _LISTING_QUERY))
+            instrument_query = null_absent_columns(db_path, _INSTRUMENT_QUERY)
+            _add_instruments(instruments, get_sqlite_db_records(db_path, instrument_query))
+        listing_query = null_absent_columns(db_path, _LISTING_QUERY)  # the log is read with the same query
+        live_rows = list(get_sqlite_db_records(db_path, listing_query))
         data_list.extend(_passbook_row(row, instruments) + ('Live', '', '', source) for row in live_rows)
-        log_rows = _passbook_log_rows(db_path, live_rows, instruments)
-        wal_source = context.get_relative_path(db_path + '-wal')
+        log_rows = _passbook_log_rows(db_path, listing_query, instrument_query, live_rows, instruments)
         if log_rows:
             sources.append(db_path + '-wal')
-        for row, origin, method, location, db_only in log_rows:
-            data_list.append(row + (origin, method, location, source if db_only else wal_source))
+        data_list.extend(row + (*recovery, source) for row, *recovery in log_rows)
     data_list.sort(key=lambda row: str(row[0]))
 
     data_headers = (
@@ -482,6 +548,147 @@ def get_paytm_passbook(context):
         'Txn Category (as stored)', 'Self Transfer (as stored)', 'Hidden (as stored)', 'Search Text (as stored)',
         'Transaction ID',
         'Source Transaction ID', 'Record Origin', 'Recovery Method', 'Recovery Location', 'Source File',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+#: The key of the app's list of bill and recharge accounts in its WebView Cache Storage.
+_FREQUENT_ORDERS = re.compile(r'https?://rcinternalcache\.paytm\.com/frequentOrders/v[0-9]+')
+#: The key of an order's detail page in the app's Cronet HTTP cache.
+_ORDER_DETAIL = re.compile(r'https://cart\.paytm\.com/v[0-9]+/myOrders/[0-9]+/detail(?:\?|$)')
+
+
+def _cache_entries(context, folder, key_pattern):
+    """(path, cache key, metadata, decoded body) of every Simple Cache entry file (``*_0``) under a
+    ``folder`` path segment whose key's last URL fully matches ``key_pattern``. An entry that cannot
+    be read is logged, not dropped silently."""
+    found = []
+    for path in unique_files(context):
+        path = str(path)
+        parts = re.split(r'[\\/]', path)
+        if folder not in parts or not parts[-1].endswith('_0'):
+            continue
+        try:
+            key = chromiumcacheprobe.raw_cache_key(path)
+        except (OSError, UnicodeError, struct.error) as error:
+            logfunc(f'Paytm: cache entry {context.get_relative_path(path)} has no readable key: {error}')
+            continue
+        urls = re.findall(r'https?://[^\s\x00]+', key)
+        if not urls or not key_pattern.match(urls[-1]):
+            continue
+        try:
+            body, metadata = chromiumcacheprobe.entry_body(path)
+        except (OSError, ValueError, struct.error) as error:
+            logfunc(f'Paytm: cache entry {context.get_relative_path(path)} not read: {error}')
+            continue
+        if body is None:
+            logfunc(f'Paytm: cache entry {context.get_relative_path(path)} has no body')
+            continue
+        found.append((path, urls[-1], metadata, body))
+    return found
+
+
+def _body_json(body):
+    """The JSON value of a cache body, or {} when it is not UTF-8 JSON."""
+    try:
+        return _json(body.decode('utf-8'))
+    except UnicodeDecodeError:
+        return {}
+
+
+def _iso_utc(text):
+    """A UTC datetime from ISO 8601 text that ends in Z, else ''. Text with no zone is not read."""
+    if not isinstance(text, str) or not text.endswith('Z'):
+        return ''
+    try:
+        return datetime.datetime.fromisoformat(text[:-1]).replace(tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return ''
+
+
+def _get(item, *keys):
+    """The value at ``keys`` in nested dicts, or None where one is missing or not a dict."""
+    for key in keys:
+        item = item.get(key) if isinstance(item, dict) else None
+    return item
+
+
+def _dicts(value):
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+
+@artifact_processor
+def get_paytm_cached_bills(context):
+    data_list = []
+    sources = []
+    for path, _url, _metadata, body in _cache_entries(context, 'CacheStorage', _FREQUENT_ORDERS):
+        sources.append(path)
+        stored = _body_json(body)
+        entries = _dicts(_get(stored, 'data'))
+        if not entries:
+            logfunc(f'Paytm cached bills: no account list in {context.get_relative_path(path)}')
+        source = context.get_relative_path(path)
+        for entry in entries:
+            bill = (_dicts(entry.get('bills')) or [{}])[0]
+            data_list.append((
+                _iso_utc(entry.get('updated_at')), _text(entry.get('txnDate')), _text(entry.get('created_at')),
+                _text(entry.get('type')), _text(_get(entry, 'product', 'brand')),
+                _text(entry.get('recharge_number_for_display')), _text(entry.get('created_desc')),
+                _value(_number(entry.get('amount'))), _text(entry.get('billState')),
+                _text(entry.get('allEventState')), _text(bill.get('bill_date')), _text(bill.get('due_date')),
+                _value(_number(bill.get('amount'))), _value(_number(bill.get('min_due_amount'))),
+                _text(entry.get('orderId')), _utc(_get(stored, 'created')), _text(_get(stored, 'userId')), source,
+            ))
+    data_headers = (
+        ('Updated', 'datetime'), 'Txn Date (as stored)', 'Created (as stored)', 'Entry Type (as stored)',
+        'Operator (as stored)', 'Number (as displayed)', 'Subtitle (as stored)', ('Amount (INR)', 'number'),
+        'Bill State (as stored)', 'Event State (as stored)', 'Bill Date', 'Due Date', ('Bill Amount (INR)', 'number'),
+        ('Minimum Due (INR)', 'number'), 'Order ID', ('List Created', 'datetime'), 'User ID', 'Source File',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+def _query(url):
+    """{name: first value} of a URL's query string."""
+    return {name: values[0] for name, values in urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).items()}
+
+
+def _seconds(value):
+    """A UTC datetime from epoch seconds stored as digits, else ''."""
+    return _utc(int(value) * 1000) if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 12 else ''
+
+
+@artifact_processor
+def get_paytm_cached_orders(context):
+    data_list = []
+    sources = []
+    for path, url, metadata, body in _cache_entries(context, 'cronet-cache', _ORDER_DETAIL):
+        sources.append(path)
+        order = _body_json(body)
+        if not isinstance(order, dict) or 'items' not in order:
+            logfunc(f'Paytm cached orders: no order in {context.get_relative_path(path)}')
+            continue
+        source = context.get_relative_path(path)
+        query = _query(url)
+        modes = _dicts(order.get('pay_modes'))
+        payments = _dicts(order.get('payments'))
+        for item in _dicts(order.get('items')) or [{}]:
+            data_list.append((
+                _iso_utc(order.get('created_at')), _text(order.get('id')), _text(order.get('status')),
+                _text(order.get('payment_status')), _value(_number(order.get('grandtotal'))),
+                _text(item.get('name')), _value(_number(item.get('quantity'))), _value(_number(item.get('price'))),
+                _text(item.get('status_text')), _texts([(m.get('payment_mode'),) for m in modes], 0),
+                _texts([(m.get('bank_transaction_id'),) for m in modes], 0),
+                _texts([(p.get('payment_method'),) for p in payments], 0),
+                metadata.get('response_time', ''), _value(_number(query.get('lat'))),
+                _value(_number(query.get('long'))), _seconds(query.get('locTime')), source,
+            ))
+    data_headers = (
+        ('Order Created', 'datetime'), 'Order ID', 'Order Status', 'Payment Status', ('Grand Total (INR)', 'number'),
+        'Item', ('Quantity', 'number'), ('Item Price (INR)', 'number'), 'Item Status', 'Payment Mode',
+        'Bank Transaction ID', 'Payment Method', ('Cached Response Time', 'datetime'),
+        ('Request Latitude (as sent)', 'latitude'), ('Request Longitude (as sent)', 'longitude'),
+        ('Location Time (as sent)', 'datetime'), 'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
 

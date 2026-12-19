@@ -111,18 +111,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -159,18 +147,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -196,18 +172,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -369,18 +333,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -417,18 +369,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -454,18 +394,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -627,18 +555,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -675,18 +591,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -712,18 +616,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -885,18 +777,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -933,18 +813,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -970,18 +838,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1143,18 +999,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1191,18 +1035,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1228,18 +1060,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1401,18 +1221,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1449,18 +1257,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1486,18 +1282,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1659,18 +1443,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1707,18 +1479,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1744,18 +1504,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 2,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1917,18 +1665,6 @@
           "data": []
         }
       },
-      "bugreport_netpolicy_settings": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_netpolicy_events": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -1965,18 +1701,6 @@
           "data": []
         }
       },
-      "bugreport_interface_counters": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "bugreport_dns_servers": {
         "search_patterns": [
           "*/dumpstate.txt",
@@ -2002,18 +1726,6 @@
         }
       },
       "bugreport_open_sockets": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_unix_sockets": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",

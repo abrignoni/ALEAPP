@@ -1206,7 +1206,7 @@ READERS = [PreambleReader, PropertiesReader, PackageReader, UsageServiceReader, 
 READ_BY = {
     ('preamble', 'preamble'): 'Device Facts; Device Identifiers',
     ('command', 'SYSTEM PROPERTIES'): 'Device Facts; Device Identifiers; Boot Reasons',
-    ('service', 'package'): 'Installed Packages; Package Times; Package Permissions; Permission Definitions',
+    ('service', 'package'): 'Installed Packages; Package Times; Package Permissions',
     ('service', 'usagestats'): 'Usage Events; Usage Intervals; Usage Interval Event Counts; Standby Buckets',
     ('command', 'CHECKIN USAGESTATS'): 'Usage Events; Usage Intervals; Usage Interval Event Counts; Standby Buckets',
     ('service', 'activity'): 'Process Exit Info',
@@ -1439,6 +1439,29 @@ def load_reports(paths, relative_path, log):
     for message in messages:
         say_once(log, message)
     return loaded
+
+
+def name_reports(headers, rows, reports, matched_paths):
+    """``(headers, rows, source path)`` for an artifact whose last column is Source File holding the report label.
+
+    The column is kept when the rows come from more than one report, or from a text inside a zip (the
+    label then names the member, which the source path cannot); otherwise the source path already
+    names the one report. The source path lists the reports that gave rows; with no rows,
+    every report read, or the matched files when none was a bug report. A row label that names a zip
+    (rows read from the zip's other members) matches the report text inside that zip.
+    """
+    headers = tuple(headers)
+    labels = {row[-1] for row in rows}
+    last = headers[-1] if headers else None
+    if ((last[0] if isinstance(last, tuple) else last) == 'Source File' and len(labels) < 2
+            and not any('!/' in str(label) for label in labels)):
+        headers = headers[:-1]
+        rows = [row[:-1] for row in rows]
+    paths = ([report.source.path for label, report in reports
+              if label in labels or label.partition('!/')[0] in labels]
+             or [report.source.path for _label, report in reports]
+             or sorted(str(path) for path in matched_paths))
+    return headers, rows, '\n'.join(dict.fromkeys(str(path) for path in paths))
 
 
 def load_section_files(paths, relative_path, log, section):

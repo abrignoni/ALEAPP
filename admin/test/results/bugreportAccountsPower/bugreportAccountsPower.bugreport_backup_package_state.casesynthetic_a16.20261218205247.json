@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Backup Package State",
+    "function_name": "bugreport_backup_package_state",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 4,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 175,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_backup_package_state.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:52:47.759356+00:00",
+    "end_time": "2026-12-18T20:52:47.779509+00:00",
+    "run_time_seconds": 0.0014917850494384766,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Transport",
+    "Package",
+    "State Bytes (as printed)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "com.example.cloud/.BackupTransportService",
+      "@pm@",
+      7565,
+      262
+    ],
+    [
+      "com.example.cloud/.BackupTransportService",
+      "com.example.chat",
+      88,
+      263
+    ],
+    [
+      "com.example.cloud/.BackupTransportService",
+      "com.example.maps",
+      0,
+      264
+    ]
+  ]
+}

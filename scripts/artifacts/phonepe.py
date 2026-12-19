@@ -1,22 +1,30 @@
 """Parses PhonePe (com.phonepe.app): transactions, linked bank accounts and UPI IDs, chat, saved
-locations, the SMS copies the app buffers and the stored user account records.
+locations, the SMS copies the app buffers, the stored user account records, the notifications its
+message transport stored, its queued analytics events and the transaction list it caches in a
+DataStore file.
 
 The databases are Room databases in WAL mode; on the tested device accounts_db kept its only
 row in the -wal, so the paths take the sidecars and every database is opened read-only with the
-log applied. databases/mdb and a second database whose file name is a UUID begin with the
-ASCII header "SQLitecrypt.com!" instead of the SQLite header and are not read.
+log applied.
+
+Three stores looked unreadable and are only encoded: BullhornDatabase payloads are base64 of
+JSON, the files under cache and files named *event_cache* and *_uil_data* are queue files of
+JSON events, and files/datastore/*.preferences_pb are protobuf holding JSON text. They are decoded.
+
+databases/mdb and a second database whose file name is a UUID begin with the ASCII header
+"SQLitecrypt.com!" instead of the SQLite header and are not read; this module holds no decryption.
 """
 
 __artifacts_v2__ = {
     "get_phonepe_transactions": {
         "name": "PhonePe Transactions",
         "description": "Parses the transactions PhonePe keeps in phonepe_core (transaction_core): time, type, "
-                       "state, amount, the counterparty's name, UPI ID and phone, the biller account, the "
-                       "message, the owner's instruments with their amounts, UTRs, response and error codes "
-                       "and the payment references.",
+                       "state, the History category, amount, the counterparty's name, UPI ID and phone, the "
+                       "biller account, the message, the owner's instruments with their amounts, UTRs, "
+                       "response and error codes and the payment references.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per transaction_core row, read from its tstore_data and instruments JSON. The "
@@ -54,20 +62,57 @@ __artifacts_v2__ = {
                  "as to an account were stored as EXTERNAL_VPA. Details holds the fee breakdown of PRICING_APPLICABLE rows, the cart of APP rows "
                  "and the group id of P2P_ENRICHMENT rows: the first of the three that holds a value. Type, State, Counterparty Type, Transfer Mode, "
                  "Response Code and Error Code are reported as stored; State held COMPLETED on all 25 rows of the "
-                 "tested device. Not parsed: "
-                 "transaction_text_attribute, transaction_numeric_attribute and txn_search_token, which on "
-                 "the tested device held values copied from tstore_data (state, type, references, created "
-                 "and updated times) for search. Not parsed here and worth a later artifact: my_account and "
+                 "tested device. History Category is the row's entity.category value in "
+                 "transaction_text_attribute, matched on transaction_id_type, shown as the name of the app's History "
+                 "screen filter followed by the stored value in brackets; a stored value with no name "
+                 "established is reported as stored, and History Category is blank where the row has no "
+                 "entity.category (3 of the 25 rows on the tested device: the 2 P2P_ENRICHMENT rows and the "
+                 "PRICING_APPLICABLE row). The names are not from vendor documentation: the contributor "
+                 "matched them against screens of the app's History filters captured on the same account "
+                 "about eight months after the extraction, on an app version that was not recorded. The 10 "
+                 "newest rows whose show_on_history was 1 were on those screens, each under the category "
+                 "filter named for its stored value (CAT_SENT, CAT_RECEIVED, CAT_RECHARGE_BILLPAY and "
+                 "CAT_MERCHANT 2 rows each, CAT_MERCHANT_REFUND and CAT_CASHBACK 1 each). The History screen also "
+                 "filters by instrument; those filters have no column here, since Owner Instruments holds each "
+                 "instrument's stored type, and the same screens matched them to the stored types as UPI/Bank "
+                 "account (ACCOUNT), Credit card (CREDIT_CARD), Gift cards (EGV) and External UPI ID "
+                 "(EXTERNAL_VPA). Of the same 10, the "
+                 "3 with an EGV instrument were all listed under Gift cards; 3 of the 4 with an ACCOUNT "
+                 "instrument were on the captured part of the UPI/Bank account list and the fourth made up "
+                 "the rest of its month's total; of the 3 with a CREDIT_CARD instrument one was on the "
+                 "captured part of the Credit card list and that month's net total equalled the three "
+                 "together; that one row, a credit to a CREDIT_CARD and an EGV, was listed under both "
+                 "filters. Of the device's 5 rows with an EXTERNAL_VPA instrument, the 4 newest were on the "
+                 "captured part of the External UPI ID list, each the only row of its month there and equal "
+                 "to that month's total, so none of the device's 4 rows of those months with another "
+                 "instrument type was on it; the fifth was older than the captured part. The 2 of them "
+                 "among the 10 were not in the UPI/Bank account list or its month totals. "
+                 "A History Category is not a statement that the app "
+                 "lists the row as an entry of its own: the 4 SENT_PAYMENT rows whose show_on_history was 0 "
+                 "held CAT_MERCHANT and shared a Global Payment ID with a PHONE_RECHARGE or APP row, and the "
+                 "3 of them in the months captured were not on the Merchant payments list. show_on_history "
+                 "is not reported by this artifact. Of transaction_text_attribute only entity.category is "
+                 "read. Not parsed: its 17 other keys, transaction_numeric_attribute (6 keys) and "
+                 "txn_search_token. On the tested device column.state, entity.type, paymentReference and "
+                 "unitId repeated the row's own columns, entity.status held SUCCESS on all 25 rows, and the "
+                 "numeric keys were the created and updated times and four flags, of which isInternalPayment "
+                 "was 1 on exactly the 7 rows whose show_on_history was 0; what the flags and the remaining "
+                 "keys mean was not established. Not parsed here and worth a later artifact: my_account and "
                  "my_account_last_transaction (biller accounts), payment_reminders, ledger_balance_sync "
-                 "(split-bill ledgers), nonContact (people the account dealt with who are not in the "
-                 "phonebook) and the txn_history_initial_batch_store preferences protobuf. Other PhonePe stores "
+                 "(split-bill ledgers) and nonContact (people the account dealt with who are not in the "
+                 "phonebook); the txn_history_initial_batch_store preferences protobuf is read by PhonePe "
+                 "Transaction History Cache. Other PhonePe stores "
                  "not parsed: phone_book_contacts, phone_contacts and suggested_contacts (copies of the "
                  "phonebook), wallet (one row of wallet state), BullhornDatabase (the app's message sync "
-                 "transport, base64 payloads of catalogue and sync instructions), search.db (a full-text index "
+                 "transport) other than the notifications PhonePe Notifications reads: its chat copies, catalogue "
+                 "instructions and the sync instructions sent on the account's own topics, whose metadata on both "
+                 "tested devices held only ids (chat topic ids and UPI IDs the other artifacts report, and "
+                 "reminder and system topic ids with nothing beside them), search.db (a full-text index "
                  "of app content), chimeraDB, AthenaDatabase and MaximusDatabase (configuration, experiments "
                  "and recommendations), ads_db, consent, kn_generic.db (app analytics events, a candidate for "
-                 "later review), aikit.db (empty), and mdb and a second database whose file name is a UUID, which "
-                 "begin with the header \"SQLitecrypt.com!\" and are not read. Chat payment "
+                 "later review), aikit.db (empty), and mdb and a second database whose file name is a UUID (on a second device also "
+                 "AccountAggregatorDatabase), which begin with the header \"SQLitecrypt.com!\" and are not "
+                 "read. Chat payment "
                  "cards (PhonePe Chat Messages) can name payments this table does not hold: on the tested "
                  "device 15 of 22 cards, 13 with State COMPLETED and 2 ERRORED, had no transaction_core row. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
@@ -225,17 +270,181 @@ __artifacts_v2__ = {
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "user",
     },
+    "get_phonepe_transaction_cache": {
+        "name": "PhonePe Transaction History Cache",
+        "description": "Parses the transaction list PhonePe keeps in the DataStore file "
+                       "txn_history_initial_batch_store.preferences_pb: the fields PhonePe Transactions reports, "
+                       "and the contact data and names stored with each entry.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-14",
+        "last_update_date": "2026-12-18",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "One row per txnList entry. The file is a Jetpack DataStore preferences protobuf; its string "
+                 "value (key txn_list_key on the tested device) is JSON whose txnList entries hold the "
+                 "transaction_core columns under camel case names, tstoreData and instruments as JSON text. "
+                 "The first 22 columns are built by the code PhonePe Transactions uses and its notes apply to "
+                 "them, except that an ACCOUNT instrument is not followed by the bank id and account type, "
+                 "which come from phonepe_core. There is no History Category column: the entries hold no "
+                 "category, which PhonePe Transactions reads from another table of phonepe_core. Contact Data, Name, CBS Name, Contact Display Name and Show On "
+                 "History are the entry's contactData, name, cbsName, contactDisplayName and showOnHistory as "
+                 "stored; what the app puts in each was not established. On the tested device contactData "
+                 "held a phone number, a name or a UPI ID on 7 of the 10 entries, and name, cbsName and "
+                 "contactDisplayName were present together on 3 entries, where cbsName was in capitals and "
+                 "differed from name. On the tested device Name and Contact Display Name were the same on "
+                 "all 10 rows, Show On History held true on all 10 rows and State held COMPLETED on all 10 "
+                 "rows; they are kept because each is its own stored field and other data may hold other "
+                 "values. This is a second copy of recent transactions, not a longer history: on "
+                 "the tested device all 10 entries were rows of transaction_core too (matched on "
+                 "transactionIdType) and the tstoreData of each equalled that row's tstore_data when both were "
+                 "parsed as JSON, so the artifact named no transaction PhonePe Transactions lacked; the 10 were "
+                 "not the 10 newest of the 25 by created time: they were the 10 newest of the 18 rows whose "
+                 "show_on_history was 1. The 22 shared columns equalled the PhonePe Transactions row on 6 entries and "
+                 "differed only in Owner Instruments, by that bank id and account type, on the other 4. What "
+                 "the artifact adds there is the five contact columns. Whether the file outlives a cleared "
+                 "transaction_core was not tested. "
+                 "The other DataStore files of the app hold settings and page templates and are not parsed. "
+                 "The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 10 rows; no sample data is "
+                 "recorded for it.",
+        "paths": ('*/com.phonepe.app/files/datastore/txn_history_initial_batch_store.preferences_pb',),
+        "output_types": "standard",
+        "artifact_icon": "receipt",
+    },
+    "get_phonepe_notifications": {
+        "name": "PhonePe Notifications",
+        "description": "Parses the notification messages addressed to the account that PhonePe's message "
+                       "transport stored (BullhornDatabase messageDataStore): time sent, intent, title, text, "
+                       "placements, campaign and the reference a message asks the app to sync.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-14",
+        "last_update_date": "2026-12-14",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "One row per messageDataStore row whose payload holds sentAt and a data object, for topics "
+                 "the topic table does not store as GLOBAL. messageDataStore data is a JSON envelope; its "
+                 "message payload is base64 of the JSON the sender put on the topic, which is what is decoded "
+                 "here (all 2,004 payloads of the tested device decoded). A row shows that the message was in "
+                 "the app's store when the device was imaged; it does not show that a notification was "
+                 "displayed, opened or read. Sent and Expires are the payload's sentAt and expiresAt, "
+                 "Transport Created the envelope's message created time; on the tested device Transport "
+                 "Created was 6 ms to 2.4 hours after Sent, median 0.5 seconds. Intent is data "
+                 "communicationIntent as stored: 276 PROMOTIONAL, 25 INFORMATIONAL and 13 TRANSACTIONAL on the "
+                 "tested device. Title and Message are the distinct title and message texts of the message's "
+                 "placements (template templateParams value), joined with '; ' when placements differ, and "
+                 "Placements their scopes as stored (DRAWER, INBOX and BUBBLE on the tested device); 17 rows "
+                 "there had no placement and so no text, and 29 had placements with different titles. Text is "
+                 "reported as stored, markup included. On the "
+                 "tested device 5 TRANSACTIONAL rows were titled Money Received with a message naming a sender "
+                 "and an amount, and 2 named a credit card bill amount, masked card number and due date. Sync "
+                 "Reference is params p of the message's syncSections and Sync Type their type as stored; all "
+                 "8 references on the tested device were the Transaction ID of a PhonePe Transactions row, and "
+                 "the field is otherwise unexplained. Addressed To is authorisedFor and Topic ID the "
+                 "message's topicId. Addressed To held one value on all 314 rows of the tested device, the "
+                 "User ID of the accounts_db account row, and Topic ID held one value on all 314 rows too, "
+                 "CONSUMER_ followed by that User ID and @zencast; both are kept so that messages of a "
+                 "second account, or of another topic not stored as GLOBAL, stay apart. Left out and counted in the run "
+                 "log: messages of topics stored as GLOBAL, 408 on the tested device, all from a topic named "
+                 "CONSUMER_phonepe_broadcast@zencast, none with authorisedFor, sent to every subscriber and "
+                 "not to this account. Other messageDataStore rows on the tested device: 56 sync instructions "
+                 "on the account's own topics (see the PhonePe Transactions notes), 1,166 instructions of a GLOBAL topic (catalogue and translation "
+                 "syncs), 32 topic subscription notices and 28 chat messages, each of which PhonePe Chat "
+                 "Messages also held (matched on message id and server message id), so they are not reported "
+                 "a second time. The message table held 9 rows, all present in messageDataStore, and is not "
+                 "read. The test fixture is synthetic. "
+                 "The counts in these notes come from one private sample, the contributor's own test device "
+                 "(Android 16, com.phonepe.app version code 26022705), where this artifact gave 314 rows; no sample data is "
+                 "recorded for it.",
+        "paths": ('*/com.phonepe.app/databases/BullhornDatabase*',),
+        "output_types": "standard",
+        "artifact_icon": "bell",
+    },
+    "get_phonepe_app_events": {
+        "name": "PhonePe App Events",
+        "description": "Parses the analytics events PhonePe holds in its queue files (cache *event_cache* and "
+                       "files *_uil_data*): the event's times, app, category and type, the app state and "
+                       "network stored with it, the SMS a bill or message event names, and the rest of its "
+                       "event data as readable name: value pairs.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-14",
+        "last_update_date": "2026-12-18",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "One row per event. The files are read as Square Tape QueueFile queues, the layout its "
+                 "source documents (QueueFile.java lines 74 to 95 at "
+                 "https://github.com/square/tape/blob/445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8/tape/src/main/java/com/squareup/tape2/QueueFile.java): "
+                 "a 16 or 32 byte header and a ring of elements, each a 4 byte length and its data. That the "
+                 "app writes them with that library was not established; on the tested device every element "
+                 "the six files' headers counted was read (211 elements in four files, none in two) and each "
+                 "was JSON. An element is an event, "
+                 "an event under 'value' of a wrapper of type Event, or a batch of such wrappers "
+                 "(dataCollection). The files are queues, not a log of everything the app recorded: the tested "
+                 "device held 214 events dated 2026-04-06 to 2026-04-18, and in files/foxtrot_uil_data_v2 the "
+                 "16,693 bytes between the header and the first element were zero. That library overwrites a "
+                 "removed element with zeros unless told not to (QueueFile.java line 724), so an element "
+                 "already removed is not expected to remain; none was found. Why an event is still queued (not "
+                 "yet sent, or kept) was not established. Adjusted Device "
+                 "Time and Device Time are eventData adjusted_device_time and device_time, and Event Time the "
+                 "event's time; a time of 0 is left blank. On the tested device adjusted_device_time was "
+                 "device_time plus 529 to 538 ms on every event, time was within 62 ms of "
+                 "adjusted_device_time on 202 events and 0 on the 12 events of app loginSDK. App State, "
+                 "Selected Home Tab, Network and Mobile Data Type are eventData appState, selectedTabOnHome, "
+                 "currentNetwork and mobileDataType as stored; what makes the app record FOREGROUND or "
+                 "BACKGROUND was not established. SMS ID, SMS Sender and SMS Received are eventData smsId, "
+                 "sender and timeReceived (epoch milliseconds) of events the app logs for an SMS it read "
+                 "(NEXUS_EDGE_ events, among them NEXUS_EDGE_BILL_DETECTED and NEXUS_EDGE_MESSAGE_LOGGED). "
+                 "On two tested devices smsId was the ID of a PhonePe SMS Buffer row on 41 of 48 such events "
+                 "(17 of 24 on one, 24 of 24 on the other); where it was, sender equalled that row's Sender "
+                 "Address on all 26 events holding a sender and timeReceived its Received time on all 15 "
+                 "holding one. timeReceived is also stored on events with no smsId; on all 91 events of the "
+                 "two devices that held it (21 and 70) it equalled the Received time of a PhonePe SMS Buffer "
+                 "row. Provider ID, Category ID and Contact ID are eventData providerId, categoryId and "
+                 "contactId as stored; what the app puts in them was not established (on the second device one "
+                 "of the two contactId values was the account's phone number). Event Details lists the other eventData fields as name: value pairs in stored "
+                 "order, a nested value as JSON text; it leaves out the fields above and those that held one "
+                 "value on every event of a tested device (user id, device id, device make, model, resolution "
+                 "and language, OS name and version, app version and code, host package, build track, token "
+                 "type and analytics bundle version). Event Data is the whole eventData object as JSON text, "
+                 "those fields included. Event Type is reported as stored and is not a statement "
+                 "that the user did or saw something: what the app does before it records a type was not "
+                 "established. On the tested device 136 of the 214 events were 54 "
+                 "LOAD_SHED_INITIAL_HEALTH_STATUS_EVENT, 70 NEXUS_EDGE_ and 12 TOKEN_REFRESH_ events, and 162 "
+                 "events stored appState BACKGROUND, 40 FOREGROUND and 12 none; types named for "
+                 "notifications, screens and clicks were NOTIFICATION_RECEIVED (12), NOTIFICATION_POSTED (9), "
+                 "NOTIFICATION_DISMISSED (1), ACTIVITY_VISITED (2), 31 LUI_ events, CCD_CARD_CONTROLS_CLICK (1) "
+                 "and CCD_BS_CLICK (1). Queue files "
+                 "that held no element on the tested device: cache/phonepe_event_cache_batch and "
+                 "files/dash_uil_data_v2. Other files under files in the same layout hold sync bookkeeping "
+                 "(table and row ids) or nothing and are not read. No queue on the tested device had wrapped "
+                 "past the end of its file; the synthetic test fixture holds that case twice, once inside an "
+                 "element's data and once inside an element's length, written by an encoder that shares no "
+                 "code with this reader. "
+                 "The counts in these notes come from the contributor's own test devices, private samples: "
+                 "the tested device (Android 16, com.phonepe.app version code 26022705), where this artifact "
+                 "gave 214 rows, and, where named, a second device (Android 15, version code 25090506), where "
+                 "it gave 96; no sample data is recorded for it.",
+        "paths": (
+            '*/com.phonepe.app/cache/*event_cache*',
+            '*/com.phonepe.app/files/*_uil_data*',
+        ),
+        "output_types": "standard",
+        "artifact_icon": "activity",
+    },
 }
 
+import base64
+import binascii
 import datetime
 import json
 import math
 import os
 import re
+import struct
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
-                               null_absent_columns)
+from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records,
+                               is_sqlite_sidecar, logfunc, null_absent_columns)
 
 
 def _records(db_path, query):
@@ -426,6 +635,40 @@ def _details(tstore, txn_type):
     return ''
 
 
+#: The names of the app's History screen filters for the stored values that were matched to one on a
+#: device (the PhonePe Transactions notes say how). A value with no name here is reported as stored.
+_HISTORY_CATEGORIES = {
+    'CAT_SENT': 'Money sent', 'CAT_RECEIVED': 'Money received',
+    'CAT_RECHARGE_BILLPAY': 'Recharge & bill payments', 'CAT_MERCHANT': 'Merchant payments',
+    'CAT_MERCHANT_REFUND': 'Refunds', 'CAT_CASHBACK': 'Cashbacks',
+}
+
+
+def _named(values, names):
+    """The distinct stored values, sorted, each as 'name (value)' when ``names`` holds a name for it and
+    as stored when it does not."""
+    stored = sorted({_text(v) for v in values if v not in (None, '')})
+    return '; '.join(f'{names[v]} ({v})' if v in names else v for v in stored)
+
+
+def _transaction_fields(created, updated, txn_type, state, tstore, instruments, txn_id, reference, accounts=None):
+    """The 22 values PhonePe Transactions and PhonePe Transaction History Cache both report for one
+    transaction (Created to Original Transaction ID), from its parsed tstore data and instruments."""
+    context_info = _dict(tstore.get('context'))
+    name, vpa, phone, party_type, biller = _party(tstore, txn_type)
+    response = tstore.get('responseCode') or _dict(tstore.get('paymentResponse')).get('responseCode')
+    return (
+        _utc(created), _utc(updated), _value(txn_type), _value(state),
+        _rupees(_amount(tstore, txn_type)), _amount(tstore, txn_type),
+        name, vpa, phone, party_type, biller, _value(context_info.get('message')),
+        _value(context_info.get('transferMode')), _join(_instrument(i, accounts) for i in instruments),
+        _join(i.get('utr') for i in instruments), _value(response),
+        _value(tstore.get('processed.errorCode')), _details(tstore, txn_type), _value(txn_id),
+        _value(reference), _value(tstore.get('globalPaymentId')),
+        _value(_dict(context_info.get('originalTransaction')).get('transactionId')),
+    )
+
+
 @artifact_processor
 def get_phonepe_transactions(context):
     data_list = []
@@ -441,33 +684,32 @@ def get_phonepe_transactions(context):
             accounts = {_key(account_id): (bank, kind) for account_id, bank, kind in _records(
                 db_path, 'SELECT account_id, bank_id, account_type FROM accounts')
                         if _key(account_id)}
+        categories = {}
+        if does_table_exist_in_db(db_path, 'transaction_text_attribute'):
+            for id_type, category in _records(
+                    db_path, "SELECT transaction_id_type, attribute_value FROM transaction_text_attribute "
+                             "WHERE attribute_key = 'entity.category'"):
+                if _key(id_type):
+                    categories.setdefault(_key(id_type), []).append(category)
         for row in _records(db_path, '''
                 SELECT timestamp_created, timestamp_updated, type, state, tstore_data, instruments,
-                       transaction_id, payment_reference
+                       transaction_id, payment_reference, transaction_id_type
                 FROM transaction_core ORDER BY timestamp_created'''):
-            created, updated, txn_type, state, tstore_text, instruments_text, txn_id, reference = row
-            tstore = _dict(_json(tstore_text))
-            context_info = _dict(tstore.get('context'))
-            name, vpa, phone, party_type, biller = _party(tstore, txn_type)
-            instruments = _list(_json(instruments_text))
-            response = tstore.get('responseCode') or _dict(tstore.get('paymentResponse')).get('responseCode')
-            data_list.append((
-                _utc(created), _utc(updated), _value(txn_type), _value(state),
-                _rupees(_amount(tstore, txn_type)), _amount(tstore, txn_type),
-                name, vpa, phone, party_type, biller, _value(context_info.get('message')),
-                _value(context_info.get('transferMode')), _join(_instrument(i, accounts) for i in instruments),
-                _join(i.get('utr') for i in instruments), _value(response),
-                _value(tstore.get('processed.errorCode')), _details(tstore, txn_type), _value(txn_id),
-                _value(reference), _value(tstore.get('globalPaymentId')),
-                _value(_dict(context_info.get('originalTransaction')).get('transactionId')), source,
-            ))
+            created, updated, txn_type, state, tstore_text, instruments_text, txn_id, reference, id_type = row
+            fields = _transaction_fields(
+                created, updated, txn_type, state, _dict(_json(tstore_text)), _list(_json(instruments_text)),
+                txn_id, reference, accounts)
+            category = _named(categories.get(_key(id_type), ()), _HISTORY_CATEGORIES)
+            data_list.append(fields[:4] + (category,) + fields[4:] + (source,))
 
     data_headers = (
         ('Created', 'datetime'), ('Updated', 'datetime'), 'Type (as stored)', 'State (as stored)',
+        'History Category',
         ('Amount (INR)', 'number'), 'Amount (paise, as stored)', 'Counterparty', 'Counterparty UPI ID',
         'Counterparty Phone',
         'Counterparty Type (as stored)', 'Biller Account', 'Message', 'Transfer Mode (as stored)',
-        'Owner Instruments', 'UTR', 'Response Code (as stored)', 'Error Code (as stored)', 'Details',
+        'Owner Instruments', 'UTR', 'Response Code (as stored)',
+        'Error Code (as stored)', 'Details',
         'Transaction ID', 'Payment Reference', 'Global Payment ID', 'Original Transaction ID', 'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
@@ -687,3 +929,385 @@ def get_phonepe_account(context):
         'Email Verified (as stored)', 'Phone Verified (as stored)', 'Region', 'Table', 'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
+
+
+# ---------------------------------------------------------------------------------------------------
+# Stores that are encoded, not encrypted: base64 JSON payloads, a DataStore protobuf and queue files.
+# ---------------------------------------------------------------------------------------------------
+
+def _relative(context, path):
+    """The evidence relative path of ``path`` with forward slashes and one leading slash."""
+    return '/' + str(context.get_relative_path(path)).replace('\\', '/').lstrip('/')
+
+
+def _found(context, predicate):
+    """[(path, evidence relative path)] of the kept storage view of each found file whose relative path
+    passes ``predicate``; SQLite sidecars are left out."""
+    out = []
+    for path in unique_files(context):
+        path = str(path)
+        relative = _relative(context, path)
+        if not is_sqlite_sidecar(path) and predicate(relative):
+            out.append((path, relative))
+    return out
+
+
+def _bytes(path, limit=None):
+    """The file's bytes (its first ``limit`` when given), or b'' when it cannot be read."""
+    try:
+        with open(path, 'rb') as handle:
+            return handle.read() if limit is None else handle.read(limit)
+    except OSError as error:
+        logfunc(f'PhonePe: could not read {os.path.basename(path)}: {error}')
+        return b''
+
+
+def _json_text(value):
+    """A stored JSON value as compact JSON text with its characters unescaped (true and false for a
+    boolean); '' for nothing or an empty object or list."""
+    if value is None or (not isinstance(value, bool) and value in ('', {}, [])):
+        return ''
+    if isinstance(value, (dict, list, bool)):
+        return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+    return str(value)
+
+
+def _distinct(values):
+    """The distinct values that hold something, in first-seen order, joined as _join joins them."""
+    seen = []
+    for value in values:
+        if value not in (None, '') and value not in seen:
+            seen.append(value)
+    return _join(seen)
+
+
+def _sort_number(value):
+    """A stored time as a number to order rows by; a value that is not a number sorts first."""
+    number = _number(value)
+    return float('-inf') if number is None else number
+
+
+def _b64_json(text):
+    """The JSON value held as base64 text, or None when ``text`` is not base64 of UTF-8 JSON."""
+    if not isinstance(text, str) or not text:
+        return None
+    try:
+        raw = base64.b64decode(text + '=' * (-len(text) % 4), validate=True)
+        return json.loads(raw)
+    except (binascii.Error, ValueError, RecursionError):  # ValueError: not UTF-8 or not JSON
+        return None
+
+
+def _bullhorn_messages(db_path):
+    """(topic id, storage type of the topic, message, payload) of each messageDataStore row.
+
+    ``data`` is a JSON envelope whose 'message' holds the topic id, the created and updated times and
+    'payload', base64 of the JSON the sender put on the topic; payload is None when it is not that.
+    The storage type is the topic table's messageStorageType for the topic, '' when it has no row.
+    """
+    storage = {}
+    if does_table_exist_in_db(db_path, 'topic'):
+        storage = {_key(topic): _text(kind) for topic, kind in _records(
+            db_path, 'SELECT topicId, messageStorageType FROM topic') if _key(topic)}
+    for (data,) in _records(db_path, 'SELECT data FROM messageDataStore'):
+        message = _dict(_dict(_json(data)).get('message'))
+        topic = message.get('topicId')
+        yield _text(topic), storage.get(_key(topic), ''), message, _b64_json(message.get('payload'))
+
+
+@artifact_processor
+def get_phonepe_notifications(context):
+    rows = []
+    sources = []
+    for db_path in _databases(context, 'BullhornDatabase'):
+        sources.append(db_path)
+        if not does_table_exist_in_db(db_path, 'messageDataStore'):
+            logfunc(f'PhonePe: no messageDataStore in {db_path}')
+            continue
+        source = context.get_relative_path(db_path)
+        undecoded = left_out = 0
+        for topic, storage, message, payload in _bullhorn_messages(db_path):
+            if payload is None:
+                undecoded += 1
+                continue
+            payload = _dict(payload)
+            body = payload.get('data')
+            if not isinstance(body, dict) or 'sentAt' not in payload:
+                continue  # another kind of message (a sync instruction, a chat message, a subscription)
+            if storage == 'GLOBAL':
+                left_out += 1  # a topic every install subscribes to, not this account's mailbox
+                continue
+            placements = _list(body.get('placements'))
+            texts = [_dict(_dict(_dict(p.get('template')).get('templateParams')).get('value')) for p in placements]
+            sync = _list(body.get('syncSections'))
+            rows.append((_sort_number(payload.get('sentAt')), (
+                _utc(payload.get('sentAt')), _utc(message.get('created')), _utc(payload.get('expiresAt')),
+                _text(body.get('communicationIntent')), _distinct(t.get('title') for t in texts),
+                _distinct(t.get('message') for t in texts), _distinct(p.get('scope') for p in placements),
+                _distinct(_dict(s.get('params')).get('p') for s in sync), _distinct(s.get('type') for s in sync),
+                _text(body.get('campaignId')), _text(payload.get('authorisedFor')), _text(payload.get('messageId')),
+                topic, source,
+            )))
+        if left_out:
+            logfunc(f'PhonePe Notifications: {left_out} messages of topics stored as GLOBAL left out of {source}')
+        if undecoded:
+            logfunc(f'PhonePe Notifications: {undecoded} messageDataStore payloads in {source} are not base64 JSON')
+
+    data_headers = (
+        ('Sent', 'datetime'), ('Transport Created', 'datetime'), ('Expires', 'datetime'), 'Intent (as stored)',
+        'Title', 'Message', 'Placements (as stored)', 'Sync Reference', 'Sync Type (as stored)', 'Campaign ID',
+        'Addressed To', 'Message ID', 'Topic ID', 'Source File',
+    )
+    return data_headers, [row for _order, row in sorted(rows, key=lambda item: item[0])], '\n'.join(sources)
+
+
+
+def _varint(raw, position):
+    """(value, next position) of the protobuf varint at ``position``; ValueError when it runs off the end."""
+    value = shift = 0
+    while True:
+        if position >= len(raw) or shift > 63:
+            raise ValueError('not a varint')
+        byte = raw[position]
+        position += 1
+        value |= (byte & 0x7F) << shift
+        shift += 7
+        if not byte & 0x80:
+            return value, position
+
+
+def _fields(raw):
+    """(field number, wire type, value) of each field of a protobuf message; a length-delimited value is
+    its bytes. ValueError when ``raw`` does not read as one."""
+    position = 0
+    while position < len(raw):
+        key, position = _varint(raw, position)
+        wire = key & 7
+        if wire == 0:
+            value, position = _varint(raw, position)
+        elif wire == 2:
+            size, position = _varint(raw, position)
+            value = raw[position:position + size]
+            position += size
+        elif wire in (1, 5):
+            size = 8 if wire == 1 else 4
+            value = raw[position:position + size]
+            position += size
+        else:
+            raise ValueError(f'wire type {wire}')
+        if position > len(raw):
+            raise ValueError('truncated field')
+        yield key >> 3, wire, value
+
+
+def _datastore_strings(raw):
+    """{key: text} of the string values of a Jetpack DataStore preferences file, {} when it does not
+    read as one. Wire layout: preferences(1){ key(1), value(2){ string(5) } }; other value types are
+    left out."""
+    out = {}
+    try:
+        for number, wire, entry in _fields(raw):
+            if number != 1 or wire != 2:
+                continue
+            key = text = None
+            for entry_number, entry_wire, value in _fields(entry):
+                if entry_number == 1 and entry_wire == 2:
+                    key = value.decode('utf-8', 'replace')
+                elif entry_number == 2 and entry_wire == 2:
+                    for value_number, value_wire, inner in _fields(value):
+                        if value_number == 5 and value_wire == 2:
+                            text = inner.decode('utf-8', 'replace')
+            if key is not None and text is not None:
+                out[key] = text
+    except ValueError:
+        return {}
+    return out
+
+
+def _parsed(value):
+    """A JSON value stored either as itself or as its JSON text."""
+    return _json(value) if isinstance(value, str) else value
+
+
+@artifact_processor
+def get_phonepe_transaction_cache(context):
+    data_list = []
+    sources = []
+    for path, _relative_path in _found(
+            context, lambda relative: relative.endswith('/txn_history_initial_batch_store.preferences_pb')):
+        sources.append(path)
+        source = context.get_relative_path(path)
+        strings = _datastore_strings(_bytes(path))
+        if not strings:
+            logfunc(f'PhonePe: no string preferences read from {source}')
+        for text in strings.values():
+            for entry in _list(_dict(_json(text)).get('txnList')):
+                data_list.append(_transaction_fields(
+                    entry.get('timestampCreated'), entry.get('timestampUpdated'), entry.get('type'),
+                    entry.get('state'), _dict(_parsed(entry.get('tstoreData'))),
+                    _list(_parsed(entry.get('instruments'))), entry.get('transactionId'),
+                    entry.get('paymentReference')) + (
+                        _text(entry.get('contactData')), _text(entry.get('name')), _text(entry.get('cbsName')),
+                        _text(entry.get('contactDisplayName')), _json_text(entry.get('showOnHistory')), source))
+
+    data_headers = (  # the first 22 are PhonePe Transactions' columns in its order, without History Category
+        ('Created', 'datetime'), ('Updated', 'datetime'), 'Type (as stored)', 'State (as stored)',
+        ('Amount (INR)', 'number'), 'Amount (paise, as stored)', 'Counterparty', 'Counterparty UPI ID',
+        'Counterparty Phone',
+        'Counterparty Type (as stored)', 'Biller Account', 'Message', 'Transfer Mode (as stored)',
+        'Owner Instruments', 'UTR', 'Response Code (as stored)',
+        'Error Code (as stored)', 'Details',
+        'Transaction ID', 'Payment Reference', 'Global Payment ID', 'Original Transaction ID',
+        'Contact Data (as stored)', 'Name (as stored)', 'CBS Name (as stored)',
+        'Contact Display Name (as stored)', 'Show On History (as stored)', 'Source File',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+#: The marker a versioned Tape QueueFile header starts with: the top bit and version 1.
+_QUEUE_VERSIONED = 0x80000001
+
+
+def _queue_elements(raw):
+    """The elements of a queue file in Square Tape's QueueFile layout, oldest first, and the element
+    count its header declares; None when ``raw`` is not one. Fewer elements than declared are returned
+    when the rest cannot be read (a file imaged mid-write).
+
+    The versioned header is 32 bytes (marker 0x80000001, file length and the first and last element
+    positions as 8 bytes each, element count as 4), the legacy one 16 bytes (file length, element
+    count, first and last position as 4 bytes each); all big endian. An element is a 4 byte length and
+    its data, and the data area is a ring: a position at or past the file length continues after the
+    header. Layout from QueueFile.java, lines 74 to 95 and 295 to 298 at
+    https://github.com/square/tape/blob/445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8/tape/src/main/java/com/squareup/tape2/QueueFile.java
+    """
+    if len(raw) >= 32 and raw[0] & 0x80:
+        marker, length, count, first, _last = struct.unpack('>IqIqq', raw[:32])
+        header = 32
+        if marker != _QUEUE_VERSIONED:
+            return None
+    elif len(raw) >= 16:
+        length, count, first, _last = struct.unpack('>iiii', raw[:16])
+        header = 16
+    else:
+        return None
+    if not header <= length <= len(raw) or count < 0:
+        return None
+
+    def wrap(position):
+        return position if position < length else header + position - length
+
+    def ring(position, size):
+        out = bytearray()
+        while size > 0:
+            position = wrap(position)
+            chunk = min(size, length - position)
+            out += raw[position:position + chunk]
+            position += chunk
+            size -= chunk
+        return bytes(out)
+
+    elements = []
+    position = first
+    room = length - header  # the elements cannot hold more than the data area does
+    for _ in range(min(count, room // 4)):
+        if not header <= position < length:
+            break  # the header names a position outside the data area
+        size = struct.unpack('>i', ring(position, 4))[0]
+        room -= 4 + size
+        if size < 0 or room < 0:
+            break
+        elements.append(ring(position + 4, size))
+        position = wrap(position + 4 + size)
+    return elements, count
+
+
+def _events(value, depth=0):
+    """The event objects in one queue element: the element itself when it names an eventType or holds
+    eventData, else those under its 'value' (the {'type': 'Event'} wrapper) or 'dataCollection' (a
+    batch of such wrappers)."""
+    if depth > 8:
+        return
+    if isinstance(value, list):
+        for item in value:
+            yield from _events(item, depth + 1)
+    elif isinstance(value, dict):
+        if 'eventType' in value or 'eventData' in value:
+            yield value
+        else:
+            for name in ('value', 'dataCollection'):
+                if name in value:
+                    yield from _events(value[name], depth + 1)
+
+
+#: eventData fields that have their own column in PhonePe App Events, and those that held one value on
+#: every event of a tested device (the install and device the event came from). Event Details leaves
+#: both out; Event Data keeps them.
+_EVENT_COLUMNS = frozenset((
+    'adjusted_device_time', 'device_time', 'appState', 'selectedTabOnHome', 'currentNetwork', 'mobileDataType',
+    'smsId', 'sender', 'timeReceived', 'providerId', 'categoryId', 'contactId',
+))
+_EVENT_CONSTANTS = frozenset((
+    'userId', 'deviceId', 'deviceManufacturer', 'deviceModel', 'deviceResolution', 'deviceLanguage', 'osName',
+    'osVersion', 'appVersion', 'versionCode', 'hostPackageName', 'buildTrack', 'userTokenType',
+    'bundleAnalyticsVersion',
+))
+
+
+def _event_details(data):
+    """'name: value' of each eventData field not in _EVENT_COLUMNS or _EVENT_CONSTANTS and holding
+    something, in stored order and joined with '; '; a nested value as JSON text."""
+    return '; '.join(f'{name}: {_json_text(value)}' for name, value in data.items()
+                     if name not in _EVENT_COLUMNS and name not in _EVENT_CONSTANTS
+                     and _json_text(value) != '')
+
+
+def _is_event_queue(relative):
+    name = relative.rsplit('/', 1)[-1]
+    return (('/cache/' in relative and 'event_cache' in name)
+            or ('/files/' in relative and '_uil_data' in name))
+
+
+@artifact_processor
+def get_phonepe_app_events(context):
+    rows = []
+    sources = []
+    for path, _relative in _found(context, _is_event_queue):
+        sources.append(path)
+        source = context.get_relative_path(path)
+        queue = _queue_elements(_bytes(path))
+        if queue is None:
+            logfunc(f'PhonePe: {source} is not in the queue file layout')
+            continue
+        elements, declared = queue
+        if len(elements) < declared:
+            logfunc(f'PhonePe App Events: the header of {source} declares {declared} elements but '
+                    f'{len(elements)} were read; the rest are not reported')
+        unread = 0
+        for element in elements:
+            try:
+                parsed = json.loads(element)
+            except (ValueError, RecursionError):
+                unread += 1
+                continue
+            for event in _events(parsed):
+                data = _dict(event.get('eventData'))
+                rows.append((_sort_number(data.get('adjusted_device_time')), (
+                    _utc(data.get('adjusted_device_time')), _utc(data.get('device_time')), _utc(event.get('time')),
+                    _text(event.get('app')), _text(event.get('category')), _text(event.get('eventType')),
+                    _text(data.get('appState')), _text(data.get('selectedTabOnHome')),
+                    _text(data.get('currentNetwork')), _text(data.get('mobileDataType')),
+                    _text(data.get('smsId')), _text(data.get('sender')), _utc(data.get('timeReceived')),
+                    _text(data.get('providerId')), _text(data.get('categoryId')), _text(data.get('contactId')),
+                    _event_details(data), _json_text(data), _text(event.get('id')), source,
+                )))
+        if unread:
+            logfunc(f'PhonePe App Events: {unread} elements of {source} are not JSON')
+
+    data_headers = (
+        ('Adjusted Device Time', 'datetime'), ('Device Time', 'datetime'), ('Event Time', 'datetime'),
+        'App (as stored)', 'Category (as stored)', 'Event Type (as stored)', 'App State (as stored)',
+        'Selected Home Tab (as stored)', 'Network (as stored)', 'Mobile Data Type (as stored)', 'SMS ID',
+        'SMS Sender', ('SMS Received', 'datetime'), 'Provider ID (as stored)', 'Category ID (as stored)',
+        'Contact ID (as stored)', 'Event Details', 'Event Data', 'Event ID', 'Source File',
+    )
+    return data_headers, [row for _order, row in sorted(rows, key=lambda item: item[0])], '\n'.join(sources)

@@ -1,0 +1,138 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - Telephony State",
+    "function_name": "bugreport_telephony_state",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 5,
+    "number_of_rows": 15,
+    "total_data_size_bytes": 467,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_telephony_state.casesynthetic_a16.zip",
+    "start_time": "2026-12-18T20:52:54.655200+00:00",
+    "end_time": "2026-12-18T20:52:54.674992+00:00",
+    "run_time_seconds": 0.00133514404296875,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Service",
+    "Phone Id",
+    "Item",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "phone",
+      "",
+      "mCurrentRoamingNotification",
+      "0",
+      182
+    ],
+    [
+      "phone",
+      "",
+      "mDefaultDataSubId",
+      "1",
+      183
+    ],
+    [
+      "phone",
+      "",
+      "isSmsCapable",
+      "true",
+      184
+    ],
+    [
+      "carrier_config",
+      "",
+      "mNumPhones",
+      "2",
+      229
+    ],
+    [
+      "carrier_config",
+      "",
+      "mPlatformCarrierConfigPackage",
+      "com.example.carrier",
+      230
+    ],
+    [
+      "carrier_config",
+      "",
+      "mHasSentConfigChange",
+      "[true, true]",
+      231
+    ],
+    [
+      "isub",
+      "",
+      "Active modem count",
+      "2",
+      265
+    ],
+    [
+      "isub",
+      "",
+      "Logical SIM slot 0",
+      "subId=1",
+      267
+    ],
+    [
+      "isub",
+      "",
+      "defaultSubId",
+      "1",
+      271
+    ],
+    [
+      "isub",
+      "",
+      "defaultVoiceSubId",
+      "1",
+      272
+    ],
+    [
+      "isub",
+      "",
+      "defaultDataSubId",
+      "1",
+      273
+    ],
+    [
+      "isub",
+      "",
+      "activeDataSubId",
+      "1",
+      274
+    ],
+    [
+      "isub",
+      "",
+      "areAllSubscriptionsLoaded",
+      "true",
+      275
+    ],
+    [
+      "isub",
+      "",
+      "mSimState[0]",
+      "LOADED",
+      276
+    ],
+    [
+      "isub",
+      "",
+      "mSimState[1]",
+      "NOT_READY",
+      277
+    ]
+  ]
+}

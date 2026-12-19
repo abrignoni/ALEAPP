@@ -79,5 +79,99 @@
         }
       }
     }
+  },
+  "case2": {
+    "description": "Synthetic fixture built by admin/test/scripts/phonepe_stores_fixture.py: invented values written by encoders that share no code with the parser (queue files in Square Tape's QueueFile layout, two of them with a ring that wraps; a DataStore preferences protobuf; base64 JSON message payloads). No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "phonepe_stores_fixture.py",
+      "os": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-14T17:31:07.792392",
+      "last_commit": {
+        "hash": "c718c85b7979f70c57fa5cb8483eadfb24d96b0c",
+        "author_name": "Ganesh",
+        "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+        "date": "2026-12-07T18:28:48+05:30",
+        "message": "PhonePe: spell the encrypted database header as stored (\"SQLitecrypt.com!\")"
+      }
+    },
+    "artifacts": {
+      "get_phonepe_transactions": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_phonepe_bank_accounts": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_phonepe_chat_messages": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_phonepe_locations": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_phonepe_sms": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/inference_data_provider*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_phonepe_account": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/accounts_db*",
+          "*/com.phonepe.app/databases/phonepe_core*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_phonepe_transaction_cache": {
+        "search_patterns": [
+          "*/com.phonepe.app/files/datastore/txn_history_initial_batch_store.preferences_pb"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_phonepe_notifications": {
+        "search_patterns": [
+          "*/com.phonepe.app/databases/BullhornDatabase*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_phonepe_app_events": {
+        "search_patterns": [
+          "*/com.phonepe.app/cache/*event_cache*",
+          "*/com.phonepe.app/files/*_uil_data*"
+        ],
+        "file_count": 7,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
   }
 }

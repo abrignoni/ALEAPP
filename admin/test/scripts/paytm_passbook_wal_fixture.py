@@ -7,13 +7,17 @@ state stays in the -wal. The table schemas are the app's, as the parser reads th
 
 The log holds these committed states after the schema: three rows added, the third with an
 instrument row; two of them deleted with their instrument rows; the first changed; a fourth row
-added. Paytm Passbook is expected to give the two current rows as Live, the two deleted rows as
-Recovered (the third with its deleted instrument row) and the first row's earlier amount and label as
-an Earlier version.
+added; a fifth added with amount 100, changed to 200, then deleted. Paytm Passbook is expected to give
+the two current rows as Live, the three deleted rows as Recovered (the third with its deleted
+instrument row, the fifth with amount 200), and the first row's earlier values and the fifth's amount
+100 as Earlier version, each with only the states that held it.
 
-    python admin/test/scripts/paytm_passbook_wal_fixture.py <output.zip>
+With missing-column the table has no isHiddenTxn column, as another app version's might not; the same
+rows are expected, with Hidden blank.
 
-The zip is the input for make_test_data.py:
+    python admin/test/scripts/paytm_passbook_wal_fixture.py <output.zip> [missing-column]
+
+The zip is the input for make_test_data.py, case 3 without and case 4 with missing-column:
 
     python admin/test/scripts/make_test_data.py paytm --case 3 --input <output.zip>
 """
@@ -62,11 +66,13 @@ def listing(source, txn_id, date, amount, label, txn_type, stream, search, party
 
 
 def insert(db, row):
+    known = {column[1] for column in db.execute('PRAGMA table_info(UthListingEntity)')}
+    row = {name: value for name, value in row.items() if name in known}
     db.execute(f"INSERT INTO UthListingEntity ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
                tuple(row.values()))
 
 
-def passbook(folder):
+def passbook(folder, missing_column):
     """(passbook.db bytes, passbook.db-wal bytes), copied while the connection is open so no
     checkpoint has run."""
     path = folder / 'passbook.db'
@@ -74,7 +80,7 @@ def passbook(folder):
     db.execute('PRAGMA journal_mode=WAL')
     db.execute('PRAGMA wal_autocheckpoint=0')
     db.execute('BEGIN')
-    db.execute(LISTING)
+    db.execute(LISTING.replace('`isHiddenTxn` INTEGER, ', '') if missing_column else LISTING)
     db.execute(INSTRUMENT)
     db.execute('COMMIT')
     db.execute('BEGIN')
@@ -99,20 +105,24 @@ def passbook(folder):
     db.execute("UPDATE UthListingEntity SET amount = 80.5, txnActionLabel = 'Paid (changed)' WHERE sourceTxnId = 'SYNTHR001'")
     insert(db, listing('SYNTHR004', 'SYNTHR004:tDate:1700300000000:source:UPI', 1700300000000, 12, 'Sent', 1,
                        'UPI', '12,example person,200000000004', {'name': 'Example Person', 'identifier': 'person@okexample'}))
+    insert(db, listing('SYNTHR005', 'SYNTHR005:tDate:1700400000000:source:UPI', 1700400000000, 100, 'Paid', 4,
+                       'UPI', '100,example shop,200000000005', {'name': 'Example Shop', 'identifier': 'shop@okexample'}))
+    db.execute("UPDATE UthListingEntity SET amount = 200 WHERE sourceTxnId = 'SYNTHR005'")
+    db.execute("DELETE FROM UthListingEntity WHERE sourceTxnId = 'SYNTHR005'")
     files = (path.read_bytes(), (folder / 'passbook.db-wal').read_bytes())
     db.close()
     return files
 
 
-def write(target):
+def write(target, missing_column):
     with tempfile.TemporaryDirectory() as folder:
-        database, wal = passbook(pathlib.Path(folder))
+        database, wal = passbook(pathlib.Path(folder), missing_column)
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name, data in (('passbook.db', database), ('passbook.db-wal', wal)):
             archive.writestr(zipfile.ZipInfo(f'{ROOT}/databases/{name}', MEMBER_TIME), data)
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or not sys.argv[1].endswith('.zip'):
+    if not sys.argv[1:] or not sys.argv[1].endswith('.zip') or sys.argv[2:] not in ([], ['missing-column']):
         sys.exit(__doc__)
-    write(sys.argv[1])
+    write(sys.argv[1], bool(sys.argv[2:]))

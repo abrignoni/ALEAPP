@@ -25,7 +25,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 188 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 151 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 110 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
-| 80 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
+| 81 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
 | 61 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
 | 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
 | 42 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
@@ -125,6 +125,7 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | 0 | `key_values` | `key_values(text)` | Split ``a=1 b=two c="x y"`` into a dict. Quoted values keep their spaces; a repeated key keeps its first value. |
 | 0 | `load_reports` | `load_reports(paths, relative_path, log)` | ``[(label, Report)]`` for the bug report texts among ``paths``, in path order. |
 | 0 | `load_section_files` | `load_section_files(paths, relative_path, log, section)` | Read standalone section files, reusing a successful parse without losing distinct source labels. |
+| 0 | `name_reports` | `name_reports(headers, rows, reports, matched_paths)` | ``(headers, rows, source path)`` for an artifact whose last column is Source File holding the report label. |
 | 0 | `normal_wall_text` | `normal_wall_text(text)` | ``YYYY-MM-DD HH:MM:SS`` from a printed wall time, or '' when the text is not that shape. |
 | 0 | class `PackageReader` | `PackageReader(report, section)` | ``dumpsys package``: one record per ``Package [name]`` of the Packages and Hidden system packages blocks. |
 | | `PackageReader.feed` | `feed(self, line_no, text)` | (no docstring) |
@@ -332,6 +333,7 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | | `DropboxServiceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `DropboxWatchdogReader` | | (no docstring) |
 | 0 | class `EventLogReader` | | (no docstring) |
+| 0 | `first_process` | `first_process(rows)` | The rows of the first process in ``rows`` (one section or one file): the process an ANR dump writes first. |
 | 0 | class `HistoricalAnrReader` | | (no docstring) |
 | 0 | class `KernelLogReader` | | (no docstring) |
 | 0 | class `KernelReader` | `KernelReader(report, section)` | The lines of KERNEL LOG (dmesg) or LAST KMSG, one row per non-blank line. |
@@ -360,15 +362,10 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | 0 | class `TraceParser` | `TraceParser(source, emit)` | Reads a thread dump (ART ``DALVIK THREADS`` and native thread lists) and emits one row per thread. |
 | | `TraceParser.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `TraceParser.finish` | `finish(self)` | (no docstring) |
-| 0 | class `TraceReader` | `TraceReader(report, section)` | A VM TRACES or HISTORICAL ANR command section. |
+| 0 | class `TraceReader` | `TraceReader(report, section)` | A VM TRACES AT LAST ANR or HISTORICAL ANR command section: the threads of the first process of the section, the |
 | | `TraceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `TraceReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `vendor_time` | `vendor_time(text)` | The first time printed in the first 80 characters of a line, as printed ('' when there is none). |
-| 0 | `vendor_time_to_wall` | `vendor_time_to_wall(text)` | ``(YYYY-MM-DD HH:MM:SS[.fff] or '', note)`` for a time returned by :func:`vendor_time`. |
-| 0 | class `VendorLinesReader` | `VendorLinesReader(report, section)` | Every non-blank line of one vendor service, with its indent and the first time printed in it. |
-| | `VendorLinesReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `VmTracesAtLastAnrReader` | | (no docstring) |
-| 0 | class `VmTracesJustNowReader` | | (no docstring) |
 | 0 | `warn_full` | `warn_full(report, name, limit)` | Say once on the report that table ``name`` stopped at ``limit`` rows. |
 
 ## `scripts.mmkv_parser`
@@ -677,8 +674,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `BackupReader` | `BackupReader(report, section)` | ``dumpsys backup``: the manager state, the transports, the participants and the two queues. |
 | | `BackupReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BackupReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `BatteryServiceReader` | | ``dumpsys battery``: the ``name: value`` lines of the Battery Service state. |
-| | `BatteryServiceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `BatteryStatsReader` | `BatteryStatsReader(report, section)` | ``dumpsys batterystats``: the history, the daily periods, the estimated power use and the wake locks. |
 | | `BatteryStatsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BatteryStatsReader.finish` | `finish(self)` | (no docstring) |
@@ -687,13 +682,8 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | | `ContentReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `ContentReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `dash_time` | `dash_time(text)` | ``YYYY-MM-DD HH:MM:SS[.mmm]`` from the ``YYYY-MM-DD-HH-MM-SS[-mmm]`` form some dumps print, or ''. |
-| 0 | class `DeviceIdleReader` | `DeviceIdleReader(report, section)` | ``dumpsys deviceidle``: the settings, the idling history and the state lines. |
-| | `DeviceIdleReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed ``+1d04h32m55s844ms`` (sign and spaces ignored), or None when no part is found. |
 | 0 | `is_digits` | `is_digits(text)` | True for a non-empty text of ASCII digits. |
-| 0 | class `MeminfoReader` | `MeminfoReader(report, section)` | ``dumpsys meminfo``: the process lists, the per process blocks and the memory totals the dump prints. |
-| | `MeminfoReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `MeminfoReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `PowerReader` | `PowerReader(report, section)` | ``dumpsys power``: the state and settings lines, the wake locks held when the dump ran and the wake up and release histories. |
 | | `PowerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `ProcStatsReader` | `ProcStatsReader(report, section)` | ``dumpsys procstats``: the process lines of the committed periods and of the Process summary of the other periods. |
@@ -707,8 +697,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `split_account` | `split_account(text)` | ``(name, type, user)`` of a ``name/type uN`` text; the whole text as the name when it has another shape. |
 | 0 | class `Tables` | `Tables()` | The rows of one report, by table name, and the names of the tables that reached the row limit. |
 | 0 | `tables` | `tables(report)` | The :class:`Tables` of a report, made on first use. |
-| 0 | class `ThermalReader` | `ThermalReader(report, section)` | ``dumpsys thermalservice``: status lines, the temperatures, cooling devices and thresholds the dump prints. |
-| | `ThermalReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `tidy` | `tidy(value)` | A text value with control characters shown as a space. |
 | 0 | `to_float` | `to_float(text, default=None)` | Float value of a printed number, or ``default`` (nan and inf are not numbers here). |
 | 0 | `to_int` | `to_int(text, default=None)` | Integer value of a printed number (decimal or 0x hex), or ``default``. |
@@ -946,6 +934,7 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `match_form` | `match_form(path)` | ``path`` as artifact patterns are matched against it: case kept, and on Windows |
 | 0 | class `PeekUnsupported` | | This kind of input gives no way to read a file's first bytes without staging it. |
 | 0 | `read_clbx_metadata` | `read_clbx_metadata(zip_file, metadata_member, prefix, records, msgpack)` | Add the (btime, mtime, atime, ctime) of each member a CLBX metadata.msgpack names to records. |
+| 0 | `read_zip_utf8_member_names` | `read_zip_utf8_member_names(zip_file)` | Give each member with a UTF-8 name stored without the UTF-8 flag its UTF-8 name. |
 | 0 | `staged_files_tsv_line` | `staged_files_tsv_line(file_info, kind, digest)` | One row of _TSV Exports/_Staged files SHA-256.tsv (STAGED_FILES_TSV_HEADER). |
 | 0 | `staged_time_values` | `staged_time_values(file_info)` | {_file_path_list column: value} for a staged file's times. |
 | 0 | `staged_times` | `staged_times(modified=None, accessed=None, changed=None, created=None, sources=(), modified_no_zone=None, created_no_zone=None, accessed_no_zone=None, utc_offsets=None, no_zone_source=None, zero_is_unset=True)` | A StagedTimes, with each time stored as 0 read as none when zero_is_unset. |
@@ -996,6 +985,7 @@ artifact modules importing any one name from it, or the module itself.
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
 | 3 | `scripts.artifacts.appOpsAccesses` | artifact module |
 | 2 | `scripts.artifacts.discordServers` | artifact module |
+| 2 | `scripts.vendor.chromiumcacheprobe` | vendored or generated |
 | 1 | `scripts.artifacts.WhatsApp` | artifact module |
 | 1 | `scripts.artifacts.accounts_ce` | artifact module |
 | 1 | `scripts.artifacts.androidDropbox` | artifact module |
@@ -1013,5 +1003,4 @@ artifact modules importing any one name from it, or the module itself.
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_v2_pb2` | vendored or generated |
 | 1 | `scripts.vendor.c2pareader` | vendored or generated |
-| 1 | `scripts.vendor.chromiumcacheprobe` | vendored or generated |
 | 1 | `scripts.vendor.exoprobe` | vendored or generated |

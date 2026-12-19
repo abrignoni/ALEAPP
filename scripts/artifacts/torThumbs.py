@@ -1,13 +1,13 @@
 __artifacts_v2__ = {
     "get_torThumbs": {
         "name": "TOR Thumbnails",
-        "description": "Thumbnail files from the Tor Browser cache folder "
-                       "mozac_browser_thumbnails/thumbnails. File Modified is the modification "
+        "description": "Thumbnail files from the Tor Browser folder "
+                       "mozac_browser_thumbnails/thumbnails, under cache or no_backup. File Modified is the modification "
                        "time the tool reads from the input for the file; files that do not open "
                        "as images are not listed.",
-        "author": "@abrignoni, @AlexisBrignoni, Codex",
+        "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2021-12-23",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Browsers",
         "notes": "File Modified is the modification time the tool reads from the input for the "
@@ -22,11 +22,24 @@ __artifacts_v2__ = {
                  "system reports for that file on the examiner's machine, including any "
                  "conversion it applied, and whatever copied the file there may have set it. The "
                  "staged copy's own time is not reported. File Modified is not read from the "
-                 "thumbnail content and depends on the acquisition having kept file times. No "
-                 "sample data is recorded for this artifact.",
-        "paths": ('*/org.torproject.torbrowser/cache/mozac_browser_thumbnails/thumbnails/*.0',),
+                 "thumbnail content and depends on the acquisition having kept file times. The "
+                 "sibling private_thumbnails folder is read by Tor Browser Thumbnails "
+                 "(private_thumbnails) in TorBrowser.py. On cookbook_a11, pixel3_a12 and "
+                 "hickman_a13 every file sat under cache, so Location held one value on all rows "
+                 "of each image. A user report (abrignoni/ALEAPP issue 2488, Tor "
+                 "Browser 16.0.3 as reported) shows a thumbnails folder under no_backup, with a "
+                 "file only in the sibling private_thumbnails folder. This was not reproduced here. "
+                 "None of the four images in sample_data has files there.",
+        "paths": ('*/org.torproject.torbrowser/cache/mozac_browser_thumbnails/thumbnails/*.0',
+                  '*/org.torproject.torbrowser/no_backup/mozac_browser_thumbnails/thumbnails/*.0'),
         "output_types": "standard",
         "artifact_icon": "file",
+        "sample_data": {
+            "cookbook_a11": "Android 11 | 4 rows",
+            "pixel3_a12": "Android 12 | 1 row",
+            "hickman_a13": "Android 13 | 2 rows",
+            "emu_a15_oss_v9": "Android 15 | org.torproject.torbrowser vc 2016179194 | 0 rows",
+        },
     }
 }
 
@@ -83,12 +96,12 @@ def _file_times(seeker, path):
 def get_torThumbs(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
+    source_paths = set()
     for file_found in files_found:
         file_found = str(file_found)
         filename = os.path.basename(file_found)
         location = os.path.dirname(file_found)
-        source_path = location
+        source_paths.add(file_found)
 
         # The .0 thumbnail files are image blobs without an extension; decode to
         # PNG bytes and register them as embedded media for the LAVA media store.
@@ -106,4 +119,4 @@ def get_torThumbs(context):
                           context.get_relative_path(location)))
 
     data_headers = (('File Modified', 'datetime'), 'Modified (no zone, as stored)', ('Thumbnail', 'media'), 'Filename', 'Location')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sorted(source_paths))

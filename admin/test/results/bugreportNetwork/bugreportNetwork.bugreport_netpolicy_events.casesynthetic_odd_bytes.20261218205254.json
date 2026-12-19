@@ -1,0 +1,74 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Network Policy Events",
+    "function_name": "bugreport_netpolicy_events",
+    "case_number": "casesynthetic_odd_bytes",
+    "number_of_columns": 6,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 635,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_netpolicy_events.casesynthetic_odd_bytes.zip",
+    "start_time": "2026-12-18T20:52:54.239261+00:00",
+    "end_time": "2026-12-18T20:52:54.266398+00:00",
+    "run_time_seconds": 0.0015859603881835938,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Time Note",
+    "Log",
+    "Message",
+    "Source Line"
+  ],
+  "data": [
+    [
+      null,
+      "2026-11-01T21:06:17:657",
+      "no time zone in the report: no UTC value",
+      "mEventLogs",
+      "Firewall rule changed: 10246-powersave-allow",
+      352
+    ],
+    [
+      null,
+      "2026-11-01T21:05:17:165",
+      "no time zone in the report: no UTC value",
+      "mEventLogs",
+      "Firewall rule changed: 20065-background-allow",
+      353
+    ],
+    [
+      null,
+      "1970-01-01T00:00:00:000",
+      "time not set on the device (shown as printed)",
+      "mEventLogs",
+      "null",
+      354
+    ],
+    [
+      null,
+      "2026-11-01T21:06:18:679",
+      "no time zone in the report: no UTC value",
+      "mNetworkBlockedLogs",
+      "86664-{blocked=BATTERY_SAVER|APP_BACKGROUND,allowed=NOT_IN_BACKGROUND,effective=BATTERY_SAVER}",
+      356
+    ],
+    [
+      null,
+      "2026-11-01T21:02:53:415",
+      "no time zone in the report: no UTC value",
+      "mUidStateChangeLogs",
+      "86098:LAST:--------:46474",
+      358
+    ]
+  ]
+}

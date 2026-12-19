@@ -231,14 +231,20 @@ jobs:
 
       # The .deb and the .rpm are made in their own job from this same folder build, so a
       # packaging failure cannot stop the AppImage or any other platform from shipping.
+      # The hand-off steps may fail too, for the same reason: linux-packages then fails
+      # and the release says so.
       # A tar keeps the executable bit and the symlinks, which an artifact zip drops.
       - name: Linux, hand the folder build to the native packages job
+        id: folder_tar
         if: runner.os == 'Linux'
+        continue-on-error: true
         shell: bash
         run: tar -C dist -cf linux-folder.tar ALEAPP
 
+      # Only a whole tar: one cut short by a failure must not feed the packages job.
       - name: Linux, upload the folder build
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.folder_tar.outcome == 'success'
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: linux-folder-${{ matrix.name }}
@@ -505,7 +511,7 @@ jobs:
       - name: Packaging tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q rpm desktop-file-utils
+          sudo apt-get install -y -q rpm desktop-file-utils xvfb
 
       - name: Download the folder build
         uses: actions/download-artifact@v8
@@ -549,7 +555,7 @@ jobs:
   release:
     needs: [build, check-windows, linux-packages]
     if: >-
-      always() && github.ref_type == 'tag' && needs.build.result == 'success' &&
+      !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' &&
       needs.check-windows.result == 'success'
     runs-on: ubuntu-latest
     permissions:
