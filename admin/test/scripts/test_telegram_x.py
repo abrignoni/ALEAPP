@@ -562,6 +562,59 @@ class TelegramX(unittest.TestCase):
                             for line in log))
 
 
+    def _swap_connection(self, files, folder, execute):
+        """Run Accounts so the stores are built, then route one account's queries through execute(real, sql)."""
+        self._run('telegram_x_accounts', files)
+        store = next(s for s in module._stores.values() if s['folder'] == folder)  # pylint: disable=protected-access
+        real = store['connection']
+
+        class Connection:
+            def execute(self, sql, *args):
+                return execute(real, sql, *args)
+
+        store['connection'] = Connection()
+
+    def test_a_schema_that_cannot_be_read_skips_only_that_account(self):
+        files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32)
+
+        def execute(real, sql, *args):
+            if 'sqlite_master' in sql:
+                raise sqlite3.DatabaseError('database disk image is malformed')
+            return real.execute(sql, *args)
+
+        self._swap_connection(files, 'tdlib', execute)
+        for name, folder_column in (('telegram_x_messages', MESSAGE_HEADERS.index('Account Folder')),
+                                    ('telegram_x_chats', 2)):
+            _, rows, _, log = self._run(name, files)
+            self.assertEqual({row[folder_column] for row in rows}, {'tdlib1'})
+            self.assertTrue(any('tdlib: the database schema could not be read (DatabaseError)' in line
+                                for line in log))
+        _, accounts, _, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual({row[0]: (row[6], row[7]) for row in accounts}['tdlib'], ('', ''))
+
+    def test_a_real_message_id_is_read_like_an_integer(self):
+        files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32)
+        col = MESSAGE_HEADERS.index
+        expected = sorted((row[col('Text')], row[col('Message ID')]) for row in self._run('telegram_x_messages', files)[1]
+                          if row[col('Account Folder')] == 'tdlib')
+
+        class Floats:
+            def __init__(self, cursor):
+                self.cursor = cursor
+
+            def fetchmany(self, size):
+                return [(d, float(m) if isinstance(m, int) else m, s, b) for d, m, s, b in self.cursor.fetchmany(size)]
+
+        def execute(real, sql, *args):
+            cursor = real.execute(sql, *args)
+            return Floats(cursor) if 'ORDER BY dialog_id, message_id' in sql else cursor
+
+        self._swap_connection(files, 'tdlib', execute)
+        messages = self._run('telegram_x_messages', files)[1]
+        self.assertEqual(sorted((row[col('Text')], row[col('Message ID')]) for row in messages
+                                if row[col('Account Folder')] == 'tdlib'), expected)
+
+
 
 if __name__ == '__main__':
     unittest.main()

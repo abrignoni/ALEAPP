@@ -550,8 +550,10 @@ def _is_server_id(message_id):
             and 0 < message_id <= ((1 << 31) - 1) << SERVER_ID_SHIFT)
 
 
-def _tables(connection):
-    return {name for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+def _tables(store):
+    """The account database's table names, or None (logged) when the schema cannot be read."""
+    rows = _rows(store, "SELECT name FROM sqlite_master WHERE type = 'table'", 'database schema')
+    return None if rows is None else {name for (name,) in rows}
 
 
 def _rows(store, sql, what):
@@ -581,7 +583,10 @@ def _stream(store, sql, what, failed):
 def _read_common(store):
     """Users, groups, channels and secret chats from the common key-value table."""
     connection = store['connection']
-    if 'common' not in _tables(connection):
+    tables = _tables(store)
+    if tables is None:
+        return
+    if 'common' not in tables:
         logfunc(f"Telegram X: {store['relative']}: db.sqlite has no common table; user and chat names are blank")
         return
     failed = 0
@@ -928,8 +933,8 @@ def telegram_x_accounts(context):
         user = store['users'].get(store['my_id']) or {}
         chats = messages = ''
         connection = store['connection']
-        if connection is not None:
-            tables = _tables(connection)
+        tables = _tables(store) if connection is not None else None
+        if tables is not None:
             ids = set()
             for table in ('dialogs', 'messages'):
                 if table not in tables and table == 'dialogs':
@@ -962,7 +967,9 @@ def telegram_x_chats(context):
         connection = store['connection']
         if connection is None:
             continue
-        tables = _tables(connection)
+        tables = _tables(store)
+        if tables is None:
+            continue
         counts = None
         if 'messages' in tables:
             counts = _first_last_dates(store)
@@ -1030,7 +1037,10 @@ def telegram_x_messages(context):
         connection = store['connection']
         if connection is None:
             continue
-        if 'messages' not in _tables(connection):
+        tables = _tables(store)
+        if tables is None:
+            continue
+        if 'messages' not in tables:
             logfunc(f"Telegram X: {store['relative']}: db.sqlite has no messages table")
             continue
         names = {}
@@ -1059,7 +1069,8 @@ def telegram_x_messages(context):
                 continue
             if not isinstance(sender_id, int) or isinstance(sender_id, bool) or not sender_id:
                 sender_id = message['sender'] or message['sender_dialog'] or ''
-            server_id = message_id >> SERVER_ID_SHIFT if _is_server_id(message_id) else ''
+            # the record's own identifier: an integer, equal to the column value
+            server_id = message['id'] >> SERVER_ID_SHIFT if _is_server_id(message['id']) else ''
             origin, forward_date = message['forward'] or (None, None)
             data_list.append((
                 _utc(message['date']), _utc(message['edit_date']), _utc(forward_date),
