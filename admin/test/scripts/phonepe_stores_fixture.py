@@ -10,8 +10,8 @@ app writes was observed on one device and is described in the artifacts' notes; 
 nothing about it.
 
 Cases the device data did not exercise are built on purpose: a queue whose ring wraps inside an
-element's data and inside an element's length, a queue element that is not JSON, a file that is not a
-queue, a payload that is not base64, a message whose topic has no topic row, and sync instructions
+element's data and inside an element's length, a queue element that is not JSON, a queue whose header
+counts more elements than it holds, a file that is not a queue, a payload that is not base64, a message whose topic has no topic row, and sync instructions
 that PhonePe Notifications must not report.
 
     python admin/test/scripts/phonepe_stores_fixture.py <output.zip | output folder>
@@ -67,8 +67,11 @@ def preference(key, value):
 
 # ---- Square Tape QueueFile --------------------------------------------------------------------------
 
-def queue_file(elements, length=4096, versioned=True, first=None):
+def queue_file(elements, length=4096, versioned=True, first=None, declared=None):
     """A queue file of ``length`` bytes holding ``elements``, the first one written at ``first``.
+
+    With ``declared`` the header counts that many elements; the one after ``elements`` then has only
+    its length written, the file length, as a file imaged in the middle of a write could hold.
 
     Versioned header (32 bytes): 0x80000001, file length (8), element count (4), first and last element
     positions (8 each). Legacy header (16 bytes): file length, element count, first and last position (4
@@ -81,19 +84,23 @@ def queue_file(elements, length=4096, versioned=True, first=None):
     data = bytearray(length)
     position = start = header if first is None else first
     last = 0
-    for element in elements:
+    written = [struct.pack('>i', len(element)) + element for element in elements]
+    if declared is not None:
+        written.append(struct.pack('>i', length))
+    for item in written:
         last = position
-        for byte in struct.pack('>i', len(element)) + element:
+        for byte in item:
             data[position] = byte
             position += 1
             if position == length:
                 position = header
     if not elements:
         start = 0
+    count = len(elements) if declared is None else declared
     if versioned:
-        struct.pack_into('>IqIqq', data, 0, 0x80000001, length, len(elements), start, last)
+        struct.pack_into('>IqIqq', data, 0, 0x80000001, length, count, start, last)
     else:
-        struct.pack_into('>iiii', data, 0, length, len(elements), start, last)
+        struct.pack_into('>iiii', data, 0, length, count, start, last)
     return bytes(data)
 
 
@@ -280,6 +287,10 @@ def tree():
     tail = as_bytes({'eventType': 'RING_LENGTH_WRAPS', 'eventData': {
         'adjusted_device_time': base + 6000, 'device_time': base + 5500}})
     files['files/dash_uil_data_v2'] = queue_file([lead, tail], length=512, first=512 - 2 - 4 - len(lead))
+    # A header that counts 3 elements where 2 can be read: the third has a length but no data.
+    files['files/midwrite_uil_data_v2'] = queue_file([as_bytes({'eventType': f'MIDWRITE_{n}', 'eventData': {
+        'adjusted_device_time': base + 7000 + n, 'device_time': base + 6500 + n}}) for n in (1, 2)],
+        length=512, declared=3)
 
     # DataStore: the transaction list beside values of other types.
     files['files/datastore/txn_history_initial_batch_store.preferences_pb'] = (

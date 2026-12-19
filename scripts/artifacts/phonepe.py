@@ -24,7 +24,7 @@ __artifacts_v2__ = {
                        "response and error codes and the payment references.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-16",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per transaction_core row, read from its tstore_data and instruments JSON. The "
@@ -63,8 +63,7 @@ __artifacts_v2__ = {
                  "and the group id of P2P_ENRICHMENT rows: the first of the three that holds a value. Type, State, Counterparty Type, Transfer Mode, "
                  "Response Code and Error Code are reported as stored; State held COMPLETED on all 25 rows of the "
                  "tested device. History Category is the row's entity.category value in "
-                 "transaction_text_attribute, matched on transaction_id_type, and History Instruments is the "
-                 "distinct instrument types of the row. Each value is shown as the name of the app's History "
+                 "transaction_text_attribute, matched on transaction_id_type, shown as the name of the app's History "
                  "screen filter followed by the stored value in brackets; a stored value with no name "
                  "established is reported as stored, and History Category is blank where the row has no "
                  "entity.category (3 of the 25 rows on the tested device: the 2 P2P_ENRICHMENT rows and the "
@@ -73,7 +72,11 @@ __artifacts_v2__ = {
                  "about eight months after the extraction, on an app version that was not recorded. The 10 "
                  "newest rows whose show_on_history was 1 were on those screens, each under the category "
                  "filter named for its stored value (CAT_SENT, CAT_RECEIVED, CAT_RECHARGE_BILLPAY and "
-                 "CAT_MERCHANT 2 rows each, CAT_MERCHANT_REFUND and CAT_CASHBACK 1 each). Of the same 10, the "
+                 "CAT_MERCHANT 2 rows each, CAT_MERCHANT_REFUND and CAT_CASHBACK 1 each). The History screen also "
+                 "filters by instrument; those filters have no column here, since Owner Instruments holds each "
+                 "instrument's stored type, and the same screens matched them to the stored types as UPI/Bank "
+                 "account (ACCOUNT), Credit card (CREDIT_CARD), Gift cards (EGV) and External UPI ID "
+                 "(EXTERNAL_VPA). Of the same 10, the "
                  "3 with an EGV instrument were all listed under Gift cards; 3 of the 4 with an ACCOUNT "
                  "instrument were on the captured part of the UPI/Bank account list and the fourth made up "
                  "the rest of its month's total; of the 3 with a CREDIT_CARD instrument one was on the "
@@ -274,13 +277,13 @@ __artifacts_v2__ = {
                        "and the contact data and names stored with each entry.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-16",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per txnList entry. The file is a Jetpack DataStore preferences protobuf; its string "
                  "value (key txn_list_key on the tested device) is JSON whose txnList entries hold the "
                  "transaction_core columns under camel case names, tstoreData and instruments as JSON text. "
-                 "The first 23 columns are built by the code PhonePe Transactions uses and its notes apply to "
+                 "The first 22 columns are built by the code PhonePe Transactions uses and its notes apply to "
                  "them, except that an ACCOUNT instrument is not followed by the bank id and account type, "
                  "which come from phonepe_core. There is no History Category column: the entries hold no "
                  "category, which PhonePe Transactions reads from another table of phonepe_core. Contact Data, Name, CBS Name, Contact Display Name and Show On "
@@ -296,7 +299,7 @@ __artifacts_v2__ = {
                  "transactionIdType) and the tstoreData of each equalled that row's tstore_data when both were "
                  "parsed as JSON, so the artifact named no transaction PhonePe Transactions lacked; the 10 were "
                  "not the 10 newest of the 25 by created time: they were the 10 newest of the 18 rows whose "
-                 "show_on_history was 1. The 23 shared columns equalled the PhonePe Transactions row on 6 entries and "
+                 "show_on_history was 1. The 22 shared columns equalled the PhonePe Transactions row on 6 entries and "
                  "differed only in Owner Instruments, by that bank id and account type, on the other 4. What "
                  "the artifact adds there is the five contact columns. Whether the file outlives a cleared "
                  "transaction_core was not tested. "
@@ -365,7 +368,7 @@ __artifacts_v2__ = {
                        "event data as readable name: value pairs.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-14",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per event. The files are read as Square Tape QueueFile queues, the layout its "
@@ -639,8 +642,6 @@ _HISTORY_CATEGORIES = {
     'CAT_RECHARGE_BILLPAY': 'Recharge & bill payments', 'CAT_MERCHANT': 'Merchant payments',
     'CAT_MERCHANT_REFUND': 'Refunds', 'CAT_CASHBACK': 'Cashbacks',
 }
-_HISTORY_INSTRUMENTS = {'ACCOUNT': 'UPI/Bank account', 'CREDIT_CARD': 'Credit card', 'EGV': 'Gift cards',
-                        'EXTERNAL_VPA': 'External UPI ID'}
 
 
 def _named(values, names):
@@ -651,7 +652,7 @@ def _named(values, names):
 
 
 def _transaction_fields(created, updated, txn_type, state, tstore, instruments, txn_id, reference, accounts=None):
-    """The 23 values PhonePe Transactions and PhonePe Transaction History Cache both report for one
+    """The 22 values PhonePe Transactions and PhonePe Transaction History Cache both report for one
     transaction (Created to Original Transaction ID), from its parsed tstore data and instruments."""
     context_info = _dict(tstore.get('context'))
     name, vpa, phone, party_type, biller = _party(tstore, txn_type)
@@ -661,7 +662,6 @@ def _transaction_fields(created, updated, txn_type, state, tstore, instruments, 
         _rupees(_amount(tstore, txn_type)), _amount(tstore, txn_type),
         name, vpa, phone, party_type, biller, _value(context_info.get('message')),
         _value(context_info.get('transferMode')), _join(_instrument(i, accounts) for i in instruments),
-        _named((i.get('type') for i in instruments), _HISTORY_INSTRUMENTS),
         _join(i.get('utr') for i in instruments), _value(response),
         _value(tstore.get('processed.errorCode')), _details(tstore, txn_type), _value(txn_id),
         _value(reference), _value(tstore.get('globalPaymentId')),
@@ -708,7 +708,7 @@ def get_phonepe_transactions(context):
         ('Amount (INR)', 'number'), 'Amount (paise, as stored)', 'Counterparty', 'Counterparty UPI ID',
         'Counterparty Phone',
         'Counterparty Type (as stored)', 'Biller Account', 'Message', 'Transfer Mode (as stored)',
-        'Owner Instruments', 'History Instruments', 'UTR', 'Response Code (as stored)',
+        'Owner Instruments', 'UTR', 'Response Code (as stored)',
         'Error Code (as stored)', 'Details',
         'Transaction ID', 'Payment Reference', 'Global Payment ID', 'Original Transaction ID', 'Source File',
     )
@@ -1150,12 +1150,12 @@ def get_phonepe_transaction_cache(context):
                         _text(entry.get('contactData')), _text(entry.get('name')), _text(entry.get('cbsName')),
                         _text(entry.get('contactDisplayName')), _json_text(entry.get('showOnHistory')), source))
 
-    data_headers = (  # the first 23 are PhonePe Transactions' columns in its order, without History Category
+    data_headers = (  # the first 22 are PhonePe Transactions' columns in its order, without History Category
         ('Created', 'datetime'), ('Updated', 'datetime'), 'Type (as stored)', 'State (as stored)',
         ('Amount (INR)', 'number'), 'Amount (paise, as stored)', 'Counterparty', 'Counterparty UPI ID',
         'Counterparty Phone',
         'Counterparty Type (as stored)', 'Biller Account', 'Message', 'Transfer Mode (as stored)',
-        'Owner Instruments', 'History Instruments', 'UTR', 'Response Code (as stored)',
+        'Owner Instruments', 'UTR', 'Response Code (as stored)',
         'Error Code (as stored)', 'Details',
         'Transaction ID', 'Payment Reference', 'Global Payment ID', 'Original Transaction ID',
         'Contact Data (as stored)', 'Name (as stored)', 'CBS Name (as stored)',
@@ -1169,8 +1169,9 @@ _QUEUE_VERSIONED = 0x80000001
 
 
 def _queue_elements(raw):
-    """The elements of a queue file in Square Tape's QueueFile layout, oldest first; None when ``raw``
-    is not one.
+    """The elements of a queue file in Square Tape's QueueFile layout, oldest first, and the element
+    count its header declares; None when ``raw`` is not one. Fewer elements than declared are returned
+    when the rest cannot be read (a file imaged mid-write).
 
     The versioned header is 32 bytes (marker 0x80000001, file length and the first and last element
     positions as 8 bytes each, element count as 4), the legacy one 16 bytes (file length, element
@@ -1217,7 +1218,7 @@ def _queue_elements(raw):
             break
         elements.append(ring(position + 4, size))
         position = wrap(position + 4 + size)
-    return elements
+    return elements, count
 
 
 def _events(value, depth=0):
@@ -1273,10 +1274,14 @@ def get_phonepe_app_events(context):
     for path, _relative in _found(context, _is_event_queue):
         sources.append(path)
         source = context.get_relative_path(path)
-        elements = _queue_elements(_bytes(path))
-        if elements is None:
+        queue = _queue_elements(_bytes(path))
+        if queue is None:
             logfunc(f'PhonePe: {source} is not in the queue file layout')
             continue
+        elements, declared = queue
+        if len(elements) < declared:
+            logfunc(f'PhonePe App Events: the header of {source} declares {declared} elements but '
+                    f'{len(elements)} were read; the rest are not reported')
         unread = 0
         for element in elements:
             try:

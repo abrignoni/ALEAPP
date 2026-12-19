@@ -166,7 +166,7 @@
           "*/com.phonepe.app/cache/*event_cache*",
           "*/com.phonepe.app/files/*_uil_data*"
         ],
-        "file_count": 6,
+        "file_count": 7,
         "expected_output": {
           "headers": [],
           "data": []
