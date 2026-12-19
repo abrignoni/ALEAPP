@@ -48,6 +48,9 @@ __artifacts_v2__ = {
                   '*/com.shazam.android/cache/image_cache/*'),
         "output_types": ['html', 'tsv', 'timeline', 'lava', 'kml'],
         "artifact_icon": "music",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 1 row, older library.db layout",
+        },
     },
     "shazam_tracks": {
         "name": "Shazam Tracks",
@@ -78,6 +81,9 @@ __artifacts_v2__ = {
                   '*/com.shazam.android/cache/image_cache/*'),
         "output_types": "standard",
         "artifact_icon": "disc",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 0 rows, no track table",
+        },
     },
     "shazam_http_cache": {
         "name": "Shazam HTTP Cache",
@@ -112,6 +118,9 @@ __artifacts_v2__ = {
                   '*/com.shazam.android/databases/library.db*'),
         "output_types": "standard",
         "artifact_icon": "api",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 4 rows",
+        },
     },
     "shazam_offline_request_queue": {
         "name": "Shazam Offline Request Queue",
@@ -132,6 +141,9 @@ __artifacts_v2__ = {
         "paths": ('*/com.shazam.android/databases/guaranteed_requests.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "clock",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 0 rows, guaranteed_requests empty",
+        },
     },
     "shazam_app_state": {
         "name": "Shazam App State",
@@ -161,6 +173,9 @@ __artifacts_v2__ = {
         "paths": ('*/com.shazam.android/shared_prefs/com.shazam.android_preferences.xml',),
         "output_types": "standard",
         "artifact_icon": "settings",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 22 rows",
+        },
     },
     "shazam_cached_content": {
         "name": "Shazam Cached Content",
@@ -204,6 +219,9 @@ __artifacts_v2__ = {
                   '*/com.shazam.android/databases/library.db*'),
         "output_types": "standard",
         "artifact_icon": "cloud-download",
+        "sample_data": {
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 0 rows, no home_screen_announcement table",
+        },
     },
 }
 
