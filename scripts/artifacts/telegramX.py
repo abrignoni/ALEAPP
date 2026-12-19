@@ -75,7 +75,9 @@ __artifacts_v2__ = {
                   'the stored format version. No password, login key or authorization key is reported. A chat is '
                   "listed when TDLib's dialogs table or messages table holds it. Chat Type follows the chat "
                   "identifier's range (DialogId::get_type): Private chat, Group (a basic group), Channel or "
-                  'Supergroup (a channel record whose is_megagroup flag is set), or Secret chat. Chat Name is the '
+                  'Supergroup (a channel record whose is_megagroup flag is set), or Secret chat; it is Invalid chat '
+                  'ID for 0, for the two zero offsets of the channel and secret chat ranges, and for an identifier '
+                  'outside every range. Chat Name is the '
                   "user's first and last name, the group's or channel's title, or the other user's name for a secret "
                   'chat, from the records in the common table; it is blank when TDLib keeps no record. Messages '
                   'counts the rows of the messages table for the chat, and First Message and Last Message are the '
@@ -219,6 +221,9 @@ ADD_MESSAGE_TEXT_FLAGS = 49
 ZERO_CHANNEL_ID = -1000000000000
 ZERO_SECRET_CHAT_ID = -2000000000000
 MAX_CHAT_ID = 999999999999
+MAX_USER_ID = (1 << 40) - 1
+MAX_MONOFORUM_CHANNEL_ID = 3000000000000
+INVALID_CHAT = 'Invalid chat ID'
 MAX_CHANNEL_ID = 1000000000000 - (1 << 31)
 SERVER_ID_SHIFT = 20
 
@@ -526,9 +531,9 @@ def _store(context, folder, files):
     if os.path.exists(files['database'] + '-wal'):
         store['sources'].append(files['database'] + '-wal')
     try:
-        connection = sqlite3.connect(Path(output).as_uri() + '?mode=ro&immutable=1', uri=True)
+        connection = sqlite3.connect(Path(os.path.abspath(output)).as_uri() + '?mode=ro&immutable=1', uri=True)
         connection.execute('SELECT count(*) FROM sqlite_master').fetchone()
-    except sqlite3.Error as error:
+    except (sqlite3.Error, ValueError) as error:
         store['state'] = 'not read: the decrypted database does not open'
         logfunc(f'Telegram X: {relative}/db.sqlite decrypted but did not open ({type(error).__name__})')
         return store
@@ -648,16 +653,21 @@ def _secret_chat_user(data):
 
 
 def _chat_kind(dialog_id):
-    """DialogId::get_type, as a label."""
+    """DialogId::get_type, as a label. Zero and the two zero offsets are no chat's identifier (ChatId, ChannelId
+    and SecretChatId 0 are not valid), and an identifier outside every range has no type."""
+    if dialog_id in (0, ZERO_CHANNEL_ID, ZERO_SECRET_CHAT_ID):
+        return INVALID_CHAT
     if dialog_id > 0:
-        return 'Private chat'
+        return 'Private chat' if dialog_id <= MAX_USER_ID else INVALID_CHAT
     if -MAX_CHAT_ID <= dialog_id:
         return 'Group'
-    if ZERO_CHANNEL_ID - MAX_CHANNEL_ID <= dialog_id != ZERO_CHANNEL_ID:
+    if ZERO_CHANNEL_ID - MAX_CHANNEL_ID <= dialog_id:
         return 'Channel'
-    if ZERO_SECRET_CHAT_ID - (1 << 31) <= dialog_id != ZERO_SECRET_CHAT_ID:
+    if ZERO_SECRET_CHAT_ID - (1 << 31) <= dialog_id:
         return 'Secret chat'
-    return 'Channel'
+    if ZERO_CHANNEL_ID - MAX_MONOFORUM_CHANNEL_ID <= dialog_id:
+        return 'Channel'
+    return INVALID_CHAT
 
 
 def _user_name(user):
@@ -667,6 +677,8 @@ def _user_name(user):
 def _chat(store, dialog_id):
     """(type, name) of a chat."""
     kind = _chat_kind(dialog_id)
+    if kind == INVALID_CHAT:
+        return kind, ''
     if kind == 'Private chat':
         user = store['users'].get(dialog_id)
         return kind, _user_name(user) if user else ''
@@ -975,6 +987,7 @@ def _first_last_dates(store):
     None when the messages table cannot be read."""
     failed = []
     found = {}
+    undated = 0
     for dialog_id, message_id, data in _stream(store, 'SELECT dialog_id, message_id, data FROM messages',
                                                'messages table', failed):
         if not isinstance(dialog_id, int):
@@ -990,8 +1003,15 @@ def _first_last_dates(store):
         if date is not None:
             first = date if first is None else min(first, date)
             last = date if last is None else max(last, date)
+        else:
+            undated += 1
         found[dialog_id] = (count + 1, first, last)
-    return None if failed else found
+    if failed:
+        return None
+    if undated:
+        logfunc(f"Telegram X: {store['relative']}: {undated} message record(s) have no readable date; they are "
+                'counted in Messages but First Message and Last Message leave them out')
+    return found
 
 
 @artifact_processor

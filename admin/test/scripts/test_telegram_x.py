@@ -399,6 +399,10 @@ class TelegramX(unittest.TestCase):
         kind = module._chat_kind  # pylint: disable=protected-access
         self.assertEqual([kind(5), kind(-5), kind(-1000000000005), kind(-2000000000000 + 5)],
                          ['Private chat', 'Group', 'Channel', 'Secret chat'])
+        monoforum = -1000000000000 - (1000000000000 + (1 << 31) + 1)
+        self.assertEqual([kind(monoforum), kind(-1000000000000 - 3000000000000)], ['Channel'] * 2)
+        self.assertEqual({kind(0), kind(-1000000000000), kind(-2000000000000), kind(1 << 40),
+                          kind(-1000000000000 - 3000000000000 - 1)}, {'Invalid chat ID'})
 
     def test_a_value_of_255_bytes_is_read_and_a_bad_field_is_not_called_a_checksum_failure(self):
         path = str(self.root / 'td.binlog')
@@ -482,6 +486,39 @@ class TelegramX(unittest.TestCase):
         messages = self._run('telegram_x_messages', self._account(rows=rows))[1]
         self.assertEqual(messages[0][col('Text')], 'Hello')
         self.assertTrue(messages[0][col('Decoding Note')].startswith('the record is damaged after the text'))
+
+
+    def test_a_zero_chat_id_is_not_given_a_type(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(0, server(1), fixture.ALICE, fixture.message(server(1), fixture.T0, sender=fixture.ALICE, text='X'))]
+        messages = self._run('telegram_x_messages', self._account(rows=rows, dialogs=()))[1]
+        col = MESSAGE_HEADERS.index
+        self.assertEqual((messages[0][col('Chat Type')], messages[0][col('Chat Name')]), ('Invalid chat ID', ''))
+
+    def test_a_relative_report_folder_still_opens_the_database(self):
+        files = self._account()
+        previous = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        context = SimpleNamespace(get_files_found=lambda: files, get_report_folder=lambda: 'relative_report',
+                                  get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
+        with mock.patch.object(module, 'logfunc', lambda _: None):
+            rows = module.telegram_x_accounts.__wrapped__(context)[1]
+        self.assertEqual(rows[0][5], 'read')
+
+    def test_chats_log_records_whose_date_cannot_be_read(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), fixture.ALICE, fixture.message(server(1), fixture.T0, sender=fixture.ALICE,
+                                                                          text='Dated')),
+                (fixture.ALICE, server(2), fixture.ALICE, None),
+                (fixture.ALICE, server(3), fixture.ALICE, fixture.message(server(4), fixture.T0 + 9,
+                                                                          sender=fixture.ALICE, text='Wrong id'))]
+        _, chats, _, log = self._run('telegram_x_chats', self._account(rows=rows, dialogs=(fixture.ALICE,)))
+        alice = [row for row in chats if row[4] == fixture.ALICE][0]
+        self.assertEqual((alice[7], alice[1], alice[0]), (3, utc(fixture.T0), utc(fixture.T0)))
+        self.assertIn('Telegram X: data/data/org.thunderdog.challegram/files/tdlib: 2 message record(s) have no '
+                      'readable date; they are counted in Messages but First Message and Last Message leave them out',
+                      log)
 
 
 
