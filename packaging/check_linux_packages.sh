@@ -38,7 +38,9 @@ if [ "$got" != "$WANT" ]; then
   echo "::error::the installed .deb reports '$got', expected '$WANT'"
   exit 1
 fi
-echo "==> the installed .deb reports '$got'"
+# --selfcheck loads the window and every artifact, which --version never touches.
+xvfb-run -a aleapp --selfcheck </dev/null
+echo "==> the installed .deb reports '$got' and passes its self-check"
 sudo apt-get remove -y -q aleapp </dev/null
 if [ -e /usr/lib/aleapp ] || [ -e /usr/bin/aleapp ]; then
   echo "::error::removing the .deb left files behind"
@@ -53,15 +55,17 @@ if rpm -qp --provides "$RPM" | grep -F '.so'; then
   exit 1
 fi
 docker run --rm -v "$PWD/dist:/pkgs:ro" -e WANT="$WANT" -e RPM="$(basename "$RPM")" \
-  fedora:latest bash -euo pipefail -c '
+  fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c bash -euo pipefail -c '
     cat /etc/fedora-release
-    dnf install -y -q "/pkgs/$RPM"
+    # The bare image has no fonts, which Tk needs for --selfcheck; a Fedora desktop has them.
+    dnf install -y -q /usr/bin/xvfb-run fontconfig dejavu-sans-fonts "/pkgs/$RPM"
     got="$(aleapp --version)"
     if [ "$got" != "$WANT" ]; then
       echo "::error::the installed .rpm reports [$got], expected [$WANT]"
       exit 1
     fi
-    echo "==> the installed .rpm reports [$got]"
+    xvfb-run -a aleapp --selfcheck
+    echo "==> the installed .rpm reports [$got] and passes its self-check"
     dnf remove -y -q aleapp
     if [ -e /usr/lib/aleapp ] || [ -e /usr/bin/aleapp ]; then
       echo "::error::removing the .rpm left files behind"

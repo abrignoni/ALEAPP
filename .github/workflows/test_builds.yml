@@ -196,7 +196,7 @@ jobs:
       - name: Packaging tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q rpm desktop-file-utils
+          sudo apt-get install -y -q rpm desktop-file-utils xvfb
 
       - name: Download the folder build
         uses: actions/download-artifact@v8
