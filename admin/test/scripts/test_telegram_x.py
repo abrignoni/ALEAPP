@@ -400,6 +400,58 @@ class TelegramX(unittest.TestCase):
         self.assertEqual([kind(5), kind(-5), kind(-1000000000005), kind(-2000000000000 + 5)],
                          ['Private chat', 'Group', 'Channel', 'Secret chat'])
 
+    def test_a_value_of_255_bytes_is_read_and_a_bad_field_is_not_called_a_checksum_failure(self):
+        path = str(self.root / 'td.binlog')
+        long_value = b'V' * 255
+        fixture.build_binlog(path, b'K' * 32, extra_events=(
+            (0x1f18, fixture._key_value(b'long', long_value)),  # pylint: disable=protected-access
+            (0x1f18, b'\xff\0\0\0')))
+        _, config_pmc, note = module._read_binlog(path)  # pylint: disable=protected-access
+        self.assertEqual(config_pmc[b'long'], long_value)
+        self.assertEqual(note, '1 binlog key-value event(s) could not be decoded and were skipped')
+
+    def test_a_missing_common_table_is_logged(self):
+        files = self._account(common_table=False)
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][5], 'read')
+        self.assertTrue(any('has no common table; user and chat names are blank' in line for line in log))
+
+    def test_messages_alone_logs_a_missing_messages_table(self):
+        _, rows, _, log = self._run('telegram_x_messages', self._account(messages_table='missing'))
+        self.assertEqual(rows, [])
+        self.assertTrue(any('tdlib: db.sqlite has no messages table' in line for line in log))
+
+    def test_a_messages_table_that_fails_part_way_lists_nothing_from_it(self):
+        files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32)
+        self._run('telegram_x_accounts', files)
+        store = next(s for s in module._stores.values() if s['folder'] == 'tdlib')  # pylint: disable=protected-access
+        real = store['connection']
+
+        class Failing:
+            def __init__(self, cursor):
+                self.cursor, self.calls = cursor, 0
+
+            def fetchmany(self, size):
+                self.calls += 1
+                if self.calls > 1:
+                    raise sqlite3.DatabaseError('database disk image is malformed')
+                return self.cursor.fetchmany(min(size, 2))
+
+        class Connection:
+            def execute(self, sql, *args):
+                cursor = real.execute(sql, *args)
+                return Failing(cursor) if 'data FROM messages' in sql else cursor
+
+        store['connection'] = Connection()
+        _, messages, _, log = self._run('telegram_x_messages', files)
+        self.assertEqual({row[MESSAGE_HEADERS.index('Account Folder')] for row in messages}, {'tdlib1'})
+        self.assertTrue(any('tdlib: the messages table could not be read (DatabaseError)' in line for line in log))
+        self.assertFalse(any('could not be read and are not listed' in line for line in log))
+        _, chats, _, _ = self._run('telegram_x_chats', files)
+        broken = [row for row in chats if row[2] == 'tdlib']
+        self.assertTrue(broken and all(row[7] == '' for row in broken))
+
+
 
 if __name__ == '__main__':
     unittest.main()

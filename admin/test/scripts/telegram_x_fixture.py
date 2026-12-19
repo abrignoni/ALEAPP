@@ -231,7 +231,7 @@ def _messages():
 
 def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG, SUPERGROUP_DIALOG,
                                                      SECRET_DIALOG, BOB), sender_column=True, broken_common=False,
-                         messages_table='normal', extra_common=(), dialogs_table=True):
+                         messages_table='normal', extra_common=(), dialogs_table=True, common_table=True):
     """A plain SQLite file with 80 bytes reserved at the end of each page, as SQLCipher 4 leaves.
 
     broken_common renames common.v, so `SELECT k, v FROM common` fails as on a damaged table.
@@ -289,6 +289,8 @@ def build_plain_database(path, rows=None, dialogs=(ALICE, -GROUP, CHANNEL_DIALOG
         connection.execute('DROP TABLE messages')
     if not dialogs_table:
         connection.execute('DROP TABLE dialogs')
+    if not common_table:
+        connection.execute('DROP TABLE common')
     connection.commit()
     connection.close()
 
@@ -328,8 +330,9 @@ def _key_value(key, value):
 
 
 def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv=b'I' * 16, damaged=False,
-                 tail=b''):
-    """tail: bytes written after the last event, inside the encrypted stream."""
+                 tail=b'', extra_events=()):
+    """tail: bytes written after the last event, inside the encrypted stream.
+    extra_events: (event type, body) pairs added after the others."""
     derived = hashlib.pbkdf2_hmac('sha256', key, salt, 2, 32)
     key_hash = hmac.new(derived, b'cucumbers everywhere', hashlib.sha256).digest()
     head = _event(1, -3, tl_uint(0) + tl_bytes(salt) + tl_bytes(iv) + tl_bytes(key_hash))
@@ -342,6 +345,7 @@ def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv
     ]
     if my_id is not None:
         events.append(_event(5, 0x1f18, _key_value(b'my_id', f'I{my_id}'.encode())))
+    events += [_event(10 + index, event_type, body) for index, (event_type, body) in enumerate(extra_events)]
     stream = b''.join(events) + tail
     if damaged:
         stream = stream[:-1] + bytes([stream[-1] ^ 0xff])
@@ -352,7 +356,7 @@ def build_binlog(path, sqlite_key, my_id=ME, key=b'cucumber', salt=b'B' * 32, iv
 
 def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=b'cucumber', binlog_sqlite_key=None,
                   sender_column=True, dialogs=None, broken_common=False, messages_table='normal', extra_common=(),
-                  dialogs_table=True):
+                  dialogs_table=True, common_table=True):
     """Write td.binlog and an encrypted db.sqlite into folder; return their paths.
 
     binlog_sqlite_key, when given, is the sqlite_key written to td.binlog instead of the database's own.
@@ -366,7 +370,7 @@ def build_account(folder, sqlite_key=b'K' * 32, my_id=ME, rows=None, binlog_key=
         extra = {} if dialogs is None else {'dialogs': dialogs}
         build_plain_database(plain, rows=rows, sender_column=sender_column, broken_common=broken_common,
                              messages_table=messages_table, extra_common=extra_common,
-                             dialogs_table=dialogs_table, **extra)
+                             dialogs_table=dialogs_table, common_table=common_table, **extra)
         encrypt_sqlcipher(plain, database, sqlite_key)
     return binlog, database
 

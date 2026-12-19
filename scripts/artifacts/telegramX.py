@@ -347,10 +347,12 @@ class _Reader:
 
 def _tl_bytes(data, pos):
     size, head = data[pos], 1
+    if size == 255:
+        raise ValueError('bad bytes field')
     if size == 254:
         size, head = int.from_bytes(data[pos + 1:pos + 4], 'little'), 4
     end = pos + head + size
-    if size == 255 or end > len(data):
+    if end > len(data):
         raise ValueError('bad bytes field')
     return data[pos + head:end], end + (-(head + size) % 4)
 
@@ -377,7 +379,7 @@ def _read_binlog(path):
         data = binlog_file.read()
     live = {}
     stream = data
-    damaged = 0
+    damaged = undecoded = 0
     stop = []
     for offset, event, crc_ok in _binlog_events(data):
         event_type = struct.unpack('<i', event[12:16])[0]
@@ -411,10 +413,12 @@ def _read_binlog(path):
                 key, pos = _tl_bytes(body, 0)
                 value, _ = _tl_bytes(body, pos)
             except (ValueError, IndexError):
-                damaged += 1
+                undecoded += 1
                 continue
             stores[event_type][key] = value
     notes = [f'{damaged} binlog event(s) failed their checksum and were skipped'] if damaged else []
+    if undecoded:
+        notes.append(f'{undecoded} binlog key-value event(s) could not be decoded and were skipped')
     if stop and stop[0] < len(stream):
         notes.append(f'replay stopped after {stop[0]} of {len(stream)} bytes at an event with an invalid size; '
                      'the events after it were not read, so a later change to the values read may be missing')
@@ -545,10 +549,26 @@ def _rows(store, sql, what):
         return None
 
 
+def _stream(store, sql, what, failed):
+    """The rows of a query on the account's database, fetched in batches. When the query fails part way,
+    the failure is logged and True is appended to failed; the caller discards what it built from the rows."""
+    try:
+        cursor = store['connection'].execute(sql)
+        while True:
+            batch = cursor.fetchmany(500)
+            if not batch:
+                return
+            yield from batch
+    except sqlite3.Error as error:
+        logfunc(f"Telegram X: {store['relative']}: the {what} could not be read ({type(error).__name__})")
+        failed.append(True)
+
+
 def _read_common(store):
     """Users, groups, channels and secret chats from the common key-value table."""
     connection = store['connection']
     if 'common' not in _tables(connection):
+        logfunc(f"Telegram X: {store['relative']}: db.sqlite has no common table; user and chat names are blank")
         return
     failed = 0
     try:
@@ -943,11 +963,10 @@ def telegram_x_chats(context):
 def _first_last_dates(store):
     """{dialog_id: (rows, earliest date, latest date)} over the message records whose date could be read;
     None when the messages table cannot be read."""
-    rows = _rows(store, 'SELECT dialog_id, message_id, data FROM messages', 'messages table')
-    if rows is None:
-        return None
+    failed = []
     found = {}
-    for dialog_id, message_id, data in rows:
+    for dialog_id, message_id, data in _stream(store, 'SELECT dialog_id, message_id, data FROM messages',
+                                               'messages table', failed):
         if not isinstance(dialog_id, int):
             continue
         count, first, last = found.get(dialog_id, (0, None, None))
@@ -962,7 +981,7 @@ def _first_last_dates(store):
             first = date if first is None else min(first, date)
             last = date if last is None else max(last, date)
         found[dialog_id] = (count + 1, first, last)
-    return found
+    return None if failed else found
 
 
 @artifact_processor
@@ -972,14 +991,19 @@ def telegram_x_messages(context):
     unread = no_chat = 0
     for store in stores:
         connection = store['connection']
-        if connection is None or 'messages' not in _tables(connection):
+        if connection is None:
+            continue
+        if 'messages' not in _tables(connection):
+            logfunc(f"Telegram X: {store['relative']}: db.sqlite has no messages table")
             continue
         names = {}
+        start, store_unread, store_no_chat = len(data_list), unread, no_chat
+        failed = []
         columns = {row[1] for row in connection.execute('PRAGMA table_info(messages)')}
         sender_column = 'sender_user_id' if 'sender_user_id' in columns else 'NULL'
-        rows = _rows(store, f'SELECT dialog_id, message_id, {sender_column}, data FROM messages '
-                            'ORDER BY dialog_id, message_id', 'messages table')
-        for dialog_id, message_id, sender_id, data in rows or ():
+        rows = _stream(store, f'SELECT dialog_id, message_id, {sender_column}, data FROM messages '
+                              'ORDER BY dialog_id, message_id', 'messages table', failed)
+        for dialog_id, message_id, sender_id, data in rows:
             if not isinstance(dialog_id, int):
                 no_chat += 1
                 continue
@@ -1003,6 +1027,10 @@ def telegram_x_messages(context):
                 message['text'], store['folder'], store['user'], dialog_id, kind, server_id,
                 sender_id, message['content'], _forwarded_from(store, origin),
                 'Yes' if message['pinned'] else 'No', message['note'], f"{store['folder']} {store['user']} {dialog_id}"))
+        if failed:
+            # the messages table could not be read to the end: list none of this account's messages
+            del data_list[start:]
+            unread, no_chat = store_unread, store_no_chat
     if unread:
         logfunc(f'Telegram X: {unread} message record(s) could not be read and are not listed')
     if no_chat:
