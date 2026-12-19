@@ -685,6 +685,33 @@ class TelegramX(unittest.TestCase):
         self.assertTrue(all(row[col('Thread')].startswith('tdlib 0 ') for row in messages))
 
 
+    def test_two_inputs_with_the_same_account_folder_are_told_apart_on_every_artifact(self):
+        files = self._account() + self._account(folder='second_extraction/data/data')
+        expected = {'data/data/org.thunderdog.challegram/files/tdlib',
+                    'second_extraction/data/data/org.thunderdog.challegram/files/tdlib'}
+        self.assertEqual({row[0] for row in self._run('telegram_x_accounts', files)[1]}, expected)
+        self.assertEqual({row[2] for row in self._run('telegram_x_chats', files)[1]}, expected)
+        self.assertEqual({row[0] for row in self._run('telegram_x_users', files)[1]}, expected)
+        messages = self._run('telegram_x_messages', files)[1]
+        self.assertEqual({row[MESSAGE_HEADERS.index('Account Folder')] for row in messages}, expected)
+
+    def test_a_null_message_id_keeps_the_record_with_a_note(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, None, fixture.ALICE, fixture.message(server(5), fixture.T0 + 50, sender=fixture.ALICE,
+                                                                     text='No id column')),
+                (fixture.ALICE, server(1), fixture.ALICE, fixture.message(server(1), fixture.T0, sender=fixture.ALICE,
+                                                                          text='Checked'))]
+        col = MESSAGE_HEADERS.index
+        files = self._account(rows=rows, dialogs=(fixture.ALICE,))
+        messages = {row[col('Text')]: row for row in self._run('telegram_x_messages', files)[1]}
+        self.assertEqual(messages['No id column'][col('Message ID')], 5)
+        self.assertEqual(messages['No id column'][col('Decoding Note')],
+                         "the message_id column is empty, so the record's identifier could not be checked")
+        self.assertEqual(messages['Checked'][col('Decoding Note')], '')
+        alice = [row for row in self._run('telegram_x_chats', files)[1] if row[4] == fixture.ALICE][0]
+        self.assertEqual((alice[7], alice[0], alice[1]), (2, utc(fixture.T0 + 50), utc(fixture.T0)))
+
+
 
 if __name__ == '__main__':
     unittest.main()

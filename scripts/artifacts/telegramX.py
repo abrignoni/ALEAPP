@@ -42,7 +42,9 @@ __artifacts_v2__ = {
                   'of the binlog was read. TDLib objects are read in the order their parse() functions read them, for '
                   'the stored format version. No password, login key or authorization key is reported. User ID is the'
                   " my_id option TDLib keeps in the binlog; Name and Phone come from that user's stored record in "
-                  'db.sqlite, and are blank when it has none. Database says whether db.sqlite was read, or why not; '
+                  'db.sqlite, and are blank when it has none. Account Folder is the tdlib folder name, or the '
+                  "account's path in the input when two accounts there share the folder name and Android user. "
+                  'Database says whether db.sqlite was read, or why not; '
                   'a database in which any page fails authentication is not read. '
                   'Chats counts the distinct chat identifiers in the dialogs and messages tables, and Messages the rows of the '
                   'messages table; each is blank when a table it needs is missing or cannot be read, and the log '
@@ -125,7 +127,8 @@ __artifacts_v2__ = {
                   "MessageContentType name; Text is read for Text messages only, so a photo's or video's caption is "
                   'not shown. Forwarded From names the original sender, chat, hidden sender name or signature that '
                   'the forward information holds. Decoding Note names the field that stopped this parser before the '
-                  'content, when one did, or says that the record is damaged. Scheduled messages, stories, the files '
+                  'content, when one did, or says that the record is damaged, or that an empty message_id column left '
+                  "the record's identifier unchecked. Scheduled messages, stories, the files "
                   'and notification_groups tables, and the media files in the account folders (profile_photos, '
                   "stickers, documents and the like) are not read, so a message's media is not linked. Thread joins "
                   'the account folder, Android user and chat identifier for the conversation view; when two accounts '
@@ -934,6 +937,7 @@ def _stores_of(context):
     for store in stores:
         ambiguous = pairs[(store['folder'], store['user'])] > 1
         store['thread'] = store['relative'] if ambiguous else f"{store['folder']} {store['user']}"
+        store['label'] = store['relative'] if ambiguous else store['folder']
     return stores
 
 
@@ -971,7 +975,7 @@ def telegram_x_accounts(context):
             else:
                 rows = _rows(store, 'SELECT count(*) FROM messages', 'messages table')
                 messages = '' if rows is None else rows[0][0]
-        data_list.append((store['folder'], store['user'], store['my_id'] if store['my_id'] is not None else '',
+        data_list.append((store['label'], store['user'], store['my_id'] if store['my_id'] is not None else '',
                           _user_name(user) if user else '', user.get('phone', ''), store['state'], chats, messages,
                           store['relative']))
     data_headers = ('Account Folder', 'Android User', 'User ID', 'Name', 'Phone', 'Database', 'Chats', 'Messages',
@@ -1011,7 +1015,7 @@ def telegram_x_chats(context):
             kind, name = _chat(store, dialog_id)
             # without a readable messages table the count is unknown, not zero
             count, first, last = counts.get(dialog_id, (0, None, None)) if counts is not None else ('', None, None)
-            data_list.append((_utc(last), _utc(first), store['folder'], store['user'], dialog_id, kind, name, count))
+            data_list.append((_utc(last), _utc(first), store['label'], store['user'], dialog_id, kind, name, count))
     data_headers = (('Last Message', 'datetime'), ('First Message', 'datetime'), 'Account Folder', 'Android User',
                     'Chat ID', 'Chat Type', 'Chat Name', 'Messages')
     return data_headers, data_list, _sources(stores)
@@ -1031,7 +1035,7 @@ def _first_last_dates(store):
         date = None
         try:
             message = _message(data) if isinstance(data, bytes) else None
-            if message and message['id'] == message_id and message['date'] > 0:
+            if message and message_id in (None, message['id']) and message['date'] > 0:
                 date = message['date']
         except (ValueError, struct.error):
             pass
@@ -1085,9 +1089,13 @@ def telegram_x_messages(context):
                 message = _message(data) if isinstance(data, bytes) else None
             except (ValueError, struct.error):
                 message = None
-            if message is None or message['id'] != message_id:
+            if message is None or message_id not in (None, message['id']):
                 unread += 1
                 continue
+            note = message['note']
+            if message_id is None:
+                unchecked = "the message_id column is empty, so the record's identifier could not be checked"
+                note = f'{note}; {unchecked}' if note else unchecked
             if not isinstance(sender_id, int) or isinstance(sender_id, bool) or not sender_id:
                 sender_id = message['sender'] or message['sender_dialog'] or ''
             # the record's own identifier: an integer, equal to the column value
@@ -1096,9 +1104,9 @@ def telegram_x_messages(context):
             data_list.append((
                 _utc(message['date']), _utc(message['edit_date']), _utc(forward_date),
                 'Outgoing' if message['outgoing'] else 'Incoming', _sender_name(store, sender_id), chat_name,
-                message['text'], store['folder'], store['user'], dialog_id, kind, server_id,
+                message['text'], store['label'], store['user'], dialog_id, kind, server_id,
                 sender_id, message['content'], _forwarded_from(store, origin),
-                'Yes' if message['pinned'] else 'No', 'Yes' if message['failed'] else 'No', message['note'],
+                'Yes' if message['pinned'] else 'No', 'Yes' if message['failed'] else 'No', note,
                 f"{store['thread']} {dialog_id}"))
         if failed:
             # the messages table could not be read to the end: list none of this account's messages
@@ -1126,7 +1134,7 @@ def telegram_x_users(context):
     for store in stores:
         for user_id in sorted(store['users']):
             user = store['users'][user_id]
-            data_list.append((store['folder'], store['user'], user_id, user['first_name'], user['last_name'],
+            data_list.append((store['label'], store['user'], user_id, user['first_name'], user['last_name'],
                               user['phone'], flag(user['contact']), flag(user['mutual_contact']),
                               flag(user['bot']), flag(user['deleted']),
                               '' if store['my_id'] is None else ('Yes' if user_id == store['my_id'] else 'No')))
