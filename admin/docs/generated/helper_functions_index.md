@@ -26,14 +26,14 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 151 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 110 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 81 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
-| 61 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 60 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
 | 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
 | 42 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 38 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
 | 36 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
 | 35 | `checkabx` | `checkabx(in_path)` | (no docstring) |
+| 24 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
 | 23 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
-| 23 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
 | 19 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
 | 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
