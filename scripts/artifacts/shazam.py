@@ -9,17 +9,19 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Music, Video & News",
-        "notes": "timestamp is Unix milliseconds. Read as seconds every value in the one device "
-                 "tested falls outside the range a date can represent, and read as milliseconds "
+        "notes": "timestamp is Unix milliseconds. Read as seconds every value on the first device "
+                 "tested (not a registered image) falls outside the range a date can represent, and read as milliseconds "
                  "every value falls inside the period the rest of the device supports, so the "
                  "unit is taken from the data rather than from the column name. No value fell on "
                  "midnight in UTC, so the column carries an instant and not a calendar date. The "
                  "conversion is done in this module rather than by the shared helper so the "
-                 "millisecond part is kept. status and unread are reported as stored. The device "
-                 "tested carried no copy of the app binary, so no code mapping any stored value "
+                 "millisecond part is kept in the HTML and TSV output; the LAVA database stores whole "
+                 "seconds. On galaxys10_a10 the one tag timestamp equals the timestamp inside the "
+                 "row's JSON and falls within 13 seconds of the HTTP cache sent times. status and "
+                 "unread are reported as stored. The first device tested carried no copy of the app binary, so no code mapping any stored value "
                  "to a label could be read from the extraction and none is asserted here. "
                  "Latitude and Longitude are reported as stored and no reading of them is "
-                 "asserted. On the one device tested they were populated on 3 of 111 rows and "
+                 "asserted. On the first device tested they were populated on 3 of 111 rows and "
                  "each of those three stored 0.0 in both columns, every place name column was "
                  "empty on every row, and the app's own preferences carry a key recording that "
                  "the coarse location permission had been permanently denied. Those columns are "
@@ -29,27 +31,28 @@ __artifacts_v2__ = {
                  "unexercised. status was SUCCESSFUL on every row tested, so no failed or "
                  "pending recognition was seen and the column is unexercised beyond that value. "
                  "The table's retry count, audio offset and locale columns are not reported: "
-                 "they were constant or empty across the device tested and carry no fact an "
+                 "they were constant or empty across the first device tested and carry no fact an "
                  "examiner can act on. The release date sits in Shazam Tracks rather than being "
                  "repeated per recognition. Cover art is shown when the artwork URL the track "
-                 "row stores hashes to a file present in the app's image cache; on the device "
+                 "row stores hashes to a file present in the app's image cache; on the first device "
                  "tested that resolved 102 of the 109 rows carrying a URL, and a row whose "
                  "artwork is no longer cached is still reported with the cell left empty. "
                  "Artwork is only taken from the image cache inside the same app data directory "
                  "as the database the row came from, so a second Android user's cached file is "
                  "never shown against another user's row. The database uses WAL and the sidecars "
-                 "are matched with it: the tested device held 2 recognitions that are only "
-                 "present once the WAL is applied. The one device tested carried a single copy "
-                 "of the app data directory, so the storage view handling and that scoping were "
+                 "are matched with it: the first device tested held 2 recognitions that are only "
+                 "present once the WAL is applied, and on galaxys10_a10 the main file is a single "
+                 "page and the one recognition is present only once the WAL is applied. Each "
+                 "device tested carried a single copy of the app data directory, so the storage view handling and that scoping were "
                  "exercised against a constructed tree holding the directory at data/data, at "
                  "data/user/0 and at data/user/10 rather than against a real extraction: the two "
-                 "user 0 spellings were read once and the second user was reported separately. An older library.db layout, seen on galaxys10_a10, has no track or artist table and keeps the recognition response as JSON in a json column of the tag row. There Track Title is the title of the JSON track object, Artist its subtitle, and Cover Art URL its images.coverart; on the one such row tested the subtitle equals the {trackartist} value the same object carries. A json value that does not parse leaves those three cells empty, and columns the older tag table lacks (location_city and location_country) are empty.",
+                 "user 0 spellings were read once and the second user was reported separately. A library.db layout seen on galaxys10_a10 (vc 1102100) has no track or artist table and keeps a JSON document in a json column of the tag row. There Track Title is the title of the JSON track object, Artist its subtitle, and Cover Art URL its images.coverart; on the one such row tested the subtitle equals the {trackartist} value the same object carries. A json value that does not parse leaves those three cells empty; that path was exercised on a constructed database only. Columns that tag table lacks (location_city and location_country) are empty. It also has alt, sig and serialized_tag_context columns, NULL on the one row, which are not reported, and artist_track (1 row, not reported), search_result_artist and search_result_track tables, which were empty there and are not read. galaxys10_a10 held no image cache file, so cover art for that layout is code present and unexercised.",
         "paths": ('*/com.shazam.android/databases/library.db*',
                   '*/com.shazam.android/cache/image_cache/*'),
         "output_types": ['html', 'tsv', 'timeline', 'lava', 'kml'],
         "artifact_icon": "music",
         "sample_data": {
-            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 1 row, older library.db layout",
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 1 row, library.db layout with no track table",
         },
     },
     "shazam_tracks": {
@@ -66,7 +69,7 @@ __artifacts_v2__ = {
                  "through track_key. Whether the app can hold a track row with no recognition is "
                  "not established. Artists are joined through the apple_artist_track table on the "
                  "artist_adam_id and artist_id columns, which agreed on 109 of the 110 join rows "
-                 "on the device tested; the one row without a match is reported with the artist "
+                 "on the first device tested (not a registered image); the one row without a match is reported with the artist "
                  "left empty. The artist table is reported through this join rather than as its "
                  "own artifact: it carries no time of its own and nothing beyond the names and "
                  "identifiers shown here. genre_type is reported as stored. release_date is "
@@ -76,7 +79,7 @@ __artifacts_v2__ = {
                  "basis as the recognition timestamp; that table's status column read success on "
                  "every row tested and is not reported. Cover art is shown when the stored "
                  "artwork URL hashes to a file present in the app's image cache in the same app "
-                 "data directory, which resolved 91 of the 98 stored URLs on the device tested. The older library.db layout seen on galaxys10_a10 has no track table; it is logged as holding none, and its tag rows are reported by Shazam Recognitions.",
+                 "data directory, which resolved 91 of the 98 stored URLs on the first device tested. The library.db layout seen on galaxys10_a10 has no track table; it is logged as holding none, and its tag rows are reported by Shazam Recognitions.",
         "paths": ('*/com.shazam.android/databases/library.db*',
                   '*/com.shazam.android/cache/image_cache/*'),
         "output_types": "standard",
@@ -99,21 +102,21 @@ __artifacts_v2__ = {
                  "individually rather than summarised. The cache is a DiskLruCache holding a "
                  "metadata file and a body file per entry. The metadata file records the URL on "
                  "its first line, and the entry file name is the MD5 of that URL, which held for "
-                 "all 417 entries on the device tested, so the URL to file link is read from the "
+                 "all 417 entries on the first device tested (not a registered image), so the URL to file link is read from the "
                  "cache rather than inferred. Where a URL contains a track key or an artist "
-                 "identifier the library database also holds, the track title, or the artist name "
-                 "for an artist identifier, is filled in from that database. The match is on the "
+                 "identifier held in the library database's track or artist table, the track "
+                 "title, or the artist name for an artist identifier, is filled in from that table. The match is on the "
                  "first run of digits in the URL equal to a track key or artist id, wherever in the "
                  "URL that run sits; the URL layout is not read, so an unrelated number that equals "
                  "a key or id would be labelled the same way and the URL column is the value to "
-                 "check the label against. On the device "
+                 "check the label against. On the first device "
                  "tested 196 of 417 URLs carried a known track key and 153 carried a known artist "
                  "identifier, and a URL matching neither is reported with those columns empty. The "
                  "two times are read from response headers the cache itself writes and which name "
                  "their own units in milliseconds; they describe the app's own fetch and not "
-                 "anything a server recorded. Every entry on the device tested was a GET that "
+                 "anything a server recorded. Every entry on both devices tested was a GET that "
                  "returned 200, so the method and status columns were dropped as uniformly "
-                 "constant. The response body is reported by size only and is not decoded here. A library.db without a track or artist table supplies no keys or identifiers from that table.",
+                 "constant. The response body is reported by size only and is not decoded here. A library.db with no track or artist table supplies no labels. On galaxys10_a10 one of the 4 URLs carried the tag row's track key and is reported unlabelled.",
         "paths": ('*/com.shazam.android/cache/OK_HTTP_CACHE/*',
                   '*/com.shazam.android/databases/library.db*'),
         "output_types": "standard",
@@ -129,7 +132,7 @@ __artifacts_v2__ = {
                        "count",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-08-19",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "The stored request is JSON carrying an HTTP method and a URL, and the URL "
@@ -137,7 +140,8 @@ __artifacts_v2__ = {
                  "rather than summarised. The table has no timestamp column, so when a request "
                  "was queued cannot be read from it. The database carries a trigger that deletes "
                  "a row once its retry count reaches ten, so a queue that failed repeatedly "
-                 "leaves nothing behind. On the device tested the table held one row.",
+                 "leaves nothing behind. On the first device tested (not a registered image) the "
+                 "table held one row.",
         "paths": ('*/com.shazam.android/databases/guaranteed_requests.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "clock",
@@ -147,25 +151,27 @@ __artifacts_v2__ = {
     },
     "shazam_app_state": {
         "name": "Shazam App State",
-        "description": "Entries of the Shazam application preferences file, holding the install "
-                       "identifier, the times the app recorded for its last recognition and last "
-                       "foreground, and the flags it kept about its own state",
+        "description": "Entries of the Shazam application preferences file, each with its stored "
+                       "type and value, and a UTC reading for 13 digit long values",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-08-19",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Music, Video & News",
-        "notes": "Every entry in the file is reported with its stored type and value. The file is "
-                 "small and holds the install identifier, the last recognition and last "
+        "notes": "Every entry in the file is reported with its stored type and value. On the first "
+                 "device tested (not a registered image) the file was small and held the install "
+                 "identifier, the last recognition and last "
                  "foreground times and the app's record of which permissions were refused, so it "
                  "is reported whole rather than filtered: dropping keys would misstate what the "
                  "file contains, and the counters it also holds are few. A UTC reading is filled "
                  "in only where the value is a thirteen digit integer, which is the width every "
-                 "value that behaved as a time had on the device tested; the one shorter integer "
+                 "value that behaved as a time had on the first device tested; the one shorter integer "
                  "in the file is left unconverted rather than read as a time it is not. The key "
                  "names are the app's own and several are abbreviated; no meaning is assigned to "
                  "a key beyond what its name states. A value longer than 512 characters is "
-                 "reported by length instead of content. The long values on the device tested were "
+                 "reported by length instead of content. On galaxys10_a10 the two converted values sit "
+                 "under abbreviated keys whose meaning is not established. The long values on the "
+                 "first device tested were "
                  "held under keys that name a configuration and a category mapping; where the app "
                  "gets them is not established. The app also keeps a com.shazam.ams.xml preferences "
                  "file whose keys and values are encrypted: it carries the two androidx security "
@@ -199,11 +205,11 @@ __artifacts_v2__ = {
                  "library database has a SHA-256 equal to the entry name. The two times come "
                  "from the first and second lines of an entry's metadata file, read as Unix "
                  "milliseconds; the first was never later than the second across all 463 "
-                 "metadata files on the device tested, and the file format does not name either "
+                 "metadata files on the first device tested (not a registered image), and the file format does not name either "
                  "of them, so no role is assigned to them. Video cache: the index is read with "
                  "every declared length checked against the bytes actually remaining, so a "
                  "truncated index stops rather than reporting a structure that is not there; on "
-                 "the device tested it declared 50 entries and all 50 parsed, leaving four "
+                 "the first device tested it declared 50 entries and all 50 parsed, leaving four "
                  "trailing bytes unread. Its URLs pointed at Apple video preview hosts and none "
                  "of the 50 carried a track key or artist identifier the library database also "
                  "held, so no entry could be tied to a recognition. The times come from the "
@@ -220,7 +226,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "cloud-download",
         "sample_data": {
-            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 0 rows, no home_screen_announcement table",
+            "galaxys10_a10": "Android 10 | com.shazam.android vc 1102100 | 0 rows, no image_cache or video_cache files and no home_screen_announcement table",
         },
     },
 }
