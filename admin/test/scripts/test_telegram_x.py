@@ -521,6 +521,47 @@ class TelegramX(unittest.TestCase):
                       log)
 
 
+    def test_a_my_id_that_is_no_user_id_leaves_the_owner_unknown(self):
+        for value in ('0', '-1', str(1 << 40)):
+            with self.subTest(my_id=value):
+                module._stores.clear()  # pylint: disable=protected-access
+                files = self._account()
+                fixture.build_binlog(files[0], b'K' * 32, my_id=value)
+                _, rows, _, _ = self._run('telegram_x_accounts', files)
+                self.assertEqual((rows[0][2], rows[0][5]), ('', 'read'))
+                _, users, _, _ = self._run('telegram_x_users', files)
+                self.assertEqual({row[-1] for row in users}, {''})
+
+    def test_a_message_id_that_is_not_a_server_id_leaves_message_id_blank(self):
+        rows = [(fixture.ALICE, 0, fixture.ALICE, fixture.message(0, fixture.T0, sender=fixture.ALICE, text='Zero')),
+                (fixture.ALICE, -(1 << 20), fixture.ALICE,
+                 fixture.message(-(1 << 20), fixture.T0 + 1, sender=fixture.ALICE, text='Negative')),
+                (fixture.ALICE, 7 << 20, fixture.ALICE,
+                 fixture.message(7 << 20, fixture.T0 + 2, sender=fixture.ALICE, text='Server'))]
+        col = MESSAGE_HEADERS.index
+        messages = self._run('telegram_x_messages', self._account(rows=rows))[1]
+        self.assertEqual(sorted((row[col('Text')], row[col('Message ID')]) for row in messages),
+                         [('Negative', ''), ('Server', 7), ('Zero', '')])
+
+    def test_a_messages_schema_that_cannot_be_read_skips_only_that_account(self):
+        files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32)
+        self._run('telegram_x_accounts', files)
+        store = next(s for s in module._stores.values() if s['folder'] == 'tdlib')  # pylint: disable=protected-access
+        real = store['connection']
+
+        class Connection:
+            def execute(self, sql, *args):
+                if sql.startswith('PRAGMA table_info(messages)'):
+                    raise sqlite3.DatabaseError('database disk image is malformed')
+                return real.execute(sql, *args)
+
+        store['connection'] = Connection()
+        _, messages, _, log = self._run('telegram_x_messages', files)
+        self.assertEqual({row[MESSAGE_HEADERS.index('Account Folder')] for row in messages}, {'tdlib1'})
+        self.assertTrue(any('tdlib: the messages table schema could not be read (DatabaseError)' in line
+                            for line in log))
+
+
 
 if __name__ == '__main__':
     unittest.main()

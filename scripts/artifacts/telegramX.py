@@ -114,7 +114,7 @@ __artifacts_v2__ = {
                   'the stored format version. No password, login key or authorization key is reported. Date and '
                   "Edited are the message's date and edit_date (Unix seconds, shown in UTC). Message ID is the server"
                   ' message number, the stored TDLib identifier shifted right by 20 bits; it is blank for a message '
-                  'that has no server number yet (MessageId.h). Sender ID is the sender_user_id column, which holds '
+                  'that has no server number yet or whose identifier is not a valid server one (MessageId::is_server). Sender ID is the sender_user_id column, which holds '
                   'the sending user or, for a message sent as a channel or group, that chat; where that column is '
                   'missing, empty or not a number, it is the sender the message record stores (the user, or the chat a message '
                   'was sent as). A row with no chat identifier is not listed, and the log counts such rows. Direction is Outgoing '
@@ -507,7 +507,7 @@ def _store(context, folder, files):
     if note:
         logfunc(f'Telegram X: {relative}/td.binlog: {note}')
     my_id = re.fullmatch(rb'I(-?[0-9]{1,20})', config_pmc.get(b'my_id', b''))
-    if my_id:  # anything else leaves the owner unknown
+    if my_id and 1 <= int(my_id.group(1)) <= MAX_USER_ID:  # anything else leaves the owner unknown
         store['my_id'] = int(my_id.group(1))
     if 'database' not in files:
         store['state'] = 'not read: no db.sqlite'
@@ -542,6 +542,12 @@ def _store(context, folder, files):
     store['state'] = 'read' + (f' ({note})' if note else '')
     _read_common(store)
     return store
+
+
+def _is_server_id(message_id):
+    """MessageId::is_server: no type bits, positive and not above MessageId::max()."""
+    return (message_id % (1 << SERVER_ID_SHIFT) == 0
+            and 0 < message_id <= ((1 << 31) - 1) << SERVER_ID_SHIFT)
 
 
 def _tables(connection):
@@ -1030,7 +1036,10 @@ def telegram_x_messages(context):
         names = {}
         start, store_unread, store_no_chat = len(data_list), unread, no_chat
         failed = []
-        columns = {row[1] for row in connection.execute('PRAGMA table_info(messages)')}
+        schema = _rows(store, 'PRAGMA table_info(messages)', 'messages table schema')
+        if schema is None:
+            continue
+        columns = {row[1] for row in schema}
         sender_column = 'sender_user_id' if 'sender_user_id' in columns else 'NULL'
         rows = _stream(store, f'SELECT dialog_id, message_id, {sender_column}, data FROM messages '
                               'ORDER BY dialog_id, message_id', 'messages table', failed)
@@ -1050,7 +1059,7 @@ def telegram_x_messages(context):
                 continue
             if not isinstance(sender_id, int) or isinstance(sender_id, bool) or not sender_id:
                 sender_id = message['sender'] or message['sender_dialog'] or ''
-            server_id = message_id >> SERVER_ID_SHIFT if message_id % (1 << SERVER_ID_SHIFT) == 0 else ''
+            server_id = message_id >> SERVER_ID_SHIFT if _is_server_id(message_id) else ''
             origin, forward_date = message['forward'] or (None, None)
             data_list.append((
                 _utc(message['date']), _utc(message['edit_date']), _utc(forward_date),
