@@ -9,6 +9,22 @@ python3 aleapp.py -t zip -i <extraction.zip> -o <output> \
     --custom_artifacts_path scripts/alternate_artifacts
 ```
 
+Add `--custom_artifacts_recursive` to load the modules of every folder under the
+custom artifacts folder as well (`__pycache__` and hidden folders are skipped).
+Two files defining the same artifact key are refused rather than one silently
+replacing the other. The window offers both in Settings, under Custom artifacts.
+
+Custom modules cannot reuse a built-in module filename, artifact key or display
+name. Linked roots are rejected; linked files and subfolders are skipped. A folder
+that cannot be read, a failed import or an invalid artifact declaration stops the
+load and reports the source of the problem. Settings keeps the previously applied
+artifacts if a load fails, and processing cannot start while artifacts are loading.
+
+Each load imports from one validated snapshot of the module file list. Files added
+while loading are considered on the next Apply. Run-log source labels are quoted
+and control characters are escaped, keeping filenames and artifact keys distinct
+from selection-status annotations.
+
 On checkouts that predate `--custom_artifacts_path`, developer tooling
 (batch-leapp) falls back to staging the module into `scripts/artifacts/` for
 the duration of a coverage run and removing it afterwards.
