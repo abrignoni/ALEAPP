@@ -132,7 +132,8 @@ __artifacts_v2__ = {
                   'every message was read through its content, and each decoded text matched the offsets of its '
                   'formatting entities. None of the public images listed in admin/image_manifest.json was checked '
                   'here for Telegram X; the test fixture is synthetic. On the checked extractions Android User held '
-                  'one value, 0, on every row, and Decoding Note was empty on every row. On the extraction with one '
+                  'one value, 0, on every row, Decoding Note was empty on every row, and Send Failed was No on every row '
+                  '(no stored message had is_failed_to_send set). On the extraction with one '
                   'account Account Folder held one value on every row.'),
         "paths": ('*/org.thunderdog.challegram/files/tdlib*/td.binlog',
                   '*/org.thunderdog.challegram/files/tdlib*/db.sqlite*'),
