@@ -250,6 +250,23 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | 9 | `build_track_kml` | `build_track_kml(coords, name='Route')` | Build a route KML (a single LineString of the track) as bytes, offline. |
 | 9 | `render_gps_track_png` | `render_gps_track_png(coords, title='', subtitle='', size=600, pad=46)` | Render a GPS track to PNG bytes, fully offline (no map tiles, no network). |
 
+## `scripts.sqlite_wal`
+
+`scripts/sqlite_wal.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 8 | `rows_not_in_current` | `rows_not_in_current(db_path, query, params=(), key_columns=None, max_states=DEFAULT_MAX_STATES, include=(KIND_COMMITTED,))` | Rows the query returns in another state but not in the current one. |
+| 1 | class `WalStates` | `WalStates(db_path, max_states=DEFAULT_MAX_STATES, include=(KIND_COMMITTED,))` | Open each readable state of a WAL-mode database read-only. |
+| | `WalStates.summary` | `summary(self)` | One line describing what was read and what was not, for the log. |
+| | `WalStates.close` | `close(self)` | (no docstring) |
+| | `WalStates.states` | `states(self)` | Yield a State for each readable state, current first, as the class says. |
+| 0 | class `EarlierRow` | `EarlierRow(values, status, first_state, last_state, first_frame, last_frame, earlier_generation=None, uncommitted=False)` | A row read from another state that the current state does not hold. |
+| 0 | class `EarlierRun` | `EarlierRun()` | The contiguous frames the previous log generation left after the current one. |
+| 0 | class `WalLog` | `WalLog(wal_path, fallback_page_size=0)` | The frame layout of one write-ahead log, as SQLite would validate it. |
+| | `WalLog.image` | `image(self, offset)` | (no docstring) |
+| | `WalLog.frame_header` | `frame_header(self, index)` | (no docstring) |
+
 ## `scripts.sqlite_journal`
 
 `scripts/sqlite_journal.py`
@@ -261,23 +278,6 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | 0 | `integrity_ok` | `integrity_ok(db)` | True when SQLite's integrity check passes on an open database. |
 | 0 | `names_super_journal` | `names_super_journal(journal)` | True when the journal ends with a super-journal name SQLite would read. |
 | 0 | `needs_rollback` | `needs_rollback(error, journal)` | True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database. |
-
-## `scripts.sqlite_wal`
-
-`scripts/sqlite_wal.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 7 | `rows_not_in_current` | `rows_not_in_current(db_path, query, params=(), key_columns=None, max_states=DEFAULT_MAX_STATES, include=(KIND_COMMITTED,))` | Rows the query returns in another state but not in the current one. |
-| 1 | class `WalStates` | `WalStates(db_path, max_states=DEFAULT_MAX_STATES, include=(KIND_COMMITTED,))` | Open each readable state of a WAL-mode database read-only. |
-| | `WalStates.summary` | `summary(self)` | One line describing what was read and what was not, for the log. |
-| | `WalStates.close` | `close(self)` | (no docstring) |
-| | `WalStates.states` | `states(self)` | Yield a State for each readable state, current first, as the class says. |
-| 0 | class `EarlierRow` | `EarlierRow(values, status, first_state, last_state, first_frame, last_frame, earlier_generation=None, uncommitted=False)` | A row read from another state that the current state does not hold. |
-| 0 | class `EarlierRun` | `EarlierRun()` | The contiguous frames the previous log generation left after the current one. |
-| 0 | class `WalLog` | `WalLog(wal_path, fallback_page_size=0)` | The frame layout of one write-ahead log, as SQLite would validate it. |
-| | `WalLog.image` | `image(self, offset)` | (no docstring) |
-| | `WalLog.frame_header` | `frame_header(self, index)` | (no docstring) |
 
 ## `scripts.sqlcipher_decrypt`
 
