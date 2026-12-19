@@ -9,10 +9,14 @@ __artifacts_v2__ = {
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts."
+                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API modules."
                  " Last Updated is the lastUpdate value when the activity has a summary JSON and the "
                  "lastUpdated value otherwise. It is read as Unix milliseconds and shown in UTC; no "
-                 "source for that unit is recorded here.",
+                 "source for that unit is recorded here. On pixel3_a11 the beginTimestamp column of the "
+                 "same table, read the same way, equals startTimeGMT on 3 of 3 rows; that corroborates the "
+                 "unit for lastUpdated and does not prove it. vO2MaxValue is filled only from the summary "
+                 "JSON. It is blank for an activity read from activity_details, even where that table "
+                 "holds a v02MaxValue. The summary JSON path produced no row on the tested images.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -44,20 +48,21 @@ def get_garmin_activities(context):
                    and not str(x).endswith('journal')]
     source_path = str(files_found[0])
     db = open_sqlite_db_readonly(source_path)
-    cursor = db.cursor()
-    # Combine activity_details and activity_summaries (grouped by activityId to drop duplicates)
-    # Some Garmin Connect cache-databases lack some of these tables (pixel7a_a14, vc 8806).
-    present = {row[0] for row in cursor.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table'")}
-    missing = [table for table in ('activity_details', 'activity_summaries') if table not in present]
-    if missing:
-        note = (' Its activity_summaries table is read by Garmin - Cache DB Activities.'
-                if 'activity_summaries' not in missing else '')
-        logfunc(f'Garmin Activities: {context.get_relative_path(source_path)} holds no '
-                f'{", ".join(missing)} {"table" if len(missing) == 1 else "tables"}, so nothing was read from it.{note}')
-        all_rows = []
-    else:
-        try:
+    all_rows = []
+    try:
+        cursor = db.cursor()
+        # Combine activity_details and activity_summaries (grouped by activityId to drop duplicates)
+        # Some Garmin Connect cache-databases lack some of these tables (pixel7a_a14, vc 8806).
+        present = {row[0] for row in cursor.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        missing = [table for table in ('activity_details', 'activity_summaries') if table not in present]
+        if missing:
+            note = (' Its activity_summaries table is read by Garmin - Cache DB Activities.'
+                    if 'activity_summaries' not in missing else '')
+            logfunc(f'Garmin Activities: {context.get_relative_path(source_path)} holds no '
+                    f'{", ".join(missing)} {"table" if len(missing) == 1 else "tables"}, so nothing was read from it.{note}')
+            all_rows = []
+        else:
             cursor.execute('''
             Select *
             from (
@@ -72,10 +77,11 @@ def get_garmin_activities(context):
             group by activityId;
             ''')
             all_rows = cursor.fetchall()
-        except sqlite3.OperationalError as ex:
-            logfunc(f'Garmin Activities: could not query {context.get_relative_path(source_path)}: {ex}')
-            all_rows = []
-    db.close()
+    except sqlite3.DatabaseError as ex:
+        logfunc(f'Garmin Activities: could not query {context.get_relative_path(source_path)}, so no rows were read: {ex}')
+        all_rows = []
+    finally:
+        db.close()
     logfunc(f"Found {len(all_rows)} Garmin Activities")
 
     data_list = []
