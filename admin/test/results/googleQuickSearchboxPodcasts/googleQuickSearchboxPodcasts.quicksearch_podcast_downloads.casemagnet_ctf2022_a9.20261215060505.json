@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "module_name": "googleQuickSearchboxPodcasts",
+    "artifact_name": "Google Quick Search Box - Podcast Downloads",
+    "function_name": "quicksearch_podcast_downloads",
+    "case_number": "casemagnet_ctf2022_a9",
+    "number_of_columns": 13,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 978,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/googleQuickSearchboxPodcasts/testdata.googleQuickSearchboxPodcasts.quicksearch_podcast_downloads.casemagnet_ctf2022_a9.zip",
+    "start_time": "2026-12-15T06:05:05.375930+00:00",
+    "end_time": "2026-12-15T06:05:05.382771+00:00",
+    "run_time_seconds": 0.0001933574676513672,
+    "last_commit": {
+      "hash": "768c686c42339ba63eb96710ead42881f4daa7b6",
+      "author_name": "oceanite",
+      "author_email": "dkristinginting@gmail.com",
+      "date": "2026-12-14T16:43:05+07:00",
+      "message": "Add Google app podcast library, download, queue and progress artifacts"
+    }
+  },
+  "headers": [
+    "Record Time",
+    "Later Record Time",
+    "Published",
+    "Show",
+    "Episode Title",
+    "Duration (seconds)",
+    "Duration",
+    "Local File",
+    "File Size",
+    "Episode ID",
+    "Feed URL",
+    "Audio URL",
+    "Android User"
+  ],
+  "data": [
+    [
+      1644732498,
+      1644732511,
+      1622116800,
+      "Critical Role",
+      "C2E139 Rebirth",
+      12923,
+      "3:35:23",
+      "file:/storage/emulated/0/Android/data/com.google.android.googlequicksearchbox/files/Podcasts/Downloads/1644732498240_dcd660b73c8070f8ef7d846c3caf4c20.m4a",
+      209000183,
+      "7f3498c1-1970-458e-9e0e-5d1cb1e75921",
+      "https://feed.podbean.com/critrole/feed.xml",
+      "https://anchor.fm/s/91c7948/podcast/play/34291487/sponsor/a2ufu95,a7afnja/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fproduction%2Fexports%2F91c7948%2F34291487%2Fdcd660b73c8070f8ef7d846c3caf4c20.m4a",
+      "0"
+    ],
+    [
+      1644731961,
+      1644731966,
+      1636385562,
+      "The Insider",
+      "Dr Matt Pritchard",
+      1747,
+      "0:29:07",
+      "file:/storage/emulated/0/Android/data/com.google.android.googlequicksearchbox/files/Podcasts/Downloads/1644731961262_326bbabe-169f-3991-794b-128e466b341b.m4a",
+      70262979,
+      "bd356f36-1171-429c-ba54-cbccbf43cb03",
+      "https://anchor.fm/s/7137a48/podcast/rss",
+      "https://anchor.fm/s/7137a48/podcast/play/43001443/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2021-10-8%2F326bbabe-169f-3991-794b-128e466b341b.m4a",
+      "0"
+    ]
+  ]
+}
