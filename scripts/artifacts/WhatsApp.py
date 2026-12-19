@@ -411,19 +411,21 @@ __artifacts_v2__ = {
         "description": "The phone-number jid msgstore.db's jid_map links to each LID jid (...@lid), with the wa.db WhatsApp name of that contact",
         "author": "@G33KF, Claude",
         "creation_date": "2026-10-22",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per jid_map row, in lid_row_id order: LID JID is the jid of lid_row_id, Phone JID "
-                 "the jid of jid_row_id, WhatsApp Name the wa_name of the wa.db wa_contacts row whose jid is "
-                 "Phone JID (empty without wa.db or such a row). A side whose jid row is gone reads "
-                 "'no jid row' and the stored row id. Older databases have no jid_map table and give no "
-                 "row. The message and call artifacts of this module match a LID jid through the "
-                 "same table; this artifact lists the links themselves. Of the images listed here only "
-                 "pixel7a_a14 has jid_map rows. Each Android user's msgstore.db is read with the wa.db of "
-                 "its own folder, and copies of one database under several storage views give their shared "
-                 "rows once. A msgstore.db goes to the source paths once it gave rows, and its wa.db once it "
-                 "filled a WhatsApp Name.",
+                 "the jid of jid_row_id. Phone JID is this module's name for that jid; on pixel7a_a14 all 1,701 "
+                 "are numeric @s.whatsapp.net jids, and no WhatsApp source for the name is cited here. WhatsApp "
+                 "Name is the wa_name of the wa.db wa_contacts rows whose jid is Phone JID; when several rows "
+                 "match, their distinct names are joined with a comma. It is empty without wa.db, without such a "
+                 "row, or when the row holds no wa_name. A side whose jid row is gone reads 'no jid row' and the "
+                 "stored row id. A msgstore.db without a jid_map table gives no row. WhatsApp - Call Logs, One To "
+                 "One Messages, Group Messages and Group Details match a LID jid through the same table; this "
+                 "artifact lists the links themselves. Of the images listed here only pixel7a_a14 has jid_map "
+                 "rows. Each Android user's msgstore.db is read with the wa.db of its own folder, and copies of "
+                 "one database under several storage views give their shared rows once. A msgstore.db goes to the "
+                 "source paths once it gave rows, and its wa.db once it filled a WhatsApp Name.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "link",
@@ -431,7 +433,7 @@ __artifacts_v2__ = {
             "hickman_a13": "Android 13 | com.whatsapp | 0 rows",
             "pixel3_a11": "Android 11 | com.whatsapp | 0 rows",
             "pixel3_a12": "Android 12 | com.whatsapp | 0 rows",
-            "pixel7a_a14": "Android 14 | com.whatsapp | 1702 rows",
+            "pixel7a_a14": "Android 14 | com.whatsapp | 1701 rows",
         },
     },
     "get_whatsapp_profile_photos": {
