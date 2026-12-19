@@ -42,7 +42,8 @@ __artifacts_v2__ = {
                   'of the binlog was read. TDLib objects are read in the order their parse() functions read them, for '
                   'the stored format version. No password, login key or authorization key is reported. User ID is the'
                   " my_id option TDLib keeps in the binlog; Name and Phone come from that user's stored record in "
-                  'db.sqlite, and are blank when it has none. Database says whether db.sqlite was read, or why not. '
+                  'db.sqlite, and are blank when it has none. Database says whether db.sqlite was read, or why not; '
+                  'a database in which any page fails authentication is not read. '
                   'Chats counts the distinct chat identifiers in the dialogs and messages tables, and Messages the rows of the '
                   'messages table; each is blank when a table it needs is missing or cannot be read, and the log '
                   'says which. Checked on two private extractions (TDLib format version 57): every database '
@@ -435,7 +436,7 @@ def _read_binlog(path):
 
 
 def _decrypt(context, database_path, raw_key):
-    """(path of a decrypted copy of db.sqlite under the report folder, note), or (None, reason)."""
+    """(path of a decrypted copy of db.sqlite under the report folder, ''), or (None, reason)."""
     digest = hashlib.sha1(database_path.encode('utf-8', 'replace')).hexdigest()[:16]
     # the decrypted copy is the module's own output and stays with the case, never beside the evidence
     output = os.path.join(context.get_report_folder(), 'telegram_x_decrypted', f'{digest}_db.sqlite')
@@ -448,7 +449,8 @@ def _decrypt(context, database_path, raw_key):
                                                raw_key=True)
         if pages and verified:
             if verified != pages:
-                return output, f'{pages - verified} of {pages} pages failed authentication'
+                # a page that fails authentication is still written to the copy, and its records cannot be trusted
+                return None, f'{pages - verified} of {pages} pages failed authentication'
             return output, ''
     return None, 'the sqlite_key in td.binlog does not authenticate it'
 
@@ -527,8 +529,6 @@ def _store(context, folder, files):
         store['state'] = f'not read: {note}'
         logfunc(f'Telegram X: {relative}/db.sqlite not read: {note}')
         return store
-    if note:
-        logfunc(f'Telegram X: {relative}/db.sqlite: {note}')
     if os.path.exists(files['database'] + '-wal'):
         store['sources'].append(files['database'] + '-wal')
     try:
@@ -539,7 +539,7 @@ def _store(context, folder, files):
         logfunc(f'Telegram X: {relative}/db.sqlite decrypted but did not open ({type(error).__name__})')
         return store
     store['connection'] = connection
-    store['state'] = 'read' + (f' ({note})' if note else '')
+    store['state'] = 'read'
     _read_common(store)
     return store
 
@@ -582,7 +582,6 @@ def _stream(store, sql, what, failed):
 
 def _read_common(store):
     """Users, groups, channels and secret chats from the common key-value table."""
-    connection = store['connection']
     tables = _tables(store)
     if tables is None:
         return
@@ -590,13 +589,9 @@ def _read_common(store):
         logfunc(f"Telegram X: {store['relative']}: db.sqlite has no common table; user and chat names are blank")
         return
     failed = 0
-    try:
-        rows = connection.execute('SELECT k, v FROM common').fetchall()
-    except sqlite3.Error as error:
-        logfunc(f"Telegram X: {store['relative']}: the common table could not be read ({type(error).__name__}); "
-                'user and chat names are blank')
-        return
-    for key, value in rows:
+    stopped = []
+    users, chats, secret_users = {}, {}, {}
+    for key, value in _stream(store, 'SELECT k, v FROM common', 'common table', stopped):
         key = key.decode('utf-8', 'replace') if isinstance(key, bytes) else str(key)
         match = _COMMON_KEY.fullmatch(key)
         if not match or not isinstance(value, bytes):
@@ -604,15 +599,21 @@ def _read_common(store):
         kind, number = match.group(1) or match.group(3), int(match.group(2) or match.group(4))
         try:
             if kind == 'us':
-                store['users'][number] = _user(value)
+                users[number] = _user(value)
             elif kind == 'gr':
-                store['chats'][-number] = _basic_group(value)
+                chats[-number] = _basic_group(value)
             elif kind == 'ch':
-                store['chats'][ZERO_CHANNEL_ID - number] = _channel(value)
+                chats[ZERO_CHANNEL_ID - number] = _channel(value)
             else:
-                store['secret_users'][ZERO_SECRET_CHAT_ID + number] = _secret_chat_user(value)
+                secret_users[ZERO_SECRET_CHAT_ID + number] = _secret_chat_user(value)
         except (ValueError, struct.error):
             failed += 1
+    if stopped:
+        logfunc(f"Telegram X: {store['relative']}: user and chat names are blank")
+        return
+    store['users'].update(users)
+    store['chats'].update(chats)
+    store['secret_users'].update(secret_users)
     if failed:
         logfunc(f"Telegram X: {store['relative']}: {failed} user or chat record(s) could not be read")
 
@@ -975,11 +976,12 @@ def telegram_x_chats(context):
             counts = _first_last_dates(store)
         else:
             logfunc(f"Telegram X: {store['relative']}: db.sqlite has no messages table")
-        ids = set(counts or ())
         if counts is None and 'messages' in tables:
-            # the records could not be read: keep the chats the table names, with unknown counts and dates
-            rows = _rows(store, 'SELECT DISTINCT dialog_id FROM messages', 'messages table') or ()
-            ids.update(row[0] for row in rows if isinstance(row[0], int))
+            # the records could not be read: keep the chats and counts the table gives, with unknown dates
+            rows = _rows(store, 'SELECT dialog_id, count(*) FROM messages GROUP BY dialog_id', 'messages table')
+            if rows is not None:
+                counts = {dialog_id: (count, None, None) for dialog_id, count in rows if isinstance(dialog_id, int)}
+        ids = set(counts or ())
         if 'dialogs' in tables:
             rows = _rows(store, 'SELECT dialog_id FROM dialogs', 'dialogs table') or ()
             ids.update(row[0] for row in rows if isinstance(row[0], int))

@@ -302,7 +302,10 @@ class TelegramX(unittest.TestCase):
         self.assertEqual([(row[0], row[5]) for row in rows], [('tdlib', 'read'), ('tdlib1', 'read')])
         _, chats, _, log = self._run('telegram_x_chats', files)
         broken = [row for row in chats if row[2] == 'tdlib']
-        self.assertTrue(broken and all(row[7] == '' and row[0] == '' for row in broken))
+        # the counts still come from the table; the dates need the records
+        self.assertEqual({row[4]: row[7] for row in broken},
+                         {row[4]: row[7] for row in chats if row[2] == 'tdlib1'})
+        self.assertTrue(broken and all(row[0] == '' and row[1] == '' for row in broken))
         self.assertTrue(any(row[2] == 'tdlib1' and row[7] for row in chats))
         self.assertTrue(any('tdlib: the messages table could not be read' in line for line in log))
         _, messages, _, log = self._run('telegram_x_messages', files)
@@ -453,7 +456,9 @@ class TelegramX(unittest.TestCase):
         self.assertFalse(any('could not be read and are not listed' in line for line in log))
         _, chats, _, _ = self._run('telegram_x_chats', files)
         broken = [row for row in chats if row[2] == 'tdlib']
-        self.assertTrue(broken and all(row[7] == '' for row in broken))
+        self.assertEqual({row[4]: row[7] for row in broken},
+                         {row[4]: row[7] for row in chats if row[2] == 'tdlib1'})
+        self.assertTrue(broken and all(row[0] == '' and row[1] == '' for row in broken))
 
 
     def test_chats_keep_message_only_chats_when_the_records_cannot_be_read(self):
@@ -464,7 +469,8 @@ class TelegramX(unittest.TestCase):
         _, chats, _, _ = self._run('telegram_x_chats', files)
         self.assertEqual({row[4] for row in chats}, with_records)
         self.assertGreater(len(with_records), 1)
-        self.assertTrue(all(row[7] == '' and row[0] == '' for row in chats))
+        self.assertTrue(all(row[0] == '' and row[1] == '' for row in chats))
+        self.assertTrue(any(row[7] for row in chats))
 
     def test_a_message_that_failed_to_send_is_marked(self):
         server = fixture._server  # pylint: disable=protected-access
@@ -613,6 +619,41 @@ class TelegramX(unittest.TestCase):
         messages = self._run('telegram_x_messages', files)[1]
         self.assertEqual(sorted((row[col('Text')], row[col('Message ID')]) for row in messages
                                 if row[col('Account Folder')] == 'tdlib'), expected)
+
+
+    def test_a_database_with_a_page_that_fails_authentication_is_not_read(self):
+        files = self._account()
+        database = next(path for path in files if path.endswith('db.sqlite'))
+        with open(database, 'r+b') as handle:  # flip one byte inside the last page's ciphertext
+            handle.seek(-100, os.SEEK_END)
+            value = handle.read(1)
+            handle.seek(-100, os.SEEK_END)
+            handle.write(bytes([value[0] ^ 0xFF]))
+        _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertTrue(any('db.sqlite not read: 1 of' in line for line in log))
+        self.assertRegex(rows[0][5], r'^not read: 1 of \d+ pages failed authentication$')
+        self.assertEqual(self._run('telegram_x_messages', files)[1], [])
+        self.assertEqual(self._run('telegram_x_users', files)[1], [])
+
+    def test_a_common_table_that_fails_part_way_publishes_no_names(self):
+        files = self._account()
+        real_stream = module._stream  # pylint: disable=protected-access
+
+        def stream(store, sql, what, failed):
+            if 'FROM common' not in sql:
+                yield from real_stream(store, sql, what, failed)
+                return
+            for index, row in enumerate(real_stream(store, sql, what, failed)):
+                if index == 2:
+                    module.logfunc(f"Telegram X: {store['relative']}: the {what} could not be read (DatabaseError)")
+                    failed.append(True)
+                    return
+                yield row
+
+        with mock.patch.object(module, '_stream', stream):
+            _, users, _, log = self._run('telegram_x_users', files)
+        self.assertEqual(users, [])
+        self.assertIn('Telegram X: data/data/org.thunderdog.challegram/files/tdlib: user and chat names are blank', log)
 
 
 
