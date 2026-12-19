@@ -73,6 +73,7 @@ __artifacts_v2__ = {
         "output_types": "all",
         "artifact_icon": "map-pin",
         "sample_data": {
+            "cookbook_a11": "Android 11 | com.google.android.apps.maps vc 1065906104 | not read, schema damaged",
             "anne_a15": "Android 15 | com.google.android.apps.maps vc 1068243484 | 1 row",
             "galaxys10_a10": "Android 10 | com.google.android.apps.maps vc 1064201040 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.apps.maps vc 1068624404 | 1 row",

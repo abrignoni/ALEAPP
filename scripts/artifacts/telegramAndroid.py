@@ -587,6 +587,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "messages",
         "sample_data": {
+            "pixel3_a11": "Android 11 | org.telegram.messenger vc 20657 | 4 rows, messages table (no messages_v2)",
             "anne_a15": "6 rows",
             "hc_pixel8pro_a16": "1 row",
             "hc_pixel8pro_a17": "17 | 1 row",

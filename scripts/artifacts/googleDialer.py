@@ -107,6 +107,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "users",
         "sample_data": {
+            "pixel3_a11": "Android 11 | com.google.android.dialer vc 6201989 | 5 rows, no normalized_number column",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.dialer vc 19806568 | 1 row",
             "kevin_pocox7_a15": "Android 15 | com.google.android.dialer vc 19106378 | 14 rows",
             "pixel7a_a14": "Android 14 | com.google.android.dialer vc 15435008 | 11 rows",
