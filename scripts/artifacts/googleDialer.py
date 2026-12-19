@@ -101,8 +101,9 @@ __artifacts_v2__ = {
         "notes": "Last Time Used and Last Update Time are the last_time_used and "
                  "last_smartdial_update_time values read as Unix milliseconds and shown in UTC; no "
                  "source for that unit is recorded here. Last Time Used was empty on every row of the "
-                 "tested images, so that reading was not exercised. Older builds of the table have no "
-                 "normalized_number column (pixel3_a11), and there Normalized Number is empty on every row.",
+                 "tested images, so that reading was not exercised. On pixel3_a11 (vc 6201989) "
+                 "smartdial_table has no normalized_number column, and Normalized Number is empty "
+                 "on every row there.",
         "paths": ('*/com.google.android.dialer/databases/dialer.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -446,7 +447,7 @@ def googleDialerSmartdial(context):
     source_path = ''
 
     for file_found in _db_files(context):
-        # Older dialer.db builds have no normalized_number column (pixel3_a11), and naming a
+        # The dialer.db on pixel3_a11 has no normalized_number column, and naming a
         # missing column fails the whole query, so it is selected as NULL there.
         normalized = ('normalized_number'
                       if does_column_exist_in_db(file_found, 'smartdial_table', 'normalized_number')

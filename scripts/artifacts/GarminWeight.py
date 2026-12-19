@@ -9,11 +9,13 @@ __artifacts_v2__ = {
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts.",
+                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API artifacts. Date is the date column read as Unix milliseconds "
+                 "and shown in UTC; no source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
+            "pixel3_a11": "Android 11 | com.garmin.android.apps.connectmobile vc 5598 | 1 row",
             "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows",
         },
     }
@@ -34,7 +36,7 @@ def get_garmin_weight(context):
     source_path = str(files_found[0])
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()
-    # Some Garmin Connect cache-databases lack these tables (pixel7a_a14, vc 8806).
+    # Some Garmin Connect cache-databases lack some of these tables (pixel7a_a14, vc 8806).
     present = {row[0] for row in cursor.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table'")}
     missing = [table for table in ('weight',) if table not in present]

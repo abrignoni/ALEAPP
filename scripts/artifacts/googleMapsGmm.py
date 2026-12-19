@@ -68,7 +68,8 @@ __artifacts_v2__ = {
                   "to six decimal places, that is read as E6-scaled integers.\n"
                   "A gmm_myplaces.db whose schema SQLite cannot read is logged as not read and adds no "
                   "rows. On cookbook_a11 the schema record of the sync_corpus table is damaged, so "
-                  "SQLite reads no table of that file."),
+                  "SQLite, opened as this module opens it, refuses every query on that file. Read "
+                  "with writable_schema on, its sync_item table holds 0 rows."),
         "paths": ('*/com.google.android.apps.maps/databases/gmm_myplaces.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",

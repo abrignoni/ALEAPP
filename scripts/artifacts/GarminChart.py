@@ -16,6 +16,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
+            "pixel3_a11": "Android 11 | com.garmin.android.apps.connectmobile vc 5598 | 0 rows, no activity_chart_data rows",
             "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows",
         },
     }
@@ -42,7 +43,7 @@ def get_garmin_chart(context):
     source_path = str(files_found[0])
     db = open_sqlite_db_readonly(source_path)
     cursor = db.cursor()
-    # Some Garmin Connect cache-databases lack these tables (pixel7a_a14, vc 8806).
+    # Some Garmin Connect cache-databases lack some of these tables (pixel7a_a14, vc 8806).
     present = {row[0] for row in cursor.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table'")}
     missing = [table for table in ('activity_details', 'activity_chart_data') if table not in present]
