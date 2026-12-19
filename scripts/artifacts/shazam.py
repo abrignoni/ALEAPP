@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "carries them, and the recognition request identifier",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-08-19",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "timestamp is Unix milliseconds. Read as seconds every value in the one device "
@@ -43,7 +43,7 @@ __artifacts_v2__ = {
                  "of the app data directory, so the storage view handling and that scoping were "
                  "exercised against a constructed tree holding the directory at data/data, at "
                  "data/user/0 and at data/user/10 rather than against a real extraction: the two "
-                 "user 0 spellings were read once and the second user was reported separately.",
+                 "user 0 spellings were read once and the second user was reported separately. An older library.db layout, seen on galaxys10_a10, has no track or artist table and keeps the recognition response as JSON in a json column of the tag row. There Track Title is the title of the JSON track object, Artist its subtitle, and Cover Art URL its images.coverart; on the one such row tested the subtitle equals the {trackartist} value the same object carries. A json value that does not parse leaves those three cells empty, and columns the older tag table lacks (location_city and location_country) are empty.",
         "paths": ('*/com.shazam.android/databases/library.db*',
                   '*/com.shazam.android/cache/image_cache/*'),
         "output_types": ['html', 'tsv', 'timeline', 'lava', 'kml'],
@@ -56,7 +56,7 @@ __artifacts_v2__ = {
                        "was recognised and when it was last recognised",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-08-19",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "This table holds the track rows that tag rows in Shazam Recognitions point to "
@@ -73,7 +73,7 @@ __artifacts_v2__ = {
                  "basis as the recognition timestamp; that table's status column read success on "
                  "every row tested and is not reported. Cover art is shown when the stored "
                  "artwork URL hashes to a file present in the app's image cache in the same app "
-                 "data directory, which resolved 91 of the 98 stored URLs on the device tested.",
+                 "data directory, which resolved 91 of the 98 stored URLs on the device tested. The older library.db layout seen on galaxys10_a10 has no track table; it is logged as holding none, and its tag rows are reported by Shazam Recognitions.",
         "paths": ('*/com.shazam.android/databases/library.db*',
                   '*/com.shazam.android/cache/image_cache/*'),
         "output_types": "standard",
@@ -86,7 +86,7 @@ __artifacts_v2__ = {
                        "the library track or artist whose identifier equals a number in the URL",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "Each entry dates a fetch the app made, which is why the entries are reported "
@@ -107,7 +107,7 @@ __artifacts_v2__ = {
                  "their own units in milliseconds; they describe the app's own fetch and not "
                  "anything a server recorded. Every entry on the device tested was a GET that "
                  "returned 200, so the method and status columns were dropped as uniformly "
-                 "constant. The response body is reported by size only and is not decoded here.",
+                 "constant. The response body is reported by size only and is not decoded here. A library.db without a track or artist table supplies no keys or identifiers from that table.",
         "paths": ('*/com.shazam.android/cache/OK_HTTP_CACHE/*',
                   '*/com.shazam.android/databases/library.db*'),
         "output_types": "standard",
@@ -169,7 +169,7 @@ __artifacts_v2__ = {
                        "itself records",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-08-19",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "These stores hold content the app fetched, not anything the user produced, and "
@@ -198,7 +198,7 @@ __artifacts_v2__ = {
                  "home_screen_announcement table, whose payload field names are single letters, and "
                  "whose count is reported without the payloads because nothing in them names a user "
                  "action. Stores are counted per app data directory, so a second Android user's "
-                 "caches are reported as their own rows.",
+                 "caches are reported as their own rows. A library.db without a home_screen_announcement table (galaxys10_a10) adds no Home screen announcements row and is logged as holding none.",
         "paths": ('*/com.shazam.android/cache/image_cache/*',
                   '*/com.shazam.android/cache/video_cache/*',
                   '*/com.shazam.android/databases/library.db*'),
@@ -263,6 +263,39 @@ def _container(relative):
         if part == 'com.shazam.android':
             return '/'.join(parts[:position + 1])
     return relative
+
+
+def _schema(path):
+    """{table name: set of column names} of a database."""
+    tables = {}
+    for (name,) in get_sqlite_db_records(
+            path, "SELECT name FROM sqlite_master WHERE type = 'table'"):
+        tables[name] = {row[1] for row in get_sqlite_db_records(
+            path, f"PRAGMA table_info('{name}')")}
+    return tables
+
+
+def _log_missing(context, artifact, path, table):
+    logfunc(f'{artifact}: {_relative(context, path)} holds no {table} table, so nothing '
+            'was read from it for this artifact')
+
+
+def _legacy_track(raw):
+    """(title, subtitle, cover art URL) from the json column of an older tag row.
+
+    Older library.db builds have no track table; the tag row instead keeps the recognition
+    response as JSON, whose track object carries title, subtitle and images.coverart. A
+    value that does not parse gives empty cells rather than a guess.
+    """
+    try:
+        track = (json.loads(raw) or {}).get('track') or {}
+    except (TypeError, ValueError, AttributeError):
+        return '', '', ''
+    if not isinstance(track, dict):
+        return '', '', ''
+    images = track.get('images') if isinstance(track.get('images'), dict) else {}
+    return (str(track.get('title') or ''), str(track.get('subtitle') or ''),
+            str(images.get('coverart') or ''))
 
 
 _LIBRARY_DB = re.compile(r'/databases/library\.db$')
@@ -344,6 +377,13 @@ def shazam_recognitions(context):
     for path in _matching(context, files_found, _LIBRARY_DB):
         source_path = path
         container = _container(_relative(context, path))
+        schema = _schema(path)
+        if 'tag' not in schema:
+            _log_missing(context, 'Shazam Recognitions', path, 'tag')
+            continue
+        if 'track' not in schema:
+            data_list.extend(_legacy_recognitions(context, path, schema['tag'], artwork, container))
+            continue
         for row in get_sqlite_db_records(path, '''
                 SELECT tag.timestamp,
                        track.track_title,
@@ -404,6 +444,40 @@ def shazam_recognitions(context):
     return data_headers, data_list, source_path
 
 
+def _legacy_recognitions(context, path, tag_columns, artwork, container):
+    """Recognition rows from an older library.db, whose tag rows carry the track as JSON."""
+    def column(name):
+        return f'tag.{name}' if name in tag_columns else 'NULL'
+    rows = []
+    for row in get_sqlite_db_records(path, f'''
+            SELECT tag.timestamp, {column('json')}, tag.status, {column('lat')},
+                   {column('lon')}, {column('location_name')}, {column('location_city')},
+                   {column('location_country')}, tag.unread, tag.track_key, tag.request_id
+              FROM tag
+             ORDER BY tag.timestamp'''):
+        (timestamp, raw, status, lat, lon, location_name, location_city, location_country,
+         unread, track_key, request_id) = row
+        title, artist, cover_art = _legacy_track(raw)
+        rows.append((
+            _ms_to_utc(timestamp),
+            title,
+            artist,
+            _artwork_media(artwork, container, cover_art, title or track_key or ''),
+            status,
+            lat,
+            lon,
+            location_name or '',
+            location_city or '',
+            location_country or '',
+            unread,
+            track_key or '',
+            request_id,
+            cover_art,
+            _relative(context, path),
+        ))
+    return rows
+
+
 @artifact_processor
 def shazam_tracks(context):
     files_found = unique_files(context)
@@ -412,6 +486,9 @@ def shazam_tracks(context):
     source_path = ''
 
     for path in _matching(context, files_found, _LIBRARY_DB):
+        if 'track' not in _schema(path):
+            _log_missing(context, 'Shazam Tracks', path, 'track')
+            continue
         source_path = path
         container = _container(_relative(context, path))
         for row in get_sqlite_db_records(path, '''
@@ -535,10 +612,15 @@ def _track_lookup(context, files_found):
     for path in _matching(context, files_found, _LIBRARY_DB):
         container = _container(_relative(context, path))
         names = lookup.setdefault(container, {})
-        for row in get_sqlite_db_records(path, 'SELECT track_key, track_title FROM track'):
+        tables = _schema(path)
+        track_rows = (get_sqlite_db_records(path, 'SELECT track_key, track_title FROM track')
+                      if 'track' in tables else [])
+        artist_rows = (get_sqlite_db_records(path, 'SELECT artist_id, artist_name FROM artist')
+                       if 'artist' in tables else [])
+        for row in track_rows:
             if row[0]:
                 names[str(row[0])] = (str(row[0]), row[1] or '')
-        for row in get_sqlite_db_records(path, 'SELECT artist_id, artist_name FROM artist'):
+        for row in artist_rows:
             if row[0] and str(row[0]) not in names:
                 names[str(row[0])] = ('', row[1] or '')
     return lookup
@@ -651,8 +733,11 @@ def _artwork_url_index(context, files_found):
     index = {}
     for path in _matching(context, files_found, _LIBRARY_DB):
         container = _container(_relative(context, path))
-        for query in ('SELECT cover_art FROM track WHERE cover_art IS NOT NULL',
-                      'SELECT artist_img FROM artist WHERE artist_img IS NOT NULL'):
+        tables = _schema(path)
+        for table, query in (('track', 'SELECT cover_art FROM track WHERE cover_art IS NOT NULL'),
+                             ('artist', 'SELECT artist_img FROM artist WHERE artist_img IS NOT NULL')):
+            if table not in tables:
+                continue
             for (url,) in get_sqlite_db_records(path, query):
                 index[(container, hashlib.sha256(str(url).encode()).hexdigest())] = url
     return index
@@ -762,6 +847,9 @@ def shazam_cached_content(context):
 
     for path in _matching(context, files_found, _LIBRARY_DB):
         relative = _relative(context, path)
+        if 'home_screen_announcement' not in _schema(path):
+            _log_missing(context, 'Shazam Cached Content', path, 'home_screen_announcement')
+            continue
         entry = store(_container(relative), 'Home screen announcements')
         entry['path'] = relative
         entry['source'] = relative
