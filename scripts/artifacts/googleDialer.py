@@ -93,15 +93,16 @@ __artifacts_v2__ = {
         "name": "Google Dialer Smartdial",
         "description": "Contacts indexed for smart dialing by the Google Phone app "
                        "(dialer.db, smartdial_table).",
-        "author": "@abrignoni",
+        "author": "@abrignoni, Claude",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "Last Time Used and Last Update Time are the last_time_used and "
                  "last_smartdial_update_time values read as Unix milliseconds and shown in UTC; no "
                  "source for that unit is recorded here. Last Time Used was empty on every row of the "
-                 "tested images, so that reading was not exercised.",
+                 "tested images, so that reading was not exercised. Older builds of the table have no "
+                 "normalized_number column (pixel3_a11), and there Normalized Number is empty on every row.",
         "paths": ('*/com.google.android.dialer/databases/dialer.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -138,7 +139,7 @@ import os
 import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
-    convert_unix_ts_to_utc, decode_protobuf, logfunc
+    convert_unix_ts_to_utc, decode_protobuf, does_column_exist_in_db, logfunc
 from scripts.artifacts.storagePathViews import unique_files, union_view_rows
 
 # Android CallLog.Calls type constants
@@ -444,8 +445,13 @@ def googleDialerSmartdial(context):
     source_path = ''
 
     for file_found in _db_files(context):
-        db_records = get_sqlite_db_records(file_found, '''
-            SELECT display_name, phone_number, normalized_number, contact_id,
+        # Older dialer.db builds have no normalized_number column (pixel3_a11), and naming a
+        # missing column fails the whole query, so it is selected as NULL there.
+        normalized = ('normalized_number'
+                      if does_column_exist_in_db(file_found, 'smartdial_table', 'normalized_number')
+                      else 'NULL')
+        db_records = get_sqlite_db_records(file_found, f'''
+            SELECT display_name, phone_number, {normalized}, contact_id,
                    last_smartdial_update_time, last_time_used, times_used, starred
             FROM smartdial_table
             ORDER BY display_name, smartdial_table.rowid
