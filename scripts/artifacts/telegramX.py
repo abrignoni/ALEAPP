@@ -128,7 +128,9 @@ __artifacts_v2__ = {
                   'content, when one did, or says that the record is damaged. Scheduled messages, stories, the files '
                   'and notification_groups tables, and the media files in the account folders (profile_photos, '
                   "stickers, documents and the like) are not read, so a message's media is not linked. Thread joins "
-                  'the account folder, Android user and chat identifier for the conversation view. Checked on two private '
+                  'the account folder, Android user and chat identifier for the conversation view; when two accounts '
+                  "in the input share a folder name and Android user, it uses the account's path in the input instead "
+                  'of the two. Checked on two private '
                   'extractions (TDLib format version 57): every database decrypted with every page authenticated, '
                   'every message was read through its content, and each decoded text matched the offsets of its '
                   'formatting entities. None of the public images listed in admin/image_manifest.json was checked '
@@ -188,6 +190,7 @@ __artifacts_v2__ = {
     },
 }
 
+import collections
 import hashlib
 import hmac
 import os
@@ -449,10 +452,19 @@ def _decrypt(context, database_path, raw_key):
                                                raw_key=True)
         if pages and verified:
             if verified != pages:
-                # a page that fails authentication is still written to the copy, and its records cannot be trusted
+                # a page that fails authentication is still written to the copy, and its records cannot be trusted:
+                # the copy is removed so that nobody opens it as verified evidence
+                _remove_copy(output)
                 return None, f'{pages - verified} of {pages} pages failed authentication'
             return output, ''
+    _remove_copy(output)  # what the last attempt wrote did not authenticate
     return None, 'the sqlite_key in td.binlog does not authenticate it'
+
+
+def _remove_copy(output):
+    """Remove a decrypted copy that did not authenticate; it is the module's own output, never evidence."""
+    if os.path.exists(output):
+        os.remove(output)
 
 
 def _account_folders(context):
@@ -915,7 +927,14 @@ def _forwarded_from(store, origin):
 
 
 def _stores_of(context):
-    return [_store(context, folder, files) for folder, files in sorted(_account_folders(context).items())]
+    stores = [_store(context, folder, files) for folder, files in sorted(_account_folders(context).items())]
+    # the thread key is the account folder and Android user, or the account's relative location when two
+    # stores share that pair (two extraction roots in one input)
+    pairs = collections.Counter((store['folder'], store['user']) for store in stores)
+    for store in stores:
+        ambiguous = pairs[(store['folder'], store['user'])] > 1
+        store['thread'] = store['relative'] if ambiguous else f"{store['folder']} {store['user']}"
+    return stores
 
 
 def _sources(stores):
@@ -1080,7 +1099,7 @@ def telegram_x_messages(context):
                 message['text'], store['folder'], store['user'], dialog_id, kind, server_id,
                 sender_id, message['content'], _forwarded_from(store, origin),
                 'Yes' if message['pinned'] else 'No', 'Yes' if message['failed'] else 'No', message['note'],
-                f"{store['folder']} {store['user']} {dialog_id}"))
+                f"{store['thread']} {dialog_id}"))
         if failed:
             # the messages table could not be read to the end: list none of this account's messages
             del data_list[start:]

@@ -5,6 +5,7 @@ when the app sets no key, with the stored objects in tdlib/td's parse() order; e
 invented.
 """
 import hashlib
+import collections
 import os
 import pathlib
 import shutil
@@ -634,6 +635,8 @@ class TelegramX(unittest.TestCase):
         self.assertRegex(rows[0][5], r'^not read: 1 of \d+ pages failed authentication$')
         self.assertEqual(self._run('telegram_x_messages', files)[1], [])
         self.assertEqual(self._run('telegram_x_users', files)[1], [])
+        copies = self.root / 'report' / 'telegram_x_decrypted'
+        self.assertEqual(list(copies.iterdir()) if copies.exists() else [], [])
 
     def test_a_common_table_that_fails_part_way_publishes_no_names(self):
         files = self._account()
@@ -654,6 +657,32 @@ class TelegramX(unittest.TestCase):
             _, users, _, log = self._run('telegram_x_users', files)
         self.assertEqual(users, [])
         self.assertIn('Telegram X: data/data/org.thunderdog.challegram/files/tdlib: user and chat names are blank', log)
+
+
+    def test_a_wrong_key_leaves_no_decrypted_copy(self):
+        files = self._account(sqlite_key=b'L' * 32)
+        binlog = next(path for path in files if path.endswith('td.binlog'))
+        fixture.build_binlog(binlog, b'K' * 32)  # the binlog names another key than the database's
+        rows = self._run('telegram_x_accounts', files)[1]
+        self.assertEqual(rows[0][5], 'not read: the sqlite_key in td.binlog does not authenticate it')
+        copies = self.root / 'report' / 'telegram_x_decrypted'
+        self.assertEqual(list(copies.iterdir()) if copies.exists() else [], [])
+
+    def test_two_inputs_with_the_same_account_folder_get_separate_threads(self):
+        files = self._account() + self._account(folder='second_extraction/data/data')
+        col = MESSAGE_HEADERS.index
+        messages = self._run('telegram_x_messages', files)[1]
+        by_chat = collections.defaultdict(set)
+        for row in messages:
+            by_chat[row[col('Chat ID')]].add(row[col('Thread')])
+        self.assertTrue(by_chat and all(len(found) == 2 for found in by_chat.values()))
+        self.assertTrue(all(thread.startswith(('data/data/', 'second_extraction/'))
+                            for found in by_chat.values() for thread in found))
+
+    def test_one_account_keeps_the_short_thread_key(self):
+        col = MESSAGE_HEADERS.index
+        messages = self._run('telegram_x_messages', self._account())[1]
+        self.assertTrue(all(row[col('Thread')].startswith('tdlib 0 ') for row in messages))
 
 
 
