@@ -60,5 +60,75 @@
         }
       }
     }
+  },
+  "case2": {
+    "description": "Synthetic fixture built by admin/test/scripts/paytm_stores_fixture.py: invented values written by encoders that share no code with the parser (the cache entries from Chromium's Simple Cache entry format). The caches hold a bills list, a gzip-encoded order of two items, entries under other keys, an entry whose key is not UTF-8 and a file that is not an entry. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "paytm_stores_fixture.zip",
+      "os": "Windows-11-10.0.26100-SP0",
+      "timestamp": "2026-12-18T12:14:00.368344",
+      "last_commit": {
+        "hash": "5c90f25baddb5fc237c5aa49c13cfe51b40877d8",
+        "author_name": "Ganesh",
+        "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+        "date": "2026-12-17T11:54:11+05:30",
+        "message": "Paytm: recover passbook rows from the WAL, read cached bills and orders"
+      }
+    },
+    "artifacts": {
+      "get_paytm_passbook": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/passbook.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_cached_bills": {
+        "search_patterns": [
+          "*/net.one97.paytm/app_webview/*/Service Worker/CacheStorage/*_0"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_cached_orders": {
+        "search_patterns": [
+          "*/net.one97.paytm/cache/cronet-cache/*_0"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_chat_channels": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_chat_messages": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_signal_events": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/bank_signal*",
+          "*/net.one97.paytm/databases/pai_signal*",
+          "*/net.one97.paytm/databases/pai_push_signal*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      }
+    }
   }
 }
