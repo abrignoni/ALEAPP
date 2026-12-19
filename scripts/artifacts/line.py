@@ -18,19 +18,25 @@ __artifacts_v2__ = {
                   "beside it. On the two known-data images (LINE 26.17.1) naver_line has no contacts "
                   "table, and on pixel7a_a14 its contacts table is empty, so no tested image held "
                   "rows in both databases, and whether one "
-                  "contact can appear in both is not checked here. The other columns of the contact "
-                  "table are not reported.\n"
+                  "contact can appear in both is not checked here. The other columns of both contacts "
+                  "tables are not reported: naver_line also holds name, custom_name and "
+                  "addressbook_name columns, and contact holds overridden_name and "
+                  "address_book_name.\n"
                   "The duplicate storage views of one database are collapsed first, and where "
                   "the extraction holds more than one database (a second Android user) every "
                   "one is read, with Android User carrying the user number taken from the "
-                  "database's path. Every tested image held one Android user, so the two user case was "
+                  "database's path; a database under data/data is reported as user 0. Every tested "
+                  "image held LINE databases for one Android user only, so the two user case was "
                   "checked on a tree built by hand from the pixel3_a12 database, carrying a "
                   "second user whose copy had one contact removed: it returned five rows "
-                  "under user 0 and four under user 10, where the code before that change "
-                  "returned five rows from one database. "
-                  "The table records contacts the app held, which is not the same set as the "
-                  "people the account exchanged messages with, and zero rows here is not "
-                  "evidence that the account had no contacts."),
+                  "under user 0 and four under user 10. "
+                  "What puts a row in either contacts table is not established here. A row does not "
+                  "show that messages were exchanged with that id, and a missing row does not show "
+                  "they were not: on pixel7a_a14 the naver_line contacts table is empty while "
+                  "chat_history holds 30 rows. On the three images with contact database rows, one "
+                  "of the two rows has a mid equal to owner_mid in the chat table, so a row is not "
+                  "established to be another person. Zero rows here is not evidence that the "
+                  "account had no contacts."),
         "paths": ('*/jp.naver.line.android/databases/**',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
@@ -356,7 +362,8 @@ def _call_dbs(files_found):
 
 def _contact_dbs(files_found):
     """Every contact database (databases/contact) the extraction carries, one per Android user
-    after the views collapse. Newer LINE builds keep the contacts table there, not in naver_line."""
+    after the views collapse. LINE 26.17.1 has no contacts table in naver_line and keeps one in
+    databases/contact; an earlier build (vc 141220285) has both, with naver_line's empty."""
     found = []
     for file_found in files_found:
         path = str(file_found)
