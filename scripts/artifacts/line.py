@@ -3,30 +3,34 @@ __artifacts_v2__ = {
     "get_line": {
         "name": "Line - Contacts",
         "description": "Parses LINE contacts (user ID and name) from the LINE databases.",
-        "author": "@markmckinnon",
+        "author": "@markmckinnon, Claude",
         "creation_date": "2021-03-15",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-19",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("One row per row of the contacts table in each naver_line database. The "
-                  "duplicate storage views of one database are collapsed first, and where "
+        "notes": ("One row per row of the contacts table in each naver_line database and in each "
+                  "contact database (databases/contact), with Database naming which one. From "
+                  "naver_line, user_id is the m_id column and user_name the server_name column; from "
+                  "contact, user_id is the mid column and user_name the profile_name column. All are "
+                  "reported as stored. On samsung_a166u_a16_known_20261116, "
+                  "samsung_a166u_a16_known_20261117 and pixel7a_a14 the contact database held 2 rows "
+                  "each, and every mid there equals a chat_id in the chat table of the naver_line "
+                  "beside it. On the two known-data images (LINE 26.17.1) naver_line has no contacts "
+                  "table, and on pixel7a_a14 its contacts table is empty, so no tested image held "
+                  "rows in both databases, and whether one "
+                  "contact can appear in both is not checked here. The other columns of the contact "
+                  "table are not reported.\n"
+                  "The duplicate storage views of one database are collapsed first, and where "
                   "the extraction holds more than one database (a second Android user) every "
                   "one is read, with Android User carrying the user number taken from the "
                   "database's path. Every tested image held one Android user, so the two user case was "
                   "checked on a tree built by hand from the pixel3_a12 database, carrying a "
                   "second user whose copy had one contact removed: it returned five rows "
-                  "under user 0 and four under user 10, where the code before this change "
+                  "under user 0 and four under user 10, where the code before that change "
                   "returned five rows from one database. "
                   "The table records contacts the app held, which is not the same set as the "
-                  "people the account exchanged messages with.\n"
-                  "It can be empty on a device that has messages: on the tested Android 14 "
-                  "image it held no rows while chat_history held 30, so zero rows here is not "
-                  "evidence that the account had no contacts. The tested images held 6, 5 and "
-                  "0 rows. LINE 26.17.1 on samsung_a166u_a16_known_20261116 has no contacts "
-                  "table in naver_line, so this artifact reports nothing there and logs the "
-                  "missing table. A separate database named contact in the same folder holds a "
-                  "contacts table (2 rows on that image); this artifact does not read it, and its "
-                  "columns are not mapped here."),
+                  "people the account exchanged messages with, and zero rows here is not "
+                  "evidence that the account had no contacts."),
         "paths": ('*/jp.naver.line.android/databases/**',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
@@ -347,30 +351,59 @@ def _call_dbs(files_found):
     return found
 
 
+def _contact_dbs(files_found):
+    """Every contact database (databases/contact) the extraction carries, one per Android user
+    after the views collapse. Newer LINE builds keep the contacts table there, not in naver_line."""
+    found = []
+    for file_found in files_found:
+        path = str(file_found)
+        if (path.replace('\\', '/').endswith('/jp.naver.line.android/databases/contact')
+                and path not in found):
+            found.append(path)
+    return found
+
+
+def _contacts_rows(context, db_path, query):
+    """The rows of the contacts table of one database, or [] with a plain log line where the
+    database holds no contacts table."""
+    db = open_sqlite_db_readonly(db_path)
+    if db is None:
+        return []
+    try:
+        cursor = db.cursor()
+        if not cursor.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                              "AND name = 'contacts'").fetchall():
+            logfunc(f'Line - Contacts: {context.get_relative_path(db_path)} holds no contacts '
+                    'table, so no contacts were read from it')
+            return []
+        return cursor.execute(query).fetchall()
+    except Exception as e:
+        logfunc(f'Line - Contacts: could not read {context.get_relative_path(db_path)}: {e}')
+        return []
+    finally:
+        db.close()
+
+
 @artifact_processor
 def get_line(context):
-    # One naver_line per Android user survives the collapse of the storage views, and every
-    # one is read.
+    # One naver_line and one contact database per Android user survive the collapse of the
+    # storage views, and every one is read.
     files_found = unique_files(context)
     data_list = []
     read = []
-    for msg_db in _message_dbs(files_found):
-        user = _android_user(msg_db)
-        db = open_sqlite_db_readonly(msg_db)
-        cursor = db.cursor()
-        try:
-            cursor.execute('SELECT m_id, server_name FROM contacts')
-            all_rows = cursor.fetchall()
-        except Exception as e:
-            logfunc(str(e))
-            all_rows = []
-        db.close()
-        if all_rows:
-            read.append(msg_db)
-        for row in all_rows:
-            data_list.append((row[0], row[1], user))
+    sources = ([(path, 'naver_line', 'SELECT m_id, server_name FROM contacts')
+                for path in _message_dbs(files_found)]
+               + [(path, 'contact', 'SELECT mid, profile_name FROM contacts')
+                  for path in _contact_dbs(files_found)])
+    for db_path, database, query in sources:
+        user = _android_user(db_path)
+        rows = _contacts_rows(context, db_path, query)
+        if rows:
+            read.append(db_path)
+        for row in rows:
+            data_list.append((row[0], row[1], database, user))
 
-    data_headers = ('user_id', 'user_name', 'Android User')
+    data_headers = ('user_id', 'user_name', 'Database', 'Android User')
     return data_headers, data_list, '\n'.join(read)
 
 
