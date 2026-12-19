@@ -130,5 +130,139 @@
         "note": "No responsive files found for this artifact"
       }
     }
+  },
+  "case3": {
+    "description": "Synthetic fixture built by admin/test/scripts/paytm_passbook_wal_fixture.py: a passbook.db written by SQLite in WAL mode with its checkpoint off, so the log holds every state after the empty schema. The log holds three rows later deleted, one of them with an instrument row and one changed before it was deleted, and an earlier version of a row that is still current. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "paytm_passbook_wal_fixture.zip",
+      "os": "Windows-11-10.0.26100-SP0",
+      "timestamp": "2026-12-19T14:12:00.397567",
+      "last_commit": {
+        "hash": "cd4abea05ddee76fb4896670d46155282f8d654c",
+        "author_name": "Ganesh",
+        "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+        "date": "2026-12-19T17:28:38+05:30",
+        "message": "Paytm Passbook: add rows the WAL still holds, via rows_not_in_current"
+      }
+    },
+    "artifacts": {
+      "get_paytm_passbook": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/passbook.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_cached_bills": {
+        "search_patterns": [
+          "*/net.one97.paytm/app_webview/*/Service Worker/CacheStorage/*_0"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_cached_orders": {
+        "search_patterns": [
+          "*/net.one97.paytm/cache/cronet-cache/*_0"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_chat_channels": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_chat_messages": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_signal_events": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/bank_signal*",
+          "*/net.one97.paytm/databases/pai_signal*",
+          "*/net.one97.paytm/databases/pai_push_signal*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      }
+    }
+  },
+  "case4": {
+    "description": "Synthetic fixture built by admin/test/scripts/paytm_passbook_wal_fixture.py: a passbook.db written by SQLite in WAL mode with its checkpoint off, so the log holds every state after the empty schema. The log holds three rows later deleted, one of them with an instrument row and one changed before it was deleted, and an earlier version of a row that is still current. The table has no isHiddenTxn column (missing-column). No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "paytm_passbook_wal_fixture.zip",
+      "os": "Windows-11-10.0.26100-SP0",
+      "timestamp": "2026-12-19T14:12:01.472084",
+      "last_commit": {
+        "hash": "cd4abea05ddee76fb4896670d46155282f8d654c",
+        "author_name": "Ganesh",
+        "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+        "date": "2026-12-19T17:28:38+05:30",
+        "message": "Paytm Passbook: add rows the WAL still holds, via rows_not_in_current"
+      }
+    },
+    "artifacts": {
+      "get_paytm_passbook": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/passbook.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_cached_bills": {
+        "search_patterns": [
+          "*/net.one97.paytm/app_webview/*/Service Worker/CacheStorage/*_0"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_cached_orders": {
+        "search_patterns": [
+          "*/net.one97.paytm/cache/cronet-cache/*_0"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_chat_channels": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_chat_messages": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_signal_events": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/bank_signal*",
+          "*/net.one97.paytm/databases/pai_signal*",
+          "*/net.one97.paytm/databases/pai_push_signal*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      }
+    }
   }
 }
