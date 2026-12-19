@@ -4,21 +4,21 @@
     "artifact_name": "Telegram X - Messages",
     "function_name": "telegram_x_messages",
     "case_number": "case1",
-    "number_of_columns": 18,
+    "number_of_columns": 19,
     "number_of_rows": 14,
-    "total_data_size_bytes": 2354,
+    "total_data_size_bytes": 2382,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/telegramX/testdata.telegramX.telegram_x_messages.case1.zip",
-    "start_time": "2026-12-18T09:05:00.405142+00:00",
-    "end_time": "2026-12-18T09:05:00.443868+00:00",
-    "run_time_seconds": 0.007464170455932617,
+    "start_time": "2026-12-19T04:27:13.271373+00:00",
+    "end_time": "2026-12-19T04:27:13.406480+00:00",
+    "run_time_seconds": 0.008888006210327148,
     "last_commit": {
-      "hash": "710dfb74e1af197c04ccdb39aafc0184725824c8",
+      "hash": "b35574116cb0800ec6ab7df1ea49473a0a4351f2",
       "author_name": "Charan P R",
       "author_email": "prcharan592@gmail.com",
-      "date": "2026-12-18T07:17:41+00:00",
-      "message": "Add Telegram X (TDLib) accounts, chats, messages and users"
+      "date": "2026-12-19T04:04:26+00:00",
+      "message": "Telegram X: address sixth review round"
     }
   },
   "headers": [
@@ -38,6 +38,7 @@
     "Content Type",
     "Forwarded From",
     "Pinned",
+    "Send Failed",
     "Decoding Note",
     "Thread"
   ],
@@ -59,6 +60,7 @@
       "Text",
       "",
       "No",
+      "No",
       "",
       "tdlib 0 -1999999995999"
     ],
@@ -78,6 +80,7 @@
       1000003,
       "",
       "",
+      "No",
       "No",
       "content not read: a thread draft is stored before the content",
       "tdlib 0 -1000003000002"
@@ -99,6 +102,7 @@
       "Text",
       "Example Supergroup",
       "No",
+      "No",
       "",
       "tdlib 0 -1000003000001"
     ],
@@ -118,6 +122,7 @@
       1000003,
       "Text",
       "Alice Example",
+      "No",
       "No",
       "",
       "tdlib 0 -2000001"
@@ -139,6 +144,7 @@
       "Text",
       "Hidden Name",
       "No",
+      "No",
       "",
       "tdlib 0 -2000001"
     ],
@@ -158,6 +164,7 @@
       1000002,
       "Text",
       "",
+      "No",
       "No",
       "",
       "tdlib 0 1000002"
@@ -179,6 +186,7 @@
       "Text",
       "",
       "Yes",
+      "No",
       "",
       "tdlib 0 1000002"
     ],
@@ -198,6 +206,7 @@
       1000002,
       "Photo",
       "",
+      "No",
       "No",
       "",
       "tdlib 0 1000002"
@@ -219,6 +228,7 @@
       "Text",
       "Example Supergroup",
       "No",
+      "No",
       "",
       "tdlib1 0 -1000003000001"
     ],
@@ -238,6 +248,7 @@
       1000003,
       "Text",
       "Alice Example",
+      "No",
       "No",
       "",
       "tdlib1 0 -2000001"
@@ -259,6 +270,7 @@
       "Text",
       "Hidden Name",
       "No",
+      "No",
       "",
       "tdlib1 0 -2000001"
     ],
@@ -278,6 +290,7 @@
       1000002,
       "Text",
       "",
+      "No",
       "No",
       "",
       "tdlib 10 1000002"
@@ -299,6 +312,7 @@
       "Text",
       "",
       "Yes",
+      "No",
       "",
       "tdlib 10 1000002"
     ],
@@ -318,6 +332,7 @@
       1000002,
       "Photo",
       "",
+      "No",
       "No",
       "",
       "tdlib 10 1000002"

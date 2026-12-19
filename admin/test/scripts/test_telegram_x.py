@@ -23,7 +23,7 @@ ACCOUNT_HEADERS = ('Account Folder', 'Android User', 'User ID', 'Name', 'Phone',
                    'Location')
 MESSAGE_HEADERS = ('Date', 'Edited', 'Forward Date', 'Direction', 'Sender Name', 'Chat Name', 'Text', 'Account Folder',
                    'Android User', 'Chat ID', 'Chat Type', 'Message ID', 'Sender ID', 'Content Type', 'Forwarded From',
-                   'Pinned', 'Decoding Note', 'Thread')
+                   'Pinned', 'Send Failed', 'Decoding Note', 'Thread')
 
 
 def utc(seconds):
@@ -450,6 +450,38 @@ class TelegramX(unittest.TestCase):
         _, chats, _, _ = self._run('telegram_x_chats', files)
         broken = [row for row in chats if row[2] == 'tdlib']
         self.assertTrue(broken and all(row[7] == '' for row in broken))
+
+
+    def test_chats_keep_message_only_chats_when_the_records_cannot_be_read(self):
+        files = self._account(messages_table='no data', dialogs=(fixture.ALICE,))
+        with_records = {row[4] for row in self._run('telegram_x_chats', self._account(
+            name='tdlib1', sqlite_key=b'L' * 32, dialogs=(fixture.ALICE,)))[1]}
+        module._stores.clear()  # pylint: disable=protected-access
+        _, chats, _, _ = self._run('telegram_x_chats', files)
+        self.assertEqual({row[4] for row in chats}, with_records)
+        self.assertGreater(len(with_records), 1)
+        self.assertTrue(all(row[7] == '' and row[0] == '' for row in chats))
+
+    def test_a_message_that_failed_to_send_is_marked(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), fixture.ME, fixture.message(server(1), fixture.T0, sender=fixture.ME,
+                                                                       outgoing=True, text='Sent')),
+                (fixture.ALICE, server(2), fixture.ME, fixture.message(server(2), fixture.T0 + 1, sender=fixture.ME,
+                                                                       outgoing=True, text='Not sent', failed=True))]
+        col = MESSAGE_HEADERS.index
+        messages = self._run('telegram_x_messages', self._account(rows=rows))[1]
+        self.assertEqual([(row[col('Text')], row[col('Direction')], row[col('Send Failed')]) for row in messages],
+                         [('Sent', 'Outgoing', 'No'), ('Not sent', 'Outgoing', 'Yes')])
+
+    def test_a_negative_entity_count_marks_the_record_damaged(self):
+        server = fixture._server  # pylint: disable=protected-access
+        data = fixture.message(server(1), fixture.T0, sender=fixture.ALICE, text='Hello')
+        self.assertEqual(data[-4:], fixture.tl_int(0))
+        rows = [(fixture.ALICE, server(1), fixture.ALICE, data[:-4] + fixture.tl_int(-1))]
+        col = MESSAGE_HEADERS.index
+        messages = self._run('telegram_x_messages', self._account(rows=rows))[1]
+        self.assertEqual(messages[0][col('Text')], 'Hello')
+        self.assertTrue(messages[0][col('Decoding Note')].startswith('the record is damaged after the text'))
 
 
 

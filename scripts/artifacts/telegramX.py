@@ -116,7 +116,9 @@ __artifacts_v2__ = {
                   'the sending user or, for a message sent as a channel or group, that chat; where that column is '
                   'missing, empty or not a number, it is the sender the message record stores (the user, or the chat a message '
                   'was sent as). A row with no chat identifier is not listed, and the log counts such rows. Direction is Outgoing '
-                  "when TDLib's is_outgoing flag is set, otherwise Incoming. Content Type is TDLib's "
+                  "when TDLib's is_outgoing flag is set, otherwise Incoming. Send Failed is Yes when TDLib's "
+                  'is_failed_to_send flag is set, which MessagesManager::fail_send_message sets when sending the '
+                  "message failed. Content Type is TDLib's "
                   "MessageContentType name; Text is read for Text messages only, so a photo's or video's caption is "
                   'not shown. Forwarded From names the original sender, chat, hidden sender name or signature that '
                   'the forward information holds. Decoding Note names the field that stopped this parser before the '
@@ -768,7 +770,10 @@ def _entities_fit(reader, text):
     """Read FormattedText.entities; False when one lies outside the text or has an unknown type."""
     size = len(text.encode('utf-16-le')) // 2
     fit = True
-    for _ in range(reader.int32()):
+    count = reader.int32()
+    if count < 0:
+        raise ValueError('negative entity count')
+    for _ in range(count):
         kind, offset, length = reader.int32(), reader.int32(), reader.int32()
         if kind in _ENTITY_WITH_STRING:
             reader.string()
@@ -851,6 +856,7 @@ def _message(data):
     if 'has_flags4' in flags:
         reader.uint32()
     message = {'id': reader.int64(), 'outgoing': 'is_outgoing' in flags, 'pinned': 'is_pinned' in flags,
+               'failed': 'is_failed_to_send' in flags,
                'edit_date': None, 'forward': None, 'content': '', 'text': '', 'note': '', 'sender_dialog': None}
     message['sender'] = reader.id64() if 'has_sender_user_id' in flags else None
     message['date'] = reader.int32()
@@ -944,6 +950,10 @@ def telegram_x_chats(context):
         else:
             logfunc(f"Telegram X: {store['relative']}: db.sqlite has no messages table")
         ids = set(counts or ())
+        if counts is None and 'messages' in tables:
+            # the records could not be read: keep the chats the table names, with unknown counts and dates
+            rows = _rows(store, 'SELECT DISTINCT dialog_id FROM messages', 'messages table') or ()
+            ids.update(row[0] for row in rows if isinstance(row[0], int))
         if 'dialogs' in tables:
             rows = _rows(store, 'SELECT dialog_id FROM dialogs', 'dialogs table') or ()
             ids.update(row[0] for row in rows if isinstance(row[0], int))
@@ -1026,7 +1036,8 @@ def telegram_x_messages(context):
                 'Outgoing' if message['outgoing'] else 'Incoming', _sender_name(store, sender_id), chat_name,
                 message['text'], store['folder'], store['user'], dialog_id, kind, server_id,
                 sender_id, message['content'], _forwarded_from(store, origin),
-                'Yes' if message['pinned'] else 'No', message['note'], f"{store['folder']} {store['user']} {dialog_id}"))
+                'Yes' if message['pinned'] else 'No', 'Yes' if message['failed'] else 'No', message['note'],
+                f"{store['folder']} {store['user']} {dialog_id}"))
         if failed:
             # the messages table could not be read to the end: list none of this account's messages
             del data_list[start:]
@@ -1037,7 +1048,8 @@ def telegram_x_messages(context):
         logfunc(f'Telegram X: {no_chat} message record(s) have no chat identifier and are not listed')
     data_headers = (('Date', 'datetime'), ('Edited', 'datetime'), ('Forward Date', 'datetime'), 'Direction',
                     'Sender Name', 'Chat Name', 'Text', 'Account Folder', 'Android User', 'Chat ID', 'Chat Type',
-                    'Message ID', 'Sender ID', 'Content Type', 'Forwarded From', 'Pinned', 'Decoding Note', 'Thread')
+                    'Message ID', 'Sender ID', 'Content Type', 'Forwarded From', 'Pinned', 'Send Failed', 'Decoding Note',
+                    'Thread')
     return data_headers, data_list, _sources(stores)
 
 

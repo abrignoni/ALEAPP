@@ -104,7 +104,7 @@ MESSAGE_F3 = ('noforwards', 'has_explicit_sender', 'has_reactions', 'has_availab
 
 def message(message_id, date, sender=None, outgoing=False, text=None, content_type=0, edit_date=None,
             forward=None, pinned=False, views=None, reply_count=None, thread_draft=False, sender_dialog=None,
-            entities=()):
+            entities=(), failed=False):
     """One stored Message (MessagesManager::Message::store order), up to and including its content.
 
     forward: ('user', id) | ('chat', dialog_id) | ('hidden', name). entities: (type, offset, length).
@@ -112,6 +112,8 @@ def message(message_id, date, sender=None, outgoing=False, text=None, content_ty
     f1, f2, f3 = set(), set(), set()
     if outgoing:
         f1.add('is_outgoing')
+    if failed:
+        f1.add('is_failed_to_send')
     if sender is not None:
         f1.add('has_sender_user_id')
     if edit_date:
