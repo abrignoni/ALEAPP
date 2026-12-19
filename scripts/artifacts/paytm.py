@@ -10,10 +10,11 @@ __artifacts_v2__ = {
         "name": "Paytm Passbook",
         "description": "Parses the payments Paytm lists in its passbook (passbook.db): date, the label the app "
                        "stored (Paid, Sent, Received), amount in rupees, status and type with their stored codes, "
-                       "counterparty name and identifier, UPI reference number, order id, tag, remarks, error code and the owner's instrument.",
+                       "counterparty name and identifier, UPI reference number, order id, tag, remarks, error code and the owner's instrument; "
+                       "and rows that only other states of its write-ahead log hold, marked by Record Origin.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-04",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per UthListingEntity row; the instrument columns come from UthInstrumentEntity "
@@ -41,7 +42,29 @@ __artifacts_v2__ = {
                  "device: 10 of 10 UPI Ref Nos and 2 of 2 Order IDs; the eleventh row, the not completed one, "
                  "is not in the statement and its UPI Ref No. is unverified. The derivation rests on the "
                  "layout of a search string, so Search Text (searchableStrings as stored) is kept beside "
-                 "it. Self Transfer and Hidden held 0 on all 11 rows. A "
+                 "it. Self Transfer and Hidden held 0 on all 11 rows. "
+                 "Record Origin: Live rows are a normal read of the table with the log applied. Recovered and "
+                 "Earlier version rows are read by scripts/sqlite_wal.py (rows_not_in_current) from the other "
+                 "states of passbook.db and passbook.db-wal: each committed state of the log's current generation, "
+                 "opened by SQLite with the log cut at that commit, so each is read with its own schema and table "
+                 "root; the previous generation's left-over frames where that reader's checks pass; and frames "
+                 "after the last commit where SQLite's quick_check passes. A Recovered row is a sourceTxnId, the "
+                 "table's primary key, that the current table does not hold, reported once with the values of the "
+                 "newest state holding it; an Earlier version row is a sourceTxnId the current table holds whose "
+                 "stored values differed in another state, one row per distinct version. Why a row is no longer in "
+                 "the table is not established: removal by the app, a server re-sync and deletion give the same "
+                 "result. Recovery Method and Recovery Location are filled in only on those rows, Recovery Location "
+                 "naming the states the row was read in; their Source File is passbook.db-wal, or passbook.db when "
+                 "the row was read only in state 0, the database file without its log, and their instrument "
+                 "columns also use UthInstrumentEntity rows that other states hold. A state in which the query "
+                 "fails, because the table was not created yet or the state does not read as a database, gives no "
+                 "rows, and the reader's summary line in the run log still counts it as read. That happens to the "
+                 "states before a checkpoint once the database file no longer holds the pages they need. On the "
+                 "tested device the log held 11 committed transactions in 107 frames; states 0 (the database file "
+                 "alone, which held the same 11 rows as the current state), 9, 10 and 11 were read and held no row "
+                 "the current table lacks, and states 1 to 8 read as malformed, so no Recovered or Earlier version "
+                 "row was given there: Record Origin held Live on all 11 rows and Recovery Method and Recovery "
+                 "Location were empty on all 11 rows. Those paths are exercised by the synthetic test fixture only. A "
                  "payment made after the extraction is naturally absent, and the passbook is not shown to be "
                  "complete. On the tested device the passbook "
                  "held 11 payments from September 2025 to March 2026 while chat channel previews (Paytm Chat "
@@ -171,10 +194,12 @@ import json
 import math
 import os
 import re
+import sqlite3
 
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc,
                                null_absent_columns)
+from scripts.sqlite_wal import KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED, rows_not_in_current
 
 
 def _records(db_path, query):
@@ -312,6 +337,119 @@ def _label(labels, code):
     return labels.get(key, f'Unknown ({code})') if isinstance(key, (str, int, float)) else f'Unknown ({code})'
 
 
+_LISTING_QUERY = '''
+    SELECT txnDate, docUpdatedDate, txnActionLabel, amount, secondPartyInfo, countryCode,
+           mobileNumber, txnTag, narration, remarks, errorCode, streamSource, statusKey,
+           txnIndicator, txnType, txnCategory, isSelfTransfer, isHiddenTxn, txnId, sourceTxnId,
+           userInstrumentInfo, searchableStrings
+    FROM UthListingEntity ORDER BY txnDate'''
+_INSTRUMENT_QUERY = '''
+    SELECT sourceTxnId, instrumentName, identifier, accountType FROM UthInstrumentEntity ORDER BY id'''
+_SOURCE_TXN = 19  # sourceTxnId, UthListingEntity's primary key, in _LISTING_QUERY
+_WAL_KINDS = (KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED)
+
+
+def _add_instruments(instruments, rows):
+    """Keep each (sourceTxnId, name, identifier, account type) row under its sourceTxnId."""
+    for txn, name, ident, acct in rows:
+        # A row with no sourceTxnId belongs to no listing row, and a row with no value in any
+        # of the three columns names no instrument, so neither stands in for the listing
+        # row's own userInstrumentInfo.
+        if _key(txn) and any(v not in (None, '') for v in (name, ident, acct)):
+            instruments.setdefault(_key(txn), []).append((name, ident, acct))
+
+
+def _passbook_row(row, instruments):
+    """Paytm Passbook's values up to Source Transaction ID for one row of _LISTING_QUERY."""
+    (txn_date, updated, label, amount, second, country, mobile, tag, narration, remarks, error,
+     stream, status, indicator, txn_type, category, self_transfer, hidden, txn_id, source_txn,
+     user_instruments, search_text) = row
+    party = _json(second)
+    if not isinstance(party, dict):
+        party = {}
+    used = instruments.get(_key(source_txn)) if _key(source_txn) else None
+    if not used:
+        stored = _json(user_instruments)
+        used = [(i.get('instrumentName'), i.get('identifier'), i.get('accountType'))
+                for i in (stored if isinstance(stored, list) else []) if isinstance(i, dict)]
+        used = [u for u in used if any(v not in (None, '') for v in u)]
+    phone = _phone(country, mobile)
+    upi_ref, order_id = _references(search_text, txn_id, stream, country, mobile)
+    return (
+        _utc(txn_date), _utc(updated), _value(label), _value(amount), _label(STATUS_LABELS, status),
+        _label(TYPE_LABELS, txn_type),
+        _value(party.get('name')), _value(party.get('identifier')), phone,
+        upi_ref, order_id, _value(tag), _value(narration), _value(remarks), _value(error),
+        _texts(used, 0), _texts(used, 1), _texts(used, 2), _value(stream),
+        _value(status), _value(indicator), _value(txn_type), _value(category),
+        _value(self_transfer), _value(hidden), _value(search_text), _value(txn_id), _value(source_txn),
+    )
+
+
+def _recovery_location(name, committed, earlier):
+    """(method, location) of a row read in the committed states and previous-generation commits
+    ``committed`` and ``earlier`` span, as smartselect.py words them."""
+    parts = []
+    if committed:
+        first, last = committed
+        if last == 0:
+            parts.append(f'{name} without its log, state 0')
+        elif first == 0:
+            parts.append(f'{name} and {name}-wal, committed states 0 to {last}')
+        else:
+            states = f'state {first}' if first == last else f'states {first} to {last}'
+            parts.append(f'{name}-wal, committed {states}')
+    if earlier:
+        first, last = earlier
+        commits = f'commit {first}' if first == last else f'commits {first} to {last}'
+        parts.append(f'{name}-wal, previous log generation, left-over {commits}')
+    if not parts:
+        return 'WAL uncommitted frames', f'{name}-wal, frames after the last commit'
+    return 'WAL committed states', '; '.join(parts)
+
+
+def _passbook_log_rows(db_path, live_rows, instruments):
+    """[(row values, origin, method, location, read from the database file alone)] of the passbook
+    rows another state of passbook.db and its -wal holds and the current one does not, read by
+    scripts/sqlite_wal.py. A sourceTxnId the current table does not hold is Recovered, once, as the
+    newest state holding it stored it; one it holds is an Earlier version, once per distinct version."""
+    try:
+        _columns, found, wal = rows_not_in_current(db_path, _LISTING_QUERY, key_columns=(_SOURCE_TXN,),
+                                                   include=_WAL_KINDS)
+        old_instruments = []
+        if found and does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
+            old_instruments = rows_not_in_current(db_path, _INSTRUMENT_QUERY, include=_WAL_KINDS)[1]
+    except (sqlite3.Error, OSError) as error:
+        logfunc(f'Paytm passbook: write-ahead log not read for {db_path}: {error}')
+        return []
+    if wal.log:
+        logfunc(f'Paytm passbook: {wal.summary()}, {len(found)} rows not in the current state')
+    instruments = {txn: list(used) for txn, used in instruments.items()}
+    _add_instruments(instruments, (item.values for item in old_instruments))
+    live_ids = {_key(row[_SOURCE_TXN]) for row in live_rows}
+    entries = {}
+    for item in found:
+        txn = _key(item.values[_SOURCE_TXN])
+        slot, origin = ((txn, item.values), 'Earlier version') if txn in live_ids else ((txn,), 'Recovered')
+        rank = ((2, item.last_state) if item.first_state is not None else
+                (1, item.earlier_generation[1]) if item.earlier_generation else (0, 0))
+        entry = entries.setdefault(slot, {'row': item.values, 'origin': origin, 'rank': rank,
+                                          'committed': None, 'earlier': None})
+        if rank > entry['rank']:
+            entry['row'], entry['rank'] = item.values, rank
+        for part, span in (('committed', (item.first_state, item.last_state)
+                            if item.first_state is not None else None),
+                           ('earlier', item.earlier_generation)):
+            if span:
+                old = entry[part]
+                entry[part] = span if old is None else (min(old[0], span[0]), max(old[1], span[1]))
+    name = os.path.basename(db_path)
+    return [(_passbook_row(e['row'], instruments), e['origin'],
+             *_recovery_location(name, e['committed'], e['earlier']),
+             bool(e['committed']) and e['committed'][1] == 0 and not e['earlier'])
+            for e in entries.values()]
+
+
 @artifact_processor
 def get_paytm_passbook(context):
     data_list = []
@@ -324,44 +462,16 @@ def get_paytm_passbook(context):
         source = context.get_relative_path(db_path)
         instruments = {}
         if does_table_exist_in_db(db_path, 'UthInstrumentEntity'):
-            for txn, name, ident, acct in _records(db_path, '''
-                    SELECT sourceTxnId, instrumentName, identifier, accountType
-                    FROM UthInstrumentEntity ORDER BY id'''):
-                # A row with no sourceTxnId belongs to no listing row, and a row with no value in any
-                # of the three columns names no instrument, so neither stands in for the listing
-                # row's own userInstrumentInfo.
-                if _key(txn) and any(v not in (None, '') for v in (name, ident, acct)):
-                    instruments.setdefault(_key(txn), []).append((name, ident, acct))
-        for row in _records(db_path, '''
-                SELECT txnDate, docUpdatedDate, txnActionLabel, amount, secondPartyInfo, countryCode,
-                       mobileNumber, txnTag, narration, remarks, errorCode, streamSource, statusKey,
-                       txnIndicator, txnType, txnCategory, isSelfTransfer, isHiddenTxn, txnId, sourceTxnId,
-                       userInstrumentInfo, searchableStrings
-                FROM UthListingEntity ORDER BY txnDate'''):
-            (txn_date, updated, label, amount, second, country, mobile, tag, narration, remarks, error,
-             stream, status, indicator, txn_type, category, self_transfer, hidden, txn_id, source_txn,
-             user_instruments, search_text) = row
-            party = _json(second)
-            if not isinstance(party, dict):
-                party = {}
-            used = instruments.get(_key(source_txn)) if _key(source_txn) else None
-            if not used:
-                stored = _json(user_instruments)
-                used = [(i.get('instrumentName'), i.get('identifier'), i.get('accountType'))
-                        for i in (stored if isinstance(stored, list) else []) if isinstance(i, dict)]
-                used = [u for u in used if any(v not in (None, '') for v in u)]
-            phone = _phone(country, mobile)
-            upi_ref, order_id = _references(search_text, txn_id, stream, country, mobile)
-            data_list.append((
-                _utc(txn_date), _utc(updated), _value(label), _value(amount), _label(STATUS_LABELS, status),
-                _label(TYPE_LABELS, txn_type),
-                _value(party.get('name')), _value(party.get('identifier')), phone,
-                upi_ref, order_id, _value(tag), _value(narration), _value(remarks), _value(error),
-                _texts(used, 0), _texts(used, 1), _texts(used, 2), _value(stream),
-                _value(status), _value(indicator), _value(txn_type), _value(category),
-                _value(self_transfer), _value(hidden), _value(search_text), _value(txn_id), _value(source_txn),
-                source,
-            ))
+            _add_instruments(instruments, _records(db_path, _INSTRUMENT_QUERY))
+        live_rows = list(_records(db_path, _LISTING_QUERY))
+        data_list.extend(_passbook_row(row, instruments) + ('Live', '', '', source) for row in live_rows)
+        log_rows = _passbook_log_rows(db_path, live_rows, instruments)
+        wal_source = context.get_relative_path(db_path + '-wal')
+        if log_rows:
+            sources.append(db_path + '-wal')
+        for row, origin, method, location, db_only in log_rows:
+            data_list.append(row + (origin, method, location, source if db_only else wal_source))
+    data_list.sort(key=lambda row: str(row[0]))
 
     data_headers = (
         ('Transaction Date', 'datetime'), ('Updated', 'datetime'), 'Label', ('Amount (INR)', 'number'), 'Status',
@@ -371,7 +481,7 @@ def get_paytm_passbook(context):
         'Status Key (as stored)', 'Txn Indicator (as stored)', 'Txn Type (as stored)',
         'Txn Category (as stored)', 'Self Transfer (as stored)', 'Hidden (as stored)', 'Search Text (as stored)',
         'Transaction ID',
-        'Source Transaction ID', 'Source File',
+        'Source Transaction ID', 'Record Origin', 'Recovery Method', 'Recovery Location', 'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
 

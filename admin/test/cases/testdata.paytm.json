@@ -60,5 +60,58 @@
         }
       }
     }
+  },
+  "case3": {
+    "description": "Synthetic fixture built by admin/test/scripts/paytm_passbook_wal_fixture.py: a passbook.db written by SQLite in WAL mode with its checkpoint off, so the database file holds the empty schema and the log every later state. The log holds two rows later deleted, one of them with an instrument row, and an earlier version of a row that is still current. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "paytm_passbook_wal_fixture.zip",
+      "os": "Windows-11-10.0.26100-SP0",
+      "timestamp": "2026-12-18T12:16:38.257725",
+      "last_commit": {
+        "hash": "c89732a7cd0795039185a0f87f8196f8e7929e93",
+        "author_name": "Ganesh",
+        "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+        "date": "2026-12-07T12:19:07+05:30",
+        "message": "Update paytm.py"
+      }
+    },
+    "artifacts": {
+      "get_paytm_passbook": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/passbook.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_paytm_chat_channels": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_chat_messages": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/chatDb.db*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      },
+      "get_paytm_signal_events": {
+        "search_patterns": [
+          "*/net.one97.paytm/databases/bank_signal*",
+          "*/net.one97.paytm/databases/pai_signal*",
+          "*/net.one97.paytm/databases/pai_push_signal*"
+        ],
+        "file_count": 0,
+        "note": "No responsive files found for this artifact"
+      }
+    }
   }
 }

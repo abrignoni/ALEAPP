@@ -4,21 +4,21 @@
     "artifact_name": "Paytm Passbook",
     "function_name": "get_paytm_passbook",
     "case_number": "case1",
-    "number_of_columns": 29,
+    "number_of_columns": 32,
     "number_of_rows": 6,
-    "total_data_size_bytes": 1851,
+    "total_data_size_bytes": 1875,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/paytm/testdata.paytm.get_paytm_passbook.case1.zip",
-    "start_time": "2026-12-05T10:48:49.511869+00:00",
-    "end_time": "2026-12-05T10:48:49.543323+00:00",
-    "run_time_seconds": 0.004260540008544922,
+    "start_time": "2026-12-18T12:16:54.709403+00:00",
+    "end_time": "2026-12-18T12:16:54.853285+00:00",
+    "run_time_seconds": 0.079315185546875,
     "last_commit": {
-      "hash": "1611580d8824c9c642cb0f3ea0ede061b8ee82bc",
+      "hash": "c89732a7cd0795039185a0f87f8196f8e7929e93",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T12:12:13+05:30",
-      "message": "Changed: scripts/artifacts/paytm.py, three test-data zips and three re-recorded baselines (passbook, chat messages, signal events)."
+      "date": "2026-12-07T12:19:07+05:30",
+      "message": "Update paytm.py"
     }
   },
   "headers": [
@@ -50,6 +50,9 @@
     "Search Text (as stored)",
     "Transaction ID",
     "Source Transaction ID",
+    "Record Origin",
+    "Recovery Method",
+    "Recovery Location",
     "Source File"
   ],
   "data": [
@@ -82,6 +85,9 @@
       "120.5,example cafe,examplecafe@okexample,100000000011",
       "SYNTH0001:tDate:1767000000000:source:UPI",
       "SYNTH0001",
+      "Live",
+      "",
+      "",
       "Dump/data/data/net.one97.paytm/databases/passbook.db"
     ],
     [
@@ -113,6 +119,9 @@
       "10,test person a,919000000001,testa@ptexample,100000000012",
       "SYNTH0002:tDate:1767003600000:source:UPI",
       "SYNTH0002",
+      "Live",
+      "",
+      "",
       "Dump/data/data/net.one97.paytm/databases/passbook.db"
     ],
     [
@@ -144,6 +153,9 @@
       "",
       "SYNTH0003:tDate:1767007200000:source:UPI",
       "SYNTH0003",
+      "Live",
+      "",
+      "",
       "Dump/data/data/net.one97.paytm/databases/passbook.db"
     ],
     [
@@ -175,6 +187,9 @@
       "5,example bill,100000000013,ORD0004",
       "ORD0004:tDate:1767009000000:source:OMS",
       "ORD0004",
+      "Live",
+      "",
+      "",
       "Dump/data/data/net.one97.paytm/databases/passbook.db"
     ],
     [
@@ -205,6 +220,9 @@
       0,
       "42,example kiosk,kiosk@okexample,100000000015",
       "NOKEY0005:tDate:1767010800000:source:UPI",
+      "",
+      "Live",
+      "",
       "",
       "Dump/data/data/net.one97.paytm/databases/passbook.db"
     ],
@@ -237,6 +255,9 @@
       "77,test person f,testf@ptexample,100000000016,919000000002",
       "SYNTH0006:tDate:1767012600000:source:UPI",
       "SYNTH0006",
+      "Live",
+      "",
+      "",
       "Dump/data/data/net.one97.paytm/databases/passbook.db"
     ]
   ]
