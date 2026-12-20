@@ -109,6 +109,32 @@ class SimpleCacheWithUnopenableFilesTests(unittest.TestCase):
         self.assertEqual((headers, rows, source), (['Profile Path'], [], ''))
         self.assertIn(f'Error from History running against {self.profile}: plugin failure, skipping', log)
 
+    def test_a_type_error_costs_only_its_own_profile(self):
+        # mister_skinnylegs 482e7b3 raises TypeError from google_plugin.decode_base64_protobuf_strings
+        # when a gs_lp value ends inside a varint field (abrignoni/ALEAPP#2566)
+        other = self.root / 'data' / 'data' / 'com.example.browser' / 'app_chrome' / 'Default'
+        other.mkdir(parents=True)
+        (other / 'Web Data').write_bytes(b'')
+
+        def cut_gs_lp(**kwargs):
+            if pathlib.Path(kwargs['profile_path']) == self.profile:
+                raise TypeError("'<=' not supported between instances of 'int' and 'NoneType'")
+            return SimpleNamespace(result=[{'url': 'https://c.example/'}])
+
+        context = self._context()
+        context.get_files_found = lambda: [str(self.profile / 'Web Data'), str(other / 'Web Data')]
+        spec = SimpleNamespace(name='History', media_field_names=[])
+        with mock.patch.object(module, 'MisterSkinnylegs', SimpleNamespace(run_plugin_on_path=cut_gs_lp)), \
+                mock.patch.dict(module._SPEC_LOOKUP, {'History': spec}), \
+                mock.patch.object(module, 'logfunc') as log:
+            headers, rows, _ = module.history_msl_plugin.__wrapped__(context)
+        log = [str(call.args[0]) for call in log.call_args_list]
+
+        self.assertEqual(headers, ['Profile Path', 'url'])
+        self.assertEqual(rows, [(str(other), 'https://c.example/')])
+        self.assertTrue(any(line.startswith(f'Error from History running against {self.profile}: ')
+                            and line.endswith(', skipping') for line in log), log)
+
 
 @unittest.skipUnless(module._MSL_AVAILABLE and ccl_chromium_cache, 'mister_skinnylegs is not installed')
 class TypedTimeColumnTests(SimpleCacheWithUnopenableFilesTests):
