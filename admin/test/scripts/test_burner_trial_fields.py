@@ -32,7 +32,7 @@ def fixture(root,wal=False):
 
 
 def context(paths):
-    return SimpleNamespace(get_files_found=lambda:[str(p) for p in paths])
+    return SimpleNamespace(get_files_found=lambda:[str(p) for p in paths],get_relative_path=str)
 
 
 class BurnerTrialFieldsTest(unittest.TestCase):
@@ -49,13 +49,13 @@ class BurnerTrialFieldsTest(unittest.TestCase):
             self.assertEqual([(r[5],r[6]) for r in rows[-3:]],[(None,None)]*3)
             self.assertEqual(rows[3],rows[14])
 
-    def test_actual_wal_and_last_source_contract(self):
+    def test_actual_wal_and_every_source_named(self):
         with tempfile.TemporaryDirectory() as directory:
             root=pathlib.Path(directory);first,db=fixture(root/'first',True);last,_=fixture(root/'last')
             try:
                 self.assertTrue(pathlib.Path(str(first)+'-wal').stat().st_size>0)
                 _,rows,source=parser.get_burnerSubscription.__wrapped__(context([pathlib.Path(str(first)+'-wal'),first,last]))
-                self.assertEqual(len(rows),36);self.assertEqual(rows[:18],rows[18:]);self.assertEqual(source,str(last))
+                self.assertEqual(len(rows),36);self.assertEqual(rows[:18],rows[18:]);self.assertEqual(source,f'{first}\n{last}')
             finally:db.close()
 
 
