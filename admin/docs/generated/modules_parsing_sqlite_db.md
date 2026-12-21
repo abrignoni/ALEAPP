@@ -286,10 +286,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | browserlocation |
 | bumble |
 | burner |
-| burnerContacts |
-| burnerMessages |
 | burnerSubscription |
-| burnerUser |
 | calllog |
 | calllogs |
 | capCut |
