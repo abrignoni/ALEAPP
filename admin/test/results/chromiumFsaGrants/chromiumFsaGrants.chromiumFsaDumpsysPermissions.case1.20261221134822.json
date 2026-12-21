@@ -1,0 +1,206 @@
+{
+  "metadata": {
+    "module_name": "chromiumFsaGrants",
+    "artifact_name": "Android URI Permission History (dumpsys)",
+    "function_name": "chromiumFsaDumpsysPermissions",
+    "case_number": "case1",
+    "number_of_columns": 8,
+    "number_of_rows": 17,
+    "total_data_size_bytes": 3065,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\chromiumFsaGrants\\testdata.chromiumFsaGrants.chromiumFsaDumpsysPermissions.case1.zip",
+    "start_time": "2026-12-21T13:48:22.752672+00:00",
+    "end_time": "2026-12-21T13:48:22.999312+00:00",
+    "run_time_seconds": 0.018494606018066406,
+    "last_commit": {
+      "hash": "0f38688bd56c7eba0bdbd9825680666161a76284",
+      "author_name": "PWA-Forensics",
+      "author_email": "371785427+PWA-Forensics@users.noreply.github.com",
+      "date": "2026-12-21T17:28:16+05:00",
+      "message": "Add Chromium File System Access grant artifacts"
+    }
+  },
+  "headers": [
+    "Time (device local, as printed)",
+    "Time (UTC, offset inferred)",
+    "Event",
+    "UID",
+    "Receiving Package",
+    "Granting Package",
+    "URI",
+    "Capture Offset Used (seconds)"
+  ],
+  "data": [
+    [
+      "2026-12-09 18:35:48.420",
+      "",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "content://com.android.externalstorage.documents/document/primary%3Atest.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-09 18:36:47.005",
+      "",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_budspro.svg",
+      ""
+    ],
+    [
+      "2026-12-09 18:36:47.008",
+      "",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_galaxy_bud_plus.svg",
+      ""
+    ],
+    [
+      "2026-12-09 18:36:47.010",
+      "",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_beans.svg",
+      ""
+    ],
+    [
+      "2026-12-09 18:36:47.011",
+      "",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_buds3.svg",
+      ""
+    ],
+    [
+      "2026-12-09 18:36:47.012",
+      "",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/icon_resources_map.json",
+      ""
+    ],
+    [
+      "2026-12-09 18:48:33.829",
+      "",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-09 19:01:51.425",
+      "",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "content://com.android.externalstorage.documents/document/primary%3Atest.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-09 19:01:51.428",
+      "",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-09 19:05:39.858",
+      "",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "content://com.android.externalstorage.documents/document/primary%3Ahook-test.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-09 19:06:51.409",
+      "",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-15 17:40:38.412",
+      "",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-15 17:40:38.412",
+      "",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "content://com.android.externalstorage.documents/document/primary%3Ahook-test.excalidraw",
+      ""
+    ],
+    [
+      "2026-12-15 17:47:53.500",
+      "",
+      "Add",
+      "10196",
+      "",
+      "com.android.providers.downloads",
+      "content://downloads/all_downloads/11",
+      ""
+    ],
+    [
+      "2026-12-15 17:48:15.265",
+      "",
+      "Add",
+      "10196",
+      "",
+      "com.android.providers.downloads",
+      "content://downloads/all_downloads/12",
+      ""
+    ],
+    [
+      "2026-12-15 17:48:17.516",
+      "",
+      "Add",
+      "1000",
+      "android",
+      "com.google.android.configupdater",
+      "content://com.google.android.configupdater.fileprovider/downloads/update4559629891280530120.tmp",
+      ""
+    ],
+    [
+      "2026-12-15 17:50:46.112",
+      "",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw",
+      ""
+    ]
+  ]
+}

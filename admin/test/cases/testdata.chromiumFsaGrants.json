@@ -1,0 +1,62 @@
+{
+  "case1": {
+    "description": "Saved capture from one rooted Samsung A05 (Android 15, Chrome 155) after one File System Access grant from excalidraw.com: urigrants.xml, the Preferences last-picked-directory entry (reduced to that one section) and a dumpsys activity permissions text capture. Not a public image. Account data removed; the dumpsys text is unchanged and holds Android system packages only.",
+    "maker": "Muhammad Umair Aslam",
+    "make_data": {
+      "input_data_path": "chromium_fsa_case1_input.zip",
+      "os": "Windows-10-10.0.26300-SP0",
+      "timestamp": "2026-12-21T18:44:25.359441",
+      "last_commit": {
+        "hash": "0f38688bd56c7eba0bdbd9825680666161a76284",
+        "author_name": "PWA-Forensics",
+        "author_email": "371785427+PWA-Forensics@users.noreply.github.com",
+        "date": "2026-12-21T17:28:16+05:00",
+        "message": "Add Chromium File System Access grant artifacts"
+      }
+    },
+    "artifacts": {
+      "chromiumFsaUriGrants": {
+        "search_patterns": [
+          "*/system/urigrants.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "chromiumFsaLastPickedDirectory": {
+        "search_patterns": [
+          "*/app_*/Default/Preferences"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "chromiumFsaDumpsysPermissions": {
+        "search_patterns": [
+          "*dumpsys*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "chromiumFsaDumpsysLiveGrants": {
+        "search_patterns": [
+          "*dumpsys*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    },
+    "os_name": "Android",
+    "os_version": "15"
+  }
+}

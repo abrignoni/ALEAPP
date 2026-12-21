@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "module_name": "chromiumFsaGrants",
+    "artifact_name": "Chromium Last Picked Directory (File System Access)",
+    "function_name": "chromiumFsaLastPickedDirectory",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 129,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\chromiumFsaGrants\\testdata.chromiumFsaGrants.chromiumFsaLastPickedDirectory.case1.zip",
+    "start_time": "2026-12-21T13:48:21.897962+00:00",
+    "end_time": "2026-12-21T13:48:22.273113+00:00",
+    "run_time_seconds": 0.09322476387023926,
+    "last_commit": {
+      "hash": "0f38688bd56c7eba0bdbd9825680666161a76284",
+      "author_name": "PWA-Forensics",
+      "author_email": "371785427+PWA-Forensics@users.noreply.github.com",
+      "date": "2026-12-21T17:28:16+05:00",
+      "message": "Add Chromium File System Access grant artifacts"
+    }
+  },
+  "headers": [
+    "Last Modified",
+    "Site",
+    "Embedding Site",
+    "Picker ID (as stored)",
+    "Display Name (as stored)",
+    "Path (as stored)",
+    "Path Type (as stored)",
+    "Entry Time",
+    "Browser",
+    "Android User"
+  ],
+  "data": [
+    [
+      1797339133,
+      "https://excalidraw.com:443",
+      "*",
+      "default-id",
+      "document",
+      "content://com.android.externalstorage.documents/document",
+      "0",
+      1797339133,
+      "Chrome",
+      "0"
+    ]
+  ]
+}

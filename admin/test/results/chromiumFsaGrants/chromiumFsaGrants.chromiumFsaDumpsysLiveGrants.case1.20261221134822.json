@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "module_name": "chromiumFsaGrants",
+    "artifact_name": "Android Live URI Permissions of Chromium Browsers (dumpsys)",
+    "function_name": "chromiumFsaDumpsysLiveGrants",
+    "case_number": "case1",
+    "number_of_columns": 13,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 295,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\chromiumFsaGrants\\testdata.chromiumFsaGrants.chromiumFsaDumpsysLiveGrants.case1.zip",
+    "start_time": "2026-12-21T13:48:22.539798+00:00",
+    "end_time": "2026-12-21T13:48:22.752672+00:00",
+    "run_time_seconds": 0.0,
+    "last_commit": {
+      "hash": "0f38688bd56c7eba0bdbd9825680666161a76284",
+      "author_name": "PWA-Forensics",
+      "author_email": "371785427+PWA-Forensics@users.noreply.github.com",
+      "date": "2026-12-21T17:28:16+05:00",
+      "message": "Add Chromium File System Access grant artifacts"
+    }
+  },
+  "headers": [
+    "Persisted Create (UTC)",
+    "UID",
+    "Receiving Package",
+    "Granting Package",
+    "Scope",
+    "URI Form",
+    "Provider",
+    "Document ID",
+    "URI",
+    "Access",
+    "Persisted State",
+    "Persistable (as stored)",
+    "Persisted (as stored)"
+  ],
+  "data": [
+    [
+      1797339133,
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "One URI",
+      "document",
+      "com.android.externalstorage.documents",
+      "primary:Download/a05-excalidraw/test.excalidraw",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw",
+      "Read, Write",
+      "Persisted",
+      "0x3",
+      "0x3"
+    ]
+  ]
+}
