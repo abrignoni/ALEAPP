@@ -126,7 +126,8 @@ __artifacts_v2__ = {
                   "message failed. Content Type is TDLib's "
                   "MessageContentType name; Text is read for Text messages only, so a photo's or video's caption is "
                   'not shown. Forwarded From names the original sender, chat, hidden sender name or signature that '
-                  'the forward information holds. Decoding Note names the field that stopped this parser before the '
+                  "the forward information holds, with a chat's author signature added as (signed: ...) when it "
+                  'holds both. Decoding Note names the field that stopped this parser before the '
                   'content, when one did, or says that the record is damaged, or that an empty message_id column left '
                   "the record's identifier unchecked. Scheduled messages, stories, the files "
                   'and notification_groups tables, and the media files in the account folders (profile_photos, '
@@ -388,7 +389,8 @@ def _binlog_events(data, stop=None):
 
 
 def _read_binlog(path):
-    """(binlog_pmc, config_pmc, note): the two key-value stores TDLib keeps in td.binlog."""
+    """(binlog_pmc, config_pmc, note): the two key-value stores TDLib keeps in td.binlog. Both are None when the
+    binlog cannot be replayed at all, and note says why."""
     with open(path, 'rb') as binlog_file:
         data = binlog_file.read()
     live = {}
@@ -400,14 +402,14 @@ def _read_binlog(path):
         if event_type != _ENCRYPTION_EVENT:
             continue
         if not crc_ok:
-            return {}, {}, 'its encryption event fails its checksum'
+            return None, None, 'its encryption event fails its checksum'
         body = event[_EVENT_HEADER:-_EVENT_TAIL]
         salt, pos = _tl_bytes(body, 4)
         iv, pos = _tl_bytes(body, pos)
         key_hash, _ = _tl_bytes(body, pos)
         key = hashlib.pbkdf2_hmac('sha256', _BINLOG_KEY, salt, 2, 32)
         if hmac.new(key, _BINLOG_KEY_HASH_SALT, hashlib.sha256).digest() != key_hash or len(iv) != 16:
-            return {}, {}, 'it is not encrypted with the key TDLib uses when the app sets none'
+            return None, None, 'it is not encrypted with the key TDLib uses when the app sets none'
         stream = AES.new(key, AES.MODE_CTR, nonce=b'', initial_value=iv).decrypt(data[offset + len(event):])
         break
     for _, event, crc_ok in _binlog_events(stream, stop):
@@ -449,9 +451,13 @@ def _decrypt(context, database_path, raw_key):
         if os.path.exists(output + suffix):
             os.remove(output + suffix)
     for page_size, digest_name in _SQLCIPHER_SETTINGS:
-        pages, verified = decrypt_sqlcipher_db(database_path, raw_key.hex(), output, page_size=page_size,
-                                               hmac_algorithm=digest_name, kdf_algorithm=digest_name,
-                                               raw_key=True)
+        try:
+            pages, verified = decrypt_sqlcipher_db(database_path, raw_key.hex(), output, page_size=page_size,
+                                                   hmac_algorithm=digest_name, kdf_algorithm=digest_name,
+                                                   raw_key=True)
+        except BaseException:
+            _remove_copy(output)  # a copy that was being written when decryption stopped is not verified
+            raise
         if pages and verified:
             if verified != pages:
                 # a page that fails authentication is still written to the copy, and its records cannot be trusted:
@@ -514,6 +520,12 @@ def _store(context, folder, files):
         return store
     if note:
         logfunc(f'Telegram X: {relative}/td.binlog: {note}')
+    if binlog_pmc is None:
+        # its contents could not be established, so neither the owner nor the database key is known
+        if 'database' in files:
+            store['sources'].append(files['database'])
+        store['state'] = f'not read: td.binlog could not be replayed ({note})'
+        return store
     my_id = re.fullmatch(rb'I(-?[0-9]{1,20})', config_pmc.get(b'my_id', b''))
     if my_id and 1 <= int(my_id.group(1)) <= MAX_USER_ID:  # anything else leaves the owner unknown
         store['my_id'] = int(my_id.group(1))
@@ -907,11 +919,14 @@ def _message(data):
 def _forwarded_from(store, origin):
     if not origin:
         return ''
-    if 'user_id' in origin and origin['user_id']:
-        return _sender_name(store, origin['user_id']) or str(origin['user_id'])
-    if 'dialog_id' in origin and origin['dialog_id']:
-        return _sender_name(store, origin['dialog_id']) or str(origin['dialog_id'])
-    return origin.get('sender_name') or origin.get('signature') or ''
+    name = ''
+    if origin.get('user_id'):
+        name = _sender_name(store, origin['user_id']) or str(origin['user_id'])
+    elif origin.get('dialog_id'):
+        name = _sender_name(store, origin['dialog_id']) or str(origin['dialog_id'])
+    if name and origin.get('signature'):
+        return f"{name} (signed: {origin['signature']})"
+    return name or origin.get('sender_name') or origin.get('signature') or ''
 
 
 def _stores_of(context):

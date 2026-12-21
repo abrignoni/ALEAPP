@@ -155,7 +155,9 @@ class TelegramX(unittest.TestCase):
         self.assertTrue(rows[0][5].startswith('not read: '))
         self.assertEqual(rows[0][6:8], ('', ''))
         self.assertEqual(self._run('telegram_x_messages', files)[1], [])
-        self.assertTrue(any('td.binlog holds no sqlite_key' in line for line in log))
+        self.assertEqual(rows[0][5], 'not read: td.binlog could not be replayed (it is not encrypted with the '
+                                     'key TDLib uses when the app sets none)')
+        self.assertFalse(any('holds no sqlite_key' in line for line in log))
 
     def test_damaged_binlog_event_is_skipped_and_logged(self):
         files = self._account()
@@ -712,6 +714,36 @@ class TelegramX(unittest.TestCase):
             _, rows, _, log = self._run('telegram_x_accounts', files)
         self.assertEqual(rows[0][5], 'not read: the decrypted database does not open')
         self.assertTrue(any('the decrypted database could not be read' in line for line in log))
+
+
+    def test_a_binlog_without_a_sqlite_key_still_says_so(self):
+        files = self._account()
+        fixture.build_binlog(files[0], b'short')  # a value that is no 32-byte key
+        _, rows, _, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][5], 'not read: td.binlog holds no sqlite_key')
+
+    def test_a_copy_being_written_when_decryption_fails_is_removed(self):
+        files = self._account()
+        real = module.decrypt_sqlcipher_db
+
+        def failing(path, key, output, **kwargs):
+            real(path, key, output, **kwargs)
+            raise OSError('disk full')
+
+        with mock.patch.object(module, 'decrypt_sqlcipher_db', failing):
+            _, rows, _, _ = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][5], 'not read: decryption failed (OSError)')
+        copies = self.root / 'report' / 'telegram_x_decrypted'
+        self.assertEqual(list(copies.iterdir()) if copies.exists() else [], [])
+
+    def test_a_signed_forward_from_a_channel_keeps_the_signature(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), fixture.ALICE,
+                 fixture.message(server(1), fixture.T0, sender=fixture.ALICE, text='Signed',
+                                 forward=('signed chat', (fixture.CHANNEL_DIALOG, 'An Author'))))]
+        col = MESSAGE_HEADERS.index
+        message = self._run('telegram_x_messages', self._account(rows=rows))[1][0]
+        self.assertEqual(message[col('Forwarded From')], 'Example Channel (signed: An Author)')
 
 
 

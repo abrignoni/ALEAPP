@@ -107,7 +107,7 @@ def message(message_id, date, sender=None, outgoing=False, text=None, content_ty
             entities=(), failed=False):
     """One stored Message (MessagesManager::Message::store order), up to and including its content.
 
-    forward: ('user', id) | ('chat', dialog_id) | ('hidden', name). entities: (type, offset, length).
+    forward: ('user', id) | ('chat', dialog_id) | ('signed chat', (dialog_id, signature)) | ('hidden', name). entities: (type, offset, length).
     """
     f1, f2, f3 = set(), set(), set()
     if outgoing:
@@ -150,6 +150,9 @@ def message(message_id, date, sender=None, outgoing=False, text=None, content_ty
             origin = (0b1, tl_long(value))
         elif kind == 'chat':
             origin = (0b110, tl_long(value) + tl_long(_server(7)))
+        elif kind == 'signed chat':
+            dialog, signature = value
+            origin = (0b1110, tl_long(dialog) + tl_long(_server(7)) + tl_bytes(signature.encode()))
         else:
             origin = (0b10000, tl_bytes(value))
         out += tl_uint(0) + tl_uint(origin[0]) + origin[1] + tl_int(date - 3600)
