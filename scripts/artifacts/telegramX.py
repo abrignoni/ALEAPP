@@ -127,9 +127,14 @@ __artifacts_v2__ = {
                   "MessageContentType name; Text is read for Text messages only, so a photo's or video's caption is "
                   'not shown. Forwarded From names the original sender, chat, hidden sender name or signature that '
                   "the forward information holds, with a chat's author signature added as (signed: ...) when it "
-                  'holds both. Decoding Note names the field that stopped this parser before the '
-                  'content, when one did, or says that the record is damaged, or that an empty message_id column left '
-                  "the record's identifier unchecked. Scheduled messages, stories, the files "
+                  'holds both. Author Signature is the author_signature the message itself stores (a signed channel '
+                  'post). Decoding Note names the field that stopped this parser before the '
+                  'content, when one did, or says that the record is damaged, that its text holds bytes that are not '
+                  'valid UTF-8 (shown as U+FFFD), or that an empty message_id column left '
+                  "the record's identifier unchecked. A row whose data column is empty or cannot be decoded is listed "
+                  'with its column values only (chat, message and sender identifiers), and Decoding Note says why; a '
+                  'record that names another message identifier than its row is not listed, and the log counts such '
+                  'rows. Scheduled messages, stories, the files '
                   'and notification_groups tables, and the media files in the account folders (profile_photos, '
                   "stickers, documents and the like) are not read, so a message's media is not linked. Thread joins "
                   'the account folder, Android user and chat identifier for the conversation view; when two accounts '
@@ -312,6 +317,7 @@ class _Reader:
     def __init__(self, data):
         self.data = bytes(data)
         self.pos = 0
+        self.last_string_invalid = False  # whether the last string read held bytes that are not UTF-8
         self.version = self.int32()
 
     def take(self, size):
@@ -347,7 +353,12 @@ class _Reader:
             raise ValueError('unexpected string length')
         value = self.take(size)
         self.take(-(head + size) % 4)
-        return value.decode('utf-8', 'replace')
+        try:
+            self.last_string_invalid = False
+            return value.decode('utf-8')
+        except UnicodeDecodeError:
+            self.last_string_invalid = True
+            return value.decode('utf-8', 'replace')
 
     def flags(self, names):
         bits = self.uint32()
@@ -858,7 +869,7 @@ def _before_content(reader, flags, message):
         else:
             reader.string()
     if 'has_author_signature' in flags:
-        reader.string()
+        message['signature'] = reader.string()
     for name, read in (('has_media_album_id', reader.int64), ('has_notification_id', reader.int32),
                        ('has_legacy_layer', reader.int32)):
         if name in flags:
@@ -894,7 +905,8 @@ def _message(data):
         reader.uint32()
     message = {'id': reader.int64(), 'outgoing': 'is_outgoing' in flags, 'pinned': 'is_pinned' in flags,
                'failed': 'is_failed_to_send' in flags,
-               'edit_date': None, 'forward': None, 'content': '', 'text': '', 'note': '', 'sender_dialog': None}
+               'edit_date': None, 'forward': None, 'content': '', 'text': '', 'note': '', 'sender_dialog': None,
+               'signature': ''}
     message['sender'] = reader.id64() if 'has_sender_user_id' in flags else None
     message['date'] = reader.int32()
     try:
@@ -906,13 +918,18 @@ def _message(data):
             if reader.version >= ADD_MESSAGE_TEXT_FLAGS:
                 reader.uint32()  # MessageText flags; the web page fields after the text are not read
             message['text'] = reader.string()
+            notes = []
+            if reader.last_string_invalid:
+                notes.append('the text holds bytes that are not valid UTF-8; each is shown as U+FFFD')
             if not _entities_fit(reader, message['text']):
-                message['note'] = 'formatting entities lie outside the text; the text may be misread'
+                notes.append('formatting entities lie outside the text; the text may be misread')
+            message['note'] = '; '.join(notes)
     except _NotRead as reason:
         message['note'] = f'content not read: {reason}'
     except (ValueError, struct.error) as reason:
-        message['note'] = (f'the record is damaged after the text ({reason})' if message['text']
-                           else f'content not read: {reason}')
+        damage = (f'the record is damaged after the text ({reason})' if message['text']
+                  else f'content not read: {reason}')
+        message['note'] = f"{message['note']}; {damage}" if message['note'] else damage
     return message
 
 
@@ -1055,7 +1072,7 @@ def _first_last_dates(store):
 def telegram_x_messages(context):
     stores = _stores_of(context)
     data_list = []
-    unread = no_chat = 0
+    unread = no_chat = partial = 0
     for store in stores:
         if store['database'] is None:
             continue
@@ -1066,7 +1083,7 @@ def telegram_x_messages(context):
             logfunc(f"Telegram X: {store['relative']}: db.sqlite has no messages table")
             continue
         names = {}
-        start, store_unread, store_no_chat = len(data_list), unread, no_chat
+        start, store_unread, store_no_chat, store_partial = len(data_list), unread, no_chat, partial
         failed = []
         schema = _rows(store, 'PRAGMA table_info(messages)', 'messages table schema')
         if schema is None:
@@ -1084,9 +1101,22 @@ def telegram_x_messages(context):
             kind, chat_name = names[dialog_id]
             try:
                 message = _message(data) if isinstance(data, bytes) else None
-            except (ValueError, struct.error):
-                message = None
-            if message is None or message_id not in (None, message['id']):
+                problem = '' if message else 'the data column holds no message record'
+            except (ValueError, struct.error) as reason:
+                message, problem = None, f'the message record could not be decoded ({reason})'
+            if message is None:
+                # list what the columns hold; nothing from the record is known
+                partial += 1
+                column_sender = sender_id if isinstance(sender_id, int) and not isinstance(sender_id, bool) \
+                    and sender_id else ''
+                column_id = message_id >> SERVER_ID_SHIFT \
+                    if isinstance(message_id, int) and _is_server_id(message_id) else ''
+                data_list.append(('', '', '', '', _sender_name(store, column_sender) if column_sender else '',
+                                  chat_name, '', store['label'], store['user'], dialog_id, kind, column_id,
+                                  column_sender, '', '', '', '', '', f'{problem}; only the column values are listed',
+                                  f"{store['thread']} {dialog_id}"))
+                continue
+            if message_id not in (None, message['id']):
                 unread += 1
                 continue
             note = message['note']
@@ -1102,21 +1132,25 @@ def telegram_x_messages(context):
                 _utc(message['date']), _utc(message['edit_date']), _utc(forward_date),
                 'Outgoing' if message['outgoing'] else 'Incoming', _sender_name(store, sender_id), chat_name,
                 message['text'], store['label'], store['user'], dialog_id, kind, server_id,
-                sender_id, message['content'], _forwarded_from(store, origin),
+                sender_id, message['content'], _forwarded_from(store, origin), message['signature'],
                 'Yes' if message['pinned'] else 'No', 'Yes' if message['failed'] else 'No', note,
                 f"{store['thread']} {dialog_id}"))
         if failed:
             # the messages table could not be read to the end: list none of this account's messages
             del data_list[start:]
-            unread, no_chat = store_unread, store_no_chat
+            unread, no_chat, partial = store_unread, store_no_chat, store_partial
+    if partial:
+        logfunc(f'Telegram X: {partial} message record(s) are empty or could not be decoded; they are listed with '
+                'their column values only')
     if unread:
-        logfunc(f'Telegram X: {unread} message record(s) could not be read and are not listed')
+        logfunc(f'Telegram X: {unread} message record(s) name another message identifier than their row and '
+                'are not listed')
     if no_chat:
         logfunc(f'Telegram X: {no_chat} message record(s) have no chat identifier and are not listed')
     data_headers = (('Date', 'datetime'), ('Edited', 'datetime'), ('Forward Date', 'datetime'), 'Direction',
                     'Sender Name', 'Chat Name', 'Text', 'Account Folder', 'Android User', 'Chat ID', 'Chat Type',
-                    'Message ID', 'Sender ID', 'Content Type', 'Forwarded From', 'Pinned', 'Send Failed', 'Decoding Note',
-                    'Thread')
+                    'Message ID', 'Sender ID', 'Content Type', 'Forwarded From', 'Author Signature', 'Pinned',
+                    'Send Failed', 'Decoding Note', 'Thread')
     return data_headers, data_list, _sources(stores)
 
 

@@ -25,7 +25,7 @@ ACCOUNT_HEADERS = ('Account Folder', 'Android User', 'User ID', 'Name', 'Phone',
                    'Location')
 MESSAGE_HEADERS = ('Date', 'Edited', 'Forward Date', 'Direction', 'Sender Name', 'Chat Name', 'Text', 'Account Folder',
                    'Android User', 'Chat ID', 'Chat Type', 'Message ID', 'Sender ID', 'Content Type', 'Forwarded From',
-                   'Pinned', 'Send Failed', 'Decoding Note', 'Thread')
+                   'Author Signature', 'Pinned', 'Send Failed', 'Decoding Note', 'Thread')
 
 
 def utc(seconds):
@@ -744,6 +744,55 @@ class TelegramX(unittest.TestCase):
         col = MESSAGE_HEADERS.index
         message = self._run('telegram_x_messages', self._account(rows=rows))[1][0]
         self.assertEqual(message[col('Forwarded From')], 'Example Channel (signed: An Author)')
+
+
+    def test_a_signed_channel_post_keeps_its_author_signature(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.CHANNEL_DIALOG, server(1), None,
+                 fixture.message(server(1), fixture.T0, sender_dialog=fixture.CHANNEL_DIALOG, text='Post',
+                                 signature='An Author')),
+                (fixture.CHANNEL_DIALOG, server(2), None,
+                 fixture.message(server(2), fixture.T0 + 1, sender_dialog=fixture.CHANNEL_DIALOG, text='Unsigned'))]
+        col = MESSAGE_HEADERS.index
+        messages = {row[col('Text')]: row for row in self._run('telegram_x_messages', self._account(rows=rows))[1]}
+        self.assertEqual((messages['Post'][col('Author Signature')], messages['Post'][col('Forwarded From')]),
+                         ('An Author', ''))
+        self.assertEqual(messages['Unsigned'][col('Author Signature')], '')
+
+    def test_an_empty_or_undecodable_record_is_listed_with_its_column_values(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), fixture.ALICE, None),
+                (fixture.ALICE, server(2), fixture.ALICE, b'\x01\x00'),
+                (fixture.ALICE, server(3), fixture.ALICE, fixture.message(server(3), fixture.T0, sender=fixture.ALICE,
+                                                                          text='Readable'))]
+        col = MESSAGE_HEADERS.index
+        _, messages, _, log = self._run('telegram_x_messages', self._account(rows=rows, dialogs=(fixture.ALICE,)))
+        by_id = {row[col('Message ID')]: row for row in messages}
+        self.assertEqual(sorted(by_id), [1, 2, 3])
+        for number, reason in ((1, 'the data column holds no message record'),
+                               (2, 'the message record could not be decoded (')):
+            row = by_id[number]
+            self.assertTrue(row[col('Decoding Note')].startswith(reason))
+            self.assertTrue(row[col('Decoding Note')].endswith('only the column values are listed'))
+            self.assertEqual((row[col('Date')], row[col('Text')], row[col('Direction')], row[col('Sender ID')],
+                              row[col('Chat ID')]), ('', '', '', fixture.ALICE, fixture.ALICE))
+            self.assertEqual(row[col('Sender Name')], 'Alice Example')
+        self.assertEqual(by_id[3][col('Text')], 'Readable')
+        self.assertIn('Telegram X: 2 message record(s) are empty or could not be decoded; they are listed with their '
+                      'column values only', log)
+
+    def test_text_with_bytes_that_are_not_utf8_says_so(self):
+        server = fixture._server  # pylint: disable=protected-access
+        rows = [(fixture.ALICE, server(1), fixture.ALICE,
+                 fixture.message(server(1), fixture.T0, sender=fixture.ALICE, text=b'bad \xff byte')),
+                (fixture.ALICE, server(2), fixture.ALICE,
+                 fixture.message(server(2), fixture.T0 + 1, sender=fixture.ALICE, text='literal \ufffd mark'))]
+        col = MESSAGE_HEADERS.index
+        messages = {row[col('Message ID')]: row for row in self._run('telegram_x_messages', self._account(rows=rows))[1]}
+        self.assertEqual(messages[1][col('Text')], 'bad \ufffd byte')
+        self.assertEqual(messages[1][col('Decoding Note')],
+                         'the text holds bytes that are not valid UTF-8; each is shown as U+FFFD')
+        self.assertEqual((messages[2][col('Text')], messages[2][col('Decoding Note')]), ('literal \ufffd mark', ''))
 
 
 

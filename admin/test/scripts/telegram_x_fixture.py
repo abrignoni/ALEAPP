@@ -104,7 +104,7 @@ MESSAGE_F3 = ('noforwards', 'has_explicit_sender', 'has_reactions', 'has_availab
 
 def message(message_id, date, sender=None, outgoing=False, text=None, content_type=0, edit_date=None,
             forward=None, pinned=False, views=None, reply_count=None, thread_draft=False, sender_dialog=None,
-            entities=(), failed=False):
+            entities=(), failed=False, signature=None):
     """One stored Message (MessagesManager::Message::store order), up to and including its content.
 
     forward: ('user', id) | ('chat', dialog_id) | ('signed chat', (dialog_id, signature)) | ('hidden', name). entities: (type, offset, length).
@@ -114,6 +114,8 @@ def message(message_id, date, sender=None, outgoing=False, text=None, content_ty
         f1.add('is_outgoing')
     if failed:
         f1.add('is_failed_to_send')
+    if signature is not None:
+        f1.add('has_author_signature')
     if sender is not None:
         f1.add('has_sender_user_id')
     if edit_date:
@@ -160,6 +162,8 @@ def message(message_id, date, sender=None, outgoing=False, text=None, content_ty
         out += tl_int(views) + tl_int(2)
     if reply_count is not None:
         out += tl_uint(0b1100) + tl_int(reply_count) + tl_int(5) + tl_long(CHANNEL) + tl_long(_server(9))
+    if signature is not None:
+        out += tl_bytes(signature.encode())
     if sender_dialog is not None:
         out += tl_long(sender_dialog)
     if thread_draft:
