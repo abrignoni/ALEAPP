@@ -254,18 +254,6 @@
           "headers": [],
           "data": []
         }
-      },
-      "bugreport_platform_compat": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
       }
     }
   },
@@ -514,18 +502,6 @@
         }
       },
       "bugreport_database_files": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_platform_compat": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -794,18 +770,6 @@
           "headers": [],
           "data": []
         }
-      },
-      "bugreport_platform_compat": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
       }
     }
   },
@@ -1054,18 +1018,6 @@
         }
       },
       "bugreport_database_files": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_platform_compat": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",
@@ -1334,18 +1286,6 @@
           "headers": [],
           "data": []
         }
-      },
-      "bugreport_platform_compat": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
       }
     }
   },
@@ -1594,18 +1534,6 @@
         }
       },
       "bugreport_database_files": {
-        "search_patterns": [
-          "*/dumpstate.txt",
-          "*/bugreport-*.txt",
-          "*/bugreport-*.zip"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
-      "bugreport_platform_compat": {
         "search_patterns": [
           "*/dumpstate.txt",
           "*/bugreport-*.txt",

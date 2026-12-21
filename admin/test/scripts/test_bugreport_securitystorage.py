@@ -1,4 +1,4 @@
-"""Android bug report text: device policy, lock settings, biometrics, trust, ADB, vendor services, storage, dbinfo and compat overrides."""
+"""Android bug report text: device policy, lock settings, biometrics, trust, ADB, vendor services, storage and dbinfo."""
 # pylint: disable=protected-access
 import io
 import os
@@ -103,10 +103,6 @@ VOLUMES_KEPT = ('Disks:\n  DiskInfo{disk:179,0}:\n    flags=SD size=1000 label=e
                 'state=MOUNTED \n    fsType=vfat fsUuid=0A1B-2C3D fsLabel=example \n    path=/storage/0A1B-2C3D '
                 'internalPath=/mnt/media_rw/0A1B-2C3D \n  VolumeInfo{private:179,3}:\n    type=PRIVATE diskId=disk:179,0 state=MOUNTED \n'
                 '  VolumeInfo{private}:\n    type=PRIVATE diskId=null state=MOUNTED \n\n')
-COMPAT_KEPT = ('ChangeId(100200301; name=EXAMPLE_DOWNSCALE_65; disabled; overridable)\n'
-               'ChangeId(100200302; name=EXAMPLE_FEATURE; enableSinceTargetSdk=35; packageOverrides={com.example.one=true}; '
-               'rawOverrides={com.example.one=true, com.example.gone=false}; overridable)\n'
-               'ChangeId(100200303; name=EXAMPLE_GONE; rawOverrides={com.example.gone=false})\n')
 
 
 def command_text(title, body):
@@ -531,23 +527,13 @@ class DbInfoTests(unittest.TestCase):
         self.assertEqual(len(table(report, 'ss_db_files')), 1)
 
 
-class CompatTests(unittest.TestCase):
-
-    def test_platform_compat_overrides(self):
-        self.assertEqual(table(scan_text(fixture.build_report('new')), 'ss_compat'), [])         # the list built into the release
-        rows = table(scan_text(service_text('platform_compat', COMPAT_KEPT)), 'ss_compat')
-        self.assertEqual([(r.change_id, r.name, r.packages, r.raw) for r in rows],
-                         [(100200302, 'EXAMPLE_FEATURE', '{com.example.one=true}', '{com.example.one=true, com.example.gone=false}'),
-                          (100200303, 'EXAMPLE_GONE', '', '{com.example.gone=false}')])
-
-
 class BoundTests(unittest.TestCase):
     def test_rows_are_bounded_and_the_cap_is_reported(self):
-        body = ''.join('ChangeId(%d; name=EXAMPLE; rawOverrides={com.example=true})\n' % number for number in range(10))
+        body = ''.join('tmpfs on /system/%d type tmpfs (rw)\n' % number for number in range(10))
         with mock.patch.object(reader, 'MAX_ROWS', 4):
-            report = scan_text(service_text('platform_compat', body))
-        self.assertEqual(len(table(report, 'ss_compat')), 4)
-        self.assertTrue([w for w in report.warnings if 'ss_compat' in w and 'more than 4 rows' in w])
+            report = scan_text(command_text('MOUNT POINT DUMP', body))
+        self.assertEqual(len(table(report, 'ss_mounts')), 4)
+        self.assertTrue([w for w in report.warnings if 'ss_mounts' in w and 'more than 4 rows' in w])
 
     def test_a_section_without_its_end_marker_is_still_read(self):
         text = '== dumpstate: 2026-06-01 10:00:00\n\nDUMP OF SERVICE adb:\nADB MANAGER STATE (dumpsys adb):\n{\n  a={\n    b=1\n  }\n}\n'
@@ -590,7 +576,7 @@ class ArtifactTests(unittest.TestCase):
         declared = set(art.__artifacts_v2__)
         found = {function.__name__ for function in self.FUNCTIONS}
         self.assertEqual(declared, found)
-        self.assertEqual(len(declared), 21)
+        self.assertEqual(len(declared), 20)
         for key, info in art.__artifacts_v2__.items():
             self.assertEqual(info['category'], 'Android Bug Report')
             self.assertEqual(info['paths'], ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
@@ -599,8 +585,7 @@ class ArtifactTests(unittest.TestCase):
     def test_the_lines_kept_from_a_dump_reach_their_artifact(self):
         for function, text, count in ((art.bugreport_trust_events, zoned_service_text('trust', TRUST_KEPT), 3),
                                       (art.bugreport_mount_points, command_text('MOUNT POINT DUMP', MOUNTS_KEPT), 4),
-                                      (art.bugreport_storage_volumes, service_text('mount', VOLUMES_KEPT), 3),
-                                      (art.bugreport_platform_compat, service_text('platform_compat', COMPAT_KEPT), 2)):
+                                      (art.bugreport_storage_volumes, service_text('mount', VOLUMES_KEPT), 3)):
             path = self.stage('Dump/dumpstate.txt', text)
             headers, rows, source_path = self.run_artifact(function, path)
             self.assertEqual(len(rows), count, function.__name__)
@@ -612,7 +597,7 @@ class ArtifactTests(unittest.TestCase):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('new'))
         old = self.stage('Dump/bugreport-example-EXOLD.txt', fixture.build_report('old'))
         # these answer from lines the shared texts do not hold; test_the_lines_kept_from_a_dump_reach_their_artifact covers them
-        empty = {'bugreport_trust_events', 'bugreport_mount_points', 'bugreport_storage_volumes', 'bugreport_platform_compat'}
+        empty = {'bugreport_trust_events', 'bugreport_mount_points', 'bugreport_storage_volumes'}
         for function in self.FUNCTIONS:
             headers, rows, source_path = self.run_artifact(function, path, old)
             self.assertEqual(not rows, function.__name__ in empty, function.__name__)

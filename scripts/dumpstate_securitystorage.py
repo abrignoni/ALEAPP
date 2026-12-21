@@ -2,12 +2,12 @@
 
 These readers run inside the single pass of ``dumpstate_reader`` (they are registered in its READERS
 list) and keep bounded rows on the report object: device policy, lock settings, biometrics, trust,
-the ADB manager, the knoxguard_service log, storage (df, mount, vold, storaged, diskstats), the SQLite
-connection pools (dbinfo) and the platform compat overrides.
+the ADB manager, the knoxguard_service log, storage (df, mount, vold, storaged, diskstats) and the
+SQLite connection pools (dbinfo).
 
-Every reader prints what the text prints and does not judge it. Eight tables keep only the lines that
-answer their question (owners, unlock attempts, authentications, trust changes, lock state, mounts,
-removable volumes and compat overrides); the rule sits beside each reader. A row keeps the number of the line
+Every reader prints what the text prints and does not judge it. Seven tables keep only the lines that
+answer their question (owners, unlock attempts, authentications, trust changes, lock state, mounts
+and removable volumes); the rule sits beside each reader. A row keeps the number of the line
 it came from. Lines the reader does not understand are skipped, and a few counts are warned about
 so that a section that was read only in part does not look complete.
 
@@ -28,8 +28,7 @@ BIGGEST_INT = (1 << 63) - 1
 # The tables these readers fill on the report object (created on first use, the shared Report class is not edited).
 TABLES = ('ss_dp_admins', 'ss_dp_state', 'ss_dp_policies', 'ss_lock_users', 'ss_lock_log', 'ss_bio_stats',
           'ss_bio_events', 'ss_trust_agents', 'ss_trust_events', 'ss_adb', 'ss_knox_log', 'ss_df', 'ss_mounts', 'ss_volumes',
-          'ss_vold', 'ss_storage_io', 'ss_disk_items', 'ss_package_sizes', 'ss_db_pools', 'ss_db_files',
-          'ss_compat')
+          'ss_vold', 'ss_storage_io', 'ss_disk_items', 'ss_package_sizes', 'ss_db_pools', 'ss_db_files')
 
 DpAdmin = collections.namedtuple(
     'DpAdmin', 'user provisioning component package uid test_only policies source_dir password_quality min_length '
@@ -48,7 +47,6 @@ TrustAgent = collections.namedtuple(
                   'strong_auth note agent bound connected managing agent_trusted line')
 TrustEvent = collections.namedtuple('TrustEvent', 'user_id user_name sequence time_text event detail line')
 AdbRow = collections.namedtuple('AdbRow', 'path comment value line')
-CompatOverride = collections.namedtuple('CompatOverride', 'change_id name packages raw line')
 KnoxLog = collections.namedtuple('KnoxLog', 'kind time_text tag message line')
 DfRow = collections.namedtuple('DfRow', 'filesystem blocks used available use_percent mount line')
 MountRow = collections.namedtuple('MountRow', 'device mount_point fs_type options line')
@@ -1016,36 +1014,10 @@ class DbInfoReader(SectionReader):
         self._flush_pool()
 
 
-# ---------------------------------------------------------------------------------------------
-# platform compat overrides
-# ---------------------------------------------------------------------------------------------
-_COMPAT = re.compile(r'^ChangeId\((-?\d+)(.*)\)$')
-_COMPAT_FIELDS = ('name', 'packageOverrides', 'rawOverrides')
-COMPAT_CAP = 20000
-
-
-class PlatformCompatReader(SectionReader):
-    """The ``platform_compat`` dump: the changes that carry an override for a package, not the list built into the release."""
-    kind = 'service'
-    name = 'platform_compat'
-
-    def feed(self, line_no, text):
-        match = _COMPAT.match(text.strip())
-        if not match:
-            return
-        pieces = (piece.strip().partition('=') for piece in match.group(2).split(';'))
-        values = {name: value for name, _sep, value in pieces if name in _COMPAT_FIELDS}
-        if 'packageOverrides' in values or 'rawOverrides' in values:
-            add(self.report, 'ss_compat', CompatOverride(
-                int(match.group(1)), cap(values.get('name', ''), 200), cap(values.get('packageOverrides', ''), COMPAT_CAP),
-                cap(values.get('rawOverrides', ''), COMPAT_CAP), line_no))
-
-
 # Registered by dumpstate_reader.py in READERS.
 SECURITY_STORAGE_READERS = [
     DevicePolicyReader, LockSettingsReader, FingerprintReader, FaceReader, TrustReader, AdbManagerReader, KnoxGuardReader,
-    DfReader, MountPointReader, MountServiceReader, StoragedIoReader, DiskStatsReader, DbInfoReader,
-    PlatformCompatReader]
+    DfReader, MountPointReader, MountServiceReader, StoragedIoReader, DiskStatsReader, DbInfoReader]
 
 # Which artifacts present each section, for the section index.
 SECURITY_STORAGE_READ_BY = {
@@ -1062,7 +1034,6 @@ SECURITY_STORAGE_READ_BY = {
     ('command', 'STORAGED IO INFO'): 'Storage IO Counters; Disk Statistics',
     ('service', 'diskstats'): 'Disk Statistics; Package Sizes',
     ('service', 'dbinfo'): 'Open Databases; Database Files',
-    ('service', 'platform_compat'): 'Platform Compat Overrides',
 }
 
 
