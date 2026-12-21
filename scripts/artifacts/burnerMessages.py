@@ -11,18 +11,20 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Messaging",
         "notes": "A message in both stores is matched on its message id and taken from DbMessage. On "
-                 "pixel7a_a14 the one MessageEntity message was also in DbMessage. Contact Name comes from "
-                 "the ContactEntity row with the same number and is blank when there is none. State is as "
-                 "stored; DbMessage keeps one for calls and voicemails only. Voicemail Duration is in whole "
-                 "seconds as the app writes it. Group Sender is kept by MessageEntity only. The tested image "
-                 "has no voicemail or group message, so Voicemail Transcription, Voicemail Duration "
-                 "(seconds) and Group Sender held no value there; they come from the app's schema and code. The older record layout (message, "
-                 "contactPhoneNumber and a numeric direction, 1 inbound and 2 outbound) is still read; no "
-                 "registered image has it. "
-                 "The app's Glide image cache names a cached download by the SHA-256 of its address "
-                 "(SafeKeyGenerator in the app), so Attachment shows the cached file named by the hash "
-                 "of the stored address. A blank Attachment beside an address means no such file was in "
-                 "the cache.",
+                 "pixel7a_a14 the one MessageEntity message was also in DbMessage. Contact is the stored "
+                 "conversation id. It was the other party's number on all 16 rows of pixel7a_a14. What it "
+                 "holds for a group conversation is not established. Contact Name comes from the ContactEntity"
+                 " row with the same number and is blank when there is none. State is as stored. DbMessage "
+                 "keeps one for calls and voicemails only, so for a message in both stores a state missing "
+                 "there is taken from MessageEntity. Voicemail Duration is in whole seconds as the app writes "
+                 "it. Group Sender is kept by MessageEntity only. pixel7a_a14 has no voicemail or group "
+                 "message, so Voicemail Transcription, Voicemail Duration (seconds) and Group Sender held no "
+                 "value there; they come from the app's schema and code. The record layout the earlier version"
+                 " of this artifact read (message, contactPhoneNumber and a numeric direction, 1 inbound and 2"
+                 " outbound) is still read. None of the three tested images has it. The app's Glide image "
+                 "cache names a cached download by the SHA-256 of its address (SafeKeyGenerator in the app), "
+                 "so Attachment shows the cached file named by the hash of the stored address. A blank "
+                 "Attachment beside an address means no such file was in the cache.",
         "paths": ('*/com.adhoclabs.burner/databases/burnerDatabase.db*',
                   '*/com.adhoclabs.burner/databases/com.adhoclabs.burner.messages.db*',
                   '*/com.adhoclabs.burner/cache/image_manager_disk_cache/*'),
@@ -106,6 +108,7 @@ def get_burnerMessages(context):
 
     numbers = {}
     names = {}
+    entity_states = {}
     for database in entity_databases:
         folder = app_folder(database)
         for record in json_records(database, 'BurnerEntity'):
@@ -113,6 +116,7 @@ def get_burnerMessages(context):
         for record in json_records(database, 'ContactEntity'):
             names[(folder, record.get('phoneNumber'))] = record.get('name')
         for row in _entity_messages(database):
+            entity_states[(folder, row[0])] = row[6]
             if row[0] is None or (folder, row[0]) not in seen:
                 messages.append((database, row))
 
@@ -124,7 +128,8 @@ def get_burnerMessages(context):
         data_list.append((
             ms_to_utc(row[3]), _DIRECTIONS.get(row[4], row[4]), row[2], row[9] or '',
             cached_attachment(database, url, images, source_paths), names.get((folder, row[2])) or '', row[5] or '',
-            row[6] or '', numbers.get((folder, row[1])) or '', _READ.get(row[7], ''), url or '',
+            row[6] or entity_states.get((folder, row[0])) or '',
+            numbers.get((folder, row[1])) or '', _READ.get(row[7], ''), url or '',
             row[12] or '', '' if row[11] is None else row[11], row[13] or '',
         ))
     data_list.sort(key=lambda row: str(row[0]))

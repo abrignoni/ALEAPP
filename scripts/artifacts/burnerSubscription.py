@@ -1,7 +1,7 @@
 __artifacts_v2__ = {
     "get_burnerSubscription": {
         "name": "Burner - Subscription",
-        "description": "Subscriptions held in the Burner app, from SubscriptionEntity in burnerDatabase.db: creation and renewal dates, the ids of the Burner numbers covered, SKU, store, trial value and state. Trial Extracted Value and Trial JSON Type retain SQLite json_extract/json_type results without assigning trial-state meanings.",
+        "description": "Subscriptions held in the Burner app, from SubscriptionEntity in burnerDatabase.db: creation and renewal dates, the Burner ids stored on the subscription, SKU, store, trial value and state. Trial Extracted Value and Trial JSON Type retain SQLite json_extract/json_type results without assigning trial-state meanings.",
         "author": "Heather Charpentier (With Tons of Help from Alexis Brignoni!), @AlexisBrignoni, Codex",
         "version": "0.0.1",
         "creation_date": "2024-02-15",
@@ -13,8 +13,8 @@ __artifacts_v2__ = {
                  "types distinguish them from numbers. JSON null has type null and a SQL NULL "
                  "value; a SQL NULL type means the path was not returned, including absent keys "
                  "or SQL NULL/non-object roots. Arrays/objects are SQLite-returned JSON text, "
-                 "not the original lexical JSON bytes. Burner IDs match the Burner ID column of "
-                 "Burner - User.",
+                 "not the original lexical JSON bytes. On pixel7a_a14 Burner IDs matched the "
+                 "Burner ID column of Burner - User.",
         "paths": ('*/com.adhoclabs.burner/databases/burnerDatabase.db*',),
         "output_types": "standard",
         "artifact_icon": "credit-card",

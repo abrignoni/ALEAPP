@@ -9,8 +9,8 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-20",
         "requirements": "None",
         "category": "Messaging",
-        "notes": "burners.db is the store of older app versions. Burner - User reads the number records of "
-                 "burnerDatabase.db, the store seen on pixel7a_a14.",
+        "notes": "burners.db is the store on hickman_a13 and pixel3_a12. Burner - User reads the number "
+                 "records of burnerDatabase.db, the store on pixel7a_a14.",
         "paths": ('*/com.adhoclabs.burner/databases/burners.db*',),
         "output_types": "standard",
         "artifact_icon": "shield",
@@ -32,14 +32,14 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "Direction, type, state and send status labels are the constants in the Message class of the "
                  "app installed on hickman_a13: direction 1 inbound and 2 outbound, type 1 voice and 2 text, "
-                 "state 1 delivered, 2 error, 3 completed, 4 missed call and 5 voicemail, send status 1 "
-                 "failed and 2 sending. Send status is added to State only for those two values. Any other "
-                 "value is shown as stored. Contact Name is blank when the number has no contacts row. The "
-                 "unit of Call Duration was not found in the app. "
-                 "The app's Glide image cache names a cached download by the SHA-256 of its address "
-                 "(SafeKeyGenerator in the app), so Attachment shows the cached file named by the hash "
-                 "of the stored address. A blank Attachment beside an address means no such file was in "
-                 "the cache.",
+                 "state 1 delivered, 2 error, 3 completed, 4 missed call and 5 voicemail, send status 1 failed"
+                 " and 2 sending. Send status is added to State only for those two values. Other send status "
+                 "values, including 0 (sent), are not shown. Any other direction, type or state value is shown"
+                 " as stored. Contact Name is blank when the number has no contacts row. The unit of Call "
+                 "Duration was not found in the app. The app's Glide image cache names a cached download by "
+                 "the SHA-256 of its address (SafeKeyGenerator in the app), so Attachment shows the cached "
+                 "file named by the hash of the stored address. A blank Attachment beside an address means no "
+                 "such file was in the cache.",
         "paths": ('*/com.adhoclabs.burner/databases/burners.db*',
                   '*/com.adhoclabs.burner/cache/image_manager_disk_cache/*'),
         "output_types": "standard",

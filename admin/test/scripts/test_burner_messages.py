@@ -62,7 +62,7 @@ def new_store(folder, burner_number, text):
          + entity('ContactEntity', {'id': 'c', 'phoneNumber': '+15550100', 'name': 'Pat', 'blocked': True})
          + entity('MessageEntity',
                   {'id': 'both', 'burnerId': 'b', 'conversation': {'conversationId': '+15550100'},
-                   'dateCreated': 1000, 'direction': 'Outbound', 'text': text},
+                   'dateCreated': 1000, 'direction': 'Outbound', 'state': 'Delivered', 'text': text},
                   {'id': 'old', 'burnerId': 'b', 'contactPhoneNumber': '+15550199', 'dateCreated': 3000,
                    'direction': 2, 'message': 'older layout', 'read': False})
          + [('INSERT INTO MessageEntity VALUES (?)', ('not json',))])
@@ -90,6 +90,7 @@ class BurnerMessagesTest(unittest.TestCase):
         self.assertIn('/user/10/', by_number['+15550122', 'two']['Attachment'])
         self.assertEqual(by_number['+15550122', 'two']['Direction'], 'Incoming')
         self.assertEqual(by_number['+15550122', 'two']['Contact Name'], 'Pat')
+        self.assertEqual(by_number['+15550122', 'two']['State'], 'Delivered')
         older = by_number['+15550111', 'older layout']
         self.assertEqual((older['Direction'], older['Contact'], older['Read Status']),
                          ('Outgoing', '+15550199', 'False'))

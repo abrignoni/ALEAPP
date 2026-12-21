@@ -10,7 +10,8 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Messaging",
         "notes": "These are the numbers Burner supplied. Burner - Account has the number on the app account. "
-                 "Auto Reply Active says whether the auto reply was on; the message is stored either way.",
+                 "Auto Reply Active says whether the auto reply was on. On pixel7a_a14 the message was stored "
+                 "with the auto reply off.",
         "paths": ('*/com.adhoclabs.burner/databases/burnerDatabase.db*',),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -22,8 +23,8 @@ __artifacts_v2__ = {
     },
     "get_burnerAccount": {
         "name": "Burner - Account",
-        "description": "The Burner app account kept on the device: account creation time, the phone number and "
-                       "user id on the account, and how many Burner numbers it has had.",
+        "description": "The Burner app account kept on the device: account creation time, the phone number and user "
+                       "id on the account, and the stored total count of Burner numbers.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-20",
         "last_update_date": "2026-12-20",

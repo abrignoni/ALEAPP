@@ -10,7 +10,7 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Messaging",
         "notes": "Notes is the stored notes object as JSON text, blank when it is empty. Notes was blank on "
-                 "the one contact of the tested image.",
+                 "the one contact of pixel7a_a14.",
         "paths": ('*/com.adhoclabs.burner/databases/burnerDatabase.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
