@@ -474,6 +474,8 @@ def _read_file(path, buffer):
         while pos + _RECORD.size <= len(chunk):
             _, _, _, _, _, seconds, nanoseconds, length = _RECORD.unpack_from(chunk, pos)
             pos += _RECORD.size + length
+            if pos > len(chunk):
+                break
             records += 1
             stamp = (seconds, nanoseconds)
             first = stamp if first is None or stamp < first else first
@@ -483,6 +485,7 @@ def _read_file(path, buffer):
             found = _tag_and_message(buffer, chunk[pos - length:pos])
             if found:
                 entries.append(_Entry(stamp, offset, buffer, *found, name))
+        unread += pos != len(chunk)   # the records do not end where the chunk does
     return _LogFile(path, buffer, records, first, last, zero_bytes, unread, offsets - {None}), entries
 
 
@@ -518,7 +521,7 @@ def _read(context):
                 logfunc(f'Samsung ewlogd: could not read {context.get_relative_path(path)}: {type(error).__name__}')
                 continue
             if log_file.unread:
-                logfunc(f'Samsung ewlogd: {log_file.unread} part(s) of {os.path.basename(path)} not decoded')
+                logfunc(f'Samsung ewlogd: {log_file.unread} part(s) of {os.path.basename(path)} not fully read')
             files.append(log_file)
             for entry in selected:
                 entries.setdefault((entry.time, entry.buffer, entry.tag, str(entry.message)), entry)
@@ -531,10 +534,17 @@ def _rows(context, select):
     """A row for each entry `select` returns a tuple of columns for, and the paths of the files read."""
     files, entries = _read(context)
     rows = []
+    skipped = 0
     for entry in entries:
-        columns = select(entry)
+        try:
+            columns = select(entry)
+        except (IndexError, TypeError, ValueError):   # an event with fewer or other values than the ones known
+            skipped += 1
+            continue
         if columns:
             rows.append((_time(entry.time), _offset_text(entry.offset), *columns, entry.log_file))
+    if skipped:
+        logfunc(f'Samsung ewlogd: {skipped} event(s) skipped, their values are not in a known form')
     return rows, '\n'.join(item.path for item in files)
 
 

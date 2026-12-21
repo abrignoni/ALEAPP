@@ -149,6 +149,22 @@ class SamsungEwlogdTest(unittest.TestCase):
         self.assertEqual([(row[4], row[6], row[7]) for row in self.rows(ew.samsungEwlogdFiles)],
                          [(1, 20, 0), (1, 0, 1), (0, 0, 0), (1, 0, 1)])
 
+    def test_chunk_that_does_not_end_on_a_record(self):
+        good = records(text('A', 'Airplane Mode Changed (true)'))
+        self.add('ewlog0_1_1.log', newer((0, good + good[:-4])))
+        self.add('ewlog0_1_2.log', newer((0, good + b'\1' * 5)))
+        self.assertEqual([(row[4], row[7]) for row in self.rows(ew.samsungEwlogdFiles)], [(1, 1), (1, 1)])
+
+    def test_event_with_unknown_values_costs_only_itself(self):
+        self.add('ewlog2_1_1.log', newer((0, records(
+            event(2723, [2]), event(30067, []), event(70000, [[1]]), event(30043, [0]), event(30005, [0, 1]),
+            event(70000, 1), event(30043, [0, 'a.b/.Main', 'x'])))))
+        with mock.patch.object(ew, 'logfunc') as log:
+            self.assertEqual([row[2] for row in self.rows(ew.samsungEwlogdDeviceEvents)], ['Screen on'])
+            self.assertEqual([row[2] for row in self.rows(ew.samsungEwlogdActivitiesResumed)], ['a.b/.Main'])
+            self.assertEqual(self.rows(ew.samsungEwlogdActivityIntents), [])
+        self.assertEqual(log.call_count, 3)
+
     def test_no_zstd_decoder(self):
         self.add('ewlog0_1_1.log', newer((0, records(text('A', 'Airplane Mode Changed (true)')))))
         with mock.patch.object(ew, 'zstd', None), mock.patch.object(ew, 'logfunc') as log:
