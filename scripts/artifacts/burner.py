@@ -1,38 +1,64 @@
 __artifacts_v2__ = {
     "get_burner": {
         "name": "Burner - Numbers",
-        "description": "Burner phone number information",
+        "description": "Phone numbers held in Burner, an app that provides extra phone numbers, from the "
+                       "burners table of burners.db: name, number, creation, update and expiration times, "
+                       "and the minutes and texts allotted and remaining.",
         "author": "Josh Hickman (josh@thebinaryhick.blog)",
         "creation_date": "2021-02-05",
-        "last_update_date": "2021-02-05",
+        "last_update_date": "2026-12-20",
         "requirements": "None",
         "category": "Messaging",
-        "notes": "",
+        "notes": "burners.db is the store of older app versions. Burner - User reads the number records of "
+                 "burnerDatabase.db, the store seen on pixel7a_a14.",
         "paths": ('*/com.adhoclabs.burner/databases/burners.db*',),
         "output_types": "standard",
         "artifact_icon": "shield",
+        "sample_data": {
+            "hickman_a13": "Android 13 | 1 row",
+            "pixel3_a12": "Android 12 | 1 row",
+            "pixel7a_a14": "Android 14 | com.adhoclabs.burner vc 2104 | 0 rows (no burners.db)",
+        },
     },
     "get_burner_communications": {
         "name": "Burner - Communications",
-        "description": "Rows of the messages table of burners.db (calls and text messages) that have a matching row in the contacts table. A message whose number has no contacts row is not reported. Direction and type codes are labelled 1 Incoming / 2 Outgoing and 1 Call / 2 Text Message, and any other value is shown as stored; the source of those labels and of the duration unit is not stated.",
-        "author": "Josh Hickman (josh@thebinaryhick.blog)",
+        "description": "Calls and text messages from the messages table of burners.db in the Burner app, with "
+                       "the other party's number and contact name, the Burner number used, and the attached "
+                       "picture when its cached copy is on the device.",
+        "author": "Josh Hickman (josh@thebinaryhick.blog), @AlexisBrignoni, Claude",
         "creation_date": "2021-02-05",
-        "last_update_date": "2026-07-03",
+        "last_update_date": "2026-12-20",
         "requirements": "None",
         "category": "Messaging",
-        "notes": "",
-        "paths": ('*/com.adhoclabs.burner/databases/burners.db*',),
+        "notes": "Direction, type, state and send status labels are the constants in the Message class of the "
+                 "app installed on hickman_a13: direction 1 inbound and 2 outbound, type 1 voice and 2 text, "
+                 "state 1 delivered, 2 error, 3 completed, 4 missed call and 5 voicemail, send status 1 "
+                 "failed and 2 sending. Send status is added to State only for those two values. Any other "
+                 "value is shown as stored. Contact Name is blank when the number has no contacts row. The "
+                 "unit of Call Duration was not found in the app. "
+                 "The app's Glide image cache names a cached download by the SHA-256 of its address "
+                 "(SafeKeyGenerator in the app), so Attachment shows the cached file named by the hash "
+                 "of the stored address. A blank Attachment beside an address means no such file was in "
+                 "the cache.",
+        "paths": ('*/com.adhoclabs.burner/databases/burners.db*',
+                  '*/com.adhoclabs.burner/cache/image_manager_disk_cache/*'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "sample_data": {
+            "hickman_a13": "Android 13 | 16 rows",
+            "pixel3_a12": "Android 12 | 14 rows",
+            "pixel7a_a14": "Android 14 | com.adhoclabs.burner vc 2104 | 0 rows (no burners.db)",
+        },
         "data_views": {
             "conversation": {
                 "conversationDiscriminatorColumn": "Other Party Number",
-                "conversationLabelColumn": "Other Party Contact Name",
+                "conversationLabelColumn": "Other Party Number",
                 "textColumn": "Message",
                 "directionColumn": "Communication Direction",
                 "directionSentValue": "Outgoing",
                 "timeColumn": "Communication Time",
                 "senderColumn": "Other Party Contact Name",
+                "mediaColumn": "Attachment",
                 "sentMessageStaticLabel": "Local User"
             }
         },
@@ -40,12 +66,21 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import hashlib
+import os
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
+
+_DIRECTIONS = {1: 'Incoming', 2: 'Outgoing'}
+_TYPES = {1: 'Call', 2: 'Text Message'}
+_STATES = {1: 'Delivered', 2: 'Error', 3: 'Completed', 4: 'Missed Call', 5: 'Voicemail'}
+_SEND_STATUSES = {1: 'Send Failed', 2: 'Sending'}
 
 
-def _ms_to_utc(value):
+def ms_to_utc(value):
+    """A stored Unix millisecond value as a UTC datetime, or '' when it holds none."""
     if not value:
         return ''
     try:
@@ -54,65 +89,98 @@ def _ms_to_utc(value):
         return ''
 
 
-def _db(files_found):
-    for file_found in files_found:
-        file_found = str(file_found)
-        if file_found.endswith('burners.db'):
-            return file_found
-    return ''
+def app_folder(file_path):
+    """The Burner data folder a file belongs to, so two users' copies are never mixed."""
+    head, package, _ = str(file_path).replace('\\', '/').rpartition('/com.adhoclabs.burner/')
+    return head + package
 
 
-def _run(source_path, sql):
-    if not source_path:
+def cached_images(files_found):
+    """Glide cache files keyed by (app folder, file name without its suffix)."""
+    return {(app_folder(path), os.path.splitext(os.path.basename(path))[0]): path
+            for path in map(str, files_found)
+            if os.path.basename(os.path.dirname(path)) == 'image_manager_disk_cache'
+            and path.endswith('.0')}
+
+
+def cached_attachment(database, url, images, source_paths):
+    """The media reference of the cached copy of a stored address, or ''."""
+    if not url:
+        return ''
+    digest = hashlib.sha256(str(url).encode('utf-8')).hexdigest()
+    path = images.get((app_folder(database), digest))
+    if not path:
+        return ''
+    if path not in source_paths:
+        source_paths.append(path)
+    return check_in_media(path, os.path.basename(path)) or ''
+
+
+def read_rows(database, sql):
+    """The rows of one query, or [] with a log line when the database cannot answer it."""
+    db = open_sqlite_db_readonly(database)
+    if db is None:
         return []
-    db = open_sqlite_db_readonly(source_path)
-    cursor = db.cursor()
     try:
-        cursor.execute(sql)
-        rows = cursor.fetchall()
-    except sqlite3.Error:
-        rows = []
-    db.close()
-    return rows
+        return db.execute(sql).fetchall()
+    except sqlite3.Error as error:
+        logfunc(f'Burner: could not read {os.path.basename(database)}: {error}')
+        return []
+    finally:
+        db.close()
+
+
+def databases(files_found, name):
+    """The found files with exactly this name."""
+    return [str(path) for path in files_found if os.path.basename(str(path)) == name]
 
 
 @artifact_processor
 def get_burner(context):
-    files_found = context.get_files_found()
-    source_path = _db(files_found)
-    rows = _run(source_path, '''
-        SELECT date_created, name, phone_number_id, last_updated_date, expiration_date,
-        total_minutes, remaining_minutes, total_texts, remaining_texts
-        FROM burners
-        ORDER BY date_created ASC
-    ''')
-    data_list = [(_ms_to_utc(r[0]), r[1], r[2], _ms_to_utc(r[3]), _ms_to_utc(r[4]),
-                  r[5], r[6], r[7], r[8]) for r in rows]
-    data_headers = (('Number Creation Time', 'datetime'), 'Number Name', 'Number',
+    data_list = []
+    source_paths = databases(unique_files(context), 'burners.db')
+    for database in source_paths:
+        for r in read_rows(database, '''
+            SELECT date_created, name, phone_number_id, last_updated_date, expiration_date,
+            total_minutes, remaining_minutes, total_texts, remaining_texts
+            FROM burners
+            ORDER BY date_created ASC
+        '''):
+            data_list.append((ms_to_utc(r[0]), r[1], r[2], ms_to_utc(r[3]), ms_to_utc(r[4]),
+                              r[5], r[6], r[7], r[8]))
+    data_headers = (('Number Creation Time', 'datetime'), 'Number Name', ('Number', 'phonenumber'),
                     ('Number Time Last Updated', 'datetime'), ('Number Expiration Time', 'datetime'),
                     'Phone Minutes Allotment', 'Phone Minutes Remaining', 'Text Messages Allotment',
                     'Text Messages Remaining')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(source_paths)
 
 
 @artifact_processor
 def get_burner_communications(context):
-    files_found = context.get_files_found()
-    source_path = _db(files_found)
-    rows = _run(source_path, '''
-        SELECT messages.date_created, messages.contact_phone_number, contacts.name,
-        CASE WHEN messages.direction=1 THEN 'Incoming' WHEN messages.direction=2 THEN 'Outgoing'
-        ELSE messages.direction END,
-        CASE WHEN messages.message_type=1 THEN 'Call' WHEN messages.message_type=2 THEN 'Text Message'
-        ELSE messages.message_type END,
-        messages.message, messages.asset_url, messages.duration
-        FROM messages
-        JOIN contacts ON contacts.phone_number=messages.contact_phone_number
-        ORDER BY messages.date_created ASC
-    ''')
-    data_list = [(_ms_to_utc(r[0]), r[3], r[2], r[5], r[1], r[4], r[6], r[7]) for r in rows]
+    files_found = unique_files(context)
+    images = cached_images(files_found)
+    data_list = []
+    source_paths = databases(files_found, 'burners.db')
+    for database in list(source_paths):
+        for r in read_rows(database, '''
+            SELECT date_created, direction, contact_phone_number,
+            (SELECT group_concat(DISTINCT name) FROM contacts
+             WHERE contacts.phone_number = messages.contact_phone_number),
+            message, message_type, state, send_status, asset_url, voice_url, duration,
+            (SELECT phone_number_id FROM burners WHERE burners.burner_id = messages.burner_id)
+            FROM messages
+            ORDER BY date_created ASC
+        '''):
+            state = str(_STATES.get(r[6], r[6]))
+            if r[7] in _SEND_STATUSES:
+                state = f'{state}, {_SEND_STATUSES[r[7]]}'
+            url = r[8] or r[9]
+            data_list.append((ms_to_utc(r[0]), _DIRECTIONS.get(r[1], r[1]), r[3] or '', r[2], r[4],
+                              cached_attachment(database, url, images, source_paths),
+                              _TYPES.get(r[5], r[5]), state, url or '',
+                              r[10], r[11] or ''))
     data_headers = (('Communication Time', 'datetime'), 'Communication Direction',
-                    'Other Party Contact Name', 'Message', 'Other Party Number',
-                    'Communication Type', 'Message Attachment (URL)',
-                    'Approximate Call Duration (minutes)')
-    return data_headers, data_list, source_path
+                    'Other Party Contact Name', ('Other Party Number', 'phonenumber'), 'Message',
+                    ('Attachment', 'media'), 'Communication Type', 'State', 'Attachment URL',
+                    'Call Duration (as stored)', ('Burner Number', 'phonenumber'))
+    return data_headers, data_list, '\n'.join(source_paths)
