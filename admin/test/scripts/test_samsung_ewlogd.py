@@ -165,6 +165,75 @@ class SamsungEwlogdTest(unittest.TestCase):
             self.assertEqual(self.rows(ew.samsungEwlogdActivityIntents), [])
         self.assertEqual(log.call_count, 3)
 
+    def events(self, *payloads):
+        self.add('ewlog2_1_1.log', newer((0, records(*payloads))))
+
+    def test_notifications(self):
+        text_logged = 'Notification(channel=chat shortcut=NULL contentView=null defaults=0x0 category=msg actions=2)'
+        nested = ('Notification(channel=c shortcut=NULL contentView=null defaults=0x0 '
+                  'publicVersion=Notification(channel=c shortcut=NULL contentView=null category=msg))')
+        self.events(event(2750, [10, 20, 'com.example', 7, 'a|b', 0, text_logged, 1]),
+                    event(2750, [10, 20, 'com.example', 7, 'NULL', 0, nested, 0]),
+                    event(27520, ['0|com.example|7|a|b|10100', 1, 1, 0, 0, 1]),
+                    event(27530, ['0|com.example|7|null|10100', 2, 1, 1, 0, -1, -1, 'NULL']),
+                    event(27530, ['0|com.example|7|null|10100', 99, 1, 1, 0, -1, -1, 'NULL']),
+                    event(27530, ['0|com.example|7|group|10100|group', 8, 1, 1, 0, -1, -1, 'NULL']))
+        rows = [row[2:-1] for row in self.rows(ew.samsungEwlogdNotifications)]
+        self.assertEqual(rows, [('Updated', 'com.example', '', 'chat', 'msg', '', 7, 'a|b', 0),
+                                ('Posted', 'com.example', '', 'c', '', '', 7, '', 0),
+                                ('Tapped', 'com.example', '', '', '', '', '7', 'a|b', '0'),
+                                ('Removed', 'com.example', 'Canceled by user', '', '', '', '7', '', '0'),
+                                ('Removed', 'com.example', 99, '', '', '', '7', '', '0'),
+                                ('Removed', 'com.example', 'App canceled', '', '', '', '7', 'group', '0')])
+
+    def test_metrics_events(self):
+        self.events(event(524292, [757, 1243, 758, 4, 806, 'com.example', 1241, 'permission.X']),
+                    event(524292, [757, 39, 758, 1, 833, 35, 1089, 5]),
+                    event(524292, [757, 39, 758, 2, 1089, 5]),
+                    event(524292, [757, 853, 758, 4, 854, 'Page/window_animation_scale', 1089, 1]),
+                    event(524292, [757, 853, 758, 4, 854, 'Page/enable_adb', 1089, 1]),
+                    event(524292, [757, 925, 758, 4, 759, 112, 928, 0]),
+                    event(90200, 'unlock_set_pin'),
+                    event(524292, [757, 1032, 758, 4, 759, 1, 806, 'com.example', 1359, 500]),
+                    event(524292, [757, 1697, 758, 10, 759, 1]),
+                    event(524292, [757, 1697, 758, 15, 759, 1]),
+                    event(524292, [757, 9999, 758, 1]),
+                    struct.pack('<I', 524292))
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdPermissions)],
+                         [('com.example', 'permission.X', 'Granted')])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdSettings)],
+                         [('Page opened', 'Developer options', ''), ('Preference set', 'Page/enable_adb', 1),
+                          ('Quick Settings tile tapped', 'Airplane mode', 'Off before the tap'),
+                          ('Lock type chosen', 'Screen lock', 'unlock_set_pin')])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdCamera)], [('com.example', 'Front', 500)])
+        self.assertEqual([row[2] for row in self.rows(ew.samsungEwlogdUnlock)], ['Face matched (lock screen)'])
+
+    def test_state_and_network_events(self):
+        self.events(event(30051, [0, 3]), event(40001, [3, 2, 0x82]), event(40001, [3, 0, 2]),
+                    event(40001, [2, 2, 1]), event(50123, [-1, 14, 0]), event(50123, [77, 0, 20]),
+                    event(34000, [0, 'motion']), event(34000, [0, 'unlocked']),
+                    event(2824, ['com.example', 512]), event(2821, 'transport'), event(2825, [2, 30]),
+                    event(50080, ['time.example', 12, -50]), event(50081, ['time.example', 'timed out']))
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdUserStates)], [('Unlocked', 0)])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdAudioOutput)],
+                         [('Media', 'Speaker', 'Speaker, Bluetooth A2DP')])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdCell)],
+                         [('', 'LTE', 'Unknown'), (77, 'Unknown', 'NR (5G)')])
+        self.assertEqual(len(self.rows(ew.samsungEwlogdMotion)), 1)
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdBackups)],
+                         [('App data backed up', 'com.example', 512, ''), ('Backup started', '', '', 'transport'),
+                          ('Backup finished', '', '', '2 package(s), 30 ms')])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdNetworkTime)],
+                         [('Checked', -50, 12, 'time.example', ''), ('Failed', '', '', 'time.example', 'timed out')])
+
+    def test_processes_are_grouped(self):
+        self.events(event(30014, [0, 5, 10100, 'com.example', 'service', 'x']),
+                    event(30014, [10, 6, 1010100, 'com.example', 'service', 'x']),
+                    event(30014, [0, 7, 10100, 'com.example', 'service', 'x']), event(30014, [0]))
+        rows = self.rows(ew.samsungEwlogdProcesses)
+        self.assertEqual([row[2:] for row in rows], [('com.example', 2, 0), ('com.example', 1, 10)])
+        self.assertEqual(rows[0][1] - rows[0][0], timedelta(seconds=2))
+
     def test_no_zstd_decoder(self):
         self.add('ewlog0_1_1.log', newer((0, records(text('A', 'Airplane Mode Changed (true)')))))
         with mock.patch.object(ew, 'zstd', None), mock.patch.object(ew, 'logfunc') as log:
