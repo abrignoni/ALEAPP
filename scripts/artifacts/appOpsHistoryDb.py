@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "state, the flags and the access and reject counts.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-12-11",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "One row per row of the app_op_accesses table in the App Ops history databases under "
@@ -46,8 +46,7 @@ __artifacts_v2__ = {
                  "does not read the other App Ops stores: appops_accesses.xml (App Ops Recent Accesses), "
                  "appops.xml (App Ops Permission Modes) and appops/discrete (DiscreteNative); the XML files in "
                  "appops/history are read by none of the App Ops artifacts.\n"
-                 "Access Time is milliseconds since the Unix epoch, shown in UTC. LAVA holds Access Time to the "
-                 "whole second. The milliseconds are in Access Time (ms As Stored). Access Time is left empty "
+                 "Access Time is milliseconds since the Unix epoch, shown in UTC. Access Time (ms As Stored) is the stored number. Access Time is left empty "
                  "when the stored value is not a whole number, is below zero or is past the year 9999. None of "
                  "these cases occurred on the three Pixel images. By the AOSP source it is the actual time of the "
                  "first event of the row in its aggregation window. That event is an access, a rejected attempt, "

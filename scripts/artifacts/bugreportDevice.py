@@ -203,14 +203,14 @@ __artifacts_v2__ = {
                        "of an Android bug report text, with a note on unset values and image-wide placeholder values.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-12-18",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per firstInstallTime, lastUpdateTime and timeStamp value printed in a Package block of the package "
                  "service dump. Event is the key as printed. firstInstallTime is printed for each Android user on the Android 13, 15 and "
                  "16 reports (User names the user) and once per package on the two Android 10 reports, where User is empty. lastUpdateTime and timeStamp are printed once per package. What the platform means by timeStamp is not "
                  "established here and the key is not interpreted. The values are device wall-clock text without a zone: Time (UTC) "
-                 "converts them with the zone shown in Bug Report - Device Facts, Time As Printed keeps the text; Time (UTC) is kept to whole seconds in the report and in LAVA; and a value that cannot be converted has no UTC and says why in Time Note. Block "
+                 "converts them with the zone shown in Bug Report - Device Facts, Time As Printed keeps the text; Time (UTC) has a fraction of a second only when the printed text has one; and a value that cannot be converted has no UTC and says why in Time Note. Block "
                  "says whether the row belongs to the Packages or the Hidden system packages part.\n"
                  "Time Note. A value that, read in the report's zone, is 1970-01-01 00:00:00 UTC or one second before it, or that "
                  "is printed as 1970-01-01 00:00:00 or 1969-12-31 23:59:59, gets no UTC and the note says the time is not set on "
