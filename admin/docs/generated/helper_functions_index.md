@@ -749,8 +749,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | | `MountServiceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `number` | `number(text)` | An int for a printed integer that SQLite can hold, the printed text for any other value, '' for nothing. |
 | 0 | `parse_array` | `parse_array(text)` | The items of a printed list such as ``["a","b"]`` or ``[1,2,3]``; a list that is cut gives its complete items. |
-| 0 | class `PlatformCompatReader` | | The ``platform_compat`` dump: the changes that carry an override for a package, not the list built into the release. |
-| | `PlatformCompatReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `register` | `register()` | Add the readers and the section index entries to the pass of ``dumpstate_reader`` (once, in any import order). |
 | 0 | `split_pair` | `split_pair(body)` | ``(name, value)`` for ``name=value`` or ``name: value``, whichever delimiter comes first. |
 | 0 | class `StoragedIoReader` | | ``storaged -u -p`` (the counters of each uid, with the column names the section prints). |
