@@ -48,17 +48,6 @@ def a10(**kwargs):
 
 
 class LocationTests(unittest.TestCase):
-    def test_providers_new_layout(self):
-        report = a16()
-        providers = {p.provider: p for p in sm.rows(report, 'location_providers')}
-        self.assertEqual(list(providers), ['passive', 'network', 'gps'])
-        passive = providers['passive']
-        self.assertEqual((passive.service, passive.allowed, passive.listeners, passive.identity),
-                         ('registered', 'true', 2, '1000/android[LocationService]'))
-        network = providers['network']
-        self.assertEqual((network.connected, network.target_service, network.stationary),
-                         ('true', '10301/com.example.user.sideloaded/.NetService@2', 'false (not idle) (not stationary)'))
-        self.assertEqual(providers['gps'].started, 'false   (changed +3m0s0ms ago)')
 
     def test_last_known_users_enabled_and_text(self):
         rows = sm.rows(a16(), 'location_last')
@@ -116,9 +105,6 @@ class LocationTests(unittest.TestCase):
         self.assertEqual([(r.source, r.provider) for r in last], [('Last Known Locations', 'fused'), ('Last Known Locations', 'network'),
                                                                    ('Last Known Locations Coarse Intervals', 'fused')])
         self.assertEqual(sm.parse_location_text(last[0].text)[1:3], ('12******', '-45******'))
-        providers = {p.provider: p for p in sm.rows(report, 'location_providers')}
-        self.assertEqual((providers['passive'].useable, providers['network'].enabled, providers['gps'].started),
-                         ('true', 'false', 'false   (changed +59m34s287ms ago)'))
         self.assertEqual(sm.rows(report, 'location_events'), [])
 
     def test_time_zone_states(self):
@@ -135,31 +121,6 @@ class LocationTests(unittest.TestCase):
 
 
 class SensorTests(unittest.TestCase):
-    def test_list_joined_with_active_state(self):
-        sensors = {s.name: s for s in sm.rows(a16(), 'sensors')}
-        accelerometer = sensors['example_acc']
-        self.assertEqual((accelerometer.vendor, accelerometer.type, accelerometer.mode, accelerometer.active_count,
-                          accelerometer.selected_sampling, accelerometer.selected_batching, accelerometer.connections),
-                         ('example', 'android.sensor.accelerometer(1)', 'continuous', 1, '80.00', '2000.00', 1))
-        light = sensors['example_light']
-        self.assertEqual((light.active_count, light.sampling, light.connections), (2, '250.0, 200.0', 2))
-        steps = sensors['example_steps']
-        self.assertEqual((steps.active_count, steps.connections, steps.permission), (None, None, 'android.permission.ACTIVITY_RECOGNITION'))
-
-    def test_decimal_handle_of_the_old_layout_joins(self):
-        sensors = {s.name: s for s in sm.rows(a10(), 'sensors')}
-        self.assertEqual(sensors['example_acc'].handle, '0000000001')
-        self.assertEqual(sensors['example_acc'].active_count, 1)
-
-    def test_connections(self):
-        rows = sm.rows(a16(), 'sensor_connections')
-        self.assertEqual([(r.number, r.uid, r.sensor, r.handle, r.pending_flush) for r in rows],
-                         [(0, 1000, 'example_light', '0x00000005', '0'), (1, 10300, 'example_acc', '0x00000001', '2'),
-                          (1, 10300, 'example_steps', '0x00000012', '0'), (2, 1000, 'Example Grip Sensor', '0x02000012', '3'),
-                          (3, None, '', '', '')])
-        self.assertEqual([(r.status, r.first_flush, r.access) for r in rows[:2] + rows[3:4]],
-                         [('active', '', ''), ('active', '', ''), ('', 'false', 'true')])
-        self.assertEqual(rows[0].label, 'com.example.server.Brightness$2')
 
     def test_registrations_both_layouts(self):
         new = sm.rows(a16(), 'sensor_registrations')
@@ -209,14 +170,6 @@ class MediaTests(unittest.TestCase):
         old = sm.rows(a10(), 'camera_events')
         self.assertEqual([e.priority for e in old], [None] * 4)
 
-    def test_camera_devices_and_previous_session(self):
-        devices = sm.rows(a16(), 'camera_devices')
-        self.assertEqual([(d.part, d.device, d.state) for d in devices],
-                         [('current', '0', 'closed'), ('current', '1', 'closed'), ('previous open session', '1', 'open')])
-        last = devices[2]
-        self.assertEqual((last.opened, last.package, last.pid, last.uid, last.priority, last.device_status),
-                         ('11-02 09:00:44', 'com.example.user.chat', 4322, 10300, '0 state: 2', 'ACTIVE'))
-
     def test_audio_events_logs_and_ids(self):
         report = a16(zone='Europe/Paris')
         events = sm.rows(report, 'audio_events')
@@ -234,25 +187,33 @@ class MediaTests(unittest.TestCase):
         self.assertEqual(len(old), len(events))
         self.assertEqual((old[1].uid, old[1].pid), (10300, 4321))
 
-    def test_audio_clients(self):
-        rows = sm.rows(a16(), 'audio_clients')
-        self.assertEqual([(r.kind, r.pid, r.uid, r.name, r.session, r.count) for r in rows],
-                         [('Notification Clients', 1229, 1041, 'audioserver', None, None),
-                          ('Notification Clients', 4321, 10300, 'com.example.user.chat', None, None),
-                          ('Global session refs', 2333, 86624, 'example.uid.systemui', 1953, 1)])
-
     def test_media_sessions_and_playback_order(self):
         report = a16()
         sessions = sm.rows(report, 'media_sessions')
         self.assertEqual([(s.tag, s.role, s.user, s.owner_uid, s.package, s.active) for s in sessions],
-                         [('HeadsetMediaButton', 'global priority session', 0, 1000, 'com.example.server.telecom', 'false'),
-                          ('Example player', '', 0, 10300, 'com.example.user.chat', 'true')])
-        self.assertEqual(sessions[1].key, 'com.example.user.chat/Example player/6')       # a key with a space
-        self.assertTrue(sessions[1].state.startswith('PlaybackState {state=PLAYING(3)'))
-        self.assertEqual(sessions[1].metadata, 'size=1, description=Example title, Example artist')
+                         [('Example player', '', 0, 10300, 'com.example.user.chat', 'true')])          # not the one with no state or title
+        self.assertEqual(sessions[0].key, 'com.example.user.chat/Example player/6')       # a key with a space
+        self.assertTrue(sessions[0].state.startswith('PlaybackState {state=PLAYING(3)'))
+        self.assertEqual(sessions[0].metadata, 'size=1, description=Example title, Example artist')
         order = sm.rows(report, 'audio_playback')
         self.assertEqual([(o.position, o.uid, o.packages) for o in order],
                          [(1, 10300, 'com.example.user.chat'), (2, 10301, 'com.example.user.sideloaded example.uid.shared')])
+
+    def test_media_sessions_kept_by_state_or_title(self):
+        text = fixture.build_report('a16')
+        playing = 'state=PlaybackState {state=PLAYING(3), position=0}'
+        titled = 'metadata: size=1, description=Example title, Example artist'
+        self.assertIn(playing, text)
+        self.assertIn(titled, text)
+        for state, metadata, kept in (('state=PlaybackState {state=PAUSED(2), position=0}', 'metadata: null', 1),
+                                      ('state=PlaybackState {state=NONE(0), position=0}', titled, 1),
+                                      ('state=PlaybackState {state=NONE(0), position=0}', 'metadata: size=0, description=null, null, null', 0),
+                                      ('state=PlaybackState {state=ERROR(7), position=0}', 'metadata: null', 0),
+                                      ('state=PlaybackState {state=0, position=0}', 'metadata: null', 0),
+                                      ('state=PlaybackState {state=3, position=0}', 'metadata: null', 1),
+                                      ('state=null', 'metadata: null', 0)):
+            report = scan_text(text.replace(playing, state).replace(titled, metadata))
+            self.assertEqual(len(sm.rows(report, 'media_sessions')), kept, (state, metadata))
 
     def test_media_metrics_both_forms(self):
         report = a16(zone='Europe/Paris')
@@ -284,6 +245,13 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(report.__dict__['accessibility_empty'], {'bound', 'binding', 'crashed'})
         self.assertEqual(sm.rows(a10(), 'accessibility_services'), [])
 
+    def test_a_bound_service_printed_with_a_label_only(self):
+        bound = 'Bound services:{Service[label=Example Reader, feedbackType[FEEDBACK_SPOKEN], capabilities=1]}'
+        report = scan_text(fixture.build_report('a16').replace('Bound services:{}', bound, 1))
+        self.assertEqual([(r.list, r.index, r.component, r.label) for r in sm.rows(report, 'accessibility_services') if r.list == 'bound'],
+                         [('bound', 0, '', 'Example Reader')])
+        self.assertNotIn('bound', report.__dict__['accessibility_empty'])
+
     def test_input_methods_nested_and_flat_layouts(self):
         rows = sm.rows(a16(), 'input_methods')
         self.assertEqual([(r.index, r.method_id, r.package, r.service, r.uid, r.version_code, r.current) for r in rows],
@@ -311,11 +279,19 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual([(s.entry, s.target_window, s.field_id) for s in old], [(5, 'com.example.user.chat', '0xffffffff')])
         self.assertEqual(sm.rows(a10(), 'soft_input_toggles'), [])
 
-    def test_display_states_and_brightness(self):
+    def test_an_input_dump_printed_twice_gives_each_entry_once(self):
+        text = fixture.build_report('a16')
+        dump = fixture.service('input_method', fixture.input_method('a16'))
+        self.assertEqual(text.count(dump), 1)
+        once, twice = scan_text(text), scan_text(text.replace(dump, dump + dump))
+        changed = scan_text(text.replace(dump, dump + dump.replace('SHOW_SOFT_INPUT', 'HIDE_SOFT_INPUT')))
+        for name in ('input_methods', 'start_inputs', 'soft_input_toggles'):
+            self.assertTrue(sm.rows(once, name), name)
+            self.assertEqual(sm.rows(twice, name), sm.rows(once, name), name)
+        self.assertEqual(len(sm.rows(changed, 'soft_input_toggles')), len(sm.rows(once, 'soft_input_toggles')) + 1)      # another entry
+
+    def test_brightness(self):
         report = a16(zone='Europe/Paris')
-        states = sm.rows(report, 'display_states')
-        self.assertEqual([(s.source, s.display, s.state, s.brightness, s.name, s.size) for s in states],
-                         [('Display States', 0, 'ON', '0.25', '', ''), ('Logical Displays', 0, 'ON', '', 'Built-in Screen', '1080 x 2340')])
         events = sm.rows(report, 'brightness_events')
         self.assertEqual([(e.kind, e.state, e.policy, e.brightness, e.nits, e.lux, e.reason, e.strategy) for e in events[:2]],
                          [('BrightnessEvent', 'ON', 'BRIGHT', '0.25', '40.0', '12.5', 'automatic', 'ExampleStrategy'),
@@ -323,7 +299,6 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual((events[2].kind, events[2].state), ('brightness change', ''))
         self.assertTrue(events[2].text.startswith('userId=0, 40.0->45.0, isUserSetBrightness=true'))
         self.assertEqual(sm.rows(a10(), 'brightness_events'), [])
-        self.assertEqual([(s.source, s.state) for s in sm.rows(a10(), 'display_states')], [('Logical Displays', 'ON')])
 
     def test_brightness_event_with_full_date_and_no_fraction(self):
         # the shape of a Samsung Android 13 report: a column-0 heading, then a full date with no fraction
@@ -341,18 +316,12 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(sm.utc_for(report, first.time_text), utc(2026, 11, 2, 7, 40, 0))   # Paris is UTC+1 in November
         self.assertEqual([e.time_text for e in events[1:]], ['11-02 08:00:00.100', '11-02 08:30:00.200', '10-30 12:00:00.300'])
 
-    def test_window_focus_and_windows(self):
+    def test_window_focus(self):
         report = a16()
         focus = sm.rows(report, 'window_focus')
         self.assertEqual([(f.display, f.item, f.package) for f in focus],
                          [('0', 'mCurrentFocus', 'com.example.user.chat'), ('0', 'mFocusedApp', 'com.example.user.chat'),
                           ('', 'mTopFocusedDisplayId', ''), ('', 'mInputMethodWindow', '')])
-        windows = sm.rows(report, 'windows')
-        self.assertEqual([(w.number, w.title, w.display, w.uid, w.package, w.session_pid, w.view_visibility, w.has_surface, w.ready,
-                           w.on_screen, w.visible) for w in windows],
-                         [(0, 'StatusBarOverlay', '0', 86624, 'com.example.systemui', 2333, '0x4', 'false', 'false', 'false', 'false'),
-                          (1, 'com.example.user.chat/com.example.user.chat.Main', '0', 10300, 'com.example.user.chat', 4321, '0x0',
-                           'true', 'true', 'true', 'true')])
 
     def test_surfaceflinger_columns_come_from_the_header(self):
         layers = sm.rows(a16(), 'sf_layers')
@@ -377,7 +346,7 @@ class RobustnessTests(unittest.TestCase):
     def test_damaged_lines_do_not_stop_the_pass(self):
         text = fixture.build_report('a16').replace('Request[@+1h0m0s0ms', 'Request[\xff\x00\x0c', 1).replace('pid=', 'pid=²', 1)
         report = scan_text(text.replace('time=2026-11-02 08:20:00.100', 'time=²', 1))
-        self.assertTrue(sm.rows(report, 'windows'))
+        self.assertTrue(sm.rows(report, 'window_focus'))
         self.assertTrue(sm.rows(report, 'location_requests'))
 
     def test_row_cap_is_reported(self):
@@ -432,7 +401,8 @@ class ArtifactTests(unittest.TestCase):
             headers, rows, source_path = self.run_artifact(function, path, old)
             self.assertTrue(rows, function.__name__)
             self.assertTrue(all(len(row) == len(headers) for row in rows), function.__name__)
-            self.assertEqual(set(source_path.split('\n')), {str(path), str(old)})
+            sources = {str(path)} | ({str(old)} if 'Source File' in headers else set())
+            self.assertEqual(set(source_path.split('\n')), sources, function.__name__)
 
     def test_nothing_to_read(self):
         path = self.stage('Dump/dumpstate.txt', 'not a bug report\n')
@@ -476,8 +446,8 @@ class ArtifactTests(unittest.TestCase):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16', cut=True))
         messages = []
         with mock.patch.object(artifacts, 'logfunc', messages.append):
-            for function in (artifacts.bugreport_location_providers, artifacts.bugreport_location_events,
-                             artifacts.bugreport_sensors, artifacts.bugreport_sensor_events):
+            for function in (artifacts.bugreport_location_requests, artifacts.bugreport_location_events,
+                             artifacts.bugreport_sensor_registrations, artifacts.bugreport_sensor_events):
                 self.run_artifact(function, path)
         self.assertEqual(len([m for m in messages if 'location service dump was cut by a 10000 ms timeout' in m]), 1)
         self.assertEqual(len([m for m in messages if 'sensorservice service dump was cut by a 10000 ms timeout' in m]), 1)
@@ -493,9 +463,9 @@ class ArtifactTests(unittest.TestCase):
     def test_two_reports_give_both_sets_of_rows(self):
         first = self.stage('Dump1/dumpstate.txt', fixture.build_report('a16'))
         second = self.stage('Dump2/bugreport-example-EXOLD.txt', fixture.build_report('a10'))
-        alone = len(self.run_artifact(artifacts.bugreport_windows, first)[1])
-        both = self.run_artifact(artifacts.bugreport_windows, first, second)[1]
-        self.assertEqual(len(both), alone * 2)
+        alone = len(self.run_artifact(artifacts.bugreport_window_focus, first)[1])
+        both = self.run_artifact(artifacts.bugreport_window_focus, first, second)[1]
+        self.assertGreater(len(both), alone)
         self.assertEqual({row[-1] for row in both}, {'Dump1/dumpstate.txt', 'Dump2/bugreport-example-EXOLD.txt'})
 
 

@@ -1,0 +1,125 @@
+{
+  "metadata": {
+    "module_name": "bugreportUsageJobs",
+    "artifact_name": "Bug Report - Notification Listeners",
+    "function_name": "bugreport_notification_listeners",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 7,
+    "number_of_rows": 10,
+    "total_data_size_bytes": 1078,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportUsageJobs/testdata.bugreportUsageJobs.bugreport_notification_listeners.casesynthetic_a16.zip",
+    "start_time": "2026-12-21T04:21:21.210009+00:00",
+    "end_time": "2026-12-21T04:21:21.246895+00:00",
+    "run_time_seconds": 0.0018281936645507812,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Role",
+    "List",
+    "Package",
+    "Component",
+    "User",
+    "Detail",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Listener",
+      "Allowed",
+      "com.example.user.chat",
+      "com.example.user.chat/com.example.user.chat.Listener",
+      0,
+      "isPrimary: true",
+      403
+    ],
+    [
+      "Listener",
+      "Allowed",
+      "com.example.launcher",
+      "com.example.launcher/com.example.launcher.NotificationListener",
+      0,
+      "isPrimary: true",
+      403
+    ],
+    [
+      "Listener",
+      "Enabled for current profiles",
+      "com.example.launcher",
+      "com.example.launcher/com.example.launcher.NotificationListener",
+      null,
+      "",
+      407
+    ],
+    [
+      "Listener",
+      "Enabled for current profiles",
+      "com.example.user.chat",
+      "com.example.user.chat/com.example.user.chat.Listener",
+      null,
+      "",
+      408
+    ],
+    [
+      "Listener",
+      "Live",
+      "android",
+      "android/com.android.server.Demo$NotificationListener",
+      -1,
+      "SYSTEM",
+      410
+    ],
+    [
+      "Listener",
+      "Live",
+      "com.example.launcher",
+      "com.example.launcher/com.example.launcher.NotificationListener",
+      0,
+      "",
+      411
+    ],
+    [
+      "Listener",
+      "Live",
+      "com.example.guest",
+      "com.example.guest/com.example.guest.Assistant",
+      10,
+      "GUEST",
+      412
+    ],
+    [
+      "Listener",
+      "Snoozed",
+      "com.example.user.chat",
+      "com.example.user.chat/com.example.user.chat.Listener",
+      0,
+      "(META_DATA_DEFAULT_AUTOBIND=false)",
+      415
+    ],
+    [
+      "Assistant",
+      "Allowed",
+      "com.example.guest",
+      "com.example.guest/com.example.guest.Assistant",
+      0,
+      "isPrimary: true isUserChanged: false",
+      420
+    ],
+    [
+      "Assistant",
+      "Enabled for current profiles",
+      "com.example.guest",
+      "com.example.guest/com.example.guest.Assistant",
+      null,
+      "",
+      422
+    ]
+  ]
+}

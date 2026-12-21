@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Vold Log",
+    "function_name": "bugreport_vold_log",
+    "case_number": "casesynthetic_new",
+    "number_of_columns": 8,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 402,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_vold_log.casesynthetic_new.zip",
+    "start_time": "2026-12-21T04:21:21.775927+00:00",
+    "end_time": "2026-12-21T04:21:21.816593+00:00",
+    "run_time_seconds": 0.005431175231933594,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "PID",
+    "TID",
+    "Component",
+    "Message",
+    "Buffer",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1791083227,
+      "2026/10/04-03:07:07(GMT)",
+      412,
+      9021,
+      "vold",
+      "Starting trim of /mnt/vendor/example",
+      "BUF#0",
+      1863
+    ],
+    [
+      1791083227,
+      "2026/10/04-03:07:07(GMT)",
+      412,
+      9021,
+      "vold",
+      "Failed to open /mnt/vendor/example: Permission denied",
+      "BUF#0",
+      1864
+    ],
+    [
+      1791083349,
+      "2026/10/04-03:09:09(GMT)",
+      412,
+      9021,
+      "vold",
+      "VolumeBase::unmount()++",
+      "BUF#0",
+      1865
+    ],
+    [
+      1791083532,
+      "2026/10/04-03:12:12(UTC)",
+      412,
+      9021,
+      "vold",
+      "idle maintenance completed",
+      "BUF#0",
+      1866
+    ],
+    [
+      null,
+      "",
+      null,
+      null,
+      "",
+      "continuation without a time",
+      "BUF#0",
+      1867
+    ]
+  ]
+}

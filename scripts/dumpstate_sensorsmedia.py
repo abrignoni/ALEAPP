@@ -21,9 +21,6 @@ from scripts import dumpstate_reader as base
 # ---------------------------------------------------------------------------------------------
 # Row types
 # ---------------------------------------------------------------------------------------------
-LocationProvider = namedtuple(
-    'LocationProvider', 'provider service allowed useable enabled identity properties listeners target_service connected '
-                        'stationary started line')
 LocationLast = namedtuple('LocationLast', 'source provider user text enabled line')
 LocationRequest = namedtuple(
     'LocationRequest', 'source provider uid package tag listener flags request work_source state line')
@@ -32,28 +29,20 @@ LocationUsage = namedtuple(
     'LocationUsage', 'source provider client min_interval max_interval total active foreground locations detail line')
 TimeZoneState = namedtuple('TimeZoneState', 'component item index elapsed value line')
 
-Sensor = namedtuple(
-    'Sensor', 'handle name vendor version type permission flags mode capabilities active_count sampling selected_sampling '
-              'batching selected_batching connections line')
-SensorConnection = namedtuple(
-    'SensorConnection', 'number mode label uid access sensor handle status first_flush pending_flush line')
 SensorRegistration = namedtuple(
     'SensorRegistration', 'clock action handle pid uid sampling batching result sensor package line')
 SensorEvent = namedtuple('SensorEvent', 'sensor event ts wall values line')
 
 CameraEvent = namedtuple('CameraEvent', 'time_text event device package pid priority detail line')
-CameraDevice = namedtuple(
-    'CameraDevice', 'part device state opened package pid uid priority device_status line')
 
 AudioEvent = namedtuple('AudioEvent', 'log time_text uid pid text line')
-AudioClient = namedtuple('AudioClient', 'kind pid uid name session count line')
 
 MediaSession = namedtuple(
     'MediaSession', 'role tag key user owner_pid owner_uid package active flags state audio_attributes volume metadata line')
 AudioPlayback = namedtuple('AudioPlayback', 'position uid packages line')
 MediaMetric = namedtuple('MediaMetric', 'form number key time_text package pid uid properties line')
 
-AccessibilityService = namedtuple('AccessibilityService', 'user list index component tags line')
+AccessibilityService = namedtuple('AccessibilityService', 'user list index component label tags line')
 
 InputMethod = namedtuple(
     'InputMethod', 'index method_id settings_activity package service uid version_code permission current line')
@@ -63,19 +52,15 @@ StartInput = namedtuple(
 SoftInputToggle = namedtuple(
     'SoftInputToggle', 'entry time_text reason uid pid focused_window ime_target input_type line')
 
-DisplayState = namedtuple('DisplayState', 'source display state brightness sdr_brightness name size line')
 BrightnessEvent = namedtuple(
     'BrightnessEvent', 'time_text kind display state policy brightness nits lux reason strategy text line')
 WindowFocus = namedtuple('WindowFocus', 'display item value package line')
-WindowRow = namedtuple(
-    'WindowRow', 'number title display uid package session_pid view_visibility has_surface ready on_screen visible line')
 SfLayer = namedtuple('SfLayer', 'display name z window_type composition transform focused line')
 
-TABLES = ('location_providers', 'location_last', 'location_requests', 'location_events', 'location_usage', 'time_zone_states',
-          'sensors', 'sensor_connections', 'sensor_registrations', 'sensor_events', 'camera_events', 'camera_devices',
-          'audio_events', 'audio_clients', 'media_sessions', 'audio_playback', 'media_metrics', 'accessibility_services',
-          'input_methods', 'start_inputs', 'soft_input_toggles', 'display_states', 'brightness_events', 'window_focus',
-          'windows', 'sf_layers')
+TABLES = ('location_last', 'location_requests', 'location_events', 'location_usage', 'time_zone_states',
+          'sensor_registrations', 'sensor_events', 'camera_events', 'audio_events', 'media_sessions', 'audio_playback',
+          'media_metrics', 'accessibility_services', 'input_methods', 'start_inputs', 'soft_input_toggles',
+          'brightness_events', 'window_focus', 'sf_layers')
 
 TEXT_CAP = 600
 PROPERTY_CAP = 1500
@@ -91,6 +76,15 @@ def put(report, name, row):
     if name not in report.__dict__:
         report.__dict__[name] = []
     report.add(name, row)
+
+
+def put_once(report, name, row):
+    """``put`` for a dump that can be printed twice in one report: a row equal to an earlier one but for its line is left out."""
+    key = row._replace(line=0)
+    seen = report.__dict__.setdefault(name + '_seen', set())
+    if key not in seen:
+        seen.add(key)
+        put(report, name, row)
 
 
 def clean(text, cap=TEXT_CAP):
@@ -129,14 +123,6 @@ def utc_for(report, time_text):
     return report.setting_change_time(time_text)[1]
 
 
-def _hex_int(text):
-    value = str(text).strip()
-    try:
-        return int(value, 16) if value.lower().startswith('0x') else int(value)
-    except ValueError:
-        return None
-
-
 # ---------------------------------------------------------------------------------------------
 # location
 # ---------------------------------------------------------------------------------------------
@@ -154,7 +140,7 @@ def request_work_source(text):
 
 
 class LocationReader(base.SectionReader):
-    """The location service dump: providers, listeners, last known locations, aggregate usage and the event log."""
+    """The location service dump: listeners, last known locations, aggregate usage and the event log."""
     kind = 'service'
     name = 'location'
 
@@ -163,10 +149,9 @@ class LocationReader(base.SectionReader):
         self.layout = ''
         self.part = ''
         self.provider = ''
-        self.fields = None
+        self.in_provider = False
         self.sub = ''
         self.user = None
-        self.listeners = 0
         self.pending = None
         self.old_list = ''
 
@@ -179,15 +164,9 @@ class LocationReader(base.SectionReader):
 
     def _flush_provider(self):
         self._flush_last()
-        fields, self.fields = self.fields, None
+        self.in_provider = False
         self.sub = ''
         self.user = None
-        if fields is not None:
-            put(self.report, 'location_providers', LocationProvider(
-                fields['provider'], fields.get('service', ''), fields.get('allowed', ''), fields.get('useable', ''),
-                fields.get('enabled', ''), fields.get('identity', ''), fields.get('properties', ''), fields['listeners'],
-                fields.get('target', ''), fields.get('connected', ''), fields.get('stationary', ''), fields.get('started', ''),
-                fields['line']))
 
     def _add_request(self, source, provider, text, line_no):
         match = _LISTENER.match(text)
@@ -249,9 +228,9 @@ class LocationReader(base.SectionReader):
             self._flush_provider()
             if match:
                 self.provider = match.group(1)
-                self.fields = {'provider': self.provider, 'listeners': 0, 'line': line_no}
+                self.in_provider = True
             return
-        if self.fields is None:
+        if not self.in_provider:
             return
         if indent == 6:
             if body.startswith('enabled=') and self.pending is not None and self.pending['user'] is None and self.sub == 'last':
@@ -271,28 +250,9 @@ class LocationReader(base.SectionReader):
                 self.pending = {'source': 'Location Providers', 'provider': self.provider, 'user': None,
                                 'text': clean(body[len('last location='):], 900), 'enabled': '', 'line': line_no}
                 self.sub = 'last'
-            else:
-                key, sep, value = body.partition('=')
-                if body.startswith('service: '):
-                    self.fields['service'] = clean(body[len('service: '):], 300)
-                elif not sep:
-                    return
-                elif key in ('allowed', 'identity', 'connected'):
-                    self.fields[key] = clean(value, 300)
-                elif key == 'properties':
-                    self.fields['properties'] = clean(value, 400)
-                elif key == 'target service':
-                    self.fields['target'] = clean(value, 300)
-                elif key == 'stationary throttled':
-                    self.fields['stationary'] = clean(value, 120)
-                elif key == 'mStarted':
-                    self.fields['started'] = clean(value, 120)
-                elif key == 'enabled' and self.pending is None:
-                    self.fields['enabled'] = clean(value, 40)
             return
         if indent == 8:
             if self.sub == 'listeners':
-                self.fields['listeners'] += 1
                 self._add_request('Location Providers', self.provider, body, line_no)
             elif self.sub in ('user', 'last') and self.pending is not None:
                 if body.startswith('last location='):
@@ -327,25 +287,10 @@ class LocationReader(base.SectionReader):
 
     def _feed_old(self, line_no, body, indent):
         if indent == 2:
-            if body.startswith('mStarted=') and self.fields is not None:
-                self.fields['started'] = clean(body.partition('=')[2], 120)
-                return
-            self._flush_provider()
-            match = _PROVIDER_HEAD.match(body)
-            if match:
-                self.part = 'old_provider'
-                self.provider = match.group(1)
-                self.fields = {'provider': self.provider, 'listeners': 0, 'line': line_no}
-                return
             self.part = {'Active Records by Provider:': 'old_active', 'Historical Records by Provider:': 'old_usage',
                          'Last Known Locations:': 'old_last',
                          'Last Known Locations Coarse Intervals:': 'old_last'}.get(body, '')
             self.old_list = body[:-1] if self.part == 'old_last' else ''
-            return
-        if self.part == 'old_provider' and self.fields is not None and indent == 4:
-            key, sep, value = body.partition('=')
-            if sep and key in ('useable', 'enabled'):
-                self.fields[key] = clean(value, 40)
             return
         if self.part == 'old_active':
             if indent == 4 and body.endswith(':'):
@@ -372,9 +317,7 @@ class LocationReader(base.SectionReader):
                 put(self.report, 'location_last', LocationLast(self.old_list, provider, None, clean(text, 900), '', line_no))
 
     def finish(self):
-        self._flush_provider()
-        if self.layout == 'old':
-            self.fields = None
+        self._flush_last()
 
 
 def to_uid(text):
@@ -455,10 +398,6 @@ class TimeZoneReader(base.SectionReader):
 # ---------------------------------------------------------------------------------------------
 # sensors
 # ---------------------------------------------------------------------------------------------
-_SENSOR_HEAD = re.compile(r'^(0x[0-9a-fA-F]+|\d+)\) (.*?)\s*\| (.*?)\s*\| ver: (\S+) \| type: (.*?) \| perm: (.*?) \| flags: (\S+)')
-_DEVICE_STATE = re.compile(r'(?:\(handle=(0x[0-9a-fA-F]+)\)\s*|^(0x[0-9a-fA-F]+|\d+)\) ?)active-count = (\d+); sampling_period\(ms\) = '
-                           r'\{(.*?)\}, selected = (\S+) ms; batching_period\(ms\) = \{(.*?)\}, selected = (\S+) ms')
-_ACTIVE_SENSOR = re.compile(r'\(handle=(0x[0-9a-fA-F]+|\d+), connections=(\d+)\)')
 _EVENT_HEAD = re.compile(r'^(.+): last (\d+) events?:?$')
 _EVENT_ROW = re.compile(r'^(\d+) \(ts=([\d.]+), wall=(.*?)\)\s*(.*)$')
 # The clock is HH:MM:SS, or MM-DD HH:MM:SS.mmm on Samsung's Android 13 report, which also ends a line with [ sensor ].
@@ -470,7 +409,7 @@ _REGISTRATION = re.compile(r'^((?:\d\d-\d\d )?\d\d:\d\d:\d\d(?:\.\d+)?) ([+-]) (
 
 
 class SensorReader(base.SectionReader):
-    """The sensorservice dump: the sensor list with its active state, connections, previous registrations and recent events."""
+    """The sensorservice dump: the previous registrations and the recent events."""
     kind = 'service'
     name = 'sensorservice'
     max_events_per_sensor = 100
@@ -478,24 +417,8 @@ class SensorReader(base.SectionReader):
     def __init__(self, report, section):
         base.SectionReader.__init__(self, report, section)
         self.part = ''
-        self.sensors = {}
-        self.order = []
-        self.states = {}
-        self.connections = {}
-        self.last_sensor = None
         self.event_sensor = ''
         self.event_count = 0
-        self.connection = None
-
-    def _flush_connection(self):
-        conn, self.connection = self.connection, None
-        if conn is None:
-            return
-        entries = conn['entries'] or [('', '', '', '', '')]
-        for sensor, handle, status, first, pending in entries:
-            put(self.report, 'sensor_connections', SensorConnection(
-                conn['number'], conn['mode'], conn['label'], conn['uid'], conn['access'], sensor, handle, status, first, pending,
-                conn['line']))
 
     def feed(self, line_no, text):
         body = text.strip()
@@ -506,18 +429,7 @@ class SensorReader(base.SectionReader):
             self._heading(line_no, body)
             return
         part = self.part
-        if part == 'device':
-            match = _DEVICE_STATE.search(body)
-            if match:
-                handle = _hex_int(match.group(1) or match.group(2))
-                self.states[handle] = (int(match.group(3)), clean(match.group(4), 120), match.group(5), clean(match.group(6), 120),
-                                       match.group(7))
-        elif part == 'list' and self.last_sensor is not None and text[0] == '\t':
-            sensor = self.sensors[self.last_sensor]
-            mode = body.split('|', 1)[0].strip()
-            self.sensors[self.last_sensor] = sensor._replace(mode=clean(mode, 60), capabilities=clean(body, 300))
-            self.last_sensor = None
-        elif part == 'events':
+        if part == 'events':
             if text[0] == '\t' or indent > 0:
                 match = _EVENT_ROW.match(body)
                 if match and self.event_sensor and self.event_count < self.max_events_per_sensor:
@@ -525,27 +437,6 @@ class SensorReader(base.SectionReader):
                     number, stamp, wall, values = match.groups()
                     put(self.report, 'sensor_events', SensorEvent(
                         clean(self.event_sensor, 200), int(number), stamp, clean(wall, 40), clean(values.rstrip(', '), 200), line_no))
-        elif part == 'connections':
-            if body.startswith('Operating Mode:') and self.connection is not None:
-                self.connection['mode'] = clean(body.partition(':')[2], 60)
-            elif '| WakeLockRefCount' in body and self.connection is not None:
-                label, _sep, rest = body.partition(' | WakeLockRefCount')
-                self.connection['label'] = clean(label, 300)
-                match = re.search(r'\|\s*uid (-?\d+)', rest)
-                self.connection['uid'] = int(match.group(1)) if match else None
-                match = re.search(r'has sensor access: (\w+)', rest)
-                self.connection['access'] = match.group(1) if match else ''
-            elif self.connection is not None and ('| status:' in body or '| first flush pending:' in body
-                                                  or '| pending flush events' in body):
-                left, _sep, right = body.partition('|')
-                pieces = left.strip().rsplit(' ', 1)
-                name, handle = (pieces[0].strip(), pieces[1].strip()) if len(pieces) == 2 else (left.strip(), '')
-                status = re.search(r'status:\s*([^|]*)', right)
-                first = re.search(r'first flush pending:\s*([^|]*)', right)
-                pending = re.search(r'pending flush events\s*([^|]*)', right)
-                self.connection['entries'].append((
-                    clean(name, 200), handle, clean(status.group(1), 40) if status else '',
-                    clean(first.group(1), 20) if first else '', clean(pending.group(1), 20) if pending else ''))
         elif part == 'registrations':
             match = _REGISTRATION.match(body)
             if match:
@@ -560,109 +451,48 @@ class SensorReader(base.SectionReader):
                     clean(package or '', 300), line_no))
 
     def _heading(self, line_no, body):
-        if self.part == 'connections':
-            self._flush_connection()
-        if body == 'Sensor Device:':
-            self.part = 'device'
-        elif body == 'Sensor List:':
-            self.part = 'list'
-        elif body == 'Recent Sensor events:':
+        if body == 'Recent Sensor events:':
             self.part = 'events'
             self.event_sensor = ''
-        elif body == 'Active sensors:':
-            self.part = 'active'
         elif body == 'Previous Registrations:':
             self.part = 'registrations'
-        elif body.startswith('Connection Number:'):
-            self.part = 'connections'
-            self.connection = {'number': base.to_int(body.partition(':')[2]), 'mode': '', 'label': '', 'uid': None, 'access': '',
-                               'entries': [], 'line': line_no}
-        elif self.part == 'list':
-            match = _SENSOR_HEAD.match(body)
-            if match:
-                handle_text, name, vendor, version, kind, permission, flags = match.groups()
-                handle = _hex_int(handle_text)
-                self.sensors[handle] = Sensor(handle_text, clean(name, 200), clean(vendor, 120), clean(version, 40), clean(kind, 200),
-                                              clean(permission, 200), flags, '', '', None, '', '', '', '', None, line_no)
-                self.order.append(handle)
-                self.last_sensor = handle
+        elif body in ('Sensor Device:', 'Sensor List:', 'Active sensors:') or body.startswith('Connection Number:'):
+            self.part = ''
         elif self.part == 'events':
             match = _EVENT_HEAD.match(body)
             if match:
                 self.event_sensor = match.group(1)
                 self.event_count = 0
-        elif self.part == 'active':
-            match = _ACTIVE_SENSOR.search(body)
-            if match:
-                self.connections[_hex_int(match.group(1))] = int(match.group(2))
-        elif self.part == 'device':
-            match = _DEVICE_STATE.search(body)
-            if match:
-                handle = _hex_int(match.group(1) or match.group(2))
-                self.states[handle] = (int(match.group(3)), clean(match.group(4), 120), match.group(5), clean(match.group(6), 120),
-                                       match.group(7))
         elif body.startswith(('Socket Buffer', 'WakeLock', 'Mode', 'Sensor Privacy', 'Fusion States')):
             self.part = ''
         elif self.part == 'registrations':
             self.feed(line_no, ' ' + body)
 
-    def finish(self):
-        self._flush_connection()
-        for handle in self.order:
-            sensor = self.sensors[handle]
-            state = self.states.get(handle)
-            count, sampling, selected_s, batching, selected_b = state if state else (None, '', '', '', '')
-            put(self.report, 'sensors', sensor._replace(
-                active_count=count, sampling=sampling, selected_sampling=selected_s, batching=batching,
-                selected_batching=selected_b, connections=self.connections.get(handle)))
-
-
 # ---------------------------------------------------------------------------------------------
 # camera
 # ---------------------------------------------------------------------------------------------
 _CAMERA_EVENT = re.compile(r'^(\d\d-\d\d \d\d:\d\d:\d\d) : (\S+)\s*(.*)$')
-_CAMERA_HEAD = re.compile(r'^== Camera device (\S+)(?: status \d+)? dynamic info: ==$')
-_DEVICE_OPEN = re.compile(r'^(?:(\d\d-\d\d \d\d:\d\d:\d\d) : )?Device (\S+) is (closed|open)')
 
 
 class CameraReader(base.SectionReader):
-    """The media.camera dump: the service events log and the open or closed state of each camera device."""
+    """The media.camera dump: the service events log."""
     kind = 'service'
     name = 'media.camera'
 
     def __init__(self, report, section):
         base.SectionReader.__init__(self, report, section)
         self.part = ''
-        self.session = 'current'
-        self.device = None
-
-    def _flush_device(self):
-        device, self.device = self.device, None
-        if device is not None:
-            put(self.report, 'camera_devices', CameraDevice(
-                device['part'], device['device'], device['state'], device['opened'], device['package'], device['pid'],
-                device['uid'], device['priority'], device['status'], device['line']))
 
     def feed(self, line_no, text):
         body = text.strip()
         if not body:
             return
         if body.startswith('**********Dumpsys from previous open session'):
-            self._flush_device()
-            self.session = 'previous open session'
             self.part = ''
             return
         if text.startswith('== '):
-            self._flush_device()
-            head = _CAMERA_HEAD.match(body)
-            if head:
-                self.part = 'device'
-                self.device = {'part': self.session, 'device': head.group(1), 'state': '', 'opened': '', 'package': '',
-                               'pid': None, 'uid': None, 'priority': '', 'status': '', 'line': line_no}
-            else:
-                self.part = 'events' if 'events log' in body else ''
+            self.part = 'events' if 'events log' in body else ''
             return
-        indent = indent_of(text)
         if self.part == 'events':
             match = _CAMERA_EVENT.match(body)
             if match:
@@ -674,27 +504,6 @@ class CameraReader(base.SectionReader):
                 put(self.report, 'camera_events', CameraEvent(
                     stamp, clean(event, 60), device.group(1) if device else '', clean(package.group(1), 200) if package else '',
                     int(pid.group(1)) if pid else None, int(priority.group(1)) if priority else None, clean(rest, 400), line_no))
-            return
-        if self.part != 'device' or self.device is None:
-            return
-        match = _DEVICE_OPEN.match(body)
-        if match and indent <= 2:
-            self.device['state'] = match.group(3)
-            self.device['opened'] = match.group(1) or ''
-            return
-        if body.startswith('Client priority score:'):
-            self.device['priority'] = clean(body.partition(':')[2], 80)
-        elif body.startswith('Client PID:'):
-            self.device['pid'] = base.to_int(body.partition(':')[2])
-        elif body.startswith('Client package:'):
-            self.device['package'] = clean(body.partition(':')[2], 200)
-        elif body.startswith('Current client UID') and self.device['uid'] is None:
-            self.device['uid'] = base.to_int(body.rsplit(' ', 1)[-1])
-        elif body.startswith('Device status:') and not self.device['status']:
-            self.device['status'] = clean(body.partition(':')[2], 60)
-
-    def finish(self):
-        self._flush_device()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -738,46 +547,24 @@ class AudioReader(base.SectionReader):
         put(self.report, 'audio_events', AudioEvent(self.log, stamp, uid, pid, clean(rest, TEXT_CAP), line_no))
 
 
-class AudioFlingerReader(base.SectionReader):
-    """The media.audio_flinger dump: the clients registered for notifications and the global session references."""
-    kind = 'service'
-    name = 'media.audio_flinger'
-
-    def __init__(self, report, section):
-        base.SectionReader.__init__(self, report, section)
-        self.part = ''
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body:
-            self.part = ''
-            return
-        if text[0] != ' ':
-            self.part = 'clients' if body == 'Notification Clients:' else 'sessions' if body == 'Global session refs:' else ''
-            return
-        if body.startswith(('pid ', 'session ')):
-            return
-        if self.part == 'clients':
-            match = re.match(r'^(\d+)\s+(\d+)\s+(\S.*)$', body)
-            if match:
-                put(self.report, 'audio_clients', AudioClient('Notification Clients', int(match.group(1)), int(match.group(2)),
-                                                              clean(match.group(3), 200), None, None, line_no))
-        elif self.part == 'sessions':
-            match = re.match(r'^(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\S.*)$', body)
-            if match:
-                put(self.report, 'audio_clients', AudioClient('Global session refs', int(match.group(3)), int(match.group(4)),
-                                                              clean(match.group(5), 200), int(match.group(1)),
-                                                              int(match.group(2)), line_no))
-
-
 # ---------------------------------------------------------------------------------------------
 # media sessions and metrics
 # ---------------------------------------------------------------------------------------------
 _SESSION_HEAD = re.compile(r'^(.+?) ([\w.$]+/.+) \(userId=(\d+)\)$')
 
 
+# No playback: no state, or the states NONE and ERROR (PlaybackState.java, android-16.0.0_r1, prints the name and number;
+# Android 10 prints the number alone).
+_IDLE_STATE = re.compile(r'^(?:null|)$|^PlaybackState \{state=(?:NONE\(0\)|ERROR\(7\)|0|7),')
+
+
+def _titled(metadata):
+    """True when the printed metadata description (title, subtitle, description) holds a text."""
+    return any(part.strip() not in ('', 'null') for part in metadata.partition('description=')[2].split(','))
+
+
 class MediaSessionReader(base.SectionReader):
-    """The media_session dump: the sessions it lists and the order in which uids last played audio."""
+    """The media_session dump: the sessions with a playback state or a title and the order in which uids last played audio."""
     kind = 'service'
     name = 'media_session'
 
@@ -791,7 +578,7 @@ class MediaSessionReader(base.SectionReader):
 
     def _flush(self):
         session, self.current = self.current, None
-        if session is None:
+        if session is None or _IDLE_STATE.match(session['state']) and not _titled(session['metadata']):
             return
         role = []
         if session['key'] == self.global_key:
@@ -902,6 +689,10 @@ class MediaMetricsReader(base.SectionReader):
 # ---------------------------------------------------------------------------------------------
 # accessibility and input methods
 # ---------------------------------------------------------------------------------------------
+# A bound service as the Motorola Android 16 report prints it: its label, no component.
+_BOUND_LABEL = re.compile(r'Service\[label=(.*?), feedbackType\[')
+
+
 class AccessibilityReader(base.SectionReader):
     """The accessibility dump: the installed, bound, enabled, binding and crashed service lists of the current user."""
     kind = 'service'
@@ -929,7 +720,7 @@ class AccessibilityReader(base.SectionReader):
             match = re.match(r'^(\d+) : (\S+)\s*(.*)$', body)
             if match:
                 put(self.report, 'accessibility_services', AccessibilityService(
-                    self.user, 'installed', int(match.group(1)), clean(match.group(2), 300), clean(match.group(3), 100), line_no))
+                    self.user, 'installed', int(match.group(1)), clean(match.group(2), 300), '', clean(match.group(3), 100), line_no))
             return
         for label in ('Bound', 'Enabled', 'Binding', 'Crashed'):
             if body.startswith(label + ' services:'):
@@ -938,8 +729,12 @@ class AccessibilityReader(base.SectionReader):
                 components = re.findall(r'[\w.$]+/[\w.$]+', inner)
                 for number, component in enumerate(components):
                     put(self.report, 'accessibility_services', AccessibilityService(
-                        self.user, label.lower(), number, clean(component, 300), '', line_no))
-                if not components:
+                        self.user, label.lower(), number, clean(component, 300), '', '', line_no))
+                labels = _BOUND_LABEL.findall(inner) if not components else []
+                for number, name in enumerate(labels):
+                    put(self.report, 'accessibility_services', AccessibilityService(
+                        self.user, label.lower(), number, '', clean(name, 300), '', line_no))
+                if not components and not labels:
                     self.report.__dict__.setdefault('accessibility_empty', set()).add(label.lower())
                 return
 
@@ -972,12 +767,12 @@ class InputMethodReader(base.SectionReader):
     def _flush_entry(self):
         entry, self.entry = self.entry, None
         if entry is not None:
-            put(self.report, 'start_inputs', StartInput(
+            put_once(self.report, 'start_inputs', StartInput(
                 entry['entry'], entry['time'], entry['reason'], entry['restarting'], entry['ime'], entry['target'],
                 entry['mode'], entry['input_type'], entry['ime_options'], entry['field_id'], entry['field_name'], entry['line']))
         toggle, self.toggle = self.toggle, None
         if toggle is not None:
-            put(self.report, 'soft_input_toggles', SoftInputToggle(
+            put_once(self.report, 'soft_input_toggles', SoftInputToggle(
                 toggle['entry'], toggle['time'], toggle['reason'], toggle['uid'], toggle['pid'], toggle['focused'],
                 toggle['ime_target'], toggle['input_type'], toggle['line']))
 
@@ -1097,7 +892,7 @@ class InputMethodReader(base.SectionReader):
         self._flush_entry()
         for method in self.methods:
             current = 'true' if self.current_id and method['id'] == self.current_id else ('false' if self.current_id else '')
-            put(self.report, 'input_methods', InputMethod(
+            put_once(self.report, 'input_methods', InputMethod(
                 method['index'], method['id'], method['settings'], method['package'], method['service'], method['uid'],
                 method['version'], method['permission'], current, method['line']))
 
@@ -1111,65 +906,16 @@ _BRIGHTNESS_KEYS = (('disp', 'display'), ('displayState', 'state'), ('state', 's
 
 
 class DisplayReader(base.SectionReader):
-    """The display dump: the display states, the logical displays and the brightness event lists."""
+    """The display dump: the brightness event lists."""
     kind = 'service'
     name = 'display'
-
-    def __init__(self, report, section):
-        base.SectionReader.__init__(self, report, section)
-        self.part = ''
-        self.current = None
-        self.logical = None
-
-    def _flush_state(self):
-        current, self.current = self.current, None
-        if current is not None:
-            put(self.report, 'display_states', DisplayState(
-                'Display States', current['id'], current['state'], current['brightness'], current['sdr'], '', '', current['line']))
 
     def feed(self, line_no, text):
         body = text.strip()
         if not body:
             return
-        indent = indent_of(text)
-        if body.startswith('Logical Displays:'):
-            self._flush_state()
-            self.part = 'logical'
+        if indent_of(text) == 0:
             return
-        if indent == 0:
-            if body.startswith('---'):
-                return
-            self._flush_state()
-            self.part = 'states' if body.startswith('Display States:') else 'logical' if body.startswith('Logical Displays:') else ''
-            if body.startswith(('Automatic Brightness Adjustments', 'BrightnessTracker')) or body.endswith('Events:') \
-                    or 'Brightness' in body and body.endswith(':'):
-                self.part = self.part or 'other'
-            return
-        if self.part == 'states':
-            if body.startswith('Display Id='):
-                self._flush_state()
-                self.current = {'id': base.to_int(body.partition('=')[2]), 'state': '', 'brightness': '', 'sdr': '', 'line': line_no}
-            elif self.current is not None:
-                key, sep, value = body.partition('=')
-                if sep and key == 'Display State':
-                    self.current['state'] = clean(value, 40)
-                elif sep and key == 'Display Brightness':
-                    self.current['brightness'] = clean(value, 40)
-                elif sep and key == 'Display SdrBrightness':
-                    self.current['sdr'] = clean(value, 40)
-                elif indent <= 2 and not sep:
-                    self._flush_state()
-        elif self.part == 'logical':
-            if re.match(r'^Display \d+:$', body):
-                self.logical = {'id': base.to_int(body[8:-1]), 'line': line_no, 'done': False}
-            elif self.logical is not None and not self.logical['done'] and body.startswith('mBaseDisplayInfo=DisplayInfo{'):
-                name = re.match(r'mBaseDisplayInfo=DisplayInfo\{"([^"]*)"', body)
-                state = re.search(r'\bstate (\w+)', body)
-                size = re.search(r'\breal (\d+ x \d+)', body)
-                put(self.report, 'display_states', DisplayState(
-                    'Logical Displays', self.logical['id'], clean(state.group(1), 40) if state else '', '', '',
-                    clean(name.group(1), 120) if name else '', size.group(1) if size else '', self.logical['line']))
-                self.logical['done'] = True
         # a month-day time with a fraction, or (Samsung Android 13) a full date with no fraction
         match = re.match(r'^((?:\d{4}-)?\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)\s*(?:-|,)\s*(BrightnessEvent:)?\s*(.*)$', body)
         if match and (match.group(2) or 'isUserSetBrightness=' in body):
@@ -1186,16 +932,11 @@ class DisplayReader(base.SectionReader):
                 stamp, 'BrightnessEvent' if event else 'brightness change', out['display'], out['state'], out['policy'],
                 out['brightness'], out['nits'], out['lux'], out['reason'], out['strategy'], clean(rest, 900), line_no))
 
-    def finish(self):
-        self._flush_state()
-
-
 _FOCUS_KEYS = ('mCurrentFocus', 'mFocusedApp', 'mTopFocusedDisplayId', 'mInputMethodWindow', 'mInputMethodTarget')
-_WINDOW_HEAD = re.compile(r'^Window #(\d+) Window\{(\S+) u(\d+) (.*)\}:$')
 
 
 class WindowReader(base.SectionReader):
-    """The window dump: the focus lines of each display and the window list."""
+    """The window dump: the focus lines of each display."""
     kind = 'service'
     name = 'window'
 
@@ -1203,14 +944,6 @@ class WindowReader(base.SectionReader):
         base.SectionReader.__init__(self, report, section)
         self.part = ''
         self.display = ''
-        self.current = None
-
-    def _flush(self):
-        window, self.current = self.current, None
-        if window is not None:
-            put(self.report, 'windows', WindowRow(
-                window['number'], window['title'], window['display'], window['uid'], window['package'], window['pid'],
-                window['visibility'], window['surface'], window['ready'], window['screen'], window['visible'], window['line']))
 
     def feed(self, line_no, text):
         body = text.strip()
@@ -1218,10 +951,8 @@ class WindowReader(base.SectionReader):
             return
         indent = indent_of(text)
         if indent == 0:
-            self._flush()
             if body.startswith('WINDOW MANAGER '):
-                self.part = ('displays' if '(dumpsys window displays)' in body else
-                             'windows' if '(dumpsys window windows)' in body else '')
+                self.part = 'displays' if '(dumpsys window displays)' in body else ''
             return
         if indent == 2 and body.split('=', 1)[0] in _FOCUS_KEYS:
             key, _sep, value = body.partition('=')
@@ -1232,38 +963,6 @@ class WindowReader(base.SectionReader):
         elif self.part == 'displays':
             if indent == 2 and body.startswith('Display: mDisplayId='):
                 self.display = body[len('Display: mDisplayId='):].split(' ', 1)[0]
-        elif self.part == 'windows':
-            match = _WINDOW_HEAD.match(body) if indent == 2 else None
-            if match:
-                self._flush()
-                self.current = {'number': int(match.group(1)), 'title': clean(match.group(4), 300), 'display': '', 'uid': None,
-                                'package': '', 'pid': None, 'visibility': '', 'surface': '', 'ready': '', 'screen': '',
-                                'visible': '', 'line': line_no}
-                return
-            window = self.current
-            if window is None:
-                return
-            if body.startswith('mDisplayId=') and not window['display']:
-                window['display'] = body[len('mDisplayId='):].split(' ', 1)[0]
-                found = re.search(r'mSession=Session\{\S+ (\d+):', body)
-                window['pid'] = int(found.group(1)) if found else None
-            elif body.startswith('mOwnerUid='):
-                window['uid'] = base.to_int(body[len('mOwnerUid='):].split(' ', 1)[0])
-                found = re.search(r'\bpackage=(\S+)', body)
-                window['package'] = clean(found.group(1), 200) if found else ''
-            elif body.startswith('mViewVisibility=') and not window['visibility']:
-                window['visibility'] = body[len('mViewVisibility='):].split(' ', 1)[0]
-            elif body.startswith('mHasSurface=') and not window['surface']:
-                values = re.findall(r'(mHasSurface|isReadyForDisplay\(\))=(\w+)', body)
-                for key, value in values:
-                    window['surface' if key == 'mHasSurface' else 'ready'] = value
-            elif body.startswith('isOnScreen=') and not window['screen']:
-                window['screen'] = body.partition('=')[2]
-            elif body.startswith('isVisible=') and not window['visible']:
-                window['visible'] = body.partition('=')[2]
-
-    def finish(self):
-        self._flush()
 
 
 class SurfaceFlingerReader(base.SectionReader):
@@ -1322,21 +1021,20 @@ class SurfaceFlingerReader(base.SectionReader):
 # ---------------------------------------------------------------------------------------------
 # registration with the shared reader
 # ---------------------------------------------------------------------------------------------
-READERS = [LocationReader, TimeZoneReader, SensorReader, CameraReader, AudioReader, AudioFlingerReader, MediaSessionReader,
-           MediaMetricsReader, AccessibilityReader, InputMethodReader, DisplayReader, WindowReader, SurfaceFlingerReader]
+READERS = [LocationReader, TimeZoneReader, SensorReader, CameraReader, AudioReader, MediaSessionReader, MediaMetricsReader,
+           AccessibilityReader, InputMethodReader, DisplayReader, WindowReader, SurfaceFlingerReader]
 READ_BY = {
-    ('service', 'location'): 'Location Providers; Location Last Known; Location Requests; Location Events; Location Usage',
+    ('service', 'location'): 'Location Last Known; Location Requests; Location Events; Location Usage',
     ('service', 'location_time_zone_manager'): 'Time Zone Detection State',
-    ('service', 'sensorservice'): 'Sensors; Sensor Connections; Sensor Registrations; Sensor Events',
-    ('service', 'media.camera'): 'Camera Service Events; Camera Devices',
+    ('service', 'sensorservice'): 'Sensor Registrations; Sensor Events',
+    ('service', 'media.camera'): 'Camera Service Events',
     ('service', 'audio'): 'Audio Events',
-    ('service', 'media.audio_flinger'): 'Audio Clients',
     ('service', 'media_session'): 'Media Sessions; Audio Playback Order',
     ('service', 'media.metrics'): 'Media Metrics',
     ('service', 'accessibility'): 'Accessibility Services',
     ('service', 'input_method'): 'Input Methods; Input Start History; Soft Input History',
-    ('service', 'display'): 'Display States; Brightness Events',
-    ('service', 'window'): 'Window Focus; Windows',
+    ('service', 'display'): 'Brightness Events',
+    ('service', 'window'): 'Window Focus',
     ('service', 'SurfaceFlinger'): 'SurfaceFlinger Layers',
 }
 

@@ -1,0 +1,58 @@
+{
+  "metadata": {
+    "module_name": "bugreportSensorsMedia",
+    "artifact_name": "Bug Report - Media Sessions",
+    "function_name": "bugreport_media_sessions",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 14,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 184,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSensorsMedia/testdata.bugreportSensorsMedia.bugreport_media_sessions.casesynthetic_a10.zip",
+    "start_time": "2026-12-21T04:21:21.898144+00:00",
+    "end_time": "2026-12-21T04:21:21.938803+00:00",
+    "run_time_seconds": 0.00220489501953125,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Session",
+    "Key",
+    "Role",
+    "User",
+    "Owner PID",
+    "Owner UID",
+    "Package",
+    "Active",
+    "Flags (as stored)",
+    "Playback State (as printed)",
+    "Audio Attributes",
+    "Volume (as printed)",
+    "Metadata (as printed)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Example player",
+      "com.example.user.chat/Example player/6",
+      "",
+      0,
+      4321,
+      10300,
+      "com.example.user.chat",
+      "true",
+      "3",
+      "PlaybackState {state=PLAYING(3), position=0}",
+      "",
+      "",
+      "size=1, description=Example title, Example artist",
+      552
+    ]
+  ]
+}

@@ -32,7 +32,7 @@ class CategoryTests(unittest.TestCase):
         for module, key, value in all_artifacts():
             self.assertEqual(value['category'], CATEGORY, (module, key))
             count += 1
-        self.assertEqual(count, 138)
+        self.assertEqual(count, 119)
 
     def test_names_and_paths_are_the_same_kind_everywhere(self):
         names = collections.Counter()
@@ -51,9 +51,8 @@ class RegistrationTests(unittest.TestCase):
         self.assertEqual(reader.READ_BY[('service', 'package')],
                          'Installed Packages; Package Times; Package Permissions')
         self.assertEqual(reader.READ_BY[('service', 'usagestats')],
-                         'Usage Events; Usage Intervals; Usage Interval Event Counts; Standby Buckets')
-        self.assertEqual(reader.READ_BY[('service', 'knoxguard_service')], 'knoxguard_service Log')
-        self.assertEqual(reader.READ_BY[('service', 'knoxcustom')], 'knoxcustom State')
+                         'Usage Events; Usage Intervals; Usage Interval Event Counts')
+        self.assertEqual(reader.READ_BY[('service', 'knoxguard_service')], 'knoxguard_service Lock State')
         known = {value['name'][len('Bug Report - '):] for _module, _key, value in all_artifacts()}
         for key, text in reader.READ_BY.items():
             for name in text.split('; '):
@@ -70,7 +69,6 @@ class RegistrationTests(unittest.TestCase):
             result = subprocess.run([sys.executable, '-c', code], cwd=REPO_ROOT, capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, 0, (topic, result.stderr[-500:]))
             self.assertEqual(result.stdout.strip(), expected, topic)
-
 
 
 if __name__ == '__main__':

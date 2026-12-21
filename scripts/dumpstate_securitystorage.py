@@ -2,11 +2,12 @@
 
 These readers run inside the single pass of ``dumpstate_reader`` (they are registered in its READERS
 list) and keep bounded rows on the report object: device policy, lock settings, biometrics, trust,
-the ADB manager, two vendor security services, storage (df, mount, vold, storaged, diskstats), the
-SQLite connection pools (dbinfo), the device config flags, the platform compat change list, the
-build-time release flags and the SDK extension versions.
+the ADB manager, the knoxguard_service log, storage (df, mount, vold, storaged, diskstats), the SQLite
+connection pools (dbinfo) and the platform compat overrides.
 
-Every reader prints what the text prints and does not judge it. A row keeps the number of the line
+Every reader prints what the text prints and does not judge it. Eight tables keep only the lines that
+answer their question (owners, unlock attempts, authentications, trust changes, lock state, mounts,
+removable volumes and compat overrides); the rule sits beside each reader. A row keeps the number of the line
 it came from. Lines the reader does not understand are skipped, and a few counts are warned about
 so that a section that was read only in part does not look complete.
 
@@ -22,16 +23,13 @@ from scripts import dumpstate_reader as base
 from scripts.dumpstate_reader import SectionReader, tidy, to_int, key_values, parse_wall_time
 
 TEXT_CAP = 2000
-SQL_CAP = 2000
-MAX_JSON_LINES = 100000
 BIGGEST_INT = (1 << 63) - 1
 
 # The tables these readers fill on the report object (created on first use, the shared Report class is not edited).
-TABLES = ('ss_dp_admins', 'ss_dp_state', 'ss_dp_policies', 'ss_lock_users', 'ss_lock_files', 'ss_lock_state', 'ss_lock_log',
-          'ss_bio_stats', 'ss_bio_sensors', 'ss_bio_events', 'ss_trust_agents', 'ss_trust_events', 'ss_adb',
-          'ss_knox_log', 'ss_knox_custom', 'ss_df', 'ss_df_inodes', 'ss_mounts', 'ss_volumes', 'ss_vold',
-          'ss_storage_io', 'ss_disk_items', 'ss_package_sizes', 'ss_db_pools', 'ss_db_files', 'ss_db_ops',
-          'ss_device_config', 'ss_compat', 'ss_release_flags', 'ss_sdk')
+TABLES = ('ss_dp_admins', 'ss_dp_state', 'ss_dp_policies', 'ss_lock_users', 'ss_lock_log', 'ss_bio_stats',
+          'ss_bio_events', 'ss_trust_agents', 'ss_trust_events', 'ss_adb', 'ss_knox_log', 'ss_df', 'ss_mounts', 'ss_volumes',
+          'ss_vold', 'ss_storage_io', 'ss_disk_items', 'ss_package_sizes', 'ss_db_pools', 'ss_db_files',
+          'ss_compat')
 
 DpAdmin = collections.namedtuple(
     'DpAdmin', 'user provisioning component package uid test_only policies source_dir password_quality min_length '
@@ -42,21 +40,17 @@ DpPolicy = collections.namedtuple('DpPolicy', 'scope user key package authoritie
 LockUser = collections.namedtuple(
     'LockUser', 'user protector_id changed_text previous_protector backup_protector si_checker secure_mode sid quality '
                 'credential_type separate_challenge metrics failed_attempts sp_handle other line')
-LockFile = collections.namedtuple('LockFile', 'location directory size mtime_text name line')
-LockState = collections.namedtuple('LockState', 'group user name value line')
 LockLog = collections.namedtuple('LockLog', 'state time_text message detail frames line')
 BioStat = collections.namedtuple('BioStat', 'service sensor_id provider provider_service print_id counters hal_deaths line')
-BioSensor = collections.namedtuple('BioSensor', 'sensor_id oem_strength updated_strength modality state cookie line')
 BioEvent = collections.namedtuple('BioEvent', 'service sequence event user sensor_id request_id strength successful text line')
 TrustAgent = collections.namedtuple(
     'TrustAgent', 'user_id user_name flags qualifiers trust_state trusted trust_managed device_locked active_unlock '
                   'strong_auth note agent bound connected managing agent_trusted line')
 TrustEvent = collections.namedtuple('TrustEvent', 'user_id user_name sequence time_text event detail line')
-AdbRow = collections.namedtuple('AdbRow', 'path value line')
+AdbRow = collections.namedtuple('AdbRow', 'path comment value line')
+CompatOverride = collections.namedtuple('CompatOverride', 'change_id name packages raw line')
 KnoxLog = collections.namedtuple('KnoxLog', 'kind time_text tag message line')
-KnoxCustom = collections.namedtuple('KnoxCustom', 'manager name value text line')
 DfRow = collections.namedtuple('DfRow', 'filesystem blocks used available use_percent mount line')
-InodeRow = collections.namedtuple('InodeRow', 'filesystem inodes used free use_percent mount line')
 MountRow = collections.namedtuple('MountRow', 'device mount_point fs_type options line')
 Volume = collections.namedtuple(
     'Volume', 'kind volume_id state path internal_path description primary removable emulated mount_flags mount_user '
@@ -69,13 +63,6 @@ DbPool = collections.namedtuple(
     'DbPool', 'pid process path open max_connections total_time total_statements average_time configuration read_only '
               'secure wal connections operations other line')
 DbFile = collections.namedtuple('DbFile', 'pid process directory name size ctime mtime atime line')
-DbOp = collections.namedtuple(
-    'DbOp', 'pid process path connection listing index time_text operation took_ms status sql sql_length details line')
-ConfigFlag = collections.namedtuple('ConfigFlag', 'namespace flag value line')
-CompatChange = collections.namedtuple('CompatChange', 'change_id name since_sdk after_sdk disabled logging_only overridable other line')
-ReleaseFlag = collections.namedtuple(
-    'ReleaseFlag', 'partition name namespace description declared_type declared_value value_type value workflow containers')
-SdkRow = collections.namedtuple('SdkRow', 'group name value line')
 
 
 # ---------------------------------------------------------------------------------------------
@@ -159,13 +146,13 @@ def enforcing_admin(text):
 
 
 class DevicePolicyReader(SectionReader):
-    """``dumpsys device_policy``: device admins, owners, policy state and the policy engine's local and global policies."""
+    """``dumpsys device_policy``: device admins, device and profile owners and the policy engine's local and global policies."""
     kind = 'service'
     name = 'device_policy'
 
     def __init__(self, report, section):
         SectionReader.__init__(self, report, section)
-        self.mode = ''            # top level block: main, cache, devstate, personal
+        self.main = False         # inside Current Device Policy Manager state
         self.sub = ''             # block of the main state
         self.user = None
         self.provisioning = ''
@@ -175,7 +162,6 @@ class DevicePolicyReader(SectionReader):
         self.policy_user = None
         self.policy = None
         self.policy_mode = ''
-        self.last_name = ''
 
     # -- rows
     def _state(self, group, user, name, value, line_no):
@@ -218,32 +204,11 @@ class DevicePolicyReader(SectionReader):
             return
         indent = indent_of(text)
         if indent == 0:
-            self._top(line_no, body)
+            self._leave_main()
+            self.main = body.startswith('Current Device Policy Manager state')
             return
-        if self.mode == 'main':
+        if self.main:
             self._main(line_no, indent, body)
-        elif self.mode in ('cache', 'devstate'):
-            self._cache(line_no, indent, body)
-        elif self.mode == 'personal' and indent == 2:
-            name, value = split_pair(body)
-            self._state('Personal apps suspension helper', None, name, value, line_no)
-
-    def _top(self, line_no, body):
-        self._leave_main()
-        if body.startswith(('Service host process PID', 'Threads in use', 'Client PIDs')):
-            return
-        if body.startswith('Current Device Policy Manager state'):
-            self.mode = 'main'
-        elif body.startswith('Device policy cache'):
-            self.mode, self.last_name = 'cache', ''
-        elif body.startswith('Device state cache'):
-            self.mode, self.last_name = 'devstate', ''
-        elif body.startswith('PersonalAppsSuspensionHelper'):
-            self.mode = 'personal'
-        else:
-            self.mode = ''
-            name, value = split_pair(body)
-            self._state('Device policy manager', None, name, value, line_no)
 
     def _leave_main(self):
         self._close_admin()
@@ -257,8 +222,6 @@ class DevicePolicyReader(SectionReader):
             if header:
                 self.sub = 'admins'
                 self.user, self.provisioning = int(header.group(1)), header.group(2)
-            elif body in ('Immutable state:', 'Constants:', 'Stats:'):
-                self.sub = 'immutable' if body.startswith('Immutable') else 'skip'
             elif re.match(r'^(Profile|Device) [Oo]wner', body) and body.endswith(':'):
                 self.sub = 'owner'
                 self.owner = body[:-1].strip()
@@ -268,18 +231,8 @@ class DevicePolicyReader(SectionReader):
                 self.sub, self.policy_user = 'local', None
             elif body.startswith('Global Policies'):
                 self.sub, self.policy_user = 'global', None
-            elif body.startswith('Admin Policies size'):
-                self.sub, self.policy_user = 'adminsize', None
-            elif re.match(r'^User (-?\d+):$', body):
-                self.sub, self.policy_user = 'adminsize', int(body[5:-1])
-            else:
-                name, value = split_pair(body)
-                self._state('Device policy manager state', None, name, value, line_no)
             return
-        if self.sub == 'immutable' and indent == 4:
-            name, value = split_pair(body)
-            self._state('Immutable state', None, name, value, line_no)
-        elif self.sub == 'owner' and indent == 4:
+        if self.sub == 'owner' and indent == 4:
             name, value = split_pair(body)
             self._state(self.owner, self.user, name, value, line_no)
         elif self.sub == 'admins':
@@ -302,9 +255,6 @@ class DevicePolicyReader(SectionReader):
             if body.endswith(':') and '/' in body and '=' not in body:
                 self.admin = {'user': self.user, 'provisioning': to_int(self.provisioning), 'component': cap(body[:-1], 300),
                               'policies': [], 'line': line_no}
-            elif '=' in body or ':' in body:
-                name, value = split_pair(body)
-                self._state('Device admins state', self.user, name, value, line_no)
             return
         admin = self.admin
         if admin is None:
@@ -353,15 +303,6 @@ class DevicePolicyReader(SectionReader):
         elif self.policy_mode == 'res' and body != 'null':
             policy['resolved'] = (policy['resolved'] + ' ' + body).strip()
 
-    def _cache(self, line_no, indent, body):
-        group = 'Device policy cache' if self.mode == 'cache' else 'Device state cache'
-        name, value = split_pair(body)
-        if indent == 2:
-            self.last_name = name
-            self._state(group, None, name, value, line_no)
-        elif indent >= 4:
-            self._state(group, None, self.last_name + ' / ' + name if self.last_name else name, value, line_no)
-
     def finish(self):
         self._leave_main()
 
@@ -376,18 +317,19 @@ LOCK_USER_KEYS = {
     'CredentialType': 'credential_type', 'SeparateChallenge': 'separate_challenge', 'Metrics': 'metrics',
     'failed attempt': 'failed_attempts', 'SP Handle': 'sp_handle'}
 _LOCK_USER = re.compile(r'^User (-?\d+)$')
-_LOCK_FILE = re.compile(r'^(\d+) (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (.+)$')
-_LOCK_DIR = re.compile(r'^(User -?\d+|Backup) \[(.*)\]:$')
 _PREVIOUS = re.compile(r'^(.*?) \(previous protector: ([^)]*)\)$')
 _LOG_BOUNDARY = re.compile(r'^-+ (Start|End) (.*?) state -+$')
 # an entry time with a year (Android 14 and later) or without one (the Android 13 Samsung layout, indented by two spaces)
 _LOG_TIME = re.compile(r'^((?:\d{4}-)?\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?) ?(.*)$')
 _LOG_ENTRY_INDENT = 2
+# The log messages kept, by the part of the log they sit in: a credential enrolment and an unlock attempt or its result.
+_LOG_ATTEMPT = {'Enroll': re.compile(r'^Enroll\b'), 'Verify': re.compile(r'^User -?\d+(?:\(\S*\))? (?!PWFilelist|list updated)')}
+_NO_MATCH = re.compile(r'(?!)')
 _LOG_FRAME = re.compile(r'^\s+[A-Za-z_$][\w$.]*\.[\w$<>]+:\d+$')
 
 
 class LockSettingsReader(SectionReader):
-    """``dumpsys lock_settings``: the credential protector state of each user, the protector files and the strong auth state."""
+    """``dumpsys lock_settings``: the credential protector state of each user and Samsung's log of enrolments and unlock attempts."""
     kind = 'service'
     name = 'lock_settings'
 
@@ -395,15 +337,12 @@ class LockSettingsReader(SectionReader):
         SectionReader.__init__(self, report, section)
         self.part = ''
         self.fields = None
-        self.location = ''
-        self.directory = ''
-        self.group = ''
         self.log_state = ''
         self.entry = None
 
     def _flush_entry(self):
         entry, self.entry = self.entry, None
-        if entry is not None:
+        if entry is not None and _LOG_ATTEMPT.get(entry['state'], _NO_MATCH).match(entry['message']):
             add(self.report, 'ss_lock_log', LockLog(entry['state'], entry['time'], cap(entry['message'], 600),
                                                     cap(' | '.join(entry['detail']), 1000), entry['frames'], entry['line']))
 
@@ -448,9 +387,6 @@ class LockSettingsReader(SectionReader):
             fields.pop('failed_attempts', ''), fields.pop('sp_handle', ''),
             cap('; '.join('%s: %s' % (key, value) for key, value in fields.items()), 400), line_no))
 
-    def _state(self, group, user, name, value, line_no):
-        add(self.report, 'ss_lock_state', LockState(group, user, cap(name, 300), cap(value), line_no))
-
     def feed(self, line_no, text):
         body = text.strip()
         if not body:
@@ -462,7 +398,7 @@ class LockSettingsReader(SectionReader):
             return
         indent = indent_of(text)
         if indent == 0:
-            self._heading(line_no, body)
+            self._heading(body)
             return
         match = _LOCK_USER.match(body)
         if match and self.part in ('users', 'oldusers'):
@@ -476,51 +412,10 @@ class LockSettingsReader(SectionReader):
                     key = key.strip()
                     target = LOCK_USER_KEYS.get(key, key)
                     self.fields[target if target not in self.fields else key] = value.strip()
-        elif self.part == 'keys':
-            self._state('Keys in namespace', None, '', body, line_no)
-        elif self.part == 'storage':
-            self._storage(line_no, body)
-        elif self.part in ('strong', 'escrow'):
-            self._strong(line_no, indent, body)
 
-    def _heading(self, line_no, body):
+    def _heading(self, body):
         self._flush_user()
-        self.group = body.rstrip(':')
-        headings = {'User State:': 'users', 'Keys in namespace:': 'keys', 'Storage:': 'storage', 'StrongAuth:': 'strong',
-                    'RebootEscrow:': 'escrow', 'LSSLog:': 'log'}
-        if body in headings:
-            self.part = headings[body]
-        elif body.endswith(':'):
-            self.part = ''
-        else:
-            self.part = 'oldusers' if body.startswith('SP Enabled') else 'top'
-            name, value = body.split(' = ', 1) if ' = ' in body else split_pair(body)
-            self._state('Service', None, name.strip(), value.strip(), line_no)
-
-    def _storage(self, line_no, body):
-        directory = _LOCK_DIR.match(body)
-        if directory:
-            self.location, self.directory = directory.group(1), directory.group(2)
-            return
-        match = _LOCK_FILE.match(body)
-        if match and self.location:
-            add(self.report, 'ss_lock_files', LockFile(self.location, cap(self.directory, 300), int(match.group(1)),
-                                                     match.group(2), cap(match.group(3), 300), line_no))
-
-    def _strong(self, line_no, indent, body):
-        prefix = 'StrongAuth' if self.part == 'strong' else 'RebootEscrow'
-        if indent == 2 and body.endswith(':'):
-            self.group = prefix + ': ' + body[:-1]
-            return
-        group = self.group if self.group.startswith(prefix) else prefix
-        user_match = re.match(r'^userId=(-?\d+),\s*(.*)$', body)
-        if user_match:
-            user = int(user_match.group(1))
-            for key, value in key_values(user_match.group(2).replace(', ', ' ').replace(',', ' ')).items():
-                self._state(group, user, key, value, line_no)
-        else:
-            name, value = split_pair(body)
-            self._state(group, None, name, value, line_no)
+        self.part = {'User State:': 'users', 'LSSLog:': 'log'}.get(body, 'oldusers' if body.startswith('SP Enabled') else '')
 
     def finish(self):
         self._flush_user()
@@ -534,8 +429,12 @@ BIO_COUNTERS = ('count', 'accept', 'reject', 'quality', 'acquire', 'lockout', 'p
                 'rejectCrypto', 'qualityCrypto', 'acquireCrypto', 'lockoutCrypto', 'permanentLockoutCrypto')
 _BIO_SENSOR = re.compile(r'^Dumping for sensorId: (-?\d+), provider: (.*)$')
 _BIO_EVENT = re.compile(r'^#(\d+)\s+(.*)$')
-_BIO_SENSOR_LINE = re.compile(
-    r'^ID\((-?\d+)\), oemStrength: (-?\d+), updatedStrength: (-?\d+), modality (-?\d+), state: (-?\d+), cookie: (-?\d+)$')
+
+
+# The coordinator lines kept: an authentication that started or ended and a lockout. The names are the ones AOSP's
+# AuthSessionCoordinator.java (platform/frameworks/base, android-16.0.0_r1) writes; it also logs session starts and ends
+# marked internal and resetLockoutFor, which name no attempt.
+BIO_EVENTS = frozenset({'authStartedFor', 'authEndedFor', 'lockOutFor', 'lockOutTimedFor'})
 
 
 class BiometricReader(SectionReader):
@@ -584,16 +483,12 @@ class BiometricReader(SectionReader):
 
     def _event(self, line_no, sequence, rest):
         rest = rest.strip()
-        internal = rest.startswith('internal :')
-        clean = rest[len('internal :'):].strip() if internal else rest
-        name, _, args = clean.partition('(')
-        args = args.rsplit(')', 1)[0]
-        fields = dict(re.findall(r'(\w+)=([^,\s)]+)', args))
-        user = to_int(fields.get('userId'))
-        if user is None and not fields and base.is_digits(args.strip()):
-            user = int(args.strip())
+        name, _, args = rest.partition('(')
+        if name not in BIO_EVENTS:
+            return
+        fields = dict(re.findall(r'(\w+)=(-?\w+)', args))
         add(self.report, 'ss_bio_events', BioEvent(
-            self.name, sequence, ('internal: ' if internal else '') + cap(name.strip(), 100), user, to_int(fields.get('sensorId')),
+            self.name, sequence, name, to_int(fields.get('userId')), to_int(fields.get('sensorId')),
             to_int(fields.get('requestId')), to_int(fields.get('biometricStrength')),
             cap(fields.get('wasSuccessful', ''), 20), cap(rest, 300), line_no))
 
@@ -615,19 +510,14 @@ class FaceReader(BiometricReader):
     name = 'face'
 
 
-class BiometricSensorReader(SectionReader):
-    """The ``Sensors:`` list of the biometric service dump."""
-    kind = 'service'
-    name = 'biometric'
-
-    def feed(self, line_no, text):
-        match = _BIO_SENSOR_LINE.match(text.strip())
-        if match:
-            add(self.report, 'ss_bio_sensors', BioSensor(*[int(value) for value in match.groups()], line_no))
-
-
 _TRUST_USER = re.compile(r'^ *User "(.*)" \(id=(-?\d+), flags=(0x[0-9a-fA-F]+)\)(.*)$')
 _TRUST_EVENT = re.compile(r'^\s*#(\d+)\s+(\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)\s+([^:]+):\s*(.*)$')
+
+
+# The events kept: trust granted, removed or expired. The names are the ones AOSP's TrustArchive.java
+# (platform/frameworks/base, android-16.0.0_r1) prints; the others record an agent connecting, stopping or dying, an
+# agent being told to manage trust and a device policy change.
+TRUST_EVENTS = frozenset({'GrantTrust', 'RevokeTrust', 'TrustTimeout'})
 
 
 class TrustReader(SectionReader):
@@ -685,7 +575,7 @@ class TrustReader(SectionReader):
             self.part = 'events'
         elif self.part == 'events':
             event = _TRUST_EVENT.match(text)
-            if event:
+            if event and event.group(3).strip() in TRUST_EVENTS:
                 add(self.report, 'ss_trust_events', TrustEvent(self.user['id'], self.user['name'], int(event.group(1)), event.group(2),
                                                               cap(event.group(3).strip(), 100), cap(event.group(4), 300), line_no))
         elif self.part == 'agents':
@@ -703,14 +593,23 @@ class TrustReader(SectionReader):
         self._flush()
 
 
+# A public key line of adb_keys: the base64 text of the key and the comment after it (user@host).
+_ADB_KEY = re.compile(r'^([A-Za-z0-9+/]{200,}={0,2})(?:\s+(.*))?$')
+
+
 class AdbManagerReader(SectionReader):
-    """The ADB manager state: nested ``name={`` blocks with ``key=value`` leaves, shown as ``path`` and ``value``."""
+    """The ADB manager state: nested ``name={`` blocks with ``key=value`` leaves, shown as ``path`` and ``value``.
+
+    ``user_keys`` and ``system_keys`` hold one public key a line, each with the comment of the computer that made it; the
+    lines after the first carry no name. ``keystore`` is a binary XML file printed as text, which cannot be read back.
+    """
     kind = 'service'
     name = 'adb'
 
     def __init__(self, report, section):
         SectionReader.__init__(self, report, section)
         self.path = []
+        self.last = ''
 
     def feed(self, line_no, text):
         body = text.strip().rstrip(',')
@@ -725,9 +624,25 @@ class AdbManagerReader(SectionReader):
         if body.endswith(('={', '=[')):
             self.path.append(cap(body[:-2], 200))
             return
+        more = _ADB_KEY.match(body)
+        if more:
+            if self.last:
+                self._key(line_no, more)
+            return
         name, separator, value = body.partition('=')
-        if separator:
-            add(self.report, 'ss_adb', AdbRow(cap('.'.join(self.path + [name.strip()]), 400), cap(value.strip()), line_no))
+        name, value = name.strip(), value.strip()
+        if not separator or value.startswith('ABX'):
+            self.last = ''
+            return
+        self.last = cap('.'.join(self.path + [name]), 400)
+        key = _ADB_KEY.match(value)
+        if key:
+            self._key(line_no, key)
+        else:
+            add(self.report, 'ss_adb', AdbRow(self.last, '', cap(value), line_no))
+
+    def _key(self, line_no, match):
+        add(self.report, 'ss_adb', AdbRow(self.last, cap(match.group(2) or '', 300), cap(match.group(1)), line_no))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -738,14 +653,20 @@ _KNOX_EVENT = re.compile(r'^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) : \[([^\]]*)\] ?(.*
 _KNOX_THREAD_EVENT = re.compile(r'^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) : (\d+\|\d+ : (?:\[([^\]]*)\])?.*)$')
 
 
+# The lines kept: the kgState word and the ``... blocked`` lines, as two Samsung Android 16 reports print them.
+_KNOX_STATE = re.compile(r'\bkgState\b|^\w+ blocked\b')
+
+
 class KnoxGuardReader(SectionReader):
-    """The ``knoxguard_service`` dump: a few state lines and the timestamped event lines."""
+    """The ``knoxguard_service`` dump: the lines that print the lock state."""
     kind = 'service'
     name = 'knoxguard_service'
 
     def feed(self, line_no, text):
         body = text.strip()
         if not body or body.startswith(('Service host process PID', 'Threads in use', 'Client PIDs', '*** SERVICE')):
+            return
+        if not _KNOX_STATE.search(body):
             return
         event = _KNOX_EVENT.match(body)
         if event:
@@ -756,33 +677,8 @@ class KnoxGuardReader(SectionReader):
         if event:
             add(self.report, 'ss_knox_log', KnoxLog('Log', event.group(1), cap(event.group(3) or '', 200),
                                                    cap(event.group(2), 600), line_no))
-        elif not body.endswith('state:'):
-            add(self.report, 'ss_knox_log', KnoxLog('State', '', '', cap(body, 600), line_no))
-
-
-class KnoxCustomReader(SectionReader):
-    """The ``knoxcustom`` dump: ``Manager:Name: value`` lines."""
-    kind = 'service'
-    name = 'knoxcustom'
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body or body.startswith(('Service host process PID', 'Threads in use', 'Client PIDs',
-                                        'KnoxCustomManagerService state')):
-            return
-        manager, separator, rest = body.partition(':')
-        if not separator:
-            return
-        rest = rest.strip()
-        if ': ' in rest:
-            name, value = rest.split(': ', 1)
-        elif ' is ' in rest:
-            name, value = rest.split(' is ', 1)
-        elif ':' in rest:
-            name, value = rest.split(':', 1)
         else:
-            name, value = '', rest
-        add(self.report, 'ss_knox_custom', KnoxCustom(cap(manager, 100), cap(name, 200), cap(value), cap(body, 600), line_no))
+            add(self.report, 'ss_knox_log', KnoxLog('State', '', '', cap(body, 600), line_no))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -819,28 +715,29 @@ class DfReader(SectionReader):
             self.report.warn('%s: %d lines did not have the six columns and were not read' % (self.name, self.unreadable))
 
 
-class DfInodesReader(DfReader):
-    """``df -i`` (the inode counts of each file system), kept as printed because a count can be larger than 2^63."""
-    name = 'FILESYSTEMS & FREE INODE'
-    table = 'ss_df_inodes'
-
-    @staticmethod
-    def make(parts, line_no):
-        return InodeRow(cap(parts[0], 300), cap(parts[1], 40), cap(parts[2], 40), cap(parts[3], 40), cap(parts[4], 20),
-                        cap(parts[5], 400), line_no)
-
-
 _MOUNT_LINE = re.compile(r'^(.*?) on (.*) type (\S+) \((.*)\)$')
 
 
+# A mount is kept when it is a system partition mounted read-write (the rule of MVT, mvt-project/mvt at 420534b,
+# src/mvt/android/artifacts/mounts.py; the root file system holds /system since Android 10) or a card or USB drive (vold
+# mounts a public volume under /mnt/media_rw and shows it under /storage by its volume id).
+_SYSTEM_MOUNT = re.compile(r'^/(?:(?:system|vendor|product|system_ext)(?:/.*)?)?$')
+_PUBLIC_MOUNT = re.compile(r'^/(?:mnt/media_rw|storage)/(?!emulated(?:/|$)|self(?:/|$))[^/]+$')
+
+
+def unexpected_mount(mount_point, options):
+    """True for a system partition mounted read-write and for the mount of a card or USB drive."""
+    return bool(_PUBLIC_MOUNT.match(mount_point) or _SYSTEM_MOUNT.match(mount_point) and 'rw' in options.split(','))
+
+
 class MountPointReader(SectionReader):
-    """``mount`` (one line per mount: device, mount point, file system type and options)."""
+    """``mount``: the system partitions mounted read-write and the cards and USB drives (see ``unexpected_mount``)."""
     kind = 'command'
     name = 'MOUNT POINT DUMP'
 
     def feed(self, line_no, text):
         match = _MOUNT_LINE.match(text.strip())
-        if match:
+        if match and unexpected_mount(match.group(2), match.group(4)):
             add(self.report, 'ss_mounts', MountRow(cap(match.group(1), 300), cap(match.group(2), 400), cap(match.group(3), 50),
                                                   cap(match.group(4), 1000), line_no))
 
@@ -854,7 +751,7 @@ VOLUME_SCALARS = ('Primary storage UUID', 'Internal storage', 'CE unlocked users
 
 
 class MountServiceReader(SectionReader):
-    """The ``mount`` service dump: storage volumes, volumes, disks, the scalar lines and the vold log."""
+    """The ``mount`` service dump: the volumes and disks that are not internal storage, the scalar lines and the vold log."""
     kind = 'service'
     name = 'mount'
     PARTS = {'StorageVolumes:': 'storage', 'Volumes:': 'volumes', 'Disks:': 'disks', 'Records:': 'records'}
@@ -870,6 +767,10 @@ class MountServiceReader(SectionReader):
         if item is None:
             return
         values = item['values']
+        # Internal storage is the emulated volume and the private volume of the data partition, whose id is "private"
+        # (VolumeInfo.java, android-16.0.0_r1); a volume on an adopted card has an id with a disk after it.
+        if values.get('mEmulated') == 'true' or values.get('type') == 'EMULATED' or item['id'] == 'private':
+            return
         used = set()
 
         def pick(*keys):
@@ -1031,12 +932,11 @@ _DB_POOL = re.compile(r'^Connection pool for (.*):$')
 _DB_FILES = re.compile(r'^Database files in (.*):$')
 _DB_FILE = re.compile(r'^(.+?)\s+(\d+)b ctime=(\S+) mtime=(\S+) atime=(\S+)$')
 _DB_OP = re.compile(r'^(\d+): \[([^\]]+)\] (?:\[Pid:\((\d+)\)\])?(.*)$')
-_DB_BODY = re.compile(r'^(\S+) took (-?\d+)ms - (\w+)(.*)$')
 _DB_CONNECTION = re.compile(r'^Connection #(\d+):$')
 
 
 class DbInfoReader(SectionReader):
-    """The ``dbinfo`` dump: connection pools, the database file listings and the recently executed operations."""
+    """The ``dbinfo`` dump: connection pools (with a count of the operations listed) and the database file listings."""
     kind = 'service'
     name = 'dbinfo'
 
@@ -1046,12 +946,11 @@ class DbInfoReader(SectionReader):
         self.process = ''
         self.pool = None
         self.directory = None
-        self.connection = None
-        self.listing = ''
+        self.listing = False
 
     def _flush_pool(self):
         pool, self.pool = self.pool, None
-        self.listing = ''
+        self.listing = False
         if pool is None:
             return
         values = pool['values']
@@ -1082,22 +981,20 @@ class DbInfoReader(SectionReader):
         if self.pool is None:
             return
         if indent == 2:
-            self.listing = ''
+            self.listing = False
             if body == 'Use WAL mode.':
                 self.pool['wal'] = True
             elif not body.startswith(('Available', 'Acquired', 'Connection waiters', '/')):
                 name, value = split_pair(body)
                 self.pool['values'].setdefault(name, value)
             return
-        connection = _DB_CONNECTION.match(body)
-        if connection:
-            self.connection = int(connection.group(1))
+        if _DB_CONNECTION.match(body):
             self.pool['connections'] += 1
-            self.listing = ''
+            self.listing = False
         elif body.startswith(('Most recently executed operations', 'Operations exceeding')):
-            self.listing = cap(body.rstrip(':'), 100)
-        elif self.listing:
-            self._operation(line_no, body)
+            self.listing = True
+        elif self.listing and _DB_OP.match(body):
+            self.pool['operations'] += 1
 
     def _heading(self, line_no, body):
         self._flush_pool()
@@ -1115,78 +1012,20 @@ class DbInfoReader(SectionReader):
         if match:
             self.directory = cap(match.group(1), 500)
 
-    def _operation(self, line_no, body):
-        match = _DB_OP.match(body)
-        if not match:
-            return
-        self.pool['operations'] += 1
-        pid = to_int(match.group(3)) if match.group(3) else self.pid
-        parsed = _DB_BODY.match(match.group(4))
-        if parsed is None:
-            add(self.report, 'ss_db_ops', DbOp(pid, self.process, self.pool['path'], self.connection, self.listing,
-                                               int(match.group(1)), match.group(2), '', None, '', '', 0,
-                                               cap(match.group(4), 500), line_no))
-            return
-        tail = parsed.group(4)
-        sql, details = '', tail
-        at = tail.find(', sql="')
-        if at >= 0:
-            start = at + len(', sql="')
-            end = tail.rfind('", path=')
-            if end < start:
-                end = tail.rfind('"')
-            if end < start:
-                end = len(tail)
-            sql = tail[start:end]
-            details = tail[end + 1:] if end < len(tail) else ''
-        add(self.report, 'ss_db_ops', DbOp(pid, self.process, self.pool['path'], self.connection, self.listing,
-                                           int(match.group(1)), match.group(2), cap(parsed.group(1), 100), int(parsed.group(2)),
-                                           cap(parsed.group(3), 40), cap(sql, SQL_CAP), len(sql), cap(details.strip(' ,'), 500), line_no))
-
     def finish(self):
         self._flush_pool()
 
 
 # ---------------------------------------------------------------------------------------------
-# configuration and build flags
+# platform compat overrides
 # ---------------------------------------------------------------------------------------------
-_CONFIG_LINE = re.compile(r'^([A-Za-z0-9_\-]+)/([^=\s]+)=(.*)$')
-
-
-class DeviceConfigReader(SectionReader):
-    """The ``device_config`` dump: one ``namespace/flag=value`` line for each flag (a value can continue on the next lines)."""
-    kind = 'service'
-    name = 'device_config'
-
-    def __init__(self, report, section):
-        SectionReader.__init__(self, report, section)
-        self.current = None
-
-    def _flush(self):
-        item, self.current = self.current, None
-        if item is not None:
-            add(self.report, 'ss_device_config', ConfigFlag(cap(item[0], 200), cap(item[1], 300), cap(' '.join(item[2]), 1000), item[3]))
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body or body.startswith(('Service host process PID', 'Threads in use', 'Client PIDs', 'DeviceConfig flags')):
-            return
-        match = _CONFIG_LINE.match(body)
-        if match:
-            self._flush()
-            self.current = (match.group(1), match.group(2), [match.group(3)], line_no)
-        elif self.current is not None and len(self.current[2]) < 2000:
-            self.current[2].append(body)
-
-    def finish(self):
-        self._flush()
-
-
 _COMPAT = re.compile(r'^ChangeId\((-?\d+)(.*)\)$')
+_COMPAT_FIELDS = ('name', 'packageOverrides', 'rawOverrides')
+COMPAT_CAP = 20000
 
 
 class PlatformCompatReader(SectionReader):
-    """The ``platform_compat`` dump: one ``ChangeId(id; name=...; flags)`` line for each compatibility change."""
+    """The ``platform_compat`` dump: the changes that carry an override for a package, not the list built into the release."""
     kind = 'service'
     name = 'platform_compat'
 
@@ -1194,157 +1033,36 @@ class PlatformCompatReader(SectionReader):
         match = _COMPAT.match(text.strip())
         if not match:
             return
-        name, since, after, other = '', '', '', []
-        flags = {'disabled': '', 'loggingOnly': '', 'overridable': ''}
-        for piece in match.group(2).split(';'):
-            piece = piece.strip()
-            if not piece:
-                continue
-            if piece.startswith('name='):
-                name = piece[5:]
-            elif piece.startswith('enableSinceTargetSdk='):
-                since = piece.split('=', 1)[1]
-            elif piece.startswith('enableAfterTargetSdk='):
-                after = piece.split('=', 1)[1]
-            elif piece in flags:
-                flags[piece] = 'yes'
-            else:
-                other.append(piece)
-        add(self.report, 'ss_compat', CompatChange(int(match.group(1)), cap(name, 200), number(since), number(after),
-                                                  flags['disabled'], flags['loggingOnly'], flags['overridable'],
-                                                  cap('; '.join(other), 300), line_no))
-
-
-def value_pair(value):
-    """``(type, value)`` of an aconfig ``{"Val": {"BoolValue": true}}`` value."""
-    if isinstance(value, dict):
-        inner = value.get('Val', value)
-        if isinstance(inner, dict) and inner:
-            kind, item = next(iter(inner.items()))
-            return cap(kind, 40), cap(item if isinstance(item, str) else json.dumps(item), 500)
-    return '', ''
-
-
-class ReleaseFlagsReader(SectionReader):
-    """A ``BUILD-TIME RELEASE FLAGS`` section (the ``build_flags.json`` text of one partition)."""
-    kind = 'command'
-    name = 'SYSTEM BUILD-TIME RELEASE FLAGS'
-    partition = 'system'
-
-    def __init__(self, report, section):
-        SectionReader.__init__(self, report, section)
-        self.lines = []
-        self.dropped = False
-
-    def feed(self, line_no, text):
-        if len(self.lines) >= MAX_JSON_LINES:
-            self.dropped = True
-            return
-        self.lines.append(text)
-
-    def finish(self):
-        text = '\n'.join(self.lines).strip()
-        self.lines = []
-        if not text:
-            return
-        if self.dropped:
-            self.report.warn('%s: more than %d lines, the text was not read' % (self.name, MAX_JSON_LINES))
-            return
-        try:
-            data = json.loads(text)
-        except ValueError:
-            self.report.warn('%s: the text is not complete JSON and was not read' % self.name)
-            return
-        items = data.get('flags', data.get('flag_artifacts', [])) if isinstance(data, dict) else []
-        for item in items if isinstance(items, list) else []:
-            if not isinstance(item, dict) or not isinstance(item.get('flag_declaration'), dict):
-                continue
-            declaration = item['flag_declaration']
-            declared_type, declared_value = value_pair(declaration.get('value'))
-            value_type, value = value_pair(item.get('value'))
-            containers = declaration.get('containers')
-            workflow = declaration.get('workflow')
-            add(self.report, 'ss_release_flags', ReleaseFlag(
-                self.partition, cap(declaration.get('name', ''), 200), cap(declaration.get('namespace', ''), 200),
-                cap(declaration.get('description', ''), 500), declared_type, declared_value, value_type, value,
-                workflow if isinstance(workflow, int) else '',
-                cap(', '.join(str(entry) for entry in containers) if isinstance(containers, list) else '', 200)))
-
-
-class SystemReleaseFlagsReader(ReleaseFlagsReader):
-    name = 'SYSTEM BUILD-TIME RELEASE FLAGS'
-    partition = 'system'
-
-
-class SystemExtReleaseFlagsReader(ReleaseFlagsReader):
-    name = 'SYSTEM_EXT BUILD-TIME RELEASE FLAGS'
-    partition = 'system_ext'
-
-
-class ProductReleaseFlagsReader(ReleaseFlagsReader):
-    name = 'PRODUCT BUILD-TIME RELEASE FLAGS'
-    partition = 'product'
-
-
-class VendorReleaseFlagsReader(ReleaseFlagsReader):
-    name = 'VENDOR BUILD-TIME RELEASE FLAGS'
-    partition = 'vendor'
-
-
-class SdkExtensionsReader(SectionReader):
-    """``derive_sdk --dump``: the extension version properties, the module versions and the version requirements."""
-    kind = 'command'
-    name = 'SDK EXTENSIONS'
-
-    def __init__(self, report, section):
-        SectionReader.__init__(self, report, section)
-        self.group = ''
-
-    def feed(self, line_no, text):
-        body = text.strip()
-        if not body or body.startswith('***'):
-            return
-        if indent_of(text) == 0:
-            self.group = body.rstrip(':')
-            return
-        name, separator, value = body.partition(':')
-        if separator and self.group:
-            add(self.report, 'ss_sdk', SdkRow(cap(self.group, 100), cap(name, 200), cap(value.strip(), 500), line_no))
+        pieces = (piece.strip().partition('=') for piece in match.group(2).split(';'))
+        values = {name: value for name, _sep, value in pieces if name in _COMPAT_FIELDS}
+        if 'packageOverrides' in values or 'rawOverrides' in values:
+            add(self.report, 'ss_compat', CompatOverride(
+                int(match.group(1)), cap(values.get('name', ''), 200), cap(values.get('packageOverrides', ''), COMPAT_CAP),
+                cap(values.get('rawOverrides', ''), COMPAT_CAP), line_no))
 
 
 # Registered by dumpstate_reader.py in READERS.
 SECURITY_STORAGE_READERS = [
-    DevicePolicyReader, LockSettingsReader, FingerprintReader, FaceReader, BiometricSensorReader, TrustReader,
-    AdbManagerReader, KnoxGuardReader, KnoxCustomReader, DfReader, DfInodesReader, MountPointReader, MountServiceReader,
-    StoragedIoReader, DiskStatsReader, DbInfoReader, DeviceConfigReader, PlatformCompatReader,
-    SystemReleaseFlagsReader, SystemExtReleaseFlagsReader, ProductReleaseFlagsReader, VendorReleaseFlagsReader,
-    SdkExtensionsReader]
+    DevicePolicyReader, LockSettingsReader, FingerprintReader, FaceReader, TrustReader, AdbManagerReader, KnoxGuardReader,
+    DfReader, MountPointReader, MountServiceReader, StoragedIoReader, DiskStatsReader, DbInfoReader,
+    PlatformCompatReader]
 
 # Which artifacts present each section, for the section index.
 SECURITY_STORAGE_READ_BY = {
-    ('service', 'device_policy'): 'Device Policy Admins; Device Policy State; Device Policies',
-    ('service', 'lock_settings'): 'Lock Settings Users; Lock Settings Files; Lock Settings State; Lock Settings Log',
+    ('service', 'device_policy'): 'Device Policy Admins; Device and Profile Owners; Device Policies',
+    ('service', 'lock_settings'): 'Lock Settings Users; Lock Settings Log',
     ('service', 'fingerprint'): 'Biometric Statistics; Biometric Authentication Events',
     ('service', 'face'): 'Biometric Statistics; Biometric Authentication Events',
-    ('service', 'biometric'): 'Biometric Sensors',
     ('service', 'trust'): 'Trust Agents; Trust Events',
     ('service', 'adb'): 'ADB Manager State',
-    ('service', 'knoxguard_service'): 'knoxguard_service Log',
-    ('service', 'knoxcustom'): 'knoxcustom State',
+    ('service', 'knoxguard_service'): 'knoxguard_service Lock State',
     ('command', 'FILESYSTEMS & FREE SPACE'): 'File Systems',
-    ('command', 'FILESYSTEMS & FREE INODE'): 'File System Inodes',
-    ('command', 'MOUNT POINT DUMP'): 'Mount Points',
-    ('service', 'mount'): 'Storage Volumes; Vold Log; Disk Statistics',
+    ('command', 'MOUNT POINT DUMP'): 'Unexpected Mounts',
+    ('service', 'mount'): 'Removable Storage Volumes; Vold Log; Disk Statistics',
     ('command', 'STORAGED IO INFO'): 'Storage IO Counters; Disk Statistics',
     ('service', 'diskstats'): 'Disk Statistics; Package Sizes',
-    ('service', 'dbinfo'): 'Open Databases; Database Files; Database Operations',
-    ('service', 'device_config'): 'Device Config Flags',
-    ('service', 'platform_compat'): 'Platform Compat Changes',
-    ('command', 'SYSTEM BUILD-TIME RELEASE FLAGS'): 'Build Release Flags',
-    ('command', 'SYSTEM_EXT BUILD-TIME RELEASE FLAGS'): 'Build Release Flags',
-    ('command', 'PRODUCT BUILD-TIME RELEASE FLAGS'): 'Build Release Flags',
-    ('command', 'VENDOR BUILD-TIME RELEASE FLAGS'): 'Build Release Flags',
-    ('command', 'SDK EXTENSIONS'): 'SDK Extensions',
+    ('service', 'dbinfo'): 'Open Databases; Database Files',
+    ('service', 'platform_compat'): 'Platform Compat Overrides',
 }
 
 

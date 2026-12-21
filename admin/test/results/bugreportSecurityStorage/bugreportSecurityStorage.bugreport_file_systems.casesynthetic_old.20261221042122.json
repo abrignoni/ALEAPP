@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - File Systems",
+    "function_name": "bugreport_file_systems",
+    "case_number": "casesynthetic_old",
+    "number_of_columns": 7,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 227,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_file_systems.casesynthetic_old.zip",
+    "start_time": "2026-12-21T04:21:22.546961+00:00",
+    "end_time": "2026-12-21T04:21:22.586751+00:00",
+    "run_time_seconds": 0.004714012145996094,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Filesystem",
+    "1K-blocks",
+    "Used",
+    "Available",
+    "Use%",
+    "Mounted On",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "/dev/block/dm-8",
+      3120400,
+      3120400,
+      0,
+      "100%",
+      "/",
+      1179
+    ],
+    [
+      "tmpfs",
+      1500200,
+      2810,
+      1497390,
+      "1%",
+      "/dev",
+      1180
+    ],
+    [
+      "/dev/block/dm-63",
+      61000700,
+      41200100,
+      19800600,
+      "68%",
+      "/data",
+      1181
+    ],
+    [
+      "/dev/block/loop1",
+      640,
+      612,
+      16,
+      "96%",
+      "/apex/com.example.tzdata@300100200",
+      1182
+    ],
+    [
+      "none",
+      "99999999999999999999",
+      1,
+      2,
+      "3%",
+      "/other",
+      1183
+    ]
+  ]
+}
