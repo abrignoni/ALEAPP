@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "recorded track",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": "Read from the trackpoints table of every user's databases/alltrails. Android "
@@ -17,9 +17,7 @@ __artifacts_v2__ = {
                  "names recorded in the database's locations table, so that is the scaling used; "
                  "the scale is not documented.\nTwo timestamps are stored per point and both are "
                  "reported: time and systemtime, each a 13 digit integer on all 809 rows of "
-                 "pixel7a_a14 and read as Unix epoch milliseconds. The milliseconds are kept in "
-                 "the HTML and TSV reports; the LAVA database stores a datetime column to the "
-                 "whole second. On pixel7a_a14 systemtime is 0.434 to 3.205 seconds later than "
+                 "pixel7a_a14 and read as Unix epoch milliseconds. The milliseconds are kept in the HTML and TSV reports and in the LAVA database. On pixel7a_a14 systemtime is 0.434 to 3.205 seconds later than "
                  "time, and nothing in the extraction "
                  "documents which clock each comes from, so neither is presented as "
                  "authoritative over the other.\nElevation, accuracy, speed and bearing are "
@@ -48,7 +46,7 @@ __artifacts_v2__ = {
                        "times, the total distance, the elevation change and the moving time",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": "Read from the maps table of every user's databases/alltrails (Android User as in "
@@ -66,9 +64,7 @@ __artifacts_v2__ = {
                  "pixel7a_a14 the stored time_start is 0.9 seconds before the first point's "
                  "stored time and time_end 2.6 seconds after the last (0.888 and 2.575 seconds "
                  "on the stored millisecond values of pixel7a_a14), so the stats bracket the "
-                 "track rather than matching it exactly. The milliseconds are kept in the HTML "
-                 "and TSV reports; the LAVA database stores a datetime column to the whole "
-                 "second. That "
+                 "track rather than matching it exactly. The milliseconds are kept in the HTML and TSV reports and in the LAVA database. That "
                  "still cross-checks the epoch and the scale of both readings.\n"
                  "Activity ID and Privacy Level are reported as stored: the database carries no "
                  "table mapping the activity id to an activity name, and the privacy level is a "

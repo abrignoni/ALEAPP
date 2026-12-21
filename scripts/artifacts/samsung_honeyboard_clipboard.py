@@ -61,7 +61,7 @@ __artifacts_v2__ = {
         ),
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-07-13",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-20",
         "requirements": "",
         "category": "Device Activity",
         "notes": (
@@ -81,7 +81,7 @@ __artifacts_v2__ = {
             "every row's WAL State Status was 'Earlier version of a current row', and comparing "
             "all clip_table columns, time_stamp was the only one that differed, earlier than the "
             "current value on all 8, by between 27 ms and about 35 days; on one sharon_a14 row "
-            "the two fall in the same second and the report shows them as equal. "
+            "the two fall in the same second and differ only in the milliseconds. "
             "samsunga53_a14 (4 committed transactions) had none. User ID held 0 on all 8 rows; "
             "URI held the text null on all 8 rows, as stored; Type held Text on all 5 rows from "
             "sharon_a14 and on 7 of the 8; HTML Content was empty on 7; and First State equalled "

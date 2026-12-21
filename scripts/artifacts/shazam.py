@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "carries them, and the recognition request identifier",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-12-19",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "timestamp is Unix milliseconds. Read as seconds every value on the first device "
@@ -15,8 +15,7 @@ __artifacts_v2__ = {
                  "unit is taken from the data rather than from the column name. No value fell on "
                  "midnight in UTC, so the column carries an instant and not a calendar date. The "
                  "conversion is done in this module rather than by the shared helper so the "
-                 "millisecond part is kept in the HTML and TSV output; the LAVA database stores whole "
-                 "seconds. On galaxys10_a10 the one tag timestamp equals the timestamp inside the "
+                 "millisecond part is kept in the HTML, TSV and LAVA output. On galaxys10_a10 the one tag timestamp equals the timestamp inside the "
                  "row's JSON and falls within 13 seconds of the HTTP cache sent times. status and "
                  "unread are reported as stored. The first device tested carried no copy of the app binary, so no code mapping any stored value "
                  "to a label could be read from the extraction and none is asserted here. "

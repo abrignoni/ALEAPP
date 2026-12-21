@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "time, state and state description, and the package's two version codes.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-27",
-        "last_update_date": "2026-11-03",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Reads the rollback.json in each folder of data/rollback (records the system still "
@@ -31,8 +31,7 @@ __artifacts_v2__ = {
                  "(Rollback.java#629). None of the 319 records on the tested images was committed: Committed Session "
                  "ID held -1 on every row and Cause Packages was empty on every row, so that path was "
                  "not exercised. "
-                 "Timestamp is the record's time, a UTC instant parsed from the stored text; the HTML "
-                 "and TSV keep its fraction of a second and the LAVA table holds it to the second. It is set when the record is made "
+                 "Timestamp is the record's time, a UTC instant parsed from the stored text; the HTML, the TSV and the LAVA table keep its fraction of a second to the microsecond, and digits past the sixth are dropped. It is set when the record is made "
                  "(Rollback.java#219) and again when the rollback becomes available (Rollback.java#477), "
                  "and while the system holds the record it is moved by the size of any clock change "
                  "(RollbackManagerServiceImpl.java#425). Deleting a record does not change it, so on a "

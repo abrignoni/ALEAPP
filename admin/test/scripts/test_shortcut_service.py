@@ -614,7 +614,7 @@ class ShortcutServiceTests(unittest.TestCase):
             'shortcut_updated_utc, source_file FROM get_shortcut_service').fetchone()
         self.assertEqual(row[0], 'MiXeD Label')
         self.assertEqual(row[1], '1700000000123')
-        self.assertEqual(row[2], int(row[1]) // 1000)
+        self.assertEqual(row[2], int(row[1]) / 1000)
         self.assertFalse(Path(row[3]).is_absolute())
         row = lavafuncs.lava_db.execute(
             'SELECT username_extra, author_username_json, message_time_as_stored '

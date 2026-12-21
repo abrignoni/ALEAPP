@@ -108,7 +108,7 @@ __artifacts_v2__ = {
                        "quotes and edits. Gives no rows without the key.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-20",
-        "last_update_date": "2026-11-26",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
@@ -121,7 +121,7 @@ __artifacts_v2__ = {
             "rows and the run log names the snapshot. The key is in no row; the run log records "
             "it at the start of the run. Fields are read from "
             "ChatItem in Backup.proto at Signal-Android commit b330f4efcf49a0cec87807d18504f07f5df12bf2.\n"
-            "Times are read as milliseconds since 1970 UTC and shown in whole seconds. On the tested "
+            "Times are read as milliseconds since 1970 UTC. The time columns keep the milliseconds, and a time written inside other text is to the second. On the tested "
             "backup that reading put Backup Time 1 second after the folder-name time and the Note to "
             "Self item within 2 seconds of its logged time. Date Received and Date Server Sent fell 0 to "
             "1 second after Date Sent on the 67 incoming rows. Date Received on an outgoing row is "
@@ -148,8 +148,7 @@ __artifacts_v2__ = {
             "reported.\n"
             "Known data (samsung_a166u_signal_backup_pull_known_20261120, Signal 8.35.4): 135 chat "
             "items, all standard messages, 68 outgoing and 67 incoming, in two chats. The one Note to "
-            "Self item had the session record's text. Its Date Sent is 2 seconds before the logged time "
-            "at the whole seconds the report shows (1.7 seconds by the stored milliseconds). The "
+            "Self item had the session record's text. Its Date Sent is 1.7 seconds before the logged time. The "
             "record's time is to the second. The other 134 items were not compared with a log. "
             "Source-verified only, with no item in the tested backup: every kind other than a standard "
             "message, reactions, quotes, link previews, long text, revisions and groups. On that backup "
