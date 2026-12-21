@@ -174,6 +174,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | swissmeteo |
 | tasksOrg |
 | telegramAndroid |
+| telegramX |
 | telekomMail |
 | telephonyAnalytics |
 | telephonyTrafficStats |
