@@ -879,44 +879,7 @@ __artifacts_v2__ = {
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
         },
     },
-    "bugreport_platform_compat": {
-        "name": "Bug Report - Platform Compat Overrides",
-        "description": "The app compatibility changes in the platform_compat dump of an Android bug report text that are "
-                       "overridden for named apps, with the packages and values as printed.",
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-26",
-        "last_update_date": "2026-12-20",
-        "requirements": "none",
-        "category": "Android Bug Report",
-        "notes": "One row per ChangeId line of the platform_compat service dump that prints packageOverrides or "
-                 "rawOverrides. ChangeId lines that print no override are left out. CompatChange.java "
-                 "(platform/frameworks/base, android-16.0.0_r1, "
-                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/99b01a65cc4c104933788b3143285ab6bae65827/services/core/java/com/android/server/compat/CompatChange.java#L379-L382) "
-                 "prints packageOverrides from its evaluated map and rawOverrides from its raw map.\n"
-                 "A package in either list is not proof that the app was installed or used. The three rows of each "
-                 "emulator report carry camera and focus change names and name 154 packages, 149 of which are not in "
-                 "the package list of the same report. Where those lists come from is not established here. MVT "
-                 "(https://github.com/mvt-project/mvt/blob/420534b5211484a226fa109bfc49c7a0aecc2f84/src/mvt/android/artifacts/dumpsys_platform_compat.py) "
-                 "reads rawOverrides and describes it as a parser for uninstalled apps listed in this dump.\n"
-                 "moto_g_play_2026_a16_bugreport_known_20261116 and s20fe_a13 print the dump with no override. "
-                 "Control characters in a value read from the report text are shown as spaces.\n"
-                 "Source File is shown when the rows come from more than one bug report, or from a text inside a zip "
-                 "(it then names the zip member); with one plain text, that text is the source file of the "
-                 "artifact.",
-        "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
-                  '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
-        "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "settings",
-        "sample_data": {
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 3 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip after an adb reboot (known data) | 3 rows",
-            "moto_g_play_2026_a16_bugreport_known_20261116": "Android 16 | Motorola adb bugreport zip (known data) | 0 rows",
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 0 rows",
-            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
-            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
-            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-        },
-    },}
+}
 
 import re
 from datetime import timezone
@@ -1217,14 +1180,3 @@ def bugreport_database_files(context):
     return _collect(context, headers, 'ss_db_files', ('dbinfo',), lambda _r, i, label: (
         iso_utc(i.mtime), i.mtime, iso_utc(i.ctime), i.ctime, iso_utc(i.atime), i.atime, i.process, i.pid, i.directory,
         i.name, i.size, i.line, label))
-
-
-# ---------------------------------------------------------------------------------------------
-# platform compat overrides
-# ---------------------------------------------------------------------------------------------
-@artifact_processor
-def bugreport_platform_compat(context):
-    headers = ('Change ID', 'Name', 'Package Overrides (as printed)', 'Raw Overrides (as printed)', 'Source Line',
-               'Source File')
-    return _collect(context, headers, 'ss_compat', ('platform_compat',), lambda _r, i, label: (
-        i.change_id, i.name, i.packages, i.raw, i.line, label))

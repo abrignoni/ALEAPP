@@ -32,7 +32,7 @@ class CategoryTests(unittest.TestCase):
         for module, key, value in all_artifacts():
             self.assertEqual(value['category'], CATEGORY, (module, key))
             count += 1
-        self.assertEqual(count, 119)
+        self.assertEqual(count, 118)
 
     def test_names_and_paths_are_the_same_kind_everywhere(self):
         names = collections.Counter()
