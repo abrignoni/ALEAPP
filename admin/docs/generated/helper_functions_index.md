@@ -718,20 +718,13 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `BiometricReader` | `BiometricReader(report, section)` | The ``fingerprint`` and ``face`` service dumps: the statistics JSON and the authentication session coordinator log. |
 | | `BiometricReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BiometricReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `BiometricSensorReader` | | The ``Sensors:`` list of the biometric service dump. |
-| | `BiometricSensorReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `cap` | `cap(text, size=TEXT_CAP)` | (no docstring) |
-| 0 | class `DbInfoReader` | `DbInfoReader(report, section)` | The ``dbinfo`` dump: connection pools, the database file listings and the recently executed operations. |
+| 0 | class `DbInfoReader` | `DbInfoReader(report, section)` | The ``dbinfo`` dump: connection pools (with a count of the operations listed) and the database file listings. |
 | | `DbInfoReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `DbInfoReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DeviceConfigReader` | `DeviceConfigReader(report, section)` | The ``device_config`` dump: one ``namespace/flag=value`` line for each flag (a value can continue on the next lines). |
-| | `DeviceConfigReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `DeviceConfigReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DevicePolicyReader` | `DevicePolicyReader(report, section)` | ``dumpsys device_policy``: device admins, owners, policy state and the policy engine's local and global policies. |
+| 0 | class `DevicePolicyReader` | `DevicePolicyReader(report, section)` | ``dumpsys device_policy``: device admins, device and profile owners and the policy engine's local and global policies. |
 | | `DevicePolicyReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `DevicePolicyReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DfInodesReader` | | ``df -i`` (the inode counts of each file system), kept as printed because a count can be larger than 2^63. |
-| | `DfInodesReader.make` | `make(parts, line_no)` | (no docstring) |
 | 0 | class `DfReader` | `DfReader(report, section)` | ``df`` (the free space of each file system). |
 | | `DfReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `DfReader.make` | `make(parts, line_no)` | (no docstring) |
@@ -744,40 +737,29 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `FingerprintReader` | | (no docstring) |
 | 0 | `indent_of` | `indent_of(text)` | (no docstring) |
 | 0 | `keyed_split` | `keyed_split(text, key_pattern)` | Split ``mA=1 two words mB=x`` into a dict where keys are the words that match ``key_pattern`` followed by ``=``. |
-| 0 | class `KnoxCustomReader` | | The ``knoxcustom`` dump: ``Manager:Name: value`` lines. |
-| | `KnoxCustomReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `KnoxGuardReader` | | The ``knoxguard_service`` dump: a few state lines and the timestamped event lines. |
+| 0 | class `KnoxGuardReader` | | The ``knoxguard_service`` dump: the lines that print the lock state. |
 | | `KnoxGuardReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `LockSettingsReader` | `LockSettingsReader(report, section)` | ``dumpsys lock_settings``: the credential protector state of each user, the protector files and the strong auth state. |
+| 0 | class `LockSettingsReader` | `LockSettingsReader(report, section)` | ``dumpsys lock_settings``: the credential protector state of each user and Samsung's log of enrolments and unlock attempts. |
 | | `LockSettingsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `LockSettingsReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `MountPointReader` | | ``mount`` (one line per mount: device, mount point, file system type and options). |
+| 0 | class `MountPointReader` | | ``mount``: the system partitions mounted read-write and the cards and USB drives (see ``unexpected_mount``). |
 | | `MountPointReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `MountServiceReader` | `MountServiceReader(report, section)` | The ``mount`` service dump: storage volumes, volumes, disks, the scalar lines and the vold log. |
+| 0 | class `MountServiceReader` | `MountServiceReader(report, section)` | The ``mount`` service dump: the volumes and disks that are not internal storage, the scalar lines and the vold log. |
 | | `MountServiceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `MountServiceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `number` | `number(text)` | An int for a printed integer that SQLite can hold, the printed text for any other value, '' for nothing. |
 | 0 | `parse_array` | `parse_array(text)` | The items of a printed list such as ``["a","b"]`` or ``[1,2,3]``; a list that is cut gives its complete items. |
-| 0 | class `PlatformCompatReader` | | The ``platform_compat`` dump: one ``ChangeId(id; name=...; flags)`` line for each compatibility change. |
+| 0 | class `PlatformCompatReader` | | The ``platform_compat`` dump: the changes that carry an override for a package, not the list built into the release. |
 | | `PlatformCompatReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `ProductReleaseFlagsReader` | | (no docstring) |
 | 0 | `register` | `register()` | Add the readers and the section index entries to the pass of ``dumpstate_reader`` (once, in any import order). |
-| 0 | class `ReleaseFlagsReader` | `ReleaseFlagsReader(report, section)` | A ``BUILD-TIME RELEASE FLAGS`` section (the ``build_flags.json`` text of one partition). |
-| | `ReleaseFlagsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `ReleaseFlagsReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `SdkExtensionsReader` | `SdkExtensionsReader(report, section)` | ``derive_sdk --dump``: the extension version properties, the module versions and the version requirements. |
-| | `SdkExtensionsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `split_pair` | `split_pair(body)` | ``(name, value)`` for ``name=value`` or ``name: value``, whichever delimiter comes first. |
 | 0 | class `StoragedIoReader` | | ``storaged -u -p`` (the counters of each uid, with the column names the section prints). |
 | | `StoragedIoReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `SystemExtReleaseFlagsReader` | | (no docstring) |
-| 0 | class `SystemReleaseFlagsReader` | | (no docstring) |
 | 0 | class `TrustReader` | `TrustReader(report, section)` | The trust manager dump: each user's trust state, the trust agents and the event list. |
 | | `TrustReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `TrustReader.finish` | `finish(self)` | (no docstring) |
+| 0 | `unexpected_mount` | `unexpected_mount(mount_point, options)` | True for a system partition mounted read-write and for the mount of a card or USB drive. |
 | 0 | `utc_from_iso` | `utc_from_iso(text)` | Timezone-aware UTC datetime from ``2026-04-27T15:30:05.259227Z`` or None. |
-| 0 | `value_pair` | `value_pair(value)` | ``(type, value)`` of an aconfig ``{"Val": {"BoolValue": true}}`` value. |
-| 0 | class `VendorReleaseFlagsReader` | | (no docstring) |
 
 ## `scripts.dumpstate_sensorsmedia`
 
@@ -787,39 +769,35 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 0 | class `AccessibilityReader` | `AccessibilityReader(report, section)` | The accessibility dump: the installed, bound, enabled, binding and crashed service lists of the current user. |
+| 0 | class `AccessibilityReader` | `AccessibilityReader(report, section)` | The accessibility dump: the installed, bound, enabled, binding and crashed service lists of each user state. |
 | | `AccessibilityReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `AudioFlingerReader` | `AudioFlingerReader(report, section)` | The media.audio_flinger dump: the clients registered for notifications and the global session references. |
-| | `AudioFlingerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `AudioReader` | `AudioReader(report, section)` | The audio service dump: the timestamped lines of its event logs (focus, playback, recording, devices, volume). |
 | | `AudioReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `CameraReader` | `CameraReader(report, section)` | The media.camera dump: the service events log and the open or closed state of each camera device. |
+| 0 | class `CameraReader` | `CameraReader(report, section)` | The media.camera dump: the service events log. |
 | | `CameraReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `CameraReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `clean` | `clean(text, cap=TEXT_CAP)` | (no docstring) |
-| 0 | class `DisplayReader` | `DisplayReader(report, section)` | The display dump: the display states, the logical displays and the brightness event lists. |
+| 0 | class `DisplayReader` | | The display dump: the brightness event lists. |
 | | `DisplayReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `DisplayReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `indent_of` | `indent_of(text)` | (no docstring) |
 | 0 | class `InputMethodReader` | `InputMethodReader(report, section)` | The input_method dump: the input methods, the start-input history and the soft-input show and hide history. |
 | | `InputMethodReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `InputMethodReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `LocationReader` | `LocationReader(report, section)` | The location service dump: providers, listeners, last known locations, aggregate usage and the event log. |
+| 0 | class `LocationReader` | `LocationReader(report, section)` | The location service dump: listeners, last known locations, aggregate usage and the event log. |
 | | `LocationReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `LocationReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `MediaMetricsReader` | | The media.metrics dump: the records the media metrics service kept (audio tracks, codecs, extractors, recorders). |
 | | `MediaMetricsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `MediaSessionReader` | `MediaSessionReader(report, section)` | The media_session dump: the sessions it lists and the order in which uids last played audio. |
+| 0 | class `MediaSessionReader` | `MediaSessionReader(report, section)` | The media_session dump: the sessions with a playback state or a title and the order in which uids last played audio. |
 | | `MediaSessionReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `MediaSessionReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `parse_location_text` | `parse_location_text(text)` | ``(provider, latitude, longitude, accuracy, elapsed)`` as printed in a Location[...] text, empty where not printed. |
 | 0 | `put` | `put(report, name, row)` | Append to a table of this module, bounded by the MAX_ROWS rule of Report.add. |
+| 0 | `put_once` | `put_once(report, name, row)` | ``put`` for a dump that can be printed twice in one report: a row equal to an earlier one but for its line is left out. |
 | 0 | `register` | `register()` | Add the readers and the section index entries to the pass of ``dumpstate_reader`` (once, in any import order). |
 | 0 | `request_work_source` | `request_work_source(text)` | The text after the Request[...] part of a listener line, the WorkSource if there is one. |
 | 0 | `rows` | `rows(report, name)` | The rows of one of this module's tables on a Report (an empty list when the section was not read). |
-| 0 | class `SensorReader` | `SensorReader(report, section)` | The sensorservice dump: the sensor list with its active state, connections, previous registrations and recent events. |
+| 0 | class `SensorReader` | `SensorReader(report, section)` | The sensorservice dump: the previous registrations and the recent events. |
 | | `SensorReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `SensorReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `split_clock` | `split_clock(text)` | ``(time text, rest)`` for a line that starts with ``MM-DD HH:MM:SS.mmm`` (or ``:mmm``, or with a year), else ``('', text)``. |
 | 0 | class `SurfaceFlingerReader` | `SurfaceFlingerReader(report, section)` | The SurfaceFlinger dump: the HWC layer list of each display (name, z, window type, composition type, focus mark). |
 | | `SurfaceFlingerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
@@ -827,9 +805,8 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | | `TimeZoneReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `to_uid` | `to_uid(text)` | (no docstring) |
 | 0 | `utc_for` | `utc_for(report, time_text)` | UTC datetime or None for a time text of split_clock: with a year it is converted as printed, without one the year rule of the settings history is used. |
-| 0 | class `WindowReader` | `WindowReader(report, section)` | The window dump: the focus lines of each display and the window list. |
+| 0 | class `WindowReader` | `WindowReader(report, section)` | The window dump: the focus lines of each display. |
 | | `WindowReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `WindowReader.finish` | `finish(self)` | (no docstring) |
 
 ## `scripts.dumpstate_shortcuts`
 
@@ -856,19 +833,14 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 0 | class `AlarmReader` | `AlarmReader(report, section)` | Pending alarms, the next alarm clock and the history lists of the alarm dump. |
+| 0 | class `AlarmReader` | `AlarmReader(report, section)` | The alarm clocks of the alarm dump: the next one of each user, and the pending alarms set as one. |
 | | `AlarmReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `AlarmReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `anchor` | `anchor(report)` | ``(nowRTC milliseconds, wall text)`` printed in the alarm dump, or None. |
 | 0 | `channel_fields` | `channel_fields(text)` | The fields of a ``NotificationChannel{...}`` text: only the ones the artifact lists. |
 | 0 | `clock_text_ms` | `clock_text_ms(text)` | Milliseconds of ``MM:SS`` or ``H:MM:SS`` (the formatted clock the service form prints), or None. |
 | 0 | `count` | `count(report, what, key, step=1)` | (no docstring) |
 | 0 | `counts` | `counts(report)` | The counters of a report (``{(what, key): number}``); empty for a report in which no reader of this module ran. |
-| 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed duration such as ``-1h7m31s759ms`` or ``+22m30s0ms``; None when it is not one. |
 | 0 | `ensure` | `ensure(report)` | Create the ``uj_*`` tables and counters on a report the first time a reader of this module runs. |
-| 0 | class `JobReader` | `JobReader(report, section)` | Registered jobs and recently completed jobs of the jobscheduler dump. |
-| | `JobReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `JobReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `NotificationReader` | `NotificationReader(report, section)` | Notification list, archive, listeners, assistants and the per-package channels of the notification dump. |
 | | `NotificationReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `NotificationReader.finish` | `finish(self)` | (no docstring) |
@@ -877,7 +849,7 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `time_amount_ms` | `time_amount_ms(text)` | Milliseconds of a printed amount of time: digits (milliseconds, checkin form) or a clock text (service form). |
 | 0 | `uid_user` | `uid_user(label)` | The Android user of a printed uid (``u11a283`` is user 11, a plain number is its uid divided by 100000), or None. |
 | 0 | class `UsageIntervalCheckinReader` | | (no docstring) |
-| 0 | class `UsageIntervalReader` | `UsageIntervalReader(report, section)` | In-memory daily, weekly, monthly and yearly stats per package, event aggregations and App Standby States. |
+| 0 | class `UsageIntervalReader` | `UsageIntervalReader(report, section)` | In-memory daily, weekly, monthly and yearly stats per package and event aggregations. |
 | | `UsageIntervalReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `UsageIntervalReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `UsageIntervalServiceReader` | | (no docstring) |
