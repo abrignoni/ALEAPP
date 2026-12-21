@@ -63,13 +63,14 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per name and value line of a Device Owner or Profile Owner entry of the device_policy "
-                 "service dump. Group is the heading of the entry and User the user printed in it. Name and Value "
-                 "are as printed (Value is empty where the line has none): Owners.java and OwnersData.java "
-                 "(platform/frameworks/base, android-16.0.0_r1) print the admin component, the package and, for a "
-                 "profile owner, whether the device is organization owned.\n"
+                 "service dump. Group is the heading of the entry. User is the user printed in a Profile Owner "
+                 "heading; it is empty for a Device Owner, whose user is a User ID row. Name and Value are as "
+                 "printed (Value is empty where the line has none): OwnersData.java (platform/frameworks/base, "
+                 "android-16.0.0_r1) prints admin, package and isOrganizationOwnedDevice for each owner, and a User "
+                 "ID line under Device Owner.\n"
                  "An owner entry says that the named app held that management role when the dump ran. It does not "
-                 "say who set it or what it did. No row means that no owner entry was printed. The other lines of "
-                 "the dump (user setup state, encryption status, policy caches) are not read.\n"
+                 "say who set it or what it did. No row means that no owner entry was found in the text. It does not "
+                 "show that the device had no owner. The other lines of the dump are not shown in this table.\n"
                  "A Motorola report on Android 15 printed a Profile Owner entry for user 11. A Device Owner entry "
                  "was not seen on a real report and is tested on constructed text. None of the images in sample_data "
                  "prints an owner entry. Control characters in a value read from the report text are shown as "
@@ -108,10 +109,10 @@ __artifacts_v2__ = {
                  "Resolved Value the line under it, empty where null is printed. The words and values are the "
                  "platform's own and are not decoded. A row says what the policy engine printed; it does not say "
                  "when the policy was set or why.\n"
-                 "Only the Android 16 and Android 15 builds tested print a policy engine section with entries. The "
-                 "Local Policies and Global Policies headings are empty on the Motorola report (Android 15), and the "
-                 "two Android 10 reports do not print them, so the table is empty for those three, which says "
-                 "nothing about the device. The policy size limit lines are not read.\n"
+                 "Entries under Local Policies or Global Policies were seen on two Samsung Android 16 reports only. "
+                 "The emulator and Motorola reports print both headings with no entry and the two Android 10 reports "
+                 "do not print them. An empty table says nothing about the device. The policy size limit lines are "
+                 "not read.\n"
                  "Evidence tiers. Data-proven on two real Android 16 bug reports (Samsung A-series 1 row, Samsung "
                  "S-series 3 rows). Not examined: other Android versions and vendors, a policy with more than one "
                  "admin and a policy value other than an integer. Control characters in a value read from the report "
@@ -190,8 +191,9 @@ __artifacts_v2__ = {
     },
     "bugreport_lock_settings_log": {
         "name": "Bug Report - Lock Settings Log",
-        "description": "The credential enrollments and unlock attempts in the LSSLog of the lock_settings dump of an "
-                       "Android bug report text, with the time, message and detail lines as printed.",
+        "description": "The Enroll entries and the per-user Verify entries of the LSSLog of the lock_settings dump of an "
+                       "Android bug report text, which by their wording are credential enrollments and unlock attempts, "
+                       "with the time, message and detail lines as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-20",
@@ -205,14 +207,15 @@ __artifacts_v2__ = {
                  "Keyguard, Summary, KeystoreErr, Unknown) are left out. State is the part the entry sits in. "
                  "Message is the first line as printed after the time; Detail joins the lines that follow it and are "
                  "not call stack frames (up to 50 lines, 1,000 characters) with ' | '; Stack Frames counts the call "
-                 "stack lines, which are not listed. Time As Printed is a device wall-clock time with no zone. Time "
-                 "(UTC) converts it with the zone shown in Bug Report - Device Facts; for a time printed without a "
-                 "year it uses the latest year, the one of the report or the one before, that does not put the time "
-                 "more than a day after the report time. It is empty, with a Time Note, where the report records no "
-                 "time or zone. The numbers in square brackets are not decoded.\n"
+                 "stack lines, which are not listed. Time As Printed has no zone. Time (UTC) reads it as device "
+                 "local time in the zone shown in Bug Report - Device Facts. That the service prints local time is "
+                 "not established here. For a time printed without a year it uses the latest year, the one of the "
+                 "report or the one before, that does not put the time more than a day after the report time. It is "
+                 "empty, with a Time Note, where the report records no time or zone. The numbers in square brackets "
+                 "are not decoded.\n"
                  "The wording (for example INCORRECT_KEY, PIN Fail) is as printed. A row does not say who was "
-                 "entering what, or why. The log is a bounded list, so an attempt that is not listed says nothing "
-                 "about whether it happened.\n"
+                 "entering what, or why. How many entries the log keeps is not established here, so an attempt that "
+                 "is not listed says nothing about whether it happened.\n"
                  "The Lock Settings log of s20fe_a13 holds three entries, none of them an enrollment or an attempt, "
                  "and the other images print no such log. Control characters in a value read from the report text "
                  "are shown as spaces.\n"
@@ -293,15 +296,15 @@ __artifacts_v2__ = {
                  "(platform/frameworks/base, android-16.0.0_r1) writes. Its session start and end lines (internal) "
                  "and its resetLockoutFor lines name no authentication and are left out. Service says which dump "
                  "printed the line. Sequence is the number after #. User, Sensor ID, Request ID, Biometric Strength "
-                 "and Was Successful are the values printed in the brackets and are empty where the line prints "
-                 "none. As Printed keeps the line. The log prints no times, so the rows can be ordered only by "
-                 "Sequence.\n"
+                 "and Was Successful are the values printed in the parentheses and are empty where the line prints "
+                 "none. As Printed keeps the text after the number (up to 300 characters). The log prints no times, "
+                 "so the rows can be ordered only by Sequence.\n"
                  "Was Successful is the printed word. A row does not say who was authenticating or by what means, "
                  "and the log holds a limited number of lines. Two Samsung reports on Android 16 print the same log "
                  "in both dumps, so each line appears there once for each Service.\n"
-                 "The log of moto_g_play_2026_a16_bugreport_known_20261116 holds 28 resetLockoutFor lines and "
-                 "nothing else, and the other images in sample_data print no line of the four kinds. Control "
-                 "characters in a value read from the report text are shown as spaces.\n"
+                 "moto_g_play_2026_a16_bugreport_known_20261116 prints 14 resetLockoutFor lines in each of the "
+                 "fingerprint and face dumps and no other line, and the other images in sample_data print no line of "
+                 "the four kinds. Control characters in a value read from the report text are shown as spaces.\n"
                  "Source File is shown when the rows come from more than one bug report, or from a text inside a zip "
                  "(it then names the zip member); with one plain text, that text is the source file of the "
                  "artifact.",
@@ -381,8 +384,10 @@ __artifacts_v2__ = {
                  "year or zone. Time (UTC) uses the latest year, the one of the report or the one before, that does "
                  "not put the event more than a day after the report time, and converts with the zone shown in Bug "
                  "Report - Device Facts. It is empty with a Time Note where the report has no time or zone.\n"
-                 "A row says that a trust agent granted or gave up trust for that user at that time. It does not say "
-                 "what caused it. The platform keeps a limited list, so an event that is not listed says nothing.\n"
+                 "A row says that the trust service recorded that event for that user. The printed time is worked "
+                 "out at dump time from the elapsed time of the event (TrustArchive.java), so it follows the clock "
+                 "as it was set when the dump ran. It does not say what caused it. The platform keeps a limited "
+                 "list, so an event that is not listed says nothing.\n"
                  "None of the three events was on a real report: the Events lists seen held only AgentConnected "
                  "lines or were empty, so the kept lines are tested on constructed text. Control characters in a "
                  "value read from the report text are shown as spaces.\n"
@@ -405,9 +410,8 @@ __artifacts_v2__ = {
     },
     "bugreport_adb_state": {
         "name": "Bug Report - ADB Manager State",
-        "description": "The ADB manager state in the adb dump of an Android bug report text: whether a computer was "
-                       "connected and the public keys of the computers the phone holds as authorized, with the comment "
-                       "stored in each key.",
+        "description": "The ADB manager state in the adb dump of an Android bug report text: the connected_to_adb value as "
+                       "printed and the public keys the phone holds as authorized, with the comment stored in each key.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-20",
@@ -419,10 +423,12 @@ __artifacts_v2__ = {
                  "base64 public key and Key Comment is the text after it, often a user name and a computer name "
                  "(user@computer). The computer that made the key writes that text, so it can be anything.\n"
                  "A key in the list says that the phone held that key when the dump ran. It does not say when the "
-                 "computer was connected. connected_to_adb=false says that no connection was listed at that moment, "
-                 "not that debugging was off or never used. Whether ADB debugging is enabled is the adb_enabled row "
-                 "of Bug Report - Settings. The keystore value, which holds the time of the last connection of each "
-                 "key, is a binary XML file printed as text. The printing damages it, so it is not reported.\n"
+                 "computer was connected. In AOSP android-16.0.0_r1 (AdbDebuggingManager.java) connected_to_adb "
+                 "prints whether the manager's thread to the adb daemon on the phone exists. It does not say whether "
+                 "a computer was connected, or when. A vendor build can differ. Whether ADB debugging is enabled is "
+                 "the adb_enabled row of Bug Report - Settings. The keystore value, which holds the time of the "
+                 "last connection of each key, is a binary XML file printed as text. The printing damages it, so it "
+                 "is not reported.\n"
                  "The two emulator reports print one user key and one system key and "
                  "moto_g_play_2026_a16_bugreport_known_20261116 prints two user keys. s20fe_a13 prints only "
                  "connected_to_adb. Control characters in a value read from the report text are shown as spaces.\n"
@@ -444,24 +450,26 @@ __artifacts_v2__ = {
         },
     },
     "bugreport_vendor_guard_log": {
-        "name": "Bug Report - knoxguard_service Lock State",
-        "description": "The lock state lines of the knoxguard_service dump of a Samsung bug report text: whether ADB and "
-                       "the device owner are blocked, and the log lines that carry the kgState word.",
+        "name": "Bug Report - knoxguard_service State Lines",
+        "description": "The kgState lines and the lines that start with a word and blocked (ADB blocked, DO blocked) of "
+                       "the knoxguard_service dump of a Samsung bug report text, as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
         "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per line of the knoxguard_service dump that prints the word kgState or starts with a word "
-                 "and blocked (ADB blocked, DO blocked). Those are the lock state lines of two Samsung reports on "
-                 "Android 16. The rest of the dump, the service's own running log, is left out. Kind is Log for a "
-                 "line with a time and State for the others. Tag is the text in square brackets and Message the text "
-                 "after it (cut at 600 characters). Time As Printed is a device wall-clock time without a zone; "
-                 "Time (UTC) converts it with the zone shown in Bug Report - Device Facts and is empty, with a Time "
-                 "Note, where the report has no zone or the time was not set.\n"
+                 "and blocked (ADB blocked, DO blocked). Those lines were seen on two Samsung reports on Android 16. "
+                 "What DO stands for is not established here. The rest of the dump, the service's own running log, "
+                 "is left out. Kind is Log for a line with a time and State for the others. Tag is the text in "
+                 "square brackets and Message the text after it (cut at 600 characters). For a line printed as time "
+                 ": pid|tid : message, Message keeps the ids and the tag. Time As Printed has no zone. Time (UTC) "
+                 "reads it as device local time in the zone shown in Bug Report - Device Facts. That the service "
+                 "prints local time is not established here. It is empty, with a Time Note, where the report has no "
+                 "zone or the time was not set.\n"
                  "The values are Samsung's and are shown as printed. What each kgState value means is not "
-                 "established here. A line of the log can carry a refresh token and nothing is masked.\n"
-                 "The dump of s20fe_a13 (Android 13) prints 12 log lines, none of them with the lock state, and the "
+                 "established here. Nothing is masked.\n"
+                 "The dump of s20fe_a13 (Android 13) prints 12 log lines, none of them of these two kinds, and the "
                  "other images print no knoxguard_service dump. Control characters in a value read from the report "
                  "text are shown as spaces.\n"
                  "Source File is shown when the rows come from more than one bug report, or from a text inside a zip "
@@ -527,7 +535,7 @@ __artifacts_v2__ = {
         },
     },
     "bugreport_mount_points": {
-        "name": "Bug Report - Unexpected Mounts",
+        "name": "Bug Report - Read-Write System and Removable Mounts",
         "description": "The system partitions mounted read-write and the cards or USB drives mounted in the MOUNT POINT "
                        "DUMP of an Android bug report text, with the device, file system type and options as printed.",
         "author": "@danjethh, Claude",
@@ -538,11 +546,13 @@ __artifacts_v2__ = {
         "notes": "One row per line of the MOUNT POINT DUMP (mount) command section whose mount point is /, /system, "
                  "/vendor, /product, /system_ext or a folder of one of the last four and whose options hold rw, or "
                  "whose mount point is one folder under /mnt/media_rw or /storage other than emulated and self. The "
-                 "first rule follows the mounts check of MVT "
-                 "(https://github.com/mvt-project/mvt/blob/420534b5211484a226fa109bfc49c7a0aecc2f84/src/mvt/android/artifacts/mounts.py): "
-                 "those partitions are normally read-only, and one mounted read-write can point to a rooted or "
-                 "modified system. The second finds the public volumes of a card or USB drive. The other mounts of "
-                 "the build are not listed. Device, Mount Point, FS Type and Options are as printed.\n"
+                 "first rule is based on the mounts check of MVT "
+                 "(https://github.com/mvt-project/mvt/blob/420534b5211484a226fa109bfc49c7a0aecc2f84/src/mvt/android/artifacts/mounts.py), "
+                 "which reports a system partition mounted read-write as a sign of root or of system modification. "
+                 "MVT does not list / and matches by prefix; this module adds / and matches the mount point or a "
+                 "folder under it, so /system_dlkm and /vendor_dlkm are not matched. The second is meant to find the "
+                 "mounts of a card or USB drive and is tested on constructed text only. The other mounts of the "
+                 "build are not listed. Device, Mount Point, FS Type and Options are as printed.\n"
                  "A row says what the mount command printed when the report was made. It does not say who mounted "
                  "the partition or when.\n"
                  "s20fe_a13, samsungs20_a13 and sharon_a14 print the section and none has such a mount. The adb bug "
@@ -575,18 +585,19 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per StorageVolume, VolumeInfo and DiskInfo entry of the mount service dump, except "
-                 "internal storage: an emulated volume and the volume whose id is private (VolumeInfo.java, "
-                 "platform/frameworks/base, android-16.0.0_r1). Kind says which entry it is. ID is the id printed. "
-                 "State, Path, Internal Path, Description, Primary, Removable, Emulated, Mount Flags, Mount User ID, "
-                 "Disk ID, FS Type, FS UUID, FS Label and Volume Type are the values printed with those names, "
-                 "empty where the entry prints none. The rest is kept in Other Attributes as name=value.\n"
-                 "A row says what the mount service listed when the dump ran. A card or drive that was connected "
-                 "earlier is not listed. The Records part of the dump, which names volumes seen before, is not read; "
-                 "it was empty in the reports examined.\n"
-                 "No image in sample_data had a card or drive: their volume entries were all internal storage. The "
-                 "rows are tested on constructed text. Control characters in a value read from the report text are "
-                 "shown as spaces.\n"
+        "notes": "One row per StorageVolume, VolumeInfo and DiskInfo entry of the mount service dump, except the "
+                 "emulated volumes and the volume whose id is private, the internal storage in VolumeInfo.java "
+                 "(platform/frameworks/base, android-16.0.0_r1). The emulated volume of an adopted card is left out "
+                 "too; the card still shows as its disk and its private volume. Kind says which entry it is. ID is "
+                 "the id printed. State, Path, Internal Path, Description, Primary, Removable, Emulated, Mount "
+                 "Flags, Mount User ID, Disk ID, FS Type, FS UUID, FS Label and Volume Type are the values printed "
+                 "with those names, empty where the entry prints none. The rest is kept in Other Attributes as "
+                 "name=value.\n"
+                 "A row says what the mount service listed when the dump ran. The Records part of the dump, which "
+                 "names volumes seen before, is not read; it was empty in the reports examined.\n"
+                 "The four reports in sample_data that print the mount service dump list only the emulated internal "
+                 "volume and no disk. The other three print no such dump. The rows are tested on constructed text. "
+                 "Control characters in a value read from the report text are shown as spaces.\n"
                  "Source File is shown when the rows come from more than one bug report, or from a text inside a zip "
                  "(it then names the zip member); with one plain text, that text is the source file of the "
                  "artifact.",
@@ -870,15 +881,14 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per ChangeId line of the platform_compat service dump that prints packageOverrides or "
-                 "rawOverrides. The other lines are the list built into the Android version and are left out. "
-                 "CompatChange.java (platform/frameworks/base, android-16.0.0_r1) prints Package Overrides, the "
-                 "overrides in effect, and Raw Overrides, the ones on record, which it keeps for a package that is "
-                 "not installed.\n"
-                 "A package in either list is not proof that the app was installed or used. The platform sends lists "
-                 "of its own for camera and display behaviour: the three rows of each emulator report are such "
-                 "lists and name apps the emulator never had. A package that is not on such a list can point to an "
-                 "override set by a developer tool or adb, or to an app that was removed. MVT reads Raw Overrides "
-                 "for that reason (mvt-project/mvt at 420534b5).\n"
+                 "rawOverrides. ChangeId lines that print no override are left out. CompatChange.java "
+                 "(platform/frameworks/base, android-16.0.0_r1) prints packageOverrides from its evaluated map and "
+                 "rawOverrides from its raw map.\n"
+                 "A package in either list is not proof that the app was installed or used. The three rows of each "
+                 "emulator report carry camera and focus change names and name 154 packages, 149 of which are not in "
+                 "the package list of the same report. Where those lists come from is not established here. MVT "
+                 "(mvt-project/mvt at 420534b5, dumpsys_platform_compat.py) reads rawOverrides and describes it as a "
+                 "parser for uninstalled apps listed in this dump.\n"
                  "moto_g_play_2026_a16_bugreport_known_20261116 and s20fe_a13 print the dump with no override. "
                  "Control characters in a value read from the report text are shown as spaces.\n"
                  "Source File is shown when the rows come from more than one bug report, or from a text inside a zip "

@@ -691,10 +691,11 @@ class MediaMetricsReader(base.SectionReader):
 # ---------------------------------------------------------------------------------------------
 # A bound service as the Motorola Android 16 report prints it: its label, no component.
 _BOUND_LABEL = re.compile(r'Service\[label=(.*?), feedbackType\[')
+_USER_STATE = re.compile(r'attributes:\{id=(\d+),')
 
 
 class AccessibilityReader(base.SectionReader):
-    """The accessibility dump: the installed, bound, enabled, binding and crashed service lists of the current user."""
+    """The accessibility dump: the installed, bound, enabled, binding and crashed service lists of each user state."""
     kind = 'service'
     name = 'accessibility'
 
@@ -702,13 +703,32 @@ class AccessibilityReader(base.SectionReader):
         base.SectionReader.__init__(self, report, section)
         self.user = None
         self.installed = False
+        self.bound = None
+
+    def _put_labels(self, name, text, first, line_no):
+        """Store the services printed with a label only and return how many there are."""
+        labels = _BOUND_LABEL.findall(text)
+        for number, label in enumerate(labels, first):
+            put(self.report, 'accessibility_services', AccessibilityService(
+                self.user, name, number, '', clean(label, 300), '', line_no))
+        return len(labels)
 
     def feed(self, line_no, text):
         body = text.strip()
         if not body:
             return
+        if self.bound is not None and body.startswith('Service['):
+            # AccessibilityUserState.dump prints the second and later bound services on lines of their own.
+            self.bound += self._put_labels('bound', body, self.bound, line_no)
+            return
+        self.bound = None
+        user = _USER_STATE.match(body)
+        if user:
+            # The dump prints one block for each user state, each with its own id.
+            self.user = int(user.group(1))
+            return
         if body.startswith('currentUserId='):
-            self.user = base.to_int(body.partition('=')[2])
+            self.user = base.to_int(body.partition('=')[2].partition(' ')[0])
             return
         if body.startswith('installed services:'):
             self.installed = True
@@ -730,10 +750,9 @@ class AccessibilityReader(base.SectionReader):
                 for number, component in enumerate(components):
                     put(self.report, 'accessibility_services', AccessibilityService(
                         self.user, label.lower(), number, clean(component, 300), '', '', line_no))
-                labels = _BOUND_LABEL.findall(inner) if not components else []
-                for number, name in enumerate(labels):
-                    put(self.report, 'accessibility_services', AccessibilityService(
-                        self.user, label.lower(), number, '', clean(name, 300), '', line_no))
+                labels = self._put_labels(label.lower(), inner, 0, line_no) if not components else 0
+                if label == 'Bound' and labels:
+                    self.bound = labels
                 if not components and not labels:
                     self.report.__dict__.setdefault('accessibility_empty', set()).add(label.lower())
                 return

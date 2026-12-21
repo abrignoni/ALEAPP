@@ -252,6 +252,19 @@ class InterfaceTests(unittest.TestCase):
                          [('bound', 0, '', 'Example Reader')])
         self.assertNotIn('bound', report.__dict__['accessibility_empty'])
 
+    def test_two_bound_services_and_a_second_user_state(self):
+        text = ('== dumpstate: 2026-01-01 10:00:00\n\n------ DUMPSYS (/system/bin/dumpsys) ------\n'
+                'DUMP OF SERVICE accessibility:\ncurrentUserId=0\n'
+                'User state[\n     attributes:{id=0, touchExplorationEnabled=false}\n'
+                '     Bound services:{Service[label=First, feedbackType[FEEDBACK_SPOKEN], capabilities=1], \n'
+                '                     Service[label=Second, feedbackType[FEEDBACK_GENERIC], capabilities=1]}\n'
+                '     Enabled services:{a.b/.One, a.c/.Two}\n'
+                'User state[\n     attributes:{id=10, touchExplorationEnabled=false}\n'
+                '     Bound services:{}\n     Enabled services:{a.d/.Three}\n')
+        self.assertEqual([(r.user, r.list, r.index, r.component, r.label) for r in sm.rows(scan_text(text), 'accessibility_services')],
+                         [(0, 'bound', 0, '', 'First'), (0, 'bound', 1, '', 'Second'), (0, 'enabled', 0, 'a.b/.One', ''),
+                          (0, 'enabled', 1, 'a.c/.Two', ''), (10, 'enabled', 0, 'a.d/.Three', '')])
+
     def test_input_methods_nested_and_flat_layouts(self):
         rows = sm.rows(a16(), 'input_methods')
         self.assertEqual([(r.index, r.method_id, r.package, r.service, r.uid, r.version_code, r.current) for r in rows],

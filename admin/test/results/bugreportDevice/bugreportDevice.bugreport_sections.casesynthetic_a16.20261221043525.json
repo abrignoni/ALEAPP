@@ -6,19 +6,19 @@
     "case_number": "casesynthetic_a16",
     "number_of_columns": 8,
     "number_of_rows": 8,
-    "total_data_size_bytes": 581,
+    "total_data_size_bytes": 564,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bugreportDevice/testdata.bugreportDevice.bugreport_sections.casesynthetic_a16.zip",
-    "start_time": "2026-12-18T20:29:05.876605+00:00",
-    "end_time": "2026-12-18T20:29:05.919426+00:00",
-    "run_time_seconds": 0.02270817756652832,
+    "start_time": "2026-12-21T04:35:25.461005+00:00",
+    "end_time": "2026-12-21T04:35:25.521392+00:00",
+    "run_time_seconds": 0.022459030151367188,
     "last_commit": {
-      "hash": "11e5438505e05cbe9864b4f85c6e95350c948d56",
+      "hash": "e77119d229f23d4d2f0ecc290c6480cda269456d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-12-18T15:09:23-05:00",
-      "message": "Drop bug report state and catalogue artifacts, show Source File only for several reports"
+      "date": "2026-12-20T20:13:14-05:00",
+      "message": "LAVA: keep the fraction of a second in every time"
     }
   },
   "headers": [
@@ -110,7 +110,7 @@
       21,
       0.346,
       null,
-      "Usage Events; Usage Intervals; Usage Interval Event Counts; Standby Buckets"
+      "Usage Events; Usage Intervals; Usage Interval Event Counts"
     ]
   ]
 }
