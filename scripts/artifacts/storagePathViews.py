@@ -94,8 +94,16 @@ import os
 import re
 from collections import Counter
 
+# Raw image members start with a volume name (scripts/raw_image.py). Keep it in
+# group 1 so identical paths on different volumes retain distinct keys.
+_RAW_VOLUME = r'^((?:[^/]+_)?lba[0-9]+(?:_[^/]+)?/)'
+
 # Ordered so the first alternative that matches is also the preferred spelling to keep.
 _VIEWS = (
+    # A volume may also contain a full data/data or data/user/<n> layout.
+    ('ce', re.compile(_RAW_VOLUME + r'data/(?!(?:data|user(?:_de)?/\d+)/)')),
+    ('de', re.compile(_RAW_VOLUME + r'user_de/(\d+)/')),
+    ('ce', re.compile(_RAW_VOLUME + r'user/(\d+)/')),
     ('ce', re.compile(r'(^|/)userdata/data/')),
     ('de', re.compile(r'(^|/)userdata/user_de/(\d+)/')),
     ('ce', re.compile(r'(^|/)userdata/user/(\d+)/')),
