@@ -92,6 +92,8 @@ def _build_zip(path):
         zf.writestr('retry/two/shared_.jpg', b'second folder')
         zf.writestr('retry/collision/a_b/detail.jpg', b'underscore')
         zf.writestr('retry/collision/a:b/detail.jpg', b'colon')
+        zf.writestr('retry/1/literal_.jpg', b'digit folder')
+        zf.writestr('retry/[1]/literal?.jpg', b'bracket folder')
         zf.writestr('retry/one/frame[1].jpg', b'first')
         zf.writestr('retry/two/frame[1].jpg', b'second')
     with open(path, 'rb') as f:
@@ -238,6 +240,23 @@ class SourceLookupNamesTest(unittest.TestCase):
         underscore = Context.get_source_file_path('collision/a_b/detail.jpg')
         self.assertEqual(self._read(colon), b'colon')
         self.assertEqual(self._read(underscore), b'underscore')
+
+    def test_staged_folder_match_beats_a_unique_recorded_name_elsewhere(self):
+        first = self._staged('retry/one/shared_.jpg')
+        alias = self._staged('retry/two/shared?.jpg')
+        Context.set_files_found([first, alias])
+        for request in ('two/shared_.jpg', alias):
+            with self.subTest(request=request):
+                self.assertEqual(Context.get_source_file_path(request), alias)
+        self.assertEqual(Context.get_source_file_path('elsewhere/shared_.jpg'), first)
+
+    def test_staged_folder_with_brackets_is_literal(self):
+        digit = self._staged('retry/1/literal_.jpg')
+        bracket = self._staged('retry/[1]/literal?.jpg')
+        Context.set_files_found([digit, bracket])
+        for request in ('[1]/literal_.jpg', bracket):
+            with self.subTest(request=request):
+                self.assertEqual(Context.get_source_file_path(request), bracket)
 
     def test_single_recorded_name_ignores_the_directory(self):
         found = Context.get_source_file_path('/var/mobile/elsewhere/what?.jpg')
