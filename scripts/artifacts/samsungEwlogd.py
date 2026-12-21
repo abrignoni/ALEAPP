@@ -1458,7 +1458,7 @@ def _rows(context, select):
     for entry in entries:
         try:
             columns = select(entry)
-        except (IndexError, TypeError, ValueError):   # an event with fewer or other values than the ones known
+        except (AttributeError, IndexError, TypeError, ValueError):   # an event with fewer or other values than the ones known
             skipped += 1
             continue
         if columns:
@@ -1784,8 +1784,11 @@ def samsungEwlogdProcesses(context):
     files, entries = _read(context)
     starts = {}
     for entry in entries:
-        if entry.tag == _PROC_START and len(entry.message) > 3 and isinstance(entry.message[3], str):
-            starts.setdefault((entry.message[3], entry.message[0]), []).append(entry.time)
+        if entry.tag != _PROC_START or len(entry.message) < 4:
+            continue
+        user, process = entry.message[0], entry.message[3]
+        if isinstance(user, int) and isinstance(process, str):
+            starts.setdefault((process, user), []).append(entry.time)
     data_list = [(_time(times[0]), _time(times[-1]), process, len(times), user)
                  for (process, user), times in starts.items()]
     return data_headers, data_list, '\n'.join(item.path for item in files)

@@ -229,10 +229,20 @@ class SamsungEwlogdTest(unittest.TestCase):
     def test_processes_are_grouped(self):
         self.events(event(30014, [0, 5, 10100, 'com.example', 'service', 'x']),
                     event(30014, [10, 6, 1010100, 'com.example', 'service', 'x']),
-                    event(30014, [0, 7, 10100, 'com.example', 'service', 'x']), event(30014, [0]))
+                    event(30014, [0, 7, 10100, 'com.example', 'service', 'x']), event(30014, [0]),
+                    event(30014, [0, 8, 10100, ['x'], 'service', 'x']),
+                    event(30014, [['x'], 9, 10100, 'com.example', 'service', 'x']))
         rows = self.rows(ew.samsungEwlogdProcesses)
         self.assertEqual([row[2:] for row in rows], [('com.example', 2, 0), ('com.example', 1, 10)])
         self.assertEqual(rows[0][1] - rows[0][0], timedelta(seconds=2))
+
+    def test_an_event_with_a_value_of_another_type_is_skipped(self):
+        service = [0, 'com.example/.Call', 1, 'X', 33, 33, 0, 0, 0, 1, '', 4]
+        self.events(event(62000, 5), event(62000, 'Interaction with: 1a2b InputMethod (server), '),
+                    event(30100, [0, 5, *service[2:]]), event(30100, service),
+                    event(30023, [0, 5, 7, 900, 'remove task']), event(30023, [0, 5, 'com.example', 900, 'remove task']))
+        for artifact in (ew.samsungEwlogdTouches, ew.samsungEwlogdForegroundServices, ew.samsungEwlogdAppStops):
+            self.assertEqual(len(self.rows(artifact)), 1)
 
     def test_touches_and_menu_items(self):
         self.events(event(62000, 'Interaction with: 1a2b com.example/com.example.Main (server), '
