@@ -19,8 +19,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 696 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 485 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 697 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 486 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 273 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 188 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 151 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
