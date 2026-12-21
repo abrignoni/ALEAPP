@@ -746,11 +746,12 @@ class AccessibilityReader(base.SectionReader):
             if body.startswith(label + ' services:'):
                 content = body[len(label + ' services:'):].strip()
                 inner = content[1:-1] if content.startswith('{') and content.rstrip(']').endswith('}') else content.rstrip(']')
-                components = re.findall(r'[\w.$]+/[\w.$]+', inner)
+                # A label is app text and can hold a slash, so the labelled form is read before components are looked for.
+                labels = self._put_labels(label.lower(), inner, 0, line_no)
+                components = re.findall(r'[\w.$]+/[\w.$]+', inner) if not labels else []
                 for number, component in enumerate(components):
                     put(self.report, 'accessibility_services', AccessibilityService(
                         self.user, label.lower(), number, clean(component, 300), '', '', line_no))
-                labels = self._put_labels(label.lower(), inner, 0, line_no) if not components else 0
                 if label == 'Bound' and labels:
                     self.bound = labels
                 if not components and not labels:
