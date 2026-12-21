@@ -1,0 +1,77 @@
+{
+  "metadata": {
+    "module_name": "bugreportSensorsMedia",
+    "artifact_name": "Bug Report - Location Requests",
+    "function_name": "bugreport_location_requests",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 15,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 452,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSensorsMedia/testdata.bugreportSensorsMedia.bugreport_location_requests.casesynthetic_a16.zip",
+    "start_time": "2026-12-21T04:21:21.363173+00:00",
+    "end_time": "2026-12-21T04:21:21.402396+00:00",
+    "run_time_seconds": 0.003072023391723633,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "List",
+    "Provider",
+    "UID",
+    "Package",
+    "Attribution Tag",
+    "Listener ID",
+    "Flags",
+    "Request (as printed)",
+    "Quality",
+    "Interval (as printed)",
+    "Min Update Interval",
+    "Min Update Distance",
+    "State",
+    "Work Source",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Location Providers",
+      "passive",
+      10300,
+      "com.example.user.chat",
+      "chat_location",
+      "AB12CD34",
+      "{bg}",
+      "Request[@+1h0m0s0ms BALANCED, minUpdateInterval=+30s0ms, minUpdateDistance=100.0, WorkSource{10300 com.example.user.chat}]",
+      "BALANCED",
+      "+1h0m0s0ms",
+      "+30s0ms",
+      "100.0",
+      "",
+      "WorkSource{10300 com.example.user.chat}",
+      617
+    ],
+    [
+      "Location Providers",
+      "passive",
+      1000,
+      "android",
+      "ExampleService",
+      "EF56AA11",
+      "(COARSE)",
+      "Request[PASSIVE, minUpdateInterval=0, hiddenFromAppOps, WorkSource{1000 android}]",
+      "PASSIVE",
+      "",
+      "0",
+      "",
+      "",
+      "WorkSource{1000 android}",
+      618
+    ]
+  ]
+}

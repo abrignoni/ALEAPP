@@ -1207,8 +1207,8 @@ READ_BY = {
     ('preamble', 'preamble'): 'Device Facts; Device Identifiers',
     ('command', 'SYSTEM PROPERTIES'): 'Device Facts; Device Identifiers; Boot Reasons',
     ('service', 'package'): 'Installed Packages; Package Times; Package Permissions',
-    ('service', 'usagestats'): 'Usage Events; Usage Intervals; Usage Interval Event Counts; Standby Buckets',
-    ('command', 'CHECKIN USAGESTATS'): 'Usage Events; Usage Intervals; Usage Interval Event Counts; Standby Buckets',
+    ('service', 'usagestats'): 'Usage Events; Usage Intervals; Usage Interval Event Counts',
+    ('command', 'CHECKIN USAGESTATS'): 'Usage Events; Usage Intervals; Usage Interval Event Counts',
     ('service', 'activity'): 'Process Exit Info',
     ('service', 'settings'): 'Settings; Settings Changes',
 }

@@ -1,0 +1,110 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Biometric Authentication Events",
+    "function_name": "bugreport_biometric_events",
+    "case_number": "casesynthetic_two_reports",
+    "number_of_columns": 10,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 659,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_biometric_events.casesynthetic_two_reports.zip",
+    "start_time": "2026-12-21T04:21:24.020936+00:00",
+    "end_time": "2026-12-21T04:21:24.063092+00:00",
+    "run_time_seconds": 0.00902867317199707,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Service",
+    "Sequence",
+    "Event",
+    "User",
+    "Sensor ID",
+    "Request ID",
+    "Biometric Strength (as stored)",
+    "Was Successful",
+    "As Printed",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "fingerprint",
+      1,
+      "authStartedFor",
+      0,
+      0,
+      1,
+      null,
+      "",
+      "authStartedFor(userId=0, sensorId=0, requestId=1)",
+      1655
+    ],
+    [
+      "fingerprint",
+      3,
+      "authEndedFor",
+      0,
+      0,
+      1,
+      15,
+      "false",
+      "authEndedFor(userId=0 ,biometricStrength=15, sensorId=0, requestId=1, wasSuccessful=false)",
+      1657
+    ],
+    [
+      "fingerprint",
+      5,
+      "authEndedFor",
+      0,
+      0,
+      2,
+      15,
+      "true",
+      "authEndedFor(userId=0 ,biometricStrength=15, sensorId=0, requestId=2, wasSuccessful=true)",
+      1659
+    ],
+    [
+      "face",
+      1,
+      "authStartedFor",
+      0,
+      0,
+      1,
+      null,
+      "",
+      "authStartedFor(userId=0, sensorId=0, requestId=1)",
+      1672
+    ],
+    [
+      "face",
+      3,
+      "authEndedFor",
+      0,
+      0,
+      1,
+      15,
+      "false",
+      "authEndedFor(userId=0 ,biometricStrength=15, sensorId=0, requestId=1, wasSuccessful=false)",
+      1674
+    ],
+    [
+      "face",
+      5,
+      "authEndedFor",
+      0,
+      0,
+      2,
+      15,
+      "true",
+      "authEndedFor(userId=0 ,biometricStrength=15, sensorId=0, requestId=2, wasSuccessful=true)",
+      1676
+    ]
+  ]
+}

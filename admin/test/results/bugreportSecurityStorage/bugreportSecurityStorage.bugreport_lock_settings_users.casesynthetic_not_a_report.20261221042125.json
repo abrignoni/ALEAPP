@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Lock Settings Users",
+    "function_name": "bugreport_lock_settings_users",
+    "case_number": "casesynthetic_not_a_report",
+    "number_of_columns": 18,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_lock_settings_users.casesynthetic_not_a_report.zip",
+    "start_time": "2026-12-21T04:21:25.628805+00:00",
+    "end_time": "2026-12-21T04:21:25.661409+00:00",
+    "run_time_seconds": 0.00015807151794433594,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Last Changed (UTC)",
+    "Last Changed As Printed",
+    "Time Note",
+    "User",
+    "Protector ID",
+    "Previous Protector",
+    "Backup Protector",
+    "SI Checker",
+    "Secure Mode (as stored)",
+    "SID",
+    "Quality (as stored)",
+    "Credential Type",
+    "Separate Challenge",
+    "Metrics",
+    "Failed Attempts",
+    "SP Handle",
+    "Other",
+    "Source Line"
+  ],
+  "data": []
+}

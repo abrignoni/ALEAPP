@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "module_name": "bugreportSensorsMedia",
+    "artifact_name": "Bug Report - Location Events",
+    "function_name": "bugreport_location_events",
+    "case_number": "casesynthetic_two_reports",
+    "number_of_columns": 7,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 601,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSensorsMedia/testdata.bugreportSensorsMedia.bugreport_location_events.casesynthetic_two_reports.zip",
+    "start_time": "2026-12-21T04:21:24.682684+00:00",
+    "end_time": "2026-12-21T04:21:24.722102+00:00",
+    "run_time_seconds": 0.006287097930908203,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Provider",
+    "Event",
+    "Client",
+    "Detail",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1793588400,
+      "11-02 08:30:00.123",
+      "passive",
+      "[u0] enabled",
+      "",
+      "",
+      552
+    ],
+    [
+      1793588470,
+      "11-02 08:31:10.000",
+      "passive",
+      "+registration",
+      "10300/com.example.user.chat[chat_location]/AB12CD34",
+      "Request[@+1h0m0s0ms BALANCED, WorkSource{10300 com.example.user.chat}]",
+      553
+    ],
+    [
+      1793588471,
+      "11-02 08:31:11.500",
+      "passive",
+      "request",
+      "",
+      "ProviderRequest[@+1h0m0s0ms, BALANCED, WorkSource{10300 com.example.user.chat}]",
+      554
+    ],
+    [
+      1793589000,
+      "11-02 08:40:00.000",
+      "passive",
+      "delivered location[1]",
+      "10300/com.example.user.chat[chat_location]/AB12CD34",
+      "",
+      555
+    ],
+    [
+      1793590200,
+      "11-02 09:00:00.000",
+      "passive",
+      "-registration",
+      "10300/com.example.user.chat[chat_location]/AB12CD34",
+      "",
+      556
+    ],
+    [
+      1793590201,
+      "11-02 09:00:01.000",
+      "",
+      "[u0] visible",
+      "",
+      "",
+      557
+    ]
+  ]
+}
