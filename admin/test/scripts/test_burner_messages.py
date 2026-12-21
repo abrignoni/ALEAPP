@@ -62,7 +62,8 @@ def new_store(folder, burner_number, text):
          + entity('ContactEntity', {'id': 'c', 'phoneNumber': '+15550100', 'name': 'Pat', 'blocked': True})
          + entity('MessageEntity',
                   {'id': 'both', 'burnerId': 'b', 'conversation': {'conversationId': '+15550100'},
-                   'dateCreated': 1000, 'direction': 'Outbound', 'state': 'Delivered', 'text': text},
+                   'dateCreated': 1000, 'direction': 'Outbound', 'state': 'Delivered', 'text': text,
+                   'groupMessageFrom': '+15550133'},
                   {'id': 'old', 'burnerId': 'b', 'contactPhoneNumber': '+15550199', 'dateCreated': 3000,
                    'direction': 2, 'message': 'older layout', 'read': False})
          + [('INSERT INTO MessageEntity VALUES (?)', ('not json',))])
@@ -91,6 +92,7 @@ class BurnerMessagesTest(unittest.TestCase):
         self.assertEqual(by_number['+15550122', 'two']['Direction'], 'Incoming')
         self.assertEqual(by_number['+15550122', 'two']['Contact Name'], 'Pat')
         self.assertEqual(by_number['+15550122', 'two']['State'], 'Delivered')
+        self.assertEqual(by_number['+15550122', 'two']['Group Sender'], '+15550133')
         older = by_number['+15550111', 'older layout']
         self.assertEqual((older['Direction'], older['Contact'], older['Read Status']),
                          ('Outgoing', '+15550199', 'False'))
@@ -102,6 +104,19 @@ class BurnerMessagesTest(unittest.TestCase):
         self.assertEqual([(row['Contact Name'], row['Blocked']) for row in contacts], [('Pat', 'True')] * 2)
         numbers, _ = run(burnerUser.get_burnerUser, self.root)
         self.assertEqual([row['Auto Reply Message'] for row in numbers], ['away', 'away'])
+
+    def test_one_user_with_files_under_two_storage_views(self):
+        new_store(self.root / 'data/data' / PACKAGE, '+15550111', 'one')
+        other = self.root / 'data/user/0' / PACKAGE
+        (other / 'databases').mkdir(parents=True)
+        (self.root / 'data/data' / PACKAGE / 'databases/burnerDatabase.db').rename(other / 'databases/burnerDatabase.db')
+        cache = other / 'cache/image_manager_disk_cache'
+        cache.mkdir(parents=True)
+        (cache / (hashlib.sha256(URL.encode()).hexdigest() + '.0')).write_bytes(b'x')
+        rows, _ = run(burnerMessages.get_burnerMessages, self.root)
+        self.assertEqual(sorted(row['Message Text'] for row in rows), ['', 'older layout', 'one'])
+        self.assertEqual({row['Burner Number'] for row in rows}, {'+15550111'})
+        self.assertTrue([row for row in rows if row['Message Text'] == 'one'][0]['Attachment'])
 
     def test_older_store_keeps_a_message_without_a_contact(self):
         make(self.root / 'data/data' / PACKAGE, 'burners.db', [
@@ -134,9 +149,11 @@ class BurnerMessagesTest(unittest.TestCase):
         store.parent.mkdir(parents=True)
         value = field(5, text)
         store.write_bytes(field(1, field(1, b'User') + field(2, value)))
-        damaged = self.root / 'data/user/11' / PACKAGE / 'files/datastore/data_store.preferences_pb'
-        damaged.parent.mkdir(parents=True)
-        damaged.write_bytes(store.read_bytes()[:-5])
+        whole = store.read_bytes()
+        for user, damaged_bytes in enumerate((whole[:-5], whole[:9], b'\x15\x00', b'\x0a\x20\x0a\x04User\x12')):
+            damaged = self.root / f'data/user/{user}1' / PACKAGE / 'files/datastore/data_store.preferences_pb'
+            damaged.parent.mkdir(parents=True)
+            damaged.write_bytes(damaged_bytes)
         rows, source = run(burnerUser.get_burnerAccount, self.root)
         self.assertEqual([row['Account Phone Number'] for row in rows], ['+15550177'] * 2)
         self.assertEqual(len(source.split('\n')), 2)

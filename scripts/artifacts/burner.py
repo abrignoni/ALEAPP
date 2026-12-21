@@ -70,7 +70,7 @@ import hashlib
 import os
 import sqlite3
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
 
 _DIRECTIONS = {1: 'Incoming', 2: 'Outgoing'}
@@ -89,26 +89,27 @@ def ms_to_utc(value):
         return ''
 
 
-def app_folder(file_path):
-    """The Burner data folder a file belongs to, so two users' copies are never mixed."""
-    head, package, _ = str(file_path).replace('\\', '/').rpartition('/com.adhoclabs.burner/')
+def app_folder(context, file_path):
+    """The Burner data folder a file belongs to: one per Android user, whichever storage view kept the file."""
+    key, _rank = canonical_path(context.get_relative_path(file_path))
+    head, package, _ = key.rpartition('/com.adhoclabs.burner/')
     return head + package
 
 
-def cached_images(files_found):
+def cached_images(context, files_found):
     """Glide cache files keyed by (app folder, file name without its suffix)."""
-    return {(app_folder(path), os.path.splitext(os.path.basename(path))[0]): path
+    return {(app_folder(context, path), os.path.splitext(os.path.basename(path))[0]): path
             for path in map(str, files_found)
             if os.path.basename(os.path.dirname(path)) == 'image_manager_disk_cache'
             and path.endswith('.0')}
 
 
-def cached_attachment(database, url, images, source_paths):
+def cached_attachment(context, database, url, images, source_paths):
     """The media reference of the cached copy of a stored address, or ''."""
     if not url:
         return ''
     digest = hashlib.sha256(str(url).encode('utf-8')).hexdigest()
-    path = images.get((app_folder(database), digest))
+    path = images.get((app_folder(context, database), digest))
     if not path:
         return ''
     if path not in source_paths:
@@ -158,7 +159,7 @@ def get_burner(context):
 @artifact_processor
 def get_burner_communications(context):
     files_found = unique_files(context)
-    images = cached_images(files_found)
+    images = cached_images(context, files_found)
     data_list = []
     source_paths = databases(files_found, 'burners.db')
     for database in list(source_paths):
@@ -176,7 +177,7 @@ def get_burner_communications(context):
                 state = f'{state}, {_SEND_STATUSES[r[7]]}'
             url = r[8] or r[9]
             data_list.append((ms_to_utc(r[0]), _DIRECTIONS.get(r[1], r[1]), r[3] or '', r[2], r[4],
-                              cached_attachment(database, url, images, source_paths),
+                              cached_attachment(context, database, url, images, source_paths),
                               _TYPES.get(r[5], r[5]), state, url or '',
                               r[10], r[11] or ''))
     data_headers = (('Communication Time', 'datetime'), 'Communication Direction',

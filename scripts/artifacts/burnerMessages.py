@@ -17,7 +17,8 @@ __artifacts_v2__ = {
                  " row with the same number and is blank when there is none. State is as stored. DbMessage "
                  "keeps one for calls and voicemails only, so for a message in both stores a state missing "
                  "there is taken from MessageEntity. Voicemail Duration is in whole seconds as the app writes "
-                 "it. Group Sender is kept by MessageEntity only. pixel7a_a14 has no voicemail or group "
+                 "it. Group Sender is kept by MessageEntity only and is taken from there for a message in both "
+                 "stores. pixel7a_a14 has no voicemail or group "
                  "message, so Voicemail Transcription, Voicemail Duration (seconds) and Group Sender held no "
                  "value there; they come from the app's schema and code. The record layout the earlier version"
                  " of this artifact read (message, contactPhoneNumber and a numeric direction, 1 inbound and 2"
@@ -92,7 +93,7 @@ def _entity_messages(database):
 @artifact_processor
 def get_burnerMessages(context):
     files_found = unique_files(context)
-    images = cached_images(files_found)
+    images = cached_images(context, files_found)
     source_paths = databases(files_found, 'com.adhoclabs.burner.messages.db')
     entity_databases = databases(files_found, 'burnerDatabase.db')
     messages = []
@@ -103,34 +104,35 @@ def get_burnerMessages(context):
             mediaUrl, text, audioUrl, duration, transcription, NULL
             FROM DbMessage LEFT JOIN DbVoicemail ON DbVoicemail.id = DbMessage.id
         '''):
-            seen.add((app_folder(database), row[0]))
+            seen.add((app_folder(context, database), row[0]))
             messages.append((database, row))
 
     numbers = {}
     names = {}
-    entity_states = {}
+    entity_rows = {}
     for database in entity_databases:
-        folder = app_folder(database)
+        folder = app_folder(context, database)
         for record in json_records(database, 'BurnerEntity'):
             numbers[(folder, record.get('id'))] = record.get('phoneNumber')
         for record in json_records(database, 'ContactEntity'):
             names[(folder, record.get('phoneNumber'))] = record.get('name')
         for row in _entity_messages(database):
-            entity_states[(folder, row[0])] = row[6]
+            entity_rows[(folder, row[0])] = row
             if row[0] is None or (folder, row[0]) not in seen:
                 messages.append((database, row))
 
     source_paths = source_paths + entity_databases
     data_list = []
     for database, row in messages:
-        folder = app_folder(database)
+        folder = app_folder(context, database)
         url = row[8] or row[10]
+        entity = entity_rows.get((folder, row[0])) or row
         data_list.append((
             ms_to_utc(row[3]), _DIRECTIONS.get(row[4], row[4]), row[2], row[9] or '',
-            cached_attachment(database, url, images, source_paths), names.get((folder, row[2])) or '', row[5] or '',
-            row[6] or entity_states.get((folder, row[0])) or '',
+            cached_attachment(context, database, url, images, source_paths), names.get((folder, row[2])) or '', row[5] or '',
+            row[6] or entity[6] or '',
             numbers.get((folder, row[1])) or '', _READ.get(row[7], ''), url or '',
-            row[12] or '', '' if row[11] is None else row[11], row[13] or '',
+            row[12] or '', '' if row[11] is None else row[11], entity[13] or '',
         ))
     data_list.sort(key=lambda row: str(row[0]))
 

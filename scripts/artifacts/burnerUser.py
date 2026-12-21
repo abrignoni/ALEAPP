@@ -49,6 +49,7 @@ __artifacts_v2__ = {
 
 import json
 import os
+import struct
 import xml.etree.ElementTree as ET
 
 from google.protobuf.message import DecodeError
@@ -110,8 +111,8 @@ def get_burnerAccount(context):
         try:
             saved = _saved_user(path)
             user = json.loads(saved) if saved else None
-        except (OSError, ET.ParseError, DecodeError, ValueError, KeyError, TypeError,
-                AttributeError) as error:
+        except (OSError, ET.ParseError, DecodeError, ValueError, KeyError, IndexError, TypeError,
+                AttributeError, struct.error) as error:
             logfunc(f'Burner: could not read {os.path.basename(path)}: {error}')
             continue
         if not isinstance(user, dict):
