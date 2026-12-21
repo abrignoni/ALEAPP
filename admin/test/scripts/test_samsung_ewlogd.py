@@ -229,10 +229,70 @@ class SamsungEwlogdTest(unittest.TestCase):
     def test_processes_are_grouped(self):
         self.events(event(30014, [0, 5, 10100, 'com.example', 'service', 'x']),
                     event(30014, [10, 6, 1010100, 'com.example', 'service', 'x']),
-                    event(30014, [0, 7, 10100, 'com.example', 'service', 'x']), event(30014, [0]))
+                    event(30014, [0, 7, 10100, 'com.example', 'service', 'x']), event(30014, [0]),
+                    event(30014, [0, 8, 10100, ['x'], 'service', 'x']),
+                    event(30014, [['x'], 9, 10100, 'com.example', 'service', 'x']))
         rows = self.rows(ew.samsungEwlogdProcesses)
         self.assertEqual([row[2:] for row in rows], [('com.example', 2, 0), ('com.example', 1, 10)])
         self.assertEqual(rows[0][1] - rows[0][0], timedelta(seconds=2))
+
+    def test_an_event_with_a_value_of_another_type_is_skipped(self):
+        service = [0, 'com.example/.Call', 1, 'X', 33, 33, 0, 0, 0, 1, '', 4]
+        self.events(event(62000, 5), event(62000, 'Interaction with: 1a2b InputMethod (server), '),
+                    event(30100, [0, 5, *service[2:]]), event(30100, service),
+                    event(30023, [0, 5, 7, 900, 'remove task']), event(30023, [0, 5, 'com.example', 900, 'remove task']))
+        for artifact in (ew.samsungEwlogdTouches, ew.samsungEwlogdForegroundServices, ew.samsungEwlogdAppStops):
+            self.assertEqual(len(self.rows(artifact)), 1)
+
+    def test_touches_and_menu_items(self):
+        self.events(event(62000, 'Interaction with: 1a2b com.example/com.example.Main (server), '
+                                 '[Gesture Monitor] swipe (server), PointerEventDispatcher0 (server), '),
+                    event(62000, 'Interaction with: 1a2b InputMethod (server), '),
+                    event(62000, 'Interaction with: 1a2b Panel:com.example/com.example.Main (server), '),
+                    event(62000, 'Interaction with: 1a2b com.example.two (server), '),
+                    event(62000, 'Interaction with: [Gesture Monitor] swipe (server), '),
+                    event(62000, 'Interaction with: <none>'),
+                    event(50000, [0, 'Delete']), event(40000, [2, 5, 0, 15, 'com.example']))
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdTouches)],
+                         [('com.example', 'com.example/com.example.Main'), ('', 'InputMethod'),
+                          ('com.example', 'Panel:com.example/com.example.Main'), ('com.example.two', 'com.example.two')])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdMenuItems)], [('Delete',)])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdVolume)], [('Ring', 5, 0, 15, 'com.example')])
+
+    def test_suggested_replies_and_alerts(self):
+        key = '0|com.example|7|chat|10100'
+        self.events(event(27535, [key, 'key_text_replies', '[Yes, No]']),
+                    event(27535, [key, 'key_contextual_actions', '[action]']),
+                    event(27532, [key, 1, 1, 0]), event(27532, [key, 1, 11, 0]))
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdSuggestedReplies)],
+                         [('com.example', '[Yes, No]', '7', 'chat', '0')])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdNotifications)],
+                         [('Alerted (vibration, sound)', 'com.example', '', '', '', '', '7', 'chat', '0')])
+
+    def test_app_stops_and_services(self):
+        self.events(*(event(30023, [0, 5, 'com.example:remote', 900, reason]) for reason in (
+                        'stop com.example due to deletePackageX', 'stop com.example due to pkg removed',
+                        'stop com.example due to clear data', 'stop com.example due to from pid 12', 'remove task',
+                        'stop com.example due to start failure', 'empty #1')),
+                    *(event(tag, [0, 'com.example/.Call', 1, 'X', 33, 33, 0, 0, 468, 1, 'Y', 4])
+                      for tag in (30100, 30102)))
+        self.assertEqual([row[2:4] for row in self.rows(ew.samsungEwlogdAppStops)],
+                         [(name, 'com.example') for name in ('App removed', 'Package removed or replaced',
+                                                             'App data cleared', 'Force stopped', 'Task removed')])
+        self.assertEqual([row[2:-1] for row in self.rows(ew.samsungEwlogdForegroundServices)],
+                         [('Started', 'com.example', '.Call', '', 0), ('Stopped', 'com.example', '.Call', 468, 0)])
+
+    def test_contact_counts_list_changes_per_user(self):
+        short = 'cp_s: [CONTACT con({}) dat(9) acc({{phone(1)={}}}) trash_acc([phone:1])  trash(1) calls([{}]) Iso(US) uId({}) ]'
+        logs = 'logtype:100 cnt:3, logtype:300 cnt:4, logtype:999 cnt:5'
+        self.events(event(52002, short.format(2, 2, logs, 0)), event(52002, short.format(0, 0, '', 150)),
+                    event(52002, short.format(2, 2, logs, 0)), event(52002, short.format(1, 1, logs, 0)),
+                    event(52002, 'cp_q: [ uri = 1(usr: 0)]'),
+                    event(52002, 'contents_sample_state: [CONTACT contacts(1) data(9) accounts({phone(1)=1}) accounts '
+                                 'deleted({}) calls([logtype:1000 cnt:3]) countryIso(US) userId(0)  ]'))
+        rows = [row[2:9] + row[11:12] for row in self.rows(ew.samsungEwlogdContactCounts)]
+        self.assertEqual(rows, [(2, '', 3, '', 4, '', 1, '0'), (0, '', 0, '', 0, '', 1, '150'), (1, 2, 3, 3, 4, 4, 1, '0'),
+                                (1, 1, 3, 3, 0, 4, '', '0')])
 
     def test_no_zstd_decoder(self):
         self.add('ewlog0_1_1.log', newer((0, records(text('A', 'Airplane Mode Changed (true)')))))

@@ -12,17 +12,29 @@ __artifacts_v2__ = {
                  "Hickman (https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports "
                  "finding no public Samsung documentation of it. It was checked here on six test images, where every "
                  "chunk decoded. One row per file. Use it to see which period the other Samsung ewlogd artifacts can "
-                 "speak for. Buffer comes from the number in the file name: 0 main, 1 radio, 2 events, 3 system. First "
-                 "Record and Last Record are the lowest and highest record times in UTC. A first record years before "
-                 "the last one, seen on four of the six images, was written while the clock was wrong. Recorded UTC "
-                 "Offsets lists each offset stored in the file; the older form (cookbook_a11 and sharon_a13) stores "
-                 "none, and there the Recorded UTC Offsets column is blank on every row. Zero-Filled Bytes is the "
-                 "length of an end of the file holding only zeros, seen on anne_a15, cookbook_a11 and sharon_a14, "
-                 "where records may have been lost. Three cookbook_a11 files hold only zeros and one samsungs20_a13 "
-                 "file is empty; their rows show 0 records. The Parts Not Read column held one value, 0, on every row "
-                 "of the six images. Logs of the same names can also sit in shared storage (media/0/log/ewlogd on "
-                 "s20fe_a13, where three of six equal the ones in data/log/ewlogd and three are shorter); they have "
-                 "their own rows here.",
+                 "speak for. Buffer comes from the number in the file name: 0 main, 1 radio, 2 events, 3 system. "
+                 "First Record and Last Record are the lowest and highest record times in UTC. A first record years "
+                 "before the last one, seen on four of the six images, was written while the clock was wrong. "
+                 "Recorded UTC Offsets lists each offset stored in the file; the older form (cookbook_a11 and "
+                 "sharon_a13) stores none, and there the Recorded UTC Offsets column is blank on every row. "
+                 "Zero-Filled Bytes is the length of an end of the file holding only zeros, seen on anne_a15, "
+                 "cookbook_a11 and sharon_a14, where records may have been lost. Three cookbook_a11 files hold only "
+                 "zeros and one samsungs20_a13 file is empty; their rows show 0 records. The Parts Not Read column "
+                 "held one value, 0, on every row of the six images. Logs of the same names can also sit in shared "
+                 "storage (media/0/log/ewlogd on s20fe_a13, where three of six equal the ones in data/log/ewlogd and "
+                 "three are shorter); they have their own rows here. The other Samsung ewlogd artifacts report "
+                 "chosen entries, and this list of what they leave out is not complete. Most lines of the text "
+                 "buffers (main, radio and system) are left out: on the six images those hold only warnings and "
+                 "errors, among them the SIP and network time lines of the radio buffer, seen on anne_a15 only. The "
+                 "larger groups left out of the events buffer are process deaths and freezes, the steps of opening "
+                 "and closing app screens, window focus, notification panel events, mass notification removals, idle "
+                 "phases, boot progress, steps of unlocking a user, mobile service state, push connection events, "
+                 "storage state, battery, temperature, memory, jobs, crashes, Google service connections, account "
+                 "sync, samples of changes made to the contacts, call log and voicemail stores (cookbook_a11 and "
+                 "samsungs20_a13), app messages shown on screen, whose logged text is three characters long, and "
+                 "most categories of sysui_multi_action. Events of category 1729, which Android's source names for "
+                 "an emergency dialer call, carry a setting's name and value on three images, so Android's name for "
+                 "a category may not hold on Samsung.",
         "sample_data": {
             "anne_a15": "Android 15 | 53 rows",
             "cookbook_a11": "Android 11 | 241 rows",
@@ -339,8 +351,8 @@ __artifacts_v2__ = {
     },
     "samsungEwlogdNotifications": {
         "name": "Samsung ewlogd - Notifications",
-        "description": "Notifications posted, updated, tapped and removed according to the Samsung ewlogd events "
-                       "log, with the app, channel, category and shortcut.",
+        "description": "Notifications posted, updated, alerted, tapped and removed according to the Samsung ewlogd "
+                       "events log, with the app, channel, category and shortcut.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-20",
         "last_update_date": "2026-12-20",
@@ -358,28 +370,32 @@ __artifacts_v2__ = {
                  "status 0 and 1; Android writes 1 when the same notification already exists "
                  "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/notification/NotificationManagerService.java#L7780-L7789). "
                  "An app can add a new message by updating a notification it already posted, and it can also update "
-                 "one for other reasons. Tapped is notification_clicked, Button tapped is "
+                 "one for other reasons. Alerted is a notification_alert event with 1 for vibration, sound or light "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/notification/NotificationManagerService.java#L8393); "
+                 "Samsung also logs other numbers there, whose meaning is not established, and an event holding one "
+                 "is left out. That Samsung's 1 means the same as Android's was not confirmed. Light was 0 on every "
+                 "event of the six images. Tapped is notification_clicked, Button tapped is "
                  "notification_action_clicked, and Removed is notification_canceled. Removal Reason is Android's "
                  "name for the logged number "
                  "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/core/java/android/service/notification/NotificationListenerService.java#L229-L280): "
                  "Canceled by user is a swipe or similar on one notification, Click a removal because it was tapped, "
                  "App canceled one the app itself removed. A number with no name there is shown as logged. Channel, "
-                 "Shortcut and Category come from the text Android logs for the notification; they are blank on taps "
-                 "and removals, which carry no such text. That text holds no title or message. Shortcut is an "
-                 "identifier chosen by the app; some apps put a conversation or contact in it. Notification ID and "
-                 "Tag are set by whoever posted the notification, usually the app, and are reused, so equal values "
-                 "on two rows do not prove one notification. Android itself posts some group summaries. Android "
-                 "normally leaves posts by its own download provider out of this log. Android User is the user "
-                 "number, and -1 stands for all users. No Shortcut was logged on s20fe_a13. The logs rotate and do "
-                 "not record every event, so no row is not evidence that nothing happened; Samsung ewlogd - Log "
+                 "Shortcut and Category come from the text Android logs for the notification; they are blank on "
+                 "alerts, taps and removals, which carry no such text. That text holds no title or message. Shortcut "
+                 "is an identifier chosen by the app; some apps put a conversation or contact in it. Notification ID "
+                 "and Tag are set by whoever posted the notification, usually the app, and are reused, so equal "
+                 "values on two rows do not prove one notification. Android itself posts some group summaries. "
+                 "Android normally leaves posts by its own download provider out of this log. Android User is the "
+                 "user number, and -1 stands for all users. No Shortcut was logged on s20fe_a13. The logs rotate and "
+                 "do not record every event, so no row is not evidence that nothing happened; Samsung ewlogd - Log "
                  "Files shows the period each log covers.",
         "sample_data": {
-            "anne_a15": "Android 15 | 19824 rows",
-            "cookbook_a11": "Android 11 | 32291 rows",
+            "anne_a15": "Android 15 | 21193 rows",
+            "cookbook_a11": "Android 11 | 32367 rows",
             "s20fe_a13": "Android 13 | 2390 rows",
-            "samsungs20_a13": "Android 13 | 6949 rows",
-            "sharon_a13": "Android 13 | 21000 rows",
-            "sharon_a14": "Android 14 | 20574 rows",
+            "samsungs20_a13": "Android 13 | 7244 rows",
+            "sharon_a13": "Android 13 | 22008 rows",
+            "sharon_a14": "Android 14 | 21154 rows",
             "falken_a326u_a13": "Android 13 | 0 rows",
             "adams_ss135dl_a13": "Android 13 | 0 rows",
             "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
@@ -837,6 +853,347 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "clock",
     },
+    "samsungEwlogdTouches": {
+        "name": "Samsung ewlogd - Screen Touches and Keys",
+        "description": "The app window, keyboard or system panel that received touches or key presses, from the "
+                       "Samsung ewlogd events log.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-20",
+        "requirements": "Python 3.14 or later, or the zstd package",
+        "category": "Device Activity",
+        "notes": "Read from the events buffer in the ewlog files under log/ewlogd on the data partition. The format "
+                 "was described by Josh Hickman "
+                 "(https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports finding no "
+                 "public Samsung documentation of it. Timestamp is the record's own time in UTC. Recorded UTC Offset "
+                 "is the one stored with the chunk that holds the record; logs of the older form (cookbook_a11 and "
+                 "sharon_a13) store none, and there the Recorded UTC Offset column is blank on every row. The post "
+                 "reports that a zero offset, shown here as +00:00, is also stored when the phone had not yet "
+                 "determined the time or its zone. A record written while the clock was wrong can carry a date years "
+                 "off, seen in the log files of four of the six images. One row per input_interaction event. Android "
+                 "writes it when a touch or key press goes to a different set of windows than the one before "
+                 "(https://android.googlesource.com/platform/frameworks/native/+/bfcf75076e562945bae131a4929f29a90d0d2481/services/inputflinger/dispatcher/InputDispatcher.cpp#3433), "
+                 "so more touches in the same window give no row, and Timestamp is the first of them. Window is the "
+                 "name of the window as logged, usually an app and its screen; App is the package read from it, "
+                 "blank when the name holds none. InputMethod is the on-screen keyboard, NotificationShade the "
+                 "notification panel and the lock screen, and NavigationBar0 the navigation bar "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/core/java/android/inputmethodservice/InputMethodService.java#L1629, "
+                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java#L254, "
+                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBar.java#L1705). "
+                 "Bouncer is Android's word for the passcode screen (BOUNCER in metrics_constants.proto); no source "
+                 "was found for Samsung's window of that name. Gesture monitors and the pointer dispatcher, which "
+                 "receive touches meant for other windows, and the wallpaper, which gets touches on the home screen, "
+                 "are left out, and events with no other window have no row. Row by row this shows the screen or "
+                 "keys were used, not who used them. The log does not say what was typed or where the screen was "
+                 "touched, a touch can be unintended, and software can send touches too. cookbook_a11 has no such "
+                 "events. The logs rotate and do not record every event, so no row is not evidence that nothing "
+                 "happened; Samsung ewlogd - Log Files shows the period each log covers.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 1676 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "s20fe_a13": "Android 13 | 1362 rows",
+            "samsungs20_a13": "Android 13 | 3457 rows",
+            "sharon_a13": "Android 13 | 2340 rows",
+            "sharon_a14": "Android 14 | 1172 rows",
+            "falken_a326u_a13": "Android 13 | 0 rows",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+        },
+        "paths": ('*/log/ewlogd/ewlog*',),
+        "output_types": "standard",
+        "artifact_icon": "mouse-pointer",
+    },
+    "samsungEwlogdSuggestedReplies": {
+        "name": "Samsung ewlogd - Suggested Replies",
+        "description": "Replies the phone suggested for a notification, such as an incoming message, from the "
+                       "Samsung ewlogd events log.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-20",
+        "requirements": "Python 3.14 or later, or the zstd package",
+        "category": "Messaging",
+        "notes": "Read from the events buffer in the ewlog files under log/ewlogd on the data partition. The format "
+                 "was described by Josh Hickman "
+                 "(https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports finding no "
+                 "public Samsung documentation of it. Timestamp is the record's own time in UTC. Recorded UTC Offset "
+                 "is the one stored with the chunk that holds the record; logs of the older form (cookbook_a11 and "
+                 "sharon_a13) store none, and there the Recorded UTC Offset column is blank on every row. The post "
+                 "reports that a zero offset, shown here as +00:00, is also stored when the phone had not yet "
+                 "determined the time or its zone. A record written while the clock was wrong can carry a date years "
+                 "off, seen in the log files of four of the six images. One row per notification_adjusted event of "
+                 "the text replies kind, which Android writes when its notification assistant attaches suggested "
+                 "replies to a notification "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/notification/NotificationRecord.java#L725-L729). "
+                 "The suggestions are made by the phone, so they hint at what the notification said, but they are "
+                 "not its text and nobody wrote them. On the four images with rows, every row is from a messaging "
+                 "app. A row does not show that a suggestion was seen or used. Suggested Replies is the list as "
+                 "logged. Notification ID and Tag are the ones of the notification, as in Samsung ewlogd - "
+                 "Notifications. The same notification and list can be logged more than once. Android User was 0 on "
+                 "every row of the six images. cookbook_a11 and s20fe_a13 have no such events. The logs rotate and "
+                 "do not record every event, so no row is not evidence that nothing happened; Samsung ewlogd - Log "
+                 "Files shows the period each log covers.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 107 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "s20fe_a13": "Android 13 | 0 rows",
+            "samsungs20_a13": "Android 13 | 20 rows",
+            "sharon_a13": "Android 13 | 206 rows",
+            "sharon_a14": "Android 14 | 86 rows",
+            "falken_a326u_a13": "Android 13 | 0 rows",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+        },
+        "paths": ('*/log/ewlogd/ewlog*',),
+        "output_types": "standard",
+        "artifact_icon": "message-square",
+    },
+    "samsungEwlogdMenuItems": {
+        "name": "Samsung ewlogd - Menu Items Chosen",
+        "description": "Titles of menu items chosen in app screens, such as Send or Delete, from the Samsung ewlogd "
+                       "events log.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-20",
+        "requirements": "Python 3.14 or later, or the zstd package",
+        "category": "Device Activity",
+        "notes": "Read from the events buffer in the ewlog files under log/ewlogd on the data partition. The format "
+                 "was described by Josh Hickman "
+                 "(https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports finding no "
+                 "public Samsung documentation of it. Timestamp is the record's own time in UTC. Recorded UTC Offset "
+                 "is the one stored with the chunk that holds the record; logs of the older form (cookbook_a11 and "
+                 "sharon_a13) store none, and there the Recorded UTC Offset column is blank on every row. The post "
+                 "reports that a zero offset, shown here as +00:00, is also stored when the phone had not yet "
+                 "determined the time or its zone. A record written while the clock was wrong can carry a date years "
+                 "off, seen in the log files of four of the six images. One row per menu_item_selected event, which "
+                 "Android writes when an item of a screen's options menu or of a context menu (as after a long "
+                 "press) is chosen "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/core/java/android/app/Activity.java#L4517-L4545). "
+                 "Title is the item's text as logged. The event does not name the app; Samsung ewlogd - Activities "
+                 "Resumed can show which screen was in front. A menu an app draws itself gives no row. Title can be "
+                 "blank, seen once, on sharon_a13. A row does not show that the action was completed. Every row on "
+                 "the six images came from an options menu. The logs rotate and do not record every event, so no row "
+                 "is not evidence that nothing happened; Samsung ewlogd - Log Files shows the period each log covers.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 1 row",
+            "cookbook_a11": "Android 11 | 7 rows",
+            "s20fe_a13": "Android 13 | 3 rows",
+            "samsungs20_a13": "Android 13 | 8 rows",
+            "sharon_a13": "Android 13 | 16 rows",
+            "sharon_a14": "Android 14 | 4 rows",
+            "falken_a326u_a13": "Android 13 | 0 rows",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+        },
+        "paths": ('*/log/ewlogd/ewlog*',),
+        "output_types": "standard",
+        "artifact_icon": "menu",
+    },
+    "samsungEwlogdVolume": {
+        "name": "Samsung ewlogd - Volume Changes",
+        "description": "Changes of the media, ring, call and other volumes, with what asked for them, from the "
+                       "Samsung ewlogd events log.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-20",
+        "requirements": "Python 3.14 or later, or the zstd package",
+        "category": "Device Activity",
+        "notes": "Read from the events buffer in the ewlog files under log/ewlogd on the data partition. The format "
+                 "was described by Josh Hickman "
+                 "(https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports finding no "
+                 "public Samsung documentation of it. Timestamp is the record's own time in UTC. Recorded UTC Offset "
+                 "is the one stored with the chunk that holds the record; logs of the older form (cookbook_a11 and "
+                 "sharon_a13) store none, and there the Recorded UTC Offset column is blank on every row. The post "
+                 "reports that a zero offset, shown here as +00:00, is also stored when the phone had not yet "
+                 "determined the time or its zone. A record written while the clock was wrong can carry a date years "
+                 "off, seen in the log files of four of the six images. One row per volume_changed event "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/audio/AudioService.java#L8597-L8604), "
+                 "with the levels before and after and the highest level. Caller is the package or part of Android "
+                 "that asked for the change, as logged. Android also changes volumes on its own, as when a Bluetooth "
+                 "device connects, so a row does not show that a person pressed a key. Volumes that follow another "
+                 "one are not logged. Highest Level was 15 on every row on anne_a15, s20fe_a13, samsungs20_a13 and "
+                 "sharon_a14, and on samsungs20_a13 Volume was Media on every row. The logs rotate and do not record "
+                 "every event, so no row is not evidence that nothing happened; Samsung ewlogd - Log Files shows the "
+                 "period each log covers.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 98 rows",
+            "cookbook_a11": "Android 11 | 30 rows",
+            "s20fe_a13": "Android 13 | 58 rows",
+            "samsungs20_a13": "Android 13 | 31 rows",
+            "sharon_a13": "Android 13 | 34 rows",
+            "sharon_a14": "Android 14 | 72 rows",
+            "falken_a326u_a13": "Android 13 | 0 rows",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+        },
+        "paths": ('*/log/ewlogd/ewlog*',),
+        "output_types": "standard",
+        "artifact_icon": "volume-2",
+    },
+    "samsungEwlogdAppStops": {
+        "name": "Samsung ewlogd - Apps Updated, Removed, Cleared or Closed",
+        "description": "Processes ended because an app was installed, updated, removed, had its data cleared, was "
+                       "force stopped or had its task removed, from the Samsung ewlogd events log.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-20",
+        "requirements": "Python 3.14 or later, or the zstd package",
+        "category": "Installed Apps",
+        "notes": "Read from the events buffer in the ewlog files under log/ewlogd on the data partition. The format "
+                 "was described by Josh Hickman "
+                 "(https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports finding no "
+                 "public Samsung documentation of it. Timestamp is the record's own time in UTC. Recorded UTC Offset "
+                 "is the one stored with the chunk that holds the record; logs of the older form (cookbook_a11 and "
+                 "sharon_a13) store none, and there the Recorded UTC Offset column is blank on every row. The post "
+                 "reports that a zero offset, shown here as +00:00, is also stored when the phone had not yet "
+                 "determined the time or its zone. A record written while the clock was wrong can carry a date years "
+                 "off, seen in the log files of four of the six images. Rows come from am_kill events, which Android "
+                 "writes when it ends a running process and which hold a reason. An app with no process running at "
+                 "that moment gives no row, and one with several gives several. App is the package named in the "
+                 "reason. Process is the process ended, which can belong to another app, as when an update of Google "
+                 "Play services ends an app that was using it. On Task removed rows, where the reason names no "
+                 "package, App is the process name before any colon, which is usually the package. Reason is the "
+                 "text as logged and Event is this module's label for it. App removed: the package manager was "
+                 "deleting the package "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/pm/DeletePackageHelper.java#L241-L242). "
+                 "Package removed or replaced: Android was told the package was removed "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/am/ActivityManagerService.java#L14668-L14676), "
+                 "which also happens in an update; the rows on the six images are all of Google Play services and "
+                 "the Play Store. App installed or updated: an install of the package was under way "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/pm/InstallPackageHelper.java#L1578-L1580). "
+                 "App data cleared: the app's data was being cleared "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/am/ActivityManagerService.java#L3539, "
+                 "https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/pm/PackageManagerService.java#L4736). "
+                 "Force stopped: a program allowed to force stop apps asked Android to stop this one "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/am/ActivityManagerService.java#L3833). "
+                 "Task removed: the app's task was removed, as when it is closed from the recent apps screen "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/am/ActivityManagerService.java#L17838-L17853). "
+                 "The system and apps can do all of these without the user, so a row does not show who did it: on "
+                 "the six images every App data cleared row is of one Facebook services package. On anne_a15 Event "
+                 "was App installed or updated on every row. Android User was 0 on every row on anne_a15, s20fe_a13, "
+                 "sharon_a13 and sharon_a14. The other reasons are left out; most of them are Android ending empty "
+                 "processes. The logs rotate and do not record every event, so no row is not evidence that nothing "
+                 "happened; Samsung ewlogd - Log Files shows the period each log covers.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 95 rows",
+            "cookbook_a11": "Android 11 | 150 rows",
+            "s20fe_a13": "Android 13 | 219 rows",
+            "samsungs20_a13": "Android 13 | 220 rows",
+            "sharon_a13": "Android 13 | 168 rows",
+            "sharon_a14": "Android 14 | 118 rows",
+            "falken_a326u_a13": "Android 13 | 0 rows",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+        },
+        "paths": ('*/log/ewlogd/ewlog*',),
+        "output_types": "standard",
+        "artifact_icon": "trash-2",
+    },
+    "samsungEwlogdForegroundServices": {
+        "name": "Samsung ewlogd - Foreground Services",
+        "description": "Foreground services started and stopped, with the app and service name, from the Samsung "
+                       "ewlogd events log.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-20",
+        "requirements": "Python 3.14 or later, or the zstd package",
+        "category": "Device Activity",
+        "notes": "Read from the events buffer in the ewlog files under log/ewlogd on the data partition. The format "
+                 "was described by Josh Hickman "
+                 "(https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports finding no "
+                 "public Samsung documentation of it. Timestamp is the record's own time in UTC. Recorded UTC Offset "
+                 "is the one stored with the chunk that holds the record; logs of the older form (cookbook_a11 and "
+                 "sharon_a13) store none, and there the Recorded UTC Offset column is blank on every row. The post "
+                 "reports that a zero offset, shown here as +00:00, is also stored when the phone had not yet "
+                 "determined the time or its zone. A record written while the clock was wrong can carry a date years "
+                 "off, seen in the log files of four of the six images. Rows come from the "
+                 "am_foreground_service_start and am_foreground_service_stop events "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/am/ActiveServices.java#L8146-L8171). "
+                 "A foreground service is work an app keeps running, for which Android requires a notification, such "
+                 "as a call or navigation, and the service's name often says which. On anne_a15 and sharon_a14 most "
+                 "rows are of one System UI service, named EdgeLightingForegroundService. Duration is the time "
+                 "Android logged for the service at its stop, and is blank on starts. The service's name is the "
+                 "developer's, and a service can start without the user. Android User was 0 on every row on "
+                 "anne_a15, s20fe_a13, sharon_a13 and sharon_a14. cookbook_a11 has no such events. The logs rotate "
+                 "and do not record every event, so no row is not evidence that nothing happened; Samsung ewlogd - "
+                 "Log Files shows the period each log covers.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 2956 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "s20fe_a13": "Android 13 | 105 rows",
+            "samsungs20_a13": "Android 13 | 397 rows",
+            "sharon_a13": "Android 13 | 5206 rows",
+            "sharon_a14": "Android 14 | 3852 rows",
+            "falken_a326u_a13": "Android 13 | 0 rows",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+        },
+        "paths": ('*/log/ewlogd/ewlog*',),
+        "output_types": "standard",
+        "artifact_icon": "activity",
+    },
+    "samsungEwlogdContactCounts": {
+        "name": "Samsung ewlogd - Contact and Call Log Counts",
+        "description": "Number of contacts, call log entries and message log entries each time one changed, from a "
+                       "summary in the Samsung ewlogd events log.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-20",
+        "requirements": "Python 3.14 or later, or the zstd package",
+        "category": "Calls & Contacts",
+        "notes": "Read from the events buffer in the ewlog files under log/ewlogd on the data partition. The format "
+                 "was described by Josh Hickman "
+                 "(https://thebinaryhick.blog/2026/12/19/samsung-logs-starting-from-zero/), who reports finding no "
+                 "public Samsung documentation of it. Timestamp is the record's own time in UTC. Recorded UTC Offset "
+                 "is the one stored with the chunk that holds the record; logs of the older form (cookbook_a11 and "
+                 "sharon_a13) store none, and there the Recorded UTC Offset column is blank on every row. The post "
+                 "reports that a zero offset, shown here as +00:00, is also stored when the phone had not yet "
+                 "determined the time or its zone. A record written while the clock was wrong can carry a date years "
+                 "off, seen in the log files of four of the six images. The content_query_sample events hold a "
+                 "summary written under the user ID that Samsung's contacts provider shares with three other system "
+                 "packages. A row is added when a count, the account list or the log type list differs from the "
+                 "summary before it for that Android user, and the Previous columns hold the earlier numbers. No "
+                 "Samsung documentation of the summary was found, so the last one was compared with contacts2.db and "
+                 "calllog.db, read with their write-ahead logs. On cookbook_a11, samsungs20_a13 and sharon_a13 "
+                 "Contacts equals the rows of the contacts table, and each account's number equals its raw contacts "
+                 "not in trash. The trash count was compared on cookbook_a11 (0) and sharon_a13 (1) and agreed. The "
+                 "call log counts by log type equal calllog.db on samsungs20_a13 and sharon_a13. On s20fe_a13 the "
+                 "summary and both databases were empty. On cookbook_a11 the last summary counts 398 call log "
+                 "entries and calllog.db holds 82, with the table's row ID sequence also at 398, so entries were "
+                 "removed after that summary. A lower number than before does not say who or what removed the "
+                 "entries. The older form of the summary (cookbook_a11) spells out contacts, data, accounts and "
+                 "calls, and the newer form shortens the same words. Contact Accounts lists, as logged, each "
+                 "account's type, a number in parentheses that equals the account's row ID in contacts2.db on the "
+                 "three images compared, and its count. Contacts in Trash is blank when the summary does not name "
+                 "any. Call Entries and Message Entries add up the call log's entries by log type; which types are "
+                 "calls and which are messages comes from Samsung's contacts provider, as given in the notes of "
+                 "ALEAPP's Call logs artifact. Log Types is the list as logged, and types in neither group appear "
+                 "only there. Message entries are those of the call log database, not of the messages app. Android "
+                 "user 150, seen on cookbook_a11 and samsungs20_a13, logged only zeros. On s20fe_a13 Call Entries "
+                 "was 0 on every row, and on s20fe_a13 and sharon_a13 Android User was 0 on every row. anne_a15 and "
+                 "sharon_a14 have no such events. The logs rotate and do not record every event, so no row is not "
+                 "evidence that nothing happened; Samsung ewlogd - Log Files shows the period each log covers.",
+        "sample_data": {
+            "anne_a15": "Android 15 | 0 rows",
+            "cookbook_a11": "Android 11 | 88 rows",
+            "s20fe_a13": "Android 13 | 4 rows",
+            "samsungs20_a13": "Android 13 | 17 rows",
+            "sharon_a13": "Android 13 | 47 rows",
+            "sharon_a14": "Android 14 | 0 rows",
+            "falken_a326u_a13": "Android 13 | 0 rows",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+        },
+        "paths": ('*/log/ewlogd/ewlog*',),
+        "output_types": "standard",
+        "artifact_icon": "users",
+    },
 }
 
 import collections
@@ -898,6 +1255,9 @@ _NOTIFICATION_ENQUEUE, _NOTIFICATION_CLICKED, _NOTIFICATION_ACTION, _NOTIFICATIO
 _DEVICE_IDLE, _STREAM_DEVICES, _NTP_SUCCESS, _NTP_FAILURE = 34000, 40001, 50080, 50081
 # https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/am/EventLogTags.logtags
 _PROC_START, _USER_STATE = 30014, 30051
+_KILL, _SERVICE_START, _SERVICE_STOP = 30023, 30100, 30102
+_NOTIFICATION_ALERT, _NOTIFICATION_ADJUSTED, _VOLUME_CHANGED, _MENU_ITEM = 27532, 27535, 40000, 50000
+_QUERY_SAMPLE, _INPUT_INTERACTION = 52002, 62000
 # https://android.googlesource.com/platform/frameworks/opt/telephony/+/52d0b0676df388247e4399ef7b14695018519335/src/java/com/android/internal/telephony/EventLogTags.logtags#81
 _RAT_SWITCHED = 50123
 # https://android.googlesource.com/platform/packages/apps/Settings/+/9bbd0af7052326fd01be2d4429592c96818de2bf/src/com/android/settings/EventLogTags.logtags#5
@@ -939,7 +1299,9 @@ _MULTI_ACTIONS = {_BOUNCER, _BIOMETRIC_AUTH, _CAMERA_EVENT, _WIFI_CONNECT, _BLUE
 _EVENT_TAGS = {_NEW_INTENT, _CREATE_ACTIVITY, _SET_RESUMED, _KEYGUARD, _BATTERY_STATUS, _SCREEN_TOGGLED,
                _INTERCEPT_POWER, _BOOT_START, _NOTIFICATION_ENQUEUE, _NOTIFICATION_CLICKED, _NOTIFICATION_ACTION,
                _NOTIFICATION_CANCELED, _DEVICE_IDLE, _STREAM_DEVICES, _NTP_SUCCESS, _NTP_FAILURE, _PROC_START,
-               _USER_STATE, _RAT_SWITCHED, _LOCK_SCREEN_TYPE, _MULTI_ACTION, *_BACKUP_EVENTS}
+               _USER_STATE, _RAT_SWITCHED, _LOCK_SCREEN_TYPE, _MULTI_ACTION, _KILL,
+               _SERVICE_START, _SERVICE_STOP, _NOTIFICATION_ALERT, _NOTIFICATION_ADJUSTED, _VOLUME_CHANGED, _MENU_ITEM,
+               _QUERY_SAMPLE, _INPUT_INTERACTION, *_BACKUP_EVENTS}
 # BatteryManager.BATTERY_PLUGGED_*
 _PLUGGED = {0: 'Charger disconnected', 1: 'Charger connected (AC)', 2: 'Charger connected (USB)',
             4: 'Charger connected (wireless)', 8: 'Charger connected (dock)'}
@@ -1096,7 +1458,7 @@ def _rows(context, select):
     for entry in entries:
         try:
             columns = select(entry)
-        except (IndexError, TypeError, ValueError):   # an event with fewer or other values than the ones known
+        except (AttributeError, IndexError, TypeError, ValueError):   # an event with fewer or other values than the ones known
             skipped += 1
             continue
         if columns:
@@ -1257,6 +1619,14 @@ _NOTIFICATION = re.compile(r'(?s)Notification\(channel=(.*?) shortcut=(.*?) cont
 _KEY_TAG = re.compile(r'(?s)(.*)\|\d+(?:\|[^|]*)?')
 
 
+def _notification_key(key):
+    """Package, ID, tag and Android user of a StatusBarNotification key: user|package|id|tag|uid, and a group key
+    after it on some group summaries."""
+    user, package, number, rest = key.split('|', 3)
+    tag = _KEY_TAG.fullmatch(rest)
+    return package, number, _null(tag[1] if tag else rest), user
+
+
 @artifact_processor
 def samsungEwlogdNotifications(context):
     data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', 'Event', 'App', 'Removal Reason', 'Channel',
@@ -1274,13 +1644,17 @@ def samsungEwlogdNotifications(context):
             event = {0: 'Posted', 1: 'Updated'}.get(status, f'Status {status}')
             return (event, package, '', _null(channel), category[1] if category else '', _null(shortcut), number,
                     _null(tag), user)
+        if entry.tag == _NOTIFICATION_ALERT:
+            how = [name for name, given in zip(('vibration', 'sound', 'light'), values[1:4]) if given == 1]
+            if not how or not all(given in (0, 1) for given in values[1:4]):
+                return None
+            package, number, tag, user = _notification_key(values[0])
+            return f"Alerted ({', '.join(how)})", package, '', '', '', '', number, tag, user
         if entry.tag in events:
-            # StatusBarNotification.key(): user|package|id|tag|uid, and a group key after it on some group summaries
-            user, package, number, rest = values[0].split('|', 3)
-            tag = _KEY_TAG.fullmatch(rest)
+            package, number, tag, user = _notification_key(values[0])
             reason = values[1] if entry.tag == _NOTIFICATION_CANCELED else ''
             return (events[entry.tag], package, _REMOVAL_REASONS.get(reason, reason), '', '', '', number,
-                    _null(tag[1] if tag else rest), user)
+                    tag, user)
         return None
 
     data_list, sources = _rows(context, select)
@@ -1410,8 +1784,11 @@ def samsungEwlogdProcesses(context):
     files, entries = _read(context)
     starts = {}
     for entry in entries:
-        if entry.tag == _PROC_START and len(entry.message) > 3:
-            starts.setdefault((entry.message[3], entry.message[0]), []).append(entry.time)
+        if entry.tag != _PROC_START or len(entry.message) < 4:
+            continue
+        user, process = entry.message[0], entry.message[3]
+        if isinstance(user, int) and isinstance(process, str):
+            starts.setdefault((process, user), []).append(entry.time)
     data_list = [(_time(times[0]), _time(times[-1]), process, len(times), user)
                  for (process, user), times in starts.items()]
     return data_headers, data_list, '\n'.join(item.path for item in files)
@@ -1483,6 +1860,157 @@ def samsungEwlogdNetworkTime(context):
             server, error = entry.message[:2]
             return 'Failed', '', '', server, error
         return None
+
+    data_list, sources = _rows(context, select)
+    return data_headers, data_list, sources
+
+
+_WINDOW_ID = re.compile(r'^[0-9a-f]+ ')
+# package/screen, a package alone, or either after a prefix such as Panel:
+_WINDOW_APP = re.compile(r'(?:\w+:)?(android(?=/)|[A-Za-z]\w*(?:\.\w+)+)(?:/|$)')
+_EVERY_TOUCH = re.compile(r'\[Gesture Monitor\]|PointerEventDispatcher|com\.android\.systemui\.\S*[wW]allpaper|<none>')
+
+
+@artifact_processor
+def samsungEwlogdTouches(context):
+    data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', 'App', 'Window', 'Log File')
+
+    def select(entry):
+        if entry.tag != _INPUT_INTERACTION:
+            return None
+        names = [_WINDOW_ID.sub('', name.strip())
+                 for name in entry.message[0].removeprefix('Interaction with: ').split(' (server), ')]
+        names = [name for name in names if name and not _EVERY_TOUCH.match(name)]
+        apps = dict.fromkeys(match[1] for match in map(_WINDOW_APP.match, names) if match)
+        return (', '.join(apps), ', '.join(names)) if names else None
+
+    data_list, sources = _rows(context, select)
+    return data_headers, data_list, sources
+
+
+@artifact_processor
+def samsungEwlogdSuggestedReplies(context):
+    data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', 'App', 'Suggested Replies', 'Notification ID',
+                    'Tag', 'Android User', 'Log File')
+
+    def select(entry):
+        if entry.tag != _NOTIFICATION_ADJUSTED or entry.message[1] != 'key_text_replies':
+            return None
+        package, number, tag, user = _notification_key(entry.message[0])
+        return package, entry.message[2], number, tag, user
+
+    data_list, sources = _rows(context, select)
+    return data_headers, data_list, sources
+
+
+@artifact_processor
+def samsungEwlogdMenuItems(context):
+    data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', 'Title', 'Log File')
+
+    def select(entry):
+        if entry.tag != _MENU_ITEM:
+            return None
+        return (entry.message[1],)
+
+    data_list, sources = _rows(context, select)
+    return data_headers, data_list, sources
+
+
+# https://github.com/aosp-mirror/platform_frameworks_base/blob/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/media/java/android/media/AudioSystem.java#L80-L108
+_STREAMS = ('Voice call', 'System', 'Ring', 'Media', 'Alarm', 'Notification', 'Bluetooth SCO', 'System enforced', 'DTMF',
+            'Text to speech', 'Accessibility', 'Assistant')
+
+
+@artifact_processor
+def samsungEwlogdVolume(context):
+    data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', 'Volume', ('Previous Level', 'number'),
+                    ('New Level', 'number'), ('Highest Level', 'number'), 'Caller', 'Log File')
+
+    def select(entry):
+        if entry.tag != _VOLUME_CHANGED:
+            return None
+        stream, previous, current, highest, caller = entry.message[:5]
+        return _STREAMS[stream] if 0 <= stream < len(_STREAMS) else stream, previous, current, highest, caller
+
+    data_list, sources = _rows(context, select)
+    return data_headers, data_list, sources
+
+
+_STOP_REASON = re.compile(r'stop (\S+) due to (.*)')
+_STOP_EVENTS = {'deletePackageX': 'App removed', 'pkg removed': 'Package removed or replaced', 'clear data': 'App data cleared',
+                'clearApplicationUserData': 'App data cleared', 'installPackageLI': 'App installed or updated'}
+
+
+@artifact_processor
+def samsungEwlogdAppStops(context):
+    data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', 'Event', 'App', 'Process', 'Reason',
+                    'Android User', 'Log File')
+
+    def select(entry):
+        if entry.tag != _KILL:
+            return None
+        user, _, process, _, reason = entry.message[:5]
+        if reason == 'remove task':
+            return 'Task removed', process.partition(':')[0], process, reason, user
+        stop = _STOP_REASON.fullmatch(reason)
+        if not stop:
+            return None
+        event = 'Force stopped' if stop[2].startswith('from pid ') else _STOP_EVENTS.get(stop[2])
+        return (event, stop[1], process, reason, user) if event else None
+
+    data_list, sources = _rows(context, select)
+    return data_headers, data_list, sources
+
+
+@artifact_processor
+def samsungEwlogdForegroundServices(context):
+    data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', 'Event', 'App', 'Service',
+                    ('Duration (ms)', 'number'), 'Android User', 'Log File')
+
+    def select(entry):
+        if entry.tag not in (_SERVICE_START, _SERVICE_STOP):
+            return None
+        app, _, service = entry.message[1].partition('/')
+        stopped = entry.tag == _SERVICE_STOP
+        return ('Stopped' if stopped else 'Started', app, service, entry.message[8] if stopped else '',
+                entry.message[0])
+
+    data_list, sources = _rows(context, select)
+    return data_headers, data_list, sources
+
+
+_CONTACT_STATE = re.compile(r'(?s)\[CONTACT con(?:tacts)?\((\d+)\) dat(?:a)?\((\d+)\) acc(?:ounts)?\(\{(.*?)\}\)'
+                            r'(.*?) calls\(\[(.*?)\]\).*? (?:uId|userId)\((\d+)\)')
+_TRASH = re.compile(r'trash\((?:in_trash\()?(\d+)\)')
+_LOG_TYPE = re.compile(r'logtype:(\d+) cnt:(\d+)')
+# Named in the notes of the Call logs artifact (calllog.py), from Samsung's contacts provider
+_CALL_TYPES = {100, 110, 150, 500, 800, 900, 950, 1000, 1050, 1100, 1150, 1350, 1400, 1450, 1500}
+_MESSAGE_TYPES = {200, 250, 300, 350, 1250, 1300}
+
+
+@artifact_processor
+def samsungEwlogdContactCounts(context):
+    data_headers = (('Timestamp', 'datetime'), 'Recorded UTC Offset', ('Contacts', 'number'),
+                    ('Previous Contacts', 'number'), ('Call Entries', 'number'), ('Previous Call Entries', 'number'),
+                    ('Message Entries', 'number'), ('Previous Message Entries', 'number'), ('Contacts in Trash', 'number'),
+                    'Contact Accounts', 'Log Types', 'Android User', 'Log File')
+    last = {}
+
+    def select(entry):
+        match = entry.tag == _QUERY_SAMPLE and _CONTACT_STATE.search(entry.message[0])
+        if not match:
+            return None
+        contacts, _, accounts, more, logs, user = match.groups()
+        trash = _TRASH.search(more)
+        trash = int(trash[1]) if trash else ''
+        types = [(int(kind), int(count)) for kind, count in _LOG_TYPE.findall(logs)]
+        counts = (int(contacts), sum(count for kind, count in types if kind in _CALL_TYPES),
+                  sum(count for kind, count in types if kind in _MESSAGE_TYPES))
+        before, last[user] = last.get(user), (counts, trash, accounts, logs)
+        if before == last[user]:
+            return None
+        old = before[0] if before else ('', '', '')
+        return counts[0], old[0], counts[1], old[1], counts[2], old[2], trash, accounts, logs, user
 
     data_list, sources = _rows(context, select)
     return data_headers, data_list, sources
