@@ -201,12 +201,11 @@ import re
 import sqlite3
 import struct
 import zlib
-from pathlib import Path
 
 from Crypto.Cipher import AES
 
 from scripts.artifacts.storagePathViews import android_user, unique_files
-from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
+from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records, logfunc
 from scripts.sqlcipher_decrypt import decrypt_sqlcipher_db
 
 PACKAGE = 'org.thunderdog.challegram'
@@ -487,26 +486,18 @@ def _account_folders(context):
     return folders
 
 
-def _close_stores():
-    for store in _stores.values():
-        if store['connection'] is not None:
-            store['connection'].close()
-    _stores.clear()
-
-
 def _store(context, folder, files):
-    """Everything read from one account folder, once per report run: a new report folder starts
-    afresh and closes the connections of the run before it."""
+    """Everything read from one account folder, once per report run: a new report folder starts afresh."""
     report = context.get_report_folder()
     if report != _stores_run['report']:
-        _close_stores()
+        _stores.clear()
         _stores_run['report'] = report
     key = (files.get('binlog'), files.get('database'))
     if key in _stores:
         return _stores[key]
     relative = context.get_relative_path(folder)
     store = {'folder': os.path.basename(folder), 'relative': relative,
-             'user': android_user(relative), 'sources': [], 'my_id': None, 'state': '', 'connection': None,
+             'user': android_user(relative), 'sources': [], 'my_id': None, 'state': '', 'database': None,
              'users': {}, 'chats': {}, 'secret_users': {}}
     _stores[key] = store
     if 'binlog' not in files:
@@ -546,14 +537,11 @@ def _store(context, folder, files):
         return store
     if os.path.exists(files['database'] + '-wal'):
         store['sources'].append(files['database'] + '-wal')
-    try:
-        connection = sqlite3.connect(Path(os.path.abspath(output)).as_uri() + '?mode=ro&immutable=1', uri=True)
-        connection.execute('SELECT count(*) FROM sqlite_master').fetchone()
-    except (sqlite3.Error, ValueError) as error:
+    store['database'] = output
+    if _rows(store, 'SELECT count(*) FROM sqlite_master', 'decrypted database') is None:
+        store['database'] = None
         store['state'] = 'not read: the decrypted database does not open'
-        logfunc(f'Telegram X: {relative}/db.sqlite decrypted but did not open ({type(error).__name__})')
         return store
-    store['connection'] = connection
     store['state'] = 'read'
     _read_common(store)
     return store
@@ -571,28 +559,25 @@ def _tables(store):
     return None if rows is None else {name for (name,) in rows}
 
 
-def _rows(store, sql, what):
-    """All rows of a query on the account's database, or None (logged) when the query fails."""
-    try:
-        return store['connection'].execute(sql).fetchall()
-    except sqlite3.Error as error:
-        logfunc(f"Telegram X: {store['relative']}: the {what} could not be read ({type(error).__name__})")
-        return None
-
-
 def _stream(store, sql, what, failed):
-    """The rows of a query on the account's database, fetched in batches. When the query fails part way,
-    the failure is logged and True is appended to failed; the caller discards what it built from the rows."""
+    """The rows of a query on the decrypted copy, as get_sqlite_db_records reads them (opened read-only through
+    open_sqlite_db_readonly). When the query or a read fails, the failure is logged and True is appended to
+    failed; the caller discards what it built from the rows."""
     try:
-        cursor = store['connection'].execute(sql)
-        while True:
-            batch = cursor.fetchmany(500)
-            if not batch:
-                return
-            yield from batch
+        records = get_sqlite_db_records(store['database'], sql)
+        if isinstance(records, list):  # get_sqlite_db_records returns [] when the query fails, and logs why
+            raise sqlite3.OperationalError('the query failed')
+        yield from records
     except sqlite3.Error as error:
         logfunc(f"Telegram X: {store['relative']}: the {what} could not be read ({type(error).__name__})")
         failed.append(True)
+
+
+def _rows(store, sql, what):
+    """All rows of a query on the decrypted copy, or None (logged) when it fails."""
+    failed = []
+    rows = list(_stream(store, sql, what, failed))
+    return None if failed else rows
 
 
 def _read_common(store):
@@ -956,8 +941,7 @@ def telegram_x_accounts(context):
     for store in stores:
         user = store['users'].get(store['my_id']) or {}
         chats = messages = ''
-        connection = store['connection']
-        tables = _tables(store) if connection is not None else None
+        tables = _tables(store) if store['database'] is not None else None
         if tables is not None:
             ids = set()
             for table in ('dialogs', 'messages'):
@@ -988,8 +972,7 @@ def telegram_x_chats(context):
     stores = _stores_of(context)
     data_list = []
     for store in stores:
-        connection = store['connection']
-        if connection is None:
+        if store['database'] is None:
             continue
         tables = _tables(store)
         if tables is None:
@@ -1059,8 +1042,7 @@ def telegram_x_messages(context):
     data_list = []
     unread = no_chat = 0
     for store in stores:
-        connection = store['connection']
-        if connection is None:
+        if store['database'] is None:
             continue
         tables = _tables(store)
         if tables is None:

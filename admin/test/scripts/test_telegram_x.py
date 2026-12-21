@@ -6,6 +6,7 @@ invented.
 """
 import hashlib
 import collections
+import inspect
 import os
 import pathlib
 import shutil
@@ -339,12 +340,9 @@ class TelegramX(unittest.TestCase):
                                    get_relative_path=lambda p: pathlib.Path(p).relative_to(self.root).as_posix())
         with mock.patch.object(module, 'logfunc', lambda _: None):
             first = module.telegram_x_accounts.__wrapped__(context('report1'))[1]
-            old = list(module._stores.values())[0]['connection']  # pylint: disable=protected-access
             self._account(my_id=fixture.ALICE)  # the same paths now hold another account
             second = module.telegram_x_accounts.__wrapped__(context('report2'))[1]
         self.assertEqual((first[0][2], second[0][2]), (fixture.ME, fixture.ALICE))
-        with self.assertRaises(sqlite3.ProgrammingError):
-            old.execute('SELECT 1')
 
     def test_a_malformed_my_id_leaves_the_owner_unknown(self):
         files = self._account()
@@ -429,28 +427,37 @@ class TelegramX(unittest.TestCase):
         self.assertEqual(rows, [])
         self.assertTrue(any('tdlib: db.sqlite has no messages table' in line for line in log))
 
+    def _replace_queries(self, files, folder, replace):
+        """Run Accounts so the stores are built, then pass one account's get_sqlite_db_records results through
+        replace(records, query)."""
+        self._run('telegram_x_accounts', files)
+        target = next(s['database'] for s in module._stores.values()  # pylint: disable=protected-access
+                      if s['folder'] == folder)
+        real = module.get_sqlite_db_records
+
+        def records(path, query):
+            found = real(path, query)
+            return replace(found, query) if path == target else found
+
+        patcher = mock.patch.object(module, 'get_sqlite_db_records', records)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_a_messages_table_that_fails_part_way_lists_nothing_from_it(self):
         files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32)
-        self._run('telegram_x_accounts', files)
-        store = next(s for s in module._stores.values() if s['folder'] == 'tdlib')  # pylint: disable=protected-access
-        real = store['connection']
 
-        class Failing:
-            def __init__(self, cursor):
-                self.cursor, self.calls = cursor, 0
+        def replace(records, query):
+            if 'data FROM messages' not in query:
+                return records
 
-            def fetchmany(self, size):
-                self.calls += 1
-                if self.calls > 1:
-                    raise sqlite3.DatabaseError('database disk image is malformed')
-                return self.cursor.fetchmany(min(size, 2))
+            def failing():
+                for index, row in enumerate(records):
+                    if index == 2:
+                        raise sqlite3.DatabaseError('database disk image is malformed')
+                    yield row
+            return failing()
 
-        class Connection:
-            def execute(self, sql, *args):
-                cursor = real.execute(sql, *args)
-                return Failing(cursor) if 'data FROM messages' in sql else cursor
-
-        store['connection'] = Connection()
+        self._replace_queries(files, 'tdlib', replace)
         _, messages, _, log = self._run('telegram_x_messages', files)
         self.assertEqual({row[MESSAGE_HEADERS.index('Account Folder')] for row in messages}, {'tdlib1'})
         self.assertTrue(any('tdlib: the messages table could not be read (DatabaseError)' in line for line in log))
@@ -460,7 +467,6 @@ class TelegramX(unittest.TestCase):
         self.assertEqual({row[4]: row[7] for row in broken},
                          {row[4]: row[7] for row in chats if row[2] == 'tdlib1'})
         self.assertTrue(broken and all(row[0] == '' and row[1] == '' for row in broken))
-
 
     def test_chats_keep_message_only_chats_when_the_records_cannot_be_read(self):
         files = self._account(messages_table='no data', dialogs=(fixture.ALICE,))
@@ -552,49 +558,27 @@ class TelegramX(unittest.TestCase):
 
     def test_a_messages_schema_that_cannot_be_read_skips_only_that_account(self):
         files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32)
-        self._run('telegram_x_accounts', files)
-        store = next(s for s in module._stores.values() if s['folder'] == 'tdlib')  # pylint: disable=protected-access
-        real = store['connection']
 
-        class Connection:
-            def execute(self, sql, *args):
-                if sql.startswith('PRAGMA table_info(messages)'):
-                    raise sqlite3.DatabaseError('database disk image is malformed')
-                return real.execute(sql, *args)
+        def replace(records, query):
+            if query.startswith('PRAGMA table_info(messages)'):
+                raise sqlite3.DatabaseError('database disk image is malformed')
+            return records
 
-        store['connection'] = Connection()
+        self._replace_queries(files, 'tdlib', replace)
         _, messages, _, log = self._run('telegram_x_messages', files)
         self.assertEqual({row[MESSAGE_HEADERS.index('Account Folder')] for row in messages}, {'tdlib1'})
         self.assertTrue(any('tdlib: the messages table schema could not be read (DatabaseError)' in line
                             for line in log))
 
-
-    def _swap_connection(self, files, folder, execute):
-        """Run Accounts so the stores are built, then route one account's queries through execute(real, sql)."""
-        self._run('telegram_x_accounts', files)
-        store = next(s for s in module._stores.values() if s['folder'] == folder)  # pylint: disable=protected-access
-        real = store['connection']
-
-        class Connection:
-            def execute(self, sql, *args):
-                return execute(real, sql, *args)
-
-        store['connection'] = Connection()
-
     def test_a_schema_that_cannot_be_read_skips_only_that_account(self):
         files = self._account() + self._account(name='tdlib1', sqlite_key=b'L' * 32)
-
-        def execute(real, sql, *args):
-            if 'sqlite_master' in sql:
-                raise sqlite3.DatabaseError('database disk image is malformed')
-            return real.execute(sql, *args)
-
-        self._swap_connection(files, 'tdlib', execute)
+        # get_sqlite_db_records returns [] (and logs why) when a query fails
+        self._replace_queries(files, 'tdlib', lambda records, query: [] if 'sqlite_master' in query else records)
         for name, folder_column in (('telegram_x_messages', MESSAGE_HEADERS.index('Account Folder')),
                                     ('telegram_x_chats', 2)):
             _, rows, _, log = self._run(name, files)
             self.assertEqual({row[folder_column] for row in rows}, {'tdlib1'})
-            self.assertTrue(any('tdlib: the database schema could not be read (DatabaseError)' in line
+            self.assertTrue(any('tdlib: the database schema could not be read (OperationalError)' in line
                                 for line in log))
         _, accounts, _, _ = self._run('telegram_x_accounts', files)
         self.assertEqual({row[0]: (row[6], row[7]) for row in accounts}['tdlib'], ('', ''))
@@ -605,18 +589,12 @@ class TelegramX(unittest.TestCase):
         expected = sorted((row[col('Text')], row[col('Message ID')]) for row in self._run('telegram_x_messages', files)[1]
                           if row[col('Account Folder')] == 'tdlib')
 
-        class Floats:
-            def __init__(self, cursor):
-                self.cursor = cursor
+        def replace(records, query):
+            if 'ORDER BY dialog_id, message_id' not in query:
+                return records
+            return ((d, float(m) if isinstance(m, int) else m, s, b) for d, m, s, b in records)
 
-            def fetchmany(self, size):
-                return [(d, float(m) if isinstance(m, int) else m, s, b) for d, m, s, b in self.cursor.fetchmany(size)]
-
-        def execute(real, sql, *args):
-            cursor = real.execute(sql, *args)
-            return Floats(cursor) if 'ORDER BY dialog_id, message_id' in sql else cursor
-
-        self._swap_connection(files, 'tdlib', execute)
+        self._replace_queries(files, 'tdlib', replace)
         messages = self._run('telegram_x_messages', files)[1]
         self.assertEqual(sorted((row[col('Text')], row[col('Message ID')]) for row in messages
                                 if row[col('Account Folder')] == 'tdlib'), expected)
@@ -710,6 +688,30 @@ class TelegramX(unittest.TestCase):
         self.assertEqual(messages['Checked'][col('Decoding Note')], '')
         alice = [row for row in self._run('telegram_x_chats', files)[1] if row[4] == fixture.ALICE][0]
         self.assertEqual((alice[7], alice[0], alice[1]), (2, utc(fixture.T0 + 50), utc(fixture.T0)))
+
+
+    def test_the_decrypted_copy_is_read_only_through_get_sqlite_db_records(self):
+        files = self._account()
+        real = module.get_sqlite_db_records
+        paths = set()
+
+        def records(path, query):
+            paths.add(path)
+            return real(path, query)
+
+        self.assertNotIn('sqlite3.connect(', inspect.getsource(module))
+        with mock.patch.object(module, 'get_sqlite_db_records', records):
+            for name in ('telegram_x_accounts', 'telegram_x_chats', 'telegram_x_messages', 'telegram_x_users'):
+                self.assertTrue(self._run(name, files)[1])
+        self.assertEqual(len(paths), 1)
+        self.assertTrue(next(iter(paths)).startswith(str(self.root / 'report' / 'telegram_x_decrypted')))
+
+    def test_a_decrypted_copy_that_does_not_open_is_not_read(self):
+        files = self._account()
+        with mock.patch.object(module, 'get_sqlite_db_records', lambda path, query: []):
+            _, rows, _, log = self._run('telegram_x_accounts', files)
+        self.assertEqual(rows[0][5], 'not read: the decrypted database does not open')
+        self.assertTrue(any('the decrypted database could not be read' in line for line in log))
 
 
 
