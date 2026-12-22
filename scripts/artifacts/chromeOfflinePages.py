@@ -93,7 +93,7 @@ def get_chromeOfflinePages(context):
         file_found = str(file_found)
         if not os.path.basename(file_found) == 'OfflinePages.db':  # skip -journal and other files
             continue
-        if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
+        if 'app_sbrowser' not in file_found and '.magisk' in file_found and 'mirror' in file_found:
             continue  # Skip sbin/.magisk/mirror/data/.. , it should be duplicate data
         browser_name = browser_label(file_found)
         user = android_user(context.get_relative_path(file_found))

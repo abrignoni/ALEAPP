@@ -90,7 +90,7 @@ def get_chromeCookies(context):
         # Opera names its file 'cookies' in lowercase; -journal and other files are skipped
         if os.path.basename(file_found) not in ('Cookies', 'cookies'):
             continue
-        if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
+        if 'app_sbrowser' not in file_found and '.magisk' in file_found and 'mirror' in file_found:
             continue  # Skip sbin/.magisk/mirror/data/.. , it should be duplicate data
         browser_name = browser_label(file_found)
         user = android_user(context.get_relative_path(file_found))

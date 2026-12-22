@@ -83,6 +83,16 @@ class ChromiumUserColumns(unittest.TestCase):
                                  [('Chrome', '0'), ('Chrome', '10'), ('Samsung Internet', '0'),
                                   ('Chrome', ''), ('Chrome', '')])
 
+    def test_a_samsung_store_seen_only_under_a_magisk_mirror_is_read(self):
+        for artifact, name, create, row in STORES:
+            if artifact in (chromeDIPS.get_chromeDIPS, chromeCreditCards.get_chromeCreditCards):
+                continue  # DIPS skips every mirror; Web Data has no mirror rule
+            with self.subTest(artifact.__name__):
+                path = write(self.root / artifact.__name__ / f'sbin/.magisk/mirror/data/data/{SAMSUNG}' / name,
+                             create, [row])
+                rows, _ = self.read(artifact, [path])
+                self.assertEqual([r['Browser Name'] for r in rows], ['Samsung Internet'])
+
     def test_a_cookie_names_the_site_it_was_created_under(self):
         path = write(self.root / f'data/data/{CHROME}/Cookies', COOKIES + ', top_frame_site_key)', [
             (STORED, 'ad.example', 'n', 'v', STORED, 0, '/', 'https://news.example'),

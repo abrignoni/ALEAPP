@@ -88,7 +88,7 @@ def _media_history_files(context):
         file_found = str(file_found)
         if not file_found.endswith('Media History'):
             continue  # Skip all other files
-        if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
+        if 'app_sbrowser' not in file_found and '.magisk' in file_found and 'mirror' in file_found:
             continue  # Skip sbin/.magisk/mirror/data/.. , it should be duplicate data
         browser_name = browser_label(file_found)
         yield file_found, browser_name, android_user(context.get_relative_path(file_found))
