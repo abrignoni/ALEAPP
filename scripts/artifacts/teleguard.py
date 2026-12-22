@@ -4,16 +4,19 @@ __artifacts_v2__ = {
         "description": "Teleguard messenger messages",
         "author": "@abrignoni",
         "creation_date": "2024-01-09",
-        "last_update_date": "2026-08-21",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Is Edited? held 0 on every message row of every tested extraction. The column "
                  "is reported so a row with another value is visible "
                  "on an extraction that has one. Direction is derived by comparing the row's "
                  "sender with the local account's serverId from the service table and is blank "
-                 "when either is missing. Media is filled for rows of type MEDIA: for each key of "
-                 "the row's metadata files object it is the first matched file in the same app "
-                 "data directory whose path contains that key. Call events and membership events "
+                 "when either is missing. Media is filled for rows of type MEDIA: for each id "
+                 "in the row's metadata, a key of its files object or the id of an entry in its "
+                 "mediaFiles list, it is a matched file in the same app data directory whose path "
+                 "contains that id. A file in a folder named thumb is used only when no other file "
+                 "has the id. On pixel7a_a14 all 4 MEDIA rows have a mediaFiles list and 2 of them "
+                 "also have a files object, with the same ids. Call events and membership events "
                  "are rows of this "
                  "same table, of type CALL and SERVICE, and are also reported in full by "
                  "Teleguard - Calls and Teleguard - Chat Events.",
@@ -222,7 +225,7 @@ __artifacts_v2__ = {
         "description": "Teleguard media download tasks",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-21",
-        "last_update_date": "2026-08-21",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "databases/download_tasks.db and its task table are the store of the "
@@ -235,9 +238,11 @@ __artifacts_v2__ = {
                  "order. That this app uses the plugin for message media rests on the join "
                  "described below. A row records that the app requested "
                  "one media object and what became of that request; the status and progress values "
-                 "are the plugin's own and are reported as stored. The file name is the server file "
-                 "identifier, which is the key used in a message's metadata files object, so rows are "
-                 "joined back to the message that carried the media by that identifier. Every task "
+                 "are the plugin's own and are reported as stored. The file name without its "
+                 "extension is an identifier that also appears in the task's URL on the 3 rows of the "
+                 "tested extraction. A message's metadata lists the same identifier as a key of its "
+                 "files object or as the id of an entry in its mediaFiles list, so each row is linked "
+                 "to the first message row read whose metadata lists that identifier. Every task "
                  "row is reported, so a server file identifier that has more than one task row "
                  "yields more than one row here. The "
                  "task's headers column holds a bearer token; the token is not written to the report "
@@ -428,24 +433,40 @@ def _run(source_path, sql):
     return rows
 
 
+def _media_ids(metadata):
+    """The ids of the files a message's metadata lists, in its files object or its mediaFiles list."""
+    try:
+        parsed = json.loads(metadata)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(parsed, dict):
+        return []
+    files, media_files = parsed.get('files'), parsed.get('mediaFiles')
+    ids = list(files) if isinstance(files, dict) else []
+    if isinstance(media_files, list):
+        ids += [item.get('id') for item in media_files if isinstance(item, dict)]
+    return list(dict.fromkeys(i for i in ids if i and isinstance(i, str)))
+
+
+def _is_thumb(path):
+    return os.path.basename(os.path.dirname(path)) == 'thumb'
+
+
 def _collect_messages(rows, files_found, owner_id, data_list):
     """Append one output row per message row, resolving media within this container."""
     for row in rows:
         media_refs = []
         if row[2] == 'MEDIA' and row[6]:
-            try:
-                files = json.loads(row[6]).get('files', {})
-            except (ValueError, TypeError):
-                files = {}
-            for key in files:
-                # The metadata key is a path fragment: TeleGuard stores each item
-                # under cache/<key>/<file>, so match by substring. Require an actual
+            for key in _media_ids(row[6]):
+                # The id is a path fragment: TeleGuard stores an item as cache/<id>/<file> or
+                # as cache/images/<id>.<ext> with a copy in cache/images/thumb, so match by
+                # substring and take the copy outside thumb first. Require an actual
                 # file so the cache/<key> directory itself is never matched -- a
                 # directory makes check_in_media return None, and a None -> null in
                 # the serialized media list makes the LAVA viewer show a broken-media
                 # marker and crash on hover (the HTML report silently skips it).
-                match = next((str(f) for f in files_found
-                              if os.path.isfile(str(f)) and key in str(f)), None)
+                matches = [str(f) for f in files_found if key in str(f) and os.path.isfile(str(f))]
+                match = min(matches, key=_is_thumb, default=None)
                 if match:
                     ref = check_in_media(match, os.path.basename(match))
                     if ref:
@@ -777,7 +798,7 @@ def get_teleguard_media_downloads(context):
             continue
         sources.append(tasks_path)
 
-        # a message's metadata files object is keyed on the server file id, which is the
+        # a message's metadata lists the server file id (see _media_ids), which is the
         # stem of the task's file name, so the join is on a value both stores record
         by_file_id = {}
         db_path = _pick(paths, 'teleguard_database.db')
@@ -785,11 +806,7 @@ def get_teleguard_media_downloads(context):
             for message_id, chat_id, created, metadata in _run(db_path, '''
                     SELECT id, chatId, datetime(createDate/1000,'unixepoch'), metadata
                     FROM messages WHERE metadata IS NOT NULL AND metadata != '' '''):
-                try:
-                    files = (json.loads(metadata) or {}).get('files') or {}
-                except (ValueError, TypeError):
-                    files = {}
-                for file_id in files:
+                for file_id in _media_ids(metadata):
                     by_file_id.setdefault(file_id, (message_id, chat_id, created))
             if db_path not in sources:
                 sources.append(db_path)
