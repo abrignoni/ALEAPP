@@ -41,11 +41,12 @@ def write_history(path, cases=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path)
-    db.execute('CREATE TABLE urls(url,title,visit_count,last_visit_time)')
+    db.execute('CREATE TABLE urls(id,url,title,visit_count,last_visit_time)')
     entries = [(url, f'title-{i}', str(i) if i % 2 else i, TIMESTAMP + i)
                for i, (url, _) in enumerate(cases)]
     entries += [(url, 'rejected', 0, TIMESTAMP) for url in REJECTED]
-    db.executemany('INSERT INTO urls VALUES (?,?,?,?)', entries)
+    db.executemany('INSERT INTO urls VALUES (?,?,?,?,?)',
+                   [(number, *entry) for number, entry in enumerate(entries, 1)])
     db.commit()
     db.close()
     return path
@@ -70,11 +71,11 @@ class ChromeSearchDecoding(unittest.TestCase):
             path = write_history(root / 'evidence/com.android.chrome/app_chrome/Default/History', cases)
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             headers, rows, source = chrome.get_chromeSearchTerms.__wrapped__(FileContext(root, [str(path)]))
-            self.assertEqual(len(headers), 6)
+            self.assertEqual(headers[5:], ['Term Source', 'Browser Name', 'Android User'])
             self.assertEqual([row[1] for row in rows], [expected for _, expected in cases])
             self.assertEqual([row[2] for row in rows], [url for url, _ in cases])
             self.assertEqual([row[4] for row in rows], [str(i) if i % 2 else i for i in range(len(cases))])
-            self.assertTrue(all(row[5] == 'Chrome' for row in rows))
+            self.assertTrue(all(row[5:] == ('URL', 'Chrome', '') for row in rows))
             self.assertEqual(source, str(path))
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
             return rows
@@ -113,6 +114,38 @@ class ChromeSearchDecoding(unittest.TestCase):
             for suffix, digest in before.items():
                 self.assertEqual(hashlib.sha256(Path(str(dest) + suffix).read_bytes()).hexdigest(), digest)
             db.close()
+
+    def test_stored_terms_and_url_terms_are_reported_once(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            paths = []
+            for folder in ('data/data/com.sec.android.app.sbrowser/app_sbrowser',
+                           'data/user/10/com.android.chrome/app_chrome'):
+                path = root / folder / 'Default/History'
+                path.parent.mkdir(parents=True)
+                db = sqlite3.connect(path)
+                db.execute('CREATE TABLE urls(id INTEGER PRIMARY KEY,url,title,visit_count,last_visit_time)')
+                db.execute('CREATE TABLE keyword_search_terms(keyword_id,url_id,term,normalized_term)')
+                db.executemany('INSERT INTO urls VALUES (?,?,?,?,?)', [
+                    (1, 'https://example/search?q=both', 'one', 1, TIMESTAMP),
+                    (2, 'https://example/search?hl=en&q=stored', 'two', 1, TIMESTAMP),
+                    (3, 'https://example/search?q=url', 'three', 1, TIMESTAMP),
+                    (4, 'https://example/search?q=differs', 'four', 1, TIMESTAMP)])
+                db.executemany('INSERT INTO keyword_search_terms VALUES (?,?,?,?)', [
+                    (2, 1, 'both', 'both'), (7, 1, 'both', 'both'), (2, 2, 'stored', 'stored'),
+                    (2, 4, 'other', 'other')])
+                db.commit()
+                db.close()
+                paths.append(str(path))
+            _, rows, source = chrome.get_chromeSearchTerms.__wrapped__(FileContext(root, paths))
+            expected = {('both', 'keyword_search_terms'), ('stored', 'keyword_search_terms'),
+                        ('other', 'keyword_search_terms'), ('url', 'URL'), ('differs', 'URL')}
+            for browser, user in (('Samsung Internet', '0'), ('Chrome', '10')):
+                found = [(row[1], row[5]) for row in rows if row[6:] == (browser, user)]
+                self.assertEqual(len(found), 5)
+                self.assertEqual(set(found), expected)
+            self.assertEqual(len(rows), 10)
+            self.assertEqual(source, '\n'.join(paths))
 
 
 if __name__ == '__main__':
