@@ -71,6 +71,8 @@ class EveryAndroidUserTests(unittest.TestCase):
             self.assertEqual(row[text].startswith('second '), row[user] == '95')
             if '@' not in row[name]:
                 self.assertEqual(row[name].startswith('Second '), row[user] == '95')
+        key, chat = headers.index('Conversation Key'), headers.index('Other Participant JID')
+        self.assertEqual([row[key] for row in rows], [f'{row[user]}:{row[chat]}' for row in rows])
         self.assertEqual(len(source.split('\n')), 2)
 
     def test_one_user_alone_gives_half_the_rows(self):

@@ -202,7 +202,7 @@ __artifacts_v2__ = {
                  "participant is shown by jid. Other Participant JID is the jid of the matched "
                  "wa_contacts row, otherwise the jid that jid_map links the chat's LID jid to, "
                  "otherwise the chat's jid; it is filled on incoming and outgoing rows. The "
-                 "conversation view groups rows by Other Participant JID and labels each "
+                 "conversation view groups rows by Conversation Key and labels each "
                  "conversation with Other Participant WA User Name, so a LID-keyed chat and "
                  "the phone-number chat that jid_map links it to are shown as one "
                  "conversation, and two chats whose contacts share a WhatsApp name are shown "
@@ -245,15 +245,17 @@ __artifacts_v2__ = {
                  "also seen on a private sample. Each Android user's msgstore.db is read, with "
                  "the wa.db of its own folder. Android User is the user number taken from the "
                  "database's path (data/data is user 0). It is blank when the path names no "
-                 "user. A copy of the database kept from before an app update is not read when "
-                 "the same user's live database is present, and the run log names it. No "
-                 "tested run held one. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. When more than one user has a database, Media links a file only from the "
-                 "row's own user's storage. A file whose path names no user is treated as user "
-                 "0's. Android User held 0 on every row of pixel7a_a14, samsungs20_a13 and "
-                 "sharon_a14. On a constructed tree with pixel7a_a14's WhatsApp as user 0 and "
-                 "sharon_a14's as user 95, each user gave the rows of its own image.",
+                 "user. Conversation Key is the Android User and the Other Participant JID, so "
+                 "the same chat of two users stays apart in the conversation view. A copy of "
+                 "the database kept from before an app update is not read when the same user's "
+                 "live database is present, and the run log names it. No tested run held one. "
+                 "A second user can hold a second account: abrignoni/ALEAPP#443 reports one "
+                 "kept by Samsung's Dual Messenger as user 95. When more than one user has a "
+                 "database, Media links a file only from the row's own user's storage. A file "
+                 "whose path names no user is treated as user 0's. Android User held 0 on "
+                 "every row of pixel7a_a14, samsungs20_a13 and sharon_a14. On a constructed "
+                 "tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, each "
+                 "user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -273,7 +275,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Other Participant JID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Other Participant WA User Name",
                 "textColumn": "Message",
                 "directionColumn": "Message Direction",
@@ -317,16 +319,17 @@ __artifacts_v2__ = {
                  "- One To One Messages describe. Each Android user's msgstore.db is read, "
                  "with the wa.db of its own folder. Android User is the user number taken from "
                  "the database's path (data/data is user 0). It is blank when the path names "
-                 "no user. A copy of the database kept from before an app update is not read "
-                 "when the same user's live database is present, and the run log names it. No "
-                 "tested run held one. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. When more than one user has a database, Media links a file only from the "
-                 "row's own user's storage. A file whose path names no user is treated as user "
-                 "0's. Android User held 0 on every row of pixel7a_a14 and sharon_a14. "
-                 "samsungs20_a13 gave no rows. On a constructed tree with pixel7a_a14's "
-                 "WhatsApp as user 0 and sharon_a14's as user 95, each user gave the rows of "
-                 "its own image.",
+                 "no user. Conversation Key is the Android User and the Group JID, so the same "
+                 "chat of two users stays apart in the conversation view. A copy of the "
+                 "database kept from before an app update is not read when the same user's "
+                 "live database is present, and the run log names it. No tested run held one. "
+                 "A second user can hold a second account: abrignoni/ALEAPP#443 reports one "
+                 "kept by Samsung's Dual Messenger as user 95. When more than one user has a "
+                 "database, Media links a file only from the row's own user's storage. A file "
+                 "whose path names no user is treated as user 0's. Android User held 0 on "
+                 "every row of pixel7a_a14 and sharon_a14. samsungs20_a13 gave no rows. On a "
+                 "constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
+                 "user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -346,7 +349,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Group JID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Conversation Name",
                 "textColumn": "Message",
                 "directionColumn": "Message Direction",
@@ -530,16 +533,18 @@ __artifacts_v2__ = {
                  "message_newsletter_fts tables) are not reported. Each Android user's "
                  "msgstore.db is read. Android User is the user number taken from the "
                  "database's path (data/data is user 0). It is blank when the path names no "
-                 "user. A copy of the database kept from before an app update is not read when "
-                 "the same user's live database is present, and the run log names it. No "
-                 "tested run held one. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. When more than one user has a database, Media links a file only from the "
-                 "row's own user's storage. A file whose path names no user is treated as user "
-                 "0's. That was not exercised on any image. Android User held 0 on every row "
-                 "of samsungs20_a13. pixel7a_a14 and sharon_a14 gave no rows. Reading a second "
-                 "user's database was not exercised for this artifact: neither image used for "
-                 "the two-user tree holds rows for it.",
+                 "user. Conversation Key is the Android User and the Channel JID, so the same "
+                 "chat of two users stays apart in the conversation view. A copy of the "
+                 "database kept from before an app update is not read when the same user's "
+                 "live database is present, and the run log names it. No tested run held one. "
+                 "A second user can hold a second account: abrignoni/ALEAPP#443 reports one "
+                 "kept by Samsung's Dual Messenger as user 95. When more than one user has a "
+                 "database, Media links a file only from the row's own user's storage. A file "
+                 "whose path names no user is treated as user 0's. That was not exercised on "
+                 "any image. Android User held 0 on every row of samsungs20_a13. pixel7a_a14 "
+                 "and sharon_a14 gave no rows. Reading a second user's database was not "
+                 "exercised for this artifact: neither image used for the two-user tree holds "
+                 "rows for it.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -559,7 +564,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Channel JID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Channel Name",
                 "textColumn": "Message",
                 "directionColumn": "Message Direction",
@@ -846,12 +851,14 @@ def _user_media(context, user):
     return {**unnamed, **named}
 
 
-def read_stores(context, name, reader):
+def read_stores(context, name, reader, chat=None):
     """Run reader once per database called name, one per Android user, and add an Android User column.
 
     A second user holds its own copy of the app: a work profile, a Secure Folder or Samsung's Dual
     Messenger. Taking the first match reported one account and left the others out. The reader takes a
     _Store and returns (headers, rows, source path); with no database it gets one empty _Store.
+    chat names the column holding the chat's JID: a Conversation Key column then keeps the same chat
+    of two users apart in LAVA's conversation view.
     """
     stores, copies = [], []
     for path, user in user_files(context, name):
@@ -870,10 +877,14 @@ def read_stores(context, name, reader):
         folder = os.path.dirname(os.path.dirname(path)) + os.sep if path else None
         headers, rows, source = reader(_Store([item for item in files if folder and item.startswith(folder)],
                                               _user_media(context, user) if len(stores) > 1 else None))
+        if chat:
+            at = headers.index(chat)
+            rows = [tuple(row) + (f'{user}:{row[at]}' if user and row[at] else row[at],) for row in rows]
         data_list.extend(tuple(row) + (user,) for row in rows)
         if source:
             sources.append(source)
-    return tuple(headers) + ('Android User',), data_list, '\n'.join(sources)
+    return (tuple(headers) + (('Conversation Key',) if chat else ()) + ('Android User',), data_list,
+            '\n'.join(sources))
 
 
 def _open_msgstore(files_found):
@@ -1265,7 +1276,8 @@ def _whatsapp_one_to_one_messages(store):
 
 @artifact_processor
 def get_whatsapp_one_to_one_messages(context):
-    return read_stores(context, 'msgstore.db', _whatsapp_one_to_one_messages)
+    return read_stores(context, 'msgstore.db', _whatsapp_one_to_one_messages,
+                       'Other Participant JID')
 
 
 def _whatsapp_group_messages(store):
@@ -1327,7 +1339,8 @@ def _whatsapp_group_messages(store):
 
 @artifact_processor
 def get_whatsapp_group_messages(context):
-    return read_stores(context, 'msgstore.db', _whatsapp_group_messages)
+    return read_stores(context, 'msgstore.db', _whatsapp_group_messages,
+                       'Group JID')
 
 
 def _whatsapp_group_details(store):
@@ -1480,7 +1493,8 @@ def _whatsapp_channel_messages(store):
 
 @artifact_processor
 def get_whatsapp_channel_messages(context):
-    return read_stores(context, 'msgstore.db', _whatsapp_channel_messages)
+    return read_stores(context, 'msgstore.db', _whatsapp_channel_messages,
+                       'Channel JID')
 
 
 @artifact_processor
