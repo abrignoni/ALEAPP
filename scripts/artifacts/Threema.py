@@ -356,7 +356,7 @@ __artifacts_v2__ = {
                  " to them, so a file there is not by itself a file Threema wrote. This "
                  "artifact does not report which app wrote a file; MediaStore's external.db "
                  "has an owner_package_name column, which the Emulated Storage Metadata "
-                 "artifacts report as stored. Each file in those folders is listed for every "
+                 "- Files artifact reports as stored. Each file in those folders is listed for every "
                  "install of the same Android user whose package uses that folder, as Kind "
                  "'File in gallery folder', Storage 'Shared storage (<directory>/<folder>)', "
                  "for example Pictures/Threema, and Status 'Not encrypted'. It is not listed "
