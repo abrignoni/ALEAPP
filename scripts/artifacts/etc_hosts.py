@@ -1,23 +1,25 @@
 __artifacts_v2__ = {
     "get_etc_hosts": {
-        "name": "Etc_hosts",
-        "description": "Reports stored hosts aliases and malformed-line evidence, excluding two exact default address/hostname pairs.",
+        "name": "Hosts File Entries",
+        "description": "Host names the device's hosts file maps to an address, such as sites redirected or blocked on the device. The two default localhost entries are left out.",
         "author": "@ydkhatri; @AlexisBrignoni, Codex",
         "creation_date": "2020-10-09",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "App Data Stores",
-        "notes": "One row per hostname token occurrence in the first selected input, in physical "
+        "notes": "One row per hostname token occurrence in each hosts file found, in physical "
                  "line and token order. Exact 127.0.0.1/localhost and ::1/ip6-localhost pairs "
                  "are suppressed; other aliases on those lines remain. Blank and comment-only "
                  "lines are skipped; the first # begins a comment. One-token noncomment lines "
                  "retain the stored token with blank hostname and explicit status. Raw Line "
                  "removes only the physical line ending; invalid UTF-8 uses replacement display, "
-                 "while Raw Line Bytes Hex preserves all original bytes including BOM/endings. "
+                 "and Parse Status says so. "
                  "An initial UTF-8 BOM is ignored only for tokenization. Physical lines are not "
                  "joined and backslash tokens are not interpreted as continuations. No IP validity, "
                  "connection, ownership, user modification or malicious meaning is inferred. "
-                 "Only the first matched input is read; other sources remain outside this artifact.",
+                 "Hosts File names the file, because the pattern also matches a copy carried by a "
+                 "root module under data/adb/modules. No such copy is on the registered images whose "
+                 "file listings were searched, so that case was run on constructed files only.",
         "paths": ('*/system/etc/hosts',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "file",
@@ -33,6 +35,7 @@ __artifacts_v2__ = {
 }
 
 
+from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
 
@@ -40,10 +43,18 @@ from scripts.ilapfuncs import artifact_processor, logfunc
 def get_etc_hosts(context):
     files_found = context.get_files_found()
     data_list = []
-    source_path = str(files_found[0])
+    source_paths = []
 
-    with open(source_path, 'rb') as hosts_file:
-        for line_number, raw in enumerate(hosts_file, 1):
+    for source_path in unique_files(context, files_found):
+        try:
+            with open(source_path, 'rb') as hosts_file:
+                lines = hosts_file.readlines()
+        except OSError as error:
+            logfunc(f'Could not read a hosts file: {context.get_relative_path(source_path)}: {error}')
+            continue
+        source_paths.append(source_path)
+        relative = context.get_relative_path(source_path)
+        for line_number, raw in enumerate(lines, 1):
             try:
                 text = raw.decode('utf-8')
                 replacement = False
@@ -58,8 +69,8 @@ def get_etc_hosts(context):
             address = tokens[0].decode('utf-8', errors='replace')
             status = 'Stored alias'
             if len(tokens) == 1:
-                logfunc(f'Hosts line has no hostname: {context.get_relative_path(source_path)}:{line_number}')
-                data_list.append((address, '', line_number, None, 'Missing hostname', display, raw.hex()))
+                logfunc(f'Hosts line has no hostname: {relative}:{line_number}')
+                data_list.append((address, '', line_number, None, 'Missing hostname', display, relative))
                 continue
             if replacement:
                 status = 'Stored alias; replacement UTF-8 display'
@@ -67,8 +78,8 @@ def get_etc_hosts(context):
                 hostname = token.decode('utf-8', errors='replace')
                 if (address, hostname) in [('127.0.0.1', 'localhost'), ('::1', 'ip6-localhost')]:
                     continue
-                data_list.append((address, hostname, line_number, ordinal, status, display, raw.hex()))
+                data_list.append((address, hostname, line_number, ordinal, status, display, relative))
 
     data_headers = ('IP Address', 'Hostname', 'Line Number', 'Hostname Ordinal',
-                    'Parse Status', 'Raw Line', 'Raw Line Bytes Hex')
-    return data_headers, data_list, source_path
+                    'Parse Status', 'Raw Line', 'Hosts File')
+    return data_headers, data_list, '\n'.join(source_paths)

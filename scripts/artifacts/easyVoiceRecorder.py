@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "easyvoicerecorder_library": {
         "name": "Easy Voice Recorder Library",
-        "description": "Audio files listed in the Easy Voice Recorder library",
+        "description": "Audio files listed in the Easy Voice Recorder library, each with its recording when the file is in the extraction",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -12,7 +12,11 @@ __artifacts_v2__ = {
         },
         "notes": "One row per row of the files table in "
                  "com.coffeebeanventures.easyvoicerecorder/databases/evr.db, which is the app's "
-                 "own list of the audio in its recordings folder. The path column holds a Storage "
+                 "own list of the audio in its recordings folder. Recording is the audio file the "
+                 "Document URI names, looked up by that path in the same Android user's shared "
+                 "storage. It is blank when the file is not in the extraction or the URI names "
+                 "another volume, such as an SD card. All 4 rows of the tested image have it. "
+                 "The path column holds a Storage "
                  "Access Framework document URI rather than a filesystem path, so Folder and File "
                  "Name are decoded from that URI: the tree and document parts are percent-encoded "
                  "and the volume is named before a colon, which is why a URI ending "
@@ -39,7 +43,8 @@ __artifacts_v2__ = {
                  "recordings folder and letting the app index it, plus the app's own "
                  "incomplete-recording row. The parsing was run against one real store of four "
                  "rows; the recording flow itself is not exercised here, and a sample from a "
-                 "device that actually recorded would close that gap.",
+                 "device that actually recorded would close that gap. Android User is the user whose "
+                 "storage holds the database.",
         "paths": ('*/com.coffeebeanventures.easyvoicerecorder/databases/evr.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "mic",
@@ -50,7 +55,7 @@ __artifacts_v2__ = {
                        "times from its preferences file",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -73,7 +78,8 @@ __artifacts_v2__ = {
                  "blank on every other row, because the rest of these settings carry no time. "
                  "__v2_encoder_preference_key and wave_sample_rate are also reported as stored. "
                  "Every other key in the file is left out; on the tested device those were theme, "
-                 "advertising and consent settings. Values are shown as stored.",
+                 "advertising and consent settings. Values are shown as stored. Android User is the "
+                 "user whose storage holds the preferences file.",
         "paths": ('*/com.coffeebeanventures.easyvoicerecorder/shared_prefs/'
                   'com.coffeebeanventures.easyvoicerecorder_preferences.xml',),
         "output_types": ['html', 'tsv', 'lava'],
@@ -82,12 +88,15 @@ __artifacts_v2__ = {
 }
 
 import json
+import re
+import sqlite3
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 
-from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records, \
-    logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, \
+    get_sqlite_db_records, logfunc
+from scripts.artifacts.storagePathViews import android_user, shared_storage_files, \
+    union_view_rows, unique_files
 
 DB_SUFFIX = 'databases/evr.db'
 PREFS_SUFFIX = 'com.coffeebeanventures.easyvoicerecorder_preferences.xml'
@@ -103,7 +112,7 @@ REPORTED_KEYS = (
 
 
 def _files(context, suffix):
-    return [str(f).replace('\\', '/') for f in unique_files(context)
+    return [str(f).replace('\\', '/') for f in unique_files(context, keep_differing_views=True)
             if str(f).replace('\\', '/').endswith(suffix)]
 
 
@@ -138,33 +147,55 @@ def _saf_parts(uri):
     return '', document
 
 
+def _rows(context, path, query):
+    """The rows of a query up to the first unreadable one, so one damaged database does not stop the rest."""
+    rows = []
+    try:
+        for row in get_sqlite_db_records(path, query):
+            rows.append(tuple(row))
+    except sqlite3.DatabaseError as error:
+        logfunc(f'Easy Voice Recorder: could not read all of {context.get_relative_path(path)}: {error}')
+    return rows
+
+
+def _recording(context, uri, user, name):
+    """The audio a document URI on the primary volume names, as a media reference."""
+    match = re.match(r'content://com\.android\.externalstorage\.documents/.*?document/([^/?]+)$', str(uri or ''))
+    volume, _, below = unquote(match.group(1)).partition(':') if match else ('', '', '')
+    if volume != 'primary' or not below or not user:
+        return None
+    files = shared_storage_files(context, f'/storage/emulated/{user}/{below}')
+    return check_in_media(files[0], name) if files else None
+
+
 @artifact_processor
 def easyvoicerecorder_library(context):
     query = ('SELECT path, length_in_seconds, should_be_stickied, _id '
              'FROM files ORDER BY _id')
-    data_list = []
+    file_rows = []
     sources = []
     for db_path in _files(context, DB_SUFFIX):
-        records = get_sqlite_db_records(db_path, query)
-        for r in records:
+        user = android_user(context.get_relative_path(db_path))
+        rows = []
+        for r in _rows(context, db_path, query):
             folder, name = _saf_parts(r[0])
             duration = r[1] if r[1] is not None and r[1] >= 0 else ''
-            data_list.append((
-                name, folder, duration,
-                r[2], r[0] or '', r[3],
-                context.get_relative_path(db_path)))
-        if records and db_path not in sources:
+            rows.append((_recording(context, r[0], user, name), name, folder, duration,
+                         r[2], r[0] or '', r[3], user))
+        file_rows.append((db_path, rows))
+        if rows:
             sources.append(db_path)
 
     data_headers = (
-        'File Name', 'Folder', 'Duration (seconds)', 'should_be_stickied (as stored)', 'Document URI',
-        'Row ID', 'Source File')
+        ('Recording', 'media'), 'File Name', 'Folder', 'Duration (seconds)',
+        'should_be_stickied (as stored)', 'Document URI', 'Row ID', 'Android User')
+    data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def easyvoicerecorder_settings(context):
-    data_list = []
+    file_rows = []
     sources = []
     for prefs_path in _files(context, PREFS_SUFFIX):
         try:
@@ -173,7 +204,8 @@ def easyvoicerecorder_settings(context):
             logfunc(f'Could not read Easy Voice Recorder settings from {prefs_path}: {error}')
             continue
 
-        found = False
+        user = android_user(context.get_relative_path(prefs_path))
+        rows = []
         for element in root:
             key = element.attrib.get('name', '')
             if key not in REPORTED_KEYS:
@@ -181,8 +213,7 @@ def easyvoicerecorder_settings(context):
             value = element.attrib.get('value')
             if value is None:
                 value = (element.text or '').strip()
-            found = True
-            data_list.append((key, value, '', context.get_relative_path(prefs_path)))
+            rows.append((key, value, '', user))
 
         for element in root:
             if element.attrib.get('name') != 'install_info_key':
@@ -199,12 +230,12 @@ def easyvoicerecorder_settings(context):
             for field, label in (('first_install_time', 'install_info_key first_install_time'),
                                  ('last_update_time', 'install_info_key last_update_time')):
                 if field in info:
-                    found = True
-                    data_list.append((label, info[field], _ms(info[field]),
-                                      context.get_relative_path(prefs_path)))
+                    rows.append((label, info[field], _ms(info[field]), user))
 
-        if found and prefs_path not in sources:
+        file_rows.append((prefs_path, rows))
+        if rows:
             sources.append(prefs_path)
 
-    data_headers = ('Setting', 'Value', ('Timestamp', 'datetime'), 'Source File')
+    data_headers = ('Setting', 'Value', ('Timestamp', 'datetime'), 'Android User')
+    data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(sources)
