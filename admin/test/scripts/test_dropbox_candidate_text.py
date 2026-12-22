@@ -55,7 +55,8 @@ def make_database(root, name='one-prefs.db'):
 
 
 def parse(path):
-    return dropbox_account.__wrapped__(SimpleNamespace(get_files_found=lambda: [str(path)]))
+    return dropbox_account.__wrapped__(SimpleNamespace(
+        get_files_found=lambda: [str(path)], get_relative_path=str))
 
 
 class DropboxCandidateTextTest(unittest.TestCase):
@@ -64,7 +65,8 @@ class DropboxCandidateTextTest(unittest.TestCase):
             path = make_database(root)
             headers, rows, source = parse(path)
             self.assertEqual(headers, ('Property / Candidate', 'Value / Derived Display',
-                                       RAW_HEADER, 'Source Preference'))
+                                       RAW_HEADER, 'Source Preference',
+                                       'Account Number', 'Android User'))
             self.assertEqual(source, str(path))
             self.assertEqual(len(rows), 10)
             self.assertEqual([r[0] for r in rows[:4]],
@@ -90,7 +92,7 @@ class DropboxCandidateTextTest(unittest.TestCase):
                               'invalid', 0])
             self.assertTrue(all(r[2] == '' for r in rows[4:]))
 
-    def test_no_match_invalid_base64_and_first_main_selection(self):
+    def test_no_match_invalid_base64_and_every_database(self):
         with tempfile.TemporaryDirectory() as root:
             first = make_database(root)
             other = make_database(root, 'two-prefs.db')
@@ -102,7 +104,9 @@ class DropboxCandidateTextTest(unittest.TestCase):
             con.commit()
             con.close()
             headers, rows, source = dropbox_account.__wrapped__(SimpleNamespace(
-                get_files_found=lambda: [str(first) + '-wal', str(other), str(first)]))
-            self.assertEqual(rows, [])
-            self.assertEqual(source, str(other))
+                get_files_found=lambda: [str(first) + '-wal', str(other), str(first)],
+                get_relative_path=str))
+            self.assertEqual({r[-2:] for r in rows}, {('one', '0')})
+            self.assertEqual(len(rows), 10)
+            self.assertEqual(source, f'{other}\n{first}')
             self.assertNotIn('Source File', headers)

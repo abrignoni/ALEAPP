@@ -40,13 +40,12 @@ class DropboxFilesEveryDatabaseTest(unittest.TestCase):
                 get_files_found=lambda: paths,
                 get_relative_path=lambda p: str(Path(p).relative_to(root))))
             self.assertEqual(headers[0], ('Server Modified', 'datetime'))
-            self.assertEqual(headers[-1], 'Source File')
-            self.assertEqual([r[4] for r in rows], ['one', 'two', 'user10'])
-            self.assertEqual([r[-1] for r in rows],
-                             [str(Path(p).relative_to(root)) for p in (one, two, user)])
-            self.assertEqual(source, '\n'.join(str(p) for p in (one, two, user)))
+            self.assertEqual(headers[-2:], ('Account Number', 'Android User'))
+            self.assertEqual([r[4] for r in rows], ['one', 'alias', 'two', 'user10'])
+            self.assertEqual([r[-2:] for r in rows], [('one', '0'), ('one', '0'), ('two', '0'), ('one', '10')])
+            self.assertEqual(source, '\n'.join(str(p) for p in (one, alias, two, user)))
             self.assertEqual(rows[0][8:13], (None, 0, None, 1, 2))
-            self.assertEqual((rows[0][1], rows[0][2]), ('', ''))
+            self.assertEqual((rows[0][1], rows[0][2]), (None, None))
 
 
 if __name__ == '__main__':
