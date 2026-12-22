@@ -78,7 +78,7 @@ from pathlib import PurePosixPath
 
 from google.protobuf.message import DecodeError
 
-from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files, user_files
+from scripts.artifacts.storagePathViews import android_user, snapshot_key, union_view_rows, unique_files, user_files
 from scripts.ilapfuncs import (artifact_processor, check_in_media, convert_unix_ts_to_utc, decode_protobuf,
                                does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
 
@@ -146,6 +146,17 @@ def _by_call(context, path, table, columns):
     return rows
 
 
+def _recording_key(relative, name):
+    """(Android user, file name), with a rollback copy's file under the user it belongs to.
+
+    unique_files leaves out a rollback recording that matches the live one, so a call read
+    from a rollback database has to find the live file.
+    """
+    live = snapshot_key(relative)
+    user = live.split('\x00')[1].split(':')[1] if live else android_user(relative)
+    return user, _file_name(name)
+
+
 def _media(staged, name):
     """The media references of the staged copies of one recording that could be registered."""
     references = (check_in_media(path, name) for path in staged)
@@ -165,7 +176,7 @@ def google_dialer_call_notes(context):
     for file_found in unique_files(context, keep_differing_views=True):
         relative = _posix(context.get_relative_path(file_found))
         if '/fermat_files/' in relative and not relative.endswith('.pb'):
-            recordings.setdefault((android_user(relative), _file_name(relative)), []).append(file_found)
+            recordings.setdefault(_recording_key(relative, relative), []).append(file_found)
 
     for path, user in user_files(context, 'fermat.db', keep_differing_views=True):
         copy_rows = []
@@ -177,8 +188,9 @@ def google_dialer_call_notes(context):
         for created, ended, call_id in _records(context, path, 'fermat_data', query):
             media = []
             for audio_path, _side, _duration in audio.get(created, []):
-                named.add((user, _file_name(audio_path)))
-                media.extend(_media(recordings.get((user, _file_name(audio_path)), ()), _file_name(audio_path)))
+                key = _recording_key(context.get_relative_path(path), audio_path)
+                named.add(key)
+                media.extend(_media(recordings.get(key, ()), key[1]))
             copy_rows.append((
                 convert_unix_ts_to_utc(created) or '', convert_unix_ts_to_utc(ended) or '',
                 '\n\n'.join(text for (text,) in summaries.get(created, []) if text),
@@ -188,8 +200,9 @@ def google_dialer_call_notes(context):
 
     data_list = union_view_rows(context, file_rows)
     sources = [path for path, _rows in file_rows]
-    for (user, name), staged in recordings.items():
-        if (user, name) not in named:
+    for key, staged in recordings.items():
+        if key not in named:
+            user, name = key
             sources.extend(staged)
             data_list.extend(('', '', '', reference, name, '', None, user) for reference in _media(staged, name))
 

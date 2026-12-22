@@ -121,6 +121,15 @@ class CallNotesTest(unittest.TestCase):
         self.assertEqual(['call-1', None], [row['Call ID'] for row in rows if row['Android User'] == '10'])
         self.assertTrue(any('only in part' in str(call) for call in log.call_args_list))
 
+    def test_a_rollback_call_finds_the_live_recording(self):
+        snapshot = self.root / 'data/misc_ce/10/rollback/77' / FILES
+        _database(snapshot / 'fermat.db')
+        for prefix in ('data/user/10', 'data/misc_ce/10/rollback/77'):
+            self._write(f'{prefix}/{FILES}/fermat_files/one.wav', b'one')
+        with patch.object(callTranscription, 'check_in_media', side_effect=lambda path, name: f'ref:{name}'):
+            rows, _source = self._run(callTranscription.google_dialer_call_notes)
+        self.assertEqual([('call-1', 'ref:one.wav'), (None, '')], [(row['Call ID'], row['Recording']) for row in rows])
+
     def test_recordings_no_record_names(self):
         self._write(f'data/data/{FILES}/fermat_files/left.wav', b'left')
         self._write(f'data/user/0/{FILES}/fermat_files/left.wav', b'left, longer')
