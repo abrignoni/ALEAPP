@@ -131,7 +131,8 @@ def _log_lines(context):
     """({(app folder): lines in log order}, paths read), each storage copy's extra lines included.
 
     Copies of one log under different storage paths can stop at different moments, so a line is
-    kept as many times as the copy holding it most often holds it.
+    kept as many times as the copy holding it most often holds it. A copy that stops inside a
+    line gives up that piece when another copy holds the longer line.
     """
     stores, sources = {}, []
     for path in sorted(unique_files(context, keep_differing_views=True),
@@ -149,12 +150,24 @@ def _log_lines(context):
         relative = context.get_relative_path(path)
         key = canonical_path(relative)[0]
         folder, name = key.rsplit('/', 1)
-        store = stores.setdefault(folder, {'user': android_user(relative), 'logs': {}})
-        kept = store['logs'].setdefault(name, [])
+        store = stores.setdefault(folder, {'user': android_user(relative), 'copies': {}})
+        store['copies'].setdefault(name, []).append(lines)
+    for store in stores.values():
+        store['logs'] = {name: _joined(copies) for name, copies in store.pop('copies').items()}
+    return stores, sources
+
+
+def _joined(copies):
+    """The lines of every storage copy of one log, less a last line cut short that another copy completes."""
+    kept = []
+    for lines in copies:
+        cut = lines[-1]
+        if cut and any(line != cut and line.startswith(cut) for copy in copies for line in copy):
+            lines = lines[:-1]
         extra = Counter(lines)
         extra.subtract(Counter(kept))
-        kept.extend(line for line in lines if _take(extra, line))
-    return stores, sources
+        kept.extend([line for line in lines if _take(extra, line)])
+    return kept
 
 
 def _take(counts, line):

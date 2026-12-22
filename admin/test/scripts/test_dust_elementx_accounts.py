@@ -84,6 +84,16 @@ class DustAccount(Case):
         rows, _ = self.run_artifact(dust.dust_account)
         self.assertEqual([r['Username'] for r in rows], ['old', 'new'])
 
+    def test_each_copy_keeps_its_own_account_records(self):
+        for view, name, account in (('data/data', 'a', 'A1'), ('data/user/0', 'b', 'B2')):
+            self.account(view, name, account)
+            self.firebase(view, account)
+            self.database(view, account, f'https://{name}')
+        self.database('data_mirror/data_ce/null/0', 'A1', 'https://other')
+        rows, _ = self.run_artifact(dust.dust_account)
+        self.assertEqual([(r['Username'], r['Picture URL'], bool(r['Firebase Account Created'])) for r in rows],
+                         [('a', 'https://a', True), ('b', 'https://b', True)])
+
     def test_damaged_files_do_not_stop_another_user(self):
         self.put(f'data/data/{DUST}/shared_prefs/AppPreferences.xml', '<map><string')
         self.put(f'data/user/10/{DUST}/databases/room-db', 'not a database')
@@ -138,6 +148,15 @@ class ElementX(Case):
         identifiers, _ = self.run_artifact(elementX.elementx_log_identifiers)
         self.assertEqual([(r['Identifier'], r['Regex Match Count'], r['Android User']) for r in identifiers],
                          [(ROOM, 2, '0'), (ROOM, 1, '10')])
+
+    def test_a_copy_cut_inside_a_line_does_not_repeat_the_request(self):
+        out = line(1, 'out', 1, 'POST', f'rooms/{ROOM}/receipt/m.read/$e')
+        whole = out + line(2, 'in', 1, 'POST', f'rooms/{ROOM}/receipt/m.read/$e', 200)
+        for cut, full in (('data/data', 'data/user/0'), ('data/user/0', 'data/data')):
+            self.put(f'{cut}/{LOGS}/logs.1.log', out[:-8])
+            self.put(f'{full}/{LOGS}/logs.1.log', whole)
+            rows, _ = self.run_artifact(elementX.elementx_activity)
+            self.assertEqual([r['Server Status'] for r in rows], ['200'])
 
 
 if __name__ == '__main__':

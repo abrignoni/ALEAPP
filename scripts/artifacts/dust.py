@@ -173,6 +173,13 @@ def _app_folder(context, path):
     return canonical_path(context.get_relative_path(path))[0].rsplit('/', 2)[0]
 
 
+def _same_copy_first(context, path, records):
+    """Records of one app folder, those from the storage copy a file came from last, so they win."""
+    copy = os.path.dirname(os.path.dirname(context.get_relative_path(path)))
+    return sorted(records, key=lambda record: os.path.dirname(
+        os.path.dirname(context.get_relative_path(record[-1]))) == copy)
+
+
 def _ms_to_utc(value):
     try:
         return convert_unix_ts_to_utc(int(value) / 1000) if int(value) > 0 else ''
@@ -216,13 +223,13 @@ def dust_account(context):
         if name == 'room-db':
             for account, url, updated in _rows(
                     context, path, 'SELECT id, photoUrl, updatedTime FROM UserPhotoUrls ORDER BY updatedTime'):
-                pictures[(folder, account)] = (url or '', _ms_to_utc(updated), path)
+                pictures.setdefault((folder, account), []).append((url or '', _ms_to_utc(updated), path))
         elif name == 'AppPreferences.xml':
             accounts.append((path, folder, _preferences(context, path)))
         elif name.startswith('com.google.firebase.auth.api.Store.'):
             times = _firebase_times(_preferences(context, path))
             if times:
-                sign_ins[folder] = (*times, path)
+                sign_ins.setdefault(folder, []).append((*times, path))
 
     file_rows = []
     for path, folder, values in accounts:
@@ -231,10 +238,12 @@ def dust_account(context):
         if not account and not username:
             continue
         source_paths.append(path)
-        ids, created, signed_in, store = sign_ins.get(folder, (set(), '', '', ''))
-        if not account or account not in ids:
-            created = signed_in = store = ''
-        url, updated, database = pictures.get((folder, account), ('', '', ''))
+        created = signed_in = store = url = updated = database = ''
+        for ids, *times in _same_copy_first(context, path, sign_ins.get(folder, [])):
+            if account and account in ids:
+                created, signed_in, store = times
+        for picture in _same_copy_first(context, path, pictures.get((folder, account), [])):
+            url, updated, database = picture
         source_paths.extend(source for source in (store, database) if source and source not in source_paths)
         file_rows.append((path, [(
             created, signed_in, _ms_to_utc(values.get('lastRefresh')), username, account,
