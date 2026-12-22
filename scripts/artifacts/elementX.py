@@ -7,7 +7,23 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": 'One row per distinct identifier per Android user, read from the app\'s own log files under cache/logs. Element X is a Matrix client whose stored data is encrypted (see the Activity in Logs artifact), but the log files it writes are plain text and they carry Matrix identifiers. Three kinds are reported, each recognised by the form Matrix defines for it: a User ID begins with @, a Room ID begins with !, and both are followed by the homeserver name, which is why the homeserver is broken out into its own column. A Device ID is read from the device_id="..." field the Rust SDK logs beside a user. Rows are aggregated over all of a user\'s log files, with First Seen, Last Seen and the number of regular-expression matches in them, rather than one row per log line; repeated occurrences of the same identifier on one physical line each increase the count; the log is mostly HTTP client debug output and enumerating it would bury these. The tested image held one log file, so several files were exercised only by tests. Timestamps are the ISO 8601 values at the start of each log line, which carry a Z suffix and are reported as UTC. A Room ID here is text in Matrix room id form found on a log line; what the client did with that room is not established by its presence. It is not the room\'s name, which is not in the log; the room\'s name, members and messages are in the encrypted stores. The log file name carries the date and hour it covers and these files sit in the cache directory, so the window they cover depends on what the device retained and is not a complete account history. On the tested device the log held the signed-in user, that account\'s device, and two room identifiers. Original artifact contribution: @AlexisBrignoni, Claude.',
+        "notes": "One row per distinct identifier per Android user, read from the app's own log files under "
+                 "cache/logs, which are plain text. A User ID has the form @localpart:server and a Room ID the "
+                 "form !id:server. Room IDs without a server part, which newer Matrix room versions use, are "
+                 "not matched and get no row "
+                 "(https://github.com/matrix-org/matrix-spec/blob/a54c00c461d4d116d1e09355b7d37e7fef2d03c2/content/appendices.md). "
+                 "Local Part is the part between the sign and the colon and Server in ID the part after it; in "
+                 "a Room ID the server part does not show where the room is now hosted. A Device ID is read "
+                 "from the device_id field on a log line. First Seen and Last Seen are the UTC times (Z "
+                 "suffix) at the start of the lines that name the identifier; lines without a time add to "
+                 "Regex Match Count only, and an identifier repeated on one line counts each time. The three "
+                 "images below hold the same log file, byte for byte, so they are one test. It held one user, "
+                 "one device and two rooms, and several log files were exercised only by tests. A Room ID here "
+                 "does not establish what the client did with that room: see Element X - Activity in Logs. No "
+                 "room name was seen in the tested log. The log file name carries a date and an hour; on the "
+                 "tested log that hour is four less than the UTC hour of its lines, so the name's time zone is "
+                 "not established. The files sit in a cache folder, so they are not a complete account "
+                 "history. Original artifact contribution: @AlexisBrignoni, Claude.",
         "paths": ('*/io.element.android.x/cache/logs/*.log',),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -19,29 +35,49 @@ __artifacts_v2__ = {
     },
     "elementx_activity": {
         "name": "Element X - Activity in Logs",
-        "description": "Times the Element X Android app sent something to a room, marked a room as read, showed the user as typing, or joined, left or invited to a room, from the app's own log files.",
+        "description": "Times the Element X Android app asked its server to send something to a room, mark an event "
+                 "as read, show the user as typing, redact an event, or join, leave or invite to a room, from "
+                 "the app's own log files. Server Status shows the answer.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-22",
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per request the app logged under cache/logs, read from the request address in the log. "
-                 "The Matrix SDK logs 'Sending request' as a request goes out "
-                 "(https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/http_client/native.rs#L87) and 'Got response' when the server answers "
-                 "(https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/http_client/mod.rs#L241). Timestamp is the first 'Sending request' line, or the answer when "
-                 "that line is gone. Server Status is the HTTP status of the answer; blank means no answer is in the "
-                 "logs, so the request may not have reached the server. Activity follows the Matrix specification's "
-                 "request paths (https://github.com/matrix-org/matrix-spec/tree/a54c00c461d4d116d1e09355b7d37e7fef2d03c2/data/api/client-server). Event Type is the type in a send request. In an encrypted room it is "
-                 "m.room.encrypted whatever was sent, so a row can be a message, a reaction or an edit, and the text "
-                 "is not in the log. Event ID is the event a read marker or deletion names, or, for something sent, "
-                 "the ID on the SDK's 'Sent event in room' line (https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/room/futures.rs#L288). A read marker is sent by "
-                 "the app, so it shows the app treated the event as read, not that a person read it. The log "
-                 "directory is a cache the app can clear, so a missing row is not evidence that nothing was sent. On "
-                 "the tested image the rows are 1 send, 3 read markers and 1 typing notice; joins, leaves, invites and deletions "
-                 "were not present, so those labels rest on the specification. The message stores under files/sessions and "
-                 "cache are encrypted: on the tested image their identifiers are keyed hashes, their data is "
-                 "ciphertext, and the key is held through the Android Keystore, so they are not reported. The app's "
-                 "files/datastore preference files were not examined.",
+        "notes": "One row per send, receipt, typing, redact, join, leave or invite request in the app's logs "
+                 "under cache/logs. Other requests, room creation included, are not reported. The Matrix SDK "
+                 "logs 'Sending request' as a request goes out "
+                 "(https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/http_client/native.rs#L87) "
+                 "and 'Got response' when the server answers "
+                 "(https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/http_client/mod.rs#L241); "
+                 "that commit is newer than the build that wrote the tested log, which has the same messages "
+                 "at other line numbers. Timestamp is the first 'Sending request' line, or the answer when "
+                 "that line is gone. Server Status is the HTTP status of the answer; blank means no answer is "
+                 "in the logs, so the request may not have reached the server. Activity follows the request "
+                 "paths in the Matrix specification "
+                 "(https://github.com/matrix-org/matrix-spec/tree/a54c00c461d4d116d1e09355b7d37e7fef2d03c2/data/api/client-server: "
+                 "room_send, receipts, typing, redaction, joining, leaving and inviting). Redacted an event is "
+                 "a request to strip an event of its content, which is how a message is deleted or a reaction "
+                 "removed. Typing or Stopped typing is read from the SDK's typing_notice span on the line "
+                 "(https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/room/mod.rs#L2258). "
+                 "Event Type is the type in a send request. In an encrypted room it is m.room.encrypted for "
+                 "everything but a reaction, which stays m.reaction "
+                 "(https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/room/futures.rs#L403), "
+                 "so such a row can be a message or an edit, and the text is not in the log. Event ID is the "
+                 "event a read marker or redaction names or, for something sent, the ID on the SDK's 'Sent "
+                 "event in room' line "
+                 "(https://github.com/matrix-org/matrix-rust-sdk/blob/0b5a3e131fd3ea1ab707f39b9e39266ac6842e96/crates/matrix-sdk/src/room/futures.rs#L288). "
+                 "A read marker is sent by the app, so it shows the app treated the event as read, not that a "
+                 "person read it. The log folder is a cache the app can clear, so a missing row is not "
+                 "evidence that nothing was sent. The three images below hold the same log file, byte for "
+                 "byte, so they are one test. It held 1 send, 3 read markers and 1 typing notice, all with "
+                 "status 200; joins, leaves, invites, redactions and Stopped typing were not present, so those "
+                 "labels rest on the sources. The message stores under files/sessions and cache are not "
+                 "reported: on the tested image their data columns held ciphertext, and the app keeps the "
+                 "database secret in a file "
+                 "(https://github.com/element-hq/element-x-android/blob/c47446bfb974bb5abce9f2938fafd71a52a1a5b6/libraries/encrypted-db/src/main/kotlin/io/element/encrypteddb/passphrase/RandomDatabaseSecretProvider.kt#L18) "
+                 "whose keyset is encrypted with an Android Keystore key "
+                 "(https://github.com/element-hq/element-x-android/blob/c47446bfb974bb5abce9f2938fafd71a52a1a5b6/libraries/encrypted-db/src/main/kotlin/io/element/encrypteddb/crypto/EncryptedFile.kt#L49). "
+                 "The preference files under files/datastore were not examined.",
         "paths": ('*/io.element.android.x/cache/logs/*.log',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -127,8 +163,8 @@ def _take(counts, line):
 
 
 def _split_id(identifier):
-    localpart, _, homeserver = identifier.partition(':')
-    return localpart, homeserver
+    localpart, _, server = identifier[1:].partition(':')
+    return localpart, server
 
 
 @artifact_processor
@@ -150,12 +186,12 @@ def elementx_log_identifiers(context):
                     entry[1] = stamp
                 entry[2] += 1
         for (kind, value), (first, last, count) in sorted(seen.items()):
-            localpart, homeserver = _split_id(value) if kind != 'Device ID' else (value, '')
-            data_list.append((first, last, kind, value, localpart, homeserver, count, store['user']))
+            localpart, server = _split_id(value) if kind != 'Device ID' else ('', '')
+            data_list.append((first, last, kind, value, localpart, server, count, store['user']))
 
     data_headers = (
         ('First Seen', 'datetime'), ('Last Seen', 'datetime'), 'Identifier Type',
-        'Identifier', 'Local Part', 'Homeserver', 'Regex Match Count', 'Android User',
+        'Identifier', 'Local Part', 'Server in ID', ('Regex Match Count', 'number'), 'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -171,7 +207,7 @@ def _activity(path, line):
     if action == 'send' and len(rest) == 2:
         return 'Sent to room', room, rest[0], '', rest[1]
     if action == 'redact' and rest:
-        return 'Deleted an event', room, '', rest[0], ''
+        return 'Redacted an event', room, '', rest[0], ''
     if action == 'receipt' and len(rest) == 2:
         return RECEIPTS.get(rest[0], f'Receipt {rest[0]}'), room, '', rest[1], ''
     if action == 'typing':

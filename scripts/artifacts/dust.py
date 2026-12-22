@@ -9,25 +9,19 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "com.radicalapps.cyberdust is a messaging app; no message content was found in "
-                 "room-db, which has no message table, and its Blasts, Contacts and "
-                 "messageKeyPairs tables held no rows on any of the three corpora below. What "
-                 "the Chat table does keep is rows carrying title, otherAccountId and "
-                 "updatedDate values, so Chat rows were present on those corpora while no "
-                 "message content was. Title is the Chat.title value using the existing falsey-to-empty "
-                 "rendering. Its meaning, including whether it names a participant, is not established. "
-                 "updatedDate is "
-                 "Unix milliseconds; what event sets it was not established, so the column is "
-                 "named for the field rather than described as a last message time. Subtitle (as "
-                 "stored) held the string 'all caught up' on every row of all three corpora, "
-                 "whose meaning is not established; it is reported "
-                 "as stored so a row carrying something else is not hidden. Muted, Blocked and "
-                 "Missed Message are the schema's own 0 or 1 columns and were 0 on every row "
-                 "below. Type was 0 on every row below and no source for the code list was "
-                 "located, so it is reported as stored. The whole database lives in its "
-                 "write-ahead log on these extractions: read without room-db-wal the file "
-                 "reports no tables at all, so the sidecars are matched by the path pattern and "
-                 "are required. Android User is the user whose storage holds the database.",
+        "notes": "room-db has no table of message text on the five corpora below: its tables are Chat, "
+                 "KeyBundles, UserPhotoUrls, messageKeyPairs, Contacts and Blasts, and the last three held no "
+                 "rows. A Chat row therefore shows that a conversation with the other account was listed, not "
+                 "what was said. Title is the Chat.title value; its meaning, including whether it names a "
+                 "participant, is not established. Updated Date is updatedDate read as Unix milliseconds: on "
+                 "pixel3_a11 and pixel3_a12 the newest value falls within 75 seconds before the modification "
+                 "time of the database's write-ahead log. What event sets it is not established. Subtitle (as "
+                 "stored) held 'all caught up' on every row below, whose meaning is not established. Muted, "
+                 "Blocked, Missed Message, Count and Type (as stored) are the muted, isBlocked, missedMessage, "
+                 "count and type values; all were 0 on every row below, and what Count counts and what any "
+                 "Type means is not established. Chat.photoURL was NULL on every row and is not reported. On "
+                 "these extractions the database lives in its write-ahead log: read without room-db-wal it "
+                 "shows no tables. Android User is the user whose storage holds the database.",
         "paths": ('*/com.radicalapps.cyberdust/databases/room-db*',),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -41,26 +35,36 @@ __artifacts_v2__ = {
     },
     "dust_account": {
         "name": "Dust - Signed-in Account",
-        "description": "The account signed in to the Dust app: username, account ID, phone number, country, device ID and, "
-                       "where readable, when the account was created and last signed in.",
+        "description": "The account the Dust app's preferences record as logged in: username, account ID, the phone "
+                 "number and country stored with it, device identifiers and, where readable, when its Firebase "
+                 "user was created and last signed in.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-22",
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per Android user whose AppPreferences.xml names an account. The columns are the values of "
-                 "loggedInAccountUsername, loggedInAccountId, successfulPhone, successfulCountryName, "
-                 "successfulCountryCode, loggedInServerDeviceId, loggedInLocalDeviceId, deviceUuid and lastRefresh, as "
-                 "stored; a column's meaning rests on that key name, since no source code for the app was "
-                 "found. What Last Refresh records is not established. Account Created and Last Sign-in are "
-                 "creationTimestamp and lastSignInTimestamp of the Firebase user record in the same folder, which "
-                 "Firebase documents as server times in milliseconds "
-                 "(https://firebase.google.com/docs/reference/android/com/google/firebase/auth/FirebaseUserMetadata). They are shown only when that record "
-                 "is readable and names the same account. It was readable on hickman_a13, pixel3_a11 and pixel3_a12 and not plain text on "
-                 "hc_pixel8pro_a16 and hc_pixel8pro_a17, so both are blank there. Picture URL and Picture Record Updated are the "
-                 "account's row in the UserPhotoUrls table of room-db. The files also hold sign-in tokens and "
-                 "encryption keys, which are not reported. KeyBundles and the other rows of UserPhotoUrls are not reported either: on the images compared, "
-                 "the accounts they name are the signed-in account and those in Dust - Conversations.",
+        "notes": "One row per Android user whose AppPreferences.xml names a logged-in account. Username, "
+                 "Account ID, Phone Number, Country, Country Code, Server Device ID, Local Device ID and "
+                 "Device UUID are the values of loggedInAccountUsername, loggedInAccountId, successfulPhone, "
+                 "successfulCountryName, successfulCountryCode, loggedInServerDeviceId, loggedInLocalDeviceId "
+                 "and deviceUuid, blank when the key is missing. What each means rests on that name, since no "
+                 "source code for the app was consulted. Last Refresh is lastRefresh read as Unix "
+                 "milliseconds, which matches the preferences file's modification time to the second on "
+                 "hc_pixel8pro_a16, hickman_a13 and pixel3_a12; what it records is not established. Firebase "
+                 "Account Created and Firebase Last Sign-in are userMetadata.creationTimestamp and "
+                 "lastSignInTimestamp of the Firebase Authentication user record in the same folder. Firebase "
+                 "documents the getters of those names as server clock milliseconds since epoch "
+                 "(https://firebase.google.com/docs/reference/android/com/google/firebase/auth/FirebaseUserMetadata, "
+                 "read 2026-12-22). They date the Firebase user, which may differ from when the Dust account "
+                 "was made. They are shown only when that record can be read and names the same account: it "
+                 "did on hickman_a13, pixel3_a11 and pixel3_a12, and is stored encoded on hc_pixel8pro_a16 and "
+                 "hc_pixel8pro_a17, so both are blank there. Picture URL and Picture Record Updated are the "
+                 "account's photoUrl and updatedTime (Unix milliseconds) in the UserPhotoUrls table of "
+                 "room-db; what sets the time is not established. The files also hold sign-in tokens and "
+                 "encryption keys, which are not reported. KeyBundles and the other rows of UserPhotoUrls are "
+                 "not reported: on the five corpora below the accounts they name are the logged-in account and "
+                 "those in Dust - Conversations. That leaves out the device identifiers in KeyBundles and the "
+                 "update times of the other accounts' picture rows.",
         "paths": ('*/com.radicalapps.cyberdust/shared_prefs/AppPreferences.xml',
                   '*/com.radicalapps.cyberdust/shared_prefs/com.google.firebase.auth.api.Store.*.xml',
                   '*/com.radicalapps.cyberdust/databases/room-db*'),
@@ -240,7 +244,7 @@ def dust_account(context):
             url, updated, android_user(context.get_relative_path(path)))]))
 
     data_headers = (
-        ('Account Created', 'datetime'), ('Last Sign-in', 'datetime'), ('Last Refresh', 'datetime'),
+        ('Firebase Account Created', 'datetime'), ('Firebase Last Sign-in', 'datetime'), ('Last Refresh', 'datetime'),
         'Username', 'Account ID', ('Phone Number', 'phonenumber'), 'Country', 'Country Code',
         'Server Device ID', 'Local Device ID', 'Device UUID', 'Picture URL',
         ('Picture Record Updated', 'datetime'), 'Android User')

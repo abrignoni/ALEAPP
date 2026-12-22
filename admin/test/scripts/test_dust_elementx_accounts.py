@@ -73,7 +73,7 @@ class DustAccount(Case):
         self.database('data/data', 'A1', 'https://p')
         self.database('data/user/10', 'A1', 'https://not-theirs')
         rows, source = self.run_artifact(dust.dust_account)
-        self.assertEqual([(r['Username'], r['Android User'], r['Picture URL'], bool(r['Account Created']))
+        self.assertEqual([(r['Username'], r['Android User'], r['Picture URL'], bool(r['Firebase Account Created']))
                           for r in rows], [('owner', '0', 'https://p', True), ('second', '10', '', False)])
         self.assertNotIn('SECRET', repr(rows))
         self.assertEqual(len(source.split('\n')), 4)
@@ -97,7 +97,7 @@ class DustAccount(Case):
         self.firebase('.', 'A1')
         self.database('.', 'A1', 'https://p')
         rows, _ = self.run_artifact(dust.dust_account)
-        self.assertEqual([(r['Username'], bool(r['Last Sign-in']), r['Picture URL'], r['Android User']) for r in rows],
+        self.assertEqual([(r['Username'], bool(r['Firebase Last Sign-in']), r['Picture URL'], r['Android User']) for r in rows],
                          [('owner', True, 'https://p', '')])
 
 
@@ -123,7 +123,7 @@ class ElementX(Case):
         rows, _ = self.run_artifact(elementX.elementx_activity)
         self.assertEqual([(r['Activity'], r['Event ID'], r['Server Status']) for r in rows], [
             ('Sent to room', '$e1', '200'), ('Stopped typing', '', ''),
-            ('Deleted an event', '$e1', '200'), ('Left room', '', '')])
+            ('Redacted an event', '$e1', '200'), ('Left room', '', '')])
         self.assertEqual((rows[0]['Timestamp'].second, rows[0]['Timestamp'].microsecond), (1, 500000))
         self.assertEqual(rows[2]['Room'], '!r:example.org')
 
