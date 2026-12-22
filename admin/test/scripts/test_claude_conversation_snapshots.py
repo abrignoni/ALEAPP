@@ -55,7 +55,9 @@ class ClaudeSnapshotTest(unittest.TestCase):
         con.execute('INSERT INTO cachedMessages VALUES (?, ?, ?)',
                     ('cache-1', 'conv-1', json.dumps({
                         'created_at': '2026-01-02T03:04:05Z', 'sender': 'human',
-                        'content': [{'type': 'text', 'text': 'from the cache'}],
+                        'content': [{'type': 'thinking', 'thinking': 'hidden'}, {'type': 'text', 'text': 'from the cache'},
+                                    {'type': 'tool_use', 'name': 'web_search', 'input': '{"query":"trains"}'},
+                                    {'type': 'tool_result', 'content': []}],
                         'files': [{'file_name': 'notes.txt'}]})))
         con.commit()
         con.close()
@@ -67,7 +69,7 @@ class ClaudeSnapshotTest(unittest.TestCase):
             ('m2', body('assistant', [rest(2, 'text', text='second part'),
                                       rest(0, 'thinking', thinking='hidden'),
                                       rest(1, 'text', text='first part'),
-                                      rest(3, 'tool_use', name='search'),
+                                      rest(3, 'tool_use', name='search', input={'query': 'trains'}),
                                       rest(4, 'tool_use', name='search')],
                         created_at=T0 + 1500)),
             ('m3', body('assistant', [rest(0, 'text', text='no time')], created_at=None)),
@@ -94,31 +96,33 @@ class ClaudeSnapshotTest(unittest.TestCase):
         names, rows, source = self.run_messages([self.cache, self.snapshots])
         self.assertIn('Other Blocks', names)
         self.assertIn(str(self.snapshots), source.split('\n'))
-        by_text = {r['Message']: r for r in rows if r['Source File'] == str(self.snapshots)}
+        by_text = {r['Message']: r for r in rows if r['Message'] != 'from the cache'}
         self.assertEqual(set(by_text), {'hello there', 'first part second part', 'no time'})
         second = by_text['first part second part']
         self.assertEqual(second['Message Created Time'],
                          datetime(2026, 1, 1, 0, 0, 1, 500000, tzinfo=timezone.utc))
-        self.assertEqual(second['Other Blocks'], 'thinking 1; tool_use 2')
+        self.assertEqual(second['Other Blocks'], 'thinking 1')
+        self.assertEqual(second['Tool Calls'], 'search: {"query": "trains"}\nsearch')
         self.assertEqual(second['Sender'], 'assistant')
         self.assertEqual(second['Conversation Name'], 'Trip plans')
         self.assertEqual(second['Conversation ID'], 'conv-1')
-        self.assertEqual(second['Source File'], str(self.snapshots))
+        self.assertEqual(second['Android User'], '0')
         self.assertIsNone(by_text['no time']['Message Created Time'])
         self.assertEqual(by_text['hello there']['First Stored File Name'], '')
 
     def test_a_body_that_is_not_json_is_skipped(self):
         _names, rows, _source = self.run_messages([self.cache, self.snapshots])
-        self.assertEqual(sum(1 for r in rows if r['Source File'] == str(self.snapshots)), 3)
+        self.assertEqual(sum(1 for r in rows if r['Message'] != 'from the cache'), 3)
 
     def test_cache_rows_keep_their_columns(self):
         _names, rows, _source = self.run_messages([self.cache, self.snapshots])
-        cache_rows = [r for r in rows if r['Source File'] == str(self.cache)]
+        cache_rows = [r for r in rows if r['Message'] == 'from the cache']
         self.assertEqual(cache_rows, [{
             'Message Created Time': datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc),
             'Sender': 'human', 'Conversation Name': 'Trip plans', 'Message': 'from the cache',
-            'First Stored File Name': 'notes.txt', 'Other Blocks': '',
-            'Conversation ID': 'conv-1', 'Source File': str(self.cache)}])
+            'Tool Calls': 'web_search: {"query":"trains"}',
+            'First Stored File Name': 'notes.txt', 'Other Blocks': 'thinking 1; tool_result 1',
+            'Conversation ID': 'conv-1', 'Android User': '0'}])
 
     def test_without_the_cache_database_names_are_blank(self):
         self.cache.unlink()

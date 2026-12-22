@@ -4,11 +4,12 @@ __artifacts_v2__ = {
         "description": "Notes and checklists held by the ColorNote notepad app",
         "author": "@AlexisBrignoni, Codex; original contribution: @AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Productivity",
         "sample_data": {
             "emu_a15_oss_v10": "ColorNote 4.8.8 | 6 rows",
+            "emu_a15_oss_v16": "6 rows",
         },
         "notes": "One row per row of the notes table in "
                  "com.socialnmobile.dictapps.notepad.color.note/databases/colornote.db. Created, "
@@ -43,7 +44,7 @@ __artifacts_v2__ = {
 }
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 DB_SUFFIX = 'databases/colornote.db'
 
@@ -116,7 +117,7 @@ def colornote_notes(context):
                 r[10] if r[10] is not None else '',
                 r[11],
                 _coord(r[12]), _coord(r[13]), r[14] or '',
-                context.get_relative_path(db_path)))
+                android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
@@ -124,5 +125,5 @@ def colornote_notes(context):
         ('Created', 'datetime'), ('Modified', 'datetime'),
         ('Minor Modified', 'datetime'), ('Reminder', 'datetime'),
         'Title', 'Note', 'Note Type', 'Status', 'Storage', 'Reminder Type',
-        'Colour Index', 'Encrypted (as stored)', 'Latitude', 'Longitude', 'UUID', 'Source File')
+        'Colour Index', 'Encrypted (as stored)', 'Latitude', 'Longitude', 'UUID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

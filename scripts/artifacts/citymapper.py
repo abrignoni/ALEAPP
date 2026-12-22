@@ -3,9 +3,9 @@ __artifacts_v2__ = {
     "get_citymapperLocationHistory" : {
         "name": "Citymapper - Location History",
         "description": "Parses the locationhistoryentry table of the Citymapper app database (address, date, coordinates, name and role, as stored); what action adds an entry is not established",
-        "author": "Funeoz, @AlexisBrignoni, Codex",
+        "author": "Funeoz, @AlexisBrignoni, Codex, Claude",
         "creation_date":"2025-12-12",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category" : "Locations & Maps",
         "notes" : "Interactive online folium map removed; locations are exported to KML by the framework. "
@@ -13,17 +13,17 @@ __artifacts_v2__ = {
                   "unit and epoch are not established, no source for them was found and no "
                   "registered test image holds this database. Where an extraction carries the same "
                   "database under more than one storage path (data/data, data/user/N, data_mirror), "
-                  "one copy per Android user is read.",
-        "paths" : ('*/data/com.citymapper.app.release/databases/citymapper.db*'),
+                  "one copy per Android user is read, and Android User names that user.",
+        "paths" : ('*/com.citymapper.app.release/databases/citymapper.db*'),
         "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
     },
     "get_citymapperSavedTrips" : {
         "name": "Citymapper - Saved Trips",
         "description": "Parses the savedtripentry table of the Citymapper app database (commute type, created value, home and work coordinates and region code, as stored)",
-        "author": "Funeoz, @AlexisBrignoni, Codex",
+        "author": "Funeoz, @AlexisBrignoni, Codex, Claude",
         "creation_date":"2025-12-12",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category" : "Locations & Maps",
         "notes" : "Interactive online folium map removed; home/work coordinates are shown in the table. "
@@ -31,17 +31,17 @@ __artifacts_v2__ = {
                   "its unit and epoch are not established, no source for them was found and no "
                   "registered test image holds this database. Where an extraction carries the same "
                   "database under more than one storage path (data/data, data/user/N, data_mirror), "
-                  "one copy per Android user is read.",
-        "paths" : ('*/data/com.citymapper.app.release/databases/citymapper.db*'),
+                  "one copy per Android user is read, and Android User names that user.",
+        "paths" : ('*/com.citymapper.app.release/databases/citymapper.db*'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "map-pin",
     },
     "get_citymapperAppPreferences" : {
         "name": "Citymapper - App Preferences",
         "description": "Parses app preferences from the Citymapper App",
-        "author": "Funeoz, @AlexisBrignoni, Codex",
+        "author": "Funeoz, @AlexisBrignoni, Codex, Claude",
         "creation_date":"2025-12-12",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category" : "Locations & Maps",
         "notes" : "Interactive online folium map removed. The LAST_LOCATION value is split into "
@@ -49,17 +49,17 @@ __artifacts_v2__ = {
                   "established. One row is built per shared_prefs folder from the preference files "
                   "in it whose names end in .xml; where an extraction carries the same folder "
                   "under more than one storage path (data/data, data/user/N, data_mirror), one "
-                  "copy per Android user is read. A folder in which none of the reported keys "
+                  "copy per Android user is read, and Android User names that user. A folder in which none of the reported keys "
                   "was read gives no row. If two files of one folder hold the same key, the "
                   "value from the file read first is kept and the run log names the key and "
                   "the file whose value was not used. The onboarding_terms_accepted_date and "
                   "LastUsedDate columns hold those keys' values as stored, with no conversion: "
                   "their unit and epoch are not established, no source for them was found and "
                   "no registered test image holds these files.",
-        "paths" : ('*/data/com.citymapper.app.release/shared_prefs/superProperties.xml*',
-                   '*/data/com.citymapper.app.release/shared_prefs/preferences.xml*',
-                   '*/data/com.citymapper.app.release/shared_prefs/Session.xml*',
-                   '*/data/com.citymapper.app.release/shared_prefs/no_backup_preferences.xml*'
+        "paths" : ('*/com.citymapper.app.release/shared_prefs/superProperties.xml*',
+                   '*/com.citymapper.app.release/shared_prefs/preferences.xml*',
+                   '*/com.citymapper.app.release/shared_prefs/Session.xml*',
+                   '*/com.citymapper.app.release/shared_prefs/no_backup_preferences.xml*'
         ),
         "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
@@ -77,7 +77,7 @@ __artifacts_v2__ = {
 import re
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 INVALID_XML_CHARS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
@@ -129,13 +129,14 @@ def get_citymapperLocationHistory(context):
             ''')
 
             for row in cursor.fetchall():
-                location_data_list.append((row[0], row[1], row[2], row[3], row[4], row[5], row[6]))
+                location_data_list.append((row[0], row[1], row[2], row[3], row[4], row[5], row[6],
+                                           android_user(context.get_relative_path(file_found))))
 
             db.close()
 
     # 'Date' is the stored column's own name: the value is reported as stored, and its
     # unit and epoch are not established.
-    location_headers = ('ID', 'Address', 'Date', 'Latitude', 'Longitude', 'Name', 'Role')
+    location_headers = ('ID', 'Address', 'Date', 'Latitude', 'Longitude', 'Name', 'Role', 'Android User')
 
     return location_headers, location_data_list, '\n'.join(sources)
 
@@ -173,14 +174,15 @@ def get_citymapperSavedTrips(context):
             ''')
 
             for row in cursor.fetchall():
-                saved_trip_data_list.append((row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[8]))
+                saved_trip_data_list.append((row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[8],
+                                             android_user(context.get_relative_path(file_found))))
 
             db.close()
 
     # 'Created' is the stored column's own name: the value is reported as stored, and
     # its unit and epoch are not established.
     trip_headers = ('ID', 'Commute Type', 'Created', 'Home Latitude', 'Home Longitude',
-                    'Work Latitude', 'Work Longitude', 'Region Code')
+                    'Work Latitude', 'Work Longitude', 'Region Code', 'Android User')
 
     return trip_headers, saved_trip_data_list, '\n'.join(sources)
 
@@ -246,7 +248,7 @@ def get_citymapperAppPreferences(context):
         except Exception as e:
             logfunc(f"Error parsing XML from {file_found}: {e}")
 
-    for user_data in folders.values():
+    for folder, user_data in folders.items():
         values = {key: user_data[key][0] for key in _PREFERENCE_KEYS if key in user_data}
         if not values:
             continue
@@ -285,7 +287,8 @@ def get_citymapperAppPreferences(context):
             values.get('CM Region', ''),
             values.get('Connectivity State', ''),
             values.get('OS API Level', ''),
-            values.get('Build Flavor', '')
+            values.get('Build Flavor', ''),
+            android_user(folder + '/')
         ))
 
     data_headers = (
@@ -303,7 +306,8 @@ def get_citymapperAppPreferences(context):
         'CityMapper Region',
         'Connectivity State',
         'OS API Level',
-        'Build Flavor'
+        'Build Flavor',
+        'Android User'
     )
 
     return data_headers, data_list, '\n'.join(sources)
