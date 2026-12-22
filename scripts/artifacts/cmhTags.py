@@ -333,4 +333,5 @@ def cmh_user_tags(context):
     data_headers = (
         ('Timestamp', 'datetime'), ('Date Taken', 'datetime'), 'Tag Value',
         'Title', 'File Path', 'Android User')
-    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
+    data_list = union_view_rows(context, file_rows)
+    return data_headers, data_list, '\n'.join(sources)

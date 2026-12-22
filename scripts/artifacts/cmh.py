@@ -137,4 +137,5 @@ def get_cmh(context):
 
     data_headers = (('Date Taken', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), 'Media Type',
                     'Title', 'Bucket Name', 'Latitude', 'Longitude', 'Address', 'URI', 'Data Location', 'Android User')
-    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
+    data_list = union_view_rows(context, file_rows)
+    return data_headers, data_list, '\n'.join(sources)
