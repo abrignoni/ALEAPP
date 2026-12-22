@@ -8,12 +8,12 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category" : "Locations & Maps",
-        "notes" : "Interactive online folium map removed; locations are exported to KML by the framework. "
-                  "The Date column holds the table's date value as stored, with no conversion: its "
-                  "unit and epoch are not established, no source for them was found and no "
-                  "registered test image holds this database. Where an extraction carries the same "
-                  "database under more than one storage path (data/data, data/user/N, data_mirror), "
-                  "one copy per Android user is read, and Android User names that user.",
+        "notes": "Interactive online folium map removed; locations are exported to KML by the framework. The "
+                 "Date column holds the table's date value as stored, with no conversion: its unit and epoch "
+                 "are not established, no source for them was found and no registered test image holds this "
+                 "database. Where an extraction carries the same database under more than one storage path "
+                 "(data/data, data/user/N, data_mirror), one copy per Android user is read, and Android User "
+                 "names that user; it is blank for a copy outside those paths, such as a rollback snapshot.",
         "paths" : ('*/com.citymapper.app.release/databases/citymapper.db*'),
         "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
@@ -26,12 +26,13 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category" : "Locations & Maps",
-        "notes" : "Interactive online folium map removed; home/work coordinates are shown in the table. "
-                  "The Created column holds the table's created value as stored, with no conversion: "
-                  "its unit and epoch are not established, no source for them was found and no "
-                  "registered test image holds this database. Where an extraction carries the same "
-                  "database under more than one storage path (data/data, data/user/N, data_mirror), "
-                  "one copy per Android user is read, and Android User names that user.",
+        "notes": "Interactive online folium map removed; home/work coordinates are shown in the table. The "
+                 "Created column holds the table's created value as stored, with no conversion: its unit and "
+                 "epoch are not established, no source for them was found and no registered test image holds "
+                 "this database. Where an extraction carries the same database under more than one storage "
+                 "path (data/data, data/user/N, data_mirror), one copy per Android user is read, and Android "
+                 "User names that user; it is blank for a copy outside those paths, such as a rollback "
+                 "snapshot.",
         "paths" : ('*/com.citymapper.app.release/databases/citymapper.db*'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "map-pin",
@@ -44,18 +45,17 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category" : "Locations & Maps",
-        "notes" : "Interactive online folium map removed. The LAST_LOCATION value is split into "
-                  "Latitude and Longitude and exported to KML; what event sets it is not "
-                  "established. One row is built per shared_prefs folder from the preference files "
-                  "in it whose names end in .xml; where an extraction carries the same folder "
-                  "under more than one storage path (data/data, data/user/N, data_mirror), one "
-                  "copy per Android user is read, and Android User names that user. A folder in which none of the reported keys "
-                  "was read gives no row. If two files of one folder hold the same key, the "
-                  "value from the file read first is kept and the run log names the key and "
-                  "the file whose value was not used. The onboarding_terms_accepted_date and "
-                  "LastUsedDate columns hold those keys' values as stored, with no conversion: "
-                  "their unit and epoch are not established, no source for them was found and "
-                  "no registered test image holds these files.",
+        "notes": "Interactive online folium map removed. The LAST_LOCATION value is split into Latitude and "
+                 "Longitude and exported to KML; what event sets it is not established. One row is built per "
+                 "shared_prefs folder from the preference files in it whose names end in .xml; where an "
+                 "extraction carries the same folder under more than one storage path (data/data, data/user/N, "
+                 "data_mirror), one copy per Android user is read, and Android User names that user; it is "
+                 "blank for a copy outside those paths, such as a rollback snapshot. A folder in which none of the reported keys was read gives no row. If two "
+                 "files of one folder hold the same key, the value from the file read first is kept and the "
+                 "run log names the key and the file whose value was not used. The "
+                 "onboarding_terms_accepted_date and LastUsedDate columns hold those keys' values as stored, "
+                 "with no conversion: their unit and epoch are not established, no source for them was found "
+                 "and no registered test image holds these files.",
         "paths" : ('*/com.citymapper.app.release/shared_prefs/superProperties.xml*',
                    '*/com.citymapper.app.release/shared_prefs/preferences.xml*',
                    '*/com.citymapper.app.release/shared_prefs/Session.xml*',

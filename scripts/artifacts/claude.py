@@ -35,7 +35,8 @@ __artifacts_v2__ = {
                  "conversations on s20fe_a13 and on none on hc_pixel8pro_a17. Temporary is the is_temporary "
                  "value and Conversation Starred the is_starred value; a value other than 0 or 1 is shown as "
                  "Unknown. What the app does with is_temporary is not established here. Timestamps are ISO "
-                 "8601 text, shown in UTC. Android User is the user whose storage holds the database.",
+                 "8601 text, ending in Z on both samples, shown in UTC. Android User is the user whose storage "
+                 "holds the database.",
         "paths": ('*/com.anthropic.claude/databases/acc_*_claude_cache.db*'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
@@ -47,7 +48,7 @@ __artifacts_v2__ = {
 
     "claudeMessages": {
         "name": "Claude Messages",
-        "description": "Messages in the Claude app's cache, with the tools each one called",
+        "description": "Messages in the Claude app's cache, with the tool calls each one holds",
         "author": "Brandon Baye, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-07-21",
         "last_update_date": "2026-12-22",
@@ -55,14 +56,15 @@ __artifacts_v2__ = {
         "category": "AI Assistants",
         "notes": "Each message is joined to its conversation on the conversation uuid so the conversation name "
                  "appears on the row. Message is the text of the message's text blocks, joined with spaces. "
-                 "Tool Calls lists each tool_use block as the tool's name and its input as stored, one per "
-                 "line, so a web or image search shows its query and a memory tool what it was given. What the "
-                 "tool returned is not shown. s20fe_a13 has a tool call on 9 of 78 rows. Other Blocks counts "
-                 "the remaining block types, such as thinking and tool_result, whose content is not shown. In "
-                 "the cache database timestamps are ISO 8601 text, shown in UTC, and First Stored File Name is "
-                 "the first file name in the message's files list, whatever its type; later files are not "
-                 "reported, and the module does not look for the file itself. Claude 1.261124.19 (versionCode "
-                 "26112419, decompiled) also keeps messages in "
+                 "Tool Calls lists each tool_use block as the tool's name and its input, one per line. On "
+                 "s20fe_a13 every input is text and is shown as stored; any other input is written as JSON. A "
+                 "web or image search shows its query and a memory tool what it was given. What the tool "
+                 "returned is not shown. s20fe_a13 has a tool call on 9 of 78 rows. Other Blocks counts the "
+                 "remaining block types, such as thinking and tool_result, whose content is not shown. In the "
+                 "cache database timestamps are ISO 8601 text, ending in Z on both samples, shown in UTC, and "
+                 "First Stored File Name is the first file name in the message's files list, whatever its "
+                 "type; later files are not reported, and the module does not look for the file itself. Claude "
+                 "1.261124.19 (versionCode 26112419, decompiled) also keeps messages in "
                  "acc_<account>_org_<org>_conversation_snapshots.db, and each snapshot_messages row whose body "
                  "is a JSON object gives one row; a body that is not JSON is logged and skipped. For those "
                  "rows Message Created Time is the body's created_at in Unix milliseconds, blank where the "

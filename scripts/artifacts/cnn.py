@@ -33,8 +33,8 @@ __artifacts_v2__ = {
     },
     "cnnAndroidArticles": {
         "name": "CNN - Stored Page and Video Identifiers",
-        "description": "Page and video identifiers in the CNN app's article meter, current article, "
-                       "page view history and video watch history lists, decoded from the form the app stores",
+        "description": "Page and video identifiers held under the CNN app's article_meter_set, current_article, "
+                       "PAGE_VIEW_HISTORY_IDS and WATCH_HISTORY.VIDEO_IDS keys, as stored and decoded",
         "author": "@AlexisBrignoni, Claude, Codex",
         "creation_date": "2026-09-01",
         "last_update_date": "2026-12-22",
@@ -45,14 +45,15 @@ __artifacts_v2__ = {
                  "under article_meter_set and one identifier under current_article. "
                  "shared_prefs/com.cnn.mobile.android.phone_preferences.xml holds PAGE_VIEW_HISTORY_IDS and "
                  "WATCH_HISTORY.VIDEO_IDS, JSON arrays whose stellarId values are read. An identifier is one "
-                 "row however many of these hold it, and Stored Under names them. Each identifier is base64 of "
-                 "a path, shown decoded in Path. On both images every article_meter_set and current_article "
-                 "identifier is also under PAGE_VIEW_HISTORY_IDS, and the 2 video identifiers are under both "
-                 "history keys. What the app does to add an identifier is not established beyond the key "
-                 "names. None of these stores holds a time, headline or URL for an identifier, and the list is "
-                 "not a complete reading or viewing history. Meter Reset Date is last_article_meter_reset_date "
-                 "as stored, an eight digit YYYYMMDD value for the whole article_meter_set list, not the time "
-                 "of an article.",
+                 "row per Android user however many of these hold it, and Stored Under names them. On both "
+                 "images every identifier decoded from base64 to a path, shown in Path; Path is blank where "
+                 "one does not decode that way. On both images every article_meter_set and current_article "
+                 "identifier is also under PAGE_VIEW_HISTORY_IDS, and the 2 video identifiers on each image "
+                 "are under both history keys. What the app does to add an identifier is not established "
+                 "beyond the key names. On both images none of these keys holds a time, headline or URL for an "
+                 "identifier. The list is not shown to be a complete reading or viewing history. Meter Reset "
+                 "Date is last_article_meter_reset_date as stored. On both images it is eight digits that read "
+                 "as YYYYMMDD. It belongs to the whole article_meter_set list, not to one article.",
         "paths": ('*/com.cnn.mobile.android.phone/files/datastore/article_meter.preferences_pb',
                   '*/com.cnn.mobile.android.phone/files/datastore/article_shown.preferences_pb',
                   '*/com.cnn.mobile.android.phone/shared_prefs/com.cnn.mobile.android.phone_preferences.xml'),
@@ -65,28 +66,35 @@ __artifacts_v2__ = {
     },
     "cnnAndroidScreenLog": {
         "name": "CNN - Screen Log",
-        "description": "Screens opened in the CNN app, with page headlines and addresses, from the app's log inside "
-                       "crash reports waiting to be sent",
+        "description": "Navigation, state and launch lines the CNN app logged, with page addresses and headlines "
+                       "where a line has them, from Crashlytics reports waiting to be sent",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-22",
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "Read from com.google.android.datatransport.events, where the Firebase libraries queue data "
-                 "until it is sent. A queued Crashlytics report carries the log lines the app wrote. This "
-                 "artifact shows the lines that start with Navigation, State or App launched; the others "
-                 "(analytics events and video player messages) are left out. A log line starts with the "
-                 "milliseconds since the crash library started "
+                 "until it is sent "
+                 "(https://github.com/firebase/firebase-android-sdk/blob/d2f49144c966ccbb21da4f5850711b81342ed697/transport/transport-runtime/src/main/java/com/google/android/datatransport/runtime/scheduling/persistence/SchemaManager.java#L28). "
+                 "Each event in a queued Crashlytics report carries the log as it stood then, and older lines "
+                 "can have been dropped. A line several events carry is shown once. The one report found, on "
+                 "falken_a326u_a13, holds 8 error events and is not marked as a crash. This artifact shows the "
+                 "lines that start with Navigation, State or App launched; the other lines are left out. On "
+                 "falken_a326u_a13 those were 134 lines of two kinds, one holding JSON and one starting with "
+                 "Video. A log line starts with the milliseconds since the crash library started "
                  "(https://github.com/firebase/firebase-android-sdk/blob/d2f49144c966ccbb21da4f5850711b81342ed697/firebase-crashlytics/src/main/java/com/google/firebase/crashlytics/internal/common/CrashlyticsCore.java#L380-L381), "
                  "and the report gives its session's start in whole seconds "
                  "(https://github.com/firebase/firebase-android-sdk/blob/d2f49144c966ccbb21da4f5850711b81342ed697/firebase-crashlytics/src/main/java/com/google/firebase/crashlytics/internal/common/CrashlyticsController.java#L691). "
                  "Time is the sum of the two. It is approximate: it assumes the library and the session "
                  "started together. On falken_a326u_a13 each of the 8 events in the report is stamped at or "
-                 "after the last log line it carries by this reckoning, and within 3 seconds after it on 6 of "
-                 "them. Event is the screen name for a Navigation line and the whole line for the others. "
-                 "Headline and URL are cut from the line where it has them, and Log Line is the line as "
-                 "stored. Loading, PageView and Article lines can name one page more than once. A row shows "
-                 "what the app logged, not that anyone read the page. The report is removed once it is sent, "
+                 "after the last log line it carries by this reckoning: within about 3 seconds on 5 of them "
+                 "and 62 to 159 seconds after it on the other 3. Event is the line up to its first ( or |, "
+                 "without the Navigation prefix. On falken_a326u_a13 that is the whole line for State and App "
+                 "launched lines. Headline and URL are cut from the line where it has them, and Log Line is "
+                 "the line as stored without its leading milliseconds. A Headline of null is shown blank. "
+                 "Loading, PageView and Article lines can name one page more than once. A row shows what the "
+                 "app logged, not that anyone read the page. The report is deleted once it is sent "
+                 "(https://github.com/firebase/firebase-android-sdk/blob/d2f49144c966ccbb21da4f5850711b81342ed697/transport/transport-runtime/src/main/java/com/google/android/datatransport/runtime/scheduling/persistence/SQLiteEventStore.java#L268-L274), "
                  "so an empty result does not show the app was unused.",
         "paths": ('*/com.cnn.mobile.android.phone/databases/com.google.android.datatransport.events*',),
         "output_types": "standard",
