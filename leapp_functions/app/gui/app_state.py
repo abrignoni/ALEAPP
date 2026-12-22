@@ -81,6 +81,7 @@ class AppState:
                                    secrets={field["name"]: tk.StringVar()
                                             for field in secret_fields.FIELDS})
         self.artifacts = SimpleNamespace(loader=None, listed=[], selected=set(), search="")
+        self.artifacts_loading = False
 
         self.run_status = "idle"  # "idle" until a run starts, then "running", then "finished"
 
@@ -209,6 +210,8 @@ class AppState:
         """ What the user must still do before moving to a step. """
         if step not in ("artifacts", "review", "run"):
             return ""
+        if self.artifacts_loading:
+            return "Artifacts are still loading."
         missing = self.missing_for_source() or self.missing_for_secrets() or self.missing_for_output()
         if not missing and step != "artifacts" and not self.artifacts.selected:
             return "No artifact selected."

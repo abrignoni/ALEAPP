@@ -31,6 +31,7 @@ def build_request(state):
                            case=state.case_values(),
                            profile=artifact_list.profile_for_report(artifacts),
                            hash_files=run.hash_files.get(),
+                           custom_artifacts=artifact_list.custom_for_run(artifacts),
                            output=os.path.abspath(run.output.get().strip()),
                            folder_name=run.folder_name.get().strip(),
                            secrets={name: variable.get().strip()
