@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "The WARP registration this device holds and the VPN state the app recorded",
         "author": "@AlexisBrignoni, Claude, Codex",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Network & Connectivity",
         "sample_data": {
@@ -51,7 +51,7 @@ import os
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 PREFS_SUFFIX = ('com.cloudflare.onedotonedotonedotone/shared_prefs/'
                 'com.cloudflare.onedotonedotonedotone_preferences.xml')
@@ -120,9 +120,9 @@ def cloudflare_warp_registration(context):
         if values.get('warp_private_key'):
             rows.append(('Private Key', 'present in the preferences file, not reported here'))
         for label, value in rows:
-            data_list.append((label, value, context.get_relative_path(path)))
+            data_list.append((label, value, android_user(context.get_relative_path(path))))
         if rows and path not in sources:
             sources.append(path)
 
-    data_headers = ('Item', 'Value (as stored)', 'Source File')
+    data_headers = ('Item', 'Value (as stored)', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
