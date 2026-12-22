@@ -43,6 +43,48 @@ __artifacts_v2__ = {
             }
         },
     },
+    "get_googleChat_reactions": {
+        "name": "Google Chat - Reactions",
+        "description": "Reactions to Google Chat messages from the topic_messages table of "
+                       "dynamite.db, with the time each was made",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-22",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": "Which emoji was put on which message, when, and by whom. One row is one "
+                 "emoji on one message, as the reactions column of topic_messages holds it. "
+                 "Reaction, Count, Current User Participated and Reaction Timestamp are fields "
+                 "1 to 4 of the Reaction message (emoji, count, current_user_participated, "
+                 "create_timestamp) in the reverse-engineered googlechat.proto of the "
+                 "purple-googlechat project "
+                 "(https://github.com/EionRobb/purple-googlechat/blob/ed160654c8f3d57cc88d65fd62ae1fd1e8cda91a/googlechat.proto#L1023-L1028); "
+                 "Google does not publish it. Reaction Timestamp is read as Unix microseconds. "
+                 "Where Count is above 1, which of the reactions it dates is not established. "
+                 "Reaction User ID is the user ID stored beside the Reaction. That position is "
+                 "not in the published definition: it was read from the data. iphone11_ios17 "
+                 "and pixel7a_a14 hold the same reaction with the same time: the ID beside it "
+                 "on the first is the pixel7a_a14 account's, and on pixel7a_a14 Current User "
+                 "Participated is Yes. The ID is often not stored, so a blank does not mean "
+                 "that nobody is known to have reacted. Reaction User is that ID's name in the "
+                 "users table. A blank Current User Participated means the field is not "
+                 "stored. For a custom emoji Reaction is its shortcode; none was seen on the "
+                 "tested images, and neither was a message with more than one emoji. Rows held "
+                 "only by the write-ahead log's earlier states are not read here. Account is "
+                 "the name of the folder holding the database. Count held 1 on every row of "
+                 "the tested images.",
+        "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
+                  '*/com.google.android.apps.dynamite/databases/dynamite.db*',
+                  '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
+        "output_types": "standard",
+        "artifact_icon": "smile",
+        "sample_data": {
+            "hickman_a13": "Android 13 | 2 rows",
+            "pixel7a_a14": "Android 14 | com.google.android.apps.dynamite vc 5349480, com.google.android.gm vc 64361093 | 2 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.apps.dynamite vc 6281014, com.google.android.gm vc 65429598 | 1 row",
+            "userb2_a13": "Android 13 | com.google.android.gm vc 64855928 | 0 rows",
+        },
+    },
     "get_googleChat_groups": {
         "name": "Google Chat - Groups",
         "description": "Rows of the Groups table in dynamite.db with the creator's name from the users table. A group whose creator is not in users is not reported.",
@@ -131,13 +173,61 @@ import os
 import re
 import sqlite3
 
-from scripts.ilapfuncs import decode_protobuf
+from google.protobuf.message import DecodeError
 
+from scripts import blackboxprotobuf
+from scripts.ilapfuncs import decode_protobuf
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 from scripts.context import Context
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.sqlite_wal import (KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED,
                                 rows_not_in_current)
+
+_DECODE_ERRORS = (DecodeError, KeyError, ValueError, TypeError, IndexError, AttributeError)
+
+# The reactions column: field 1 repeats, one entry per emoji. In an entry, field 1 is the
+# Reaction message of googlechat.proto (see the notes) and field 2 a message whose field 1 is
+# a user ID. Naming the types stops the decoder guessing them value by value.
+_REACTIONS_TYPE = {'1': {'type': 'message', 'name': '', 'message_typedef': {
+    '1': {'type': 'message', 'name': '', 'message_typedef': {
+        '1': {'type': 'message', 'name': '', 'message_typedef': {
+            '1': {'type': 'bytes', 'name': ''},
+            '2': {'type': 'message', 'name': '', 'message_typedef': {
+                '3': {'type': 'bytes', 'name': ''}}}}},
+        '2': {'type': 'int', 'name': ''},
+        '3': {'type': 'int', 'name': ''},
+        '4': {'type': 'int', 'name': ''}}},
+    '2': {'type': 'message', 'name': '', 'message_typedef': {
+        '1': {'type': 'bytes', 'name': ''}}}}}}
+
+
+def _as_list(value):
+    """A decoded field as a list: the decoder returns a list only when the field repeats."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _reactions(blob):
+    """[(emoji, count, current user participated, Unix microseconds, [user IDs])] in stored order.
+
+    A field that is not stored comes back as None. Raises one of _DECODE_ERRORS when the value
+    is not the message described above.
+    """
+    if not blob or blob[:3] == b'\xfe\xff\x00':
+        return []
+    decoded, _types = blackboxprotobuf.decode_message(blob, _REACTIONS_TYPE)
+    found = []
+    for entry in _as_list(decoded.get('1')):
+        reaction = entry.get('1', {})
+        emoji = reaction.get('1', {})
+        text = emoji.get('1') or emoji.get('2', {}).get('3') or b''
+        found.append((text.decode('utf-8', 'replace'), reaction.get('2'), reaction.get('3'),
+                      reaction.get('4'),
+                      [user['1'].decode('utf-8', 'replace') for user in _as_list(entry.get('2'))
+                       if user.get('1')]))
+    return found
+
 
 
 def _us_to_utc(value):
@@ -390,3 +480,71 @@ def get_googleChat_users(context):
     data_headers = (('Last Updated Time', 'datetime'), 'User ID', 'Name', 'Email', 'Avatar URL',
                     'Dasher Customer ID', 'Source File')
     return data_headers, data_list, source_path
+
+
+@artifact_processor
+def get_googleChat_reactions(context):
+    data_headers = (
+        ('Reaction Timestamp', 'datetime'),
+        ('Message Timestamp', 'datetime'),
+        'Reaction',
+        'Reaction User',
+        'Reaction User ID',
+        'Current User Participated',
+        'Count',
+        'Message Author',
+        'Message',
+        'Conversation Name',
+        'Group ID',
+        'Message ID',
+        'Account',
+    )
+    data_list = []
+    sources = []
+
+    for db_file in _dbs(unique_files(context)):
+        db = open_sqlite_db_readonly(db_file)
+        if db is None:
+            continue
+        try:
+            records = db.execute('''
+        SELECT topic_messages.reactions, topic_messages.create_time, creator.name,
+               topic_messages.text_body, Groups.name, topic_messages.group_id,
+               topic_messages.id
+        FROM topic_messages
+        LEFT JOIN Groups ON Groups.group_id = topic_messages.group_id
+        LEFT JOIN users AS creator ON creator.user_id = topic_messages.creator_id
+        ORDER BY topic_messages.create_time
+        ''').fetchall()
+            names = dict(db.execute('SELECT user_id, name FROM users'))
+        except sqlite3.Error as ex:
+            logfunc(f'Google Chat: reactions not read from {context.get_relative_path(db_file)}: {ex}')
+            continue
+        finally:
+            db.close()
+        sources.append(db_file)
+        account = os.path.basename(os.path.dirname(db_file))
+        for blob, sent, author, text, group_name, group_id, message_id in records:
+            try:
+                found = _reactions(blob)
+            except _DECODE_ERRORS as ex:
+                logfunc(f'Google Chat: could not decode reactions for message {message_id}: {ex}')
+                continue
+            for emoji, count, participated, reacted, users in found:
+                data_list.append((
+                    _us_to_utc(reacted),
+                    _us_to_utc(sent),
+                    emoji,
+                    ', '.join(names.get(user) or '' for user in users),
+                    ', '.join(users),
+                    '' if participated is None else 'Yes' if participated else 'No',
+                    '' if count is None else count,
+                    author,
+                    text,
+                    group_name,
+                    group_id,
+                    message_id,
+                    account,
+                ))
+
+    return data_headers, data_list, '\n'.join(sources)
