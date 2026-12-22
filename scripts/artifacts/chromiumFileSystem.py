@@ -615,10 +615,11 @@ def chromiumFileSystemEntries(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
-def _saved_entries(file_system, context, label):
-    """The folders and files a bucket's Paths databases list, without the root folder."""
-    return sum(1 for _letter, paths in _bucket_paths(file_system)
-               for entry_id in _entries(paths, context, label)[0] if entry_id)
+def _saved_entries(file_systems, context, label):
+    """How many folders and files a bucket's Paths databases list, without the root folder. An entry that more
+    than one storage view's copy lists counts once."""
+    return len({(letter, entry_id) for file_system in file_systems for letter, paths in _bucket_paths(file_system)
+                for entry_id in _entries(paths, context, label)[0] if entry_id})
 
 
 @artifact_processor
@@ -642,7 +643,7 @@ def chromiumFileSystemBuckets(context):
             saved = ''
             if bucket_id in held:
                 sources.extend(held[bucket_id])
-                saved = max(_saved_entries(file_system, context, label) for file_system in held[bucket_id])
+                saved = _saved_entries(held[bucket_id], context, label)
             data_list.append((_chromium_time(modified), _chromium_time(accessed), site, top_site, storage_key, name,
                               bucket_id, saved, browser, user))
     data_headers = (('Bucket Last Modified', 'datetime'), ('Bucket Last Accessed', 'datetime'), 'Site',

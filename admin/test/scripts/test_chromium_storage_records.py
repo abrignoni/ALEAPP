@@ -139,6 +139,15 @@ class ChromiumStorageRecords(unittest.TestCase):
             self.assertEqual([(row['Bucket ID'], row['Site'], row['Saved Entries']) for row in rows],
                              [('10', 'https://b.example', 0)])
 
+    def test_entries_split_across_storage_views_are_each_counted_once(self):
+        files = [self.quota(f'data/data/{CHROME}', [(10, 'https://b.example/', '_default', STORED, STORED)])]
+        for view, letters in (('data/data', 't'), ('data/user/0', 'tp')):
+            files += [self.file(f'{view}/{CHROME}/WebStorage/10/FileSystem/{letter}/Paths/{view[5:7]}{letter}')
+                      for letter in letters]
+        with mock.patch.object(storage, '_entries', lambda *_args: ({0: None, 1: None, 2: None}, {})):
+            (row,) = self.read(storage.chromiumFileSystemBuckets, files)
+        self.assertEqual(row['Saved Entries'], 4)
+
     def test_a_reused_notification_key_gives_a_row_per_notification(self):
         key = b'DATA:https://site.example/\0p#https://site.example/#1tag'
         rows = self.leveldb(notifications, f'data/data/{CHROME}/Platform Notifications', [
