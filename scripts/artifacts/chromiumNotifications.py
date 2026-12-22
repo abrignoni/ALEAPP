@@ -191,7 +191,7 @@ _DATA_ERRORS = (ValueError, KeyError, IndexError, EOFError, TypeError, Assertion
                 OverflowError, RecursionError, struct.error, re.error)
 _BLINK_TRAILER = 13  # tag, offset and length, written from Blink wire format 21 on
 _PICTURE = re.compile(r'\.(?:png|jpe?g|gif|webp|svg|ico)$', re.I)
-_TOKEN = re.compile(r'([?&][^=&#]*token[^=&#]*=)[^&#]+', re.I)
+_TOKEN = re.compile(r'([?&#][^=&#]*token[^=&#]*=)[^&#]+', re.I)
 
 
 def _stores(context):
@@ -386,7 +386,7 @@ def _site_links(data, shown, label):
         logfunc(f'{label}: the data a site attached to a notification did not decode: {type(ex).__name__}')
         return ''
     return '\n'.join(_TOKEN.sub(r'\1[not shown]', link) for link in dict.fromkeys(links)
-                     if link not in shown and not _PICTURE.search(link.split('?', 1)[0]))
+                     if link not in shown and not _PICTURE.search(re.split('[?#]', link, maxsplit=1)[0]))
 
 
 def _rows(state, values, store, label, context, entries):

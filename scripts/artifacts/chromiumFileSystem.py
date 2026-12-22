@@ -311,7 +311,7 @@ import sqlite3
 import struct
 
 from scripts.artifacts.chrome import browser_label
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.vendor.ccl import ccl_leveldb
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
 
@@ -341,9 +341,25 @@ def _roots(context):
     return roots
 
 
+def _webstorages(context):
+    """{storage-view key: WebStorage folder} for each distinct QuotaManager database, storage views collapsed."""
+    folders = {}
+    for found in unique_files(context):
+        found = str(found)
+        if found.replace('\\', '/').endswith('/Default/WebStorage/QuotaManager'):
+            folder = found[:-len('/QuotaManager')]
+            folders.setdefault(canonical_path(context.get_relative_path(folder))[0], folder)
+    return folders
+
+
 def _bucket_stores(context):
-    """[(WebStorage folder, bucket id, FileSystem folder)] among the files found, storage views collapsed."""
+    """[(WebStorage folder, bucket id, FileSystem folder)] among the files found, storage views collapsed.
+
+    The WebStorage folder is the one holding the profile's QuotaManager, which can be under another storage
+    view than the bucket's files when an extraction's copies differ.
+    """
     stores, seen = [], set()
+    quota = _webstorages(context)
     for found in unique_files(context):
         found = str(found)
         match = _BUCKET_FS.search(found.replace('\\', '/'))
@@ -353,15 +369,10 @@ def _bucket_stores(context):
         if file_system in seen:
             continue
         seen.add(file_system)
-        stores.append((found[:match.start() + len('/Default/WebStorage')], match.group(1), file_system))
+        webstorage = found[:match.start() + len('/Default/WebStorage')]
+        key = canonical_path(context.get_relative_path(webstorage))[0]
+        stores.append((quota.setdefault(key, webstorage), match.group(1), file_system))
     return stores
-
-
-def _webstorages(context):
-    """Distinct WebStorage folders holding a QuotaManager database, storage views collapsed."""
-    marker = '/Default/WebStorage/QuotaManager'
-    return list(dict.fromkeys(str(found)[:-len('/QuotaManager')] for found in unique_files(context)
-                              if str(found).replace('\\', '/').endswith(marker)))
 
 
 def _buckets(webstorage, context, label):
@@ -604,6 +615,12 @@ def chromiumFileSystemEntries(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
+def _saved_entries(file_system, context, label):
+    """The folders and files a bucket's Paths databases list, without the root folder."""
+    return sum(1 for _letter, paths in _bucket_paths(file_system)
+               for entry_id in _entries(paths, context, label)[0] if entry_id)
+
+
 @artifact_processor
 def chromiumFileSystemBuckets(context):
     label = 'Chromium Website Storage Buckets'
@@ -611,8 +628,8 @@ def chromiumFileSystemBuckets(context):
     sources = []
     folders = {}
     for webstorage, bucket_id, file_system in _bucket_stores(context):
-        folders.setdefault(webstorage, {})[bucket_id] = file_system
-    for webstorage in dict.fromkeys([*_webstorages(context), *folders]):
+        folders.setdefault(webstorage, {}).setdefault(bucket_id, []).append(file_system)
+    for webstorage in dict.fromkeys([*_webstorages(context).values(), *folders]):
         listed = _buckets(webstorage, context, label)
         if listed:
             sources.append(os.path.join(webstorage, 'QuotaManager'))
@@ -624,11 +641,8 @@ def chromiumFileSystemBuckets(context):
             site, top_site = _key_sites(storage_key) if storage_key else ('', '')
             saved = ''
             if bucket_id in held:
-                sources.append(held[bucket_id])
-                saved = 0
-                for _letter, paths in _bucket_paths(held[bucket_id]):
-                    live, _deleted = _entries(paths, context, label)
-                    saved += sum(1 for entry_id in live if entry_id)
+                sources.extend(held[bucket_id])
+                saved = max(_saved_entries(file_system, context, label) for file_system in held[bucket_id])
             data_list.append((_chromium_time(modified), _chromium_time(accessed), site, top_site, storage_key, name,
                               bucket_id, saved, browser, user))
     data_headers = (('Bucket Last Modified', 'datetime'), ('Bucket Last Accessed', 'datetime'), 'Site',

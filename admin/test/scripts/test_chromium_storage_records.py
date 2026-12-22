@@ -130,6 +130,15 @@ class ChromiumStorageRecords(unittest.TestCase):
              ('1', 'https://c.example', '', '', 'Samsung Internet', '150')])
         self.assertEqual((rows[0]['Bucket Last Accessed'], rows[0]['Bucket Last Modified']), (WHEN, ''))
 
+    def test_a_bucket_whose_files_are_under_another_storage_view_is_one_row(self):
+        row = (10, 'https://b.example/', '_default', STORED, STORED)
+        files = [self.quota(f'data/data/{CHROME}', [row]), self.quota(f'data/user/0/{CHROME}', [row]),
+                 self.file(f'data/user/0/{CHROME}/WebStorage/10/FileSystem/t/x')]
+        for order in (files, files[::-1]):
+            rows = self.read(storage.chromiumFileSystemBuckets, order)
+            self.assertEqual([(row['Bucket ID'], row['Site'], row['Saved Entries']) for row in rows],
+                             [('10', 'https://b.example', 0)])
+
     def test_a_reused_notification_key_gives_a_row_per_notification(self):
         key = b'DATA:https://site.example/\0p#https://site.example/#1tag'
         rows = self.leveldb(notifications, f'data/data/{CHROME}/Platform Notifications', [
@@ -149,12 +158,14 @@ class ChromiumStorageRecords(unittest.TestCase):
     @unittest.skipUnless(notifications.ccl_v8_value_deserializer, 'ccl_chromium_reader is not installed')
     def test_links_in_site_data_leave_out_tokens_and_pictures(self):
         pairs = (('access_token', 'secret'), ('badge', 'https://a.example/b.png'),
-                 ('url', 'https://a.example/p?x=1&token=secret&y=2'))
+                 ('url', 'https://a.example/p?x=1&token=secret&y=2'),
+                 ('back', 'https://a.example/#access_token=secret&state=x'))
         for version in (20, 21):
             with self.subTest(version=version):
                 (row,) = self.leveldb(notifications, f'data/data/{CHROME}/Platform Notifications', [
                     (b'DATA:https://a.example/\0p1', 1, LIVE, notification('t', STORED, site_data(pairs, version)))])
-                self.assertEqual(row['Links in Site Data'], 'https://a.example/p?x=1&token=[not shown]&y=2')
+                self.assertEqual(row['Links in Site Data'], 'https://a.example/p?x=1&token=[not shown]&y=2\n'
+                                                            'https://a.example/#access_token=[not shown]&state=x')
 
     def test_damaged_site_data_leaves_only_the_links_blank(self):
         (row,) = self.leveldb(notifications, f'data/data/{CHROME}/Platform Notifications', [
