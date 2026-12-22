@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "the stored updatedDate value",
         "author": "@AlexisBrignoni, Codex; original contribution: @AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "com.radicalapps.cyberdust is a messaging app; no message content was found in "
@@ -27,67 +27,49 @@ __artifacts_v2__ = {
                  "located, so it is reported as stored. The whole database lives in its "
                  "write-ahead log on these extractions: read without room-db-wal the file "
                  "reports no tables at all, so the sidecars are matched by the path pattern and "
-                 "are required.",
+                 "are required. Android User is the user whose storage holds the database.",
         "paths": ('*/com.radicalapps.cyberdust/databases/room-db*',),
         "output_types": "standard",
         "artifact_icon": "message-square",
         "sample_data": {
+            "hickman_a13": "Android 13 | com.radicalapps.cyberdust | 2 rows",
+            "pixel3_a11": "Android 11 | com.radicalapps.cyberdust | 2 rows",
             "pixel3_a12": "Android 12 | com.radicalapps.cyberdust | 2 rows",
             "hc_pixel8pro_a16": "Android 16 | com.radicalapps.cyberdust | 1 row",
             "hc_pixel8pro_a17": "Android 17 | com.radicalapps.cyberdust | 1 row",
         },
     },
-    "dust_key_bundles": {
-        "name": "Dust - Conversation Key Bundles",
-        "description": "Rows from the KeyBundles table, each pairing an account and a "
-                       "conversation with the device identifiers the stored key material names",
+    "dust_account": {
+        "name": "Dust - Signed-in Account",
+        "description": "The account signed in to the Dust app: username, account ID, phone number, country, device ID and, "
+                       "where readable, when the account was created and last signed in.",
         "author": "@AlexisBrignoni, Claude",
-        "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "creation_date": "2026-12-22",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "recipientKeyModels is a JSON object whose keys are device identifiers and "
-                 "whose values carry an accountId and a deviceId for each. Device Identifiers "
-                 "lists those keys and Accounts In Bundle lists the distinct accountId values "
-                 "inside, so the identifiers the stored bundle names can be read without "
-                 "reading the key values. What role those devices have in the conversation is "
-                 "not established here. Key Material (as stored) holds the whole "
-                 "JSON, which includes the stored public key values; this artifact does not "
-                 "interpret them and recovering message content from them was not attempted and "
-                 "is not implied. One row was present on each of the three corpora below.",
-        "paths": ('*/com.radicalapps.cyberdust/databases/room-db*',),
+        "notes": "One row per Android user whose AppPreferences.xml names an account. The columns are the values of "
+                 "loggedInAccountUsername, loggedInAccountId, successfulPhone, successfulCountryName, "
+                 "successfulCountryCode, loggedInServerDeviceId, loggedInLocalDeviceId, deviceUuid and lastRefresh, as "
+                 "stored; a column's meaning rests on that key name, since no source code for the app was "
+                 "found. What Last Refresh records is not established. Account Created and Last Sign-in are "
+                 "creationTimestamp and lastSignInTimestamp of the Firebase user record in the same folder, which "
+                 "Firebase documents as server times in milliseconds "
+                 "(https://firebase.google.com/docs/reference/android/com/google/firebase/auth/FirebaseUserMetadata). They are shown only when that record "
+                 "is readable and names the same account. It was readable on hickman_a13, pixel3_a11 and pixel3_a12 and not plain text on "
+                 "hc_pixel8pro_a16 and hc_pixel8pro_a17, so both are blank there. Picture URL and Picture Record Updated are the "
+                 "account's row in the UserPhotoUrls table of room-db. The files also hold sign-in tokens and "
+                 "encryption keys, which are not reported. KeyBundles and the other rows of UserPhotoUrls are not reported either: on the images compared, "
+                 "the accounts they name are the signed-in account and those in Dust - Conversations.",
+        "paths": ('*/com.radicalapps.cyberdust/shared_prefs/AppPreferences.xml',
+                  '*/com.radicalapps.cyberdust/shared_prefs/com.google.firebase.auth.api.Store.*.xml',
+                  '*/com.radicalapps.cyberdust/databases/room-db*'),
         "output_types": ['html', 'tsv', 'lava'],
-        "artifact_icon": "key",
-        "sample_data": {
-            "pixel3_a12": "Android 12 | com.radicalapps.cyberdust | 1 row",
-            "hc_pixel8pro_a16": "Android 16 | com.radicalapps.cyberdust | 1 row",
-            "hc_pixel8pro_a17": "Android 17 | com.radicalapps.cyberdust | 1 row",
-        },
-    },
-    "dust_known_accounts": {
-        "name": "Dust - Known Accounts",
-        "description": "Rows from the UserPhotoUrls table, each an account identifier the app "
-                       "held an avatar record for and the time that record was updated",
-        "author": "@AlexisBrignoni, Claude",
-        "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
-        "requirements": "none",
-        "category": "Messaging",
-        "notes": "Each row is a UserPhotoUrls record holding an account identifier, a photo URL "
-                 "value and an updatedTime. How those identifiers relate to the Chat table's "
-                 "accountId and otherAccountId values was not compared on the corpora below; "
-                 "the row counts were 3, 1 and 1. The table is reported separately from the "
-                 "Chat table because it carries its own updatedTime. updatedTime is Unix "
-                 "milliseconds. "
-                 "Photo URL was an "
-                 "empty string on every row of all three corpora, so no avatar address was "
-                 "recorded and none is resolved to a file; the column is kept so a populated "
-                 "value on another extraction is not dropped.",
-        "paths": ('*/com.radicalapps.cyberdust/databases/room-db*',),
-        "output_types": "standard",
         "artifact_icon": "user",
         "sample_data": {
-            "pixel3_a12": "Android 12 | com.radicalapps.cyberdust | 3 rows",
+            "hickman_a13": "Android 13 | com.radicalapps.cyberdust | 1 row",
+            "pixel3_a11": "Android 11 | com.radicalapps.cyberdust | 1 row",
+            "pixel3_a12": "Android 12 | com.radicalapps.cyberdust | 1 row",
             "hc_pixel8pro_a16": "Android 16 | com.radicalapps.cyberdust | 1 row",
             "hc_pixel8pro_a17": "Android 17 | com.radicalapps.cyberdust | 1 row",
         },
@@ -96,10 +78,12 @@ __artifacts_v2__ = {
 
 import json
 import os
+import sqlite3
 
-from scripts.artifacts.storagePathViews import unique_files
+import xml.etree.ElementTree as ET
+
+from scripts.artifacts.storagePathViews import android_user, canonical_path, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records, logfunc, is_sqlite_sidecar
-
 
 
 def _databases(context):
@@ -110,7 +94,7 @@ def _databases(context):
     extractions the database file alone reports no tables.
     """
     found = []
-    for file_found in unique_files(context):
+    for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         if os.path.isdir(file_found) or is_sqlite_sidecar(file_found):
             continue
@@ -119,22 +103,35 @@ def _databases(context):
     return found
 
 
+def _rows(context, path, query):
+    """The rows of a query up to the first unreadable one, so one damaged database does not stop the rest."""
+    rows = []
+    try:
+        for row in get_sqlite_db_records(path, query):
+            rows.append(tuple(row))
+    except sqlite3.DatabaseError as error:
+        logfunc(f'Dust: could not read all of {context.get_relative_path(path)}: {error}')
+    return rows
+
+
 @artifact_processor
 def dust_conversations(context):
-    data_list = []
+    file_rows = []
     source_paths = []
 
     for db_path in _databases(context):
-        rows = list(get_sqlite_db_records(db_path, '''
+        rows = _rows(context, db_path, '''
             SELECT updatedDate, title, otherAccountId, accountId, conversationId, subtitle,
                    muted, isBlocked, missedMessage, count, type
             FROM Chat ORDER BY updatedDate DESC
-        '''))
-        source_paths.append(context.get_relative_path(db_path))
+        ''')
+        source_paths.append(db_path)
+        user = android_user(context.get_relative_path(db_path))
+        file_rows.append((db_path, []))
         for row in rows:
             (updated, title, other_account, account, conversation, subtitle,
              muted, blocked, missed, count, kind) = row
-            data_list.append((
+            file_rows[-1][1].append((
                 convert_unix_ts_to_utc(updated / 1000) if updated else '',
                 title or '',
                 other_account or '',
@@ -146,6 +143,7 @@ def dust_conversations(context):
                 missed if missed is not None else '',
                 count if count is not None else '',
                 kind if kind is not None else '',
+                user,
             ))
 
     data_headers = (
@@ -160,70 +158,91 @@ def dust_conversations(context):
         'Missed Message',
         'Count',
         'Type (as stored)',
+        'Android User',
     )
+    data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(source_paths)
 
 
-@artifact_processor
-def dust_key_bundles(context):
-    data_list = []
-    source_paths = []
+def _app_folder(context, path):
+    """The app data folder a file two levels down belongs to, the same for every storage view."""
+    return canonical_path(context.get_relative_path(path))[0].rsplit('/', 2)[0]
 
-    for db_path in _databases(context):
-        rows = list(get_sqlite_db_records(db_path, '''
-            SELECT accountId, conversationId, recipientKeyModels FROM KeyBundles
-        '''))
-        source_paths.append(context.get_relative_path(db_path))
-        for account, conversation, material in rows:
-            devices, accounts = [], []
-            if material:
-                try:
-                    bundle = json.loads(material)
-                except (TypeError, ValueError) as error:
-                    logfunc(f'Dust: recipientKeyModels did not parse as JSON: {error}')
-                    bundle = {}
-                for device_id, entry in (bundle or {}).items():
-                    devices.append(device_id)
-                    if isinstance(entry, dict) and entry.get('accountId'):
-                        accounts.append(entry['accountId'])
-            data_list.append((
-                account or '',
-                conversation or '',
-                ', '.join(devices),
-                ', '.join(sorted(set(accounts))),
-                material or '',
-            ))
 
-    data_headers = (
-        'Account ID',
-        'Conversation ID',
-        'Device Identifiers',
-        'Accounts In Bundle',
-        'Key Material (as stored)',
-    )
-    return data_headers, data_list, '\n'.join(source_paths)
+def _ms_to_utc(value):
+    try:
+        return convert_unix_ts_to_utc(int(value) / 1000) if int(value) > 0 else ''
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ''
+
+
+def _preferences(context, path):
+    """{key: value} of a shared preferences file, or {} with a log line when it cannot be read."""
+    try:
+        root = ET.parse(path).getroot()
+    except (ET.ParseError, OSError) as error:
+        logfunc(f'Dust: could not read {context.get_relative_path(path)}: {error}')
+        return {}
+    return {element.get('name', ''): element.get('value') if element.get('value') is not None
+            else ''.join(element.itertext()) for element in root}
+
+
+def _firebase_times(preferences):
+    """(account ids, created, last sign-in) of the Firebase user record, or None when not readable."""
+    for name, value in preferences.items():
+        if not name.endswith('FIREBASE_USER'):
+            continue
+        try:
+            record = json.loads(value)
+            ids = {json.loads(info).get('userId') for info in record.get('userInfos', [])}
+            times = record.get('userMetadata') or {}
+            return ids, _ms_to_utc(times.get('creationTimestamp')), _ms_to_utc(times.get('lastSignInTimestamp'))
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return None
 
 
 @artifact_processor
-def dust_known_accounts(context):
-    data_list = []
-    source_paths = []
+def dust_account(context):
+    pictures, sign_ins, accounts, source_paths = {}, {}, [], []
+    for path in unique_files(context, keep_differing_views=True):
+        path = str(path)
+        name = os.path.basename(path)
+        folder = _app_folder(context, path)
+        if name == 'room-db':
+            for account, url, updated in _rows(
+                    context, path, 'SELECT id, photoUrl, updatedTime FROM UserPhotoUrls ORDER BY updatedTime'):
+                pictures[(folder, account)] = (url or '', _ms_to_utc(updated), path)
+        elif name == 'AppPreferences.xml':
+            accounts.append((path, folder, _preferences(context, path)))
+        elif name.startswith('com.google.firebase.auth.api.Store.'):
+            times = _firebase_times(_preferences(context, path))
+            if times:
+                sign_ins[folder] = (*times, path)
 
-    for db_path in _databases(context):
-        rows = list(get_sqlite_db_records(db_path, '''
-            SELECT updatedTime, id, photoUrl FROM UserPhotoUrls ORDER BY updatedTime
-        '''))
-        source_paths.append(context.get_relative_path(db_path))
-        for updated, account_id, photo_url in rows:
-            data_list.append((
-                convert_unix_ts_to_utc(updated / 1000) if updated else '',
-                account_id or '',
-                photo_url or '',
-            ))
+    file_rows = []
+    for path, folder, values in accounts:
+        account = values.get('loggedInAccountId') or ''
+        username = values.get('loggedInAccountUsername') or ''
+        if not account and not username:
+            continue
+        source_paths.append(path)
+        ids, created, signed_in, store = sign_ins.get(folder, (set(), '', '', ''))
+        if not account or account not in ids:
+            created = signed_in = store = ''
+        url, updated, database = pictures.get((folder, account), ('', '', ''))
+        source_paths.extend(source for source in (store, database) if source and source not in source_paths)
+        file_rows.append((path, [(
+            created, signed_in, _ms_to_utc(values.get('lastRefresh')), username, account,
+            values.get('successfulPhone') or '', values.get('successfulCountryName') or '',
+            values.get('successfulCountryCode') or '', values.get('loggedInServerDeviceId') or '',
+            values.get('loggedInLocalDeviceId') or '', values.get('deviceUuid') or '',
+            url, updated, android_user(context.get_relative_path(path)))]))
 
     data_headers = (
-        ('Updated Time', 'datetime'),
-        'Account ID',
-        'Photo URL',
-    )
+        ('Account Created', 'datetime'), ('Last Sign-in', 'datetime'), ('Last Refresh', 'datetime'),
+        'Username', 'Account ID', ('Phone Number', 'phonenumber'), 'Country', 'Country Code',
+        'Server Device ID', 'Local Device ID', 'Device UUID', 'Picture URL',
+        ('Picture Record Updated', 'datetime'), 'Android User')
+    data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(source_paths)
