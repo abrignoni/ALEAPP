@@ -120,6 +120,7 @@ __artifacts_v2__ = {
 
 import json
 import os
+import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, \
     get_sqlite_db_records, logfunc
@@ -139,6 +140,17 @@ def _files(context, suffix):
         if path.endswith(suffix) and not os.path.isdir(found):
             out.append(found)
     return out
+
+
+def _records(context, db_path, query):
+    """The rows of a query, or those read before a damaged page stops it."""
+    rows = []
+    try:
+        for row in get_sqlite_db_records(db_path, query):
+            rows.append(row)
+    except sqlite3.Error as error:
+        logfunc(f'CCleaner: {context.get_relative_path(db_path)} could not be read in full: {error}')
+    return rows
 
 
 def _ms(value):
@@ -161,7 +173,7 @@ def _app_titles(context):
     """packageName to title from the cleaner store's CachedApp name cache."""
     titles = {}
     for db_path in _files(context, CLEANER_DB):
-        for row in get_sqlite_db_records(db_path, 'SELECT packageName, title FROM CachedApp'):
+        for row in _records(context, db_path, 'SELECT packageName, title FROM CachedApp'):
             if row[0]:
                 titles[row[0]] = row[1] or ''
     return titles
@@ -177,7 +189,7 @@ def ccleaner_app_storage(context):
     data_list = []
     sources = []
     for db_path in _files(context, APP_DB):
-        records = get_sqlite_db_records(db_path, query)
+        records = _records(context, db_path, query)
         for r in records:
             data_list.append((_ms(r[2]), _ms(r[4]), r[0] or '', titles.get(r[0], ''),
                               r[1], r[3], android_user(context.get_relative_path(db_path))))
@@ -190,10 +202,10 @@ def ccleaner_app_storage(context):
     return data_headers, data_list, '\n'.join(sources)
 
 
-def _duplicate_sets(db_path):
+def _duplicate_sets(context, db_path):
     """Media id to its path and the ids of the DuplicatesSet rows that list it."""
     members = {}
-    for set_id, payload in get_sqlite_db_records(db_path, 'SELECT id, photos FROM DuplicatesSet'):
+    for set_id, payload in _records(context, db_path, 'SELECT id, photos FROM DuplicatesSet'):
         try:
             photos = json.loads(payload or '{}')
         except ValueError as error:
@@ -214,9 +226,9 @@ def ccleaner_photo_analysis(context):
     sources = []
     for db_path in _files(context, PHOTO_DB):
         user = android_user(context.get_relative_path(db_path))
-        members = _duplicate_sets(db_path)
+        members = _duplicate_sets(context, db_path)
         rows = []
-        for r in get_sqlite_db_records(db_path, query):
+        for r in _records(context, db_path, query):
             sets = members.pop(str(r[11]), ('', []))[1]
             rows.append((_ms(r[0]), r[1] or '', r[2], r[3], r[4], r[5], r[6], r[7],
                          r[8], r[9], r[10], ', '.join(sets), user))
@@ -242,7 +254,7 @@ def ccleaner_video_analysis(context):
     data_list = []
     sources = []
     for db_path in _files(context, VIDEO_DB):
-        records = get_sqlite_db_records(db_path, query)
+        records = _records(context, db_path, query)
         for r in records:
             data_list.append((_ms(r[0]), _ms(r[1]), r[2] or '', r[3], r[4], r[5], r[6],
                               r[7], r[8], r[9] or '', r[10], r[11] or '', r[12], r[13],
@@ -265,7 +277,7 @@ def ccleaner_cleaning_history(context):
     data_list = []
     sources = []
     for db_path in _files(context, CLEANER_DB):
-        records = get_sqlite_db_records(db_path, query)
+        records = _records(context, db_path, query)
         for r in records:
             data_list.append((_ms(r[0]), r[1] or '', '' if r[2] is None else r[2],
                               r[3] or '', r[4], android_user(context.get_relative_path(db_path))))

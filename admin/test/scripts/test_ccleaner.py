@@ -42,6 +42,27 @@ class PhotoAnalysisTest(unittest.TestCase):
                               ('/a', '', '10'), ('/b', '', '10'), ('/c', '', '10')])
             self.assertEqual(source, '\n'.join(paths))
 
+    def test_a_damaged_set_table_keeps_the_photos(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            path = root / 'PhotoAnalyzerDb.db'
+            context = SimpleNamespace(get_relative_path=lambda path: str(pathlib.Path(path).relative_to(root)))
+            db = sqlite3.connect(path)
+            db.execute('CREATE TABLE MediaDbItem(id)')
+            db.execute('CREATE TABLE DuplicatesSet(id, photos)')
+            db.execute('INSERT INTO MediaDbItem VALUES (1)')
+            db.execute("INSERT INTO DuplicatesSet VALUES (1, '{}')")
+            page = db.execute("SELECT rootpage FROM sqlite_master WHERE name = 'DuplicatesSet'").fetchone()[0]
+            size = db.execute('PRAGMA page_size').fetchone()[0]
+            db.commit()
+            db.close()
+            data = bytearray(path.read_bytes())
+            data[(page - 1) * size:page * size] = b'\xff' * size
+            path.write_bytes(data)
+            records = ccleaner._records  # pylint: disable=protected-access
+            self.assertEqual(records(context, str(path), 'SELECT id, photos FROM DuplicatesSet'), [])
+            self.assertEqual(records(context, str(path), 'SELECT id FROM MediaDbItem'), [(1,)])
+
 
 if __name__ == '__main__':
     unittest.main()

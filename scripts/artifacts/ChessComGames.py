@@ -13,11 +13,11 @@ __artifacts_v2__ = {
                  "Timestamp are the game_start_time and timestamp columns of daily_games, read as Unix seconds "
                  "and shown as UTC. What event each column marks is not established, and the seconds reading "
                  "was not checked on real data. A value that is not a number is shown as stored, and a zero or "
-                 "empty one is blank. The username is the one of the same Android user as the database. When "
-                 "that user has no session preferences file, or it stores no pref_username, every row of "
-                 "daily_games is reported and the run log says so. Friend Status is is_opponent_friend shown "
-                 "as Friend for 1, User for 0 and ERROR for anything else, null included; the labels are this "
-                 "parser's. Rows of one database are in the order of the timestamp column. Every Android "
+                 "empty one is blank. The username is the one in the same app data folder as the database. "
+                 "When that folder has no session preferences file, or it stores no pref_username, every row "
+                 "of daily_games is reported and the run log says so. Friend Status is is_opponent_friend "
+                 "shown as Friend for 1, User for 0 and ERROR for anything else, null included; the labels are "
+                 "this parser's. Rows of one database are in the order of the timestamp column. Every Android "
                  "user's copy is read. Android User is the user in the path (0 for data/data) and is blank for "
                  "a file outside an app data folder.",
         "paths": ('*/com.chess/databases/chess-database*', '*/com.chess/shared_prefs/com.chess.app.session_preferences.xml'),
@@ -55,7 +55,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, logfunc
-from scripts.artifacts.storagePathViews import union_view_rows, user_files
+from scripts.artifacts.storagePathViews import canonical_path, union_view_rows, user_files
 
 
 INVALID_XML_CHARS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
@@ -93,7 +93,12 @@ def seconds_to_utc(value):
         return value
 
 
-def database_rows(context, name, query, make_row, parameters=lambda user: ()):
+def app_folder(context, path):
+    """The app data folder of a database or preferences file: one per user and per rollback snapshot."""
+    return canonical_path(context.get_relative_path(path))[0].rsplit('/', 2)[0]
+
+
+def database_rows(context, name, query, make_row, parameters=lambda path: ()):
     """(rows, source path) of a query on every Android user's database called name.
 
     make_row turns a database row into the reported one, to which the user is added. A
@@ -106,7 +111,7 @@ def database_rows(context, name, query, make_row, parameters=lambda user: ()):
             continue
         rows = []
         try:
-            for row in db.execute(query, parameters(user)):
+            for row in db.execute(query, parameters(file_found)):
                 rows.append((*make_row(row), user))
         except sqlite3.Error as ex:
             logfunc(f'{context.get_relative_path(file_found)} could not be read in full: {ex}')
@@ -119,16 +124,16 @@ def database_rows(context, name, query, make_row, parameters=lambda user: ()):
 @artifact_processor
 def get_ChessComGames(context):
     usernames = {}
-    for session_file, user in user_files(context, SESSION):
+    for session_file, _user in user_files(context, SESSION):
         for name, text in xml_strings(session_file):
             if name == 'pref_username' and text:
-                usernames[user] = text
+                usernames[app_folder(context, session_file)] = text
 
-    def parameters(user):
-        username = usernames.get(user)
+    def parameters(path):
+        username = usernames.get(app_folder(context, path))
         if username is None:
-            logfunc(f'Chess.com: no pref_username found in a session preferences file of Android user '
-                    f'{user or "(unknown)"}; reporting every row of daily_games')
+            logfunc('Chess.com: no pref_username found in a session preferences file beside '
+                    f'{context.get_relative_path(path)}; reporting every row of daily_games')
         return (username, username, username)
 
     data_list, source_path = database_rows(context, DATABASE, '''

@@ -77,7 +77,7 @@ class ChromeBookmarkDescendantsTest(unittest.TestCase):
             headers, rows, source, log = self.parse(root,[path])
             self.assertEqual(len(rows),8)
             self.assertEqual(headers[:2],[('Added Date','datetime'),'Added Date (as stored)'])
-            self.assertEqual(len(headers),13)
+            self.assertEqual(len(headers),14)
             self.assertEqual([r[3] for r in rows],['Repeated','A/雪','Repeated','','Repeated','Empty','Repeated','Repeated'])
             self.assertEqual([r[4] for r in rows],['Root','Root','A/雪','A/雪','','Root','Root','Other'])
             self.assertEqual([json.loads(r[7]) for r in rows],
@@ -172,10 +172,10 @@ class ChromeBookmarkDescendantsTest(unittest.TestCase):
                 'speedDial':folder(pushed),'userRoot':folder(own),'trash':folder()}}},
                 'data/data/com.opera.browser/app_opera')
             headers, rows, _, log = self.parse(root,[path])
-            self.assertEqual(headers[-2],'Opera Pushed Partner (as stored)')
+            self.assertEqual(headers[-3],'Opera Pushed Partner (as stored)')
             self.assertEqual([(r[3],r[6],*r[10:]) for r in rows],
-                             [('Shop','Opera','custom_root/speedDial','0,0,1','0'),
-                              ('Mine','Opera','custom_root/userRoot','','0')])
+                             [('Shop','Opera','custom_root/speedDial','0,0,1','com.opera.browser','0'),
+                              ('Mine','Opera','custom_root/userRoot','','com.opera.browser','0')])
             self.assertEqual(log.call_count,0)
 
     def test_samsung_internet_is_named(self):
@@ -183,6 +183,13 @@ class ChromeBookmarkDescendantsTest(unittest.TestCase):
             _, rows, _, _ = self.parse(root,[write_json(root,make_tree(),
                 'data/user/150/com.sec.android.app.sbrowser/app_sbrowser/Default')])
             self.assertEqual({(r[6],r[-1]) for r in rows},{('Samsung Internet','150')})
+
+    def test_two_versions_of_one_browser_are_told_apart(self):
+        with tempfile.TemporaryDirectory() as root:
+            packages = ('com.brave.browser','com.brave.browser_beta')
+            _, rows, _, _ = self.parse(root,[write_json(root,make_tree(),f'data/data/{package}/app_chrome/Default')
+                                             for package in packages])
+            self.assertEqual([(r[6],r[-2]) for r in rows],[('Brave',package) for package in packages for _ in range(8)])
 
     def test_moderate_deep_children_are_walked_without_recursive_helper(self):
         with tempfile.TemporaryDirectory() as root:

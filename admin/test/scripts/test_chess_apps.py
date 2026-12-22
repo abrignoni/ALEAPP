@@ -86,6 +86,15 @@ class ChessTest(unittest.TestCase):
         rows, _ = self.run_artifact(ChessComGames.get_ChessComGames, files)
         self.assertEqual([(row[2], row[3], row[-1]) for row in rows], [(1, 'ann', '0'), (2, 'x', '10'), (1, 'bob', '10')])
 
+    def test_two_rollback_snapshots_keep_their_own_games(self):
+        files = []
+        for number, name in ((1, 'ann'), (2, 'bob')):
+            prefix = f'data/misc_ce/0/rollback/{number}'
+            files += [self.chess_database(prefix, name),
+                      self.preferences(prefix, ChessComGames.SESSION, [('pref_username', name)])]
+        rows, _ = self.run_artifact(ChessComGames.get_ChessComGames, files)
+        self.assertEqual([row[3] for row in rows], ['ann', 'bob'])
+
     def test_a_damaged_database_does_not_stop_the_others(self):
         damaged = self.root / 'data/data/com.chess/databases/chess-database'
         damaged.parent.mkdir(parents=True)

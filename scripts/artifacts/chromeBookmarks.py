@@ -15,11 +15,12 @@ __artifacts_v2__ = {
                  "coverage and sync semantics remain unresolved. Browser Name comes from the app package by a "
                  "text match: brave, microsoft (shown as Edge), opera and android.chrome; the app_sbrowser "
                  "folder is shown as Samsung Internet, and any other app by its package name, or Unknown when "
-                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
-                 "file outside an app data folder. Root Folder Key starts with AccountBookmarks: for a row of "
-                 "that file. On the four images with an Opera Bookmarks file, custom_root holds folders by key "
-                 "(speedDial, unsorted, userRoot, trash) and has no children list; each is read as a root "
-                 "folder and Root Folder Key gives both keys. Opera Pushed Partner (as stored) is the "
+                 "the path has none. Browser Package is the app folder in the path, which tells apart two "
+                 "versions of one browser. Android User is the user in the path (0 for data/data) and is blank "
+                 "for a file outside an app data folder. Root Folder Key starts with AccountBookmarks: for a "
+                 "row of that file. On the four images with an Opera Bookmarks file, custom_root holds folders "
+                 "by key (speedDial, unsorted, userRoot, trash) and has no children list; each is read as a "
+                 "root folder and Root Folder Key gives both keys. Opera Pushed Partner (as stored) is the "
                  "opera_favorite_pushed_partner value of the entry's meta_info. No source for its meaning was "
                  "found; whether a row that has it is a bookmark the person saved is not established. All 27 "
                  "Opera links on the images in sample_data have it (10 on hickman_a13, 10 on pixel3_a11, 7 on "
@@ -68,7 +69,7 @@ import json
 import os
 
 from scripts.ilapfuncs import logfunc, artifact_processor
-from scripts.artifacts.chrome import browser_label
+from scripts.artifacts.chrome import _package_from_path, browser_label
 from scripts.artifacts.storagePathViews import android_user, unique_files
 
 OPERA_PARTNER = 'opera_favorite_pushed_partner'
@@ -146,7 +147,7 @@ def get_chromeBookmarks(context):
     data_headers = [('Added Date', 'datetime'), 'Added Date (as stored)', 'URL', 'Name',
                     'Parent', 'Type', 'Browser Name', 'Folder Path (names)',
                     'Bookmark ID (as stored)', 'Parent ID (as stored)', 'Root Folder Key',
-                    'Opera Pushed Partner (as stored)', 'Android User']
+                    'Opera Pushed Partner (as stored)', 'Browser Package', 'Android User']
 
     for file_found in files_found:
         file_found = str(file_found)
@@ -178,7 +179,8 @@ def get_chromeBookmarks(context):
                              json.dumps(names, ensure_ascii=False),
                              _bookmark_raw_value(node.get('id')),
                              _bookmark_raw_value(parent.get('id')), account + root_key,
-                             _bookmark_raw_value(partner), android_user(relative)))
+                             _bookmark_raw_value(partner), _package_from_path(f'/{relative}'),
+                             android_user(relative)))
             sources[file_found] = None
 
     return data_headers, all_data, '\n'.join(sources)
