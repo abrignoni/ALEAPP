@@ -3,7 +3,9 @@
 import pathlib
 import sqlite3
 import sys
+import tempfile
 import unittest
+from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts.artifacts import chromeAutofill as parser  # pylint: disable=wrong-import-position
@@ -79,6 +81,33 @@ class LegacyLayout(unittest.TestCase):
     def test_blob_value_is_reported_by_length(self):
         self.assertEqual(parser._value(b'\x00\x01'), '[2 bytes, not decoded]')
         self.assertEqual(parser._value(b''), '')
+
+
+class BrowserAndUser(unittest.TestCase):
+    def test_each_database_names_its_browser_and_android_user(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            paths = []
+            for app in ('data/data/com.sec.android.app.sbrowser/app_sbrowser',
+                        'data/user/10/com.android.chrome/app_chrome'):
+                path = root / app / 'Default/Web Data'
+                path.parent.mkdir(parents=True)
+                con = sqlite3.connect(path)
+                con.execute('CREATE TABLE autofill(date_created, name, value, date_last_used, count)')
+                con.execute("INSERT INTO autofill VALUES (1700000000, 'n', 'v', 1700000000, 1)")
+                con.execute('CREATE TABLE autofill_profiles(guid, date_modified, use_count, use_date)')
+                con.execute("INSERT INTO autofill_profiles VALUES ('g', 1700000000, 1, 1700000000)")
+                con.commit()
+                con.close()
+                paths.append(str(path))
+            context = SimpleNamespace(get_files_found=lambda: paths,
+                                      get_relative_path=lambda path: str(pathlib.Path(path).relative_to(root)))
+            for artifact in (parser.get_chromeAutofill, parser.get_chromeAutofillProfiles):
+                headers, rows, source = artifact.__wrapped__(context)
+                self.assertEqual(headers[-2:], ['Browser Name', 'Android User'])
+                self.assertEqual([row[-2:] for row in rows], [('Samsung Internet', '0'), ('Chrome', '10')])
+                self.assertTrue(all(len(row) == len(headers) for row in rows))
+                self.assertEqual(source, '\n'.join(paths))
 
 
 if __name__ == '__main__':

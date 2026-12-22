@@ -5,45 +5,54 @@ __artifacts_v2__ = {
         "description": "Parse Google Maps GMM directions (gmm_storage.db)",
         "author": "@AlexisBrignoni, @G33KF, Claude",
         "creation_date": "2022-12-30",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Locations & Maps",
-        "notes": "A row is a directions URL whose text starts with /dir/, read from a gmm_storage_table "
-                 "record as a protobuf string field: the varint just before the text is its length and the "
-                 "byte before that a string field tag; the text is UTF-8 without control characters. A /dir/ "
-                 "that is not such a field (one inside a longer URL, a length past the record) is reported "
-                 "from /dir/ to the first control byte, decoded with replacement, and counted in the log. A "
-                 "record that is a Java serialization stream holds the protobuf as block data, in blocks of "
-                 "1024 bytes each after a block header (the last one can be short); the headers are removed "
-                 "before the URL is read, so a URL that crosses a block boundary reads whole. On galaxys10_a10, "
+        "notes": "A row is a directions URL whose text starts with /dir/, read from a gmm_storage_table record "
+                 "as a protobuf string field: the varint just before the text is its length and the byte "
+                 "before that a string field tag; the text is UTF-8 without control characters. A /dir/ that "
+                 "is not such a field (one inside a longer URL, a length past the record) is reported from "
+                 "/dir/ to the first control byte, decoded with replacement, and counted in the log. A record "
+                 "that is a Java serialization stream holds the protobuf as block data, in blocks of 1024 "
+                 "bytes each after a block header (the last one can be short); the headers are removed before "
+                 "the URL is read, so a URL that crosses a block boundary reads whole. On galaxys10_a10, "
                  "pixel3_a11, pixel3_a12, pixel7a_a14, samsunga53_a14 and userb2_a13 (13 rows in sample_data) "
-                 "every record holding /dir/ has that layout, and 6 of those 13 URLs cross a "
-                 "boundary: 2 on pixel3_a11 and 4 on pixel7a_a14. Each URL of a record is a row, and the "
-                 "same URL twice in one record is one row (no record of those images holds two); records "
-                 "with none are not reported. \"https://google.com/maps\" is prepended by this parser, not "
-                 "stored. The waypoints are "
-                 "the path segments after /dir/, up to ?, a segment starting with @ (the map view) or one "
-                 "holding = (data=, am=). Latitude and Longitude are the first waypoint and To Latitude "
-                 "and To Longitude the last, each where it is a \"lat,lon\" pair, as written and not "
-                 "range-checked; a waypoint written as a place name gives no position. When the last "
-                 "waypoint is not a pair, To Latitude and To Longitude are the last !2d and !1d values of "
-                 "the URL, which may belong to another waypoint. Type is _key_pri as stored. Whether the "
-                 "route was followed is not established by this record.",
+                 "every record holding /dir/ has that layout, and 6 of those 13 URLs cross a boundary: 2 on "
+                 "pixel3_a11 and 4 on pixel7a_a14. Each URL of a record is a row, and the same URL twice in "
+                 "one record is one row (no record of those images holds two); records with none are not "
+                 "reported. \"https://google.com/maps\" is prepended by this parser, not stored. The waypoints "
+                 "are the path segments after /dir/, up to ?, a segment starting with @ (the map view) or one "
+                 "holding = (data=, am=). Latitude and Longitude are the first waypoint and To Latitude and To "
+                 "Longitude the last, each where it is a \"lat,lon\" pair, as written and not range-checked; a "
+                 "waypoint written as a place name gives no position. When the last waypoint is not a pair, To "
+                 "Latitude and To Longitude are the last !2d and !1d values of the URL, which may belong to "
+                 "another waypoint. Type is _key_pri as stored. Whether the route was followed is not "
+                 "established by this record. Android User is the user in the path (0 for data/data) and is "
+                 "blank for a file outside an app data folder.",
         "paths": ('*/com.google.android.apps.maps/databases/gmm_storage.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "map-pin",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.apps.maps vc 1068243484 | 13 rows",
+            "cookbook_a11": "Android 11 | 31 rows",
+            "dragna_pixel9a_a16": "Android 16 | 1 row",
+            "emu_a15_oss_v17": "Android 15 | 0 rows",
             "galaxys10_a10": "Android 10 | com.google.android.apps.maps vc 1064201040 | 2 rows",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.apps.maps vc 1068624404 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | 0 rows",
+            "hickman_a13": "Android 13 | 4 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.apps.maps vc 1068243484 | 0 rows",
             "pixel3_a11": "Android 11 | 2 rows",
             "pixel3_a12": "Android 12 | 2 rows",
             "pixel7a_a14": "Android 14 | com.google.android.apps.maps vc 1067620099 | 4 rows",
+            "russell_a14": "Android 14 | 0 rows",
+            "russell_pixel6a_a13": "Android 13 | com.google.android.apps.maps vc 1067057900 | 6 rows",
+            "s20fe_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
             "samsunga53_a14": "Android 14 | com.google.android.apps.maps vc 1068326445 | 0 rows",
             "samsungs20_a13": "Android 13 | com.google.android.apps.maps vc 1068347331 | 1 row",
+            "sharon_a13": "Android 13 | 9 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.maps vc 1067648704 | 0 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.apps.maps vc 1067057900 | 6 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.maps vc 1067804533 | 3 rows",
         },
     },
@@ -52,7 +61,7 @@ __artifacts_v2__ = {
         "description": "Parse Google Maps GMM labeled places (gmm_myplaces.db)",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2022-12-30",
-        "last_update_date": "2026-12-19",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": ("Key (as stored) is the sync_item key_string column, reported as stored; what its "
@@ -69,20 +78,32 @@ __artifacts_v2__ = {
                   "A gmm_myplaces.db whose schema SQLite cannot read is logged as not read and adds no "
                   "rows. On cookbook_a11 the schema record of the sync_corpus table is damaged, so "
                   "SQLite, opened as this module opens it, refuses every query on that file. Read "
-                  "with writable_schema on, its sync_item table holds 0 rows."),
+                  "with writable_schema on, its sync_item table holds 0 rows.\n"
+                  "Android User is the user in the path (0 for data/data)."),
         "paths": ('*/com.google.android.apps.maps/databases/gmm_myplaces.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
         "sample_data": {
-            "cookbook_a11": "Android 11 | com.google.android.apps.maps vc 1065906104 | not read, schema damaged",
             "anne_a15": "Android 15 | com.google.android.apps.maps vc 1068243484 | 1 row",
+            "cookbook_a11": "Android 11 | com.google.android.apps.maps vc 1065906104 | not read, schema damaged",
+            "dragna_pixel9a_a16": "Android 16 | 0 rows",
+            "emu_a15_oss_v17": "Android 15 | 0 rows",
             "galaxys10_a10": "Android 10 | com.google.android.apps.maps vc 1064201040 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.apps.maps vc 1068624404 | 1 row",
+            "hc_pixel8pro_a17": "Android 17 | 1 row",
+            "hickman_a13": "Android 13 | 1 row",
             "kevin_pocox7_a15": "Android 15 | com.google.android.apps.maps vc 1068243484 | 0 rows",
+            "pixel3_a11": "Android 11 | 1 row",
+            "pixel3_a12": "Android 12 | 1 row",
             "pixel7a_a14": "Android 14 | com.google.android.apps.maps vc 1067620099 | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.apps.maps vc 1068347331 | 1 row",
-            "sharon_a14": "Android 14 | com.google.android.apps.maps vc 1067648704 | 1 row",
+            "russell_a14": "Android 14 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.maps vc 1067057900 | 0 rows",
+            "s20fe_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+            "samsungs20_a13": "Android 13 | com.google.android.apps.maps vc 1068347331 | 1 row",
+            "sharon_a13": "Android 13 | 1 row",
+            "sharon_a14": "Android 14 | com.google.android.apps.maps vc 1067648704 | 1 row",
             "userb2_a13": "Android 13 | com.google.android.apps.maps vc 1067804533 | 0 rows",
         },
     }
@@ -97,7 +118,7 @@ import urllib.parse
 from scripts.ilapfuncs import decode_protobuf
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 _PAIR = re.compile(r'\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*')
 _FULL_BLOCK = re.compile(rb'\x7a\x00\x00\x04\x00')  # TC_BLOCKDATALONG with a 1024-byte length
@@ -246,13 +267,13 @@ def get_googleMapsGmm(context):
                 seen.add(directions)
                 fromlat, fromlon, tolat, tolon = _positions(directions)
                 data_list.append(('https://google.com/maps' + directions, fromlat, fromlon, tolat, tolon,
-                                  rowid, keypri))
+                                  rowid, keypri, android_user(source)))
         if inside:
             logfunc(f'Google Maps Directions: {inside} /dir/ string(s) in {source} are not a string field of '
                     'their own; each is reported from /dir/ to the first control byte')
 
     data_headers = ('Directions URL', 'Latitude', 'Longitude', 'To Latitude', 'To Longitude',
-                    'Row ID', 'Type')
+                    'Row ID', 'Type', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
 
 
@@ -294,8 +315,9 @@ def get_googleMapsGmm_places(context):
                 url = pb[0].get('6', {}).get('6', b'').decode('utf-8')
             except Exception:
                 continue
-            data_list.append((_ms_to_utc(row[5]), row[1], label, row[2], row[3], address, url))
+            data_list.append((_ms_to_utc(row[5]), row[1], label, row[2], row[3], address, url,
+                              android_user(source)))
 
     data_headers = (('Timestamp', 'datetime'), 'Key (as stored)', 'Label', 'Latitude', 'Longitude',
-                    'Address', 'URL')
+                    'Address', 'URL', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
