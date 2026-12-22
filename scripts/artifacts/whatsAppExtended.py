@@ -29,12 +29,14 @@ __artifacts_v2__ = {
                  "of its own folder. Android User is the user number taken from the database's "
                  "path (data/data is user 0). It is blank when the path names no user. A copy "
                  "of the database kept from before an app update is not read when the same "
-                 "user's live database is present, and the run log names it. No tested run "
-                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
-                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
-                 "on every row of pixel7a_a14 and sharon_a14. samsungs20_a13 gave no rows. On "
-                 "a constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
-                 "user 95, each user gave the rows of its own image.",
+                 "user's live database is present. The run log names the copy when it differs "
+                 "from the live database; one that reads the same is left out without a log "
+                 "line. No tested run held one that differs; the unit test has one. A second "
+                 "user can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. Android User held 0 on every row of "
+                 "pixel7a_a14 and sharon_a14. samsungs20_a13 gave no rows. On a constructed "
+                 "tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, each "
+                 "user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "thumbs-up",
@@ -72,13 +74,14 @@ __artifacts_v2__ = {
                  "of its own folder. Android User is the user number taken from the database's "
                  "path (data/data is user 0). It is blank when the path names no user. A copy "
                  "of the database kept from before an app update is not read when the same "
-                 "user's live database is present, and the run log names it. No tested run "
-                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
-                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
-                 "on every row of samsungs20_a13 and sharon_a14. pixel7a_a14 gave no rows. On "
-                 "a constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
-                 "user 95, user 95 gave the rows of sharon_a14. pixel7a_a14 holds no rows for "
-                 "this artifact.",
+                 "user's live database is present. The run log names the copy when it differs "
+                 "from the live database; one that reads the same is left out without a log "
+                 "line. No tested run held one that differs; the unit test has one. A second "
+                 "user can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. Android User held 0 on every row of "
+                 "samsungs20_a13 and sharon_a14. pixel7a_a14 gave no rows. On a constructed "
+                 "tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, user "
+                 "95 gave the rows of sharon_a14. pixel7a_a14 holds no rows for this artifact.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "edit",
@@ -120,13 +123,14 @@ __artifacts_v2__ = {
                  "of its own folder. Android User is the user number taken from the database's "
                  "path (data/data is user 0). It is blank when the path names no user. A copy "
                  "of the database kept from before an app update is not read when the same "
-                 "user's live database is present, and the run log names it. No tested run "
-                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
-                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
-                 "on every row of samsungs20_a13 and sharon_a14. pixel7a_a14 gave no rows. On "
-                 "a constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
-                 "user 95, user 95 gave the rows of sharon_a14. pixel7a_a14 holds no rows for "
-                 "this artifact.",
+                 "user's live database is present. The run log names the copy when it differs "
+                 "from the live database; one that reads the same is left out without a log "
+                 "line. No tested run held one that differs; the unit test has one. A second "
+                 "user can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. Android User held 0 on every row of "
+                 "samsungs20_a13 and sharon_a14. pixel7a_a14 gave no rows. On a constructed "
+                 "tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, user "
+                 "95 gave the rows of sharon_a14. pixel7a_a14 holds no rows for this artifact.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "trash-2",
@@ -164,12 +168,14 @@ __artifacts_v2__ = {
                  "of its own folder. Android User is the user number taken from the database's "
                  "path (data/data is user 0). It is blank when the path names no user. A copy "
                  "of the database kept from before an app update is not read when the same "
-                 "user's live database is present, and the run log names it. No tested run "
-                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
-                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
-                 "on every row of samsungs20_a13. pixel7a_a14 and sharon_a14 gave no rows. "
-                 "Reading a second user's database was not exercised for this artifact: "
-                 "neither image used for the two-user tree holds rows for it.",
+                 "user's live database is present. The run log names the copy when it differs "
+                 "from the live database; one that reads the same is left out without a log "
+                 "line. No tested run held one that differs; the unit test has one. A second "
+                 "user can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. Android User held 0 on every row of "
+                 "samsungs20_a13. pixel7a_a14 and sharon_a14 gave no rows. Reading a second "
+                 "user's database was not exercised for this artifact: neither image used for "
+                 "the two-user tree holds rows for it.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "chart-bar",
@@ -207,13 +213,14 @@ __artifacts_v2__ = {
                  "read, with the wa.db of its own folder. Android User is the user number "
                  "taken from the database's path (data/data is user 0). It is blank when the "
                  "path names no user. A copy of the database kept from before an app update is "
-                 "not read when the same user's live database is present, and the run log "
-                 "names it. No tested run held one. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. Android User held 0 on every row of pixel7a_a14 and sharon_a14. "
-                 "samsungs20_a13 gave no rows. On a constructed tree with pixel7a_a14's "
-                 "WhatsApp as user 0 and sharon_a14's as user 95, each user gave the rows of "
-                 "its own image.",
+                 "not read when the same user's live database is present. The run log names "
+                 "the copy when it differs from the live database; one that reads the same is "
+                 "left out without a log line. No tested run held one that differs; the unit "
+                 "test has one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
+                 "on every row of pixel7a_a14 and sharon_a14. samsungs20_a13 gave no rows. On "
+                 "a constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
+                 "user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "user-check",
@@ -255,12 +262,14 @@ __artifacts_v2__ = {
                  "of its own folder. Android User is the user number taken from the database's "
                  "path (data/data is user 0). It is blank when the path names no user. A copy "
                  "of the database kept from before an app update is not read when the same "
-                 "user's live database is present, and the run log names it. No tested run "
-                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
-                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
-                 "on every row of pixel7a_a14, samsungs20_a13 and sharon_a14. On a constructed "
-                 "tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, each "
-                 "user gave the rows of its own image.",
+                 "user's live database is present. The run log names the copy when it differs "
+                 "from the live database; one that reads the same is left out without a log "
+                 "line. No tested run held one that differs; the unit test has one. A second "
+                 "user can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. Android User held 0 on every row of "
+                 "pixel7a_a14, samsungs20_a13 and sharon_a14. On a constructed tree with "
+                 "pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, each user gave "
+                 "the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "activity",

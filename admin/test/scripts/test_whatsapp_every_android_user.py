@@ -97,6 +97,25 @@ class EveryAndroidUserTests(unittest.TestCase):
         media = [x[0] if isinstance(x, tuple) else x for x in headers].index('Media')
         self.assertEqual([(row[-1], row[media]) for row in rows if row[media]], [('0', path)])
 
+    def test_one_unreadable_database_does_not_cost_the_other_user(self):
+        for spoil in (lambda path: path.write_bytes(b'SQLite format 3\x00' + b'\xff' * 4096),
+                      lambda path: path.unlink()):
+            spoil(self.root / STORES[2] / 'com.whatsapp/databases/msgstore.db')
+            for reader, users in ((WhatsApp.get_whatsapp_call_logs, {'0'}),
+                                  (WhatsApp.get_whatsapp_one_to_one_messages, {'0'}),
+                                  (whatsAppExtended.get_whatsapp_system_events, set())):
+                with mock.patch.object(WhatsApp, 'logfunc') as log:
+                    headers, rows, _ = self._run(reader)
+                self.assertEqual({row[-1] for row in rows}, users)
+                self.assertEqual(headers[-1], 'Android User')
+                self.assertTrue(any('user/95' in call[0][0] for call in log.call_args_list))
+
+    def test_contacts_held_only_under_the_other_path_of_one_user_are_used(self):
+        beside = self._run(WhatsApp.get_whatsapp_one_to_one_messages, self.files[:2])
+        apart = self._run(WhatsApp.get_whatsapp_one_to_one_messages, [self.files[2], self.files[1]])
+        self.assertEqual(apart[1], beside[1])
+        self.assertIn('Alice', {row[4] for row in apart[1]})
+
     def _snapshot(self, user):
         folder = self.root / f'Dump/data/misc_ce/{user}/rollback/1/com.whatsapp/databases'
         shutil.copytree(self.root / STORES[0] / 'com.whatsapp/databases', folder)

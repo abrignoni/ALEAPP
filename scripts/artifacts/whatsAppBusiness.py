@@ -23,10 +23,12 @@ __artifacts_v2__ = {
                  "Android User is the user number taken from the database's path (data/data is "
                  "user 0). It is blank when the path names no user. A copy of the database "
                  "kept from before an app update is not read when the same user's live "
-                 "database is present, and the run log names it. No tested run held one. A "
-                 "second user can hold a second account: abrignoni/ALEAPP#443 reports one kept "
-                 "by Samsung's Dual Messenger as user 95. Reading a second user's WhatsApp "
-                 "Business was not exercised. Android User held 0 on every row of "
+                 "database is present. The run log names the copy when it differs from the "
+                 "live database; one that reads the same is left out without a log line. No "
+                 "tested run held one that differs; the unit test has one. A second user can "
+                 "hold a second account: abrignoni/ALEAPP#443 reports one kept by Samsung's "
+                 "Dual Messenger as user 95. Reading a second user's WhatsApp Business was not "
+                 "exercised. Android User held 0 on every row of "
                  "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/wa.db*',),
         "output_types": "standard",
@@ -64,11 +66,13 @@ __artifacts_v2__ = {
                  "read, with the wa.db of its own folder. Android User is the user number "
                  "taken from the database's path (data/data is user 0). It is blank when the "
                  "path names no user. A copy of the database kept from before an app update is "
-                 "not read when the same user's live database is present, and the run log "
-                 "names it. No tested run held one. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. Reading a second user's WhatsApp Business was not exercised. Android "
-                 "User held 0 on every row of emu_a16_w4b_kd_w4_custom_away.",
+                 "not read when the same user's live database is present. The run log names "
+                 "the copy when it differs from the live database; one that reads the same is "
+                 "left out without a log line. No tested run held one that differs; the unit "
+                 "test has one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Reading a second "
+                 "user's WhatsApp Business was not exercised. Android User held 0 on every row "
+                 "of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -112,17 +116,20 @@ __artifacts_v2__ = {
                  "Credit to both. Both PRs were closed without merging. Each Android user's "
                  "msgstore.db is read, with the wa.db of its own folder. Android User is the "
                  "user number taken from the database's path (data/data is user 0). It is "
-                 "blank when the path names no user. Conversation Key is the Android User and "
-                 "the Other Participant JID, so the same chat of two users stays apart in the "
-                 "conversation view. A copy of the database kept from before an app update is "
-                 "not read when the same user's live database is present, and the run log "
-                 "names it. No tested run held one. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. When more than one user has a database, Media links a file only from the "
-                 "row's own user's storage. A file whose path names no user is treated as user "
-                 "0's. That was not exercised on any image. Reading a second user's WhatsApp "
-                 "Business was not exercised. Android User held 0 on every row of "
-                 "emu_a16_w4b_kd_w4_custom_away.",
+                 "blank when the path names no user. Conversation Key is the Android User, a "
+                 "colon and the Other Participant JID, so the same chat of two users stays "
+                 "apart in the conversation view. It is the JID alone when Android User is "
+                 "blank, and blank when the JID is blank. A copy of the database kept from "
+                 "before an app update is not read when the same user's live database is "
+                 "present. The run log names the copy when it differs from the live database; "
+                 "one that reads the same is left out without a log line. No tested run held "
+                 "one that differs; the unit test has one. A second user can hold a second "
+                 "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
+                 "as user 95. When more than one user has a database, Media links a file only "
+                 "from the row's own user's storage. A file whose path names no user is "
+                 "treated as user 0's. That was not exercised on any image. Reading a second "
+                 "user's WhatsApp Business was not exercised. Android User held 0 on every row "
+                 "of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/WhatsApp Business/Media/*', '*/com.whatsapp.w4b/files/Media/*'),
         "output_types": "standard",
@@ -175,16 +182,19 @@ __artifacts_v2__ = {
                  "Credit to both. Both PRs were closed without merging. Each Android user's "
                  "msgstore.db is read, with the wa.db of its own folder. Android User is the "
                  "user number taken from the database's path (data/data is user 0). It is "
-                 "blank when the path names no user. Conversation Key is the Android User and "
-                 "the Group JID, so the same chat of two users stays apart in the conversation "
-                 "view. A copy of the database kept from before an app update is not read when "
-                 "the same user's live database is present, and the run log names it. No "
-                 "tested run held one. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. When more than one user has a database, Media links a file only from the "
-                 "row's own user's storage. A file whose path names no user is treated as user "
-                 "0's. That was not exercised on any image. Reading a second user's WhatsApp "
-                 "Business was not exercised. Android User held 0 on every row of "
+                 "blank when the path names no user. Conversation Key is the Android User, a "
+                 "colon and the Group JID, so the same chat of two users stays apart in the "
+                 "conversation view. It is the JID alone when Android User is blank, and blank "
+                 "when the JID is blank. A copy of the database kept from before an app update "
+                 "is not read when the same user's live database is present. The run log names "
+                 "the copy when it differs from the live database; one that reads the same is "
+                 "left out without a log line. No tested run held one that differs; the unit "
+                 "test has one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. When more than one "
+                 "user has a database, Media links a file only from the row's own user's "
+                 "storage. A file whose path names no user is treated as user 0's. That was "
+                 "not exercised on any image. Reading a second user's WhatsApp Business was "
+                 "not exercised. Android User held 0 on every row of "
                  "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/WhatsApp Business/Media/*', '*/com.whatsapp.w4b/files/Media/*'),
@@ -235,10 +245,12 @@ __artifacts_v2__ = {
                  "folder. Android User is the user number taken from the database's path "
                  "(data/data is user 0). It is blank when the path names no user. A copy of "
                  "the database kept from before an app update is not read when the same user's "
-                 "live database is present, and the run log names it. No tested run held one. "
-                 "A second user can hold a second account: abrignoni/ALEAPP#443 reports one "
-                 "kept by Samsung's Dual Messenger as user 95. Reading a second user's "
-                 "WhatsApp Business was not exercised. Android User held 0 on every row of "
+                 "live database is present. The run log names the copy when it differs from "
+                 "the live database; one that reads the same is left out without a log line. "
+                 "No tested run held one that differs; the unit test has one. A second user "
+                 "can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. Reading a second user's WhatsApp "
+                 "Business was not exercised. Android User held 0 on every row of "
                  "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/files/Avatars/*'),
@@ -284,11 +296,13 @@ __artifacts_v2__ = {
                  "merging. Each Android user's msgstore.db is read. Android User is the user "
                  "number taken from the database's path (data/data is user 0). It is blank "
                  "when the path names no user. A copy of the database kept from before an app "
-                 "update is not read when the same user's live database is present, and the "
-                 "run log names it. No tested run held one. A second user can hold a second "
-                 "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
-                 "as user 95. Reading a second user's WhatsApp Business was not exercised. "
-                 "Android User held 0 on every row of emu_a16_w4b_kd_w4_custom_away.",
+                 "update is not read when the same user's live database is present. The run "
+                 "log names the copy when it differs from the live database; one that reads "
+                 "the same is left out without a log line. No tested run held one that "
+                 "differs; the unit test has one. A second user can hold a second account: "
+                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
+                 "95. Reading a second user's WhatsApp Business was not exercised. Android "
+                 "User held 0 on every row of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*',),
         "output_types": "standard",
         "artifact_icon": "broadcast",
@@ -328,10 +342,13 @@ __artifacts_v2__ = {
                  "were closed without merging. Each Android user's msgstore.db is read. "
                  "Android User is the user number taken from the database's path (data/data is "
                  "user 0). It is blank when the path names no user. Conversation Key is the "
-                 "Android User and the Channel JID, so the same chat of two users stays apart "
-                 "in the conversation view. A copy of the database kept from before an app "
-                 "update is not read when the same user's live database is present, and the "
-                 "run log names it. No tested run held one. A second user can hold a second "
+                 "Android User, a colon and the Channel JID, so the same chat of two users "
+                 "stays apart in the conversation view. It is the JID alone when Android User "
+                 "is blank, and blank when the JID is blank. A copy of the database kept from "
+                 "before an app update is not read when the same user's live database is "
+                 "present. The run log names the copy when it differs from the live database; "
+                 "one that reads the same is left out without a log line. No tested run held "
+                 "one that differs; the unit test has one. A second user can hold a second "
                  "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
                  "as user 95. When more than one user has a database, Media links a file only "
                  "from the row's own user's storage. A file whose path names no user is "
