@@ -4,21 +4,21 @@
     "artifact_name": "DJI Drone - TXT Flight Log Summary",
     "function_name": "djiFlightRecordTxtSummary",
     "case_number": "case1",
-    "number_of_columns": 32,
+    "number_of_columns": 34,
     "number_of_rows": 2,
-    "total_data_size_bytes": 262,
+    "total_data_size_bytes": 280,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiFlightRecordTxtSummary.case1.zip",
-    "start_time": "2026-12-22T18:49:16.785361+00:00",
-    "end_time": "2026-12-22T18:49:16.844510+00:00",
-    "run_time_seconds": 0.0003058910369873047,
+    "start_time": "2026-12-22T19:03:47.221021+00:00",
+    "end_time": "2026-12-22T19:03:47.243661+00:00",
+    "run_time_seconds": 0.0003173351287841797,
     "last_commit": {
-      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "hash": "ae994802ea8b09d07de950f63b84662d2b28826b",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-11-24T18:22:26-05:00",
-      "message": "Group artifacts into 30 categories"
+      "date": "2026-12-22T13:56:31-05:00",
+      "message": "DJI TXT flight records: track, positions, events and saved videos"
     }
   },
   "headers": [
@@ -53,7 +53,9 @@
     "Firmware Entries",
     "Records Not Reported",
     "Warnings",
-    "Log File"
+    "Log File",
+    "DJI App Folder",
+    "Android User"
   ],
   "data": [
     [
@@ -88,7 +90,9 @@
       "",
       "type 99: 1",
       "",
-      "DJIFlightRecord_synthetic_v6.txt"
+      "DJIFlightRecord_synthetic_v6.txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1530000000,
@@ -122,7 +126,9 @@
       "",
       "",
       "",
-      "DJIFlightRecord_synthetic_v12.txt"
+      "DJIFlightRecord_synthetic_v12.txt",
+      "dji.go.v4",
+      ""
     ]
   ]
 }

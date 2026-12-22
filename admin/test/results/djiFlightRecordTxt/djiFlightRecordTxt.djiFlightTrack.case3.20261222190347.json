@@ -4,21 +4,21 @@
     "artifact_name": "DJI Drone - Flight Track",
     "function_name": "djiFlightTrack",
     "case_number": "case3",
-    "number_of_columns": 10,
+    "number_of_columns": 12,
     "number_of_rows": 36,
-    "total_data_size_bytes": 3811,
+    "total_data_size_bytes": 4135,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiFlightTrack.case3.zip",
-    "start_time": "2026-12-22T18:49:17.207438+00:00",
-    "end_time": "2026-12-22T18:49:17.242935+00:00",
-    "run_time_seconds": 0.0010509490966796875,
+    "start_time": "2026-12-22T19:03:47.321008+00:00",
+    "end_time": "2026-12-22T19:03:47.345108+00:00",
+    "run_time_seconds": 0.0010540485382080078,
     "last_commit": {
-      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "hash": "ae994802ea8b09d07de950f63b84662d2b28826b",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-11-24T18:22:26-05:00",
-      "message": "Group artifacts into 30 categories"
+      "date": "2026-12-22T13:56:31-05:00",
+      "message": "DJI TXT flight records: track, positions, events and saved videos"
     }
   },
   "headers": [
@@ -31,7 +31,9 @@
     "Yaw (degrees)",
     "GPS Satellites",
     "Flight Time (s)",
-    "Log File"
+    "Log File",
+    "DJI App Folder",
+    "Android User"
   ],
   "data": [
     [
@@ -44,7 +46,9 @@
       -102.1,
       16,
       0.0,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -56,7 +60,9 @@
       -102.1,
       16,
       0.1,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -68,7 +74,9 @@
       -102.1,
       16,
       0.2,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -80,7 +88,9 @@
       -102.1,
       16,
       0.3,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -92,7 +102,9 @@
       -102.1,
       16,
       0.4,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -104,7 +116,9 @@
       -102.1,
       16,
       0.5,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -116,7 +130,9 @@
       -102.1,
       16,
       0.6,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -128,7 +144,9 @@
       -102.1,
       15,
       0.7,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -140,7 +158,9 @@
       -102.1,
       15,
       0.8,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448518,
@@ -152,7 +172,9 @@
       -102.1,
       15,
       0.9,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       1529448519,
@@ -164,7 +186,9 @@
       -102.1,
       15,
       1.0,
-      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
     ],
     [
       null,
@@ -176,7 +200,9 @@
       101.7,
       15,
       0.0,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651342,
@@ -188,7 +214,9 @@
       101.7,
       15,
       0.1,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -200,7 +228,9 @@
       101.7,
       15,
       0.2,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -212,7 +242,9 @@
       101.7,
       15,
       0.3,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -224,7 +256,9 @@
       101.7,
       15,
       0.4,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -236,7 +270,9 @@
       101.6,
       15,
       0.5,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -248,7 +284,9 @@
       101.7,
       15,
       0.6,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -260,7 +298,9 @@
       101.7,
       15,
       0.7,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -272,7 +312,9 @@
       101.8,
       15,
       0.8,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -284,7 +326,9 @@
       101.5,
       15,
       0.9,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -296,7 +340,9 @@
       101.4,
       15,
       1.0,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651343,
@@ -308,7 +354,9 @@
       102.3,
       15,
       1.1,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -320,7 +368,9 @@
       100.9,
       15,
       1.2,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -332,7 +382,9 @@
       102.0,
       15,
       1.3,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -344,7 +396,9 @@
       102.2,
       15,
       1.4,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -356,7 +410,9 @@
       101.6,
       15,
       1.5,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -368,7 +424,9 @@
       101.4,
       15,
       1.6,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -380,7 +438,9 @@
       101.9,
       15,
       1.7,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -392,7 +452,9 @@
       101.7,
       15,
       1.8,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -404,7 +466,9 @@
       101.5,
       15,
       1.9,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -416,7 +480,9 @@
       101.7,
       15,
       2.0,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651344,
@@ -428,7 +494,9 @@
       102.0,
       15,
       2.1,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651345,
@@ -440,7 +508,9 @@
       101.8,
       15,
       2.2,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651345,
@@ -452,7 +522,9 @@
       102.3,
       15,
       2.3,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ],
     [
       1507651345,
@@ -464,7 +536,9 @@
       102.9,
       15,
       2.4,
-      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
     ]
   ]
 }

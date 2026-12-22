@@ -12,18 +12,22 @@ __artifacts_v2__ = {
                  'and two DJI GO 4 logs (version 11); no DJI Fly log of these versions was tested. The records '
                  'of version 13 and later are encrypted and give no rows; see TXT Flight Log Summary. Record '
                  'layouts and units follow dji-log-parser v0.5.7 '
-                 '(https://github.com/lvauvillier/dji-log-parser, MIT). Timestamp is the UTC time of the last '
-                 'Custom record before the row, so several rows can share one, and rows before the first, or '
-                 'after one with an invalid time, are blank. Rows are the OSD records. Relative Height is the '
-                 'OSD altitude field, which pydjirecord '
-                 '(https://github.com/rembish/pydjirecord/tree/cabbce1bb8c24bb00bd861af80aac7601c03e5f6, MIT) '
-                 'describes as height above the take-off point; it is not altitude above sea level. Horizontal '
-                 'Speed is derived from the stored X and Y speeds. Vertical Speed is the stored Z speed '
-                 'divided by 10. pydjirecord treats a positive value as descending. In DF020 the sign was '
-                 'opposite to the change in height on 1,427 of the 1,443 rows where both were not zero. A '
-                 'record without a usable position keeps its row with the position blank. The other record '
-                 'types in a log, such as gimbal, stick and battery, are not listed. Versions 1, 5 to 8, 10 '
-                 'and 12 are covered by synthetic tests only, and versions 2 to 4 are not tested.',
+                 '(https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/custom.rs#L12, '
+                 'https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/osd.rs#L14, '
+                 'MIT). Timestamp is the UTC time of the last Custom record before the row, so several rows '
+                 'can share one, and rows before the first, or after one with an invalid time, are blank. Rows '
+                 'are the OSD records. Relative Height is the OSD altitude field, which pydjirecord '
+                 '(https://github.com/rembish/pydjirecord/blob/cabbce1bb8c24bb00bd861af80aac7601c03e5f6/src/pydjirecord/frame/osd.py#L38, '
+                 'MIT) describes as height above the take-off point; it is not altitude above sea level. '
+                 'Horizontal Speed is derived from the stored X and Y speeds. Vertical Speed is the stored Z '
+                 'speed divided by 10. pydjirecord treats a positive value as descending '
+                 '(https://github.com/rembish/pydjirecord/blob/cabbce1bb8c24bb00bd861af80aac7601c03e5f6/src/pydjirecord/frame/builder.py#L469). '
+                 'In DF020 the sign was opposite to the change in height on 1,427 of the 1,443 rows where both '
+                 'were not zero. A record without a usable position keeps its row with the position blank. The '
+                 'other record types in a log, such as gimbal, stick and battery, are not listed. Versions 1, '
+                 '5 to 8, 10 and 12 are covered by synthetic tests only, and versions 2 to 4 are not tested. '
+                 'DJI App Folder is the folder of the app that saved the file. Android User is the number in '
+                 'the shared storage path and is blank when the path has none, as on DF020.',
         'paths': ('*/DJI/dji.*/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.go.v4/files/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.pilot/files/FlightRecord/DJIFlightRecord*.txt',
@@ -47,21 +51,26 @@ __artifacts_v2__ = {
                  'and two DJI GO 4 logs (version 11); no DJI Fly log of these versions was tested. The records '
                  'of version 13 and later are encrypted and give no rows; see TXT Flight Log Summary. Record '
                  'layouts and units follow dji-log-parser v0.5.7 '
-                 '(https://github.com/lvauvillier/dji-log-parser, MIT). Timestamp is the UTC time of the last '
-                 'Custom record before the row, so several rows can share one, and rows before the first, or '
-                 'after one with an invalid time, are blank. App GPS rows are the App GPS records: the '
-                 'references do not say which device the position comes from. Controller rows are the RC GPS '
-                 'records. The App GPS record is read latitude first: dji-log-parser and pydjirecord name the '
-                 'first value longitude, but in all three DF020 logs it is the latitude of the site the '
-                 'aircraft and home positions in the same log show. Controller coordinates are the stored '
-                 'integers divided by 1e7 and Accuracy is in metres, per pydjirecord '
-                 '(https://github.com/rembish/pydjirecord/tree/cabbce1bb8c24bb00bd861af80aac7601c03e5f6, MIT). '
-                 'Controller GPS Time is shown as stored; the record holds no zone. In DF020 it was 1.4 to 3.7 '
-                 'seconds behind Timestamp on all 320 controller rows, which are all in the version 9 log. A '
-                 'log can repeat one position: in the DF020 version 9 log every App GPS row holds the same '
-                 'one. Satellites, Accuracy, Controller GPS Time and Valid Data are read from controller '
+                 '(https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/custom.rs#L12, '
+                 'https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/app_gps.rs#L11, '
+                 'https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/rc_gps.rs#L11, '
+                 'MIT). Timestamp is the UTC time of the last Custom record before the row, so several rows '
+                 'can share one, and rows before the first, or after one with an invalid time, are blank. App '
+                 'GPS rows are the App GPS records: the references do not say which device the position comes '
+                 'from. Controller rows are the RC GPS records. The App GPS record is read latitude first: '
+                 'dji-log-parser and pydjirecord name the first value longitude, but in all three DF020 logs '
+                 'it is the latitude of the site the aircraft and home positions in the same log show. '
+                 'Controller coordinates are the stored integers divided by 1e7 and Accuracy is in metres, per '
+                 'pydjirecord '
+                 '(https://github.com/rembish/pydjirecord/blob/cabbce1bb8c24bb00bd861af80aac7601c03e5f6/src/pydjirecord/record/rc_gps.py#L23-L37, '
+                 'MIT). Controller GPS Time is shown as stored; the record holds no zone. In DF020 it was 1.4 '
+                 'to 3.7 seconds behind Timestamp on all 320 controller rows, which are all in the version 9 '
+                 'log. A log can repeat one position: in the DF020 version 9 log every App GPS row holds the '
+                 'same one. Satellites, Accuracy, Controller GPS Time and Valid Data are read from controller '
                  'records only. DF020 App GPS records hold 4 more bytes after the coordinates, which the '
-                 'references do not define and which are not read.',
+                 'references do not define and which are not read. DJI App Folder is the folder of the app '
+                 'that saved the file. Android User is the number in the shared storage path and is blank when '
+                 'the path has none, as on DF020.',
         'paths': ('*/DJI/dji.*/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.go.v4/files/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.pilot/files/FlightRecord/DJIFlightRecord*.txt',
@@ -85,18 +94,25 @@ __artifacts_v2__ = {
                  'and two DJI GO 4 logs (version 11); no DJI Fly log of these versions was tested. The records '
                  'of version 13 and later are encrypted and give no rows; see TXT Flight Log Summary. Record '
                  'layouts and units follow dji-log-parser v0.5.7 '
-                 '(https://github.com/lvauvillier/dji-log-parser, MIT). Timestamp is the UTC time of the last '
-                 'Custom record before the row, so several rows can share one, and rows before the first, or '
-                 'after one with an invalid time, are blank. App Warning, App Tip and App Serious Warning give '
-                 'the stored message. Home Point rows come from the Home records and appear for the first one '
-                 'and whenever the position, the return height or the recorded flag changes. The return height '
-                 "is in metres per dji-log-parser's CSV exporter. Video Recording Started and Stopped are "
-                 'changes of the recording state in the Camera records, so the time is that of the first '
-                 'record with the new state. Video Recording On means the first Camera record already showed '
-                 'it. Stopped and On did not occur in DF020. No Video Recording Stopped row means the log '
-                 'holds no later record without the state, not that the recording went on: all three DF020 '
-                 'logs end that way. App Serious Warning did not occur in DF020. Embedded JPEG marks a picture '
-                 'held in the log, which is not extracted; it is covered by a synthetic test only.',
+                 '(https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/custom.rs#L12, '
+                 'https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/home.rs#L14, '
+                 'https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/record/camera.rs#L13, '
+                 'MIT). Timestamp is the UTC time of the last Custom record before the row, so several rows '
+                 'can share one, and rows before the first, or after one with an invalid time, are blank. App '
+                 'Warning, App Tip and App Serious Warning give the stored message. Home Point rows come from '
+                 'the Home records and appear for the first one and whenever the position, the return height '
+                 "or the recorded flag changes. The return height is in metres per dji-log-parser's CSV "
+                 'exporter '
+                 '(https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-cli/src/exporters/csv.rs#L147). '
+                 'Video Recording Started and Stopped are changes of the recording state in the Camera '
+                 'records, so the time is that of the first record with the new state. Video Recording On '
+                 'means the first Camera record already showed it. Stopped and On did not occur in DF020. No '
+                 'Video Recording Stopped row means the log holds no later record without the state, not that '
+                 'the recording went on: all three DF020 logs end that way. App Serious Warning did not occur '
+                 'in DF020. Embedded JPEG marks a picture held in the log, which is not extracted; it is '
+                 'covered by a synthetic test only. DJI App Folder is the folder of the app that saved the '
+                 'file. Android User is the number in the shared storage path and is blank when the path has '
+                 'none, as on DF020.',
         'paths': ('*/DJI/dji.*/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.go.v4/files/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.pilot/files/FlightRecord/DJIFlightRecord*.txt',
@@ -128,10 +144,13 @@ __artifacts_v2__ = {
                  'at the nearest position. StartTimeMsec and EndTimeMsec are not reported: their difference '
                  'was 6 and 10 seconds shorter than two of the three saved videos. Product Type uses the names '
                  'dji-log-parser gives the numbers in flight records '
-                 '(https://github.com/lvauvillier/dji-log-parser, MIT); in DF020 the number equals the one in '
-                 'the flight record of the same time. Drone Resolution is what the file gives for the drone; '
-                 'the copy on the phone can be smaller. A video without an .info file is listed with the video '
-                 'only, and an .info file without a video is listed without one. Neither occurred in DF020.',
+                 '(https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/layout/details.rs#L95, '
+                 'MIT); in DF020 the number equals the one in the flight record of the same time. Drone '
+                 'Resolution is what the file gives for the drone; the copy on the phone can be smaller. A '
+                 'video without an .info file is listed with the video only, and an .info file without a video '
+                 'is listed without one. Neither occurred in DF020. DJI App Folder is the folder of the app '
+                 'that saved the file. Android User is the number in the shared storage path and is blank when '
+                 'the path has none, as on DF020.',
         'paths': ('*/DJI/dji.*/DJI_RECORD/*.info', '*/DJI/dji.*/DJI_RECORD/*.mp4'),
         'output_types': 'all',
         'artifact_icon': 'video',
@@ -152,24 +171,30 @@ __artifacts_v2__ = {
         'notes': 'Metadata is from Details, locally XOR-decoded from Auxiliary Info on version 13+. No network '
                  'requests, API keys, external executable or CSV import. Offsets, units and enum names follow '
                  'dji-log-parser v0.5.7 layout/details.rs and frame/details.rs '
-                 '(https://github.com/lvauvillier/dji-log-parser, MIT). Product Type and App Platform show its '
-                 'enum name with the stored number, or Unknown with the number. Version 5 and earlier use '
-                 'different identifier offsets, covered by synthetic tests only. Timestamp is the Details '
-                 "start time in UTC; in DF020 it was 14 to 56 ms before the first Custom record's time. "
-                 'Takeoff Altitude is shown as stored: dji-log-parser gives no unit and pydjirecord '
-                 '(https://github.com/rembish/pydjirecord/tree/cabbce1bb8c24bb00bd861af80aac7601c03e5f6, MIT) '
-                 'reads the stored value as decimetres. Total Distance is shown as stored: dji-log-parser '
-                 'gives metres and pydjirecord reads it as kilometres. In DF020 it matched the length of the '
-                 'flight track in metres within 0.5 percent, and the public version 14 example fits '
-                 'kilometres. Latitude and Longitude are the Details position; dji-log-parser does not say '
-                 'when in the flight it is taken, and pydjirecord calls it the take-off position and reports '
-                 'it can be zero. In DF020 it equalled the first OSD position with a fix in all three logs. '
-                 'Video Time is documented in seconds by dji-log-parser; pydjirecord reports no consistent '
-                 'unit. In DF020 it matched the Camera Record Time within 1 second in both version 11 logs and '
-                 'was 0 in the version 9 log, whose camera recorded 311 seconds. Records Not Reported counts '
-                 'records of types dji-log-parser does not define; Record Count leaves them out. When parsing '
-                 'stops early, Status gives how many bytes of the record area were left unread and Warnings '
-                 'says why. DF020 validation includes two June 2018 logs and one older October 2017 log. Both '
+                 '(https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/layout/details.rs#L13, '
+                 'https://github.com/lvauvillier/dji-log-parser/blob/e2e0775670a8391b4f7ecc40fca4cb01ea4a90fa/dji-log-parser/src/frame/details.rs#L11, '
+                 'MIT). Product Type and App Platform show its enum name with the stored number, or Unknown '
+                 'with the number. Version 5 and earlier use different identifier offsets, covered by '
+                 'synthetic tests only. Timestamp is the Details start time in UTC; in DF020 it was 14 to 56 '
+                 "ms before the first Custom record's time. Takeoff Altitude is shown as stored: "
+                 'dji-log-parser gives no unit and pydjirecord '
+                 '(https://github.com/rembish/pydjirecord/blob/cabbce1bb8c24bb00bd861af80aac7601c03e5f6/src/pydjirecord/layout/details.py#L334, '
+                 'MIT) reads the stored value as decimetres. Total Distance is shown as stored: dji-log-parser '
+                 'gives metres and pydjirecord reads it as kilometres '
+                 '(https://github.com/rembish/pydjirecord/blob/cabbce1bb8c24bb00bd861af80aac7601c03e5f6/src/pydjirecord/layout/details.py#L314). '
+                 'In DF020 it matched the length of the flight track in metres within 0.5 percent, and the '
+                 'public version 14 example fits kilometres. Latitude and Longitude are the Details position; '
+                 'dji-log-parser does not say when in the flight it is taken, and pydjirecord calls it the '
+                 'take-off position and reports it can be zero '
+                 '(https://github.com/rembish/pydjirecord/blob/cabbce1bb8c24bb00bd861af80aac7601c03e5f6/README.md?plain=1#L262). '
+                 'In DF020 it equalled the first OSD position with a fix in all three logs. Video Time is '
+                 'documented in seconds by dji-log-parser; pydjirecord reports no consistent unit '
+                 '(https://github.com/rembish/pydjirecord/blob/cabbce1bb8c24bb00bd861af80aac7601c03e5f6/README.md?plain=1#L267). '
+                 'In DF020 it matched the Camera Record Time within 1 second in both version 11 logs and was 0 '
+                 'in the version 9 log, whose camera recorded 311 seconds. Records Not Reported counts records '
+                 'of types dji-log-parser does not define; Record Count leaves them out. When parsing stops '
+                 'early, Status gives how many bytes of the record area were left unread and Warnings says '
+                 'why. DF020 validation includes two June 2018 logs and one older October 2017 log. Both '
                  'version 11 logs stop 4 bytes before the end of the record area, where a record declares more '
                  'bytes than remain; the version 9 log parses to the end. In DF020, App Platform held Android '
                  '(2) and Photos Taken held 0 on all 3 rows. Sub Street and City held the same single string '
@@ -180,7 +205,9 @@ __artifacts_v2__ = {
                  'sender: version. In one DF020 log the controller serial number is only in the Component '
                  'Serial records. Street and Area are empty in these three logs. Camera Serial Number and RC '
                  'Serial Number were each present in one of the three logs. Location columns retain the source '
-                 'Details strings when present.',
+                 'Details strings when present. DJI App Folder is the folder of the app that saved the file. '
+                 'Android User is the number in the shared storage path and is blank when the path has none, '
+                 'as on DF020.',
         'paths': ('*/DJI/dji.*/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.go.v4/files/FlightRecord/DJIFlightRecord*.txt',
                   '*/Android/data/dji.pilot/files/FlightRecord/DJIFlightRecord*.txt',
@@ -570,6 +597,17 @@ def parse_txt(data):
     return summary, rows
 
 
+_ORIGIN = ('Log File', 'DJI App Folder', 'Android User')
+
+
+def _origin(relative):
+    """(file name, app folder, Android user) of a file the DJI app saved, from its extraction path."""
+    parts = relative.split('/')
+    folders = [part for part in parts[:-2] if part != 'files']
+    user = re.search(r'(?:^|/)(?:media|emulated)/(\d+)/', relative)
+    return parts[-1], folders[-1] if folders else '', user.group(1) if user else ''
+
+
 def _files(context):
     for path in dict.fromkeys(str(p) for p in context.get_files_found()):
         if not os.path.basename(path).startswith('DJIFlightRecord') or not path.lower().endswith('.txt'):
@@ -594,11 +632,11 @@ def djiFlightTrack(context):
     fields = ('timestamp', 'latitude', 'longitude', 'altitude', 'speed', 'speed_z', 'heading',
               'satellites', 'flight_time')
     headers = (*_TIME_AND_POSITION, 'Relative Height (m)', 'Horizontal Speed (m/s, derived)',
-               'Vertical Speed (m/s)', 'Yaw (degrees)', 'GPS Satellites', 'Flight Time (s)', 'Log File')
+               'Vertical Speed (m/s)', 'Yaw (degrees)', 'GPS Satellites', 'Flight Time (s)', *_ORIGIN)
     output, sources = [], []
     for path, relative, _, rows in _files(context):
         sources.append(path)
-        output.extend((*(row.get(field) for field in fields), os.path.basename(relative))
+        output.extend((*(row.get(field) for field in fields), *_origin(relative))
                       for row in rows if row['type'] == 1)
     return headers, output, '\n'.join(sources)
 
@@ -606,19 +644,19 @@ def djiFlightTrack(context):
 @artifact_processor
 def djiAppControllerPositions(context):
     headers = (*_TIME_AND_POSITION, 'Device', 'Controller GPS Time (as stored)', 'Satellites',
-               'Accuracy (m)', 'Valid Data (as stored)', 'Log File')
+               'Accuracy (m)', 'Valid Data (as stored)', *_ORIGIN)
     output, sources = [], []
     for path, relative, _, rows in _files(context):
         sources.append(path)
-        name = os.path.basename(relative)
+        origin = _origin(relative)
         for row in rows:
             if row['type'] == 14:
                 output.append((row['timestamp'], row.get('app_latitude'), row.get('app_longitude'),
-                               'App GPS', None, None, None, None, name))
+                               'App GPS', None, None, None, None, *origin))
             elif row['type'] == 11:
                 output.append((row['timestamp'], row.get('rc_latitude'), row.get('rc_longitude'),
                                'Controller', row.get('rc_gps_time'), row.get('rc_satellites'),
-                               row.get('rc_accuracy'), row.get('rc_valid'), name))
+                               row.get('rc_accuracy'), row.get('rc_valid'), *origin))
     return headers, output, '\n'.join(sources)
 
 
@@ -651,11 +689,11 @@ def _events(rows):
 @artifact_processor
 def djiFlightEvents(context):
     headers = (('Timestamp', 'datetime'), 'Event', 'Detail', ('Home Latitude', 'latitude'),
-               ('Home Longitude', 'longitude'), 'Log File')
+               ('Home Longitude', 'longitude'), *_ORIGIN)
     output, sources = [], []
     for path, relative, _, rows in _files(context):
         sources.append(path)
-        output.extend((*event, os.path.basename(relative)) for event in _events(rows))
+        output.extend((*event, *_origin(relative)) for event in _events(rows))
     return headers, output, '\n'.join(sources)
 
 
@@ -684,7 +722,7 @@ def _as_number(text, kind=float):
 def djiRecordedVideos(context):
     headers = ('Captured (phone local time)', ('Video', 'media'), ('Latitude', 'latitude'),
                ('Longitude', 'longitude'), 'Relative Altitude (as stored)', 'Product Type',
-               'Drone Resolution', 'Date Line (as stored)', 'File Name')
+               'Drone Resolution', 'Date Line (as stored)', 'File Name', *_ORIGIN[1:])
     found = {}
     for path in map(str, unique_files(context)):
         stem, extension = os.path.splitext(path)
@@ -710,7 +748,8 @@ def djiRecordedVideos(context):
                        lat, lon, _as_number(values.get('PositionRelativeAlt')),
                        '' if product is None else _enum(_PRODUCT_TYPES, product),
                        ' x '.join(filter(None, (values.get(f'Pixel{axis}Dimension_Drone') for axis in 'XY'))),
-                       written, name if '.mp4' in files else os.path.basename(files['.info'])))
+                       written, name if '.mp4' in files else os.path.basename(files['.info']),
+                       *_origin(relative.replace('\\', '/'))[1:]))
     return headers, output, '\n'.join(sources)
 
 
@@ -731,10 +770,10 @@ def djiFlightRecordTxtSummary(context):
                'Maximum Height (m)', 'Maximum Horizontal Speed (m/s)',
                'Maximum Vertical Speed (m/s)', 'Photos Taken', 'Video Time (s, as stored)',
                'Takeoff Altitude (as stored)', 'Sub Street', 'Street', 'City', 'Area',
-               'Component Serials', 'Firmware Entries', 'Records Not Reported', 'Warnings', 'Log File')
+               'Component Serials', 'Firmware Entries', 'Records Not Reported', 'Warnings', *_ORIGIN)
     output, sources = [], []
     for path, relative, summary, _ in _files(context):
         sources.append(path)
         output.append(tuple(summary.get(field) for field in fields)
-                      + ('; '.join(summary.get('warnings', [])), os.path.basename(relative)))
+                      + ('; '.join(summary.get('warnings', [])), *_origin(relative)))
     return headers, output, '\n'.join(sources)

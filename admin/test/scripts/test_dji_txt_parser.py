@@ -319,7 +319,8 @@ class ArtifactTests(unittest.TestCase):
             headers, rows, source = function.__wrapped__(context(root))
         self.assertTrue(source.endswith('DJIFlightRecord_a.txt'))
         self.assertTrue(all(len(row) == len(headers) for row in rows))
-        self.assertTrue(all(row[-1] == 'DJIFlightRecord_a.txt' for row in rows))
+        self.assertEqual(headers[-3:], ('Log File', 'DJI App Folder', 'Android User'))
+        self.assertTrue(all(row[-3:] == ('DJIFlightRecord_a.txt', 'dji.go.v4', '') for row in rows))
         return rows
 
     def test_events_are_messages_and_changes(self):
@@ -337,6 +338,13 @@ class ArtifactTests(unittest.TestCase):
                           'Return height 30 m', 'Return height 50 m'])
         self.assertAlmostEqual(rows[5][3], 41)
         self.assertTrue(all(row[0] is not None for row in rows))
+
+    def test_origin_names_the_app_and_the_android_user(self):
+        for path, expected in (('data/media/10/DJI/dji.pilot/FlightRecord/a.txt', ('a.txt', 'dji.pilot', '10')),
+                               ('storage/emulated/0/Android/data/dji.go.v5/files/FlightRecord/a.txt',
+                                ('a.txt', 'dji.go.v5', '0')),
+                               ('sdcard/DJI/dji.go.v4/FlightRecord/a.txt', ('a.txt', 'dji.go.v4', ''))):
+            self.assertEqual(module._origin(path), expected)  # pylint: disable=protected-access
 
     def test_recording_already_on_is_not_a_start(self):
         rows = self.run_log(module.djiFlightEvents, record(25, bytes((64, 0)), 6))
@@ -371,10 +379,10 @@ class ArtifactTests(unittest.TestCase):
                 headers, rows, source = module.djiRecordedVideos.__wrapped__(context(root))
         self.assertTrue(all(len(row) == len(headers) for row in rows))
         self.assertEqual(rows[0], ('2020/01/06 10:00:00', 'a.mp4', 40.5, -105.5, 12.0, 'MavicPro (13)',
-                                   '1920 x 1080', 'Mon Jan 06 10:05:00 UTC 2020', 'a.mp4'))
+                                   '1920 x 1080', 'Mon Jan 06 10:05:00 UTC 2020', 'a.mp4', 'dji.go.v4', ''))
         self.assertEqual(rows[1][:4], ('', 'b.mp4', None, None))
         self.assertEqual(rows[2][:5], ('', None, None, None, None))
-        self.assertEqual(rows[2][-1], 'c.info')
+        self.assertEqual(rows[2][-3:], ('c.info', 'dji.go.v4', ''))
         self.assertEqual(len(source.splitlines()), 4)
 
     def test_summary_lists_distinct_serials_and_firmware(self):
