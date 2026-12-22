@@ -180,6 +180,7 @@ import datetime
 import sqlite3
 
 from scripts.artifacts.cmh import cmh_databases
+from scripts.artifacts.storagePathViews import union_view_rows
 from scripts.ilapfuncs import (artifact_processor, does_column_exist_in_db,
                                does_table_exist_in_db, logfunc, open_sqlite_db_readonly)
 
@@ -220,7 +221,7 @@ def _query(file_found, sql):
 
 def _run(context, required_tables, sql, row_builder):
     """Query every distinct cmh.db that carries the tables this artifact needs."""
-    data_list = []
+    file_rows = []
     sources = []
     for file_found, user in cmh_databases(context):
         missing = [t for t in required_tables if not does_table_exist_in_db(file_found, t)]
@@ -231,9 +232,8 @@ def _run(context, required_tables, sql, row_builder):
         rows = _query(file_found, sql)
         if rows:
             sources.append(file_found)
-        for row in rows:
-            data_list.append((*row_builder(row), user))
-    return data_list, '\n'.join(sources)
+        file_rows.append((file_found, [(*row_builder(row), user) for row in rows]))
+    return union_view_rows(context, file_rows), '\n'.join(sources)
 
 
 @artifact_processor
@@ -300,7 +300,7 @@ def cmh_qr_barcodes(context):
 
 @artifact_processor
 def cmh_user_tags(context):
-    data_list = []
+    file_rows = []
     sources = []
     for file_found, user in cmh_databases(context):
         if not does_table_exist_in_db(file_found, 'usertag'):
@@ -327,10 +327,10 @@ def cmh_user_tags(context):
         rows = _query(file_found, sql)
         if rows:
             sources.append(file_found)
-        for row in rows:
-            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[2]), row[1], row[3], row[4], user))
+        file_rows.append((file_found, [
+            (_ms_to_utc(row[0]), _ms_to_utc(row[2]), row[1], row[3], row[4], user) for row in rows]))
 
     data_headers = (
         ('Timestamp', 'datetime'), ('Date Taken', 'datetime'), 'Tag Value',
         'Title', 'File Path', 'Android User')
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)

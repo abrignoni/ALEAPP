@@ -61,7 +61,7 @@ __artifacts_v2__ = {
 import datetime
 import sqlite3
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, does_table_exist_in_db, is_sqlite_sidecar
 
 # android.provider.MediaStore.Files.FileColumns MEDIA_TYPE_IMAGE and MEDIA_TYPE_VIDEO
@@ -81,9 +81,9 @@ def _sec_to_utc(value):
 
 
 def cmh_databases(context):
-    """[(path, Android user)] of the cmh.db files, one per Android user and app folder."""
+    """[(path, Android user)] of the cmh.db files, with every copy that reads differently."""
     databases = []
-    for file_found in unique_files(context):
+    for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         relative = str(context.get_relative_path(file_found))
         if is_sqlite_sidecar(file_found) or ('.magisk' in relative and 'mirror' in relative):
@@ -94,7 +94,7 @@ def cmh_databases(context):
 
 @artifact_processor
 def get_cmh(context):
-    data_list = []
+    file_rows = []
     sources = []
     for file_found, user in cmh_databases(context):
         if not does_table_exist_in_db(file_found, 'files'):
@@ -132,9 +132,9 @@ def get_cmh(context):
 
         if all_rows:
             sources.append(file_found)
-        for r in all_rows:
-            data_list.append((_ms_to_utc(r[0]), _sec_to_utc(r[1]), _sec_to_utc(r[2]), MEDIA_TYPES[r[3]], *r[4:], user))
+        file_rows.append((file_found, [
+            (_ms_to_utc(r[0]), _sec_to_utc(r[1]), _sec_to_utc(r[2]), MEDIA_TYPES[r[3]], *r[4:], user) for r in all_rows]))
 
     data_headers = (('Date Taken', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), 'Media Type',
                     'Title', 'Bucket Name', 'Latitude', 'Longitude', 'Address', 'URI', 'Data Location', 'Android User')
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)
