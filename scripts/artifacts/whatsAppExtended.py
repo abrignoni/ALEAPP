@@ -26,11 +26,15 @@ __artifacts_v2__ = {
                  "from_me is 1 and Incoming where it is 0. Table and join layout informed by "
                  "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
                  "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
-                 "of its own folder, and Android User names the user. A second user can hold a "
-                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
-                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
-                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
-                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
+                 "of its own folder. Android User is the user number taken from the database's "
+                 "path (data/data is user 0). It is blank when the path names no user. A copy "
+                 "of the database kept from before an app update is not read when the same "
+                 "user's live database is present, and the run log names it. No tested run "
+                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
+                 "on every row of pixel7a_a14 and sharon_a14. samsungs20_a13 gave no rows. On "
+                 "a constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
+                 "user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "thumbs-up",
@@ -65,11 +69,16 @@ __artifacts_v2__ = {
                  "column shows the text as currently stored. Table and join layout informed by "
                  "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
                  "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
-                 "of its own folder, and Android User names the user. A second user can hold a "
-                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
-                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
-                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
-                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
+                 "of its own folder. Android User is the user number taken from the database's "
+                 "path (data/data is user 0). It is blank when the path names no user. A copy "
+                 "of the database kept from before an app update is not read when the same "
+                 "user's live database is present, and the run log names it. No tested run "
+                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
+                 "on every row of samsungs20_a13 and sharon_a14. pixel7a_a14 gave no rows. On "
+                 "a constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
+                 "user 95, user 95 gave the rows of sharon_a14. pixel7a_a14 holds no rows for "
+                 "this artifact.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "edit",
@@ -108,11 +117,16 @@ __artifacts_v2__ = {
                  "reported row on the tested images. Table and join layout informed by "
                  "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
                  "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
-                 "of its own folder, and Android User names the user. A second user can hold a "
-                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
-                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
-                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
-                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
+                 "of its own folder. Android User is the user number taken from the database's "
+                 "path (data/data is user 0). It is blank when the path names no user. A copy "
+                 "of the database kept from before an app update is not read when the same "
+                 "user's live database is present, and the run log names it. No tested run "
+                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
+                 "on every row of samsungs20_a13 and sharon_a14. pixel7a_a14 gave no rows. On "
+                 "a constructed tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as "
+                 "user 95, user 95 gave the rows of sharon_a14. pixel7a_a14 holds no rows for "
+                 "this artifact.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "trash-2",
@@ -147,11 +161,15 @@ __artifacts_v2__ = {
                  "them would allow that to be added. Table and join layout informed by "
                  "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
                  "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
-                 "of its own folder, and Android User names the user. A second user can hold a "
-                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
-                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
-                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
-                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
+                 "of its own folder. Android User is the user number taken from the database's "
+                 "path (data/data is user 0). It is blank when the path names no user. A copy "
+                 "of the database kept from before an app update is not read when the same "
+                 "user's live database is present, and the run log names it. No tested run "
+                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
+                 "on every row of samsungs20_a13. pixel7a_a14 and sharon_a14 gave no rows. "
+                 "Reading a second user's database was not exercised for this artifact: "
+                 "neither image used for the two-user tree holds rows for it.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "chart-bar",
@@ -186,10 +204,14 @@ __artifacts_v2__ = {
                  "message fields empty (112 of 206 rows on one tested image). Table and join "
                  "layout informed by WAInsight, https://github.com/akhil-dara/WAInsight (MIT); "
                  "the commit read is not recorded here. Each Android user's msgstore.db is "
-                 "read, with the wa.db of its own folder, and Android User names the user. A "
-                 "second user can hold a second account: abrignoni/ALEAPP#443 reports one kept "
-                 "by Samsung's Dual Messenger as user 95. Android User held 0 on every row of "
-                 "pixel7a_a14, samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's "
+                 "read, with the wa.db of its own folder. Android User is the user number "
+                 "taken from the database's path (data/data is user 0). It is blank when the "
+                 "path names no user. A copy of the database kept from before an app update is "
+                 "not read when the same user's live database is present, and the run log "
+                 "names it. No tested run held one. A second user can hold a second account: "
+                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
+                 "95. Android User held 0 on every row of pixel7a_a14 and sharon_a14. "
+                 "samsungs20_a13 gave no rows. On a constructed tree with pixel7a_a14's "
                  "WhatsApp as user 0 and sharon_a14's as user 95, each user gave the rows of "
                  "its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
@@ -230,11 +252,15 @@ __artifacts_v2__ = {
                  "is not evidence the table held nothing. Table and join layout informed by "
                  "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
                  "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
-                 "of its own folder, and Android User names the user. A second user can hold a "
-                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
-                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
-                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
-                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
+                 "of its own folder. Android User is the user number taken from the database's "
+                 "path (data/data is user 0). It is blank when the path names no user. A copy "
+                 "of the database kept from before an app update is not read when the same "
+                 "user's live database is present, and the run log names it. No tested run "
+                 "held one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Android User held 0 "
+                 "on every row of pixel7a_a14, samsungs20_a13 and sharon_a14. On a constructed "
+                 "tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, each "
+                 "user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "activity",

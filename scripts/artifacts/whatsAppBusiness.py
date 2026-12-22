@@ -19,10 +19,15 @@ __artifacts_v2__ = {
                  "status@broadcast). Status Timestamp was blank on every row. Running the "
                  "WhatsApp readers for WhatsApp Business through a wrapper was proposed in PR "
                  "#1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit to both. "
-                 "Both PRs were closed without merging. Each Android user's wa.db is read and "
-                 "Android User names the user. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. No tested image holds WhatsApp Business for a second user.",
+                 "Both PRs were closed without merging. Each Android user's wa.db is read. "
+                 "Android User is the user number taken from the database's path (data/data is "
+                 "user 0). It is blank when the path names no user. A copy of the database "
+                 "kept from before an app update is not read when the same user's live "
+                 "database is present, and the run log names it. No tested run held one. A "
+                 "second user can hold a second account: abrignoni/ALEAPP#443 reports one kept "
+                 "by Samsung's Dual Messenger as user 95. Reading a second user's WhatsApp "
+                 "Business was not exercised. Android User held 0 on every row of "
+                 "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/wa.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -56,10 +61,14 @@ __artifacts_v2__ = {
                  "the WhatsApp readers for WhatsApp Business through a wrapper was proposed in "
                  "PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit to both. "
                  "Both PRs were closed without merging. Each Android user's msgstore.db is "
-                 "read, with the wa.db of its own folder, and Android User names the user. A "
-                 "second user can hold a second account: abrignoni/ALEAPP#443 reports one kept "
-                 "by Samsung's Dual Messenger as user 95. No tested image holds WhatsApp "
-                 "Business for a second user.",
+                 "read, with the wa.db of its own folder. Android User is the user number "
+                 "taken from the database's path (data/data is user 0). It is blank when the "
+                 "path names no user. A copy of the database kept from before an app update is "
+                 "not read when the same user's live database is present, and the run log "
+                 "names it. No tested run held one. A second user can hold a second account: "
+                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
+                 "95. Reading a second user's WhatsApp Business was not exercised. Android "
+                 "User held 0 on every row of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -101,12 +110,17 @@ __artifacts_v2__ = {
                  "Running the WhatsApp readers for WhatsApp Business through a wrapper was "
                  "proposed in PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. "
                  "Credit to both. Both PRs were closed without merging. Each Android user's "
-                 "msgstore.db is read, with the wa.db of its own folder, and Android User "
-                 "names the user. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. When more than one user has a database, Media links only a file in the "
-                 "storage of the row's own user. No tested image holds WhatsApp Business for a "
-                 "second user.",
+                 "msgstore.db is read, with the wa.db of its own folder. Android User is the "
+                 "user number taken from the database's path (data/data is user 0). It is "
+                 "blank when the path names no user. A copy of the database kept from before "
+                 "an app update is not read when the same user's live database is present, and "
+                 "the run log names it. No tested run held one. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. When more than one user has a database, Media links a "
+                 "file only from the row's own user's storage. A file whose path names no user "
+                 "is treated as user 0's. That was not exercised on any image. Reading a "
+                 "second user's WhatsApp Business was not exercised. Android User held 0 on "
+                 "every row of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/WhatsApp Business/Media/*', '*/com.whatsapp.w4b/files/Media/*'),
         "output_types": "standard",
@@ -157,12 +171,17 @@ __artifacts_v2__ = {
                  "Running the WhatsApp readers for WhatsApp Business through a wrapper was "
                  "proposed in PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. "
                  "Credit to both. Both PRs were closed without merging. Each Android user's "
-                 "msgstore.db is read, with the wa.db of its own folder, and Android User "
-                 "names the user. A second user can hold a second account: "
-                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
-                 "95. When more than one user has a database, Media links only a file in the "
-                 "storage of the row's own user. No tested image holds WhatsApp Business for a "
-                 "second user.",
+                 "msgstore.db is read, with the wa.db of its own folder. Android User is the "
+                 "user number taken from the database's path (data/data is user 0). It is "
+                 "blank when the path names no user. A copy of the database kept from before "
+                 "an app update is not read when the same user's live database is present, and "
+                 "the run log names it. No tested run held one. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. When more than one user has a database, Media links a "
+                 "file only from the row's own user's storage. A file whose path names no user "
+                 "is treated as user 0's. That was not exercised on any image. Reading a "
+                 "second user's WhatsApp Business was not exercised. Android User held 0 on "
+                 "every row of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/WhatsApp Business/Media/*', '*/com.whatsapp.w4b/files/Media/*'),
         "output_types": "standard",
@@ -209,9 +228,14 @@ __artifacts_v2__ = {
                  "Business through a wrapper was proposed in PR #1499 by @prcharan592 and "
                  "again in PR #1785 by @danjethh. Credit to both. Both PRs were closed without "
                  "merging. Each Android user's msgstore.db is read, with the wa.db of its own "
-                 "folder, and Android User names the user. A second user can hold a second "
-                 "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
-                 "as user 95. No tested image holds WhatsApp Business for a second user.",
+                 "folder. Android User is the user number taken from the database's path "
+                 "(data/data is user 0). It is blank when the path names no user. A copy of "
+                 "the database kept from before an app update is not read when the same user's "
+                 "live database is present, and the run log names it. No tested run held one. "
+                 "A second user can hold a second account: abrignoni/ALEAPP#443 reports one "
+                 "kept by Samsung's Dual Messenger as user 95. Reading a second user's "
+                 "WhatsApp Business was not exercised. Android User held 0 on every row of "
+                 "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/files/Avatars/*'),
         "output_types": "standard",
@@ -253,10 +277,14 @@ __artifacts_v2__ = {
                  "3 records was not established. Running the WhatsApp readers for WhatsApp "
                  "Business through a wrapper was proposed in PR #1499 by @prcharan592 and "
                  "again in PR #1785 by @danjethh. Credit to both. Both PRs were closed without "
-                 "merging. Each Android user's msgstore.db is read, with the wa.db of its own "
-                 "folder, and Android User names the user. A second user can hold a second "
+                 "merging. Each Android user's msgstore.db is read. Android User is the user "
+                 "number taken from the database's path (data/data is user 0). It is blank "
+                 "when the path names no user. A copy of the database kept from before an app "
+                 "update is not read when the same user's live database is present, and the "
+                 "run log names it. No tested run held one. A second user can hold a second "
                  "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
-                 "as user 95. No tested image holds WhatsApp Business for a second user.",
+                 "as user 95. Reading a second user's WhatsApp Business was not exercised. "
+                 "Android User held 0 on every row of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*',),
         "output_types": "standard",
         "artifact_icon": "broadcast",
@@ -293,12 +321,17 @@ __artifacts_v2__ = {
                  "Reaction From Me were blank on every tested row. Running the WhatsApp "
                  "readers for WhatsApp Business through a wrapper was proposed in PR #1499 by "
                  "@prcharan592 and again in PR #1785 by @danjethh. Credit to both. Both PRs "
-                 "were closed without merging. Each Android user's msgstore.db is read, with "
-                 "the wa.db of its own folder, and Android User names the user. A second user "
-                 "can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
-                 "Samsung's Dual Messenger as user 95. When more than one user has a database, "
-                 "Media links only a file in the storage of the row's own user. No tested "
-                 "image holds WhatsApp Business for a second user.",
+                 "were closed without merging. Each Android user's msgstore.db is read. "
+                 "Android User is the user number taken from the database's path (data/data is "
+                 "user 0). It is blank when the path names no user. A copy of the database "
+                 "kept from before an app update is not read when the same user's live "
+                 "database is present, and the run log names it. No tested run held one. A "
+                 "second user can hold a second account: abrignoni/ALEAPP#443 reports one kept "
+                 "by Samsung's Dual Messenger as user 95. When more than one user has a "
+                 "database, Media links a file only from the row's own user's storage. A file "
+                 "whose path names no user is treated as user 0's. That was not exercised on "
+                 "any image. Reading a second user's WhatsApp Business was not exercised. "
+                 "Android User held 0 on every row of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/WhatsApp Business/Media/*',
                   '*/com.whatsapp.w4b/files/Media/*'),
         "output_types": "standard",
