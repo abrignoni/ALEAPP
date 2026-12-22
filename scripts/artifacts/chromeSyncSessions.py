@@ -4,10 +4,87 @@ __artifacts_v2__ = {
         "description": "Pages in the tabs Chromium-based browsers synced, from this browser and from other sync clients on the account, with the address, title, navigation time and the name of the device the tab belongs to.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-04",
-        "last_update_date": "2026-10-17",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Reads the Sync Data/LevelDB folder of Chromium-based browsers: app_chrome/<profile>/Sync Data/LevelDB, and app_opera/Sync Data/LevelDB for Opera, read only when the directory directly above app_chrome or app_opera is shaped like a package name. Read with the vendored ccl_leveldb through scripts/chromium_sync_data.py, ported from DLEAPP (https://github.com/abrignoni/DLEAPP/blob/6ea23d789a10fc2ffcd09eb374c76423705de9b1/scripts/chromium/sync_data.py). Browser is that package and Source File names the folder a row came from; Browser does not separate a second Android user's store of the same browser, which Source File does. The storage views one Android extraction can hold for an app data directory (data/data, data/user/0, data_mirror) are collapsed so a store is read once; a second Android user's store is read as its own store, as on russell_a14, russell_pixel6a_a13, samsungs20_a13, emu_a15_oss_v4 to emu_a15_oss_v17, emu_a15_oss2_v2 and emu_a15_oss2_v3. Chromium keeps each sync data type's records under the keys <type>-dt-<storage key>, with A- in front for account storage, and the type's sync state under <type>-GlobalMetadata (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L26-L63 and https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L172-L183); no tested store held an account storage data record, and 5 held only an account storage sync state record, for reading_list. LevelDB numbers each write and orders the versions of a key by decreasing sequence number, the newest first (https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). Only the newest version of each key is read, and a key whose newest version is a deletion is not reported; earlier versions are not reported by any artifact, and the run log counts them for each folder. Across the 85 stores on the tested images that left 1,333 of 63,174 records as the newest version of a key, 190 of them deletions. Earlier releases of these artifacts reported older versions of tab records, so their Synced Tabs counts were larger. Values are decoded with the field numbers and types of the messages Chromium publishes under components/sync/protocol at commit 5926523bcfedb77ba2533ace1dd93b477673f72a, transcribed into scripts/chromium_sync_data.py, not by guessing at field types; a record that does not decode is not reported and the run log names its store and data type; none failed to decode on the tested images. Not read: the -md- metadata records and the data types other than device_info, sessions and send_tab_to_self. Of those, the tested stores held preferences, priority_preferences and account_setting data records; reading_list, saved_tab_group, history_delete_directives and the others held no live data record, only their sync state. No tested image held a Sync Data folder under app_webview or app_sbrowser, and those are not read. One row per navigation entry in each live sessions record that holds a SessionTab (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L69-L91), whose entries are TabNavigation messages (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L19-L51). URL is virtual_url, the URL as displayed to the user (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L20-L24); Title and Referrer are title and referrer decoded as UTF-8, with any undecodable byte replaced, and HTTP Status is http_status_code as stored; Transition is page_transition, the core transition type, named with sync_enums.proto (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/sync_enums.proto#L63-L74); From Address Bar is navigation_from_address_bar (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L40-L41). Navigation Time is timestamp_msec, described as when the navigation last occurred, in client time, and as able to refresh when the user goes back or forward (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L35-L37), written with TimeToProtoTime (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync_sessions/synced_session.cc#L136), milliseconds since 1970-01-01 UTC (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/base/time.cc#L14-L16). Of the 377 tested rows with This Device Yes, 200 were within 1 second of a visit to the same address in the same browser's History, 13 within 60 seconds and 7 further; of the other 157, 30 were chrome: or chrome-native: pages, 122 were older than the oldest visit left in that History and 5 had no visit to the address within it. Navigation Index is the entry's position in the tab and Current Entry is Yes on the entry at current_navigation_index (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L77-L79). Tab Last Active is last_active_time_unix_epoch_millis (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L89-L91), blank on 303 of the 431 tested rows; Pinned is pinned shown as Yes or No, and Pinned held No on all 431 tested rows; Tab ID and Window ID are tab_id and window_id as stored. Device Name is the client_name of the session header with the same session tag or, when no header is stored or the header carries no client_name field, of the device with that Cache GUID; it held a value on every tested row. Session Tag is the record's session_tag, which the proto describes as sync's cache GUID since M89 (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L21-L24). This Device is Yes when the session tag equals the cache_guid in the sessions sync state, the GUID of the sync client that wrote the store (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/data_type_state.proto#L58-L64), No when it equals the Cache GUID of another device the store lists, and blank when the store records no cache_guid or the tag matches no listed GUID. On cookbook_a11 and pixel3_a11 every session tag began with session_sync and matched no Cache GUID, so This Device is blank on their 48 rows. A row whose This Device is No came from another sync client on the account; it is not a page opened in this browser. The 6 No rows, all on samsungs20_a13, came from another client whose device_info lists it as OS_TYPE_WINDOWS (1). Browser held one value on the rows of every image but pixel7a_a14.",
+        "notes": "Reads the Sync Data/LevelDB folder of Chromium-based browsers: app_chrome/<profile>/Sync "
+                 "Data/LevelDB, and app_opera/Sync Data/LevelDB for Opera, read only when the directory "
+                 "directly above app_chrome or app_opera is shaped like a package name. Read with the vendored "
+                 "ccl_leveldb through scripts/chromium_sync_data.py, ported from DLEAPP "
+                 "(https://github.com/abrignoni/DLEAPP/blob/6ea23d789a10fc2ffcd09eb374c76423705de9b1/scripts/chromium/sync_data.py). "
+                 "Browser is that package, followed by the profile folder when it is not Default, and Android "
+                 "User is the user whose app data folder holds the store (0 for data/data). The storage views "
+                 "one Android extraction can hold for an app data directory (data/data, data/user/0, "
+                 "data_mirror) are collapsed so a store is read once; a second Android user's store is read as "
+                 "its own store, as on russell_a14, russell_pixel6a_a13, samsungs20_a13, emu_a15_oss_v4 to "
+                 "emu_a15_oss_v17, emu_a15_oss2_v2 and emu_a15_oss2_v3. Chromium keeps each sync data type's "
+                 "records under the keys <type>-dt-<storage key>, with A- in front for account storage, and "
+                 "the type's sync state under <type>-GlobalMetadata "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L26-L63 "
+                 "and "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L172-L183); "
+                 "no tested store held an account storage data record, and 5 held only an account storage sync "
+                 "state record, for reading_list. LevelDB numbers each write and orders the versions of a key "
+                 "by decreasing sequence number, the newest first "
+                 "(https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). "
+                 "Only the newest version of each key is read, and a key whose newest version is a deletion is "
+                 "not reported; earlier versions are not reported by any artifact, and the run log counts them "
+                 "for each folder. Across the 85 stores on the tested images that left 1,333 of 63,174 records "
+                 "as the newest version of a key, 190 of them deletions. Earlier releases of these artifacts "
+                 "reported older versions of tab records, so their Synced Tabs counts were larger. Values are "
+                 "decoded with the field numbers and types of the messages Chromium publishes under "
+                 "components/sync/protocol at commit 5926523bcfedb77ba2533ace1dd93b477673f72a, transcribed "
+                 "into scripts/chromium_sync_data.py, not by guessing at field types; a record that does not "
+                 "decode is not reported and the run log names its store and data type; none failed to decode "
+                 "on the tested images. Not read: the -md- metadata records and the data types other than "
+                 "device_info, sessions and send_tab_to_self. Of those, the tested stores held preferences, "
+                 "priority_preferences and account_setting data records; reading_list, saved_tab_group, "
+                 "history_delete_directives and the others held no live data record, only their sync state. No "
+                 "tested image held a Sync Data folder under app_webview or app_sbrowser, and those are not "
+                 "read. One row per navigation entry in each live sessions record that holds a SessionTab "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L69-L91), "
+                 "whose entries are TabNavigation messages "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L19-L51). "
+                 "URL is virtual_url, the URL as displayed to the user "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L20-L24); "
+                 "Title and Referrer are title and referrer decoded as UTF-8, with any undecodable byte "
+                 "replaced, and HTTP Status is http_status_code as stored; Transition is page_transition, the "
+                 "core transition type, named with sync_enums.proto "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/sync_enums.proto#L63-L74); "
+                 "From Address Bar is navigation_from_address_bar "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L40-L41). "
+                 "Navigation Time is timestamp_msec, described as when the navigation last occurred, in client "
+                 "time, and as able to refresh when the user goes back or forward "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/tab_navigation.proto#L35-L37), "
+                 "written with TimeToProtoTime "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync_sessions/synced_session.cc#L136), "
+                 "milliseconds since 1970-01-01 UTC "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/base/time.cc#L14-L16). "
+                 "Of the 377 tested rows with This Device Yes, 200 were within 1 second of a visit to the same "
+                 "address in the same browser's History, 13 within 60 seconds and 7 further; of the other 157, "
+                 "30 were chrome: or chrome-native: pages, 122 were older than the oldest visit left in that "
+                 "History and 5 had no visit to the address within it. Navigation Index is the entry's "
+                 "position in the tab and Current Entry is Yes on the entry at current_navigation_index "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L77-L79). "
+                 "Tab Last Active is last_active_time_unix_epoch_millis "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L89-L91), "
+                 "blank on 303 of the 447 tested rows; Pinned is pinned shown as Yes or No, and Pinned held No "
+                 "on all 447 tested rows; Tab ID and Window ID are tab_id and window_id as stored. Device Name "
+                 "is the client_name of the session header with the same session tag or, when no header is "
+                 "stored or the header carries no client_name field, of the device with that Cache GUID; it "
+                 "held a value on every tested row. Session Tag is the record's session_tag, which the proto "
+                 "describes as sync's cache GUID since M89 "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L21-L24). "
+                 "This Device is Yes when the session tag equals the cache_guid in the sessions sync state, "
+                 "the GUID of the sync client that wrote the store "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/data_type_state.proto#L58-L64), "
+                 "No when it equals the Cache GUID of another device the store lists, and blank when the store "
+                 "records no cache_guid or the tag matches no listed GUID. On cookbook_a11 and pixel3_a11 "
+                 "every session tag began with session_sync and matched no Cache GUID, so This Device is blank "
+                 "on their 48 rows. A row whose This Device is No came from another sync client on the "
+                 "account; it is not a page opened in this browser. The 6 No rows, all on samsungs20_a13, came "
+                 "from another client whose device_info lists it as OS_TYPE_WINDOWS (1). Browser held one "
+                 "value on the rows of every image but pixel7a_a14.",
         "paths": ('*/app_chrome/*/Sync Data/LevelDB/*', '*/app_opera/Sync Data/LevelDB/*'),
         "output_types": "standard",
         "artifact_icon": "cloud-computing",
@@ -57,17 +134,117 @@ __artifacts_v2__ = {
             "sharon_a13": "Android 13 | 83 rows",
             "sharon_a14": "Android 14 | 148 rows",
             "userb2_a13": "Android 13 | 0 rows (no live tab record in the Sync Data folders)",
+            "dragna_pixel9a_a16": "Android 16 | 2 rows",
+            "emu_a15_chrome_read_known_20261116": "Android 15 | 7 rows",
+            "emu_a15_chrome_signedin_known_20261116": "Android 15 | 6 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 1 row",
         },
     },
     "chrome_sync_device_info": {
         "name": "Chrome Sync - Device Info",
-        "description": "Devices listed in the sync device information of Chromium-based browsers, with the name, operating system, model, browser version and last update time each device recorded.",
+        "description": "Devices listed in the sync data of Chromium-based browsers, with the name, operating system, "
+                       "model, browser version and last update time each device recorded, and the start time, "
+                       "windows and tabs of the session it synced.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-17",
-        "last_update_date": "2026-10-17",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Reads the Sync Data/LevelDB folder of Chromium-based browsers: app_chrome/<profile>/Sync Data/LevelDB, and app_opera/Sync Data/LevelDB for Opera, read only when the directory directly above app_chrome or app_opera is shaped like a package name. Read with the vendored ccl_leveldb through scripts/chromium_sync_data.py, ported from DLEAPP (https://github.com/abrignoni/DLEAPP/blob/6ea23d789a10fc2ffcd09eb374c76423705de9b1/scripts/chromium/sync_data.py). Browser is that package and Source File names the folder a row came from; Browser does not separate a second Android user's store of the same browser, which Source File does. The storage views one Android extraction can hold for an app data directory (data/data, data/user/0, data_mirror) are collapsed so a store is read once; a second Android user's store is read as its own store, as on russell_a14, russell_pixel6a_a13, samsungs20_a13, emu_a15_oss_v4 to emu_a15_oss_v17, emu_a15_oss2_v2 and emu_a15_oss2_v3. Chromium keeps each sync data type's records under the keys <type>-dt-<storage key>, with A- in front for account storage, and the type's sync state under <type>-GlobalMetadata (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L26-L63 and https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L172-L183); no tested store held an account storage data record, and 5 held only an account storage sync state record, for reading_list. LevelDB numbers each write and orders the versions of a key by decreasing sequence number, the newest first (https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). Only the newest version of each key is read, and a key whose newest version is a deletion is not reported; earlier versions are not reported by any artifact, and the run log counts them for each folder. Across the 85 stores on the tested images that left 1,333 of 63,174 records as the newest version of a key, 190 of them deletions. Earlier releases of these artifacts reported older versions of tab records, so their Synced Tabs counts were larger. Values are decoded with the field numbers and types of the messages Chromium publishes under components/sync/protocol at commit 5926523bcfedb77ba2533ace1dd93b477673f72a, transcribed into scripts/chromium_sync_data.py, not by guessing at field types; a record that does not decode is not reported and the run log names its store and data type; none failed to decode on the tested images. Not read: the -md- metadata records and the data types other than device_info, sessions and send_tab_to_self. Of those, the tested stores held preferences, priority_preferences and account_setting data records; reading_list, saved_tab_group, history_delete_directives and the others held no live data record, only their sync state. No tested image held a Sync Data folder under app_webview or app_sbrowser, and those are not read. One row per live device_info record, a DeviceInfoSpecifics message (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L24-L110). Last Updated is last_updated_timestamp, which the proto describes as updated to the current time periodically and whenever another field changes (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L53-L57); the client sets it with TimeToProtoTime from its own clock (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync_device_info/device_info_sync_bridge.cc#L322-L325), milliseconds since 1970-01-01 UTC (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/base/time.cc#L14-L16). Device Name is client_name, a non-unique human readable name (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L28-L29), and equalled Model on 38 of the 41 tested rows; Cache GUID is cache_guid, which identifies a sync client (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L25-L26). This Device is Yes when the row's cache GUID equals the cache_guid in the type's sync state record, the GUID of the sync client that wrote the store (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/data_type_state.proto#L58-L64), No when it differs, and blank when the store records none; each of the 20 tested stores with device rows had one Yes row. OS Type, Form Factor and Device Type are os_type and device_form_factor (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L96-L100) and the deprecated device_type (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L31-L34), named with sync_enums.proto (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/sync_enums.proto#L143-L177); OS Type and Form Factor were blank on 8 of the 41 tested rows. Chrome Version is chrome_version_info.version_number (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L91-L92, https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L263-L266), or the deprecated chrome_version when that is absent (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L40-L42); it was blank on 10 rows, as were Sync User Agent and Signin Scoped Device ID. Manufacturer, Model, Sync User Agent and Signin Scoped Device ID are manufacturer, model, sync_user_agent and signin_scoped_device_id (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L67-L71, https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L36-L38, https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L49-L51). A row records that a device was listed in the browser's sync data; it does not establish who used the device.",
+        "notes": "Reads the Sync Data/LevelDB folder of Chromium-based browsers: app_chrome/<profile>/Sync "
+                 "Data/LevelDB, and app_opera/Sync Data/LevelDB for Opera, read only when the directory "
+                 "directly above app_chrome or app_opera is shaped like a package name. Read with the vendored "
+                 "ccl_leveldb through scripts/chromium_sync_data.py, ported from DLEAPP "
+                 "(https://github.com/abrignoni/DLEAPP/blob/6ea23d789a10fc2ffcd09eb374c76423705de9b1/scripts/chromium/sync_data.py). "
+                 "Browser is that package, followed by the profile folder when it is not Default, and Android "
+                 "User is the user whose app data folder holds the store (0 for data/data). The storage views "
+                 "one Android extraction can hold for an app data directory (data/data, data/user/0, "
+                 "data_mirror) are collapsed so a store is read once; a second Android user's store is read as "
+                 "its own store, as on russell_a14, russell_pixel6a_a13, samsungs20_a13, emu_a15_oss_v4 to "
+                 "emu_a15_oss_v17, emu_a15_oss2_v2 and emu_a15_oss2_v3. Chromium keeps each sync data type's "
+                 "records under the keys <type>-dt-<storage key>, with A- in front for account storage, and "
+                 "the type's sync state under <type>-GlobalMetadata "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L26-L63 "
+                 "and "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L172-L183); "
+                 "no tested store held an account storage data record, and 5 held only an account storage sync "
+                 "state record, for reading_list. LevelDB numbers each write and orders the versions of a key "
+                 "by decreasing sequence number, the newest first "
+                 "(https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). "
+                 "Only the newest version of each key is read, and a key whose newest version is a deletion is "
+                 "not reported; earlier versions are not reported by any artifact, and the run log counts them "
+                 "for each folder. Across the 85 stores on the tested images that left 1,333 of 63,174 records "
+                 "as the newest version of a key, 190 of them deletions. Earlier releases of these artifacts "
+                 "reported older versions of tab records, so their Synced Tabs counts were larger. Values are "
+                 "decoded with the field numbers and types of the messages Chromium publishes under "
+                 "components/sync/protocol at commit 5926523bcfedb77ba2533ace1dd93b477673f72a, transcribed "
+                 "into scripts/chromium_sync_data.py, not by guessing at field types; a record that does not "
+                 "decode is not reported and the run log names its store and data type; none failed to decode "
+                 "on the tested images. Not read: the -md- metadata records and the data types other than "
+                 "device_info, sessions and send_tab_to_self. Of those, the tested stores held preferences, "
+                 "priority_preferences and account_setting data records; reading_list, saved_tab_group, "
+                 "history_delete_directives and the others held no live data record, only their sync state. No "
+                 "tested image held a Sync Data folder under app_webview or app_sbrowser, and those are not "
+                 "read. One row per live device_info record, and one per live session header whose session tag "
+                 "matches no device_info record. A device_info record is a DeviceInfoSpecifics message "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L24-L110). "
+                 "Last Updated is last_updated_timestamp, which the proto describes as updated to the current "
+                 "time periodically and whenever another field changes "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L53-L57); "
+                 "the client sets it with TimeToProtoTime from its own clock "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync_device_info/device_info_sync_bridge.cc#L322-L325), "
+                 "milliseconds since 1970-01-01 UTC "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/base/time.cc#L14-L16). "
+                 "Device Name is client_name, a non-unique human readable name "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L28-L29), "
+                 "and equalled Model on 37 of the 41 tested rows; Cache GUID is cache_guid, which identifies a "
+                 "sync client "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L25-L26). "
+                 "This Device is Yes when the row's cache GUID equals the cache_guid in the type's sync state "
+                 "record, the GUID of the sync client that wrote the store "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/data_type_state.proto#L58-L64), "
+                 "No when it differs, and blank when the store records none; each of the 23 tested stores with "
+                 "a device_info record had one Yes row. OS Type, Form Factor and Device Type are os_type and "
+                 "device_form_factor "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L96-L100) "
+                 "and the deprecated device_type "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L31-L34), "
+                 "named with sync_enums.proto "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/sync_enums.proto#L143-L177); "
+                 "OS Type was blank on 10 of the 41 tested rows and Form Factor on 9. Chrome Version is "
+                 "chrome_version_info.version_number "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L91-L92, "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L263-L266), "
+                 "or the deprecated chrome_version when that is absent "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L40-L42); "
+                 "it was blank on 11 rows, as were Sync User Agent and Signin Scoped Device ID. Manufacturer, "
+                 "Model, Sync User Agent and Signin Scoped Device ID are manufacturer, model, sync_user_agent "
+                 "and signin_scoped_device_id "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L67-L71, "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L36-L38, "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/device_info_specifics.proto#L49-L51). "
+                 "The session columns come from the sessions record that holds a SessionHeader "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L21-L36 "
+                 "and "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L40-L56), "
+                 "joined on Session Tag, which is sync's cache GUID since M89 "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L21-L24). "
+                 "Session Start is session_start_time_unix_epoch_millis, which the proto says was introduced "
+                 "in M130 and is not populated for sessions started before it "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L41-L44); "
+                 "it was set on 7 of the 20 tested rows with a session. Session Windows is the number of "
+                 "SessionWindow entries, Session Tabs the number of tab ids they list and Window Types the "
+                 "browser_type names of the windows "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L58-L66, "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/sync_enums.proto#L180-L186); "
+                 "a header that lists no window has Session Windows 0 and Window Types blank, as on 2 rows. "
+                 "All five are blank when the store holds no session header for the device. Form Factor and "
+                 "Device Type come from the header when the device_info record has none. On a row with a "
+                 "session header only, Device Name, Form Factor and Device Type are the header's, This Device "
+                 "compares the tag with the cache_guid in the sessions sync state, and the other device "
+                 "columns are blank, as on 2 rows (cookbook_a11 and pixel3_a11, whose tags begin with "
+                 "session_sync). Earlier releases gave the headers as a separate artifact, Chrome Sync - "
+                 "Session Devices. A row records that a device was listed in the browser's sync data; it does "
+                 "not establish who used the device.",
         "paths": ('*/app_chrome/*/Sync Data/LevelDB/*', '*/app_opera/Sync Data/LevelDB/*'),
         "output_types": "standard",
         "artifact_icon": "smartphone",
@@ -75,7 +252,7 @@ __artifacts_v2__ = {
             "adams_ss134dl_a03s_logical": "0 rows (no Sync Data folder matched)",
             "adams_ss135dl_a13": "Android 13 | 8 rows",
             "anne_a15": "Android 15 | 2 rows",
-            "cookbook_a11": "Android 11 | 1 row",
+            "cookbook_a11": "Android 11 | 2 rows",
             "df020_mavic_pro_android": "0 rows (no Sync Data folder matched)",
             "dfrws2011_case1_a855": "0 rows (no Sync Data folder matched)",
             "dfrws2011_case2_droid_a201": "Android 2.0.1 | 0 rows (no Sync Data folder matched)",
@@ -106,7 +283,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a17_ail": "Android 17 | 0 rows (no Sync Data folder matched)",
             "hickman_a13": "Android 13 | 1 row",
             "kevin_pocox7_a15": "Android 15 | 3 rows",
-            "pixel3_a11": "Android 11 | 6 rows",
+            "pixel3_a11": "Android 11 | 7 rows",
             "pixel3_a12": "Android 12 | 1 row",
             "pixel7a_a14": "Android 14 | 2 rows",
             "russell_a14": "Android 14 | 2 rows",
@@ -117,6 +294,10 @@ __artifacts_v2__ = {
             "sharon_a13": "Android 13 | 1 row",
             "sharon_a14": "Android 14 | 1 row",
             "userb2_a13": "Android 13 | 0 rows (no live device_info record in the Sync Data folders)",
+            "dragna_pixel9a_a16": "Android 16 | 2 rows",
+            "emu_a15_chrome_read_known_20261116": "Android 15 | 1 row",
+            "emu_a15_chrome_signedin_known_20261116": "Android 15 | 1 row",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 2 rows",
         },
     },
     "chrome_sync_send_tab_to_self": {
@@ -124,10 +305,61 @@ __artifacts_v2__ = {
         "description": "Pages sent between devices with send tab to self, from the sync data of Chromium-based browsers: the title and address, when it was shared, the sending device's name and the target device.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-17",
-        "last_update_date": "2026-10-17",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Reads the Sync Data/LevelDB folder of Chromium-based browsers: app_chrome/<profile>/Sync Data/LevelDB, and app_opera/Sync Data/LevelDB for Opera, read only when the directory directly above app_chrome or app_opera is shaped like a package name. Read with the vendored ccl_leveldb through scripts/chromium_sync_data.py, ported from DLEAPP (https://github.com/abrignoni/DLEAPP/blob/6ea23d789a10fc2ffcd09eb374c76423705de9b1/scripts/chromium/sync_data.py). Browser is that package and Source File names the folder a row came from; Browser does not separate a second Android user's store of the same browser, which Source File does. The storage views one Android extraction can hold for an app data directory (data/data, data/user/0, data_mirror) are collapsed so a store is read once; a second Android user's store is read as its own store, as on russell_a14, russell_pixel6a_a13, samsungs20_a13, emu_a15_oss_v4 to emu_a15_oss_v17, emu_a15_oss2_v2 and emu_a15_oss2_v3. Chromium keeps each sync data type's records under the keys <type>-dt-<storage key>, with A- in front for account storage, and the type's sync state under <type>-GlobalMetadata (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L26-L63 and https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L172-L183); no tested store held an account storage data record, and 5 held only an account storage sync state record, for reading_list. LevelDB numbers each write and orders the versions of a key by decreasing sequence number, the newest first (https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). Only the newest version of each key is read, and a key whose newest version is a deletion is not reported; earlier versions are not reported by any artifact, and the run log counts them for each folder. Across the 85 stores on the tested images that left 1,333 of 63,174 records as the newest version of a key, 190 of them deletions. Earlier releases of these artifacts reported older versions of tab records, so their Synced Tabs counts were larger. Values are decoded with the field numbers and types of the messages Chromium publishes under components/sync/protocol at commit 5926523bcfedb77ba2533ace1dd93b477673f72a, transcribed into scripts/chromium_sync_data.py, not by guessing at field types; a record that does not decode is not reported and the run log names its store and data type; none failed to decode on the tested images. Not read: the -md- metadata records and the data types other than device_info, sessions and send_tab_to_self. Of those, the tested stores held preferences, priority_preferences and account_setting data records; reading_list, saved_tab_group, history_delete_directives and the others held no live data record, only their sync state. No tested image held a Sync Data folder under app_webview or app_sbrowser, and those are not read. One row per live send_tab_to_self record, a SendTabToSelfLocal message whose field 1 is the SendTabToSelfSpecifics (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/send_tab_to_self/proto/send_tab_to_self.proto#L17-L19, https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/send_tab_to_self_specifics.proto#L23-L43). Shared Time is shared_time_usec, the time the tab was shared as measured by the client, in microseconds since 1601-01-01 (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/send_tab_to_self_specifics.proto#L32-L34). Received Time, Opened Time and Activated Time are the received, opened and activated times in the same unit, which the proto says the receiving device sets (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/send_tab_to_self_specifics.proto#L70-L85). Title, URL, Sending Device Name and Target Cache GUID are title, url, device_name and target_device_sync_cache_guid decoded as UTF-8, with any undecodable byte replaced; Opened and Notification Dismissed are opened and notification_dismissed shown as Yes or No, blank when not stored; Target Device Name is the name of the device in the store's device_info records with that Cache GUID, blank when the store lists none. No tested store held a send_tab_to_self data record; 19 held only the type's sync state. The field layout comes from Chromium's published proto and is exercised only by synthetic test data; no tested image exercises it.",
+        "notes": "Reads the Sync Data/LevelDB folder of Chromium-based browsers: app_chrome/<profile>/Sync "
+                 "Data/LevelDB, and app_opera/Sync Data/LevelDB for Opera, read only when the directory "
+                 "directly above app_chrome or app_opera is shaped like a package name. Read with the vendored "
+                 "ccl_leveldb through scripts/chromium_sync_data.py, ported from DLEAPP "
+                 "(https://github.com/abrignoni/DLEAPP/blob/6ea23d789a10fc2ffcd09eb374c76423705de9b1/scripts/chromium/sync_data.py). "
+                 "Browser is that package, followed by the profile folder when it is not Default, and Android "
+                 "User is the user whose app data folder holds the store (0 for data/data). The storage views "
+                 "one Android extraction can hold for an app data directory (data/data, data/user/0, "
+                 "data_mirror) are collapsed so a store is read once; a second Android user's store is read as "
+                 "its own store, as on russell_a14, russell_pixel6a_a13, samsungs20_a13, emu_a15_oss_v4 to "
+                 "emu_a15_oss_v17, emu_a15_oss2_v2 and emu_a15_oss2_v3. Chromium keeps each sync data type's "
+                 "records under the keys <type>-dt-<storage key>, with A- in front for account storage, and "
+                 "the type's sync state under <type>-GlobalMetadata "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L26-L63 "
+                 "and "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L172-L183); "
+                 "no tested store held an account storage data record, and 5 held only an account storage sync "
+                 "state record, for reading_list. LevelDB numbers each write and orders the versions of a key "
+                 "by decreasing sequence number, the newest first "
+                 "(https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). "
+                 "Only the newest version of each key is read, and a key whose newest version is a deletion is "
+                 "not reported; earlier versions are not reported by any artifact, and the run log counts them "
+                 "for each folder. Across the 85 stores on the tested images that left 1,333 of 63,174 records "
+                 "as the newest version of a key, 190 of them deletions. Earlier releases of these artifacts "
+                 "reported older versions of tab records, so their Synced Tabs counts were larger. Values are "
+                 "decoded with the field numbers and types of the messages Chromium publishes under "
+                 "components/sync/protocol at commit 5926523bcfedb77ba2533ace1dd93b477673f72a, transcribed "
+                 "into scripts/chromium_sync_data.py, not by guessing at field types; a record that does not "
+                 "decode is not reported and the run log names its store and data type; none failed to decode "
+                 "on the tested images. Not read: the -md- metadata records and the data types other than "
+                 "device_info, sessions and send_tab_to_self. Of those, the tested stores held preferences, "
+                 "priority_preferences and account_setting data records; reading_list, saved_tab_group, "
+                 "history_delete_directives and the others held no live data record, only their sync state. No "
+                 "tested image held a Sync Data folder under app_webview or app_sbrowser, and those are not "
+                 "read. One row per live send_tab_to_self record, a SendTabToSelfLocal message whose field 1 "
+                 "is the SendTabToSelfSpecifics "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/send_tab_to_self/proto/send_tab_to_self.proto#L17-L19, "
+                 "https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/send_tab_to_self_specifics.proto#L23-L43). "
+                 "Shared Time is shared_time_usec, the time the tab was shared as measured by the client, in "
+                 "microseconds since 1601-01-01 "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/send_tab_to_self_specifics.proto#L32-L34). "
+                 "Received Time, Opened Time and Activated Time are the received, opened and activated times "
+                 "in the same unit, which the proto says the receiving device sets "
+                 "(https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/send_tab_to_self_specifics.proto#L70-L85). "
+                 "Title, URL, Sending Device Name and Target Cache GUID are title, url, device_name and "
+                 "target_device_sync_cache_guid decoded as UTF-8, with any undecodable byte replaced; Opened "
+                 "and Notification Dismissed are opened and notification_dismissed shown as Yes or No, blank "
+                 "when not stored; Target Device Name is the name of the device in the store's device_info "
+                 "records with that Cache GUID, blank when the store lists none. No tested store held a "
+                 "send_tab_to_self data record; 19 held only the type's sync state. The field layout comes "
+                 "from Chromium's published proto and is exercised only by synthetic test data; no tested "
+                 "image exercises it.",
         "paths": ('*/app_chrome/*/Sync Data/LevelDB/*', '*/app_opera/Sync Data/LevelDB/*'),
         "output_types": "standard",
         "artifact_icon": "send",
