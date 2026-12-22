@@ -20,7 +20,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 699 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 492 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 495 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 266 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 191 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 155 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
@@ -93,10 +93,10 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 367 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 98 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 368 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 101 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 87 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 66 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 69 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 45 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 6 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
@@ -966,6 +966,7 @@ artifact modules importing any one name from it, or the module itself.
 | 1 | `scripts.artifacts.chromiumHttpCache` | artifact module |
 | 1 | `scripts.artifacts.exoplayerCachedMedia` | artifact module |
 | 1 | `scripts.artifacts.gmail` | artifact module |
+| 1 | `scripts.artifacts.googleMapsSearches` | artifact module |
 | 1 | `scripts.artifacts.googleQuickSearchboxZeroPrefix` | artifact module |
 | 1 | `scripts.artifacts.hldPrivacySafe` | artifact module |
 | 1 | `scripts.artifacts.netstats` | artifact module |
