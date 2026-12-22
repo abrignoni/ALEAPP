@@ -93,6 +93,15 @@ class ClipboardTest(Base):
         self.assertEqual([(row['Kind'], row['Text'], row['Picture']) for row in self.rows()],
                          [('Image', '', 'media:a.jpg'), ('Text', 'later', '')])
 
+    def test_each_capture_shows_its_own_picture(self):
+        store = '/com.samsung.android.honeyboard/clipboard/remote_send/5/'
+        for number, view in enumerate(('data/data', 'data/user/0')):
+            self.add(view + store + 'clip', clip('Image', 10200, 1767225600000 + number, mImagePath='/x/a.jpg'))
+            self.add(view + store + 'a.jpg', bytes([number]))
+        with mock.patch.object(clipBoard, 'check_in_media', side_effect=lambda path, name: Path(path).read_bytes()):
+            rows = self.run_artifact(clipBoard.clipboard)
+        self.assertEqual([row['Picture'] for row in rows], [b'\x00', b'\x01'])
+
     def test_an_image_of_the_data_partition_itself(self):
         for folder in ('semclipboard/1/', 'p1_lba0/semclipboard/2/', 'dump/userdata/semclipboard/3/'):
             self.add(folder + 'clip', clip('Text', 10200, 1767225600000, mValue=folder))

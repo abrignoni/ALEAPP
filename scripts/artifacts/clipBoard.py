@@ -118,6 +118,15 @@ def _picture(path):
     return check_in_media(path, name=os.path.basename(path)) or ''
 
 
+def _named_picture(pictures, name, folder):
+    """The picture a clip names, or its thumbnail: the one beside the clip, else one from another copy."""
+    for candidate in (name, name + THUMBNAIL):
+        paths = pictures.get(candidate, [])
+        if paths:
+            return next((path for path in paths if os.path.dirname(path) == folder), paths[0])
+    return None
+
+
 @artifact_processor
 def clipboard(context):
     data_list = []
@@ -151,11 +160,11 @@ def clipboard(context):
             except (OSError, java_serial.Error) as error:
                 logfunc(f'Clipboard Data: {context.get_relative_path(clip_path)} was not read: {error}')
         pictures = {name: paths for name, paths in files.items() if name.lower().endswith(PICTURES)}
-        named = set()
+        shown = set()
 
         for clip_path, clip in clips:
             image_name = _string(clip, 'mImagePath').rsplit('/', 1)[-1]
-            picture = pictures.get(image_name) or pictures.get(image_name + THUMBNAIL) if image_name else None
+            picture = _named_picture(pictures, image_name, os.path.dirname(clip_path)) if image_name else None
             uid = clip.get('mCallerUid')
             app, user = '', android_user(context.get_relative_path(clip_path))
             if isinstance(uid, int):
@@ -165,16 +174,17 @@ def clipboard(context):
             copied = clip.get('mTimestamp')
             data_list.append((
                 convert_unix_ts_to_utc(copied) if isinstance(copied, int) and copied > 0 else '',
-                _kind(clip), _text(clip), _picture(picture[0]) if picture else '', image_name, app,
+                _kind(clip), _text(clip), _picture(picture) if picture else '', image_name, app,
                 uid if uid is not None else '', _string(clip, 'mHtml'), user, store))
             source_paths.append(clip_path)
-            named.update((image_name, image_name + THUMBNAIL))
+            shown.add(picture)
 
         for name, paths in pictures.items():
             if name.endswith(THUMBNAIL) and name[:-len(THUMBNAIL)] in pictures:
                 continue
-            # A picture a clip names is on the clip's row; a second copy of it that differs is not.
-            for path in paths[1:] if name in named else paths:
+            for path in paths:
+                if path in shown:
+                    continue
                 data_list.append(('', '', '', _picture(path), name, '', '', '',
                                   android_user(context.get_relative_path(path)), store))
                 source_paths.append(path)
