@@ -4,21 +4,21 @@
     "artifact_name": "Google Timeline Export - Path Points",
     "function_name": "googleTimelineExportPathPoints",
     "case_number": "casesynthetic_android16",
-    "number_of_columns": 8,
+    "number_of_columns": 7,
     "number_of_rows": 37,
-    "total_data_size_bytes": 4694,
+    "total_data_size_bytes": 3029,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportPathPoints.casesynthetic_android16.zip",
-    "start_time": "2026-12-22T17:40:06.143939+00:00",
-    "end_time": "2026-12-22T17:40:06.525794+00:00",
-    "run_time_seconds": 0.00789022445678711,
+    "start_time": "2026-12-22T23:40:07.274453+00:00",
+    "end_time": "2026-12-22T23:40:07.441155+00:00",
+    "run_time_seconds": 0.009066343307495117,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-22T14:40:06.500023",
-      "message": "File not yet committed to git"
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
     }
   },
   "headers": [
@@ -28,8 +28,7 @@
     "Point Time (as recorded)",
     "Latitude",
     "Longitude",
-    "Point Index",
-    "Source File"
+    "Point Index"
   ],
   "data": [
     [
@@ -39,8 +38,7 @@
       "2025-03-10T06:08:00.000-03:00",
       -34.6386058,
       -58.3650923,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741598460,
@@ -49,8 +47,7 @@
       "2025-03-10T06:21:00.000-03:00",
       -34.6385547,
       -58.3666191,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741599420,
@@ -59,8 +56,7 @@
       "2025-03-10T06:37:00.000-03:00",
       -34.635294,
       -58.3655284,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741604520,
@@ -69,8 +65,7 @@
       "2025-03-10T08:02:00.000-03:00",
       -34.5925324,
       -58.4403934,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741605960,
@@ -79,8 +74,7 @@
       "2025-03-10T08:26:00.000-03:00",
       -34.5936727,
       -58.4370179,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741607700,
@@ -89,8 +83,7 @@
       "2025-03-10T08:55:00.000-03:00",
       -34.5912106,
       -58.4397394,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741609020,
@@ -99,8 +92,7 @@
       "2025-03-10T09:17:00.000-03:00",
       -34.5913247,
       -58.4377838,
-      3,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      3
     ],
     [
       1741610640,
@@ -109,8 +101,7 @@
       "2025-03-10T09:44:00.000-03:00",
       -34.5880228,
       -58.4389927,
-      4,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      4
     ],
     [
       1741686780,
@@ -119,8 +110,7 @@
       "2025-03-11T06:53:00.000-03:00",
       -34.6380494,
       -58.3682057,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741687920,
@@ -129,8 +119,7 @@
       "2025-03-11T07:12:00.000-03:00",
       -34.6342913,
       -58.3680291,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741691520,
@@ -139,8 +128,7 @@
       "2025-03-11T08:12:00.000-03:00",
       -34.5898397,
       -58.4401796,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741692360,
@@ -149,8 +137,7 @@
       "2025-03-11T08:26:00.000-03:00",
       -34.5927199,
       -58.4421507,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741695180,
@@ -159,8 +146,7 @@
       "2025-03-11T09:13:00.000-03:00",
       -34.5898889,
       -58.4410008,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741772640,
@@ -169,8 +155,7 @@
       "2025-03-12T06:44:00.000-03:00",
       -34.6342692,
       -58.364134,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741774200,
@@ -179,8 +164,7 @@
       "2025-03-12T07:10:00.000-03:00",
       -34.6366566,
       -58.3623436,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741777020,
@@ -189,8 +173,7 @@
       "2025-03-12T07:57:00.000-03:00",
       -34.6381557,
       -58.3639038,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741777140,
@@ -199,8 +182,7 @@
       "2025-03-12T07:59:00.000-03:00",
       -34.6390555,
       -58.3672385,
-      3,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      3
     ],
     [
       1741778220,
@@ -209,8 +191,7 @@
       "2025-03-12T08:17:00.000-03:00",
       -34.5904049,
       -58.4381558,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741780920,
@@ -219,8 +200,7 @@
       "2025-03-12T09:02:00.000-03:00",
       -34.5919603,
       -58.4403377,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741782660,
@@ -229,8 +209,7 @@
       "2025-03-12T09:31:00.000-03:00",
       -34.5916033,
       -58.4368299,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741783140,
@@ -239,8 +218,7 @@
       "2025-03-12T09:39:00.000-03:00",
       -34.5930007,
       -58.4420272,
-      3,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      3
     ],
     [
       1741783980,
@@ -249,8 +227,7 @@
       "2025-03-12T09:53:00.000-03:00",
       -34.5931965,
       -58.4392528,
-      4,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      4
     ],
     [
       1741857240,
@@ -259,8 +236,7 @@
       "2025-03-13T06:14:00.000-03:00",
       -34.6393234,
       -58.3668188,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741862460,
@@ -269,8 +245,7 @@
       "2025-03-13T07:41:00.000-03:00",
       -34.6336346,
       -58.3657305,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741862700,
@@ -279,8 +254,7 @@
       "2025-03-13T07:45:00.000-03:00",
       -34.6388702,
       -58.3672523,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741863180,
@@ -289,8 +263,7 @@
       "2025-03-13T07:53:00.000-03:00",
       -34.6381151,
       -58.3637926,
-      3,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      3
     ],
     [
       1741865160,
@@ -299,8 +272,7 @@
       "2025-03-13T08:26:00.000-03:00",
       -34.5899724,
       -58.4425396,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741945500,
@@ -309,8 +281,7 @@
       "2025-03-14T06:45:00.000-03:00",
       -34.6380091,
       -58.365007,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741946400,
@@ -319,8 +290,7 @@
       "2025-03-14T07:00:00.000-03:00",
       -34.6377196,
       -58.3667783,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741947840,
@@ -329,8 +299,7 @@
       "2025-03-14T07:24:00.000-03:00",
       -34.6390754,
       -58.3665719,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741948080,
@@ -339,8 +308,7 @@
       "2025-03-14T07:28:00.000-03:00",
       -34.6336633,
       -58.3655692,
-      3,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      3
     ],
     [
       1741949460,
@@ -349,8 +317,7 @@
       "2025-03-14T07:51:00.000-03:00",
       -34.6356515,
       -58.3643958,
-      4,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      4
     ],
     [
       1741950660,
@@ -359,8 +326,7 @@
       "2025-03-14T08:11:00.000-03:00",
       -34.5924141,
       -58.442655,
-      0,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0
     ],
     [
       1741954440,
@@ -369,8 +335,7 @@
       "2025-03-14T09:14:00.000-03:00",
       -34.5924221,
       -58.4423433,
-      1,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      1
     ],
     [
       1741954560,
@@ -379,8 +344,7 @@
       "2025-03-14T09:16:00.000-03:00",
       -34.5905774,
       -58.4423518,
-      2,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      2
     ],
     [
       1741954680,
@@ -389,8 +353,7 @@
       "2025-03-14T09:18:00.000-03:00",
       -34.5934339,
       -58.438965,
-      3,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      3
     ],
     [
       1741956180,
@@ -399,8 +362,7 @@
       "2025-03-14T09:43:00.000-03:00",
       -34.5921397,
       -58.4380242,
-      4,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      4
     ]
   ]
 }

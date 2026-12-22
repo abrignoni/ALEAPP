@@ -4,21 +4,21 @@
     "artifact_name": "Google Timeline Export - Activities",
     "function_name": "googleTimelineExportActivities",
     "case_number": "casesynthetic_android16",
-    "number_of_columns": 18,
+    "number_of_columns": 17,
     "number_of_rows": 10,
-    "total_data_size_bytes": 2435,
+    "total_data_size_bytes": 1985,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportActivities.casesynthetic_android16.zip",
-    "start_time": "2026-12-22T17:40:04.389262+00:00",
-    "end_time": "2026-12-22T17:40:04.802982+00:00",
-    "run_time_seconds": 0.009718179702758789,
+    "start_time": "2026-12-22T23:40:07.039628+00:00",
+    "end_time": "2026-12-22T23:40:07.196513+00:00",
+    "run_time_seconds": 0.007608890533447266,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-22T14:40:04.770072",
-      "message": "File not yet committed to git"
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
     }
   },
   "headers": [
@@ -38,8 +38,7 @@
     "Type Probability",
     "Activity Probability",
     "Parking Latitude",
-    "Parking Longitude",
-    "Source File"
+    "Parking Longitude"
   ],
   "data": [
     [
@@ -59,8 +58,7 @@
       0.89082031535246,
       "",
       "",
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ],
     [
       1741639140,
@@ -79,8 +77,7 @@
       0.7300767375947527,
       0.6515166334411742,
       -34.555075,
-      -58.3575796,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      -58.3575796
     ],
     [
       1741691040,
@@ -99,8 +96,7 @@
       0.374189146000172,
       0.7002355101859554,
       "",
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ],
     [
       1741724340,
@@ -119,8 +115,7 @@
       0.9771792207487459,
       "",
       "",
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ],
     [
       1741777980,
@@ -139,8 +134,7 @@
       0.8587456253510337,
       0.5718170195725695,
       "",
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ],
     [
       1741812180,
@@ -159,8 +153,7 @@
       0.11317294078462982,
       0.7152335706039492,
       -34.5726303,
-      -58.3963521,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      -58.3963521
     ],
     [
       1741865940,
@@ -179,8 +172,7 @@
       0.47223999501254516,
       "",
       "",
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ],
     [
       1741896000,
@@ -199,8 +191,7 @@
       0.9601151440697344,
       0.9389012901279048,
       "",
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ],
     [
       1741950780,
@@ -219,8 +210,7 @@
       0.33099007159425425,
       0.5786575045067847,
       "",
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ],
     [
       1741984740,
@@ -239,8 +229,7 @@
       0.17150968728788754,
       "",
       -34.5545546,
-      -58.3569614,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      -58.3569614
     ]
   ]
 }

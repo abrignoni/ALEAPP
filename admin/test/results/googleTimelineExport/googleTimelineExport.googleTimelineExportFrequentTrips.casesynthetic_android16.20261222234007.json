@@ -4,21 +4,21 @@
     "artifact_name": "Google Timeline Export - Frequent Trips",
     "function_name": "googleTimelineExportFrequentTrips",
     "case_number": "casesynthetic_android16",
-    "number_of_columns": 8,
+    "number_of_columns": 7,
     "number_of_rows": 4,
-    "total_data_size_bytes": 775,
+    "total_data_size_bytes": 595,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportFrequentTrips.casesynthetic_android16.zip",
-    "start_time": "2026-12-03T02:39:21.199305+00:00",
-    "end_time": "2026-12-03T02:39:21.304972+00:00",
-    "run_time_seconds": 0.002818584442138672,
+    "start_time": "2026-12-22T23:40:07.649752+00:00",
+    "end_time": "2026-12-22T23:40:07.831571+00:00",
+    "run_time_seconds": 0.008277416229248047,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-02T23:39:21.293291",
-      "message": "File not yet committed to git"
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
     }
   },
   "headers": [
@@ -28,8 +28,7 @@
     "Duration (minutes)",
     "Commute Direction",
     "Mode Distribution",
-    "Confidence",
-    "Source File"
+    "Confidence"
   ],
   "data": [
     [
@@ -39,8 +38,7 @@
       40,
       "COMMUTE_DIRECTION_HOME_TO_WORK",
       "IN_PASSENGER_VEHICLE 0.75, WALKING 0.25",
-      0.8960135759480352,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0.8960135759480352
     ],
     [
       "ChIJSYNTH0IgP-58waM_Dx3A5id, ChIJSYNTH1oDCDBwb2Dc4-dsdc6",
@@ -49,8 +47,7 @@
       35,
       "COMMUTE_DIRECTION_HOME_TO_WORK",
       "IN_PASSENGER_VEHICLE 0.75, WALKING 0.25",
-      0.5068314736654781,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0.5068314736654781
     ],
     [
       "ChIJSYNTH0IgP-58waM_Dx3A5id, ChIJSYNTH1oDCDBwb2Dc4-dsdc6",
@@ -59,8 +56,7 @@
       52,
       "COMMUTE_DIRECTION_HOME_TO_WORK",
       "IN_PASSENGER_VEHICLE 0.75, WALKING 0.25",
-      0.5257038589875016,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0.5257038589875016
     ],
     [
       "ChIJSYNTH1oDCDBwb2Dc4-dsdc6, ChIJSYNTH3vL4NUyv_D8FnyVVdB, ChIJSYNTH0IgP-58waM_Dx3A5id",
@@ -69,8 +65,7 @@
       60,
       "COMMUTE_DIRECTION_WORK_TO_HOME",
       "IN_BUS 1.0",
-      0.6,
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      0.6
     ]
   ]
 }

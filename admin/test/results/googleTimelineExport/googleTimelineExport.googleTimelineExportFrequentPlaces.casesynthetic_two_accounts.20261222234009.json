@@ -4,72 +4,65 @@
     "artifact_name": "Google Timeline Export - Frequent Places",
     "function_name": "googleTimelineExportFrequentPlaces",
     "case_number": "casesynthetic_two_accounts",
-    "number_of_columns": 5,
+    "number_of_columns": 4,
     "number_of_rows": 6,
-    "total_data_size_bytes": 589,
+    "total_data_size_bytes": 301,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportFrequentPlaces.casesynthetic_two_accounts.zip",
-    "start_time": "2026-12-03T02:39:24.541532+00:00",
-    "end_time": "2026-12-03T02:39:24.647964+00:00",
-    "run_time_seconds": 0.0041506290435791016,
+    "start_time": "2026-12-22T23:40:09.222132+00:00",
+    "end_time": "2026-12-22T23:40:09.354214+00:00",
+    "run_time_seconds": 0.007577419281005859,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-02T23:39:24.638415",
-      "message": "File not yet committed to git"
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
     }
   },
   "headers": [
     "Place ID",
     "Label",
     "Latitude",
-    "Longitude",
-    "Source File"
+    "Longitude"
   ],
   "data": [
     [
       "ChIJSYNTH0HLKuVngbEU3yv4iED",
       "HOME",
       -34.5543966,
-      -58.3552173,
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      -58.3552173
     ],
     [
       "ChIJSYNTH1w2VWedDWpWRuX51ut",
       "WORK",
       -34.6135986,
-      -58.3568153,
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      -58.3568153
     ],
     [
       "ChIJSYNTH25Uz7f_j-t67s6_cpV",
       "",
       -34.6138114,
-      -58.3641033,
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      -58.3641033
     ],
     [
       "ChIJSYNTH39nm0na_uJrBYNHGid",
       "",
       -34.5623304,
-      -58.3883654,
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      -58.3883654
     ],
     [
       "ChIJSYNTH4RifaH2EHuuWfDKOID",
       "",
       -34.5817522,
-      -58.3584159,
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      -58.3584159
     ],
     [
       "ChIJSYNTH5vgQUXAxFfTEAsOkr_",
       "",
       -34.6459125,
-      -58.358137,
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      -58.358137
     ]
   ]
 }

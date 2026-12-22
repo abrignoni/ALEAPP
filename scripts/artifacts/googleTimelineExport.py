@@ -33,13 +33,17 @@ __artifacts_v2__ = {
                  "Minutes columns are separate fields of the export. On the checked export every "
                  "time text carried the same offset, also on the few segments whose UTC Offset "
                  "Minutes differed, so the text is not necessarily the local time at the place. "
-                 "Each export is reported and Source File names it. A byte-identical copy in the "
+                 "Each export is reported. When the rows come from more than one, a Source File "
+                 "column names the export of each row; when only one of several files gave rows, "
+                 "the log names it. A byte-identical copy in the "
                  "storage of the same Android user gives no rows of its own; its path is listed "
                  "with the source files and in the log. Place Probability is visit.topCandidate.probability and Visit "
                  "Probability is visit.probability. The meaning of Hierarchy Level and Timeless "
                  "Visit is not established; Timeless Visit was empty on nearly every row of the "
                  "checked export. The iOS Google Maps export and the Takeout files "
-                 "(Records.json, Semantic Location History) use other layouts and are not read.",
+                 "(Records.json, Semantic Location History) use other layouts and are not read. "
+                 "No export was found on six public test images (hickman_a13, pixel3_a12, "
+                 "kevin_pocox7_a15, russell_pixel6a_a13, pixel7a_a14 and anne_a15).",
         "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
         "output_types": "all",
         "artifact_icon": "map-pin",
@@ -131,8 +135,8 @@ __artifacts_v2__ = {
                  "sample; the second held only rawSignals and an empty userLocationProfile, so "
                  "an export can lack sections. On that device every raw signal of the second "
                  "account's export was also in the first account's, so an entry found in more "
-                 "than one export is reported once, under the first, and Also In names the "
-                 "others. Also In is empty on every row when only one export holds raw signals. "
+                 "than one export is reported once, under the first, and an Also In "
+                 "column, shown only when a row has a value in it, names the others. "
                  "Entries repeated within one export are kept. Accuracy, altitude and speed are "
                  "accuracyMeters, altitudeMeters and speedMetersPerSecond.",
         "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
@@ -154,8 +158,8 @@ __artifacts_v2__ = {
                  "sample; the second held only rawSignals and an empty userLocationProfile, so "
                  "an export can lack sections. On that device every raw signal of the second "
                  "account's export was also in the first account's, so an entry found in more "
-                 "than one export is reported once, under the first, and Also In names the "
-                 "others. Also In is empty on every row when only one export holds raw signals. "
+                 "than one export is reported once, under the first, and an Also In "
+                 "column, shown only when a row has a value in it, names the others. "
                  "Entries repeated within one export are kept. Top Activity is the probable "
                  "activity with the highest confidence; when several share it, the first in "
                  "stored order. Probable Activities lists all of them.",
@@ -179,8 +183,8 @@ __artifacts_v2__ = {
                  "sample; the second held only rawSignals and an empty userLocationProfile, so "
                  "an export can lack sections. On that device every raw signal of the second "
                  "account's export was also in the first account's, so an entry found in more "
-                 "than one export is reported once, under the first, and Also In names the "
-                 "others. Also In is empty on every row when only one export holds raw signals. "
+                 "than one export is reported once, under the first, and an Also In "
+                 "column, shown only when a row has a value in it, names the others. "
                  "Entries repeated within one export are kept. The export stores each MAC "
                  "address as an integer, shown here as six hexadecimal bytes. RSSI is rawRssi. A "
                  "scan stored without devicesRecords has an Access Point Count of 0.",
@@ -506,7 +510,29 @@ def _names(exports):
 
 
 def _profile(path, key, counts):
-    return counts.only(_dict(_doc(path).get('userLocationProfile')).get(key))
+    profile = _doc(path).get('userLocationProfile')
+    if not isinstance(profile, dict):
+        counts.skipped += profile is not None
+        return []
+    return counts.only(profile.get(key))
+
+
+def _finish(artifact, headers, rows, sources, also_in=False):
+    """Add the columns that differ between rows. Each row ends in the export it comes from
+    and, with also_in, the other exports holding it. Source File is added when the rows come
+    from more than one export, and Also In when a row has a value in it."""
+    source = len(headers)
+    keep = list(range(source))
+    exports = {row[source] for row in rows}
+    if len(exports) > 1:
+        headers += ('Source File',)
+        keep.append(source)
+    elif exports and '\n' in sources:
+        _log_once(f'{artifact}: every row comes from {exports.pop()}')
+    if also_in and any(row[source + 1] for row in rows):
+        headers += ('Also In',)
+        keep.append(source + 1)
+    return headers, [tuple(row[index] for index in keep) for row in rows], sources
 
 
 def _segment_times(segment, counts):
@@ -538,9 +564,8 @@ def googleTimelineExportVisits(context):
         'Start Time (as recorded)', 'End Time (as recorded)',
         ('Start UTC Offset Minutes', 'number'), ('End UTC Offset Minutes', 'number'),
         'Semantic Type', 'Place ID', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
-        ('Place Probability', 'number'), ('Visit Probability', 'number'), 'Hierarchy Level', 'Timeless Visit',
-        'Source File')
-    return data_headers, data_list, sources
+        ('Place Probability', 'number'), ('Visit Probability', 'number'), 'Hierarchy Level', 'Timeless Visit')
+    return _finish(counts.artifact, data_headers, data_list, sources)
 
 
 @artifact_processor
@@ -572,9 +597,8 @@ def googleTimelineExportActivities(context):
         ('Start Latitude', 'latitude'), ('Start Longitude', 'longitude'),
         ('End Latitude', 'latitude'), ('End Longitude', 'longitude'),
         ('Type Probability', 'number'), ('Activity Probability', 'number'),
-        ('Parking Latitude', 'latitude'), ('Parking Longitude', 'longitude'),
-        'Source File')
-    return data_headers, data_list, sources
+        ('Parking Latitude', 'latitude'), ('Parking Longitude', 'longitude'))
+    return _finish(counts.artifact, data_headers, data_list, sources)
 
 
 @artifact_processor
@@ -597,9 +621,8 @@ def googleTimelineExportPathPoints(context):
     data_headers = (
         ('Point Time', 'datetime'), ('Segment Start Time', 'datetime'),
         ('Segment End Time', 'datetime'), 'Point Time (as recorded)',
-        ('Latitude', 'latitude'), ('Longitude', 'longitude'), ('Point Index', 'number'),
-        'Source File')
-    return data_headers, data_list, sources
+        ('Latitude', 'latitude'), ('Longitude', 'longitude'), ('Point Index', 'number'))
+    return _finish(counts.artifact, data_headers, data_list, sources)
 
 
 @artifact_processor
@@ -626,9 +649,8 @@ def googleTimelineExportTrips(context):
         ('Start Time', 'datetime'), ('End Time', 'datetime'),
         'Start Time (as recorded)', 'End Time (as recorded)',
         ('Start UTC Offset Minutes', 'number'), ('End UTC Offset Minutes', 'number'),
-        ('Distance From Origin (km)', 'number'), ('Destination Count', 'number'), 'Destination Place IDs',
-        'Source File')
-    return data_headers, data_list, sources
+        ('Distance From Origin (km)', 'number'), ('Destination Count', 'number'), 'Destination Place IDs')
+    return _finish(counts.artifact, data_headers, data_list, sources)
 
 
 @artifact_processor
@@ -650,8 +672,8 @@ def googleTimelineExportRawPositions(context):
     counts.log(_names(exports))
     data_headers = (('Timestamp', 'datetime'), ('Latitude', 'latitude'), ('Longitude', 'longitude'),
                'Timestamp (as recorded)', ('Accuracy (m)', 'number'), ('Altitude (m)', 'number'), ('Speed (m/s)', 'number'),
-               'Source', 'Source File', 'Also In')
-    return data_headers, data_list, sources
+               'Source')
+    return _finish(counts.artifact, data_headers, data_list, sources, also_in=True)
 
 
 @artifact_processor
@@ -670,8 +692,8 @@ def googleTimelineExportRawActivity(context):
                           top_type, top_conf, listing, relative, also_in))
     counts.log(_names(exports))
     data_headers = (('Timestamp', 'datetime'), 'Timestamp (as recorded)', 'Top Activity',
-               ('Top Confidence', 'number'), 'Probable Activities', 'Source File', 'Also In')
-    return data_headers, data_list, sources
+               ('Top Confidence', 'number'), 'Probable Activities')
+    return _finish(counts.artifact, data_headers, data_list, sources, also_in=True)
 
 
 @artifact_processor
@@ -688,8 +710,8 @@ def googleTimelineExportRawWifi(context):
                           _get(scan, 'deliveryTime'), found, listing, relative, also_in))
     counts.log(_names(exports))
     data_headers = (('Delivery Time', 'datetime'), 'Delivery Time (as recorded)',
-               ('Access Point Count', 'number'), 'Access Points (MAC RSSI)', 'Source File', 'Also In')
-    return data_headers, data_list, sources
+               ('Access Point Count', 'number'), 'Access Points (MAC RSSI)')
+    return _finish(counts.artifact, data_headers, data_list, sources, also_in=True)
 
 
 @artifact_processor
@@ -702,9 +724,8 @@ def googleTimelineExportFrequentPlaces(context):
             lat, lng = counts.lat_lng(_get(place, 'placeLocation'))
             data_list.append((_get(place, 'placeId'), _get(place, 'label'), lat, lng, relative))
         counts.log(relative)
-    data_headers = ('Place ID', 'Label', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
-               'Source File')
-    return data_headers, data_list, sources
+    data_headers = ('Place ID', 'Label', ('Latitude', 'latitude'), ('Longitude', 'longitude'))
+    return _finish(counts.artifact, data_headers, data_list, sources)
 
 
 @artifact_processor
@@ -714,7 +735,7 @@ def googleTimelineExportFrequentTrips(context):
     exports, sources = _exports(context)
     for path, relative in exports:
         for trip in _profile(path, 'frequentTrips', counts):
-            waypoints = [str(w) for w in _list(trip.get('waypointIds'))]
+            waypoints = counts.only(trip.get('waypointIds'), str)
             modes = ', '.join(f'{_get(m, "mode")} {_get(m, "rate")}'
                               for m in counts.only(trip.get('modeDistribution')))
             data_list.append((
@@ -723,6 +744,5 @@ def googleTimelineExportFrequentTrips(context):
                 _get(trip, 'commuteDirection'), modes, _get(trip, 'confidence'), relative))
         counts.log(relative)
     data_headers = ('Waypoint Place IDs', ('Start Minutes (as stored)', 'number'), ('End Minutes (as stored)', 'number'),
-               ('Duration (minutes)', 'number'), 'Commute Direction', 'Mode Distribution', ('Confidence', 'number'),
-               'Source File')
-    return data_headers, data_list, sources
+               ('Duration (minutes)', 'number'), 'Commute Direction', 'Mode Distribution', ('Confidence', 'number'))
+    return _finish(counts.artifact, data_headers, data_list, sources)

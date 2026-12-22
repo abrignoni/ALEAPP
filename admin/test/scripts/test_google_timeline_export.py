@@ -83,6 +83,12 @@ def export():
     }
 
 
+def columns(headers, rows, *names):
+    """The named columns of each row, None for a column that is not there."""
+    plain = [header[0] if isinstance(header, tuple) else header for header in headers]
+    return [tuple(dict(zip(plain, row)).get(name) for name in names) for row in rows]
+
+
 def at(*parts):
     return datetime.datetime(*parts, tzinfo=UTC)
 
@@ -125,7 +131,7 @@ class GoogleTimelineExportTest(unittest.TestCase):
         self.assertEqual((row['Semantic Type'], row['Place ID']), ('HOME', 'PLACE_A'))
         self.assertEqual((row['Place Probability'], row['Visit Probability']), (0.8, 0.9))
         self.assertEqual(row['Timeless Visit'], '')
-        self.assertEqual(row['Source File'], str(Path('sdcard/Download/Timeline.json')))
+        self.assertNotIn('Source File', row)
         self.assertTrue(any('1 semanticSegments' in line and 'not reported' in line
                             for line in self.logs), self.logs)
 
@@ -165,8 +171,7 @@ class GoogleTimelineExportTest(unittest.TestCase):
         path = self.write('Timeline.json', export())
         _, positions, _ = self.run_artifact('googleTimelineExportRawPositions', path)
         self.assertEqual(positions, [(at(2020, 1, 2, 15, 0), -10.7, -20.4,
-                                      '2020-01-02T12:00:00.000-03:00', 20, 400.5, 1.25, 'GPS',
-                                      str(Path('sdcard/Download/Timeline.json')), '')])
+                                      '2020-01-02T12:00:00.000-03:00', 20, 400.5, 1.25, 'GPS')])
         _, activity, _ = self.run_artifact('googleTimelineExportRawActivity', path)
         self.assertEqual(activity[0][2:5], ('WALKING', 0.75, 'STILL 0.2, WALKING 0.75'))
         _, wifi, _ = self.run_artifact('googleTimelineExportRawWifi', path)
@@ -222,19 +227,24 @@ class GoogleTimelineExportTest(unittest.TestCase):
                                            'userLocationProfile': {}})
         names = (str(Path('sdcard/Download/Timeline.json')),
                  str(Path('sdcard/Download/Rutas.json')))
-        _, positions, source = self.run_artifact('googleTimelineExportRawPositions', first, second)
+        headers, positions, source = self.run_artifact('googleTimelineExportRawPositions',
+                                                       first, second)
         self.assertEqual(source, f'{first}\n{second}')
-        # Held twice by the first export and once by the second: two rows, one naming both.
-        self.assertEqual([row[-2:] for row in positions], [names, (names[0], '')])
-        _, activity, _ = self.run_artifact('googleTimelineExportRawActivity', first, second)
-        self.assertEqual([row[-2:] for row in activity], [names])
-        _, wifi, _ = self.run_artifact('googleTimelineExportRawWifi', first, second)
-        self.assertEqual([row[-2:] for row in wifi], [(names[0], ''), (names[0], '')])
+        # Held twice by the first export and once by the second: two rows, one naming the second.
+        wanted = ('Source File', 'Also In')
+        self.assertEqual(columns(headers, positions, *wanted), [(None, names[1]), (None, '')])
+        headers, activity, _ = self.run_artifact('googleTimelineExportRawActivity', first, second)
+        self.assertEqual(columns(headers, activity, *wanted), [(None, names[1])])
+        headers, wifi, _ = self.run_artifact('googleTimelineExportRawWifi', first, second)
+        self.assertEqual(columns(headers, wifi, *wanted), [(None, None), (None, None)])
         self.assertTrue(any('repeated a signal of an earlier export' in line
                             for line in self.logs), self.logs)
         for name in ('googleTimelineExportVisits', 'googleTimelineExportFrequentPlaces'):
-            _, rows, _ = self.run_artifact(name, first, second)
-            self.assertEqual({Path(row[-1]).name for row in rows}, {'Timeline.json'})
+            self.logs.clear()
+            headers, rows, _ = self.run_artifact(name, first, second)
+            self.assertEqual(set(columns(headers, rows, *wanted)), {(None, None)})
+            self.assertTrue(any(line.endswith(f'every row comes from {names[0]}')
+                                for line in self.logs), self.logs)
 
     def test_repeated_signals_do_not_depend_on_the_file_order(self):
         signal = export()['rawSignals'][0]
@@ -242,9 +252,10 @@ class GoogleTimelineExportTest(unittest.TestCase):
         twice = self.write('Timeline.json', {'rawSignals': [signal, signal]})
         names = {path: str(path.relative_to(self.root)) for path in (once, twice)}
         for first, second in ((once, twice), (twice, once)):
-            _, rows, _ = self.run_artifact('googleTimelineExportRawPositions', first, second)
-            self.assertEqual([row[-2:] for row in rows],
-                             [(names[first], names[second]), (names[twice], '')])
+            headers, rows, _ = self.run_artifact('googleTimelineExportRawPositions', first, second)
+            self.assertEqual(columns(headers, rows, 'Also In'), [(names[second],), ('',)])
+            self.assertEqual(columns(headers, rows, 'Source File'),
+                             [(names[once],), (names[twice],)] if first == once else [(None,)] * 2)
 
     def test_section_names_below_the_top_level_are_not_an_export(self):
         path = self.write('backup.json', {'backup': {'rawSignals': [], 'semanticSegments': []}})
@@ -261,11 +272,12 @@ class GoogleTimelineExportTest(unittest.TestCase):
             path.write_text(json.dumps(doc), encoding='utf-8')
             paths.append(path)
         owner, second_user = (str(paths[i].relative_to(self.root)) for i in (0, 2))
-        _, visits, source = self.run_artifact('googleTimelineExportVisits', *paths)
-        self.assertEqual([row[-1] for row in visits], [owner, second_user])
+        headers, visits, source = self.run_artifact('googleTimelineExportVisits', *paths)
+        self.assertEqual(columns(headers, visits, 'Source File'), [(owner,), (second_user,)])
         self.assertEqual(source, '\n'.join(map(str, paths)))
-        _, positions, _ = self.run_artifact('googleTimelineExportRawPositions', *paths)
-        self.assertEqual([row[-2:] for row in positions], [(owner, second_user)])
+        headers, positions, _ = self.run_artifact('googleTimelineExportRawPositions', *paths)
+        self.assertEqual(columns(headers, positions, 'Source File', 'Also In'),
+                         [(None, second_user)])
 
     def test_entries_of_another_type_are_logged_not_reported(self):
         times = {'startTime': '2020-01-01T00:00:00.000Z', 'endTime': '2020-01-02T00:00:00.000Z'}
@@ -323,6 +335,29 @@ class GoogleTimelineExportTest(unittest.TestCase):
                     self.assertEqual(self.run_artifact(name, path)[1], [])
             self.assertEqual(sum('could not read Timeline.json' in line for line in self.logs), 1)
             self.assertEqual(len(self.run_artifact('googleTimelineExportVisits', path)[1]), 1)
+
+    def test_source_columns_are_added_only_when_they_tell_rows_apart(self):
+        first = self.write('Timeline.json', export())
+        other = export()
+        other['rawSignals'] = [{'position': {'LatLng': '1.0°, 2.0°'}}]
+        second = self.write('Rutas.json', other)
+        for name in module.__artifacts_v2__:
+            for paths in ((first,), (first, second)):
+                headers, rows, _ = self.run_artifact(name, *paths)
+                self.assertTrue(all(len(row) == len(headers) for row in rows), name)
+                # Only the first export holds activity records and Wi-Fi scans.
+                differs = len(paths) == 2 and name[20:] not in ('RawActivity', 'RawWifi')
+                self.assertEqual('Source File' in headers, differs, name)
+                self.assertNotIn('Also In', headers)
+
+    def test_profile_values_of_another_type_are_logged(self):
+        for profile, waypoints in ((['x'], None), ({'frequentTrips': [
+                {'waypointIds': ['PLACE_A', None, {}, 'PLACE_B']}]}, 'PLACE_A, PLACE_B')):
+            self.logs.clear()
+            path = self.write('Timeline.json', {'userLocationProfile': profile})
+            _, rows, _ = self.run_artifact('googleTimelineExportFrequentTrips', path)
+            self.assertEqual([row[0] for row in rows], [waypoints] if waypoints else [])
+            self.assertTrue(any('expected form' in line for line in self.logs), self.logs)
 
     def test_an_unknown_raw_signal_is_logged(self):
         path = self.write('Timeline.json', {'rawSignals': [{'somethingNew': {}}, None]})

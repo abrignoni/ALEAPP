@@ -4,21 +4,21 @@
     "artifact_name": "Google Timeline Export - Activities",
     "function_name": "googleTimelineExportActivities",
     "case_number": "casesynthetic_two_accounts",
-    "number_of_columns": 18,
+    "number_of_columns": 17,
     "number_of_rows": 4,
-    "total_data_size_bytes": 962,
+    "total_data_size_bytes": 770,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportActivities.casesynthetic_two_accounts.zip",
-    "start_time": "2026-12-22T17:40:07.808399+00:00",
-    "end_time": "2026-12-22T17:40:08.200681+00:00",
-    "run_time_seconds": 0.008576393127441406,
+    "start_time": "2026-12-22T23:40:08.722973+00:00",
+    "end_time": "2026-12-22T23:40:08.861638+00:00",
+    "run_time_seconds": 0.00987100601196289,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-22T14:40:08.175592",
-      "message": "File not yet committed to git"
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
     }
   },
   "headers": [
@@ -38,8 +38,7 @@
     "Type Probability",
     "Activity Probability",
     "Parking Latitude",
-    "Parking Longitude",
-    "Source File"
+    "Parking Longitude"
   ],
   "data": [
     [
@@ -59,8 +58,7 @@
       0.9609767789062706,
       "",
       "",
-      "",
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      ""
     ],
     [
       1741638480,
@@ -79,8 +77,7 @@
       0.9845799809269081,
       0.951136888031116,
       -34.6140254,
-      -58.3641476,
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      -58.3641476
     ],
     [
       1741693140,
@@ -99,8 +96,7 @@
       0.5301780101309803,
       0.6677760561014591,
       "",
-      "",
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      ""
     ],
     [
       1741725540,
@@ -119,8 +115,7 @@
       0.28668495985486164,
       "",
       "",
-      "",
-      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
+      ""
     ]
   ]
 }

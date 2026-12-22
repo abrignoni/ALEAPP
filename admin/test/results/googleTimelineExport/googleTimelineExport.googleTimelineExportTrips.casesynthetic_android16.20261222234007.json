@@ -4,21 +4,21 @@
     "artifact_name": "Google Timeline Export - Trip Summaries",
     "function_name": "googleTimelineExportTrips",
     "case_number": "casesynthetic_android16",
-    "number_of_columns": 10,
+    "number_of_columns": 9,
     "number_of_rows": 3,
-    "total_data_size_bytes": 475,
+    "total_data_size_bytes": 340,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportTrips.casesynthetic_android16.zip",
-    "start_time": "2026-12-03T02:39:19.113695+00:00",
-    "end_time": "2026-12-03T02:39:19.217190+00:00",
-    "run_time_seconds": 0.003339052200317383,
+    "start_time": "2026-12-22T23:40:07.329555+00:00",
+    "end_time": "2026-12-22T23:40:07.509727+00:00",
+    "run_time_seconds": 0.00829315185546875,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-02T23:39:19.207287",
-      "message": "File not yet committed to git"
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
     }
   },
   "headers": [
@@ -30,8 +30,7 @@
     "End UTC Offset Minutes",
     "Distance From Origin (km)",
     "Destination Count",
-    "Destination Place IDs",
-    "Source File"
+    "Destination Place IDs"
   ],
   "data": [
     [
@@ -43,8 +42,7 @@
       -180,
       12,
       2,
-      "ChIJSYNTH21MXlPq2Ymk-yE9fz1, ChIJSYNTH3vL4NUyv_D8FnyVVdB",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      "ChIJSYNTH21MXlPq2Ymk-yE9fz1, ChIJSYNTH3vL4NUyv_D8FnyVVdB"
     ],
     [
       1741575600,
@@ -55,8 +53,7 @@
       "",
       4,
       1,
-      "ChIJSYNTH4dzst6iAxQa2H9uZ0_",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      "ChIJSYNTH4dzst6iAxQa2H9uZ0_"
     ],
     [
       1741575600,
@@ -67,8 +64,7 @@
       -180,
       0,
       0,
-      "",
-      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
+      ""
     ]
   ]
 }
