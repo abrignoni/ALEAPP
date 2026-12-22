@@ -90,6 +90,7 @@ left as they are.
 """
 
 import filecmp
+import glob
 import os
 import re
 from collections import Counter
@@ -329,6 +330,26 @@ def android_user(relative_path):
         if match:
             return match.group(2) if match.lastindex and match.lastindex >= 2 else '0'
     return ''
+
+
+_RECORDED_SHARED = re.compile(r'^(?:file://)?/(?:storage/emulated|data/media)/(\d+)/(.+)$')
+
+
+def shared_storage_files(context, recorded):
+    """The staged copies of a shared-storage file an app recorded by its on-device path.
+
+    Takes /storage/emulated/<n>/..., /data/media/<n>/... or a file:// URI of either, already
+    percent-decoded. The seeker is asked for that one file, so an artifact does not have to
+    collect the whole Download or Pictures folder. Any other path gives [].
+    """
+    match = _RECORDED_SHARED.match(str(recorded or ''))
+    if not match:
+        return []
+    user, below = match.groups()
+    ends = (f'/media/{user}/{below}', f'/emulated/{user}/{below}')
+    found = context.get_seeker().search(f'*/{user}/{glob.escape(below)}') or []
+    return sorted({str(path) for path in found if os.path.isfile(str(path))
+                   and ('/' + str(context.get_relative_path(path)).replace('\\', '/')).endswith(ends)})
 
 
 def user_files(context, name, files=None, keep_differing_views=False):

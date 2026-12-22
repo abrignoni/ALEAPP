@@ -53,6 +53,17 @@ __artifacts_v2__ = {
                  "Direction show there. Conversation is the group name, or the chats table's name for a direct "
                  "message, or the Conversation ID when neither is stored. On pixel7a_a14 and hickman_a13 a direct "
                  "message's Conversation ID was the other person's user ID. "
+                 "Picture is the copy of the message's picture kept in the app's groupme_image_cache folder. "
+                 "The app names an entry with the Java String.hashCode of the picture's web address followed "
+                 "by 0 or .0, and keeps smaller copies under the hash of the address with .large or .preview "
+                 "added. The full address is looked up first, then .large, then .preview, in the cache of the "
+                 "same Android user. Picture was filled on 2 of the 4 messages with a Picture URL on "
+                 "pixel3_a12, 4 of 10 on pixel7a_a14 and 5 of 9 on hickman_a13. On 10 of those 11 the file's "
+                 "width and height equal the Picture Width and Picture Height of the message; on the other "
+                 "only the .large copy was cached and it is smaller. A blank Picture beside a Picture URL "
+                 "means no cached copy was found. Picture URI, the location the picture was picked from on the"
+                 " device, is not followed. The tested images hold no message with a Video URL and none marked"
+                 " as a GIF. "
                  "Conversation Key is the Android user number from the path, a colon and the Conversation "
                  "ID, so two users' chats with the same ID stay apart in LAVA's conversation view. "
                  "Message Deletion Time and Message Deletion Actor (as stored) are the messages table's "
@@ -82,7 +93,8 @@ __artifacts_v2__ = {
         "paths": ('*/com.groupme.android/databases/groupme.db*',
                   '*/com.groupme.android/databases/tray.db*',
                   '*/com.groupme.android/files/mmkv/mmkv.default',
-                  '*/com.groupme.android/files/mmkv/mmkv.default.crc'),
+                  '*/com.groupme.android/files/mmkv/mmkv.default.crc',
+                  '*/com.groupme.android/cache/groupme_image_cache/*'),
         "output_types": "standard",
         "artifact_icon": "message",
         "data_views": {
@@ -90,6 +102,7 @@ __artifacts_v2__ = {
                 "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Conversation",
                 "textColumn": "Message",
+                "mediaColumn": "Picture",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
                 "timeColumn": "Message Time",
@@ -103,6 +116,43 @@ __artifacts_v2__ = {
             "russell_pixel6a_a13": "Android 13 | com.groupme.android vc 231500204 | 1 row",
             "russell_a14": "Android 14 | com.groupme.android vc 242190204 | 0 rows",
             "hickman_a13": "Android 13 | 59 rows",
+        },
+    },
+    "groupme_cached_images": {
+        "name": "GroupMe - Cached Images",
+        "description": "Images in the GroupMe app's image cache, with the web address and the database columns "
+                       "that name each one.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-22",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": "One row per image file in the app's groupme_image_cache folder. Recorded In lists the "
+                 "groupme.db columns that hold the web address whose hash is the file's name (Java "
+                 "String.hashCode of the address, or of the address with .large or .preview added, followed by"
+                 " 0 or .0), read from every column whose name ends in url. messages.photo_url is a message's "
+                 "picture and the avatar_url and image_url columns are pictures of people and chats. Rendition"
+                 " is the ending that was added, blank for the address itself. Recorded In, Image URL and "
+                 "Rendition are blank when no address in the database gives the file's name: 7 of 13 files on "
+                 "pixel3_a12, 11 of 24 on pixel7a_a14, 12 of 24 on hickman_a13 and 12 of 14 on "
+                 "russell_pixel6a_a13. Why a file has no address there is not established, so a blank does not"
+                 " show that a message was deleted. File Modified is the modification time the tool reads from"
+                 " the input for the file, as a UTC time; what the app was doing then is not established. For "
+                 "a folder or single-file input it is the time the operating system reports for that file on "
+                 "the examiner's machine. When the input holds a date and time with no zone, File Modified is "
+                 "blank and Modified (no zone, as stored) shows that reading; it was blank on every row of the"
+                 " tested images. The cache was in shared storage (media/<n>/Android/data) on the tested "
+                 "images. Files in the separate groupme_gif_cache folder are not listed.",
+        "paths": ('*/com.groupme.android/cache/groupme_image_cache/*',
+                  '*/com.groupme.android/databases/groupme.db*'),
+        "output_types": "standard",
+        "artifact_icon": "photo",
+        "sample_data": {
+            "pixel3_a12": "Android 12 | com.groupme.android vc 213010104 | 13 rows",
+            "pixel7a_a14": "Android 14 | com.groupme.android vc 240460204 | 24 rows",
+            "hickman_a13": "Android 13 | 24 rows",
+            "russell_pixel6a_a13": "Android 13 | com.groupme.android vc 231500204 | 14 rows",
+            "russell_a14": "Android 14 | com.groupme.android vc 242190204 | 0 rows, no groupme_image_cache folder",
         },
     },
     "groupme_account": {
@@ -136,15 +186,20 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import re
 import sqlite3
 from pathlib import Path
 
+from scripts.artifacts.FCMQueuedMessagesGroupMe import _RENDITIONS, _java_string_hash_code
+from scripts.artifacts.TorBrowser import _file_times, _utc
 from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import (
-    artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
+    artifact_processor, check_in_media, does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
 from scripts.mmkv_parser import MMKVError, read_dict
 
 ACCOUNT_KEY = 'com.groupme.android.preference.account.'
+_CACHE_ENTRY = re.compile(r'-?\d+(?:\.\d+)?$')
+_SHARED_USER = re.compile(r'/(?:media|storage/emulated)/(\d+)/Android/data/')
 
 
 def _store_paths(context):
@@ -161,6 +216,35 @@ def _store_paths(context):
 def _app_folder(context, path):
     """The app data folder a file sits in, the same for every storage view of it."""
     return canonical_path(context.get_relative_path(path))[0].split('/com.groupme.android/')[0]
+
+
+def _cached_images(context):
+    """{(Android user, entry name): path} of the image cache, in shared storage or the app folder."""
+    index = {}
+    for path in unique_files(context):
+        relative = '/' + context.get_relative_path(path).replace('\\', '/')
+        folder, _, name = relative.rpartition('/')
+        if folder.endswith('/com.groupme.android/cache/groupme_image_cache') and _CACHE_ENTRY.match(name):
+            shared = _SHARED_USER.search(relative)
+            index.setdefault((shared.group(1) if shared else android_user(relative), name), str(path))
+    return index
+
+
+def _cache_names(url, rendition):
+    """The two spellings of the cache entry name the app derives from an image address."""
+    key = _java_string_hash_code(url + rendition)
+    return f'{key}0', f'{key}.0'
+
+
+def _picture(url, user, cached):
+    """The cached copy of a message's picture, the full address before its smaller renditions."""
+    for rendition in _RENDITIONS if url else ():
+        for name in _cache_names(url, rendition):
+            path = cached.get((user, name))
+            reference = check_in_media(path, 'GroupMe picture' + rendition) if path else None
+            if reference:
+                return reference
+    return ''
 
 
 def _optional_records(context, path, query):
@@ -269,6 +353,7 @@ def get_groupMe_chat(context):
 
     data_list = []
     accounts = _accounts(context)
+    cached = _cached_images(context)
     source_paths = []
     for source_path in store_paths:
         source_file = context.get_relative_path(source_path)
@@ -284,12 +369,12 @@ def get_groupMe_chat(context):
             if owner and row[20] == 0:
                 direction = 'Outgoing' if str(row[19]) == owner else 'Incoming'
             data_list.append((_sec_to_utc(row[0]), _sec_to_utc(row[1]), direction, row[3], row[22] or chats.get(row[21]) or row[21],
-                              row[9], row[2], row[4], row[5], row[6], row[7], row[8], row[10], row[11], row[12],
+                              row[9], _picture(row[10], user, cached), row[2], row[4], row[5], row[6], row[7], row[8], row[10], row[11], row[12],
                               row[13], row[14], row[15], row[16], row[17], row[18],
                               f'{user}:{row[21]}', row[21], source_file))
 
     data_headers = (('Message Time', 'datetime'), ('Message Deletion Time', 'datetime'),
-                    'Direction', 'Message Sender', 'Conversation', 'Message', 'Group Name', 'Message Sender Type',
+                    'Direction', 'Message Sender', 'Conversation', 'Message', ('Picture', 'media'), 'Group Name', 'Message Sender Type',
                     'Is System Message', 'Message Hidden (as stored)', 'read (as stored)',
                     'Message Deletion Actor (as stored)', 'Picture URL',
                     'Picture URI', 'Picture Width', 'Picture Height', 'Picture Is GIF',
@@ -307,4 +392,49 @@ def groupme_account(context):
                                ('USER_ID', 'USER_NAME', 'USER_EMAIL', 'PHONE_NUMBER')))
         source_paths.append(path)
     data_headers = ('User ID', 'Name', 'Email', ('Phone Number', 'phonenumber'))
+    return data_headers, data_list, '\n'.join(source_paths)
+
+
+def _recorded_urls(source_path):
+    """{URL: [table.column, ...]} for every web address in a groupme.db column named *url."""
+    recorded = {}
+    tables = get_sqlite_db_records(source_path, "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+    for (table,) in tables:
+        for info in get_sqlite_db_records(source_path, f'PRAGMA table_info("{table}")'):
+            column = info[1]
+            if not column.lower().endswith('url'):
+                continue
+            for (url,) in get_sqlite_db_records(
+                    source_path, f'SELECT DISTINCT "{column}" FROM "{table}" WHERE "{column}" LIKE \'http%\''):
+                recorded.setdefault(str(url), []).append(f'{table}.{column}')
+    return recorded
+
+
+@artifact_processor
+def groupme_cached_images(context):
+    named = {}
+    source_paths = []
+    for source_path in _store_paths(context):
+        user = android_user(context.get_relative_path(source_path))
+        try:
+            recorded = _recorded_urls(source_path)
+        except sqlite3.DatabaseError as ex:
+            logfunc(f'GroupMe: {context.get_relative_path(source_path)} not read: {ex}')
+            continue
+        source_paths.append(source_path)
+        for url, places in recorded.items():
+            for rendition in _RENDITIONS:
+                for name in _cache_names(url, rendition):
+                    named.setdefault((user, name), (url, rendition, places))
+
+    data_list = []
+    for (user, name), path in sorted(_cached_images(context).items()):
+        url, rendition, places = named.get((user, name), ('', '', []))
+        modified, no_zone = _file_times(context.get_seeker(), path)
+        data_list.append((_utc(modified), no_zone, check_in_media(path, 'GroupMe cached image') or '',
+                          ', '.join(places), url, rendition, name, user))
+        source_paths.append(path)
+
+    data_headers = (('File Modified', 'datetime'), 'Modified (no zone, as stored)', ('Image', 'media'),
+                    'Recorded In', 'Image URL', 'Rendition', 'File Name', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
