@@ -82,7 +82,11 @@ __artifacts_v2__ = {
                  "than one emoji. Rows held only by the write-ahead log's earlier states are "
                  "not read here. Account is the name of the folder holding the database; for a "
                  "database directly under databases it holds the word databases. Count held 1 "
-                 "on every row of the tested images.",
+                 "on every row of the tested images. App is the package of the app whose store "
+                 "the row is from: Gmail (com.google.android.gm) and Google Chat "
+                 "(com.google.android.apps.dynamite) can each hold a store for one account. "
+                 "App held com.google.android.apps.dynamite on every row of the tested images, "
+                 "though three of them hold both stores for one account.",
         "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
@@ -182,6 +186,7 @@ import datetime
 import os
 import re
 import sqlite3
+import struct
 
 from google.protobuf.message import DecodeError
 
@@ -193,7 +198,11 @@ from scripts.artifacts.storagePathViews import unique_files
 from scripts.sqlite_wal import (KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED,
                                 rows_not_in_current)
 
-_DECODE_ERRORS = (DecodeError, KeyError, ValueError, TypeError, IndexError, AttributeError)
+_DECODE_ERRORS = (DecodeError, KeyError, ValueError, TypeError, IndexError, AttributeError,
+                  struct.error)
+
+# Both apps keep a Chat store, and one phone can hold the same account in each.
+_APPS = ('com.google.android.gm', 'com.google.android.apps.dynamite')
 
 # The reactions column: field 1 repeats, one entry per emoji. In an entry, field 1 is the
 # Reaction message of googlechat.proto (see the notes) and field 2 a message whose field 1 is
@@ -508,6 +517,7 @@ def get_googleChat_reactions(context):
         'Group ID',
         'Message ID',
         'Account',
+        'App',
     )
     data_list = []
     sources = []
@@ -534,6 +544,8 @@ def get_googleChat_reactions(context):
             db.close()
         sources.append(db_file)
         account = os.path.basename(os.path.dirname(db_file))
+        parts = context.get_relative_path(db_file).replace('\\', '/').split('/')
+        app = next((part for part in parts if part in _APPS), '')
         for blob, sent, author, text, group_name, group_id, message_id in records:
             try:
                 found = _reactions(blob)
@@ -555,6 +567,7 @@ def get_googleChat_reactions(context):
                     group_id,
                     message_id,
                     account,
+                    app,
                 ))
 
     return data_headers, data_list, '\n'.join(sources)

@@ -67,7 +67,7 @@ class GoogleChatReactionsTests(unittest.TestCase):
     def test_rows(self):
         """ One row per emoji, a message without its group or author kept, a bad value skipped. """
         with tempfile.TemporaryDirectory() as folder:
-            store = pathlib.Path(folder) / 'user_accounts' / 'owner' / 'dynamite.db'
+            store = pathlib.Path(folder) / 'com.google.android.gm' / 'databases' / 'user_accounts' / 'owner' / 'dynamite.db'
             store.parent.mkdir(parents=True)
             db = sqlite3.connect(store)
             db.executescript('''
@@ -78,7 +78,8 @@ class GoogleChatReactionsTests(unittest.TestCase):
                 INSERT INTO users VALUES ('11', 'User A');''')
             good = (_entry(_emoji('a'), 1, 1, SENT + 5_000_000, users=(b'11',))
                     + _entry(_emoji('b'), 3, None, SENT + 9_000_000, users=(b'99',)))
-            for blob, name in ((good, 'm1'), (b'\x0a\xff', 'bad'), (b'\xfe\xff\x00', 'none')):
+            for blob, name in ((good, 'm1'), (b'\x0a\xff', 'bad'), (b'\x15', 'cut short'),
+                                (b'\xfe\xff\x00', 'none')):
                 db.execute('INSERT INTO topic_messages VALUES (?,?,?,?,?,?,?)',
                            (blob, SENT, '11', 'text', 'g', 't', name))
             db.commit()
@@ -92,16 +93,18 @@ class GoogleChatReactionsTests(unittest.TestCase):
 
                 @staticmethod
                 def get_relative_path(full_path):
-                    return pathlib.Path(full_path).name
+                    return pathlib.Path(full_path).relative_to(folder).as_posix()
 
             headers, rows, source = getattr(googleChat.get_googleChat_reactions, '__wrapped__')(_Context)
         self.assertEqual(source, str(store))
         self.assertEqual([len(row) for row in rows], [len(headers)] * 2)
         sent = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
         self.assertEqual(rows[0], (sent.replace(second=25), sent, 'a', 'User A', '11', 'Yes', 1,
-                                   'User A', 'text', None, 'g', 'm1', 'owner'))
+                                   'User A', 'text', None, 'g', 'm1', 'owner',
+                                   'com.google.android.gm'))
         self.assertEqual(rows[1], (sent.replace(second=29), sent, 'b', '', '99', '', 3,
-                                   'User A', 'text', None, 'g', 'm1', 'owner'))
+                                   'User A', 'text', None, 'g', 'm1', 'owner',
+                                   'com.google.android.gm'))
 
 
 if __name__ == '__main__':
