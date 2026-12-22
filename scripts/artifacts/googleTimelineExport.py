@@ -1,0 +1,673 @@
+"""Google Timeline export: the JSON file Android writes when Timeline is exported by hand
+on the device, from the location settings.
+
+The export is a way to obtain Timeline from a device without root. The Play services
+stores read by googleOdlh, gmsSemlocTransient and appSemloc need a full file system
+extraction. The file is picked out by its content, because its name depends on the device
+language and on whoever saved it.
+"""
+
+__artifacts_v2__ = {
+    "googleTimelineExportVisits": {
+        "name": "Google Timeline Export - Visits",
+        "description": "Visit segments of a Google Timeline export (semanticSegments with a "
+                       "visit): start and end time, the place the visit was assigned to (Place ID,"
+                       " semantic type such as HOME, INFERRED_WORK or UNKNOWN, and its location) "
+                       "and the two probabilities stored with it.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the JSON file written when Timeline is exported by hand from the "
+                 "location settings of the device, which needs neither root nor a computer. The "
+                 "file name follows the device language (Rutas on the tested device, set to "
+                 "Spanish) and can be changed when saving, so a file is looked for under any "
+                 "Download folder and by names starting with Timeline or Rutas, and is read only "
+                 "when its content is an export. An export saved elsewhere under another name "
+                 "may not be found; place it in a folder named Download in the input. The layout "
+                 "was checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. Times are converted to UTC from the offset in "
+                 "each time text, and the (as recorded) columns keep that text. The UTC Offset "
+                 "Minutes columns are separate fields of the export. On the checked export every "
+                 "time text carried the same offset, also on the few segments whose UTC Offset "
+                 "Minutes differed, so the text is not necessarily the local time at the place. "
+                 "Each export is reported and Source File names it; a byte-identical copy is "
+                 "reported once. Place Probability is visit.topCandidate.probability and Visit "
+                 "Probability is visit.probability. The meaning of Hierarchy Level and Timeless "
+                 "Visit is not established; Timeless Visit was empty on nearly every row of the "
+                 "checked export. The iOS Google Maps export and the Takeout files "
+                 "(Records.json, Semantic Location History) use other layouts and are not read.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": "all",
+        "artifact_icon": "map-pin",
+    },
+    "googleTimelineExportActivities": {
+        "name": "Google Timeline Export - Activities",
+        "description": "Activity segments of a Google Timeline export (semanticSegments with an "
+                       "activity): start and end time, start and end coordinates, the activity "
+                       "type assigned (such as WALKING or IN_PASSENGER_VEHICLE), distance, "
+                       "probabilities and, where stored, a parking location.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. On the checked export every time text carried the "
+                 "same offset, also on the few segments whose UTC Offset Minutes differed, so "
+                 "the text is not necessarily the local time at the place. Distance (m) is "
+                 "distanceMeters. Type Probability is activity.topCandidate.probability and "
+                 "Activity Probability is activity.probability, which not every activity holds. "
+                 "On the checked export Type Probability was 0.0 on most activities, all of them "
+                 "without an Activity Probability; what 0.0 means there is not established. The "
+                 "Parking columns are filled only where the export holds activity.parking.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": "standard",
+        "artifact_icon": "navigation",
+    },
+    "googleTimelineExportPathPoints": {
+        "name": "Google Timeline Export - Path Points",
+        "description": "Points of the timelinePath segments of a Google Timeline export: one row "
+                       "per point, with its own time and coordinates, and the start and end of the"
+                       " segment it belongs to.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. Point Index counts from 0 within its segment. A "
+                 "table above the HTML row limit is left off the HTML page and kept in the TSV, "
+                 "KML and LAVA outputs.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": "all",
+        "artifact_icon": "route",
+    },
+    "googleTimelineExportTrips": {
+        "name": "Google Timeline Export - Trip Summaries",
+        "description": "timelineMemory segments of a Google Timeline export: trips Google "
+                       "summarised, with start and end time, the Place IDs of the destinations and"
+                       " the distance from origin. They carry no coordinates.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. Distance From Origin (km) is "
+                 "distanceFromOriginKms. Most destination Place IDs of the checked export did "
+                 "not appear in its visits, so they have no location in the file. Start UTC "
+                 "Offset Minutes and End UTC Offset Minutes were identical on every row of the "
+                 "checked export, and some rows held neither.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": "standard",
+        "artifact_icon": "map",
+    },
+    "googleTimelineExportRawPositions": {
+        "name": "Google Timeline Export - Raw Positions",
+        "description": "Position records in the rawSignals of a Google Timeline export: time, "
+                       "coordinates, accuracy, altitude, speed and the source Google gives (GPS, "
+                       "WIFI, CELL and others).",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. On that device every raw signal of the second "
+                 "account's export was also in the first account's, so an entry found in more "
+                 "than one export is reported once, under the first, and Also In names the "
+                 "others. Also In is empty on every row when only one export holds raw signals. "
+                 "Entries repeated within one export are kept. Accuracy, altitude and speed are "
+                 "accuracyMeters, altitudeMeters and speedMetersPerSecond.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": "all",
+        "artifact_icon": "map-pin",
+    },
+    "googleTimelineExportRawActivity": {
+        "name": "Google Timeline Export - Raw Activity Records",
+        "description": "activityRecord entries in the rawSignals of a Google Timeline export: the "
+                       "time and the probable activities with their confidence.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. On that device every raw signal of the second "
+                 "account's export was also in the first account's, so an entry found in more "
+                 "than one export is reported once, under the first, and Also In names the "
+                 "others. Also In is empty on every row when only one export holds raw signals. "
+                 "Entries repeated within one export are kept. Top Activity is the probable "
+                 "activity with the highest confidence; when several share it, the first in "
+                 "stored order. Probable Activities lists all of them.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": "standard",
+        "artifact_icon": "activity",
+    },
+    "googleTimelineExportRawWifi": {
+        "name": "Google Timeline Export - Raw Wi-Fi Scans",
+        "description": "wifiScan entries in the rawSignals of a Google Timeline export: the "
+                       "delivery time and the access points seen, by MAC address and signal "
+                       "strength.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. On that device every raw signal of the second "
+                 "account's export was also in the first account's, so an entry found in more "
+                 "than one export is reported once, under the first, and Also In names the "
+                 "others. Also In is empty on every row when only one export holds raw signals. "
+                 "Entries repeated within one export are kept. The export stores each MAC "
+                 "address as an integer, shown here as six hexadecimal bytes. RSSI is rawRssi. A "
+                 "scan stored without devicesRecords has an Access Point Count of 0.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": "standard",
+        "artifact_icon": "wifi",
+    },
+    "googleTimelineExportFrequentPlaces": {
+        "name": "Google Timeline Export - Frequent Places",
+        "description": "userLocationProfile.frequentPlaces of a Google Timeline export: Place ID, "
+                       "location and, where Google assigned one, a label such as HOME or WORK.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. The profile carries no time. Label is empty where "
+                 "the export holds none. userLocationProfile.persona (travel mode affinities) is "
+                 "not reported: it has no time or place.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": ["html", "tsv", "lava", "kml"],
+        "artifact_icon": "home",
+    },
+    "googleTimelineExportFrequentTrips": {
+        "name": "Google Timeline Export - Frequent Trips",
+        "description": "userLocationProfile.frequentTrips of a Google Timeline export: the Place "
+                       "IDs of the waypoints, start, end and duration in minutes, the commute "
+                       "direction, the travel mode distribution and a confidence.",
+        "author": "@Maxitelmo, Claude",
+        "creation_date": "2026-12-02",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Locations & Maps",
+        "notes": "Read from the same export file as Google Timeline Export - Visits, whose notes "
+                 "say how the export is made and found and what is not read. The layout was "
+                 "checked on the exports of two accounts of one Android 16 device, a private "
+                 "sample; the second held only rawSignals and an empty userLocationProfile, so "
+                 "an export can lack sections. Start Minutes and End Minutes are "
+                 "startTimeMinutes and endTimeMinutes; what they count from is not established. "
+                 "The profile carries no date for these trips.",
+        "paths": ("*/Timeline*.json", "*/Rutas*.json", "*/Download/*.json"),
+        "output_types": ["html", "tsv", "lava"],
+        "artifact_icon": "trending-up",
+    },
+}
+
+import datetime
+import hashlib
+import json
+import os
+import re
+
+from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, logfunc
+
+_SNIFF_BYTES = 64 * 1024
+_TOP_KEY = re.compile(r'"(?:semanticSegments|rawSignals|userLocationProfile)"\s*:')
+_NUMBER = r'(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)'
+_LAT_LNG = re.compile(rf'\s*(?:geo:)?\s*{_NUMBER}\s*°?\s*,\s*{_NUMBER}\s*°?\s*')
+_SEGMENT_KINDS = ('visit', 'activity', 'timelinePath', 'timelineMemory')
+
+# Every matched file by path and size, None when it is not an export, so that each is parsed
+# once for the nine artifacts.
+_cache = {}
+_digests = {}
+_logged = set()
+
+
+def _looks_like_export(path):
+    try:
+        with open(path, 'rb') as handle:
+            head = handle.read(_SNIFF_BYTES)
+    except OSError:
+        return False
+    text = head.decode('utf-8', 'ignore').lstrip('﻿ \t\r\n')
+    return text.startswith('{') and bool(_TOP_KEY.search(text))
+
+
+def _load(path):
+    """The export as a dict, or None when the file is not one or does not parse."""
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    key = (path, stat.st_size)
+    if key in _cache:
+        return _cache[key]
+    doc = None
+    if _looks_like_export(path):
+        try:
+            with open(path, 'r', encoding='utf-8-sig') as handle:
+                parsed = json.load(handle)
+        except (OSError, UnicodeDecodeError, ValueError, RecursionError) as ex:
+            logfunc(f'Google Timeline Export: could not parse {os.path.basename(path)}: '
+                    f'{type(ex).__name__}: {ex}')
+        else:
+            if isinstance(parsed, dict):
+                doc = parsed
+    _cache[key] = doc
+    return doc
+
+
+def _digest(path):
+    stat = os.stat(path)
+    key = (path, stat.st_size)
+    if key not in _digests:
+        hasher = hashlib.sha256()
+        with open(path, 'rb') as handle:
+            for block in iter(lambda: handle.read(1 << 20), b''):
+                hasher.update(block)
+        _digests[key] = hasher.hexdigest()
+    return _digests[key]
+
+
+def _exports(context):
+    """(path, relative path) for each export among the files found.
+
+    A file byte-identical to one already taken is left out: shared storage reaches the
+    same file as /sdcard, /storage/emulated/0 and /data/media/0, which the storage view
+    collapse does not join.
+    """
+    found = []
+    seen = {}
+    for path in unique_files(context):
+        if not path.lower().endswith('.json'):
+            continue
+        if _load(path) is None:
+            continue
+        relative = context.get_relative_path(path)
+        try:
+            digest = _digest(path)
+        except OSError:
+            digest = None
+        if digest is not None and digest in seen:
+            message = (f'Google Timeline Export: {relative} is byte-identical to '
+                       f'{seen[digest]}; its rows are reported once, under {seen[digest]}')
+            if message not in _logged:
+                _logged.add(message)
+                logfunc(message)
+            continue
+        if digest is not None:
+            seen[digest] = relative
+        found.append((path, relative))
+    return found
+
+
+def _doc(path):
+    return _load(path) or {}
+
+
+def _list(value):
+    return value if isinstance(value, list) else []
+
+
+def _dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _get(node, *keys):
+    for key in keys:
+        if not isinstance(node, dict):
+            return ''
+        node = node.get(key)
+    return '' if node is None else node
+
+
+class _Counts:
+    """Values that could not be read, logged once per artifact."""
+
+    def __init__(self, artifact):
+        self.artifact = artifact
+        self.times = 0
+        self.coordinates = 0
+
+    def time(self, text):
+        moment = _utc(text)
+        if text not in ('', None) and moment == '':
+            self.times += 1
+        return moment
+
+    def lat_lng(self, text):
+        pair = _lat_lng(text)
+        if text not in ('', None) and pair == ('', ''):
+            self.coordinates += 1
+        return pair
+
+    def log(self, relative):
+        if self.times:
+            logfunc(f'{self.artifact}: {self.times} time value(s) in {relative} were not '
+                    'ISO 8601 with an offset; their UTC column is empty')
+        if self.coordinates:
+            logfunc(f'{self.artifact}: {self.coordinates} coordinate value(s) in {relative} '
+                    'were not in a recognised form; Latitude and Longitude are empty')
+        self.times = self.coordinates = 0
+
+
+def _utc(text):
+    """UTC datetime for an ISO 8601 time with an offset, else ''."""
+    if not isinstance(text, str) or not text:
+        return ''
+    try:
+        moment = datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+        return moment.astimezone(datetime.timezone.utc) if moment.tzinfo else ''
+    except (ValueError, OverflowError):
+        return ''
+
+
+def _lat_lng(text):
+    if not isinstance(text, str):
+        return '', ''
+    match = _LAT_LNG.fullmatch(text)
+    if not match:
+        return '', ''
+    lat, lng = float(match.group(1)), float(match.group(2))
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return '', ''
+    return lat, lng
+
+
+def _mac(value):
+    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 0xFFFFFFFFFFFF:
+        return ':'.join(f'{(value >> shift) & 0xFF:02x}' for shift in range(40, -8, -8))
+    return f'{value} (as stored)'
+
+
+def _segments(path, kind):
+    for segment in _list(_doc(path).get('semanticSegments')):
+        if isinstance(segment, dict) and kind in segment:
+            yield segment
+
+
+def _raw_signals(path, kind):
+    for signal in _list(_doc(path).get('rawSignals')):
+        if isinstance(signal, dict) and isinstance(signal.get(kind), dict):
+            yield signal[kind]
+
+
+def _device_signals(exports, kind):
+    """(signal, relative path, other exports holding it) for the rawSignals entries of kind.
+
+    On the checked device the second account's export repeated the first account's signals.
+    A signal identical in more than one export is reported once, under the first export
+    holding it, and the others are named.
+    Entries repeated within one export are reported as stored.
+    """
+    owner = {}
+    holders = {}
+    per_export = []
+    for path, relative in exports:
+        entries = [(json.dumps(signal, sort_keys=True), signal)
+                   for signal in _raw_signals(path, kind)]
+        for key, _ in entries:
+            owner.setdefault(key, relative)
+            holders.setdefault(key, [])
+            if relative not in holders[key]:
+                holders[key].append(relative)
+        per_export.append((relative, entries))
+    repeated = 0
+    for relative, entries in per_export:
+        for key, signal in entries:
+            if owner[key] != relative:
+                repeated += 1
+                continue
+            yield signal, relative, ', '.join(h for h in holders[key] if h != relative)
+    if repeated:
+        logfunc(f'Google Timeline Export: {repeated} {kind} entr(y/ies) repeated a signal of an '
+                'earlier export and were reported once')
+
+
+def _names(exports):
+    return ', '.join(relative for _, relative in exports)
+
+
+def _profile(path, key):
+    return [item for item in _list(_dict(_doc(path).get('userLocationProfile')).get(key))
+            if isinstance(item, dict)]
+
+
+def _segment_times(segment, counts):
+    return (counts.time(segment.get('startTime')), counts.time(segment.get('endTime')),
+            _get(segment, 'startTime'), _get(segment, 'endTime'),
+            _get(segment, 'startTimeTimezoneUtcOffsetMinutes'),
+            _get(segment, 'endTimeTimezoneUtcOffsetMinutes'))
+
+
+@artifact_processor
+def googleTimelineExportVisits(context):
+    counts = _Counts('Google Timeline Export - Visits')
+    data_list = []
+    exports = _exports(context)
+    for path, relative in exports:
+        segments = _list(_doc(path).get('semanticSegments'))
+        unknown = sum(1 for s in segments
+                      if not isinstance(s, dict) or not any(k in s for k in _SEGMENT_KINDS))
+        if unknown:
+            logfunc(f'Google Timeline Export: {unknown} semanticSegments entr(y/ies) in '
+                    f'{relative} hold none of {", ".join(_SEGMENT_KINDS)} and are not reported')
+        for segment in _segments(path, 'visit'):
+            visit = _dict(segment['visit'])
+            candidate = _dict(visit.get('topCandidate'))
+            lat, lng = counts.lat_lng(_get(candidate, 'placeLocation', 'latLng'))
+            data_list.append((
+                *_segment_times(segment, counts),
+                _get(candidate, 'semanticType'), _get(candidate, 'placeId'), lat, lng,
+                _get(candidate, 'probability'), _get(visit, 'probability'),
+                _get(visit, 'hierarchyLevel'), _get(visit, 'isTimelessVisit'), relative))
+        counts.log(relative)
+    data_headers = (
+        ('Start Time', 'datetime'), ('End Time', 'datetime'),
+        'Start Time (as recorded)', 'End Time (as recorded)',
+        ('Start UTC Offset Minutes', 'number'), ('End UTC Offset Minutes', 'number'),
+        'Semantic Type', 'Place ID', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
+        ('Place Probability', 'number'), ('Visit Probability', 'number'), 'Hierarchy Level', 'Timeless Visit',
+        'Source File')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportActivities(context):
+    counts = _Counts('Google Timeline Export - Activities')
+    data_list = []
+    exports = _exports(context)
+    for path, relative in exports:
+        for segment in _segments(path, 'activity'):
+            activity = _dict(segment['activity'])
+            candidate = _dict(activity.get('topCandidate'))
+            parking = _dict(activity.get('parking'))
+            start = counts.lat_lng(_get(activity, 'start', 'latLng'))
+            end = counts.lat_lng(_get(activity, 'end', 'latLng'))
+            park = counts.lat_lng(_get(parking, 'location', 'latLng'))
+            begin, finish, *recorded = _segment_times(segment, counts)
+            data_list.append((
+                begin, finish, counts.time(parking.get('startTime')), *recorded,
+                _get(candidate, 'type'), _get(activity, 'distanceMeters'),
+                *start, *end,
+                _get(candidate, 'probability'), _get(activity, 'probability'),
+                *park, relative))
+        counts.log(relative)
+    data_headers = (
+        ('Start Time', 'datetime'), ('End Time', 'datetime'), ('Parking Start Time', 'datetime'),
+        'Start Time (as recorded)', 'End Time (as recorded)',
+        ('Start UTC Offset Minutes', 'number'), ('End UTC Offset Minutes', 'number'),
+        'Activity Type', ('Distance (m)', 'number'),
+        ('Start Latitude', 'latitude'), ('Start Longitude', 'longitude'),
+        ('End Latitude', 'latitude'), ('End Longitude', 'longitude'),
+        ('Type Probability', 'number'), ('Activity Probability', 'number'),
+        ('Parking Latitude', 'latitude'), ('Parking Longitude', 'longitude'),
+        'Source File')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportPathPoints(context):
+    counts = _Counts('Google Timeline Export - Path Points')
+    data_list = []
+    exports = _exports(context)
+    for path, relative in exports:
+        for segment in _segments(path, 'timelinePath'):
+            start = counts.time(segment.get('startTime'))
+            end = counts.time(segment.get('endTime'))
+            for index, point in enumerate(_list(segment['timelinePath'])):
+                point = _dict(point)
+                lat, lng = counts.lat_lng(_get(point, 'point'))
+                data_list.append((counts.time(point.get('time')), start, end,
+                                  _get(point, 'time'), lat, lng, index, relative))
+        counts.log(relative)
+    data_headers = (
+        ('Point Time', 'datetime'), ('Segment Start Time', 'datetime'),
+        ('Segment End Time', 'datetime'), 'Point Time (as recorded)',
+        ('Latitude', 'latitude'), ('Longitude', 'longitude'), ('Point Index', 'number'),
+        'Source File')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportTrips(context):
+    counts = _Counts('Google Timeline Export - Trip Summaries')
+    data_list = []
+    exports = _exports(context)
+    for path, relative in exports:
+        for segment in _segments(path, 'timelineMemory'):
+            trip = _dict(_dict(segment['timelineMemory']).get('trip'))
+            destinations = [str(_get(d, 'identifier', 'placeId'))
+                            for d in _list(trip.get('destinations'))]
+            data_list.append((
+                *_segment_times(segment, counts),
+                _get(trip, 'distanceFromOriginKms'), len(destinations),
+                ', '.join(destinations), relative))
+        counts.log(relative)
+    data_headers = (
+        ('Start Time', 'datetime'), ('End Time', 'datetime'),
+        'Start Time (as recorded)', 'End Time (as recorded)',
+        ('Start UTC Offset Minutes', 'number'), ('End UTC Offset Minutes', 'number'),
+        ('Distance From Origin (km)', 'number'), ('Destination Count', 'number'), 'Destination Place IDs',
+        'Source File')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportRawPositions(context):
+    counts = _Counts('Google Timeline Export - Raw Positions')
+    data_list = []
+    exports = _exports(context)
+    for position, relative, also_in in _device_signals(exports, 'position'):
+        # The export spells this key LatLng here and latLng in semanticSegments.
+        text = position.get('LatLng', position.get('latLng'))
+        lat, lng = counts.lat_lng(text if text is not None else '')
+        data_list.append((
+            counts.time(position.get('timestamp')), lat, lng,
+            _get(position, 'timestamp'), _get(position, 'accuracyMeters'),
+            _get(position, 'altitudeMeters'), _get(position, 'speedMetersPerSecond'),
+            _get(position, 'source'), relative, also_in))
+    counts.log(_names(exports))
+    data_headers = (('Timestamp', 'datetime'), ('Latitude', 'latitude'), ('Longitude', 'longitude'),
+               'Timestamp (as recorded)', ('Accuracy (m)', 'number'), ('Altitude (m)', 'number'), ('Speed (m/s)', 'number'),
+               'Source', 'Source File', 'Also In')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportRawActivity(context):
+    counts = _Counts('Google Timeline Export - Raw Activity Records')
+    data_list = []
+    exports = _exports(context)
+    for record, relative, also_in in _device_signals(exports, 'activityRecord'):
+        pairs = [(_get(a, 'type'), _get(a, 'confidence'))
+                 for a in _list(record.get('probableActivities')) if isinstance(a, dict)]
+        ranked = [p for p in pairs if isinstance(p[1], (int, float))
+                  and not isinstance(p[1], bool)]
+        top_type, top_conf = max(ranked, key=lambda p: p[1]) if ranked else ('', '')
+        listing = ', '.join(f'{kind} {conf}' for kind, conf in pairs)
+        data_list.append((counts.time(record.get('timestamp')), _get(record, 'timestamp'),
+                          top_type, top_conf, listing, relative, also_in))
+    counts.log(_names(exports))
+    data_headers = (('Timestamp', 'datetime'), 'Timestamp (as recorded)', 'Top Activity',
+               ('Top Confidence', 'number'), 'Probable Activities', 'Source File', 'Also In')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportRawWifi(context):
+    counts = _Counts('Google Timeline Export - Raw Wi-Fi Scans')
+    data_list = []
+    exports = _exports(context)
+    for scan, relative, also_in in _device_signals(exports, 'wifiScan'):
+        devices = [d for d in _list(scan.get('devicesRecords')) if isinstance(d, dict)]
+        listing = ', '.join(f'{_mac(d.get("mac"))} {_get(d, "rawRssi")}' for d in devices)
+        data_list.append((counts.time(scan.get('deliveryTime')),
+                          _get(scan, 'deliveryTime'), len(devices), listing, relative, also_in))
+    counts.log(_names(exports))
+    data_headers = (('Delivery Time', 'datetime'), 'Delivery Time (as recorded)',
+               ('Access Point Count', 'number'), 'Access Points (MAC RSSI)', 'Source File', 'Also In')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportFrequentPlaces(context):
+    counts = _Counts('Google Timeline Export - Frequent Places')
+    data_list = []
+    exports = _exports(context)
+    for path, relative in exports:
+        for place in _profile(path, 'frequentPlaces'):
+            lat, lng = counts.lat_lng(_get(place, 'placeLocation'))
+            data_list.append((_get(place, 'placeId'), _get(place, 'label'), lat, lng, relative))
+        counts.log(relative)
+    data_headers = ('Place ID', 'Label', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
+               'Source File')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)
+
+
+@artifact_processor
+def googleTimelineExportFrequentTrips(context):
+    data_list = []
+    exports = _exports(context)
+    for path, relative in exports:
+        for trip in _profile(path, 'frequentTrips'):
+            waypoints = [str(w) for w in _list(trip.get('waypointIds'))]
+            modes = ', '.join(f'{_get(m, "mode")} {_get(m, "rate")}'
+                              for m in _list(trip.get('modeDistribution')) if isinstance(m, dict))
+            data_list.append((
+                ', '.join(waypoints), _get(trip, 'startTimeMinutes'),
+                _get(trip, 'endTimeMinutes'), _get(trip, 'durationMinutes'),
+                _get(trip, 'commuteDirection'), modes, _get(trip, 'confidence'), relative))
+    data_headers = ('Waypoint Place IDs', ('Start Minutes (as stored)', 'number'), ('End Minutes (as stored)', 'number'),
+               ('Duration (minutes)', 'number'), 'Commute Direction', 'Mode Distribution', ('Confidence', 'number'),
+               'Source File')
+    return data_headers, data_list, '\n'.join(path for path, _ in exports)

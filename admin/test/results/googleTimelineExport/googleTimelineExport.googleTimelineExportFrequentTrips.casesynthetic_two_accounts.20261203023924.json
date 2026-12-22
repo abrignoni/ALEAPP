@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "module_name": "googleTimelineExport",
+    "artifact_name": "Google Timeline Export - Frequent Trips",
+    "function_name": "googleTimelineExportFrequentTrips",
+    "case_number": "casesynthetic_two_accounts",
+    "number_of_columns": 8,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 787,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportFrequentTrips.casesynthetic_two_accounts.zip",
+    "start_time": "2026-12-03T02:39:24.957919+00:00",
+    "end_time": "2026-12-03T02:39:25.056412+00:00",
+    "run_time_seconds": 0.0038247108459472656,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-02T23:39:25.047244",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Waypoint Place IDs",
+    "Start Minutes (as stored)",
+    "End Minutes (as stored)",
+    "Duration (minutes)",
+    "Commute Direction",
+    "Mode Distribution",
+    "Confidence",
+    "Source File"
+  ],
+  "data": [
+    [
+      "ChIJSYNTH0HLKuVngbEU3yv4iED, ChIJSYNTH1w2VWedDWpWRuX51ut",
+      523,
+      573,
+      50,
+      "COMMUTE_DIRECTION_HOME_TO_WORK",
+      "IN_PASSENGER_VEHICLE 0.75, WALKING 0.25",
+      0.5006785222090303,
+      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+    ],
+    [
+      "ChIJSYNTH0HLKuVngbEU3yv4iED, ChIJSYNTH1w2VWedDWpWRuX51ut",
+      1974,
+      2012,
+      38,
+      "COMMUTE_DIRECTION_HOME_TO_WORK",
+      "IN_PASSENGER_VEHICLE 0.75, WALKING 0.25",
+      0.6110150221638825,
+      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+    ],
+    [
+      "ChIJSYNTH0HLKuVngbEU3yv4iED, ChIJSYNTH1w2VWedDWpWRuX51ut",
+      3409,
+      3450,
+      41,
+      "COMMUTE_DIRECTION_HOME_TO_WORK",
+      "IN_PASSENGER_VEHICLE 0.75, WALKING 0.25",
+      0.8590747272515331,
+      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+    ],
+    [
+      "ChIJSYNTH1w2VWedDWpWRuX51ut, ChIJSYNTH39nm0na_uJrBYNHGid, ChIJSYNTH0HLKuVngbEU3yv4iED",
+      2400,
+      2460,
+      60,
+      "COMMUTE_DIRECTION_WORK_TO_HOME",
+      "IN_BUS 1.0",
+      0.6,
+      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+    ]
+  ]
+}

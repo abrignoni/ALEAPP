@@ -1,0 +1,282 @@
+"""Synthetic Google Timeline exports read by the nine googleTimelineExport artifacts.
+
+The layout follows an export made by hand from the location settings of one Android 16
+device (private sample). Every value here is made up.
+"""
+import datetime
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+from scripts.artifacts import googleTimelineExport as module
+
+UTC = datetime.timezone.utc
+
+
+class Context:
+    def __init__(self, root, files):
+        self.root = Path(root)
+        self.files = list(map(str, files))
+
+    def get_files_found(self):
+        return self.files
+
+    def get_relative_path(self, path):
+        if not isinstance(path, str):
+            raise TypeError('Source-path API requires a string')
+        return str(Path(path).relative_to(self.root))
+
+
+def export():
+    return {
+        'semanticSegments': [
+            {'startTime': '2020-01-02T08:00:00.000-03:00', 'endTime': '2020-01-02T09:30:00.000-03:00',
+             'startTimeTimezoneUtcOffsetMinutes': -180, 'endTimeTimezoneUtcOffsetMinutes': -180,
+             'visit': {'hierarchyLevel': 0, 'probability': 0.9,
+                       'topCandidate': {'placeId': 'PLACE_A', 'semanticType': 'HOME',
+                                        'probability': 0.8,
+                                        'placeLocation': {'latLng': '-10.5°, -20.25°'}}}},
+            {'startTime': '2020-01-02T09:30:00.000-03:00', 'endTime': '2020-01-02T10:00:00.000-03:00',
+             'startTimeTimezoneUtcOffsetMinutes': -180, 'endTimeTimezoneUtcOffsetMinutes': -180,
+             'activity': {'start': {'latLng': '-10.5°, -20.25°'}, 'end': {'latLng': 'geo:-11,-21'},
+                          'distanceMeters': 1500.5, 'probability': 0.7,
+                          'topCandidate': {'type': 'WALKING', 'probability': 0.6},
+                          'parking': {'location': {'latLng': '-11.0°, -21.0°'},
+                                      'startTime': '2020-01-02T10:00:00.000-03:00'}}},
+            {'startTime': '2020-01-02T09:00:00.000-03:00', 'endTime': '2020-01-02T11:00:00.000-03:00',
+             'timelinePath': [{'point': '-10.6°, -20.3°', 'time': '2020-01-02T09:40:00.000-03:00'},
+                              {'point': 'somewhere', 'time': 'yesterday'}]},
+            {'startTime': '2020-01-01T00:00:00.000-03:00', 'endTime': '2020-01-05T00:00:00.000-03:00',
+             'startTimeTimezoneUtcOffsetMinutes': -180, 'endTimeTimezoneUtcOffsetMinutes': -120,
+             'timelineMemory': {'trip': {'distanceFromOriginKms': 300,
+                                         'destinations': [{'identifier': {'placeId': 'PLACE_B'}},
+                                                          {'identifier': {'placeId': 'PLACE_C'}}]}}},
+            {'startTime': '2020-01-03T00:00:00.000Z', 'endTime': '2020-01-03T01:00:00.000Z',
+             'somethingNew': {}},
+        ],
+        'rawSignals': [
+            {'position': {'LatLng': '-10.7°, -20.4°', 'accuracyMeters': 20, 'altitudeMeters': 400.5,
+                          'source': 'GPS', 'speedMetersPerSecond': 1.25,
+                          'timestamp': '2020-01-02T12:00:00.000-03:00'}},
+            {'activityRecord': {'timestamp': '2020-01-02T12:00:05.000-03:00',
+                                'probableActivities': [{'type': 'STILL', 'confidence': 0.2},
+                                                       {'type': 'WALKING', 'confidence': 0.75}]}},
+            {'wifiScan': {'deliveryTime': '2020-01-02T12:00:10.000-03:00',
+                          'devicesRecords': [{'mac': 0x001122334455, 'rawRssi': -40},
+                                             {'mac': -1, 'rawRssi': -90}]}},
+            {'wifiScan': {'deliveryTime': '2020-01-02T12:01:10.000-03:00'}},
+        ],
+        'userLocationProfile': {
+            'frequentPlaces': [{'placeId': 'PLACE_A', 'placeLocation': '-10.5°, -20.25°',
+                                'label': 'HOME'},
+                               {'placeId': 'PLACE_D', 'placeLocation': '-12.0°, -22.0°'}],
+            'frequentTrips': [{'waypointIds': ['PLACE_A', 'PLACE_D'], 'startTimeMinutes': 500,
+                               'endTimeMinutes': 550, 'durationMinutes': 50,
+                               'commuteDirection': 'COMMUTE_DIRECTION_HOME_TO_WORK',
+                               'confidence': 0.9,
+                               'modeDistribution': [{'mode': 'WALKING', 'rate': 1.0}]}],
+            'persona': {'travelModeAffinities': [{'mode': 'WALKING', 'affinity': 1.0}]},
+        },
+    }
+
+
+def at(*parts):
+    return datetime.datetime(*parts, tzinfo=UTC)
+
+
+class GoogleTimelineExportTest(unittest.TestCase):
+    def setUp(self):
+        module._cache.clear()  # pylint: disable=protected-access
+        module._logged.clear()  # pylint: disable=protected-access
+        self.folder = tempfile.TemporaryDirectory()
+        self.root = Path(self.folder.name)
+        self.download = self.root / 'sdcard' / 'Download'
+        self.download.mkdir(parents=True)
+        self.logs = []
+        patcher = mock.patch.object(module, 'logfunc', self.logs.append)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.folder.cleanup)
+
+    def write(self, name, content):
+        path = self.download / name
+        path.write_text(content if isinstance(content, str) else json.dumps(content, ensure_ascii=False),
+                        encoding='utf-8')
+        return path
+
+    def run_artifact(self, name, *paths):
+        func = getattr(module, name).__wrapped__
+        return func(Context(self.root, paths))
+
+    def test_visits(self):
+        path = self.write('Timeline.json', export())
+        headers, rows, source = self.run_artifact('googleTimelineExportVisits', path)
+        self.assertEqual(source, str(path))
+        self.assertEqual(len(rows), 1)
+        row = dict(zip([h[0] if isinstance(h, tuple) else h for h in headers], rows[0]))
+        self.assertEqual(row['Start Time'], at(2020, 1, 2, 11, 0))
+        self.assertEqual(row['End Time'], at(2020, 1, 2, 12, 30))
+        self.assertEqual(row['Start Time (as recorded)'], '2020-01-02T08:00:00.000-03:00')
+        self.assertEqual(row['Start UTC Offset Minutes'], -180)
+        self.assertEqual((row['Latitude'], row['Longitude']), (-10.5, -20.25))
+        self.assertEqual((row['Semantic Type'], row['Place ID']), ('HOME', 'PLACE_A'))
+        self.assertEqual((row['Place Probability'], row['Visit Probability']), (0.8, 0.9))
+        self.assertEqual(row['Timeless Visit'], '')
+        self.assertEqual(row['Source File'], str(Path('sdcard/Download/Timeline.json')))
+        self.assertTrue(any('1 semanticSegments' in line and 'not reported' in line
+                            for line in self.logs), self.logs)
+
+    def test_activities_read_geo_prefix_and_parking(self):
+        path = self.write('Rutas.json', export())
+        headers, rows, _ = self.run_artifact('googleTimelineExportActivities', path)
+        self.assertEqual(len(rows), 1)
+        row = dict(zip([h[0] if isinstance(h, tuple) else h for h in headers], rows[0]))
+        self.assertEqual(row['Activity Type'], 'WALKING')
+        self.assertEqual(row['Distance (m)'], 1500.5)
+        self.assertEqual((row['Start Latitude'], row['Start Longitude']), (-10.5, -20.25))
+        self.assertEqual((row['End Latitude'], row['End Longitude']), (-11.0, -21.0))
+        self.assertEqual((row['Type Probability'], row['Activity Probability']), (0.6, 0.7))
+        self.assertEqual(row['Parking Start Time'], at(2020, 1, 2, 13, 0))
+        self.assertEqual((row['Parking Latitude'], row['Parking Longitude']), (-11.0, -21.0))
+
+    def test_path_points_keep_unreadable_values_as_rows(self):
+        path = self.write('Timeline.json', export())
+        headers, rows, _ = self.run_artifact('googleTimelineExportPathPoints', path)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0][:7], (at(2020, 1, 2, 12, 40), at(2020, 1, 2, 12, 0),
+                                       at(2020, 1, 2, 14, 0), '2020-01-02T09:40:00.000-03:00',
+                                       -10.6, -20.3, 0))
+        self.assertEqual((rows[1][0], *rows[1][3:7]), ('', 'yesterday', '', '', 1))
+        self.assertTrue(any('1 time value(s)' in line for line in self.logs), self.logs)
+        self.assertTrue(any('1 coordinate value(s)' in line for line in self.logs), self.logs)
+        self.assertEqual(headers[4], ('Latitude', 'latitude'))
+
+    def test_trips(self):
+        path = self.write('Timeline.json', export())
+        _, rows, _ = self.run_artifact('googleTimelineExportTrips', path)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][4:6], (-180, -120))
+        self.assertEqual(rows[0][6:9], (300, 2, 'PLACE_B, PLACE_C'))
+
+    def test_raw_signals(self):
+        path = self.write('Timeline.json', export())
+        _, positions, _ = self.run_artifact('googleTimelineExportRawPositions', path)
+        self.assertEqual(positions, [(at(2020, 1, 2, 15, 0), -10.7, -20.4,
+                                      '2020-01-02T12:00:00.000-03:00', 20, 400.5, 1.25, 'GPS',
+                                      str(Path('sdcard/Download/Timeline.json')), '')])
+        _, activity, _ = self.run_artifact('googleTimelineExportRawActivity', path)
+        self.assertEqual(activity[0][2:5], ('WALKING', 0.75, 'STILL 0.2, WALKING 0.75'))
+        _, wifi, _ = self.run_artifact('googleTimelineExportRawWifi', path)
+        self.assertEqual(len(wifi), 2)
+        self.assertEqual(wifi[0][2:4], (2, '00:11:22:33:44:55 -40, -1 (as stored) -90'))
+        self.assertEqual(wifi[1][2:4], (0, ''))
+
+    def test_profile(self):
+        path = self.write('Timeline.json', export())
+        _, places, _ = self.run_artifact('googleTimelineExportFrequentPlaces', path)
+        self.assertEqual([row[:4] for row in places],
+                         [('PLACE_A', 'HOME', -10.5, -20.25), ('PLACE_D', '', -12.0, -22.0)])
+        _, trips, _ = self.run_artifact('googleTimelineExportFrequentTrips', path)
+        self.assertEqual(trips[0][:7], ('PLACE_A, PLACE_D', 500, 550, 50,
+                                        'COMMUTE_DIRECTION_HOME_TO_WORK', 'WALKING 1.0', 0.9))
+
+    def test_other_json_files_are_not_read(self):
+        other = self.write('notes.json', {'semantic': 1, 'items': []})
+        listing = self.write('list.json', '[{"semanticSegments": []}]')
+        broken = self.write('broken.json', '{"semanticSegments": [')
+        for name in ('googleTimelineExportVisits', 'googleTimelineExportFrequentPlaces'):
+            _, rows, source = self.run_artifact(name, other, listing, broken)
+            self.assertEqual((rows, source), ([], ''))
+        self.assertTrue(any('could not parse broken.json' in line for line in self.logs), self.logs)
+
+    def test_two_exports_are_each_reported(self):
+        first = self.write('Timeline.json', export())
+        second_doc = export()
+        second_doc['userLocationProfile']['frequentPlaces'] = [
+            {'placeId': 'PLACE_E', 'placeLocation': '1.0°, 2.0°'}]
+        second = self.write('Rutas.json', second_doc)
+        mirror = self.root / 'data' / 'media' / '0' / 'Download'
+        mirror.mkdir(parents=True)
+        copy = mirror / 'Timeline.json'
+        copy.write_bytes(first.read_bytes())
+        decoy = self.write('decoy.json', {'frequentPlaces': [{'placeId': 'PLACE_X'}]})
+        _, rows, source = self.run_artifact('googleTimelineExportFrequentPlaces',
+                                            first, copy, second, decoy)
+        self.assertEqual(source, f'{first}\n{second}')
+        self.assertEqual([(row[0], Path(row[-1]).name) for row in rows],
+                         [('PLACE_A', 'Timeline.json'), ('PLACE_D', 'Timeline.json'),
+                          ('PLACE_E', 'Rutas.json')])
+        self.assertTrue(any('byte-identical' in line for line in self.logs), self.logs)
+
+    def test_raw_signals_of_a_second_account_are_reported_once(self):
+        # As on a real device: the second account's export holds only the device's
+        # rawSignals, all of which the first account's export holds too.
+        first_doc = export()
+        repeated = dict(first_doc['rawSignals'][0])
+        first_doc['rawSignals'].append(repeated)
+        first = self.write('Timeline.json', first_doc)
+        second = self.write('Rutas.json', {'rawSignals': first_doc['rawSignals'][:2],
+                                           'userLocationProfile': {}})
+        names = (str(Path('sdcard/Download/Timeline.json')),
+                 str(Path('sdcard/Download/Rutas.json')))
+        _, positions, source = self.run_artifact('googleTimelineExportRawPositions', first, second)
+        self.assertEqual(source, f'{first}\n{second}')
+        # Repeated within the first export: kept as stored; in the second: named, not repeated.
+        self.assertEqual([row[-2:] for row in positions], [names, names])
+        _, activity, _ = self.run_artifact('googleTimelineExportRawActivity', first, second)
+        self.assertEqual([row[-2:] for row in activity], [names])
+        _, wifi, _ = self.run_artifact('googleTimelineExportRawWifi', first, second)
+        self.assertEqual([row[-2:] for row in wifi], [(names[0], ''), (names[0], '')])
+        self.assertTrue(any('repeated a signal of an earlier export' in line
+                            for line in self.logs), self.logs)
+        for name in ('googleTimelineExportVisits', 'googleTimelineExportFrequentPlaces'):
+            _, rows, _ = self.run_artifact(name, first, second)
+            self.assertEqual({Path(row[-1]).name for row in rows}, {'Timeline.json'})
+
+    def test_cache_follows_a_changed_file(self):
+        path = self.write('Timeline.json', export())
+        _, rows, _ = self.run_artifact('googleTimelineExportFrequentPlaces', path)
+        self.assertEqual(len(rows), 2)
+        changed = export()
+        changed['userLocationProfile']['frequentPlaces'].append(
+            {'placeId': 'PLACE_F', 'placeLocation': '3.0°, 4.0°', 'label': 'WORK'})
+        self.write('Timeline.json', changed)
+        _, rows, _ = self.run_artifact('googleTimelineExportFrequentPlaces', path)
+        self.assertEqual(len(rows), 3)
+
+    def test_each_file_is_parsed_once_for_all_artifacts(self):
+        paths = [self.write('Timeline.json', export()), self.write('a_notes.json', {'items': []}),
+                 self.write('Rutas.json', {'rawSignals': []}),
+                 self.write('broken.json', '{"semanticSegments": [')]
+        with mock.patch.object(module.json, 'load', wraps=json.load) as load:
+            for name in module.__artifacts_v2__:
+                self.run_artifact(name, *paths)
+        self.assertEqual(load.call_count, 3)  # a_notes.json is not opened as an export
+        self.assertEqual(sum('could not parse' in line for line in self.logs), 1)
+
+    def test_unusual_times_and_coordinates(self):
+        # Not seen in the checked export: a time that leaves the calendar in UTC keeps the other
+        # rows, and small coordinates may be written with an exponent.
+        doc = export()
+        doc['semanticSegments'][2]['timelinePath'] = [
+            {'point': '1.0E-4°, -2.5e-05°', 'time': '2020-01-02T09:40:00.000-03:00'},
+            {'point': '91.0°, 0.0°', 'time': '9999-12-31T23:00:00.000-03:00'},
+            {'point': '1.0°, 2.0°', 'time': '2020-01-02T09:40:00.000'}]
+        path = self.write('Timeline.json', doc)
+        _, rows, _ = self.run_artifact('googleTimelineExportPathPoints', path)
+        self.assertEqual([(row[0], row[4], row[5]) for row in rows],
+                         [(at(2020, 1, 2, 12, 40), 0.0001, -0.000025), ('', '', ''),
+                          ('', 1.0, 2.0)])
+
+    def test_byte_order_mark_and_empty_sections(self):
+        path = self.write('Timeline.json', '﻿{"semanticSegments": [], "rawSignals": []}')
+        for name in ('googleTimelineExportVisits', 'googleTimelineExportRawWifi',
+                     'googleTimelineExportFrequentTrips'):
+            _, rows, source = self.run_artifact(name, path)
+            self.assertEqual((rows, source), ([], str(path)))
+
+
+if __name__ == '__main__':
+    unittest.main()

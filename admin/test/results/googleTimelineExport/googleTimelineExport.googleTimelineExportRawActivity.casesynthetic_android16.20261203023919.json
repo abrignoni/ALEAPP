@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "module_name": "googleTimelineExport",
+    "artifact_name": "Google Timeline Export - Raw Activity Records",
+    "function_name": "googleTimelineExportRawActivity",
+    "case_number": "casesynthetic_android16",
+    "number_of_columns": 7,
+    "number_of_rows": 15,
+    "total_data_size_bytes": 2257,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportRawActivity.casesynthetic_android16.zip",
+    "start_time": "2026-12-03T02:39:19.955512+00:00",
+    "end_time": "2026-12-03T02:39:20.058689+00:00",
+    "run_time_seconds": 0.003125429153442383,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-02T23:39:20.046566",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Timestamp (as recorded)",
+    "Top Activity",
+    "Top Confidence",
+    "Probable Activities",
+    "Source File",
+    "Also In"
+  ],
+  "data": [
+    [
+      1741953699,
+      "2025-03-14T09:01:39.000-03:00",
+      "UNKNOWN",
+      0.908691,
+      "WALKING 0.091309, UNKNOWN 0.908691",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741955080,
+      "2025-03-14T09:24:40.000-03:00",
+      "TILTING",
+      0.389189,
+      "TILTING 0.389189, WALKING 0.333088, ON_FOOT 0.253718, STILL 0.024006",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741955808,
+      "2025-03-14T09:36:48.000-03:00",
+      "ON_FOOT",
+      0.582018,
+      "IN_VEHICLE 0.417982, ON_FOOT 0.582018",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741956646,
+      "2025-03-14T09:50:46.000-03:00",
+      "IN_ROAD_VEHICLE",
+      0.689551,
+      "WALKING 0.310449, IN_ROAD_VEHICLE 0.689551",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741957628,
+      "2025-03-14T10:07:08.000-03:00",
+      "TILTING",
+      0.560671,
+      "TILTING 0.560671, WALKING 0.439329",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741958846,
+      "2025-03-14T10:27:26.000-03:00",
+      "UNKNOWN",
+      0.631792,
+      "ON_FOOT 0.368208, UNKNOWN 0.631792",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741959995,
+      "2025-03-14T10:46:35.000-03:00",
+      "IN_ROAD_VEHICLE",
+      0.465137,
+      "TILTING 0.105385, STILL 0.417052, IN_ROAD_VEHICLE 0.465137, ON_FOOT 0.012426",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741960949,
+      "2025-03-14T11:02:29.000-03:00",
+      "STILL",
+      0.261461,
+      "IN_ROAD_VEHICLE 0.224986, WALKING 0.255698, STILL 0.261461, IN_VEHICLE 0.257855",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741961810,
+      "2025-03-14T11:16:50.000-03:00",
+      "STILL",
+      0.359447,
+      "UNKNOWN 0.156111, IN_ROAD_VEHICLE 0.241364, IN_VEHICLE 0.243078, STILL 0.359447",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741963028,
+      "2025-03-14T11:37:08.000-03:00",
+      "ON_FOOT",
+      0.509163,
+      "ON_FOOT 0.509163, IN_VEHICLE 0.490837",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741964261,
+      "2025-03-14T11:57:41.000-03:00",
+      "TILTING",
+      0.910708,
+      "IN_VEHICLE 0.089292, TILTING 0.910708",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741965351,
+      "2025-03-14T12:15:51.000-03:00",
+      "UNKNOWN",
+      0.967165,
+      "TILTING 0.032835, UNKNOWN 0.967165",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741966474,
+      "2025-03-14T12:34:34.000-03:00",
+      "IN_ROAD_VEHICLE",
+      0.679073,
+      "IN_VEHICLE 0.115442, ON_FOOT 0.205485, IN_ROAD_VEHICLE 0.679073",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741966626,
+      "2025-03-14T12:37:06.000-03:00",
+      "WALKING",
+      0.420825,
+      "UNKNOWN 0.171994, WALKING 0.420825, TILTING 0.0593, ON_FOOT 0.347881",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ],
+    [
+      1741967181,
+      "2025-03-14T12:46:21.000-03:00",
+      "STILL",
+      0.746724,
+      "STILL 0.746724, TILTING 0.253276",
+      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      ""
+    ]
+  ]
+}
