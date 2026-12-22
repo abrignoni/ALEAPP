@@ -1,150 +1,173 @@
-# pylint: disable=W0631
 __artifacts_v2__ = {
     "clipboard": {
         "name": "Clipboard Data",
-        "description": "Files under a folder named clipboard or semclipboard: for a file alone in its folder the text read from one of two fixed line and character offsets, and in a folder holding several files each file other than clip as media, with the file's modification time as the tool reads it from the input",
-        "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
+        "description": "Text, HTML, links and pictures held in Samsung's clipboard folder, one row per clip, "
+                       "with the clip's stored time and the app its caller UID belongs to",
+        "author": "Alexis Brignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2022-01-08",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "Modified Time is the modification time the extraction records for the file, read from the "
-                 "seeker's record of it and shown in UTC: a tar member's own time, the NTFS field (0x000a) or "
-                 "else the extended timestamp field (0x5455) of a zip member, the file system time of a disk "
-                 "image, or the file's time in a folder input. When the tool reads no UTC modification time, "
-                 "Modified Time is blank. If the input holds a date and time with no zone, Modified (no zone, "
-                 "as stored) shows it as text, with no zone conversion. That is the case for a FAT directory "
-                 "entry, an exFAT directory entry (its stored UTC offset is not applied or shown here) and a "
-                 "zip entry from which no UTC modification time is read, for example one with only its DOS "
-                 "date and time, or with an extra field whose modification time is missing, 0 or unreadable. "
-                 "Which zone such a reading is in is not established. A recorded time of 0 is treated as no "
-                 "time. Both columns are blank when the input holds neither. A zip entry's DOS date and time "
-                 "is shown as decoded, with no validity check, so an unset one reads 1980-00-00 00:00:00. "
-                 "Modified (no zone, as stored) had no value on any row of the registered images in "
-                 "sample_data on a run of 2026-11-23. The reading was exercised on constructed FAT32, exFAT "
-                 "and DOS-only zip inputs under two examiner time zones. The UTC column was blank, the no-zone"
-                 " column showed the value decoded separately from the input for each file, and it did not "
-                 "change with the zone. The time of the copy staged in the report folder is not used. On "
-                 "anne_a15, galaxys10_a10 and samsunga53_a14 every matched file carried the extended timestamp"
-                 " field; on samsungs20_a13 and sharon_a14 none did, and neither produced a row. The declared "
-                 "pattern matches any folder whose name ends in clipboard; a matched file is read only when a "
-                 "folder in its path is named exactly clipboard or semclipboard, and any other is skipped with"
-                 " a line in the run log. Across the registered Android images checked for this artifact the "
-                 "pattern matched files under folders of those two names only (data/clipboard, "
-                 "data/semclipboard and com.samsung.android.honeyboard/clipboard), so that skip is not "
-                 "exercised by a registered image. A file counts as alone in its folder only when no other "
-                 "matched path holds its folder's path, and a zip that lists the folder itself supplies such a"
-                 " path. On anne_a15, galaxys10_a10, samsunga53_a14 and cookbook_a11 every row was a media row"
-                 " and no row carried text. Path is the file's path in the extraction.",
-        "paths": ('*/*clipboard/*/*'),
+        "notes": "One row per clip file. Samsung keeps each clip in its own folder as a serialized Java "
+                 "object, read here with the object reader ALEAPP uses for memory dumps. Copied Time is the "
+                 "object's mTimestamp, read as Unix milliseconds. On the 15 screenshot clips of cookbook_a11 "
+                 "and galaxys10_a10 it is within 9 seconds of the time in the screenshot's file name, apart "
+                 "from a whole number of hours. Kind is the clip class name without Sem and ClipData. Text is "
+                 "the object's mValue or, for HTML clips, its mPlainText; for a class not seen on the test "
+                 "images it is every other text field with its name. Picture is the file the clip names in "
+                 "mImagePath, or its thumbnail when that file is not in the input; Picture File Name is kept "
+                 "when neither is, which was 1 of 21 clips on cookbook_a11. A picture beside a clip that could "
+                 "not be read has a row of its own with no time; no test image has one. Caller UID is "
+                 "mCallerUid as stored. Caller App is the package that UID has in packages.list, and is blank "
+                 "when several packages share the UID, when packages.list is not in the input or when it does "
+                 "not list the UID. packages.list shows the packages at extraction, not at the time of the "
+                 "clip. The system UID 1000, or 15001000 for user 150, is on all 15 of those screenshot clips. "
+                 "Android User is the UID divided by 100000 "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/os/UserHandle.java#L47). "
+                 "Clipboard Folder is semclipboard or clipboard for the system store. "
+                 "com.samsung.android.honeyboard/clipboard/remote_send is a copy Samsung Keyboard keeps; on 4 "
+                 "of its 6 rows the caller is the keyboard itself, so it does not name the app the content was "
+                 "copied from. The keyboard's own history and pictures are in the Samsung Honeyboard "
+                 "artifacts, and an item can appear in both. A row does not show who copied the content or "
+                 "that it was pasted.",
+        "paths": ('*/*data/clipboard/*', '*/*data/semclipboard/*',
+                  '*/com.samsung.android.honeyboard/clipboard/remote_send/*',
+                  '*/system/packages.list'),
         "output_types": "standard",
         "artifact_icon": "clipboard",
         "sample_data": {
+            "cookbook_a11": "Android 11 | 21 rows",
+            "galaxys10_a10": "Android 10 | 11 rows",
             "anne_a15": "Android 15 | com.samsung.android.honeyboard vc 590202300 | 1 row",
-            "galaxys10_a10": "Android 10 | 10 rows",
-            "samsunga53_a14": "Android 14 | com.samsung.android.honeyboard | 3 rows",
-            "samsungs20_a13": "Android 13 | com.samsung.android.honeyboard | 0 rows",
-            "sharon_a14": "Android 14 | com.samsung.android.honeyboard vc 560051300 | 0 rows",
+            "falken_a326u_a13": "Android 13 | com.samsung.android.honeyboard | 1 row",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.honeyboard | 1 row",
+            "samsunga53_a14": "Android 14 | com.samsung.android.honeyboard | 1 row",
+            "sharon_a13": "Android 13 | com.samsung.android.honeyboard | 1 row",
+            "sharon_a14": "Android 14 | com.samsung.android.honeyboard vc 560051300 | 1 row",
+            "adams_ss135dl_a13": "Android 13 | 0 rows",
+            "s20fe_a13": "Android 13 | 0 rows",
+            "samsungs20_a13": "Android 13 | 0 rows",
         },
     }
 }
 
 import os
+import re
 
+from scripts.android_memory import java_serial
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, logfunc
 
-CLIPBOARD_FOLDERS = ('clipboard', 'semclipboard')
-
-def _usable(value):
-    """Whether a recorded time is a nonzero, finite number."""
-    return isinstance(value, (int, float)) and value != 0 and value == value and abs(value) != float('inf')
-
-
-def _file_times(seeker, path):
-    """(UTC seconds, reading with no zone) the input records for a staged file.
-
-    The staged copy's own time is not used: for a FAT, exFAT or DOS-only zip reading it is
-    that reading placed in the examiner's time zone.
-    """
-    infos = getattr(seeker, 'file_infos', None) or {}
-    windows = str(path).replace('/', '\\')
-    bare = windows.removeprefix('\\\\?\\')
-    info = next((infos[name] for name in (str(path), windows, bare, '\\\\?\\' + bare)
-                 if name in infos), None)
-    times = getattr(info, 'times', None)
-    modified = getattr(times, 'modified', None)
-    if _usable(modified):
-        return modified, ''
-    # a reading with no zone comes before the older field, which is never read as its UTC time
-    reading = getattr(times, 'modified_no_zone', None)
-    if reading:
-        return None, reading
-    modified = getattr(info, 'modification_date', None)
-    if _usable(modified):
-        return modified, ''
-    return None, ''
+# The system clipboard folder, or the copy Samsung Keyboard keeps in its own data folder.
+STORE = re.compile(r'(?:^|/)(?:user)?data/((?:sem)?clipboard)/'
+                   r'|(com\.samsung\.android\.honeyboard/clipboard/remote_send)/')
+THUMBNAIL = '_thum.jpg'
+PICTURES = ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.bmp')
+# Text fields of the clip classes seen on the test images, and the fields that are not content.
+TEXT_FIELDS = ('mValue', 'mPlainText')
+OTHER_FIELDS = {'@class', '@data', 'mClipId', 'mLabel', 'mHtml', 'mImagePath', 'mInitBaseValue',
+                'mContentUriString', 'mExtraDataPath', *TEXT_FIELDS}
+PER_USER_RANGE = 100000
 
 
-def recorded_modtime(seeker, file_found):
-    """(UTC modification time or '', reading with no zone or '') for a staged file."""
-    recorded, no_zone = _file_times(seeker, file_found)
-    return (convert_unix_ts_to_utc(recorded) if recorded else ''), no_zone
+def _uid_packages(path):
+    """{uid: [package]} from packages.list, whose lines start with the package name and its uid."""
+    packages = {}
+    with open(path, encoding='utf-8', errors='replace') as handle:
+        for line in handle:
+            parts = line.split()
+            if len(parts) > 1 and parts[1].isdigit():
+                packages.setdefault(int(parts[1]), []).append(parts[0])
+    return packages
 
 
-def triage_text(file_found):
-    output = ''
-    with open(file_found,'r' ,encoding="utf8", errors="backslashreplace") as file:
-        counter = 0
-        for f in file:
-            counter = counter + 1
-            if counter == 8:
-                output = output + (f[20:])
-            elif counter > 8:
-                output = output + (f)
-        
-        if not output:
-            counter = 0
-            file.seek(0)
-            for f in file:
-                counter = counter + 1
-                if counter == 7:
-                    output = output + (f[91:])
-                elif counter > 7:
-                    output = output + (f)
-    
-    return str(output.rstrip())
+def _read_clip(path):
+    """The clip object of a clip file as a dictionary, or None when the file is not one."""
+    with open(path, 'rb') as handle:
+        data = handle.read()
+    if not data.startswith(java_serial.MAGIC):
+        return None
+    return next((item for item in java_serial.loads(data) if isinstance(item, dict)), None)
+
+
+def _kind(clip):
+    """'Text' for com.samsung...SemTextClipData; any other class name as stored."""
+    name = str(clip.get('@class') or '').rsplit('.', 1)[-1]
+    match = re.fullmatch(r'Sem(\w+?)ClipData', name)
+    return match.group(1) if match else name
+
+
+def _text(clip):
+    for field in TEXT_FIELDS:
+        if isinstance(clip.get(field), str) and clip[field]:
+            return clip[field]
+    # A clip class not seen on the test images: show every other text it holds with its field name.
+    return '\n'.join(f'{field}: {value}' for field, value in clip.items()
+                     if field not in OTHER_FIELDS and isinstance(value, str) and value)
+
+
+def _string(clip, field):
+    return clip[field] if isinstance(clip.get(field), str) else ''
+
+
+def _picture(path):
+    return check_in_media(path, name=os.path.basename(path)) or ''
+
 
 @artifact_processor
 def clipboard(context):
-    files_found = context.get_files_found()
-    seeker = context.get_seeker()
     data_list = []
-    for file_found in files_found:
-        if file_found.endswith('.DS_Store'):
-            pass
-        else:
-            if os.path.isfile(file_found):
-                folders = str(context.get_relative_path(file_found)).replace('\\', '/').lower().split('/')[:-2]
-                if not any(folder in CLIPBOARD_FOLDERS for folder in folders):
-                    logfunc(f'Clipboard Data: skipped {context.get_relative_path(file_found)}, '
-                            'no folder in its path is named clipboard or semclipboard')
-                    continue
-                dirname = os.path.dirname(file_found)
-                matching = [s for s in files_found if dirname in s]
-                if len(matching) > 1:
-                    if file_found.endswith('clip'):
-                        pass
-                    else:
-                        media = check_in_media(file_found, name=os.path.basename(file_found)) or ''
-                        path = context.get_relative_path(file_found)
-                        modtime, no_zone = recorded_modtime(seeker, file_found)
-                        data_list.append((modtime, no_zone, '', media, path))
-                else:
-                    #print('Outside of Matching')
-                    path = context.get_relative_path(file_found)
-                    textdata = triage_text(file_found)
-                    modtime, no_zone = recorded_modtime(seeker, file_found)
-                    data_list.append((modtime, no_zone, textdata, '', path))
+    source_paths = []
+    packages = {}
+    folders = {}
 
-    data_headers = (('Modified Time','datetime'), 'Modified (no zone, as stored)', 'Data', ('Media','media'), 'Path')
-    return data_headers, data_list, file_found
+    for file_found in unique_files(context):
+        file_found = str(file_found)
+        if os.path.isdir(file_found):
+            continue
+        name = os.path.basename(file_found)
+        if name == 'packages.list':
+            packages = packages or _uid_packages(file_found)
+            continue
+        store = STORE.search(str(context.get_relative_path(file_found)).replace('\\', '/'))
+        if store:
+            folders.setdefault((os.path.dirname(file_found), store.group(1) or store.group(2)), {})[name] = file_found
+
+    for (_folder, store), files in folders.items():
+        clip = None
+        clip_path = files.get('clip')
+        if clip_path:
+            try:
+                clip = _read_clip(clip_path)
+            except (OSError, java_serial.Error) as error:
+                logfunc(f'Clipboard Data: {context.get_relative_path(clip_path)} was not read: {error}')
+        pictures = {name: path for name, path in files.items() if name.lower().endswith(PICTURES)}
+
+        if clip is not None:
+            image_name = _string(clip, 'mImagePath').rsplit('/', 1)[-1]
+            picture = pictures.get(image_name) or pictures.get(image_name + THUMBNAIL) if image_name else None
+            uid = clip.get('mCallerUid')
+            app, user = '', android_user(context.get_relative_path(clip_path))
+            if isinstance(uid, int):
+                user = str(uid // PER_USER_RANGE)
+                names = packages.get(uid) or packages.get(uid % PER_USER_RANGE) or []
+                app = names[0] if len(names) == 1 else ''
+            copied = clip.get('mTimestamp')
+            data_list.append((
+                convert_unix_ts_to_utc(copied) if isinstance(copied, int) and copied > 0 else '',
+                _kind(clip), _text(clip), _picture(picture) if picture else '', image_name, app,
+                uid if uid is not None else '', _string(clip, 'mHtml'), user, store))
+            source_paths.append(clip_path)
+            for name in (image_name, image_name + THUMBNAIL):
+                pictures.pop(name, None)
+
+        for name, path in pictures.items():
+            if name.endswith(THUMBNAIL) and name[:-len(THUMBNAIL)] in pictures:
+                continue
+            data_list.append(('', '', '', _picture(path), name, '', '', '',
+                              android_user(context.get_relative_path(path)), store))
+            source_paths.append(path)
+
+    data_headers = (('Copied Time', 'datetime'), 'Kind', 'Text', ('Picture', 'media'), 'Picture File Name',
+                    'Caller App', 'Caller UID', 'HTML (as stored)', 'Android User', 'Clipboard Folder')
+    return data_headers, data_list, '\n'.join(source_paths)

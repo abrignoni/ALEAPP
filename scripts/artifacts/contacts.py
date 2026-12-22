@@ -1,95 +1,125 @@
-# pylint: disable=W0611,W0612,W0718
 __artifacts_v2__ = {
     "contacts": {
         "name": "Contacts",
-        "description": "Phone numbers and email addresses in the Android contacts database, one row per number or address with the contact's display name",
-        "author": "Mark McKinnon",
+        "description": "Contact records in the Android contacts database with their phone numbers and email addresses "
+                       "and the account or app each record belongs to",
+        "author": "Mark McKinnon, @AlexisBrignoni, Claude",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "Reads the files named contacts2.db or contacts.db. Only data rows whose mimetype is phone_v2 or email_v2 are reported; other data rows of a contact are not.",
+        "notes": "Reads contacts2.db and contacts.db. One row per phone number or email address of each raw "
+                 "contact, and one row for a raw contact that has neither, which is how a chat app's own "
+                 "record of a person can look: 66 of the 285 rows on the images in sample_data. Android joins "
+                 "the raw contacts it takes to be one person, so a person can have several rows, one or more "
+                 "per account. Display Name is the name of the joined contact. Account Type and Account Name "
+                 "are the accounts row each raw contact points to, as stored; a blank pair means the database "
+                 "names no account for it (3 rows). Contact Last Updated is contact_last_updated_timestamp of "
+                 "the joined contact, in Unix milliseconds. Android documents it as the last update to any "
+                 "data of the contact, including deletes and inserts of underlying data "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/provider/ContactsContract.java#L1076-L1081), "
+                 "so it is not the time the contact was added. On pixel7a_a14 it held one value on all 33 "
+                 "rows. Other details a contact can hold (postal addresses, notes, chat app profile links, "
+                 "photos) and the deleted_contacts table, which holds only an id and a time, are not reported.",
         "paths": ('*/com.android.providers.contacts/databases/contact*', '*/com.samsung.android.providers.contacts/databases/contact*'),
         "output_types": ["html","tsv","lava"],
         "artifact_icon": "users",
         "sample_data": {
-            "anne_a15": "Android 15 | com.samsung.android.providers.contacts | 9 rows",
+            "anne_a15": "Android 15 | com.samsung.android.providers.contacts | 11 rows",
+            "cookbook_a11": "Android 11 | com.samsung.android.providers.contacts | 21 rows",
             "galaxys10_a10": "Android 10 | com.samsung.android.providers.contacts | 3 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.android.providers.contacts | 2 rows",
-            "kevin_pocox7_a15": "Android 15 | com.android.providers.contacts | 19 rows",
-            "pixel7a_a14": "Android 14 | com.android.providers.contacts | 16 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.providers.contacts | 13 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.contacts | 4 rows",
             "samsungs20_a13": "Android 13 | com.samsung.android.providers.contacts | 6 rows",
-            "sharon_a14": "Android 14 | com.samsung.android.providers.contacts | 31 rows",
-            "russell_pixel6a_a13": "Android 13 | com.android.providers.contacts | 4 rows",
-            "userb2_a13": "Android 13 | com.android.providers.contacts | 0 rows",
+            "sharon_a13": "Android 13 | com.samsung.android.providers.contacts | 32 rows",
+            "sharon_a14": "Android 14 | com.samsung.android.providers.contacts | 53 rows",
+            "adams_ss135dl_a13": "Android 13 | com.samsung.android.providers.contacts | 7 rows",
+            "falken_a326u_a13": "Android 13 | com.samsung.android.providers.contacts | 11 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.android.providers.contacts | 11 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.android.providers.contacts | 4 rows",
+            "kevin_pocox7_a15": "Android 15 | com.android.providers.contacts | 25 rows",
+            "pixel3_a12": "Android 12 | com.android.providers.contacts | 18 rows",
+            "pixel7a_a14": "Android 14 | com.android.providers.contacts | 33 rows",
+            "russell_a14": "Android 14 | com.android.providers.contacts | 26 rows",
+            "russell_pixel6a_a13": "Android 13 | com.android.providers.contacts | 5 rows",
+            "emu_a15_oss_v10": "Android 15 | com.android.providers.contacts | 2 rows",
         },
     }
 }
 
 import os
-import datetime
+import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, does_column_exist_in_db, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, does_column_exist_in_db,
+                               logfunc, open_sqlite_db_readonly)
+
+PHONE = 'vnd.android.cursor.item/phone_v2'
+EMAIL = 'vnd.android.cursor.item/email_v2'
+
+
+def _query(file_name):
+    """The contacts query for the columns this database has."""
+    def has(table, column):
+        return does_column_exist_in_db(file_name, table, column)
+
+    updated = 'contacts.contact_last_updated_timestamp' if has('contacts', 'contact_last_updated_timestamp') else 'NULL'
+    name, name_join = 'raw_contacts.display_name', ''
+    if has('contacts', 'name_raw_contact_id'):
+        name = 'COALESCE(name_raw_contact.display_name, raw_contacts.display_name)'
+        name_join = 'LEFT JOIN raw_contacts AS name_raw_contact ON name_raw_contact._id = contacts.name_raw_contact_id'
+    if has('raw_contacts', 'account_id'):
+        account = 'accounts.account_type, accounts.account_name'
+        account_join = 'LEFT JOIN accounts ON accounts._id = raw_contacts.account_id'
+    elif has('raw_contacts', 'account_type'):
+        account, account_join = 'raw_contacts.account_type, raw_contacts.account_name', ''
+    else:
+        account, account_join = 'NULL, NULL', ''
+    return f'''
+        SELECT {updated}, {name} AS contact_name, details.mimetype, details.data1, {account}
+          FROM raw_contacts
+          JOIN contacts ON contacts._id = raw_contacts.contact_id
+          {name_join}
+          {account_join}
+          LEFT JOIN (SELECT data._id AS data_id, data.raw_contact_id, data.data1, mimetypes.mimetype
+                       FROM data JOIN mimetypes ON mimetypes._id = data.mimetype_id
+                      WHERE mimetypes.mimetype IN ('{PHONE}', '{EMAIL}')) AS details
+                 ON details.raw_contact_id = raw_contacts._id
+         ORDER BY contact_name, contacts._id, raw_contacts._id, details.data_id'''
+
 
 @artifact_processor
 def contacts(context):
-    files_found = unique_files(context)
-
-    source_file = ''
     data_list = []
-    source_paths = set()
+    source_paths = []
 
-    for file_found in files_found:
-        
+    for file_found in unique_files(context):
         file_name = str(file_found)
-        if not os.path.basename(file_name) == 'contacts2.db' and \
-           not os.path.basename(file_name) == 'contacts.db': # skip -journal and other files
+        if os.path.basename(file_name) not in ('contacts2.db', 'contacts.db'):  # skip -journal and other files
             continue
-
-        source_file = context.get_relative_path(file_name)
-        source_paths.add(source_file)
-
+        relative = context.get_relative_path(file_name)
+        source_paths.append(file_name)
         db = open_sqlite_db_readonly(file_name)
-        cursor = db.cursor()
+        if db is None:
+            continue
         try:
-            if does_column_exist_in_db(file_name, 'contacts', 'name_raw_contact_id'):
-                cursor.execute('''
-                    SELECT mimetype, data1, name_raw_contact.display_name AS display_name
-                      FROM raw_contacts JOIN contacts ON (raw_contacts.contact_id=contacts._id)
-                      JOIN raw_contacts AS name_raw_contact ON(name_raw_contact_id=name_raw_contact._id) 
-                      LEFT OUTER JOIN data ON (data.raw_contact_id=raw_contacts._id) 
-                      LEFT OUTER JOIN mimetypes ON (data.mimetype_id=mimetypes._id) 
-                     WHERE mimetype = 'vnd.android.cursor.item/phone_v2' OR mimetype = 'vnd.android.cursor.item/email_v2'
-                     ORDER BY name_raw_contact.display_name ASC, raw_contacts.rowid, contacts.rowid, name_raw_contact.rowid, data.rowid, mimetypes.rowid;''')
-            else:
-                cursor.execute('''
-                    SELECT mimetype, data1, raw_contacts.display_name AS display_name
-                      FROM raw_contacts JOIN contacts ON (raw_contacts.contact_id=contacts._id)
-                      LEFT OUTER JOIN data ON (data.raw_contact_id=raw_contacts._id)
-                      LEFT OUTER JOIN mimetypes ON (data.mimetype_id=mimetypes._id)
-                      WHERE mimetype = 'vnd.android.cursor.item/phone_v2' OR mimetype = 'vnd.android.cursor.item/email_v2'
-                     ORDER BY raw_contacts.display_name ASC;''')
+            rows = db.execute(_query(file_name)).fetchall()
+        except sqlite3.Error as error:
+            logfunc(f'Contacts query error for {relative}: {error}')
+            rows = []
+        finally:
+            db.close()
+        user = android_user(relative)
+        for updated, name, mimetype, value, account_type, account_name in rows:
+            data_list.append((
+                convert_unix_ts_to_utc(updated) if updated else '',
+                name,
+                value if mimetype == PHONE else '',
+                value if mimetype == EMAIL else '',
+                account_type or '',
+                account_name or '',
+                user))
 
-            all_rows = cursor.fetchall()
-            usageentries = len(all_rows)
-            if usageentries > 0:
-                for row in all_rows:
-                    phoneNumber = None
-                    emailAddr = None
-                    if row[0] == "vnd.android.cursor.item/phone_v2":
-                        phoneNumber = row[1]                                      
-                    else:
-                        emailAddr = row[1]
-
-                    data_list.append((row[0], row[1], row[2], phoneNumber, emailAddr, source_file))
-            
-        except Exception as e:
-            logfunc(f'Contacts query error for {source_file}: {e}')
-            usageentries = 0
-            
-        db.close()
-    
-    data_headers = ('Mimetype','Data 1', 'Display Name', 'Phone Number', 'Email Address', 'Source File') # Don't remove the comma, that is required to make this a tuple as there is only 1 element
-    return data_headers, data_list, '\n'.join(sorted(source_paths))
+    data_headers = (('Contact Last Updated', 'datetime'), 'Display Name', ('Phone Number', 'phonenumber'),
+                    'Email Address', 'Account Type (as stored)', 'Account Name (as stored)', 'Android User')
+    return data_headers, data_list, '\n'.join(source_paths)
