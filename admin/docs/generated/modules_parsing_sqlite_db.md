@@ -315,6 +315,8 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | contacts |
 | coverMe |
 | deviceHealthServices_Battery |
+| deviceHealthServices_Events |
+| discordActivity |
 | discordApiCache |
 | discordChats |
 | disneyPlus |
