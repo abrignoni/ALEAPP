@@ -2,49 +2,76 @@ __artifacts_v2__ = {
     "get_chromeMediaHistorySessions": {
         "name": "Chromium - Media History - Sessions",
         "description": "Parses Media History playback sessions from Chromium Based Browsers",
-        "author": "Kevin Pagano (@stark4n6)",
+        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Claude",
         "creation_date": "2021-01-26",
-        "last_update_date": "2021-01-26",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
+        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 21 "
+                 "images run, and its playback, playbackSession and origin tables were empty on each, so the "
+                 "columns have not been seen filled. Browser Name comes from the app package by a text match: "
+                 "brave, microsoft (shown as Edge), opera and android.chrome. The app_sbrowser folder is shown "
+                 "as Samsung Internet. A store in an app_webview folder is shown by its package name, also "
+                 "when the package is a browser's. Any other app is shown by its package name, or Unknown when "
+                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
+                 "file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
         "artifact_icon": "photo",
         "sample_data": {
             "galaxys10_a10": "Android 10 | com.android.chrome vc 438910534 | 0 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
         },
     },
     "get_chromeMediaHistoryPlaybacks": {
         "name": "Chromium - Media History - Playbacks",
         "description": "Parses Media History playbacks from Chromium Based Browsers",
-        "author": "Kevin Pagano (@stark4n6)",
+        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Claude",
         "creation_date": "2021-01-26",
-        "last_update_date": "2021-01-26",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
+        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 21 "
+                 "images run, and its playback, playbackSession and origin tables were empty on each, so the "
+                 "columns have not been seen filled. Browser Name comes from the app package by a text match: "
+                 "brave, microsoft (shown as Edge), opera and android.chrome. The app_sbrowser folder is shown "
+                 "as Samsung Internet. A store in an app_webview folder is shown by its package name, also "
+                 "when the package is a browser's. Any other app is shown by its package name, or Unknown when "
+                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
+                 "file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
         "artifact_icon": "photo",
         "sample_data": {
             "galaxys10_a10": "Android 10 | com.android.chrome vc 438910534 | 0 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
         },
     },
     "get_chromeMediaHistoryOrigins": {
         "name": "Chromium - Media History - Origins",
         "description": "Parses Media History origins from Chromium Based Browsers",
-        "author": "Kevin Pagano (@stark4n6)",
+        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Claude",
         "creation_date": "2021-01-26",
-        "last_update_date": "2021-01-26",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
+        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 21 "
+                 "images run, and its playback, playbackSession and origin tables were empty on each, so the "
+                 "columns have not been seen filled. Browser Name comes from the app package by a text match: "
+                 "brave, microsoft (shown as Edge), opera and android.chrome. The app_sbrowser folder is shown "
+                 "as Samsung Internet. A store in an app_webview folder is shown by its package name, also "
+                 "when the package is a browser's. Any other app is shown by its package name, or Unknown when "
+                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
+                 "file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
         "artifact_icon": "photo",
         "sample_data": {
             "galaxys10_a10": "Android 10 | com.android.chrome vc 438910534 | 0 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
         },
     }
 }
@@ -52,21 +79,19 @@ __artifacts_v2__ = {
 import sqlite3
 
 from scripts.ilapfuncs import logfunc, open_sqlite_db_readonly, artifact_processor, convert_human_ts_to_utc
-from scripts.artifacts.chrome import get_browser_name
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.chrome import browser_label
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 
-def _media_history_files(files_found):
-    for file_found in files_found:
+def _media_history_files(context):
+    for file_found in unique_files(context):
         file_found = str(file_found)
         if not file_found.endswith('Media History'):
             continue  # Skip all other files
-        browser_name = get_browser_name(file_found)
-        if file_found.find('app_sbrowser') >= 0:
-            browser_name = 'Browser'
-        elif file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
+        if 'app_sbrowser' not in file_found and '.magisk' in file_found and 'mirror' in file_found:
             continue  # Skip sbin/.magisk/mirror/data/.. , it should be duplicate data
-        yield file_found, browser_name
+        browser_name = browser_label(file_found)
+        yield file_found, browser_name, android_user(context.get_relative_path(file_found))
 
 
 def _media_history_rows(file_found, browser_name, query):
@@ -93,15 +118,14 @@ def _media_history_rows(file_found, browser_name, query):
 
 @artifact_processor
 def get_chromeMediaHistorySessions(context):
-    files_found = unique_files(context)
     all_data = []
     data_headers = ['Last Updated', 'Origin ID', 'URL', 'Position', 'Duration', 'Title', 'Artist', 'Album', 'Source Title']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
-    all_data_headers = lava_data_headers + ['Browser Name']
+    all_data_headers = lava_data_headers + ['Browser Name', 'Android User']
     report_files = []
 
-    for file_found, browser_name in _media_history_files(files_found):
+    for file_found, browser_name, user in _media_history_files(context):
         all_rows = _media_history_rows(file_found, browser_name, '''
         select
         datetime(last_updated_time_s-11644473600, 'unixepoch') as last_updated_time_s,
@@ -124,7 +148,7 @@ def get_chromeMediaHistorySessions(context):
             for row in all_rows:
                 data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3],row[4],row[5],row[6],row[7],row[8]))
 
-            data_list = [row + (browser_name,) for row in data_list]
+            data_list = [row + (browser_name, user) for row in data_list]
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Media History - Sessions data available')
@@ -134,15 +158,14 @@ def get_chromeMediaHistorySessions(context):
 
 @artifact_processor
 def get_chromeMediaHistoryPlaybacks(context):
-    files_found = unique_files(context)
     all_data = []
     data_headers = ['Last Updated', 'ID', 'Origin ID', 'URL', 'Watch Time', 'Has Audio', 'Has Video']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
-    all_data_headers = lava_data_headers + ['Browser Name']
+    all_data_headers = lava_data_headers + ['Browser Name', 'Android User']
     report_files = []
 
-    for file_found, browser_name in _media_history_files(files_found):
+    for file_found, browser_name, user in _media_history_files(context):
         all_rows = _media_history_rows(file_found, browser_name, '''
         select
             datetime(last_updated_time_s-11644473600, 'unixepoch') as last_updated_time_s,
@@ -169,7 +192,7 @@ def get_chromeMediaHistoryPlaybacks(context):
             for row in all_rows:
                 data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3],row[4],row[5],row[6]))
 
-            data_list = [row + (browser_name,) for row in data_list]
+            data_list = [row + (browser_name, user) for row in data_list]
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Media History - Playbacks data available')
@@ -179,15 +202,14 @@ def get_chromeMediaHistoryPlaybacks(context):
 
 @artifact_processor
 def get_chromeMediaHistoryOrigins(context):
-    files_found = unique_files(context)
     all_data = []
     data_headers = ['Last Updated', 'ID', 'Origin', 'Aggregate Watchtime']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
-    all_data_headers = lava_data_headers + ['Browser Name']
+    all_data_headers = lava_data_headers + ['Browser Name', 'Android User']
     report_files = []
 
-    for file_found, browser_name in _media_history_files(files_found):
+    for file_found, browser_name, user in _media_history_files(context):
         all_rows = _media_history_rows(file_found, browser_name, '''
         select
             datetime(last_updated_time_s-11644473600, 'unixepoch') as last_updated_time_s,
@@ -205,7 +227,7 @@ def get_chromeMediaHistoryOrigins(context):
             for row in all_rows:
                 data_list.append((convert_human_ts_to_utc(row[0]),row[1],row[2],row[3]))
 
-            data_list = [row + (browser_name,) for row in data_list]
+            data_list = [row + (browser_name, user) for row in data_list]
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Media History - Origins data available')

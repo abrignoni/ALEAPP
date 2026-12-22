@@ -32,16 +32,16 @@ class PredictorMirrorObservationsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=pathlib.Path(folder);files=make_fixture(root)
             headers,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,[pathlib.Path(str(files[1])+'-wal'),*files]))
-            self.assertEqual(headers[-1],'Source File');self.assertEqual(len(rows),5)
+            self.assertEqual(headers[-2:],['Browser Package','Android User']);self.assertEqual(len(rows),5)
             self.assertEqual(sources.splitlines(),list(map(str,files)))
             self.assertEqual([r[0] for r in rows],['ordinary','mirror','wal','browser','ordinary'])
-            self.assertEqual(rows[0][:5],rows[-1][:5]);self.assertNotEqual(rows[0][-1],rows[-1][-1])
-            self.assertEqual(rows[3][4],'Browser')
+            self.assertEqual(rows[0],rows[-1]);self.assertEqual(rows[3][4],'Samsung Internet')
+            expected=[]
             for path in files:
-                db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True);expected=db.execute('SELECT * FROM network_action_predictor').fetchall();db.close()
-                self.assertEqual([r[:4] for r in rows if r[-1]==str(path.relative_to(root))],expected)
-            headers,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,[files[1]]))
-            self.assertNotIn('Source File',headers);self.assertEqual(len(rows),2);self.assertEqual(sources,str(files[1]))
+                db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True);expected+=db.execute('SELECT * FROM network_action_predictor').fetchall();db.close()
+            self.assertEqual([r[:4] for r in rows],expected)
+            _,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,[files[1]]))
+            self.assertEqual(len(rows),2);self.assertEqual(sources,str(files[1]))
 
     def test_host_stage_keywords_do_not_change_evidence_selection(self):
         with tempfile.TemporaryDirectory() as folder:
