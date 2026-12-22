@@ -1,0 +1,208 @@
+__artifacts_v2__ = {
+    "uri_permission_history_dumpsys": {
+        "name": "Android URI Permission History (dumpsys)",
+        "description": "The add and remove history of URI permissions from a saved 'dumpsys activity permissions' "
+                       "capture: when a grant was added or removed, for which UID and URI, and which package granted it.",
+        "author": "Muhammad Umair Aslam, Claude",
+        "creation_date": "2026-12-14",
+        "last_update_date": "2026-12-21",
+        "requirements": "none",
+        "category": "Installed Apps",
+        "notes": "Reads a text file that holds the output of 'adb shell dumpsys activity permissions', either saved on its "
+                 "own or as one section of a longer dumpsys file (any file whose path contains 'dumpsys'). The section "
+                 "starts at the line that begins with ACTIVITY MANAGER URI PERMISSIONS, wherever in the file that is, and "
+                 "ends at the first later non-blank line that is not indented, because every line of the section except "
+                 "the header is indented in the captures this was written from; a file with a different layout was not "
+                 "tested. UTF-8 and UTF-16 files are both read, because PowerShell redirection writes UTF-16. One row is "
+                 "one 'Uri Permission History' line: '+' (Add) or '-' (Remove), the UID, the URI, and for adds the "
+                 "granting package. 'Time (device local, as printed)' is the text in the file, which carries no time zone "
+                 "and is not converted. 'Receiving Package' is taken from the 'UID n holds' part of the same section when "
+                 "that UID appears there, and is blank otherwise. The history is kept in memory, so it holds what the "
+                 "system recorded since it started and is not a complete record. Evidence tier: the format was read from "
+                 "captures of three phones (Samsung A05, Android 15; Samsung A06, Android 16; Xiaomi Redmi A3x, Android "
+                 "16, whose capture had no history section). On the A05 the history was empty after a reboot in one "
+                 "observation; this was not repeated. A whole-device dumpsys file with the section deep inside it was "
+                 "tested only with a synthetic file built around one of those captures. The format of other Android "
+                 "versions was not tested.",
+        "paths": ('*dumpsys*',),
+        "output_types": "standard",
+        "artifact_icon": "clock",
+    },
+    "uri_permissions_live_dumpsys": {
+        "name": "Android Live URI Permissions (dumpsys)",
+        "description": "The URI permissions listed in a saved 'dumpsys activity permissions' capture, whichever app "
+                       "holds them, with the persisted and persistable flags as stored.",
+        "author": "Muhammad Umair Aslam, Claude",
+        "creation_date": "2026-12-20",
+        "last_update_date": "2026-12-21",
+        "requirements": "none",
+        "category": "Installed Apps",
+        "notes": "Reads the same section as Android URI Permission History (dumpsys), under the same rules for finding it. "
+                 "One row is one UriPermission listed under 'UID n holds', for any app. 'Receiving Package' is the "
+                 "targetPkg of that permission and 'Granting Package' its sourcePkg. 'Persistable (as stored)' and "
+                 "'Persisted (as stored)' are the values from the 'mode=... persistable=... persisted=...' line; "
+                 "'Persisted State' reads 'Persisted' when the stored persisted value is not zero. A permission with "
+                 "persisted 0x0 has no persisted time, and none of that kind appeared in urigrants.xml in the files "
+                 "tested. 'Persisted Create (UTC)' is persistedCreate in milliseconds since 1970-01-01 UTC and is blank "
+                 "when the permission is not persisted. 'Scope' is 'URI and everything below it' when the capture shows "
+                 "[prefix] after the URI, otherwise 'One URI'. 'URI Form', 'Provider' and 'Document ID' are read from the "
+                 "URI as in URI Permission Grants. Evidence tier: the format was read from captures of a Samsung A05 "
+                 "(Android 15), a Samsung A06 (Android 16) and a Xiaomi Redmi A3x (Android 16), taken as the shell "
+                 "user; a long whole-device file was tested only with a synthetic one. In the A05 capture used for the "
+                 "test case, 'Scope' was 'One URI' on all 7 rows, 'Persistable (as stored)' and 'Persisted (as stored)' "
+                 "held the same value on every row, and 'Persisted Create (UTC)' was filled on 1 of the 7 rows, so those "
+                 "columns show no contrast in that capture. On the A06 a grant whose file the "
+                 "user had already deleted was still listed as persisted (2026-12-20, one run). A row shows that the "
+                 "system held a permission when the capture was taken. It does not show that the receiving app opened "
+                 "or changed the file.",
+        "paths": ('*dumpsys*',),
+        "output_types": "standard",
+        "artifact_icon": "key",
+    },
+}
+
+import os
+import re
+
+from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.uriPermissionGrants import _access, _utc_ms, split_uri
+from scripts.ilapfuncs import artifact_processor, logfunc
+
+_HEADER = 'ACTIVITY MANAGER URI PERMISSIONS'
+_UID_HOLDS = re.compile(r'^\s*\* UID (\d+) holds:')
+_PERMISSION = re.compile(r'^\s*UriPermission\{\w+ (\S+) \[user (\d+)\]( \[prefix\])?\}')
+_SOURCE = re.compile(r'sourcePkg=(\S+)')
+_MODE_LINE = re.compile(r'mode=(0x[0-9a-fA-F]+) owned=(0x[0-9a-fA-F]+) global=(0x[0-9a-fA-F]+) '
+                        r'persistable=(0x[0-9a-fA-F]+) persisted=(0x[0-9a-fA-F]+)')
+_TARGET = re.compile(r'targetPkg=(\S+)')
+_CREATE = re.compile(r'persistedCreate=(\d+)')
+_HISTORY = re.compile(r'^\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}): ([+-])(\d+)(?:<\d+>|\[\d+\])\s+(\S+) \[user (\d+)\]'
+                      r'(?:<-(\S+))?')
+
+
+def _encoding(path):
+    """utf-16 when the file starts with a byte order mark or NUL bytes, otherwise utf-8."""
+    with open(path, 'rb') as handle:
+        start = handle.read(200)
+    if start[:2] in (b'\xff\xfe', b'\xfe\xff') or b'\x00' in start:
+        return 'utf-16'
+    return 'utf-8-sig'
+
+
+def _sections(path):
+    """The lines of each URI permissions section in the file, read one line at a time.
+
+    A section starts at a line that begins with the header and ends at the first later
+    non-blank line that is not indented.
+    """
+    section = None
+    with open(path, 'r', encoding=_encoding(path), errors='replace', newline=None) as handle:
+        for line in handle:
+            text = line.rstrip('\r\n')
+            if section is not None:
+                if not text.strip() or text[:1].isspace():
+                    section.append(text)
+                    continue
+                yield section
+                section = None
+            if text.strip('\ufeff \t').startswith(_HEADER):
+                section = []
+    if section is not None:
+        yield section
+
+
+def _parse_section(lines):
+    """(history lines, live grants, uid->package) from the lines of one section."""
+    uid_package, live, history = {}, [], []
+    uid, current = None, None
+    in_history = False
+    for line in lines:
+        if 'Uri Permission History' in line:
+            in_history = True
+            continue
+        if in_history:
+            match = _HISTORY.match(line)
+            if match:
+                stamp, sign, history_uid, uri, _, source = match.groups()
+                history.append((stamp, sign, history_uid, uri, source or ''))
+            continue
+        match = _UID_HOLDS.match(line)
+        if match:
+            uid, current = match.group(1), None
+            continue
+        match = _PERMISSION.match(line)
+        if match:
+            current = {'uid': uid, 'uri': match.group(1), 'package': '', 'create': '', 'prefix': bool(match.group(3)),
+                       'source': '', 'mode': '', 'persistable': '', 'persisted': ''}
+            live.append(current)
+            continue
+        if current is not None:
+            target = _TARGET.search(line)
+            if target:
+                current['package'] = target.group(1)
+                if uid is not None:
+                    uid_package.setdefault(uid, target.group(1))
+            source = _SOURCE.search(line)
+            if source:
+                current['source'] = source.group(1)
+            modes = _MODE_LINE.search(line)
+            if modes:
+                current['mode'], _, _, current['persistable'], current['persisted'] = modes.groups()
+            create = _CREATE.search(line)
+            if create:
+                current['create'] = create.group(1)
+    return history, live, uid_package
+
+
+def _captures(context, label):
+    """[(path, history, live, uid->package)] for every section found in the matched files."""
+    found = []
+    for file_found in unique_files(context):
+        path = str(file_found)
+        if os.path.isdir(path):
+            continue
+        try:
+            sections = list(_sections(path))
+        except OSError as error:
+            logfunc(f'{label}: could not read {os.path.basename(path)}: {type(error).__name__}')
+            continue
+        for section in sections:
+            found.append((path,) + _parse_section(section))
+    return found
+
+
+@artifact_processor
+def uri_permission_history_dumpsys(context):
+    data_headers = ('Time (device local, as printed)', 'Event', 'UID', 'Receiving Package', 'Granting Package', 'URI')
+    data_list, sources = [], []
+    for path, history, _, uid_package in _captures(context, 'Android URI Permission History'):
+        if path not in sources:
+            sources.append(path)
+        for stamp, sign, uid, uri, source in history:
+            data_list.append((stamp, 'Add' if sign == '+' else 'Remove', uid, uid_package.get(uid, ''), source, uri))
+    return data_headers, data_list, '\n'.join(sources)
+
+
+@artifact_processor
+def uri_permissions_live_dumpsys(context):
+    data_headers = ('UID', 'Receiving Package', 'Granting Package', ('Persisted Create (UTC)', 'datetime'), 'Scope',
+                    'URI Form', 'Provider', 'Document ID', 'URI', 'Access', 'Persisted State',
+                    'Persistable (as stored)', 'Persisted (as stored)')
+    data_list, sources = [], []
+    for path, _, live, _ in _captures(context, 'Android Live URI Permissions'):
+        if path not in sources:
+            sources.append(path)
+        for grant in live:
+            form, provider, document_id = split_uri(grant['uri'])
+            try:
+                mode_value = int(grant['mode'], 16)
+                persisted_value = int(grant['persisted'], 16)
+            except ValueError:
+                mode_value, persisted_value = None, None
+            access = '' if mode_value is None else _access(mode_value)
+            state = '' if persisted_value is None else ('Persisted' if persisted_value else 'Not persisted')
+            created = _utc_ms(grant['create']) if grant['create'] else ''
+            data_list.append((grant['uid'], grant['package'], grant['source'], created,
+                              'URI and everything below it' if grant['prefix'] else 'One URI', form, provider,
+                              document_id, grant['uri'], access, state, grant['persistable'], grant['persisted']))
+    return data_headers, data_list, '\n'.join(sources)

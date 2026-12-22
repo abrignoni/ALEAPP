@@ -4,10 +4,11 @@ __artifacts_v2__ = {
         "description": "Persisted URI permission grants Android kept in "
                        "/data/system/urigrants.xml: which app was given lasting read or write"
                        " access to which content URI, which app's content provider serves it,"
-                       " and the time the persisted access was last taken.",
-        "author": "@AlexisBrignoni, Claude",
+                       " the provider and document ID decoded from the URI, and the time the"
+                       " persisted access was last taken.",
+        "author": "@AlexisBrignoni, Claude, Muhammad Umair Aslam",
         "creation_date": "2026-11-17",
-        "last_update_date": "2026-11-17",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Read from /data/system/urigrants.xml, in ABX or plain XML (every tested "
@@ -27,7 +28,15 @@ __artifacts_v2__ = {
                  "a later rewrite of the file stores that time, so a time can be later than "
                  "the grant. 'Target Package' is the app given access (targetPkg), 'Source "
                  "Package' the app whose content provider serves the URI (sourcePkg), and "
-                 "'URI' the content URI as stored. 'Access' decodes modeFlags with the two "
+                 "'URI' the content URI as stored. 'URI Form', 'Provider' and 'Document ID' are "
+                 "read from the URI's path segments in the forms the Storage Access Framework "
+                 "documents (https://developer.android.com/guide/topics/providers/document-provider): "
+                 "tree/<id>, tree/<id>/document/<id> and document/<id> give the form 'tree', 'tree and "
+                 "document' and 'document'; any other path gives 'Other' and a blank 'Document ID'. "
+                 "'Provider' is the URI authority and 'Document ID' the percent-decoded identifier, "
+                 "which for 'tree and document' is the document's, not the tree's. These three columns "
+                 "were checked on one saved urigrants.xml from a Samsung A05 (Android 15, Chrome 155) "
+                 "and not on the 12 images listed in sample_data. 'Access' decodes modeFlags with the two "
                  "bits takePersistableModes keeps, 1 Read and 2 Write "
                  "(Intent.FLAG_GRANT_READ_URI_PERMISSION and "
                  "FLAG_GRANT_WRITE_URI_PERMISSION); any other bit is shown as other bits, and"
@@ -72,6 +81,7 @@ __artifacts_v2__ = {
 import os
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from urllib.parse import unquote, urlsplit
 
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import abxread, artifact_processor, checkabx, logfunc
@@ -109,6 +119,26 @@ def _access(value):
     return ', '.join(names)
 
 
+def split_uri(uri):
+    """(URI Form, Provider, Document ID) read from a content URI's path segments.
+
+    The path forms are the ones the Storage Access Framework documents:
+    tree/<id>, tree/<id>/document/<id> and document/<id>. Any other path is 'Other'.
+    """
+    parts = urlsplit(uri)
+    segments = [segment for segment in parts.path.split('/') if segment]
+    provider = parts.netloc
+    if parts.scheme != 'content' or not segments:
+        return 'Other', provider, ''
+    if len(segments) == 2 and segments[0] == 'tree':
+        return 'tree', provider, unquote(segments[1])
+    if len(segments) == 4 and segments[0] == 'tree' and segments[2] == 'document':
+        return 'tree and document', provider, unquote(segments[3])
+    if len(segments) == 2 and segments[0] == 'document':
+        return 'document', provider, unquote(segments[1])
+    return 'Other', provider, ''
+
+
 def _root(path):
     try:
         if checkabx(path):
@@ -123,8 +153,8 @@ def _root(path):
 @artifact_processor
 def uri_permission_grants(context):
     data_headers = (
-        ('Created', 'datetime'), 'Target Package', 'Source Package', 'URI', 'Access',
-        'Mode Flags (as stored)', 'Prefix', 'Source User', 'Target User',
+        ('Created', 'datetime'), 'Target Package', 'Source Package', 'URI', 'URI Form', 'Provider',
+        'Document ID', 'Access', 'Mode Flags (as stored)', 'Prefix', 'Source User', 'Target User',
         'Other Attributes (as stored)')
     data_list, sources = [], []
     for file_found in unique_files(context):
@@ -142,9 +172,10 @@ def uri_permission_grants(context):
             source_user = attrs.get('userHandle', attrs.get('sourceUserId', ''))
             target_user = attrs.get('userHandle', attrs.get('targetUserId', ''))
             other = '; '.join(f'{k}={v}' for k, v in attrs.items() if k not in _SHOWN)
+            form, provider, document_id = split_uri(attrs.get('uri', ''))
             data_list.append((
                 _utc_ms(attrs.get('createdTime')), attrs.get('targetPkg', ''),
-                attrs.get('sourcePkg', ''), attrs.get('uri', ''),
+                attrs.get('sourcePkg', ''), attrs.get('uri', ''), form, provider, document_id,
                 _access(attrs.get('modeFlags')), attrs.get('modeFlags', ''),
                 attrs.get('prefix', ''), source_user, target_user, other,
             ))

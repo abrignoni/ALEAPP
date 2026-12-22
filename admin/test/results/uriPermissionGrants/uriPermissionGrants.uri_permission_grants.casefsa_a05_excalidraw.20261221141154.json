@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "module_name": "uriPermissionGrants",
+    "artifact_name": "URI Permission Grants",
+    "function_name": "uri_permission_grants",
+    "case_number": "casefsa_a05_excalidraw",
+    "number_of_columns": 13,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 276,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/uriPermissionGrants/testdata.uriPermissionGrants.uri_permission_grants.casefsa_a05_excalidraw.zip",
+    "start_time": "2026-12-21T14:11:54.466250+00:00",
+    "end_time": "2026-12-21T14:11:54.525324+00:00",
+    "run_time_seconds": 0.0006659030914306641,
+    "last_commit": {
+      "hash": "c7a5353f53aa28f6cf0aa75985906688cfec73b6",
+      "author_name": "GitHub Action",
+      "author_email": "action@github.com",
+      "date": "2026-12-21T05:24:57+00:00",
+      "message": "Update documentation files"
+    }
+  },
+  "headers": [
+    "Created",
+    "Target Package",
+    "Source Package",
+    "URI",
+    "URI Form",
+    "Provider",
+    "Document ID",
+    "Access",
+    "Mode Flags (as stored)",
+    "Prefix",
+    "Source User",
+    "Target User",
+    "Other Attributes (as stored)"
+  ],
+  "data": [
+    [
+      1797339046,
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw",
+      "document",
+      "com.android.externalstorage.documents",
+      "primary:Download/a05-excalidraw/test.excalidraw",
+      "Read, Write",
+      "3",
+      "false",
+      "0",
+      "0",
+      ""
+    ]
+  ]
+}
