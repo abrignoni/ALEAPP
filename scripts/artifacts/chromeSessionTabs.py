@@ -3,7 +3,7 @@ __artifacts_v2__ = {
         "name": "Chromium Session Tabs - Navigation Entries",
         "description": "Pages held in the tab restore file of a Chromium browser, with the address, page title, "
                        "stored timestamp and HTTP status the browser stored for each entry, the tab it belongs to, "
-                       "when the tab was closed and which entry was selected in it.",
+                       "the close time Chromium stored for the tab and which entry was selected in it.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-09-04",
         "last_update_date": "2026-12-22",
@@ -42,14 +42,15 @@ __artifacts_v2__ = {
                  "https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/serialized_navigation_entry.cc#L116 "
                  "(WriteToPickle, which sets the field order) and "
                  "https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_service_impl.cc#L116-L119 "
-                 "(the two command ids). Has Post Data is bit 1 of the stored type mask and Overriding User "
-                 "Agent the stored flag, shown as True or False. HTTP Status is the stored integer; it held 0, "
-                 "200 or 404 on the tested rows. What sets them is not established here. Each entry also "
-                 "carries an encoded page state string; it is not decoded and Page State Bytes is its stored "
-                 "length. On the 27 images below 6 of 119 entries, 3 each on pixel7a_a14 and samsungs20_a13, "
-                 "left 4 bytes of their record unread after the last field read here; the others were read to "
-                 "their end. Chromium's components/sessions/core/tab_restore_service.h describes the service "
-                 "whose command ids are used here as maintaining the most recently closed tabs and windows "
+                 "(the two command ids). Has Post Data is the HAS_POST_DATA flag (value 1) of the stored type "
+                 "mask and Overriding User Agent the stored flag, shown as True or False. HTTP Status is the "
+                 "stored integer; it held 0, 200 or 404 on the tested rows. What sets them is not established "
+                 "here. Each entry also carries an encoded page state string; it is not decoded and Page State "
+                 "Bytes is its stored length. On the 27 images below 6 of 119 entries, 3 each on pixel7a_a14 "
+                 "and samsungs20_a13, left 4 bytes of their record unread after the last field read here; the "
+                 "others were read to their end. Chromium's components/sessions/core/tab_restore_service.h "
+                 "describes the service whose command ids are used here as maintaining the most recently "
+                 "closed tabs and windows "
                  "(https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_service.h#L37). "
                  "A row is a navigation entry stored in that file. It does not show that the page was open at "
                  "acquisition, and the file is not a full browsing history. Which tabs reach the file on "
