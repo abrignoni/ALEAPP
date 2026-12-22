@@ -82,10 +82,23 @@ __artifacts_v2__ = {
                  "Conversation is the stored conversation name or, without one, the name of the user whose ID is the"
                  " conversation ID, or the Conversation ID when neither exists. MsgDeletion rows have no "
                  "conversation. "
+                 "Attachment is the file the message names through Messages.asset_id, and Attachment From says"
+                 " where it was found. App cache is the file named by that ID in cache/assets_<account ID>. "
+                 "The file is shown only when its SHA-256 equals the sha its Assets2 row records. An asset "
+                 "with an encryption value that starts AES_CBS__ is then decrypted with the base64 key that "
+                 "follows: the first 16 bytes are the IV and the rest is AES-CBC with PKCS#7 padding, the "
+                 "layout in a public copy of the legacy Wire sync engine dated 2018, not the vendor's own "
+                 "repository "
+                 "(https://github.com/wireappru/wire-android-sync-engine/blob/d42492b5713255f618165ad24da0bde4704b84f7/zmessaging/src/main/scala/com/waz/utils/crypto/AESUtils.scala#L29-L48)."
+                 " The label AES_CBS does not appear in that copy. Original file is the shared-storage file "
+                 "the asset's source column names, used when the cache has no usable copy and only when the "
+                 "file's SHA-256 equals the one recorded in source. All 6 Asset messages on pixel3_a11, "
+                 "pixel3_a12 and hickman_a13 were filled, 3 from each place. "
                  'The module records a test on Android 13 with Wire 3.81.35; the image used is not recorded. Rows were produced '
-                 'on pixel3_a11 and pixel3_a12 (see sample_data). Rows taken from the MsgDeletion table are given the Message '
+                 'on pixel3_a11, pixel3_a12 and hickman_a13 (see sample_data). Rows taken from the MsgDeletion table are given the Message '
                  "Type Deleted by this parser and carry the table's timestamp column in MsgDeletion.timestamp. These rows have no "
-                 'sent time. On pixel3_a12 the table held 2 rows and neither message id was present in Messages; on pixel3_a11 '
+                 'sent time. On pixel3_a12 the table held 2 rows and neither message id was present in Messages; on hickman_a13 it held '
+                 '1 row, whose message id was not in Messages; on pixel3_a11 '
                  "it held none. In a public copy of the legacy Wire sync engine source dated 2018 (not the vendor's own "
                  'repository; the app versions on the tested images are not recorded) the insert into MsgDeletion found there '
                  'stores the device clock time at which the app removed the message, and it is called for a deletion made by the '
@@ -124,6 +137,7 @@ __artifacts_v2__ = {
                 "conversationDiscriminatorColumn": "Conversation ID",
                 "conversationLabelColumn": "Conversation",
                 "textColumn": "Message Content",
+                "mediaColumn": "Attachment",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
                 "timeColumn": "Date / Time Sent",
@@ -134,9 +148,44 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel3_a11": "Android 11 | com.wire | 15 rows",
             "pixel3_a12": "Android 12 | com.wire | 30 rows",
+            "hickman_a13": "Android 13 | com.wire | 28 rows",
             "pixel7a_a14": "Android 14 | com.wire vc 9369190 | 0 rows, user database not plain SQLite",
             "hc_pixel8pro_a16": "Android 16 | com.wire vc 100206242 | 0 rows, user database not plain SQLite",
             "hc_pixel8pro_a17": "Android 17 | com.wire | 0 rows, user database not plain SQLite",
+        },
+    },
+    "wire_cached_attachments": {
+        "name": "Wire - Cached Attachments",
+        "description": "Pictures and files kept in the legacy Wire app's cache/assets_<account ID> folder, decrypted "
+                       "when the app's database records a key for the file.",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-22",
+        "last_update_date": "2026-12-22",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": "One row per file in cache/assets_<account ID>, the folder where the legacy app keeps the "
+                 "files of messages and profile pictures. The file name is the asset ID. The file is shown "
+                 "only when its SHA-256 equals the sha its Assets2 row records. An asset with an encryption "
+                 "value that starts AES_CBS__ is then decrypted with the base64 key that follows: the first 16"
+                 " bytes are the IV and the rest is AES-CBC with PKCS#7 padding, the layout in a public copy "
+                 "of the legacy Wire sync engine dated 2018, not the vendor's own repository "
+                 "(https://github.com/wireappru/wire-android-sync-engine/blob/d42492b5713255f618165ad24da0bde4704b84f7/zmessaging/src/main/scala/com/waz/utils/crypto/AESUtils.scala#L29-L48)."
+                 " The label AES_CBS does not appear in that copy. Attachment is blank when the database has "
+                 "no row for the file or a check fails. Used By is Message when a Messages row has that "
+                 "asset_id, and Message Time is the earliest such message. It is Profile picture when "
+                 "Users.picture names the asset, and Profile Name is that user's name; Message Time is then "
+                 "blank. pixel3_a11 held 1 file, used by a message. pixel3_a12 and hickman_a13 each held 1 "
+                 "used by a message, which was encrypted, and 1 profile picture, which was not; every file was"
+                 " shown. Applies to app versions that keep a plain SQLite database named by the account ID.",
+        "paths": ('*/com.wire/cache/assets_*/*',
+                  '*/com.wire/databases/*'),
+        "output_types": "standard",
+        "artifact_icon": "photo",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | com.wire | 1 row",
+            "pixel3_a12": "Android 12 | com.wire | 2 rows",
+            "hickman_a13": "Android 13 | com.wire | 2 rows",
+            "pixel7a_a14": "Android 14 | com.wire vc 9369190 | 0 rows, no cache/assets_ folder",
         },
     },
     "get_wire_cached_files": {
@@ -572,14 +621,16 @@ import pathlib
 import re
 import sqlite3
 import struct
+import urllib.parse
 import xml.etree.ElementTree as ET
 from os.path import basename, isdir
 
 from Crypto.Cipher import AES
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_media, logfunc
+from scripts.ilapfuncs import (
+    artifact_processor, check_in_embedded_media, check_in_media, logfunc, open_sqlite_db_readonly)
 from scripts.sqlcipher_decrypt import decrypt_sqlcipher_db
-from scripts.artifacts.storagePathViews import unique_files, android_user
+from scripts.artifacts.storagePathViews import android_user, canonical_path, shared_storage_files, unique_files
 
 UUID_RE = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
 
@@ -641,6 +692,111 @@ def _asset_source(source_path):
             name_expr = f'{table}.name' if has_name else "''"
             return name_expr, f'LEFT JOIN {table} ON Messages.asset_id = {table}._id'
     return "''", ''
+
+
+_ASSET_FILE_RE = re.compile(r'/com\.wire/cache/assets_([0-9a-fA-F-]{36})/([^/]+)$')
+
+
+def _wire_folder(context, path):
+    """The folder that holds com.wire for a path, the same for every storage view of it."""
+    return canonical_path(context.get_relative_path(path))[0].split('/com.wire/')[0]
+
+
+def _asset_files(context):
+    """{(folder, account ID, asset ID): path} of the files kept under cache/assets_<account ID>/."""
+    index = {}
+    for path in unique_files(context):
+        match = _ASSET_FILE_RE.search('/' + context.get_relative_path(path).replace('\\', '/'))
+        if match and not isdir(path):
+            index[(_wire_folder(context, path), match.group(1).lower(), match.group(2))] = str(path)
+    return index
+
+
+def _asset_records(source_path):
+    """{asset ID: its Assets2 row as a dict}, whatever columns this release has."""
+    columns = [row[1] for row in _run(source_path, 'PRAGMA table_info(Assets2)')]
+    wanted = [name for name in ('_id', 'name', 'encryption', 'mime', 'sha', 'size', 'source') if name in columns]
+    if '_id' not in wanted:
+        return {}
+    return {row[0]: dict(zip(wanted, row)) for row in _run(source_path, f"SELECT {', '.join(wanted)} FROM Assets2")}
+
+
+def _decrypt_asset(data, encryption):
+    """The plain bytes of a cached asset, or None when the recorded key does not open it.
+
+    encryption is '' for an asset stored as is, or AES_CBS__<base64 key>. The first 16 bytes are
+    the IV and the rest is AES-CBC with PKCS#7 padding, as AESUtils in the legacy sync engine does.
+    """
+    if not encryption:
+        return data
+    label, _, key = encryption.strip().partition('__')
+    if label != 'AES_CBS' or len(data) < 32 or len(data) % 16:
+        return None
+    try:
+        plain = AES.new(base64.b64decode(key + '=' * (-len(key) % 4)), AES.MODE_CBC, data[:16]).decrypt(data[16:])
+    except ValueError:
+        return None
+    padding = plain[-1]
+    if not 1 <= padding <= 16 or plain[-padding:] != bytes([padding]) * padding:
+        return None
+    return plain[:-padding]
+
+
+def _cached_asset(context, path, record):
+    """Media reference for a cached asset file, checked against the SHA-256 its row records."""
+    try:
+        with open(path, 'rb') as handle:
+            data = handle.read()
+    except OSError as ex:
+        logfunc(f'Wire: {context.get_relative_path(path)} not read: {type(ex).__name__}')
+        return ''
+    if hashlib.sha256(data).digest() != record.get('sha'):
+        logfunc(f'Wire: {context.get_relative_path(path)} does not match the recorded SHA-256')
+        return ''
+    plain = _decrypt_asset(data, record.get('encryption'))
+    if plain is None:
+        logfunc(f'Wire: {context.get_relative_path(path)} could not be decrypted with its recorded key')
+        return ''
+    return check_in_embedded_media(path, plain, record.get('name') or 'Wire asset') or ''
+
+
+def _original_asset(context, record):
+    """Media reference for the shared-storage file an asset was sent from, when its SHA-256 matches."""
+    try:
+        source = json.loads(record.get('source') or 'null') or {}
+        wanted = base64.b64decode(source.get('sha') or '')
+    except (ValueError, TypeError, AttributeError):
+        return ''
+    for path in shared_storage_files(context, urllib.parse.unquote(str(source.get('uri') or ''))):
+        try:
+            with open(path, 'rb') as handle:
+                digest = hashlib.sha256(handle.read()).digest()
+        except OSError:
+            continue
+        if digest == wanted:
+            return check_in_media(path, basename(path)) or ''
+    return ''
+
+
+def _message_assets(context, source_path):
+    """{message ID: (media reference, where the file came from)} for messages with an attachment."""
+    files, records = _asset_files(context), _asset_records(source_path)
+    folder, account = _wire_folder(context, source_path), basename(source_path).lower()
+    done, media = {}, {}
+    for message_id, asset_id in _run(source_path, 'SELECT _id, asset_id FROM Messages WHERE asset_id IS NOT NULL'):
+        record = records.get(asset_id)
+        if not record:
+            continue
+        if asset_id not in done:
+            path = files.get((folder, account, asset_id))
+            reference = _cached_asset(context, path, record) if path else ''
+            origin = 'App cache' if reference else ''
+            if not reference:
+                reference = _original_asset(context, record)
+                origin = 'Original file' if reference else ''
+            done[asset_id] = (reference, origin)
+        media[message_id] = done[asset_id]
+    return media
 
 
 def _str_to_utc(value):
@@ -764,23 +920,25 @@ def get_wire_messages(context):
     data_list = []
     self_id, prefs_path = _account(files_found)
     asset_name, asset_join = _asset_source(source_path) if source_path else ("''", '')
+    media = _message_assets(context, source_path) if source_path else {}
     for r in _run(source_path, MESSAGES_SQL.format(asset_name=asset_name, asset_join=asset_join)):
         direction = ''
         if self_id and r[3] in _WIRE_SENT_TYPES:
             direction = 'Outgoing' if r[10] == self_id else 'Incoming'
-        data_list.append((_str_to_utc(r[0]), _str_to_utc(r[6]), '', direction, r[2], r[12], r[4], r[1], r[3], r[5],
-                          r[7], r[8], r[9], r[11]))
+        attachment, origin = media.get(r[1], ('', ''))
+        data_list.append((_str_to_utc(r[0]), _str_to_utc(r[6]), '', direction, r[2], r[12], r[4], attachment, r[1], r[3],
+                          r[5], r[7], r[8], r[9], origin, r[11]))
 
     # Surface deleted messages from MsgDeletion read-only (the original modified the source DB to do this).
     # MsgDeletion.timestamp is not a sent time, so it gets its own column (see the notes for what
     # the legacy source stores in it).
     for d in _run(source_path, 'SELECT message_id, timestamp FROM MsgDeletion'):
-        data_list.append(('', '', _ms_to_utc(d[1]), '', '', '', '', d[0], 'Deleted', '', '', '', '', ''))
+        data_list.append(('', '', _ms_to_utc(d[1]), '', '', '', '', '', d[0], 'Deleted', '', '', '', '', '', ''))
 
     data_headers = (('Date / Time Sent', 'datetime'), ('Date / Time Reacted', 'datetime'),
                     ('MsgDeletion.timestamp', 'datetime'), 'Direction', 'User Name', 'Conversation',
-                    'Message Content', 'Message ID', 'Message Type', 'Reaction', 'Reacted By', 'Call Duration',
-                    'Asset Name', 'Conversation ID')
+                    'Message Content', ('Attachment', 'media'), 'Message ID', 'Message Type', 'Reaction', 'Reacted By',
+                    'Call Duration', 'Asset Name', 'Attachment From', 'Conversation ID')
     return data_headers, data_list, f'{source_path}\n{prefs_path}' if source_path else ''
 
 
@@ -831,6 +989,43 @@ def get_wire_cached_files(context):
         'Source Path',
     )
     return data_headers, data_list, '\n'.join(sorted(source_paths))
+
+
+@artifact_processor
+def wire_cached_attachments(context):
+    data_list = []
+    sources = []
+    stores = {}
+    for path in unique_files(context):
+        if UUID_RE.fullmatch(basename(path)) and not isdir(path):
+            stores[(_wire_folder(context, path), basename(path).lower())] = path
+    records, messages, pictures = {}, {}, {}
+    for (folder, account, asset_id), path in sorted(_asset_files(context).items()):
+        store = (folder, account)
+        if store not in records:
+            database = stores.get(store, '')
+            records[store] = _asset_records(database)
+            messages[store] = {}
+            for asset, sent in _run(database, 'SELECT asset_id, time FROM Messages WHERE asset_id IS NOT NULL ORDER BY time'):
+                messages[store].setdefault(asset, sent)
+            pictures[store] = dict(_run(database, "SELECT picture, name FROM Users WHERE picture IS NOT NULL"))
+            if records[store]:
+                sources.append(database)
+        record = records[store].get(asset_id)
+        used_by, person = '', ''
+        if asset_id in messages[store]:
+            used_by = 'Message'
+        elif any(asset_id in str(picture) for picture in pictures[store]):
+            used_by = 'Profile picture'
+            person = ', '.join(str(name) for picture, name in pictures[store].items() if asset_id in str(picture))
+        data_list.append((_ms_to_utc(messages[store].get(asset_id)), _cached_asset(context, path, record) if record else '',
+                          used_by, person, record.get('name', '') if record else '', record.get('mime', '') if record else '',
+                          asset_id, account, android_user(context.get_relative_path(path))))
+        sources.append(path)
+
+    data_headers = (('Message Time', 'datetime'), ('Attachment', 'media'), 'Used By', 'Profile Name', 'Asset Name',
+                    'Type (as stored)', 'Asset ID', 'Account ID', 'Android User')
+    return data_headers, data_list, '\n'.join(sources)
 
 
 _PROTEUS_SESSION_RE = re.compile(

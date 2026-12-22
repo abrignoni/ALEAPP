@@ -67,7 +67,15 @@ __artifacts_v2__ = {
                   "the messages table was empty.\n"
                   "Read is the messages 'read' column as stored (0 or 1 on pixel3_a11). Its meaning is "
                   "not sourced. Attachment is the messages 'attach' column as stored. On pixel3_a11 it "
-                  "was filled on 1 of 25 rows with a file path. The file itself is not reported.\n"
+                  "was filled on 1 of 25 rows with a file path.\n"
+                  "Media is a file the row records, and Media Linked By says how it was found. Attachment path "
+                  "is the shared-storage file at the path in Attachment; the row records no hash, so the file "
+                  "at that path now is not shown to be the one that was sent. Image cache (message link) is a "
+                  "file in the app's image_manager_disk_cache folder whose name is the SHA-256 of the web "
+                  "address in Message followed by .0. On pixel3_a11 each filled 1 row. The other 11 rows there "
+                  "whose Message is a web address have no such file: 1 of type 2 and 10 of type 8, whose "
+                  "addresses contain .wav."
+                  "\n"
                   "Direction is decoded from the messages table 'message_direction' column, the same "
                   "column and mapping used by Text Now - Call Logs. Values 1 and 2 are labelled "
                   "Incoming and Outgoing. On pixel3_a11 this was compared with the image creator's "
@@ -91,13 +99,15 @@ __artifacts_v2__ = {
                   "are not read or compared. A database goes to the source paths once it gave rows. On pixel3_a11 the "
                   "database is present under data/data and data/user/0 with identical bytes; one copy is "
                   "read and each of the 25 rows is reported once."),
-        "paths": ('*/com.enflick.android.TextNow/databases/textnow_data.db*',),
+        "paths": ('*/com.enflick.android.TextNow/databases/textnow_data.db*',
+                  '*/com.enflick.android.TextNow/cache/image_manager_disk_cache/*.0'),
         "output_types": "standard",
         "artifact_icon": "message",
         "data_views": {
             "conversation": {
                 "conversationDiscriminatorColumn": "Conversation Key",
                 "textColumn": "Message",
+                "mediaColumn": "Media",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
                 "timeColumn": "Timestamp (date column)",
@@ -169,11 +179,13 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import hashlib
 import os
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
-from scripts.ilapfuncs import artifact_processor, logfunc, null_absent_columns, open_sqlite_db_readonly
+from scripts.artifacts.storagePathViews import android_user, app_folders, shared_storage_files, unique_files
+from scripts.ilapfuncs import (
+    artifact_processor, check_in_media, logfunc, null_absent_columns, open_sqlite_db_readonly)
 
 
 @artifact_processor
@@ -225,14 +237,45 @@ def get_textnow_call_logs(context):
     return data_headers, data_list, '\n'.join(source_paths)
 
 
+_PACKAGE = 'com.enflick.android.TextNow'
+
+
+def _image_cache(context):
+    """{(app folder, file name): path} of the app's Glide image cache."""
+    index = {}
+    for path in unique_files(context):
+        relative = context.get_relative_path(path).replace('\\', '/')
+        if '/com.enflick.android.TextNow/cache/image_manager_disk_cache/' in '/' + relative:
+            index[(app_folders(relative, _PACKAGE)[0], os.path.basename(relative))] = str(path)
+    return index
+
+
+def _message_media(context, folders, attach, text, cached):
+    """(media reference, what linked it) for the file a message records."""
+    for path in shared_storage_files(context, attach):
+        reference = check_in_media(path, os.path.basename(path))
+        if reference:
+            return reference, 'Attachment path'
+    if str(text or '').startswith(('http://', 'https://')):
+        name = hashlib.sha256(text.encode('utf-8')).hexdigest() + '.0'
+        for folder in folders:
+            path = cached.get((folder, name))
+            reference = check_in_media(path, 'TextNow cached image') if path else None
+            if reference:
+                return reference, 'Image cache (message link)'
+    return '', ''
+
+
 @artifact_processor
 def get_textnow_messages(context):
     data_list = []
     source_paths = []
+    cached = _image_cache(context)
     for file_found in unique_files(context):
         file_name = str(file_found)
         if file_name.endswith('textnow_data.db'):
             user = android_user(context.get_relative_path(file_found))
+            folders = app_folders(context.get_relative_path(file_found), _PACKAGE)
             db = open_sqlite_db_readonly(file_found)
             cursor = db.cursor()
             try:
@@ -281,8 +324,9 @@ def get_textnow_messages(context):
             for row in all_rows:
                 sendtime = datetime.datetime.fromtimestamp(int(row[5]), datetime.timezone.utc)
 
-                data_list.append((sendtime, row[2], row[8], row[3], row[7], f'{user}:{row[7]}',
-                                  row[0], row[1], row[4], row[6],
+                media, linked_by = _message_media(context, folders, row[6], row[3], cached)
+                data_list.append((sendtime, row[2], row[8], row[3], media, row[7], f'{user}:{row[7]}',
+                                  row[0], row[1], row[4], row[6], linked_by,
                                   row[9], row[10]))
 
             db.close()
@@ -292,12 +336,14 @@ def get_textnow_messages(context):
         'Direction',
         'Contact Name',
         'Message',
+        ('Media', 'media'),
         'Thread ID',
         'Conversation Key',
         'From ID',
         'To ID',
         'Read',
         'Attachment',
+        'Media Linked By',
         'Message Type (as stored)',
         'Message ID',
     )
