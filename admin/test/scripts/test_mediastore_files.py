@@ -67,10 +67,11 @@ class MediaFiles(unittest.TestCase):
         self.assertEqual([(type(v), v) for v in got], [(type(v), v) for v in ORIENTATIONS])
 
     def test_legacy_folder_with_fewer_columns(self):
-        self.database('data/data/' + LEGACY, [{'_display_name': 'old', 'width': 7}],
-                      ('_display_name', 'width', 'media_type', 'format'))
+        self.database('data/data/' + LEGACY, [{'_id': 9, '_display_name': 'old', 'width': 7}],
+                      ('_id', '_display_name', 'width', 'media_type', 'format'))
         rows, source = self.report()
-        self.assertEqual((rows[0]['Display Name'], rows[0]['Width'], rows[0]['XMP']), ('old', 7, None))
+        self.assertEqual((rows[0]['MediaStore ID'], rows[0]['Display Name'], rows[0]['Width'], rows[0]['XMP']),
+                         (9, 'old', 7, None))
         self.assertTrue(source.endswith(LEGACY))
 
     def test_users_and_storage_copies(self):

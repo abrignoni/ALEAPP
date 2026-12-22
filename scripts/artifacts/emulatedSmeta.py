@@ -49,7 +49,9 @@ __artifacts_v2__ = {
                  "is zero or absent. Date Taken is shown in UTC; the Android reference says an image must "
                  "carry both the EXIF original time and its offset for this value to be reliably placed in "
                  "relation to the epoch. Orientation (As Stored) is the SQLite value and does not establish "
-                 "aspect ratio or displayed orientation. A column the database lacks is blank. is_pending is "
+                 "aspect ratio or displayed orientation. MediaStore ID is the row's _id, the number that ends its "
+                 "content://media address (https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#2202). A "
+                 "column the database lacks is blank. is_pending is "
                  "not reported: on the 26 tested images 656 of the 662 rows marked with it have media_type 0. "
                  "A row is a listing, so it does not show that the file is still on the device. Android User "
                  "is the user whose storage holds the database. Copies of one user's database under several "
@@ -105,7 +107,7 @@ from scripts.artifacts.storagePathViews import android_user, snapshot_key, union
 COLUMNS = ('date_added', 'date_modified', 'datetaken', 'date_expires', 'media_type', 'format', 'mime_type',
            '_display_name', '_data', 'title', '_size', 'duration', 'width', 'height', 'latitude', 'longitude',
            'orientation', 'owner_package_name', 'bucket_display_name', 'referer_uri', 'download_uri',
-           'relative_path', 'is_download', 'is_favorite', 'is_trashed', 'xmp')
+           'relative_path', 'is_download', 'is_favorite', 'is_trashed', 'xmp', '_id')
 KINDS = {0: 'Other', 1: 'Image', 2: 'Audio', 3: 'Video', 4: 'Playlist', 5: 'Subtitle', 6: 'Document'}
 FOLDER_FORMAT = 0x3001
 
@@ -141,6 +143,8 @@ def _records(context, path):
         if wanted:
             for row in db.execute(f'SELECT {", ".join(wanted)} FROM files'):
                 records.append({**dict.fromkeys(COLUMNS), **dict(zip(wanted, row))})
+        else:
+            logfunc(f'Emulated Storage Metadata: no files table in {context.get_relative_path(path)}')
     except sqlite3.DatabaseError as error:
         logfunc(f'Emulated Storage Metadata: could not read all of {context.get_relative_path(path)}: {error}')
     finally:
@@ -171,7 +175,7 @@ def _row(record, source):
         record['longitude'], record['orientation'], record['owner_package_name'],
         record['bucket_display_name'], record['referer_uri'], record['download_uri'], record['relative_path'],
         _yes(record['is_download']), _yes(record['is_favorite']), _yes(record['is_trashed']),
-        xmp.decode('utf-8', 'replace') if isinstance(xmp, bytes) else xmp, source)
+        xmp.decode('utf-8', 'replace') if isinstance(xmp, bytes) else xmp, record['_id'], source)
 
 
 @artifact_processor
@@ -182,7 +186,7 @@ def get_emulatedSmeta_files(context):
         'Size', ('Duration (ms)', 'number'), ('Width', 'number'), ('Height', 'number'),
         ('Latitude', 'latitude'), ('Longitude', 'longitude'), 'Orientation (As Stored)', 'Owner Package Name',
         'Bucket Display Name', 'Referer URI', 'Download URI', 'Relative Path', 'In Downloads Collection?',
-        'Is Favorited?', 'Is Trashed?', 'XMP', 'Android User', 'Database Copy')
+        'Is Favorited?', 'Is Trashed?', 'XMP', 'MediaStore ID', 'Android User', 'Database Copy')
     source_index = len(data_headers) - 2
 
     file_rows = []
