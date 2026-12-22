@@ -91,6 +91,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | googleFitGMS |
 | googleIcingContacts |
 | googleMapsVisitedTiles |
+| googleMessages |
 | googleOdlh |
 | googlePlaySearches |
 | googleTranslate |
@@ -348,7 +349,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | googleKeepNotes |
 | googleMapsGmm |
 | googleMapsSync |
-| googleMessages |
 | googleNowPlaying |
 | googlePasswordManager |
 | googlePhotos |
