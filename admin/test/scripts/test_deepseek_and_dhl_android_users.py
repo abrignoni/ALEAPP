@@ -59,6 +59,17 @@ class AndroidUsersTest(unittest.TestCase):
         self.assertEqual([(row['Chat'], row['Direction'], row['Message Content'], row['Android User']) for row in rows], [
             ('First', 'Outgoing', 'q', '0'), ('First', 'Incoming', 'a', '0'),
             ('Second', 'Outgoing', 'q', '10'), ('Second', 'Incoming', 'a', '10')])
+        self.assertEqual(len({row['Chat Key'] for row in rows}), 2)
+
+    def test_a_value_that_cannot_be_parsed_is_kept_beside_the_others(self):
+        path = self.chat(f'data/data/{DEEPSEEK}', 'chat_session_messages_1', [('1', 'T')], ('USER', 1, 'good'))
+        nested = '[' * 200000
+        db = sqlite3.connect(path)
+        db.execute('INSERT INTO chat_session_messages_1 VALUES (?, ?, ?)', ('USER', 2, nested))
+        db.commit()
+        db.close()
+        rows = self.rows(Deepseek_ChatMessages.deepseek_chat_messages, [path])
+        self.assertEqual([row['Message Content'] for row in rows], ['good', nested])
 
     def test_two_chats_that_fit_one_table_name_give_no_title(self):
         path = self.chat(f'data/data/{DEEPSEEK}', 'chat_session_messages_ab_1', [('ab-1', 'One'), ('ab_1', 'Two')],

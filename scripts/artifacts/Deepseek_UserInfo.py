@@ -27,7 +27,7 @@ __artifacts_v2__ = {
 _ACCOUNT_DATABASE = re.compile(r'^deepseek_chat\.db$')
 
 
-def _accounts(db):
+def _accounts(db, _name, _user):
     return db.execute('SELECT id, token, email, mobile_number FROM app_user_info')
 
 

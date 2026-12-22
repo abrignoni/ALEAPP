@@ -45,7 +45,7 @@ def utc_seconds(value):
 
 
 def read_databases(context, name, reader):
-    """(rows, source paths): reader(db) for every copy of the databases whose file name matches, each row with
+    """(rows, source paths): reader(db, file name, user) for every copy of the databases whose name matches, each row with
     the Android user added. A database that fails is logged and the others are still read."""
     file_rows = []
     for path in unique_files(context, keep_differing_views=True):
@@ -53,13 +53,14 @@ def read_databases(context, name, reader):
         if not name.match(os.path.basename(path)):
             continue
         relative = context.get_relative_path(path)
+        user = android_user(relative)
         db = open_sqlite_db_readonly(path)
         if db is None:
             continue
         rows = []
         try:
-            for row in reader(db):
-                rows.append((*row, android_user(relative)))
+            for row in reader(db, os.path.basename(path), user):
+                rows.append((*row, user))
         except sqlite3.Error as error:
             logfunc(f'Deepseek: could not read all of {relative}: {error}')
         finally:
@@ -68,7 +69,7 @@ def read_databases(context, name, reader):
     return union_view_rows(context, file_rows), '\n'.join(path for path, _rows in file_rows)
 
 
-def _sessions(db):
+def _sessions(db, _name, _user):
     for chat, title, updated in db.execute('SELECT id, title, updated_at FROM chat_session_list'):
         yield utc_seconds(updated), chat, title, '' if updated is None else str(updated)
 

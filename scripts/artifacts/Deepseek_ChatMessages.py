@@ -2,6 +2,7 @@ import json
 import math
 import re
 import sqlite3
+from collections import Counter
 
 from scripts.artifacts.Deepseek_ChatInfo import CHAT_DATABASE, read_databases, utc_seconds
 from scripts.ilapfuncs import artifact_processor, logfunc
@@ -24,7 +25,8 @@ __artifacts_v2__ = {
                  "not checked against data. With no such row, an empty title, or two rows that match, Chat is the "
                  "table name. Direction is Outgoing when the role is exactly USER, Incoming for any other role and "
                  "blank with no role; the role values the app stores were not checked against its code or data, so "
-                 "read it together with Role. The conversation view groups by table name. Fragment types other than "
+                 "read it together with Role. Chat Key, which the conversation view groups by, is the Android "
+                 "user, the database's file name and the table name. Fragment types other than "
                  "REQUEST and RESPONSE are left out. When the fragments value cannot be parsed, the whole value is "
                  "reported as stored. When an extraction holds the same database under more than one storage path and "
                  "the copies differ, each is read and a row they share is reported once. A copy in a rollback folder is read "
@@ -36,7 +38,7 @@ __artifacts_v2__ = {
         "multiline_columns": ["Message Content"],
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Chat Table",
+                "conversationDiscriminatorColumn": "Chat Key",
                 "conversationLabelColumn": "Chat",
                 "textColumn": "Message Content",
                 "directionColumn": "Direction",
@@ -67,7 +69,7 @@ def extract_content_from_fragments(fragments):
     try:
         return '\n\n'.join(item.get('content') or '' for item in json.loads(fragments)
                            if item.get('type') in ('REQUEST', 'RESPONSE'))
-    except (AttributeError, TypeError, ValueError):
+    except (AttributeError, RecursionError, TypeError, ValueError):
         return str(fragments)
 
 
@@ -82,14 +84,14 @@ def _titles(db):
     except sqlite3.Error as error:
         logfunc(f'Deepseek: chat titles not read: {error}')
         return {}
-    keys = [_key(chat) for chat, _title in sessions]
-    return {_key(chat): title for chat, title in sessions if title and keys.count(_key(chat)) == 1}
+    keys = Counter(_key(chat) for chat, _title in sessions)
+    return {_key(chat): title for chat, title in sessions if title and keys[_key(chat)] == 1}
 
 
-def _messages(db):
+def _messages(db, name, user):
     titles = _titles(db)
-    tables = [name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-              if name.startswith(_PREFIX)]
+    tables = [table for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+              if table.startswith(_PREFIX)]
     for table in tables:
         try:
             rows = db.execute(f'SELECT role, inserted_at, fragments FROM "{table}"').fetchall()
@@ -99,12 +101,12 @@ def _messages(db):
         for role, inserted, fragments in sorted(rows, key=lambda row: _sort_time(row[1])):
             direction = 'Outgoing' if role == 'USER' else 'Incoming' if role else ''
             yield (utc_seconds(inserted), direction, role, titles.get(_key(table[len(_PREFIX):]), table),
-                   extract_content_from_fragments(fragments), table, '' if inserted is None else str(inserted))
+                   extract_content_from_fragments(fragments), f'{user}/{name}/{table}', '' if inserted is None else str(inserted))
 
 
 @artifact_processor
 def deepseek_chat_messages(context):
-    data_headers = (('Timestamp', 'datetime'), 'Direction', 'Role', 'Chat', 'Message Content', 'Chat Table',
+    data_headers = (('Timestamp', 'datetime'), 'Direction', 'Role', 'Chat', 'Message Content', 'Chat Key',
                     'Inserted At (as stored)', 'Android User')
     data_list, source_path = read_databases(context, CHAT_DATABASE, _messages)
     return data_headers, data_list, source_path
