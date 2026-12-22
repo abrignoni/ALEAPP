@@ -200,7 +200,8 @@ def _files(context, basename):
 
 def _container(context, path, user):
     """What tells one copy of the app's data from another: the user, or the folder of a rollback copy."""
-    return user or str(context.get_relative_path(path)).replace('\\', '/').split(f'/{PACKAGE}/', maxsplit=1)[0]
+    relative = '/' + str(context.get_relative_path(path)).replace('\\', '/')
+    return user or relative.split(f'/{PACKAGE}/', maxsplit=1)[0]
 
 
 def _history_identifiers(path):
@@ -244,15 +245,16 @@ def cnnAndroidArticles(context):
     data_headers = ('Path', 'Identifier (as stored)', 'Stored Under',
                     'Meter Reset Date (as stored, no zone recorded)', 'Android User')
     source_files = []
-    keys_of = {}        # (container, Android user, identifier): the keys that hold it, in reading order
-    resets = {}         # container: the reset dates its copies hold
+    found = {}      # (container, Android user, identifier): (keys that hold it, reset dates of the lists that do)
 
-    def add(path, user, key, identifiers):
+    def add(path, user, key, identifiers, reset=''):
         container = _container(context, path, user)
         for identifier in identifiers:
-            keys = keys_of.setdefault((container, user, identifier), [])
+            keys, dates = found.setdefault((container, user, identifier), ([], []))
             if key not in keys:
                 keys.append(key)
+            if reset and reset not in dates:
+                dates.append(reset)
         if identifiers and path not in source_files:
             source_files.append(path)
 
@@ -261,20 +263,15 @@ def cnnAndroidArticles(context):
         for path, user in _files(context, basename):
             preferences = _preferences(path)
             stored = preferences.get(key)
-            if key == METER_KEY:
-                reset = preferences.get('last_article_meter_reset_date', '')
-                dates = resets.setdefault(_container(context, path, user), [])
-                if reset and reset not in dates:
-                    dates.append(reset)
+            reset = preferences.get('last_article_meter_reset_date', '') if key == METER_KEY else ''
             if stored:
-                add(path, user, key, _json_list(stored) or [stored])
+                add(path, user, key, _json_list(stored) or [stored], reset)
     for path, user in _files(context, PREFERENCES_FILE):
         for key, identifiers in _history_identifiers(path).items():
             add(path, user, key, identifiers)
 
-    data_list = [(_decoded_identifier(identifier), identifier, ', '.join(keys),
-                  ', '.join(resets.get(container, [])) if METER_KEY in keys else '', user)
-                 for (container, user, identifier), keys in keys_of.items()]
+    data_list = [(_decoded_identifier(identifier), identifier, ', '.join(keys), ', '.join(dates), user)
+                 for (_container_key, user, identifier), (keys, dates) in found.items()]
     return data_headers, data_list, '\n'.join(source_files)
 
 

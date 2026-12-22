@@ -75,9 +75,20 @@ class CnnTest(unittest.TestCase):
         found = [(row['Path'], row['Meter Reset Date (as stored, no zone recorded)'], row['Android User']) for row in rows]
         live = '20260101, 20260102'
         self.assertEqual(found, [
-            ('/_pages/shared', live, '0'), ('/_pages/0', live, '0'), ('/_pages/1', live, '0'),
+            ('/_pages/shared', live, '0'), ('/_pages/0', '20260101', '0'), ('/_pages/1', '20260102', '0'),
             ('/_pages/shared', '20260103', ''), ('/_pages/2', '20260103', ''),
             ('/_pages/shared', '20260104', ''), ('/_pages/3', '20260104', '')])
+
+    def test_an_export_that_starts_at_the_app_folder(self):
+        names = ('article_meter', 'article_shown')
+        paths = [self.root / PACKAGE / f'files/datastore/{name}.preferences_pb' for name in names]
+        paths[0].parent.mkdir(parents=True)
+        for path in paths:
+            path.write_bytes(b'')
+        page = identifier('/_pages/one')
+        with mock.patch.object(cnn, '_preferences', return_value={'article_meter_set': json.dumps([page]), 'current_article': page}):
+            rows = self.run_artifact(cnn.cnnAndroidArticles, paths)
+        self.assertEqual([row['Stored Under'] for row in rows], ['article_meter_set, current_article'])
 
     def test_an_address_is_kept_whole(self):
         found = [match.group(1) or match.group(2) for match in map(cnn.URL.search, (
