@@ -1,0 +1,81 @@
+"""Google Maps search, navigated and directions files, phone and car, with every value made up."""
+import pathlib
+import sys
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+
+from scripts import blackboxprotobuf  # pylint: disable=wrong-import-position
+from scripts.artifacts import (  # pylint: disable=wrong-import-position
+    googleInitiatedNav, googleLastTrip, googleMapsSearches)
+
+PHONE = 'data/data/com.google.android.apps.maps/files/'
+SECOND = 'data/user/10/com.google.android.apps.maps/files/'
+PLACE = {'2': 1700000000000000, '4': {'1': b'Made up place', '5': {'3': 1.5, '4': 2.5}}}
+TEXT = {'2': 1700000001000000, '5': {'1': b'made up words', '2': b'made up words', '4': b'more'}}
+
+
+class GoogleMapsHistory(unittest.TestCase):
+    """The three artifacts over files in a temporary folder."""
+
+    def run_on(self, artifact, files):
+        """Rows as dictionaries, from {relative path: message bytes}."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name, body in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes(bytes(8) + bytes(body))
+            context = SimpleNamespace(
+                get_files_found=lambda: [str(root / name) for name in files],
+                get_relative_path=lambda path: pathlib.Path(path).relative_to(root).as_posix())
+            headers, rows, sources = artifact.__wrapped__(context)
+        self.assertEqual(len(sources.split('\n')), len(files))
+        names = [header if isinstance(header, str) else header[0] for header in headers]
+        return [dict(zip(names, row)) for row in rows]
+
+    @staticmethod
+    def history(*entries):
+        """The message of a history file."""
+        return blackboxprotobuf.encode_message({'1': list(entries)}, googleMapsSearches.TYPEDEF)
+
+    def test_a_typed_search_and_a_place(self):
+        rows = self.run_on(googleMapsSearches.get_googleMapsSearches, {
+            PHONE + 'new_recent_history_cache_search.cs': self.history(PLACE, TEXT),
+            PHONE + 'new_car_recent_history_cache_search.cs': self.history(PLACE)})
+        self.assertEqual([(row['Place'], row['Search Text'], row['Latitude'], row['URL'], row['Cache File'])
+                          for row in rows],
+                         [('Made up place', '', 1.5, '', 'new_recent_history_cache_search.cs'),
+                          ('', 'made up words', '', '', 'new_recent_history_cache_search.cs'),
+                          ('Made up place', '', 1.5, '', 'new_car_recent_history_cache_search.cs')])
+
+    def test_navigated_entries_of_two_users(self):
+        rows = self.run_on(googleInitiatedNav.get_googleInitiatedNav, {
+            PHONE + 'new_car_recent_history_cache_navigated.cs': self.history(PLACE),
+            SECOND + 'new_recent_history_cache_navigated.cs': self.history(PLACE)})
+        self.assertEqual([(row['Field 4.1 Text'], row['Latitude'], row['Longitude'], row['Cache File'],
+                           row['Android User']) for row in rows],
+                         [('Made up place', 1.5, 2.5, 'new_car_recent_history_cache_navigated.cs', '0'),
+                          ('Made up place', 1.5, 2.5, 'new_recent_history_cache_navigated.cs', '10')])
+
+    def test_both_directions_files_are_read(self):
+        def place(name):
+            return {'1': {'1': {'1': name, '3': {'3': 1.5, '4': 2.5}}}}
+        route = {'1': {'1': place(b'First'), '1-1': place(b'Last'), '12': b'data'}}
+        decoded = {'2': {'1': route}, '4': 1700000009000, '5': {'1': 1700000000000}}
+        with mock.patch.object(googleLastTrip, 'decode_protobuf', return_value=(decoded, None)):
+            rows = self.run_on(googleLastTrip.get_googleLastTrip, {
+                PHONE + 'saved_directions.data.cs': b'',
+                PHONE + 'directions_as_changed_in_navigation.data.cs': b''})
+        self.assertEqual([(row['Directionality'], row['Place'], row['Cache File']) for row in rows],
+                         [('Start', 'First', 'saved_directions.data.cs'),
+                          ('End', 'Last', 'saved_directions.data.cs'),
+                          ('Start', 'First', 'directions_as_changed_in_navigation.data.cs'),
+                          ('End', 'Last', 'directions_as_changed_in_navigation.data.cs')])
+
+
+if __name__ == '__main__':
+    unittest.main()
