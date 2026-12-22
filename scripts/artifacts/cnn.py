@@ -235,7 +235,8 @@ def cnnAndroidSearches(context):
         if terms:
             source_files.append(path)
 
-    return data_headers, union_view_rows(context, file_rows), '\n'.join(source_files)
+    data_list = union_view_rows(context, file_rows)
+    return data_headers, data_list, '\n'.join(source_files)
 
 
 @artifact_processor
@@ -329,4 +330,5 @@ def cnnAndroidScreenLog(context):
         file_rows.append((path, rows))
         if rows:
             source_files.append(path)
-    return data_headers, union_view_rows(context, file_rows), '\n'.join(source_files)
+    data_list = union_view_rows(context, file_rows)
+    return data_headers, data_list, '\n'.join(source_files)
