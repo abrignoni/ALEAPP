@@ -71,17 +71,18 @@ __artifacts_v2__ = {
                  "not in the cited proto; it was read from the data. iphone11_ios17 and "
                  "pixel7a_a14 hold the same reaction with the same time: the ID beside it on "
                  "the first is the pixel7a_a14 account's, and on pixel7a_a14 Current User "
-                 "Participated is Yes. On the tested images every stored ID agreed with the "
-                 "user who reacted, 5 of 5; that meaning is not sourced. The ID is often not "
-                 "stored, so a blank does not mean that nobody is known to have reacted. "
-                 "Reaction User is that ID's name in the users table. A blank Current User "
-                 "Participated means the field is not stored. For a custom emoji Reaction is "
-                 "the field the same proto names shortcode (lines 163 to 183); none was seen "
-                 "on the tested images, so that path ran only in the unit test. No tested "
-                 "message held more than one emoji. Rows held only by the write-ahead log's "
-                 "earlier states are not read here. Account is the name of the folder holding "
-                 "the database; for a database directly under databases it holds the word "
-                 "databases. Count held 1 on every row of the tested images.",
+                 "Participated is Yes. On the tested images all 5 stored IDs fit that flag: "
+                 "the account's own ID where it is Yes, another user's where it is not. That "
+                 "the ID is the person who reacted is not sourced. The ID is often not stored, "
+                 "so a blank does not mean that nobody is known to have reacted. Reaction User "
+                 "is that ID's name in the users table. A blank Current User Participated "
+                 "means the field is not stored. For a custom emoji Reaction is the field the "
+                 "same proto names shortcode (lines 163 to 183); none was seen on the tested "
+                 "images, so that path ran only in the unit test. No tested message held more "
+                 "than one emoji. Rows held only by the write-ahead log's earlier states are "
+                 "not read here. Account is the name of the folder holding the database; for a "
+                 "database directly under databases it holds the word databases. Count held 1 "
+                 "on every row of the tested images.",
         "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
