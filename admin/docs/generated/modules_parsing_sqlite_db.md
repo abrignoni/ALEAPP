@@ -52,6 +52,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | breezyWeather |
 | calculatorLockVault |
 | calculatorPlusVault |
+| callTranscription |
 | camScanner |
 | cashApp |
 | catima |
