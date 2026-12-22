@@ -11,7 +11,7 @@ __artifacts_v2__ = {
                        "value and the package the file records for each of the two settings.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-15",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Reads settings_secure.xml under system/users/<user id> (text or ABX, through the same reader as "
@@ -49,8 +49,9 @@ __artifacts_v2__ = {
                  "ops files hold them. User is the user id folder. Evidence tier: data-proven on a "
                  "settings_secure.xml (ABX) pulled from an Android 15 emulator (google_apis image, no account) "
                  "after two built-in services were enabled with adb shell settings put for this artifact and reset "
-                 "afterwards: 2 rows. That file is not a corpus image and has no corpus key. The ten corpus "
-                 "images in sample_data did not hold the setting. The samsungs20_a13 user 0 file is not well-formed XML; it is read one setting element at a time, as Settings Secure reads it.",
+                 "afterwards: 2 rows. That file is not a corpus image and has no corpus key. One corpus "
+                 "image, samsung_a166u_a16_known_20261117, holds the setting and gives 1 row. The other ten "
+                 "in sample_data did not hold it. The samsungs20_a13 user 0 file is not well-formed XML; it is read one setting element at a time, as Settings Secure reads it.",
         "paths": ('*/system/users/*/settings_secure.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "eye",
@@ -65,6 +66,7 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | 0 rows (setting absent)",
             "russell_pixel6a_a13": "Android 13 | 0 rows (setting absent)",
             "userb2_a13": "Android 13 | 0 rows (setting absent)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 1 row",
         },
     }
 }
