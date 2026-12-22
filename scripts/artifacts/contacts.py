@@ -131,4 +131,5 @@ def contacts(context):
 
     data_headers = (('Contact Last Updated', 'datetime'), 'Display Name', ('Phone Number', 'phonenumber'),
                     'Email Address', 'Account Type (as stored)', 'Account Name (as stored)', 'Android User')
-    return data_headers, union_view_rows(context, file_rows), '\n'.join(source_paths)
+    data_list = union_view_rows(context, file_rows)
+    return data_headers, data_list, '\n'.join(source_paths)

@@ -35,9 +35,7 @@ __artifacts_v2__ = {
                  "does not name the app the content was copied from. The keyboard's own history and pictures "
                  "are in the Samsung Honeyboard artifacts. A row does not show who copied the content or that "
                  "it was pasted.",
-        "paths": ('*/*data/clipboard/*', '*/*data/semclipboard/*',
-                  '*/com.samsung.android.honeyboard/clipboard/remote_send/*',
-                  '*/system/packages.list'),
+        "paths": ('*/clipboard/*', '*/semclipboard/*', '*/system/packages.list'),
         "output_types": "standard",
         "artifact_icon": "clipboard",
         "sample_data": {
@@ -63,8 +61,9 @@ from scripts.android_memory import java_serial
 from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, logfunc
 
-# The system clipboard folder, or the copy Samsung Keyboard keeps in its own data folder.
-STORE = re.compile(r'(?:^|/)(?:user)?data/((?:sem)?clipboard)/'
+# The system clipboard folder, under a data folder or at the root of an image of the data partition itself
+# (with or without the folder a raw image's volume is given), or the one in Samsung Keyboard's own data.
+STORE = re.compile(r'(?:^(?:[^/]+/)?|/(?:user)?data/)((?:sem)?clipboard)/'
                    r'|(com\.samsung\.android\.honeyboard/clipboard/remote_send)/')
 THUMBNAIL = '_thum.jpg'
 PICTURES = ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.bmp')

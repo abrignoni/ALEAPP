@@ -93,6 +93,11 @@ class ClipboardTest(Base):
         self.assertEqual([(row['Kind'], row['Text'], row['Picture']) for row in self.rows()],
                          [('Image', '', 'media:a.jpg'), ('Text', 'later', '')])
 
+    def test_an_image_of_the_data_partition_itself(self):
+        for folder in ('semclipboard/1/', 'p1_lba0/semclipboard/2/', 'dump/userdata/semclipboard/3/'):
+            self.add(folder + 'clip', clip('Text', 10200, 1767225600000, mValue=folder))
+        self.assertEqual([row['Clipboard Folder'] for row in self.rows()], ['semclipboard'] * 3)
+
     def test_a_clipboard_folder_of_another_app_is_left_out(self):
         self.add('data/data/com.example/files/clipboard/4/clip', clip('Text', 1, 1, mValue='x'))
         self.assertEqual(self.rows(), [])
