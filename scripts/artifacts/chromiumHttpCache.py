@@ -20,9 +20,9 @@ __artifacts_v2__ = {
                  "theirs under cache/WebView and are not read here. The three images with entries directly "
                  "under cache/Cache give 7,972 entries, all with entry version 5 and an index of version 9 "
                  "listing as many entries as the folder holds; none was skipped, one had response info that "
-                 "did not read, and 4 gzip bodies did not decode. The counts given below for the tested images "
-                 "were taken before entries directly under cache/Cache were read. The file layout is "
-                 "Chromium's: a SimpleFileHeader (magic 0xfcfb6d1ba7725c30, version, key length, key hash), "
+                 "did not read, and 4 gzip bodies did not decode. Unless a sentence names its image, the "
+                 "counts below are from 27 images, 22 of which held entries, 168,155 in all. The file layout "
+                 "is Chromium's: a SimpleFileHeader (magic 0xfcfb6d1ba7725c30, version, key length, key hash), "
                  "the key, stream 1, an EOF record, stream 0, an optional SHA-256 of the key and a second EOF "
                  "record (magic 0xf4fa6f45970d41d8, flags, CRC, stream size); the _1 file holds stream 2 "
                  "behind the same header. Reference: Chromium, net/disk_cache/simple/simple_entry_format.h at "
@@ -32,32 +32,33 @@ __artifacts_v2__ = {
                  "then the raw response headers separated by NUL. Reference: net/http/http_response_info.cc "
                  "(InitFromPickle) and net/http/http_response_headers.cc at the same commit; base/time/time.h "
                  "for the epoch. Response Time and Request Time are those two values rendered in UTC; they and "
-                 "the header columns are blank on an entry whose stream 0 is empty, 28 of the 147,256 entries "
-                 "on the tested images. Last Used comes from the folder's index-dir/the-real-index, which "
-                 "lists each entry hash with its last used time and size "
-                 "(net/disk_cache/simple/simple_index_file.cc and simple_index.cc, version 9 on every tested "
-                 "index); it is blank when the folder has no index (19,826 entries in 5 caches on the tested "
-                 "images, 19,653 of them one Chrome cache whose index-dir was empty) or when the index does "
-                 "not list the entry (90 entries). 5 entry files of the tested images were skipped, each "
-                 "because it did not end with an EOF record; the run log names every skipped file with its "
-                 "reason and gives a count per reason. The key is credential_key/post_key/[isolation_key]url; "
-                 "when the third part starts with _dk_ the URL is the text after its last space and the text "
-                 "before it is the network isolation key (net/http/http_cache.cc, GenerateCacheKey). URL and "
-                 "Isolation Key are read that way and Cache Key is the whole key as stored. HTTP Status, "
-                 "Content Type, Content Length, Date and Last-Modified are the response's own status line and "
-                 "header values as stored, blank where the header is absent. Body Bytes is the stream 1 size "
-                 "plus the stream 2 size when a _1 file is present. The stream 1 size is the length between "
-                 "the key and the stream 1 EOF record, the way Chromium computes it "
+                 "the header columns are blank on an entry whose stream 0 is empty, 37 of the 168,155 entries. "
+                 "Last Used comes from the folder's index-dir/the-real-index, which lists each entry hash with "
+                 "its last used time and size (net/disk_cache/simple/simple_index_file.cc and simple_index.cc, "
+                 "version 9 on every tested index); it is blank when the folder has no index (19,653 entries, "
+                 "all in one Chrome cache on russell_a14 whose index-dir was empty) or when the index does not "
+                 "list the entry (none on these images). 4 entry files were skipped, each because it did not "
+                 "end with an EOF record; the run log names every skipped file with its reason and gives a "
+                 "count per reason. The key is credential_key/post_key/[isolation_key]url; when the third part "
+                 "starts with _dk_ the URL is the text after its last space and the text before it is the "
+                 "network isolation key (net/http/http_cache.cc, GenerateCacheKey). URL and Isolation Key are "
+                 "read that way and Cache Key is the whole key as stored. HTTP Status, Content Type, Content "
+                 "Length, Date and Last-Modified are the response's own status line and header values as "
+                 "stored, blank where the header is absent. Body Bytes is the stream 1 size plus the stream 2 "
+                 "size when a _1 file is present. The stream 1 size is the length between the key and the "
+                 "stream 1 EOF record, the way Chromium computes it "
                  "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/net/disk_cache/simple/simple_synchronous_entry.cc#L1890-L1898), "
                  "not the size field of that record, which newer Chromium writes as 0 "
                  "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/net/disk_cache/simple/simple_synchronous_entry.cc#L124-L126). "
-                 "Entry Version is the header's version field as stored, 5 on every tested entry. Response "
-                 "Time is the response_time value Chromium pickled with the entry's response headers; an entry "
-                 "does not by itself show that a page was displayed, and the cache is not a browsing history: "
-                 "an absent URL is not evidence it was never fetched. After the headers the pickle holds, each "
-                 "only when its flag bit is set, the certificate chain, the certificate status, the security "
-                 "bits, the SSL connection status, signed certificate timestamps and vary data, then the "
-                 "address of the socket that fetched the response and its port "
+                 "Earlier releases read that field, so on 9 of the images 13,602 entries showed too small a "
+                 "Body Bytes, and 5,023 of them showed no Cached Media although the body is a picture, video "
+                 "or audio. Entry Version is the header's version field as stored, 5 on every tested entry. "
+                 "Response Time is the response_time value Chromium pickled with the entry's response headers; "
+                 "an entry does not by itself show that a page was displayed, and the cache is not a browsing "
+                 "history: an absent URL is not evidence it was never fetched. After the headers the pickle "
+                 "holds, each only when its flag bit is set, the certificate chain, the certificate status, "
+                 "the security bits, the SSL connection status, signed certificate timestamps and vary data, "
+                 "then the address of the socket that fetched the response and its port "
                  "(https://github.com/chromium/chromium/blob/b58e1c55fc891d91f5ea7566a26c6cb4064a2e1b/net/http/http_response_info.cc#L217-L278, "
                  "written at #L540-L541). Chromium describes that address as the remote address of the socket "
                  "which fetched the resource "
@@ -169,6 +170,9 @@ __artifacts_v2__ = {
             "sharon_a13": "Android 13 | 9818 rows",
             "sharon_a14": "Android 14 | 17793 rows",
             "userb2_a13": "Android 13 | 1257 rows",
+            "dragna_pixel9a_a16": "Android 16 | 6453 rows",
+            "hickman_a13": "Android 13 | 7751 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 557 rows",
         },
     },
     "chromiumCacheIndexes": {
@@ -192,10 +196,9 @@ __artifacts_v2__ = {
                  "files as well as the index, so the count is the same whether or not the HTTP Cache Entries "
                  "artifact is selected, and it includes an entry file that artifact skips. A cache folder with "
                  "no index gives no row. A difference from Entries Listed means the index and the entry files "
-                 "in the extraction do not agree; the cause is not established. On the images tested before "
-                 "entries directly under cache/Cache were read, 5 of 57 indexes differed, one listing 6,233 "
-                 "entries beside no entry files, and one Chrome cache had an index-dir folder with no index "
-                 "file at all. The 8 indexes read directly under cache/Cache on galaxys10_a10, pixel3_a11 and "
+                 "in the extraction do not agree; the cause is not established. On 27 images 2 of 57 indexes "
+                 "differed, and one Chrome cache, on russell_a14, had an index-dir folder with no index file "
+                 "at all. The 8 indexes read directly under cache/Cache on galaxys10_a10, pixel3_a11 and "
                  "pixel3_a12 each list as many entries as their folder holds. Android User is the user in the "
                  "path (0 for data/data) and is blank for a file outside an app data folder.",
         "paths": ('*/cache/[Cc]ache/Cache_Data/*',
@@ -237,6 +240,12 @@ __artifacts_v2__ = {
             "sharon_a13": "Android 13 | 2 rows",
             "sharon_a14": "Android 14 | 2 rows",
             "userb2_a13": "Android 13 | 1 row",
+            "dragna_pixel9a_a16": "Android 16 | 1 row",
+            "emu_a15_oss2_v2": "Android 15 | 2 rows",
+            "emu_a15_oss2_v3": "Android 15 | 2 rows",
+            "emu_a15_oss_v17": "Android 15 | 1 row",
+            "hickman_a13": "Android 13 | 4 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 2 rows",
         },
     },
 }
