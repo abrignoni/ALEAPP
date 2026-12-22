@@ -21,7 +21,10 @@ _SCHEMA = """
         contact_link{short_descr});
     CREATE TABLE chat_items (item_ts, created_at, updated_at, item_sent, contact_id, group_id, item_text,
         item_content, item_status, item_deleted, item_edited, item_deleted_ts, quoted_content, quoted_sent,
-        item_live, timed_ttl, timed_delete_at, user_mention, chat_item_id);
+        item_live, timed_ttl, timed_delete_at, user_mention, chat_item_id, group_member_id, note_folder_id);
+    CREATE TABLE groups (group_id, local_display_name, group_profile_id);
+    CREATE TABLE group_profiles (group_profile_id, display_name);
+    CREATE TABLE group_members (group_member_id, local_display_name, contact_profile_id, member_profile_id);
     CREATE TABLE files (created_at, updated_at, file_name, file_path, file_size, ci_file_status, contact_id,
         group_id, protocol, cancelled, file_crypto_key, file_crypto_nonce, chat_item_id, file_id);
     CREATE TABLE chat_item_versions (item_version_ts, created_at, updated_at, msg_content, chat_item_id,
@@ -73,6 +76,42 @@ class SimplexBackup(unittest.TestCase):
         for name, artifact in sx.__artifacts_v2__.items():
             self.assertTrue(any(fnmatch.fnmatchcase('root/' + _BAK, p) for p in artifact['paths']), name)
 
+    _CHATS = """
+        INSERT INTO groups VALUES (1, 'club_1', 1), (2, 'team', NULL), (3, 'club_2', 2);
+        INSERT INTO group_profiles VALUES (1, 'Club'), (2, 'Club');
+        INSERT INTO contact_profiles (contact_profile_id, display_name) VALUES (7, 'Member profile'), (8, 'Shared');
+        INSERT INTO group_members VALUES (5, 'member', 8, 7), (6, 'other', 8, NULL);
+        INSERT INTO chat_items (chat_item_id, item_ts, created_at, item_sent, item_text, group_id, group_member_id,
+            note_folder_id) VALUES
+            (11, '2030-01-01 00:00:00', '2030-01-01 00:00:00', 0, 'club in', 1, 5, NULL),
+            (12, '2030-01-02 00:00:00', '2030-01-02 00:00:00', 1, 'club out', 1, NULL, NULL),
+            (13, '2030-01-03 00:00:00', '2030-01-03 00:00:00', 0, 'team in', 2, 6, NULL),
+            (14, '2030-01-04 00:00:00', '2030-01-04 00:00:00', 0, 'team, no member', 2, NULL, NULL),
+            (15, '2030-01-05 00:00:00', '2030-01-05 00:00:00', 1, 'note', NULL, NULL, 1),
+            (16, '2030-01-06 00:00:00', '2030-01-06 00:00:00', 0, 'note in', NULL, NULL, 1),
+            (17, '2030-01-07 00:00:00', '2030-01-07 00:00:00', 1, 'same name', 3, NULL, NULL);
+        """
+
+    def test_groups_and_notes_are_their_own_chats(self):
+        self._database(_LIVE, [(1, 1, 'direct', 'read')], extra=self._CHATS)
+        rows, _ = self._run(sx.simplex_messages)
+        self.assertEqual({r['Message']: (r['Chat'], r['Sender'], r['Conversation Key']) for r in rows}, {
+            'direct': ('Contact A', 'Contact A', '0/contact/1/Contact A'),
+            'club in': ('Club', 'Member profile', '0/group/1/Club'),
+            'club out': ('Club', 'Account Holder', '0/group/1/Club'),
+            'team in': ('team', 'Shared', '0/group/2/team'),
+            'team, no member': ('team', '', '0/group/2/team'),
+            'note': ('Private notes', 'Account Holder', '0/notes/1/Private notes'),
+            'same name': ('Club', 'Account Holder', '0/group/3/Club'),
+            'note in': ('Private notes', '', '0/notes/1/Private notes')})
+
+    def test_one_contact_of_two_android_users_is_two_conversations(self):
+        self._database(_LIVE, [(1, 1, 'owner', 'read')])
+        self._database('data/user/10/chat.simplex.app/files_chat.db', [(1, 1, 'second user', 'read')])
+        rows, _ = self._run(sx.simplex_messages)
+        self.assertEqual({r['Message']: r['Conversation Key'] for r in rows},
+                         {'owner': '0/contact/1/Contact A', 'second user': '10/contact/1/Contact A'})
+
     def test_record_only_the_backup_holds(self):
         self._database(_LIVE, [(1, 1, 'both', 'read')], contact='New name')
         self._database(_BAK, [(1, 1, 'both', 'new'), (2, 2, 'backup only', 'new')], contact='Old name')
@@ -80,7 +119,7 @@ class SimplexBackup(unittest.TestCase):
         self.assertEqual(self._marks(rows), [
             ('backup only', 'App backup', 'Backup database read', 'files_chat.db.bak'),
             ('both', 'Live', '', '')])
-        self.assertEqual({r['Message']: (r['Contact'], r['Sender'], r['Source File']) for r in rows},
+        self.assertEqual({r['Message']: (r['Chat'], r['Sender'], r['Source File']) for r in rows},
                          {'both': ('New name', 'New name', _LIVE), 'backup only': ('Old name', 'Old name', _BAK)})
         self.assertEqual(source, [_LIVE, _BAK])
 

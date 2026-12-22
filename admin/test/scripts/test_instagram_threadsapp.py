@@ -115,11 +115,21 @@ class InstagramThreadsAppTests(unittest.TestCase):
                 self.assertEqual(row[headers.index('Sender Username')], app + suffix)
                 if artifact == module.instagramDirectMessages:
                     self.assertEqual(row[headers.index('Thread')], 'Same title')
-                    self.assertEqual(row[headers.index('Conversation Key')], f'{app}/t1')
+                    self.assertEqual(row[headers.index('Conversation Key')], f'0:{app}/t1')
         headers, rows, sources = self._run(module.instagramAccounts, paths)
         self.assertEqual(len(rows), 4)
         self.assertEqual(set(sources.splitlines()), set(paths[1::2]))
         self.assertEqual({r[headers.index('App')] for r in rows}, set(apps))
+
+    def test_one_thread_of_two_android_users_is_two_conversations(self):
+        app = 'com.instagram.android'
+        paths = [self._db(app, '100', '200', 'first'), self._db(app, '200', '100', 'second', under='user10')]
+        moved = self.root / 'data/user/10' / app / 'databases' / 'direct.db'
+        moved.parent.mkdir(parents=True)
+        pathlib.Path(paths[1]).rename(moved)
+        headers, rows, _ = self._run(module.instagramDirectMessages, [paths[0], str(moved)])
+        self.assertEqual({row[headers.index('Message')]: row[headers.index('Conversation Key')] for row in rows},
+                         {'first': f'0:{app}/t1', 'second': f'10:{app}/t1'})
 
     def test_threads_never_borrows_a_name_from_instagram_or_another_profile(self):
         app = 'com.instagram.threadsapp'
