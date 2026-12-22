@@ -217,14 +217,15 @@ class StoreTest(unittest.TestCase):
         self._store(CHROME, standard_records())
         headers, rows, source = self._run('chrome_sync_device_info')
         self.assertEqual(len(headers), len(rows[0]))
-        tail = ('com.android.chrome', f'{CHROME}/{STORE}')
+        tail = ('com.android.chrome', '0')
+        started = datetime.datetime(2023, 3, 28, 10, 40, tzinfo=UTC)
         self.assertEqual(rows, [
             (datetime.datetime(2023, 7, 22, 4, 26, 40, tzinfo=UTC), 'Desk', 'No', 'Maker',
-             'Model Desk', '', '', 'TYPE_PHONE (6)', '', 'Chrome ANDROID 1.0', 'DESK',
-             'signin-DESK') + tail,
+             'Model Desk', '', 'DEVICE_FORM_FACTOR_DESKTOP (1)', 'TYPE_PHONE (6)', '', started, 1, 1,
+             'TYPE_TABBED (1)', 'Chrome ANDROID 1.0', 'DESK', 'DESK', 'signin-DESK') + tail,
             (datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), 'Phone', 'Yes', 'Maker',
              'Model Phone', 'OS_TYPE_ANDROID (5)', '', 'TYPE_PHONE (6)', '120.0.1',
-             'Chrome ANDROID 1.0', 'LOCAL', 'signin-LOCAL') + tail,
+             '', '', '', '', 'Chrome ANDROID 1.0', 'LOCAL', '', 'signin-LOCAL') + tail,
         ])
         self.assertEqual(source, str(self.root / CHROME / STORE))
 
@@ -232,7 +233,7 @@ class StoreTest(unittest.TestCase):
         self._store(CHROME, standard_records())
         headers, rows, _source = self._run('chrome_sync_sessions')
         self.assertEqual(len(headers), len(rows[0]))
-        tail = ('DESK', 'com.android.chrome', f'{CHROME}/{STORE}')
+        tail = ('DESK', 'com.android.chrome', '0')
         self.assertEqual(rows, [
             (datetime.datetime(2023, 7, 22, 4, 28, 20, tzinfo=UTC),
              datetime.datetime(2023, 7, 22, 4, 31, 40, tzinfo=UTC), 'Desk', 'No',
@@ -254,18 +255,24 @@ class StoreTest(unittest.TestCase):
         ])
         _headers, tabs, _source = self._run('chrome_sync_sessions')
         self.assertEqual([(row[2], row[3]) for row in tabs], [('Phone', '')])
-        _headers, sessions, _source = self._run('chrome_sync_devices')
-        self.assertEqual([(row[1], row[2]) for row in sessions], [('Phone', '')])
+        headers, devices, _source = self._run('chrome_sync_device_info')
+        self.assertEqual({len(row) for row in devices}, {len(headers)})
+        self.assertEqual([(row[1], row[2], row[14], row[15]) for row in devices],
+                         [('Phone', '', 'LOCAL', ''), ('Phone', '', '', 'session_sync-OLD')])
 
-    def test_session_devices(self):
-        self._store(CHROME, standard_records())
-        headers, rows, _source = self._run('chrome_sync_devices')
-        self.assertEqual(len(headers), len(rows[0]))
+    def test_a_device_with_only_a_session_gets_its_own_device_row(self):
+        self._store(CHROME, [(1, b'sessions-dt-h', header('DESK', 'Desk', [(10, [20])], 1_680_000_000_000))])
+        _headers, rows, source = self._run('chrome_sync_device_info')
         self.assertEqual(rows, [
-            (datetime.datetime(2023, 3, 28, 10, 40, tzinfo=UTC), 'Desk', 'No',
-             'DEVICE_FORM_FACTOR_DESKTOP (1)', 'TYPE_WIN (1)', 1, 1, 'TYPE_TABBED (1)', 'DESK',
-             'com.android.chrome', f'{CHROME}/{STORE}'),
-        ])
+            ('', 'Desk', '', '', '', '', 'DEVICE_FORM_FACTOR_DESKTOP (1)', 'TYPE_WIN (1)', '',
+             datetime.datetime(2023, 3, 28, 10, 40, tzinfo=UTC), 1, 1, 'TYPE_TABBED (1)', '', '', 'DESK', '',
+             'com.android.chrome', '0')])
+        self.assertEqual(source, str(self.root / CHROME / STORE))
+
+    def test_a_profile_other_than_default_is_named_beside_the_browser(self):
+        self._store('data/data/com.android.chrome/app_chrome/Profile 1', standard_records())
+        _headers, rows, _source = self._run('chrome_sync_device_info')
+        self.assertEqual({row[-2:] for row in rows}, {('com.android.chrome (Profile 1)', '0')})
 
     def test_send_tab_to_self(self):
         shared = message(field(1, 'Title'), field(2, 'https://example.com/s'),
@@ -282,7 +289,7 @@ class StoreTest(unittest.TestCase):
             (datetime.datetime(2023, 9, 24, 3, 33, 20, tzinfo=UTC),
              datetime.datetime(2023, 9, 24, 3, 33, 21, tzinfo=UTC), '', '', 'Title',
              'https://example.com/s', 'Desk', 'Phone', 'PHONE', 'Yes', 'No', 'E1',
-             'com.android.chrome', f'{CHROME}/{STORE}'),
+             'com.android.chrome', '0'),
         ])
 
     def test_storage_views_collapse_a_second_user_adds_and_a_decoy_adds_nothing(self):
@@ -298,11 +305,11 @@ class StoreTest(unittest.TestCase):
         _headers, rows, source = self._run('chrome_sync_device_info')
         self.assertEqual(len(rows), 2 * 2 + 1)
         self.assertEqual(sorted((row[-1], row[1]) for row in rows), [
-            (f'{CHROME}/{STORE}', 'Desk'),
-            (f'{CHROME}/{STORE}', 'Phone'),
-            (f'{CHROME_USER10}/{STORE}', 'Desk'),
-            (f'{CHROME_USER10}/{STORE}', 'Phone'),
-            (f'{CHROME_USER10}/{STORE}', 'Tablet'),
+            ('0', 'Desk'),
+            ('0', 'Phone'),
+            ('10', 'Desk'),
+            ('10', 'Phone'),
+            ('10', 'Tablet'),
         ])
         self.assertEqual(source.split('\n'), [str(self.root / CHROME / STORE),
                                               str(self.root / CHROME_USER10 / STORE)])
@@ -313,7 +320,8 @@ class StoreTest(unittest.TestCase):
         self._store(CHROME_MIRROR, standard_records())
         self._store(CHROME, standard_records())
         _headers, rows, _source = self._run('chrome_sync_device_info')
-        self.assertEqual({row[-1] for row in rows}, {f'{CHROME}/{STORE}'})
+        self.assertEqual({row[-1] for row in rows}, {'0'})
+        self.assertEqual(_source, str(self.root / CHROME / STORE))
 
     def test_browsers_are_named_by_package_and_opera_is_read(self):
         self._store(EDGE, [(1, b'device_info-dt-G', device('G', 'Edge Phone', 1))])

@@ -78,18 +78,16 @@ class ChromiumSnssAliasesTest(unittest.TestCase):
                 self.assertEqual(selected, exact_oracle(context))
                 self.assertEqual(len(selected), 9)
                 self.assertIn(paths[0], selected)
-                for wrapper, width in [(module.chrome_session_tabs, 15),
-                                       (module.chrome_session_tab_state, 5)]:
-                    headers, rows, source = wrapper.__wrapped__(context)
-                    expected = []
-                    for path in selected:
-                        expected.extend(wrapper.__wrapped__(FileContext(root, [path]))[1])
-                    self.assertEqual(rows, expected)
-                    self.assertEqual(len(rows), 18)
-                    self.assertTrue(all(len(row) == width for row in rows))
-                    self.assertEqual(len(headers), width)
-                    self.assertEqual(source, '\n'.join(selected))
-                    self.assertEqual(rows[0], rows[1])
+                headers, rows, source = module.chrome_session_tabs.__wrapped__(context)
+                expected = []
+                for path in selected:
+                    expected.extend(module.chrome_session_tabs.__wrapped__(FileContext(root, [path]))[1])
+                self.assertEqual(rows, expected)
+                self.assertEqual(len(rows), 18)
+                self.assertTrue(all(len(row) == 18 for row in rows))
+                self.assertEqual(len(headers), 18)
+                self.assertEqual(source, '\n'.join(selected))
+                self.assertEqual(rows[0], rows[1])
             self.assertEqual(initial, {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths})
 
     def test_digest_collision_still_compares_complete_bytes_after_chunk_boundary(self):
@@ -152,13 +150,12 @@ class ChromiumSnssAliasesTest(unittest.TestCase):
             missing = str(root / ('Dump/data_mirror/data_ce/null/0' + tail))
             context = FileContext(root, paths + [missing])
             self.assertEqual(list(tab_files(context)), sorted([paths[0], missing]))
-            for wrapper in [module.chrome_session_tabs, module.chrome_session_tab_state]:
-                with patch.object(module, 'logfunc') as log:
-                    _, rows, source = wrapper.__wrapped__(context)
-                self.assertEqual(len(rows), 1)
-                self.assertEqual(source, paths[0])
-                self.assertEqual(log.call_count, 1)
-                self.assertIn('could not read Tabs_100', log.call_args.args[0])
+            with patch.object(module, 'logfunc') as log:
+                _, rows, source = module.chrome_session_tabs.__wrapped__(context)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(source, paths[0])
+            self.assertEqual(log.call_count, 1)
+            self.assertIn('could not read Tabs_100', log.call_args.args[0])
             with patch.object(module, '_same_file_bytes', side_effect=OSError('transient compare read')):
                 self.assertEqual(list(tab_files(FileContext(root, paths))), sorted(paths))
 
@@ -180,6 +177,25 @@ class ChromiumSnssAliasesTest(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(source, a)
             self.assertEqual(log.call_count, 1)
+
+    def test_each_entry_says_whether_its_tab_was_on_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            tail = '/com.android.chrome/app_chrome/Profile 1/Sessions/Tabs_100'
+            on_it = write(root, 'Dump/data/data' + tail, _file(
+                (1, _navigation()), (4, struct.pack('<iiq', 7, 2, 13300000000000001))))
+            off = write(root, 'Dump/data/user/10' + tail, _file(
+                (1, _navigation()), (4, struct.pack('<iiq', 7, 9, 13300000000000001))))
+            unreadable = write(root, 'Dump/data/user/11' + tail, _file((1, _navigation())))
+            headers, rows, _ = module.chrome_session_tabs.__wrapped__(FileContext(root, [on_it, off, unreadable]))
+            names = [header[0] if isinstance(header, tuple) else header for header in headers]
+            rows = [dict(zip(names, row)) for row in rows]
+            self.assertEqual([(row['Index'], bool(row['URL']), row['Selected Entry'], bool(row['Tab Timestamp']),
+                               row['Android User']) for row in rows],
+                             [(2, True, 'Yes', True, '0'), (2, True, 'No', True, '10'),
+                              (9, False, 'Yes', True, '10'), (2, True, '', False, '11')])
+            self.assertEqual({(row['Browser'], row['Tabs File']) for row in rows},
+                             {('com.android.chrome (Profile 1)', 'Tabs_100')})
 
 
 if __name__ == '__main__':

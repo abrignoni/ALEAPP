@@ -71,56 +71,6 @@ __artifacts_v2__ = {
             "userb2_a13": "Android 13 | 0 rows",
         },
     },
-    "chrome_session_tab_state": {
-        "name": "Chromium Session Tabs - Tab State",
-        "description": "The entry each tab was sitting on in the tab restore file, with the "
-                       "timestamp the browser stored against it.",
-        "author": "@AlexisBrignoni, Codex",
-        "creation_date": "2026-09-04",
-        "last_update_date": "2026-10-06",
-        "requirements": "none",
-        "category": "Browsers",
-        "notes": "Read from the same Tabs_<number> files, from the command Chromium calls "
-                 "kCommandSelectedNavigationInTab. Unlike the navigation entries this record is "
-                 "not a pickle but a fixed structure of a tab id, the selected navigation index "
-                 "and a timestamp, microseconds since 1601. The event at which Chromium records "
-                 "that timestamp was not sourced here, so it is reported as stored. One row per "
-                 "record in each selected file. Mirrored storage views with the same canonical identity "
-                 "and exactly equal complete bytes are reported once using the preferred spelling; "
-                 "different byte states remain separate. Original parser contribution: "
-                 "@AlexisBrignoni, Claude.\n"
-                 "Selected Index refers to the Index column of the navigation entries artifact "
-                 "for the same Tab ID, so the two join on Tab ID to show which page the tab was "
-                 "on. Browser reports the package the file was found under.",
-        "paths": ('*/app_chrome/*/Sessions/Tabs_*',),
-        "output_types": "standard",
-        "artifact_icon": "browser-check",
-        "sample_data": {
-            "adams_ss134dl_a03s_logical": "0 rows",
-            "adams_ss135dl_a13": "Android 13 | 0 rows",
-            "anne_a15": "Android 15 | 0 rows",
-            "cookbook_a11": "Android 11 | 2 rows",
-            "df020_mavic_pro_android": "0 rows",
-            "emu_a15_oss_v1": "Android 15 | 0 rows",
-            "falken_a326u_a13": "Android 13 | 2 rows",
-            "galaxys10_a10": "Android 10 | 7 rows",
-            "hc_pixel8pro_a16": "Android 16 | 0 rows",
-            "hc_pixel8pro_a17": "Android 17 | 0 rows",
-            "hc_pixel8pro_a17_ail": "Android 17 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | 4 rows",
-            "pixel3_a11": "Android 11 | 0 rows",
-            "pixel3_a12": "Android 12 | 4 rows",
-            "pixel7a_a14": "Android 14 | 4 rows",
-            "russell_a14": "Android 14 | 4 rows",
-            "russell_pixel6a_a13": "Android 13 | 8 rows",
-            "s20fe_a13": "Android 13 | 1 row",
-            "samsunga53_a14": "Android 14 | 1 row",
-            "samsungs20_a13": "Android 13 | 1 row",
-            "sharon_a13": "Android 13 | 7 rows",
-            "sharon_a14": "Android 14 | 3 rows",
-            "userb2_a13": "Android 13 | 0 rows",
-        },
-    },
 }
 
 import datetime
@@ -130,10 +80,10 @@ import re
 
 from scripts.ilapfuncs import artifact_processor, logfunc
 from scripts.snss_parser import SNSSError, read_navigation_entries, read_selected_navigations
-from scripts.artifacts.storagePathViews import canonical_path
+from scripts.artifacts.storagePathViews import android_user, canonical_path
 
 _CHROMIUM_EPOCH = datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc)
-_PACKAGE = re.compile(r'/([^/]+)/app_chrome/', re.I)
+_PACKAGE = re.compile(r'(?:^|/)([^/]+)/app_chrome/([^/]+)/', re.I)
 
 
 def _chromium_time(value):
@@ -147,9 +97,13 @@ def _chromium_time(value):
 
 
 def _browser(path):
-    """The package the file sits under, so one cross-browser glob still attributes each row."""
+    """The package the file sits under, so one cross-browser glob still attributes each row, with the
+    profile folder when it is not Default."""
     match = _PACKAGE.search(path.replace('\\', '/'))
-    return match.group(1) if match else ''
+    if not match:
+        return ''
+    package, profile = match.groups()
+    return package if profile == 'Default' else f'{package} ({profile})'
 
 
 def _file_fingerprint(path):
@@ -202,6 +156,15 @@ def _tab_files(context):
     yield from sorted(retained)
 
 
+def _tab_states(path):
+    """{tab id: its last stored selected entry and time}; empty with a log line when the records do not read."""
+    try:
+        return {record['tab_id']: record for record in read_selected_navigations(path)}
+    except (SNSSError, OSError) as error:
+        logfunc(f'Chromium Session Tabs: could not read the tab states in {os.path.basename(path)}: {error}')
+        return {}
+
+
 @artifact_processor
 def chrome_session_tabs(context):
     data_headers = (
@@ -209,6 +172,8 @@ def chrome_session_tabs(context):
         'Browser',
         'Tab ID',
         'Index',
+        'Selected Entry',
+        ('Tab Timestamp', 'datetime'),
         'URL',
         'Title',
         'HTTP Status',
@@ -219,7 +184,8 @@ def chrome_session_tabs(context):
         'Overriding User Agent',
         'Referrer Policy (as stored)',
         'Page State Bytes',
-        'Source File',
+        'Tabs File',
+        'Android User',
     )
     data_list = []
     sources = []
@@ -230,14 +196,21 @@ def chrome_session_tabs(context):
         except (SNSSError, OSError) as error:
             logfunc(f'Chromium Session Tabs: could not read {os.path.basename(file_found)}: {error}')
             continue
-        browser = _browser(file_found)
+        selected = _tab_states(file_found)
         relative = context.get_relative_path(file_found)
+        browser = _browser(relative)
+        place = (os.path.basename(file_found), android_user(relative))
+        listed = set()
         for entry in entries:
+            tab = selected.get(entry['tab_id'])
+            listed.add((entry['tab_id'], entry['index']))
             data_list.append((
                 _chromium_time(entry['timestamp']),
                 browser,
                 entry['tab_id'],
                 entry['index'],
+                '' if tab is None else ('Yes' if tab['index'] == entry['index'] else 'No'),
+                '' if tab is None else _chromium_time(tab['timestamp']),
                 entry['url'],
                 entry['title'],
                 entry['http_status_code'] if entry['http_status_code'] is not None else '',
@@ -248,43 +221,13 @@ def chrome_session_tabs(context):
                 entry['is_overriding_user_agent'] if entry['is_overriding_user_agent'] is not None else '',
                 entry['referrer_policy'] if entry['referrer_policy'] is not None else '',
                 entry['page_state_length'],
-                relative,
+                *place,
             ))
-        if entries:
-            sources.append(file_found)
-
-    return data_headers, data_list, '\n'.join(sources)
-
-
-@artifact_processor
-def chrome_session_tab_state(context):
-    data_headers = (
-        ('Timestamp', 'datetime'),
-        'Browser',
-        'Tab ID',
-        'Selected Index',
-        'Source File',
-    )
-    data_list = []
-    sources = []
-
-    for file_found in _tab_files(context):
-        try:
-            records = read_selected_navigations(file_found)
-        except (SNSSError, OSError) as error:
-            logfunc(f'Chromium Session Tabs: could not read {os.path.basename(file_found)}: {error}')
-            continue
-        browser = _browser(file_found)
-        relative = context.get_relative_path(file_found)
-        for record in records:
-            data_list.append((
-                _chromium_time(record['timestamp']),
-                browser,
-                record['tab_id'],
-                record['index'],
-                relative,
-            ))
-        if records:
+        for tab_id, tab in selected.items():
+            if (tab_id, tab['index']) not in listed:  # the entry the tab was on is not in the file
+                data_list.append(('', browser, tab_id, tab['index'], 'Yes', _chromium_time(tab['timestamp']),
+                                  *('',) * 10, *place))
+        if entries or selected:
             sources.append(file_found)
 
     return data_headers, data_list, '\n'.join(sources)

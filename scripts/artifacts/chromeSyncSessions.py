@@ -59,66 +59,6 @@ __artifacts_v2__ = {
             "userb2_a13": "Android 13 | 0 rows (no live tab record in the Sync Data folders)",
         },
     },
-    "chrome_sync_devices": {
-        "name": "Chrome Sync - Session Devices",
-        "description": "The session header each device synced to Chromium-based browsers: the device name and form factor and how many windows and tabs it listed.",
-        "author": "@AlexisBrignoni, Claude",
-        "creation_date": "2026-09-04",
-        "last_update_date": "2026-10-17",
-        "requirements": "none",
-        "category": "Browsers",
-        "notes": "Reads the Sync Data/LevelDB folder of Chromium-based browsers: app_chrome/<profile>/Sync Data/LevelDB, and app_opera/Sync Data/LevelDB for Opera, read only when the directory directly above app_chrome or app_opera is shaped like a package name. Read with the vendored ccl_leveldb through scripts/chromium_sync_data.py, ported from DLEAPP (https://github.com/abrignoni/DLEAPP/blob/6ea23d789a10fc2ffcd09eb374c76423705de9b1/scripts/chromium/sync_data.py). Browser is that package and Source File names the folder a row came from; Browser does not separate a second Android user's store of the same browser, which Source File does. The storage views one Android extraction can hold for an app data directory (data/data, data/user/0, data_mirror) are collapsed so a store is read once; a second Android user's store is read as its own store, as on russell_a14, russell_pixel6a_a13, samsungs20_a13, emu_a15_oss_v4 to emu_a15_oss_v17, emu_a15_oss2_v2 and emu_a15_oss2_v3. Chromium keeps each sync data type's records under the keys <type>-dt-<storage key>, with A- in front for account storage, and the type's sync state under <type>-GlobalMetadata (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L26-L63 and https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/model/blocking_data_type_store_impl.cc#L172-L183); no tested store held an account storage data record, and 5 held only an account storage sync state record, for reading_list. LevelDB numbers each write and orders the versions of a key by decreasing sequence number, the newest first (https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). Only the newest version of each key is read, and a key whose newest version is a deletion is not reported; earlier versions are not reported by any artifact, and the run log counts them for each folder. Across the 85 stores on the tested images that left 1,333 of 63,174 records as the newest version of a key, 190 of them deletions. Earlier releases of these artifacts reported older versions of tab records, so their Synced Tabs counts were larger. Values are decoded with the field numbers and types of the messages Chromium publishes under components/sync/protocol at commit 5926523bcfedb77ba2533ace1dd93b477673f72a, transcribed into scripts/chromium_sync_data.py, not by guessing at field types; a record that does not decode is not reported and the run log names its store and data type; none failed to decode on the tested images. Not read: the -md- metadata records and the data types other than device_info, sessions and send_tab_to_self. Of those, the tested stores held preferences, priority_preferences and account_setting data records; reading_list, saved_tab_group, history_delete_directives and the others held no live data record, only their sync state. No tested image held a Sync Data folder under app_webview or app_sbrowser, and those are not read. One row per live sessions record that holds a SessionHeader (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L21-L36 and https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L40-L56). Earlier releases gave one row per window. Device Name is the header's client_name, Form Factor its device_form_factor and Device Type its deprecated device_type, named with sync_enums.proto (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/sync_enums.proto#L143-L177). Windows is the number of SessionWindow entries, Tabs Listed the number of tab ids they list, and Window Types the browser_type names of the windows (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L58-L66, https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/sync_enums.proto#L180-L186); a header that lists no window has Windows 0 and Window Types blank, as on 2 of the 16 tested rows. Session Start is session_start_time_unix_epoch_millis, which the proto says was introduced in M130 and is not populated for sessions started before it (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L41-L44); it was blank on 11 of the 16 tested rows, and Form Factor on 4. Session Tag is session_tag, sync's cache GUID since M89 (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/session_specifics.proto#L21-L24). This Device is Yes when the session tag equals the cache_guid in the sessions sync state (https://github.com/chromium/chromium/blob/5926523bcfedb77ba2533ace1dd93b477673f72a/components/sync/protocol/data_type_state.proto#L58-L64), No when it equals the Cache GUID of another device the store lists, and blank when the store records no cache_guid or the tag matches no listed GUID; on the tested rows it was Yes on 13, No on 1 and blank on 2, the headers of cookbook_a11 and pixel3_a11 whose tags began with session_sync. A device appears here because it synced a session to this account, not because it was used at the device this extraction came from.",
-        "paths": ('*/app_chrome/*/Sync Data/LevelDB/*', '*/app_opera/Sync Data/LevelDB/*'),
-        "output_types": "standard",
-        "artifact_icon": "devices",
-        "sample_data": {
-            "adams_ss134dl_a03s_logical": "0 rows (no Sync Data folder matched)",
-            "adams_ss135dl_a13": "Android 13 | 0 rows (no live session header record in the Sync Data folders)",
-            "anne_a15": "Android 15 | 1 row",
-            "cookbook_a11": "Android 11 | 1 row",
-            "df020_mavic_pro_android": "0 rows (no Sync Data folder matched)",
-            "dfrws2011_case1_a855": "0 rows (no Sync Data folder matched)",
-            "dfrws2011_case2_droid_a201": "Android 2.0.1 | 0 rows (no Sync Data folder matched)",
-            "emu_a15_oss2_v1": "Android 15 | 0 rows (no Sync Data folder matched)",
-            "emu_a15_oss2_v2": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss2_v3": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v1": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v10": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v11": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v12": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v13": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v14": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v15": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v16": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v17": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v2": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v3": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v4": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v5": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v6": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v7": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v8": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "emu_a15_oss_v9": "Android 15 | 0 rows (no live session header record in the Sync Data folders)",
-            "falken_a326u_a13": "Android 13 | 0 rows (no live session header record in the Sync Data folders)",
-            "galaxys10_a10": "Android 10 | 0 rows (no live session header record in the Sync Data folders)",
-            "hc_pixel8pro_a16": "Android 16 | 1 row",
-            "hc_pixel8pro_a17": "Android 17 | 1 row",
-            "hc_pixel8pro_a17_ail": "Android 17 | 0 rows (no Sync Data folder matched)",
-            "hickman_a13": "Android 13 | 1 row",
-            "kevin_pocox7_a15": "Android 15 | 1 row",
-            "pixel3_a11": "Android 11 | 1 row",
-            "pixel3_a12": "Android 12 | 1 row",
-            "pixel7a_a14": "Android 14 | 2 rows",
-            "russell_a14": "Android 14 | 1 row",
-            "russell_pixel6a_a13": "Android 13 | 1 row",
-            "s20fe_a13": "Android 13 | 0 rows (no live session header record in the Sync Data folders)",
-            "samsunga53_a14": "Android 14 | 0 rows (no live session header record in the Sync Data folders)",
-            "samsungs20_a13": "Android 13 | 2 rows",
-            "sharon_a13": "Android 13 | 1 row",
-            "sharon_a14": "Android 14 | 1 row",
-            "userb2_a13": "Android 13 | 0 rows (no live session header record in the Sync Data folders)",
-        },
-    },
     "chrome_sync_device_info": {
         "name": "Chrome Sync - Device Info",
         "description": "Devices listed in the sync device information of Chromium-based browsers, with the name, operating system, model, browser version and last update time each device recorded.",
@@ -245,7 +185,7 @@ import datetime
 import os
 import re
 
-from scripts.artifacts.storagePathViews import canonical_path
+from scripts.artifacts.storagePathViews import android_user, canonical_path
 from scripts.chromium_sync_data import (BROWSER_TYPES, DEVICE_TYPES, FORM_FACTORS, OS_TYPES,
                                         PAGE_TRANSITIONS, ProtoError, SyncStore, decode,
                                         enum_label, webkit_time)
@@ -256,7 +196,7 @@ from scripts.ilapfuncs import artifact_processor, logfunc
 # path that names the browser, so it must sit directly above app_chrome or app_opera and
 # be shaped like a package name, as in chrome.py's _package_from_path.
 _STORE = re.compile(r'(?:^|/)([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)/'
-                    r'(?:app_chrome/[^/]+|app_opera)/Sync Data/LevelDB$')
+                    r'(?:app_chrome/([^/]+)|app_opera)/Sync Data/LevelDB$')
 
 
 def _ms_time(value):
@@ -281,9 +221,12 @@ def _yes_no(value):
 
 def _browser(relative):
     """The package a Sync Data/LevelDB folder belongs to, or '' when the folder is not a
-    browser profile's store."""
+    browser profile's store, with the profile folder when it is not Default."""
     match = _STORE.search(relative)
-    return match.group(1) if match else ''
+    if not match:
+        return ''
+    package, profile = match.groups()
+    return package if profile in (None, 'Default') else f'{package} ({profile})'
 
 
 def _folders(context):
@@ -428,7 +371,7 @@ def chrome_sync_sessions(context):
                     tab.get('window_id', ''),
                     tag,
                     browser,
-                    relative,
+                    android_user(relative),
                 ))
                 rows += 1
         if rows:
@@ -436,45 +379,19 @@ def chrome_sync_sessions(context):
     data_headers = (('Navigation Time', 'datetime'), ('Tab Last Active', 'datetime'),
                     'Device Name', 'This Device', 'URL', 'Title', 'Referrer', 'HTTP Status',
                     'Transition', 'From Address Bar', 'Navigation Index', 'Current Entry',
-                    'Pinned', 'Tab ID', 'Window ID', 'Session Tag', 'Browser', 'Source File')
+                    'Pinned', 'Tab ID', 'Window ID', 'Session Tag', 'Browser', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
-@artifact_processor
-def chrome_sync_devices(context):
-    label = 'Chrome Sync - Session Devices'
-    data_list = []
-    sources = []
-    for folder, relative, sync in _stores(context, label):
-        local_guid = _local_guid(sync, 'sessions', label, relative)
-        devices = _devices(sync, label, relative)
-        headers, _tabs = _sessions(sync, label, relative)
-        browser = _browser(relative)
-        rows = 0
-        for tag, header in sorted(headers.items()):
-            windows = header.get('window', [])
-            browser_types = sorted({enum_label(BROWSER_TYPES, window.get('browser_type'))
-                                    for window in windows if 'browser_type' in window})
-            data_list.append((
-                _ms_time(header.get('session_start_time_unix_epoch_millis')),
-                header.get('client_name', ''),
-                _session_this_device(tag, local_guid, devices),
-                enum_label(FORM_FACTORS, header.get('device_form_factor')),
-                enum_label(DEVICE_TYPES, header.get('device_type')),
-                len(windows),
-                sum(len(window.get('tab', [])) for window in windows),
-                ', '.join(browser_types),
-                tag,
-                browser,
-                relative,
-            ))
-            rows += 1
-        if rows:
-            sources.append(folder)
-    data_headers = (('Session Start', 'datetime'), 'Device Name', 'This Device', 'Form Factor',
-                    'Device Type', 'Windows', 'Tabs Listed', 'Window Types', 'Session Tag',
-                    'Browser', 'Source File')
-    return data_headers, data_list, '\n'.join(sources)
+def _session_columns(session):
+    """Session Start, Session Windows, Session Tabs and Window Types from a session header, or blanks."""
+    if session is None:
+        return ('',) * 4
+    windows = session.get('window', [])
+    kinds = sorted({enum_label(BROWSER_TYPES, window.get('browser_type'))
+                    for window in windows if 'browser_type' in window})
+    return (_ms_time(session.get('session_start_time_unix_epoch_millis')), len(windows),
+            sum(len(window.get('tab', [])) for window in windows), ', '.join(kinds))
 
 
 @artifact_processor
@@ -484,11 +401,16 @@ def chrome_sync_device_info(context):
     sources = []
     for folder, relative, sync in _stores(context, label):
         local_guid = _local_guid(sync, 'device_info', label, relative)
+        session_headers, _tabs = _sessions(sync, label, relative)
         browser = _browser(relative)
+        user = android_user(relative)
         rows = 0
+        listed = {}
         for _key, device in _decoded(sync, 'device_info', 'DeviceInfoSpecifics', label,
                                      relative):
             guid = device.get('cache_guid', '')
+            listed.setdefault(guid, device)
+            session = session_headers.get(guid) or {}
             version = (device.get('chrome_version_info') or {}).get('version_number')
             if version is None:
                 version = device.get('chrome_version', '')
@@ -499,22 +421,36 @@ def chrome_sync_device_info(context):
                 device.get('manufacturer', ''),
                 device.get('model', ''),
                 enum_label(OS_TYPES, device.get('os_type')),
-                enum_label(FORM_FACTORS, device.get('device_form_factor')),
-                enum_label(DEVICE_TYPES, device.get('device_type')),
+                enum_label(FORM_FACTORS, device.get('device_form_factor', session.get('device_form_factor'))),
+                enum_label(DEVICE_TYPES, device.get('device_type', session.get('device_type'))),
                 version,
+                *_session_columns(session_headers.get(guid)),
                 device.get('sync_user_agent', ''),
                 guid,
+                guid if guid in session_headers else '',
                 device.get('signin_scoped_device_id', ''),
                 browser,
-                relative,
+                user,
             ))
+            rows += 1
+        # a device that synced a session but has no device information of its own
+        sessions_guid = _local_guid(sync, 'sessions', label, relative)
+        for tag, session in sorted(session_headers.items()):
+            if tag in listed:
+                continue
+            data_list.append((
+                '', session.get('client_name', ''), _session_this_device(tag, sessions_guid, listed), '', '', '',
+                enum_label(FORM_FACTORS, session.get('device_form_factor')),
+                enum_label(DEVICE_TYPES, session.get('device_type')), '',
+                *_session_columns(session), '', '', tag, '', browser, user))
             rows += 1
         if rows:
             sources.append(folder)
     data_headers = (('Last Updated', 'datetime'), 'Device Name', 'This Device', 'Manufacturer',
                     'Model', 'OS Type', 'Form Factor', 'Device Type', 'Chrome Version',
-                    'Sync User Agent', 'Cache GUID', 'Signin Scoped Device ID', 'Browser',
-                    'Source File')
+                    ('Session Start', 'datetime'), 'Session Windows', 'Session Tabs', 'Window Types',
+                    'Sync User Agent', 'Cache GUID', 'Session Tag', 'Signin Scoped Device ID', 'Browser',
+                    'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -545,7 +481,7 @@ def chrome_sync_send_tab_to_self(context):
                 _yes_no(entry.get('notification_dismissed')),
                 entry.get('guid', ''),
                 browser,
-                relative,
+                android_user(relative),
             ))
             rows += 1
         if rows:
@@ -553,5 +489,5 @@ def chrome_sync_send_tab_to_self(context):
     data_headers = (('Shared Time', 'datetime'), ('Received Time', 'datetime'),
                     ('Opened Time', 'datetime'), ('Activated Time', 'datetime'), 'Title', 'URL',
                     'Sending Device Name', 'Target Device Name', 'Target Cache GUID', 'Opened',
-                    'Notification Dismissed', 'GUID', 'Browser', 'Source File')
+                    'Notification Dismissed', 'GUID', 'Browser', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
