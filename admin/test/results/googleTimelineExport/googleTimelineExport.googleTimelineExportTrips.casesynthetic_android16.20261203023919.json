@@ -9,7 +9,7 @@
     "total_data_size_bytes": 475,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportTrips.casesynthetic_android16.zip",
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportTrips.casesynthetic_android16.zip",
     "start_time": "2026-12-03T02:39:19.113695+00:00",
     "end_time": "2026-12-03T02:39:19.217190+00:00",
     "run_time_seconds": 0.003339052200317383,
@@ -44,7 +44,7 @@
       12,
       2,
       "ChIJSYNTH21MXlPq2Ymk-yE9fz1, ChIJSYNTH3vL4NUyv_D8FnyVVdB",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741575600,
@@ -56,7 +56,7 @@
       4,
       1,
       "ChIJSYNTH4dzst6iAxQa2H9uZ0_",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741575600,
@@ -68,7 +68,7 @@
       0,
       0,
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ]
   ]
 }

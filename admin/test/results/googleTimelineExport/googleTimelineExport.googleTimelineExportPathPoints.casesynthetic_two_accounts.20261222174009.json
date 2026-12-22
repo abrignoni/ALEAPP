@@ -9,7 +9,7 @@
     "total_data_size_bytes": 1688,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportPathPoints.casesynthetic_two_accounts.zip",
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportPathPoints.casesynthetic_two_accounts.zip",
     "start_time": "2026-12-22T17:40:09.452242+00:00",
     "end_time": "2026-12-22T17:40:09.834832+00:00",
     "run_time_seconds": 0.009783267974853516,
@@ -40,7 +40,7 @@
       -34.5549854,
       -58.3544877,
       0,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741599180,
@@ -50,7 +50,7 @@
       -34.5564758,
       -58.3524645,
       1,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741602840,
@@ -60,7 +60,7 @@
       -34.5568359,
       -58.3540929,
       2,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741602960,
@@ -70,7 +70,7 @@
       -34.5523662,
       -58.358072,
       3,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741604100,
@@ -80,7 +80,7 @@
       -34.5526661,
       -58.3525287,
       4,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741609740,
@@ -90,7 +90,7 @@
       -34.6132509,
       -58.3589719,
       0,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741685520,
@@ -100,7 +100,7 @@
       -34.5557242,
       -58.3537132,
       0,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741686840,
@@ -110,7 +110,7 @@
       -34.5564899,
       -58.3559087,
       1,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741688820,
@@ -120,7 +120,7 @@
       -34.5564352,
       -58.3551448,
       2,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741692420,
@@ -130,7 +130,7 @@
       -34.6108199,
       -58.3554418,
       0,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741696020,
@@ -140,7 +140,7 @@
       -34.6139962,
       -58.3567463,
       1,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741696620,
@@ -150,7 +150,7 @@
       -34.6131121,
       -58.3595079,
       2,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       1741697760,
@@ -160,7 +160,7 @@
       -34.6140905,
       -58.356665,
       3,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ]
   ]
 }

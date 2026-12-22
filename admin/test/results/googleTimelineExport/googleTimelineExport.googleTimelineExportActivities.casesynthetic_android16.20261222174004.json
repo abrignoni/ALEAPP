@@ -9,7 +9,7 @@
     "total_data_size_bytes": 2435,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportActivities.casesynthetic_android16.zip",
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportActivities.casesynthetic_android16.zip",
     "start_time": "2026-12-22T17:40:04.389262+00:00",
     "end_time": "2026-12-22T17:40:04.802982+00:00",
     "run_time_seconds": 0.009718179702758789,
@@ -60,7 +60,7 @@
       "",
       "",
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741639140,
@@ -80,7 +80,7 @@
       0.6515166334411742,
       -34.555075,
       -58.3575796,
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741691040,
@@ -100,7 +100,7 @@
       0.7002355101859554,
       "",
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741724340,
@@ -120,7 +120,7 @@
       "",
       "",
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741777980,
@@ -140,7 +140,7 @@
       0.5718170195725695,
       "",
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741812180,
@@ -160,7 +160,7 @@
       0.7152335706039492,
       -34.5726303,
       -58.3963521,
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741865940,
@@ -180,7 +180,7 @@
       "",
       "",
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741896000,
@@ -200,7 +200,7 @@
       0.9389012901279048,
       "",
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741950780,
@@ -220,7 +220,7 @@
       0.5786575045067847,
       "",
       "",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ],
     [
       1741984740,
@@ -240,7 +240,7 @@
       "",
       -34.5545546,
       -58.3569614,
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json"
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json"
     ]
   ]
 }

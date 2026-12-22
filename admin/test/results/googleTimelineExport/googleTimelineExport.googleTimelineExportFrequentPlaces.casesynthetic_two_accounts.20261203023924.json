@@ -9,7 +9,7 @@
     "total_data_size_bytes": 589,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportFrequentPlaces.casesynthetic_two_accounts.zip",
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportFrequentPlaces.casesynthetic_two_accounts.zip",
     "start_time": "2026-12-03T02:39:24.541532+00:00",
     "end_time": "2026-12-03T02:39:24.647964+00:00",
     "run_time_seconds": 0.0041506290435791016,
@@ -34,42 +34,42 @@
       "HOME",
       -34.5543966,
       -58.3552173,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       "ChIJSYNTH1w2VWedDWpWRuX51ut",
       "WORK",
       -34.6135986,
       -58.3568153,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       "ChIJSYNTH25Uz7f_j-t67s6_cpV",
       "",
       -34.6138114,
       -58.3641033,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       "ChIJSYNTH39nm0na_uJrBYNHGid",
       "",
       -34.5623304,
       -58.3883654,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       "ChIJSYNTH4RifaH2EHuuWfDKOID",
       "",
       -34.5817522,
       -58.3584159,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ],
     [
       "ChIJSYNTH5vgQUXAxFfTEAsOkr_",
       "",
       -34.6459125,
       -58.358137,
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json"
     ]
   ]
 }

@@ -9,7 +9,7 @@
     "total_data_size_bytes": 2257,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportRawActivity.casesynthetic_android16.zip",
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportRawActivity.casesynthetic_android16.zip",
     "start_time": "2026-12-03T02:39:19.955512+00:00",
     "end_time": "2026-12-03T02:39:20.058689+00:00",
     "run_time_seconds": 0.003125429153442383,
@@ -37,7 +37,7 @@
       "UNKNOWN",
       0.908691,
       "WALKING 0.091309, UNKNOWN 0.908691",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -46,7 +46,7 @@
       "TILTING",
       0.389189,
       "TILTING 0.389189, WALKING 0.333088, ON_FOOT 0.253718, STILL 0.024006",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -55,7 +55,7 @@
       "ON_FOOT",
       0.582018,
       "IN_VEHICLE 0.417982, ON_FOOT 0.582018",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -64,7 +64,7 @@
       "IN_ROAD_VEHICLE",
       0.689551,
       "WALKING 0.310449, IN_ROAD_VEHICLE 0.689551",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -73,7 +73,7 @@
       "TILTING",
       0.560671,
       "TILTING 0.560671, WALKING 0.439329",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -82,7 +82,7 @@
       "UNKNOWN",
       0.631792,
       "ON_FOOT 0.368208, UNKNOWN 0.631792",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -91,7 +91,7 @@
       "IN_ROAD_VEHICLE",
       0.465137,
       "TILTING 0.105385, STILL 0.417052, IN_ROAD_VEHICLE 0.465137, ON_FOOT 0.012426",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -100,7 +100,7 @@
       "STILL",
       0.261461,
       "IN_ROAD_VEHICLE 0.224986, WALKING 0.255698, STILL 0.261461, IN_VEHICLE 0.257855",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -109,7 +109,7 @@
       "STILL",
       0.359447,
       "UNKNOWN 0.156111, IN_ROAD_VEHICLE 0.241364, IN_VEHICLE 0.243078, STILL 0.359447",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -118,7 +118,7 @@
       "ON_FOOT",
       0.509163,
       "ON_FOOT 0.509163, IN_VEHICLE 0.490837",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -127,7 +127,7 @@
       "TILTING",
       0.910708,
       "IN_VEHICLE 0.089292, TILTING 0.910708",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -136,7 +136,7 @@
       "UNKNOWN",
       0.967165,
       "TILTING 0.032835, UNKNOWN 0.967165",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -145,7 +145,7 @@
       "IN_ROAD_VEHICLE",
       0.679073,
       "IN_VEHICLE 0.115442, ON_FOOT 0.205485, IN_ROAD_VEHICLE 0.679073",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -154,7 +154,7 @@
       "WALKING",
       0.420825,
       "UNKNOWN 0.171994, WALKING 0.420825, TILTING 0.0593, ON_FOOT 0.347881",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -163,7 +163,7 @@
       "STILL",
       0.746724,
       "STILL 0.746724, TILTING 0.253276",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ]
   ]

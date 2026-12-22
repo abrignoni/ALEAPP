@@ -9,7 +9,7 @@
     "total_data_size_bytes": 3896,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportRawPositions.casesynthetic_android16.zip",
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportRawPositions.casesynthetic_android16.zip",
     "start_time": "2026-12-03T02:39:19.541818+00:00",
     "end_time": "2026-12-03T02:39:19.646602+00:00",
     "run_time_seconds": 0.002974987030029297,
@@ -43,7 +43,7 @@
       15.27213230297337,
       0.4,
       "WIFI",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -55,7 +55,7 @@
       "",
       "",
       "WIFI_ONLY",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -67,7 +67,7 @@
       33.28884199303388,
       1.3,
       "GPS",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -79,7 +79,7 @@
       7.181257078123236,
       1.3,
       "CELL",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -91,7 +91,7 @@
       37.55377586206764,
       0.4,
       "UNKNOWN",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -103,7 +103,7 @@
       39.03238190430798,
       0.4,
       "WIFI",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -115,7 +115,7 @@
       "",
       "",
       "WIFI_ONLY",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -127,7 +127,7 @@
       37.95926533589592,
       0.0,
       "GPS",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -139,7 +139,7 @@
       14.36341856264891,
       0.0,
       "CELL",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -151,7 +151,7 @@
       38.992263486869845,
       9.5,
       "UNKNOWN",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -163,7 +163,7 @@
       28.117839771074376,
       1.3,
       "WIFI",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -175,7 +175,7 @@
       "",
       "",
       "WIFI_ONLY",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -187,7 +187,7 @@
       24.08819513390541,
       9.5,
       "GPS",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -199,7 +199,7 @@
       7.631425093956302,
       1.3,
       "CELL",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -211,7 +211,7 @@
       22.23046965120984,
       9.5,
       "UNKNOWN",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -223,7 +223,7 @@
       19.313786944833993,
       1.3,
       "WIFI",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -235,7 +235,7 @@
       "",
       "",
       "WIFI_ONLY",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -247,7 +247,7 @@
       33.536405169686006,
       0.0,
       "GPS",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -259,7 +259,7 @@
       35.58797261846166,
       1.3,
       "CELL",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -271,7 +271,7 @@
       27.989523861459816,
       0.0,
       "UNKNOWN",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -283,7 +283,7 @@
       12.311128701889869,
       0.4,
       "WIFI",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -295,7 +295,7 @@
       "",
       "",
       "WIFI_ONLY",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -307,7 +307,7 @@
       30.061830340185384,
       1.3,
       "GPS",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -319,7 +319,7 @@
       26.21909665384629,
       1.3,
       "CELL",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -331,7 +331,7 @@
       36.28545735069544,
       9.5,
       "UNKNOWN",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -343,7 +343,7 @@
       37.50122110172433,
       0.4,
       "WIFI",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -355,7 +355,7 @@
       "",
       "",
       "WIFI_ONLY",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -367,7 +367,7 @@
       18.226299556131934,
       0.4,
       "GPS",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -379,7 +379,7 @@
       22.371653435950357,
       0.0,
       "CELL",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ],
     [
@@ -391,7 +391,7 @@
       15.052540951664806,
       0.4,
       "UNKNOWN",
-      "TIMELINE_SYNTH_A16\\sdcard\\Download\\Rutas.json",
+      "TIMELINE_SYNTH_A16/sdcard/Download/Rutas.json",
       ""
     ]
   ]

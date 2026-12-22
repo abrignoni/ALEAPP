@@ -9,7 +9,7 @@
     "total_data_size_bytes": 4027,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\googleTimelineExport\\testdata.googleTimelineExport.googleTimelineExportRawWifi.casesynthetic_two_accounts.zip",
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportRawWifi.casesynthetic_two_accounts.zip",
     "start_time": "2026-12-03T02:39:24.134528+00:00",
     "end_time": "2026-12-03T02:39:24.234306+00:00",
     "run_time_seconds": 0.004189252853393555,
@@ -35,159 +35,159 @@
       "2025-03-11T09:00:49.000-03:00",
       0,
       "",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741694860,
       "2025-03-11T09:07:40.000-03:00",
       4,
       "02:1d:31:3e:72:a8 -59, 02:64:5f:96:c8:01 -50, 02:23:76:95:df:95 -47, 02:65:58:4d:ed:a9 -39",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741695839,
       "2025-03-11T09:23:59.000-03:00",
       2,
       "02:5f:cc:79:0c:f4 -78, 02:86:7b:f4:a2:06 -40",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741696358,
       "2025-03-11T09:32:38.000-03:00",
       0,
       "",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741697988,
       "2025-03-11T09:59:48.000-03:00",
       4,
       "02:b5:3b:50:aa:f2 -53, 02:ae:e2:99:9f:c1 -74, 02:2c:70:58:33:76 -62, 02:1c:49:78:11:37 -86",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741698571,
       "2025-03-11T10:09:31.000-03:00",
       6,
       "02:41:83:a0:61:4f -85, 02:28:e5:17:f2:71 -66, 02:b4:f2:87:e1:e5 -80, 02:df:67:77:40:6b -73, 02:c3:c8:66:9c:b3 -59, 02:25:ba:9a:cb:51 -66",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741699565,
       "2025-03-11T10:26:05.000-03:00",
       5,
       "02:30:9f:0a:2d:2e -70, 02:aa:d0:f8:66:ac -71, 02:e1:fa:2c:02:f2 -55, 02:02:ea:3b:77:6d -75, 02:86:76:ec:ab:ad -50",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741700072,
       "2025-03-11T10:34:32.000-03:00",
       5,
       "02:02:23:4b:a7:49 -56, 02:6f:ad:bf:03:f5 -65, 02:83:40:f1:e6:97 -59, 02:77:2c:6e:e0:0e -50, 02:f8:34:7a:b7:33 -47",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741701063,
       "2025-03-11T10:51:03.000-03:00",
       0,
       "",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741701896,
       "2025-03-11T11:04:56.000-03:00",
       4,
       "02:76:fe:07:17:e9 -52, 02:27:4b:79:3f:fa -95, 02:8e:48:5c:11:1a -66, 02:00:f7:87:a9:19 -72",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741702804,
       "2025-03-11T11:20:04.000-03:00",
       5,
       "02:35:a2:20:e4:92 -70, 02:87:98:a0:0e:c8 -41, 02:26:d9:d7:46:65 -44, 02:a0:81:32:13:43 -90, 02:0a:4e:de:48:ac -81",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741703302,
       "2025-03-11T11:28:22.000-03:00",
       0,
       "",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741704636,
       "2025-03-11T11:50:36.000-03:00",
       3,
       "02:5b:2f:72:13:86 -87, 02:22:cb:8b:84:c3 -81, 02:ce:44:c5:4d:8b -60",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741705314,
       "2025-03-11T12:01:54.000-03:00",
       6,
       "02:c0:66:40:b2:d9 -50, 02:b4:de:8b:1c:3b -36, 02:c0:a1:d4:34:2c -50, 02:88:4a:a6:b0:58 -56, 02:ab:a3:11:fe:dd -91, 02:4e:5e:10:2c:20 -70",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741706228,
       "2025-03-11T12:17:08.000-03:00",
       1,
       "02:52:8a:ed:7f:05 -80",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741707102,
       "2025-03-11T12:31:42.000-03:00",
       3,
       "02:6b:24:30:a8:4a -72, 02:16:40:0b:8c:b0 -74, 02:3f:30:01:02:b3 -50",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741707554,
       "2025-03-11T12:39:14.000-03:00",
       0,
       "",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741707988,
       "2025-03-11T12:46:28.000-03:00",
       5,
       "02:9f:d6:6f:82:15 -57, 02:96:17:2e:1e:e4 -63, 02:aa:89:e0:cc:49 -64, 02:66:fd:2a:85:fe -42, 02:74:b1:09:5a:28 -85",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741708577,
       "2025-03-11T12:56:17.000-03:00",
       3,
       "02:d1:f8:b4:82:23 -54, 02:0c:77:26:44:e7 -41, 02:79:e6:12:89:3e -80",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Documents\\Timeline (1).json"
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
     ],
     [
       1741708673,
       "2025-03-11T12:57:53.000-03:00",
       0,
       "",
-      "TIMELINE_SYNTH_TWO\\sdcard\\Download\\Timeline.json",
+      "TIMELINE_SYNTH_TWO/sdcard/Download/Timeline.json",
       ""
     ]
   ]
