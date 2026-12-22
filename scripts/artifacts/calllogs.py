@@ -5,10 +5,35 @@ __artifacts_v2__ = {
         "description": "Parses call log rows (number, start time, stored duration, call type, direction and name) from the contacts provider calls table and the Samsung LogsProvider logs table. For the calls table an end time is computed by this parser as the start plus the stored duration.",
         "author": "@markmckinnon, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-17",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "start_date is the stored 'date' column read as milliseconds since the Unix epoch and shown in UTC, with the milliseconds kept. duration is the stored 'duration' column, as stored. end_date is not stored: for the AOSP calls table this parser computes it as the start plus the duration read as seconds, and it is blank when either value is missing or is not a number. AOSP documents the calls 'date' column as milliseconds since the epoch and 'duration' as seconds (https://github.com/aosp-mirror/platform_frameworks_base/blob/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/core/java/android/provider/CallLog.java#L955-L965). No source was found for the units of the Samsung logs table: its 'date' column is read as milliseconds by this parser, which is not established, and end_date is left blank for its rows. No listed corpus returned a row, so the time handling was exercised only on a database built for the test. The same 'type' column is read from two different schemas, the AOSP 'calls' table in the contacts provider and the Samsung LogsProvider 'logs' table, and the AOSP CallLog.Calls code set is applied to both. Whether the Samsung logs table uses those codes, and whether every row of it is a call, is not established; no listed corpus returned a row. Call type decodes 1 Incoming, 2 Outgoing, 3 Missed, 4 Voicemail, 5 Rejected, 6 Blocked and 7 Answered Externally; any other code is reported as its raw value. Direction is only filled in for the incoming (1) and outgoing (2) codes and is left blank for the rest, so the from_id and to_id columns stay empty for those rows and the number column carries the other party. Reference: Android Developers, 'CallLog.Calls' API reference, https://developer.android.com/reference/android/provider/CallLog.Calls (read 2026-10-03)",
+        "notes": "start_date is the stored 'date' column read as milliseconds since the Unix epoch and shown "
+                 "in UTC, with the milliseconds kept. duration is the stored 'duration' column, as stored. "
+                 "end_date is not stored: for the AOSP calls table this parser computes it as the start plus "
+                 "the duration read as seconds, and it is blank when either value is missing or is not a "
+                 "number. AOSP documents the calls 'date' column as milliseconds since the epoch and "
+                 "'duration' as seconds "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/core/java/android/provider/CallLog.java#L955-L965). "
+                 "No source was found for the units of the Samsung logs table: its 'date' column is read as "
+                 "milliseconds by this parser, which is not established, and end_date is left blank for its "
+                 "rows. No listed corpus returned a row, so the time handling was not exercised on an image, "
+                 "only on a database built for the test (admin/test/scripts/test_calllogs.py). The same 'type' "
+                 "column is read from two different schemas, the AOSP 'calls' table in the contacts provider "
+                 "and the Samsung LogsProvider 'logs' table, and the AOSP CallLog.Calls code set is applied to "
+                 "both. Whether the Samsung logs table uses those codes, and whether every row of it is a "
+                 "call, is not established; no listed corpus returned a row. Call type decodes 1 Incoming, 2 "
+                 "Outgoing, 3 Missed, 4 Voicemail, 5 Rejected, 6 Blocked and 7 Answered Externally; any other "
+                 "code is reported as its raw value. Direction is only filled in for the incoming (1) and "
+                 "outgoing (2) codes and is left blank for the rest, so the from_id and to_id columns stay "
+                 "empty for those rows and the number column carries the other party. Copies of one file under "
+                 "different storage paths of the same Android user are read once, with the rows only one copy "
+                 "holds added. Android User comes from the path; no listed image returned a row, so it was not "
+                 "seen filled. On four images of Android 14, 16 and 17 (pixel7a_a14, dragna_pixel9a_a16, "
+                 "hc_pixel8pro_a16 and hc_pixel8pro_a17) contacts2.db has no calls table and calllog.db sits "
+                 "beside it, which the Call logs artifact reads. Reference: Android Developers, "
+                 "'CallLog.Calls' API reference, "
+                 "https://developer.android.com/reference/android/provider/CallLog.Calls (read 2026-10-03)",
         "paths": ('*/com.android.providers.contacts/databases/contact*', '*/com.sec.android.provider.logsprovider/databases/logs.db*'),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -25,6 +50,7 @@ __artifacts_v2__ = {
 import datetime
 import os
 
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, does_table_exist_in_db
 
 # AOSP CallLog.Calls type codes, applied to both the AOSP calls table and the
@@ -55,11 +81,8 @@ def _from_epoch_ms(value):
 
 @artifact_processor
 def get_calllogs(context):
-    files_found = context.get_files_found()
-
-    data_list = []
-    source_paths = []
-    for file_found in files_found:
+    file_rows = []
+    for file_found in unique_files(context, keep_differing_views=True):
         file_name = str(file_found)
         if os.path.basename(file_name) not in ('contacts2.db', 'contacts.db', 'logs.db'):
             continue  # skip -journal and other files
@@ -74,7 +97,9 @@ def get_calllogs(context):
             # has nothing for this artifact; the calllog module covers the rest.
             continue
 
-        source_paths.append(file_name)
+        copy_rows = []
+        file_rows.append((file_name, copy_rows))
+        user = android_user(context.get_relative_path(file_name))
         db = open_sqlite_db_readonly(file_name)
         cursor = db.cursor()
         try:
@@ -102,7 +127,8 @@ def get_calllogs(context):
                     endtime = starttime + datetime.timedelta(seconds=duration)
                 except OverflowError:
                     endtime = None
-            data_list.append((starttime, endtime, callerId, calleeId, duration, direction, call_type, row[0], row[4]))
+            copy_rows.append((starttime, endtime, callerId, calleeId, duration, direction, call_type, row[0], row[4], user))
 
-    data_headers = (('start_date', 'datetime'), ('end_date', 'datetime'), 'from_id', 'to_id', 'duration', 'direction', 'call_type', ('number', 'phonenumber'), 'name')
-    return data_headers, data_list, '\n'.join(source_paths)
+    data_headers = (('start_date', 'datetime'), ('end_date', 'datetime'), 'from_id', 'to_id', 'duration', 'direction', 'call_type', ('number', 'phonenumber'), 'name', 'Android User')
+    data_list = union_view_rows(context, file_rows)
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)

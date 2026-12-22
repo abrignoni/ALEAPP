@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Documents held by CamScanner, with their titles and times",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -35,7 +35,7 @@ __artifacts_v2__ = {
         "description": "Individual pages of CamScanner documents, with the page image",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -76,7 +76,7 @@ import re
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, \
     get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 DB_SUFFIX = 'databases/documents.db'
 
@@ -188,13 +188,14 @@ def camscanner_documents(context):
     data_list = []
     sources = []
     for db_path in _db_files(context):
+        user = android_user(context.get_relative_path(db_path))
         records = get_sqlite_db_records(db_path, query)
         for r in records:
             data_list.append((
                 _ms(r[0]), _ms(r[1]), _ms(r[2]), r[3] or '', _titles(r[4]), r[5],
                 r[6] or '', _tags(r[7]), r[8] or '',
                 'Yes' if r[9] else 'No', 'Yes' if r[10] else 'No',
-                r[11] or '', r[12], context.get_relative_path(db_path)))
+                r[11] or '', r[12], user))
         if records and db_path not in sources:
             sources.append(db_path)
 
@@ -202,7 +203,7 @@ def camscanner_documents(context):
         ('Created', 'datetime'), ('Modified', 'datetime'),
         ('Last Accessed', 'datetime'), 'Title', 'Previous Titles', 'Pages',
         'Created From', 'Tags', 'Author', 'Password Set', 'PDF Password Set',
-        'Sync Document ID', 'Document ID', 'Source File')
+        'Sync Document ID', 'Document ID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -218,6 +219,7 @@ def camscanner_pages(context):
     sources = []
     staged = _page_files(context)
     for db_path in _db_files(context):
+        user = android_user(context.get_relative_path(db_path))
         records = get_sqlite_db_records(db_path, query)
         for r in records:
             title = r[2] or ''
@@ -228,8 +230,7 @@ def camscanner_pages(context):
                 _ms(r[0]), _ms(r[1]), title, page, media or '',
                 r[4] or '', r[5] or '', r[6] or '',
                 r[7] or '', r[8] or '', r[9] or '',
-                r[10], r[11] or '', r[12] or '', r[13],
-                context.get_relative_path(db_path)))
+                r[10], r[11] or '', r[12] or '', r[13], user))
         if records and db_path not in sources:
             sources.append(db_path)
 
@@ -238,5 +239,5 @@ def camscanner_pages(context):
         'Page', ('Page Image', 'media'), 'Processed Path', 'Original Path',
         'Thumbnail Path', 'OCR Text', 'OCR Paragraphs', 'Note',
         'Enhance Mode (as stored)', 'Image Border (as stored)', 'Image ID',
-        'Document ID', 'Source File')
+        'Document ID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
