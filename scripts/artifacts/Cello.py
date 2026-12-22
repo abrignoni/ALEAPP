@@ -36,7 +36,7 @@ __artifacts_v2__ = {
                  "second of the modification time of the file in the extraction. A date stored as 0 or NULL is "
                  "reported blank. When an extraction holds differing copies of one database under several "
                  "storage paths, a row the copies share is reported once. A cello.db that cannot be read in "
-                 "full is named in the run log.",
+                 "full, and a stored file that cannot be read, are named in the run log.",
         "paths": ('*/com.google.android.apps.docs/app_cello/*/cello.db*',
                   '*/com.google.android.apps.docs/files/shiny_blobs/blobs/*',
                   '*/com.google.android.apps.docs/cache/shiny_blobs/blobs/*'),
@@ -100,6 +100,17 @@ def _account(relative_path):
     return parts[-2] if len(parts) > 2 and parts[-3] == 'app_cello' else ''
 
 
+def _readable(context, path):
+    """Whether a stored file can be read; one that cannot is named in the run log."""
+    try:
+        with open(path, 'rb') as handle:
+            handle.read(1)
+        return True
+    except OSError as ex:
+        logfunc(f'Cello - Google Drive: {context.get_relative_path(path)} was not read: {ex.strerror}')
+        return False
+
+
 def _query(context, db, path, query):
     """The rows of a query, or those read before a damaged page stops it."""
     rows = []
@@ -134,7 +145,7 @@ def get_Cello(context):
             continue
         if relative.rsplit('/', 1)[-1] == 'cello.db':
             databases.append((file_found, relative))
-        elif '/shiny_blobs/blobs/' in relative:
+        elif '/shiny_blobs/blobs/' in relative and _readable(context, file_found):
             copies = blobs[(_app_folder(relative), relative.rsplit('/', 1)[-1])]
             if not any(filecmp.cmp(file_found, copy, shallow=False) for copy in copies):
                 copies.append(file_found)

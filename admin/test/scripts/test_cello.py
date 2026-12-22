@@ -109,6 +109,16 @@ class CelloTest(unittest.TestCase):
         self.assertEqual([row['Stored File'].rsplit('/', 1)[-1] for row in rows[1:]],
                          ['0_alone_blob', '0_alone_blob', '0_same_blob'])
 
+    def test_a_stored_file_that_was_not_staged_stops_nothing(self):
+        app = self.root / 'data/data' / APP
+        name = 'shiny_blobs/blobs/0_one_blob'
+        database = write_database(app / 'app_cello/a@example/cello.db', [(1, 'one')], [(1, '0_one_blob')])
+        good = write_blob(app / 'cache' / name)
+        for files in ([database, good, app / 'files' / name], [database, app / 'files' / name, good]):
+            rows, _ = self.run_artifact(files)
+            self.assertEqual([(row['File Name'], row['Stored File']) for row in rows],
+                             [('one', str(good.relative_to(self.root)))])
+
     def test_a_rollback_copy_finds_the_live_file(self):
         copy = write_database(self.root / 'data/misc_ce/0/rollback/5' / APP / 'app_cello/a@example/cello.db',
                               [(1, 'old')], [(1, '0_one_blob')])
