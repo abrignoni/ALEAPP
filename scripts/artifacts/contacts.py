@@ -57,7 +57,7 @@ __artifacts_v2__ = {
 import os
 import sqlite3
 
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, does_column_exist_in_db,
                                logfunc, open_sqlite_db_readonly)
 
@@ -97,10 +97,10 @@ def _query(file_name):
 
 @artifact_processor
 def contacts(context):
-    data_list = []
+    file_rows = []
     source_paths = []
 
-    for file_found in unique_files(context):
+    for file_found in unique_files(context, keep_differing_views=True):
         file_name = str(file_found)
         if os.path.basename(file_name) not in ('contacts2.db', 'contacts.db'):  # skip -journal and other files
             continue
@@ -117,8 +117,9 @@ def contacts(context):
         finally:
             db.close()
         user = android_user(relative)
+        contact_rows = []
         for updated, name, mimetype, value, account_type, account_name in rows:
-            data_list.append((
+            contact_rows.append((
                 convert_unix_ts_to_utc(updated) if updated else '',
                 name,
                 value if mimetype == PHONE else '',
@@ -126,7 +127,8 @@ def contacts(context):
                 account_type or '',
                 account_name or '',
                 user))
+        file_rows.append((file_name, contact_rows))
 
     data_headers = (('Contact Last Updated', 'datetime'), 'Display Name', ('Phone Number', 'phonenumber'),
                     'Email Address', 'Account Type (as stored)', 'Account Name (as stored)', 'Android User')
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(source_paths)

@@ -60,7 +60,7 @@ import os
 import re
 
 from scripts.android_memory import java_serial
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, logfunc
 
 # The system clipboard folder, or the copy Samsung Keyboard keeps in its own data folder.
@@ -126,7 +126,7 @@ def clipboard(context):
     packages = {}
     folders = {}
 
-    for file_found in unique_files(context):
+    for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         if os.path.isdir(file_found):
             continue
@@ -134,21 +134,27 @@ def clipboard(context):
         if name == 'packages.list':
             packages = packages or _uid_packages(file_found)
             continue
-        store = STORE.search(str(context.get_relative_path(file_found)).replace('\\', '/'))
+        relative = str(context.get_relative_path(file_found)).replace('\\', '/')
+        store = STORE.search(relative)
         if store:
-            folders.setdefault((os.path.dirname(file_found), store.group(1) or store.group(2)), {})[name] = file_found
+            # Copies of one clip folder under several storage paths are one folder here.
+            folder = canonical_path(relative)[0].rsplit('/', 1)[0]
+            files = folders.setdefault((folder, store.group(1) or store.group(2)), {})
+            files.setdefault(name, []).append(file_found)
 
     for (_folder, store), files in folders.items():
-        clip = None
-        clip_path = files.get('clip')
-        if clip_path:
+        clips = []
+        for clip_path in files.get('clip', []):
             try:
                 clip = _read_clip(clip_path)
+                if clip is not None and all(clip != other for _path, other in clips):
+                    clips.append((clip_path, clip))
             except (OSError, java_serial.Error) as error:
                 logfunc(f'Clipboard Data: {context.get_relative_path(clip_path)} was not read: {error}')
-        pictures = {name: path for name, path in files.items() if name.lower().endswith(PICTURES)}
+        pictures = {name: paths for name, paths in files.items() if name.lower().endswith(PICTURES)}
+        named = set()
 
-        if clip is not None:
+        for clip_path, clip in clips:
             image_name = _string(clip, 'mImagePath').rsplit('/', 1)[-1]
             picture = pictures.get(image_name) or pictures.get(image_name + THUMBNAIL) if image_name else None
             uid = clip.get('mCallerUid')
@@ -160,18 +166,19 @@ def clipboard(context):
             copied = clip.get('mTimestamp')
             data_list.append((
                 convert_unix_ts_to_utc(copied) if isinstance(copied, int) and copied > 0 else '',
-                _kind(clip), _text(clip), _picture(picture) if picture else '', image_name, app,
+                _kind(clip), _text(clip), _picture(picture[0]) if picture else '', image_name, app,
                 uid if uid is not None else '', _string(clip, 'mHtml'), user, store))
             source_paths.append(clip_path)
-            for name in (image_name, image_name + THUMBNAIL):
-                pictures.pop(name, None)
+            named.update((image_name, image_name + THUMBNAIL))
 
-        for name, path in pictures.items():
+        for name, paths in pictures.items():
             if name.endswith(THUMBNAIL) and name[:-len(THUMBNAIL)] in pictures:
                 continue
-            data_list.append(('', '', '', _picture(path), name, '', '', '',
-                              android_user(context.get_relative_path(path)), store))
-            source_paths.append(path)
+            # A picture a clip names is on the clip's row; a second copy of it that differs is not.
+            for path in paths[1:] if name in named else paths:
+                data_list.append(('', '', '', _picture(path), name, '', '', '',
+                                  android_user(context.get_relative_path(path)), store))
+                source_paths.append(path)
 
     data_headers = (('Clip Time', 'datetime'), 'Kind', 'Text', ('Picture', 'media'), 'Picture File Name',
                     'Caller App', 'Caller UID', 'HTML (as stored)', 'Android User', 'Clipboard Folder')

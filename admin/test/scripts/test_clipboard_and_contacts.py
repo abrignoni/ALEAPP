@@ -84,6 +84,15 @@ class ClipboardTest(Base):
         rows = self.rows()
         self.assertEqual([(row['Picture'], row['Clip Time']) for row in rows], [('media:b.png', '')])
 
+    def test_two_captures_of_a_keyboard_clip(self):
+        store = '/com.samsung.android.honeyboard/clipboard/remote_send/5/'
+        picture = clip('Image', 10200, 1767225600000, mImagePath='/x/a.jpg')
+        for view, clips in (('data/data', picture), ('data/user/0', picture), ('data_mirror/data_ce/null/0', clip('Text', 1, 1, mValue='later'))):
+            self.add(view + store + 'clip', clips)
+            self.add(view + store + 'a.jpg', b'same')
+        self.assertEqual([(row['Kind'], row['Text'], row['Picture']) for row in self.rows()],
+                         [('Image', '', 'media:a.jpg'), ('Text', 'later', '')])
+
     def test_a_clipboard_folder_of_another_app_is_left_out(self):
         self.add('data/data/com.example/files/clipboard/4/clip', clip('Text', 1, 1, mValue='x'))
         self.assertEqual(self.rows(), [])
@@ -122,6 +131,18 @@ class ContactsTest(Base):
             ('Name', '555', '', '', ''), ('Name', '', 'a@b.c', '', ''), ('Name', '', '', 'com.example.chat', 'me'), ('Unjoined', '', '', 'com.example.chat', 'me')])
         self.assertEqual({row['Contact Last Updated'] for row in rows}, {datetime(2026, 1, 1, tzinfo=timezone.utc), ''})
         self.assertEqual({row['Android User'] for row in rows}, {'10'})
+
+    def test_two_captures_give_the_rows_they_share_once(self):
+        relative = '/com.android.providers.contacts/databases/contacts2.db'
+        self.database('data/data' + relative)
+        self.database('data/user/0' + relative)
+        con = sqlite3.connect(self.files[-1])
+        con.execute("UPDATE data SET data1 = '777' WHERE _id = 1")
+        con.commit()
+        con.close()
+        rows = self.run_artifact(contacts.contacts)
+        self.assertEqual(sorted(row['Phone Number'] for row in rows if row['Phone Number']), ['555', '777'])
+        self.assertEqual(len(rows), 5)
 
     def test_a_database_with_the_account_on_the_record(self):
         self.database('data/data/com.android.providers.contacts/databases/contacts.db', accounts=False)
