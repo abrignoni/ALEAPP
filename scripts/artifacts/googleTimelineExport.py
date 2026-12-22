@@ -230,6 +230,7 @@ __artifacts_v2__ = {
     },
 }
 
+import collections
 import datetime
 import hashlib
 import json
@@ -240,12 +241,13 @@ from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
 _SNIFF_BYTES = 64 * 1024
-_TOP_KEY = re.compile(r'"(?:semanticSegments|rawSignals|userLocationProfile)"\s*:')
+_SECTIONS = ('semanticSegments', 'rawSignals', 'userLocationProfile')
+_TOP_KEY = re.compile(rf'"(?:{"|".join(_SECTIONS)})"\s*:')
 _NUMBER = r'(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)'
 _LAT_LNG = re.compile(rf'\s*(?:geo:)?\s*{_NUMBER}\s*°?\s*,\s*{_NUMBER}\s*°?\s*')
 _SEGMENT_KINDS = ('visit', 'activity', 'timelinePath', 'timelineMemory')
 
-# Every matched file by path and size, None when it is not an export, so that each is parsed
+# Every matched file by path, size and modified time, None when it is not an export, so that each is parsed
 # once for the nine artifacts.
 _cache = {}
 _digests = {}
@@ -262,13 +264,17 @@ def _looks_like_export(path):
     return text.startswith('{') and bool(_TOP_KEY.search(text))
 
 
+def _file_key(path):
+    stat = os.stat(path)
+    return path, stat.st_size, stat.st_mtime_ns
+
+
 def _load(path):
     """The export as a dict, or None when the file is not one or does not parse."""
     try:
-        stat = os.stat(path)
+        key = _file_key(path)
     except OSError:
         return None
-    key = (path, stat.st_size)
     if key in _cache:
         return _cache[key]
     doc = None
@@ -280,15 +286,14 @@ def _load(path):
             logfunc(f'Google Timeline Export: could not parse {os.path.basename(path)}: '
                     f'{type(ex).__name__}: {ex}')
         else:
-            if isinstance(parsed, dict):
+            if isinstance(parsed, dict) and any(name in parsed for name in _SECTIONS):
                 doc = parsed
     _cache[key] = doc
     return doc
 
 
 def _digest(path):
-    stat = os.stat(path)
-    key = (path, stat.st_size)
+    key = _file_key(path)
     if key not in _digests:
         hasher = hashlib.sha256()
         with open(path, 'rb') as handle:
@@ -426,28 +431,30 @@ def _device_signals(exports, kind):
 
     On the checked device the second account's export repeated the first account's signals.
     A signal identical in more than one export is reported once, under the first export
-    holding it, and the others are named.
-    Entries repeated within one export are reported as stored.
+    holding it, and the others are named. One export can hold the same signal several times:
+    its first occurrence is matched with the first in the others, its second with the second,
+    so the rows are as many as in the export that repeats it most, whatever the file order.
     """
-    owner = {}
     holders = {}
     per_export = []
     for path, relative in exports:
-        entries = [(json.dumps(signal, sort_keys=True), signal)
-                   for signal in _raw_signals(path, kind)]
-        for key, _ in entries:
-            owner.setdefault(key, relative)
-            holders.setdefault(key, [])
-            if relative not in holders[key]:
-                holders[key].append(relative)
+        times_seen = collections.Counter()
+        entries = []
+        for signal in _raw_signals(path, kind):
+            text = json.dumps(signal, sort_keys=True)
+            key = (text, times_seen[text])
+            times_seen[text] += 1
+            holders.setdefault(key, []).append(relative)
+            entries.append((key, signal))
         per_export.append((relative, entries))
     repeated = 0
     for relative, entries in per_export:
         for key, signal in entries:
-            if owner[key] != relative:
+            first, *others = holders[key]
+            if first != relative:
                 repeated += 1
                 continue
-            yield signal, relative, ', '.join(h for h in holders[key] if h != relative)
+            yield signal, relative, ', '.join(others)
     if repeated:
         logfunc(f'Google Timeline Export: {repeated} {kind} entr(y/ies) repeated a signal of an '
                 'earlier export and were reported once')
@@ -564,14 +571,21 @@ def googleTimelineExportTrips(context):
     data_list = []
     exports = _exports(context)
     for path, relative in exports:
+        without_trip = 0
         for segment in _segments(path, 'timelineMemory'):
-            trip = _dict(_dict(segment['timelineMemory']).get('trip'))
+            trip = _dict(segment['timelineMemory']).get('trip')
+            if not isinstance(trip, dict):
+                without_trip += 1
+                continue
             destinations = [str(_get(d, 'identifier', 'placeId'))
                             for d in _list(trip.get('destinations'))]
             data_list.append((
                 *_segment_times(segment, counts),
                 _get(trip, 'distanceFromOriginKms'), len(destinations),
                 ', '.join(destinations), relative))
+        if without_trip:
+            logfunc(f'Google Timeline Export: {without_trip} timelineMemory entr(y/ies) in '
+                    f'{relative} hold no trip and are not reported')
         counts.log(relative)
     data_headers = (
         ('Start Time', 'datetime'), ('End Time', 'datetime'),

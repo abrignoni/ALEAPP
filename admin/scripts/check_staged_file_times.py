@@ -56,6 +56,7 @@ ALLOWED = {
         'scripts/alternate_artifacts/appInventory.py': {
             '_iter_extraction_files': (1, 'reads the input folder itself, not a staged copy')},
         'scripts/dumpstate_reader.py': {'read_report': (1, 'cache key')},
+        'scripts/artifacts/googleTimelineExport.py': {'_file_key': (1, 'cache key')},
     },
     'RLEAPP': {
         'scripts/meta_records.py': {'load': (1, 'cache key')},

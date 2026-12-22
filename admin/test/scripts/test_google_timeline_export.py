@@ -5,6 +5,7 @@ device (private sample). Every value here is made up.
 """
 import datetime
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -223,8 +224,8 @@ class GoogleTimelineExportTest(unittest.TestCase):
                  str(Path('sdcard/Download/Rutas.json')))
         _, positions, source = self.run_artifact('googleTimelineExportRawPositions', first, second)
         self.assertEqual(source, f'{first}\n{second}')
-        # Repeated within the first export: kept as stored; in the second: named, not repeated.
-        self.assertEqual([row[-2:] for row in positions], [names, names])
+        # Held twice by the first export and once by the second: two rows, one naming both.
+        self.assertEqual([row[-2:] for row in positions], [names, (names[0], '')])
         _, activity, _ = self.run_artifact('googleTimelineExportRawActivity', first, second)
         self.assertEqual([row[-2:] for row in activity], [names])
         _, wifi, _ = self.run_artifact('googleTimelineExportRawWifi', first, second)
@@ -234,6 +235,43 @@ class GoogleTimelineExportTest(unittest.TestCase):
         for name in ('googleTimelineExportVisits', 'googleTimelineExportFrequentPlaces'):
             _, rows, _ = self.run_artifact(name, first, second)
             self.assertEqual({Path(row[-1]).name for row in rows}, {'Timeline.json'})
+
+    def test_repeated_signals_do_not_depend_on_the_file_order(self):
+        signal = export()['rawSignals'][0]
+        once = self.write('Rutas.json', {'rawSignals': [signal]})
+        twice = self.write('Timeline.json', {'rawSignals': [signal, signal]})
+        names = {path: str(path.relative_to(self.root)) for path in (once, twice)}
+        for first, second in ((once, twice), (twice, once)):
+            _, rows, _ = self.run_artifact('googleTimelineExportRawPositions', first, second)
+            self.assertEqual([row[-2:] for row in rows],
+                             [(names[first], names[second]), (names[twice], '')])
+
+    def test_section_names_below_the_top_level_are_not_an_export(self):
+        path = self.write('backup.json', {'backup': {'rawSignals': [], 'semanticSegments': []}})
+        for name in module.__artifacts_v2__:
+            _, rows, source = self.run_artifact(name, path)
+            self.assertEqual((rows, source), ([], ''))
+
+    def test_memory_without_a_trip_is_logged_not_reported(self):
+        times = {'startTime': '2020-01-01T00:00:00.000Z', 'endTime': '2020-01-02T00:00:00.000Z'}
+        path = self.write('Timeline.json', {'semanticSegments': [
+            {**times, 'timelineMemory': memory}
+            for memory in ({}, {'trip': None}, None, {'trip': {'distanceFromOriginKms': 5}})]})
+        _, rows, _ = self.run_artifact('googleTimelineExportTrips', path)
+        self.assertEqual([row[6:9] for row in rows], [(5, 0, '')])
+        self.assertTrue(any('3 timelineMemory' in line for line in self.logs), self.logs)
+
+    def test_cache_follows_a_file_changed_to_the_same_size(self):
+        path = self.write('Timeline.json', {'rawSignals': [], 'userLocationProfile': {
+            'frequentPlaces': [{'placeId': 'PLACE_A'}]}})
+        size, modified = path.stat().st_size, path.stat().st_mtime_ns
+        self.run_artifact('googleTimelineExportFrequentPlaces', path)
+        path.write_text(path.read_text(encoding='utf-8').replace('PLACE_A', 'PLACE_B'),
+                        encoding='utf-8')
+        os.utime(path, ns=(modified + 10**9, modified + 10**9))
+        self.assertEqual(path.stat().st_size, size)
+        _, rows, _ = self.run_artifact('googleTimelineExportFrequentPlaces', path)
+        self.assertEqual([row[0] for row in rows], ['PLACE_B'])
 
     def test_cache_follows_a_changed_file(self):
         path = self.write('Timeline.json', export())
