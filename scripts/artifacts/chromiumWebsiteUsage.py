@@ -78,7 +78,7 @@ import datetime
 import re
 import struct
 
-from scripts.artifacts.chrome import get_browser_name
+from scripts.artifacts.chrome import browser_label
 from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.blackboxprotobuf import decode_message
 from scripts.vendor.ccl import ccl_leveldb
@@ -100,6 +100,7 @@ _SHARE_TYPEDEF = {'1': {'type': 'message', 'message_typedef': {
         '2': {'type': 'int'}}}}}}
 _LIVE, _DELETED_VALUE, _DELETED_KEY = 'Live', 'Deleted, value kept', 'Deleted, key only'
 _EARLIER = 'Earlier version only'
+_OVERWRITTEN = 'Overwritten, value kept'
 
 
 def _stores(context):
@@ -201,16 +202,17 @@ def chromiumWebsiteUsageEvents(context):
         if not records:
             continue
         sources.append(store)
-        browser = get_browser_name(store + '/x')
+        browser = browser_label(store + '/x')
         user = android_user(context.get_relative_path(store))
         for key in sorted(records):
             state, values = records[key]
-            value = values[0] if values else None
             match = _EVENT_KEY.match(key)
             key_seconds, key_site = int(match.group(1)), _text(match.group(2))
-            event_time, event, stored_type = _unix(key_seconds), '', ''
-            if value is not None:
-                message = _decode(value, _EVENT_TYPEDEF, f'event {key_seconds}', store, label, context)
+            # the key holds whole seconds, so a second event of a site in one second overwrites the first
+            for index, value in enumerate(list(dict.fromkeys(values)) or [None]):
+                event_time, event, stored_type = _unix(key_seconds), '', ''
+                message = None if value is None else _decode(
+                    value, _EVENT_TYPEDEF, f'event {key_seconds}', store, label, context)
                 if message is not None:
                     stamp = message.get('2') or {}
                     if stamp.get('1') == key_seconds:
@@ -218,7 +220,8 @@ def chromiumWebsiteUsageEvents(context):
                     if '3' in message:
                         stored_type = message['3']
                         event = _EVENT_TYPES.get(stored_type, '')
-            data_list.append((event_time, key_site, event, stored_type, _state(state, value), browser, user))
+                data_list.append((event_time, key_site, event, stored_type,
+                                  _OVERWRITTEN if index else _state(state, value), browser, user))
     data_headers = (('Event Time', 'datetime'), 'Site', 'Event', 'Event Type (as stored)', 'State', 'Browser',
                     'Android User')
     return data_headers, data_list, '\n'.join(sources)
@@ -235,7 +238,7 @@ def chromiumShareHistory(context):
             continue
         sources.append(store)
         state, values = records[_SHARE_KEY]
-        browser = get_browser_name(store + '/x')
+        browser = browser_label(store + '/x')
         user = android_user(context.get_relative_path(store))
         current, earlier = {}, {}
         for index, value in enumerate(values):

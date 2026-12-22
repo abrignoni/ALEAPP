@@ -161,7 +161,7 @@ __artifacts_v2__ = {
                  "holds the bucket FileSystem folder, and is blank on first-party rows. It separates bucket "
                  "rows from first-party rows of the same site when Top-Level Site cannot: a bucket whose "
                  "storage key names no top-level site, such as a site's named bucket, has a blank "
-                 "Top-Level Site too (from the sources cited in Chromium File System API - Bucket Storage; "
+                 "Top-Level Site too (from the sources cited in Chromium Website Storage Buckets; "
                  "no tested image had such a bucket with a FileSystem folder). "
                  "Android User is the Android user whose app data directory holds the store, read from its "
                  "path (data/data, data/user/0 and userdata/data are user 0, data/user/<n> and userdata/user/<n> "
@@ -208,7 +208,7 @@ __artifacts_v2__ = {
         },
     },
     "chromiumFileSystemBuckets": {
-        "name": "Chromium File System API - Bucket Storage",
+        "name": "Chromium Website Storage Buckets",
         "description": "File System API storage Chromium keeps per storage bucket under WebStorage, such as the "
                        "storage of a site embedded in another site, with the bucket's storage key and times.",
         "author": "@AlexisBrignoni, Claude",
@@ -308,7 +308,7 @@ import re
 import sqlite3
 import struct
 
-from scripts.artifacts.chrome import get_browser_name
+from scripts.artifacts.chrome import browser_label
 from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.vendor.ccl import ccl_leveldb
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
@@ -353,6 +353,13 @@ def _bucket_stores(context):
         seen.add(file_system)
         stores.append((found[:match.start() + len('/Default/WebStorage')], match.group(1), file_system))
     return stores
+
+
+def _webstorages(context):
+    """Distinct WebStorage folders holding a QuotaManager database, storage views collapsed."""
+    marker = '/Default/WebStorage/QuotaManager'
+    return list(dict.fromkeys(str(found)[:-len('/QuotaManager')] for found in unique_files(context)
+                              if str(found).replace('\\', '/').endswith(marker)))
 
 
 def _buckets(webstorage, context, label):
@@ -528,7 +535,7 @@ def chromiumFileSystemSites(context):
             present = os.path.isdir(os.path.join(root, folder)) if folder else False
             data_list.append((state, _site(key), key, folder, 'Yes' if present else 'No',
                               live_counts.get(folder, 0) if folder else '',
-                              get_browser_name(root + '/x'), user))
+                              browser_label(root + '/x'), user))
     data_headers = ('State', 'Site', 'Site Key (as stored)', 'Folder', 'Folder Present', 'Saved Entries',
                     'Browser', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
@@ -565,7 +572,7 @@ def chromiumFileSystemEntries(context):
     for root in _roots(context):
         user = android_user(context.get_relative_path(root))
         sites = {folder: key for key, state, folder in _origins(root, context, label) if state == 'Live'}
-        browser = get_browser_name(root + '/x')
+        browser = browser_label(root + '/x')
         for site_folder, letter, paths in _path_stores(root):
             live, deleted = _entries(paths, context, label)
             if not live and not deleted:
@@ -580,7 +587,7 @@ def chromiumFileSystemEntries(context):
             quota[webstorage] = _buckets(webstorage, context, label)
         storage_key = quota[webstorage].get(bucket_id, ('',))[0]
         site, top_site = _key_sites(storage_key) if storage_key else ('', '')
-        browser = get_browser_name(webstorage + '/x')
+        browser = browser_label(webstorage + '/x')
         user = android_user(context.get_relative_path(file_system))
         for letter, paths in _bucket_paths(file_system):
             live, deleted = _entries(paths, context, label)
@@ -597,25 +604,31 @@ def chromiumFileSystemEntries(context):
 
 @artifact_processor
 def chromiumFileSystemBuckets(context):
-    label = 'Chromium File System API - Bucket Storage'
+    label = 'Chromium Website Storage Buckets'
     data_list = []
     sources = []
-    quota = {}
+    folders = {}
     for webstorage, bucket_id, file_system in _bucket_stores(context):
-        if webstorage not in quota:
-            quota[webstorage] = _buckets(webstorage, context, label)
-            if quota[webstorage]:
-                sources.append(os.path.join(webstorage, 'QuotaManager'))
-        sources.append(file_system)
-        storage_key, name, accessed, modified = quota[webstorage].get(bucket_id, ('', '', 0, 0))
-        site, top_site = _key_sites(storage_key) if storage_key else ('', '')
-        saved = 0
-        for _letter, paths in _bucket_paths(file_system):
-            live, _deleted = _entries(paths, context, label)
-            saved += sum(1 for entry_id in live if entry_id)
-        data_list.append((_chromium_time(modified), _chromium_time(accessed), site, top_site, storage_key, name,
-                          bucket_id, saved, get_browser_name(webstorage + '/x'),
-                          android_user(context.get_relative_path(file_system))))
+        folders.setdefault(webstorage, {})[bucket_id] = file_system
+    for webstorage in dict.fromkeys([*_webstorages(context), *folders]):
+        listed = _buckets(webstorage, context, label)
+        if listed:
+            sources.append(os.path.join(webstorage, 'QuotaManager'))
+        browser = browser_label(webstorage + '/x')
+        user = android_user(context.get_relative_path(webstorage))
+        held = folders.get(webstorage, {})
+        for bucket_id in sorted({*listed, *held}, key=int):
+            storage_key, name, accessed, modified = listed.get(bucket_id, ('', '', 0, 0))
+            site, top_site = _key_sites(storage_key) if storage_key else ('', '')
+            saved = ''
+            if bucket_id in held:
+                sources.append(held[bucket_id])
+                saved = 0
+                for _letter, paths in _bucket_paths(held[bucket_id]):
+                    live, _deleted = _entries(paths, context, label)
+                    saved += sum(1 for entry_id in live if entry_id)
+            data_list.append((_chromium_time(modified), _chromium_time(accessed), site, top_site, storage_key, name,
+                              bucket_id, saved, browser, user))
     data_headers = (('Bucket Last Modified', 'datetime'), ('Bucket Last Accessed', 'datetime'), 'Site',
                     'Top-Level Site', 'Storage Key (as stored)', 'Bucket Name (as stored)', 'Bucket ID',
                     'Saved Entries', 'Browser', 'Android User')

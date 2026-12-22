@@ -4,21 +4,21 @@
     "artifact_name": "Chromium Web Notifications",
     "function_name": "chromiumWebNotifications",
     "case_number": "caseknowndata_n2_clicked",
-    "number_of_columns": 20,
+    "number_of_columns": 21,
     "number_of_rows": 2,
     "total_data_size_bytes": 357,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/chromiumNotifications/testdata.chromiumNotifications.chromiumWebNotifications.caseknowndata_n2_clicked.zip",
-    "start_time": "2026-11-01T23:45:08.438069+00:00",
-    "end_time": "2026-11-01T23:45:08.461662+00:00",
-    "run_time_seconds": 0.0007669925689697266,
+    "start_time": "2026-12-22T07:25:53.118760+00:00",
+    "end_time": "2026-12-22T07:25:53.157056+00:00",
+    "run_time_seconds": 0.0011360645294189453,
     "last_commit": {
-      "hash": "f4d8b4e0e585e5205ac55cf1d1869561a54e7fb1",
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-11-01T18:18:56-05:00",
-      "message": "Chromium web notifications: apply notes audit, put timestamp columns after Created"
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -39,6 +39,7 @@
     "Icon URL",
     "Image URL",
     "Action Buttons",
+    "Links in Site Data",
     "State",
     "Browser",
     "Android User"
@@ -62,6 +63,7 @@
       "http://localhost:8765/icon.png",
       "http://localhost:8765/image.png",
       "",
+      "",
       "Live",
       "Chrome",
       "0"
@@ -83,6 +85,7 @@
       "kd2",
       "http://localhost:8765/icon.png",
       "http://localhost:8765/image.png",
+      "",
       "",
       "Deleted, value kept",
       "Chrome",

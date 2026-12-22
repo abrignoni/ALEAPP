@@ -112,7 +112,7 @@ __artifacts_v2__ = {
 import datetime
 import json
 
-from scripts.artifacts.chrome import get_browser_name
+from scripts.artifacts.chrome import browser_label
 from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
@@ -155,7 +155,7 @@ def _profiles(context, label):
             continue
         profile = preferences.get('profile') if isinstance(preferences, dict) else None
         settings = profile.get('content_settings') if isinstance(profile, dict) else None
-        profiles.append((path, settings if isinstance(settings, dict) else {}, get_browser_name(path),
+        profiles.append((path, settings if isinstance(settings, dict) else {}, browser_label(path),
                          android_user(relative)))
     return profiles
 

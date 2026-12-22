@@ -40,17 +40,23 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import io
 import os
 import re
 import struct
 from urllib.parse import urlsplit
 
-from scripts.artifacts.chrome import get_browser_name
+from scripts.artifacts.chrome import browser_label
 from scripts.artifacts.chromiumHttpCache import _HEADER, _read_entry, _split_key
 from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.blackboxprotobuf import decode_message
 from scripts.vendor.ccl import ccl_leveldb
 from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc
+
+try:
+    from ccl_chromium_reader.serialization_formats import ccl_blink_value_deserializer, ccl_v8_value_deserializer
+except (ImportError, TypeError):  # TypeError: see browserArtifactsViaMisterSkinnylegs.py
+    ccl_blink_value_deserializer = ccl_v8_value_deserializer = None
 
 _STORE = 'Platform Notifications'
 _READ_ERRORS = (OSError, ValueError, KeyError, IndexError, EOFError, struct.error)
@@ -63,10 +69,17 @@ _TYPEDEF = {
     '13': {'type': 'int'},
     '4': {'type': 'message', 'message_typedef': {
         '1': {'type': 'bytes'}, '4': {'type': 'bytes'}, '5': {'type': 'bytes'}, '6': {'type': 'bytes'},
-        '12': {'type': 'int'}, '15': {'type': 'bytes'},
+        '8': {'type': 'bytes'}, '12': {'type': 'int'}, '15': {'type': 'bytes'},
         '10': {'type': 'message', 'message_typedef': {'2': {'type': 'bytes'}}}}},
 }
 _LIVE, _DELETED_VALUE, _DELETED_KEY = 'Live', 'Deleted, value kept', 'Deleted, key only'
+_REPLACED = 'Replaced, value kept'
+_BLANK = ('',) * 18
+_DATA_ERRORS = (ValueError, KeyError, IndexError, EOFError, TypeError, AssertionError, NotImplementedError,
+                OverflowError, RecursionError, struct.error, re.error)
+_BLINK_TRAILER = 13  # tag, offset and length, written from Blink wire format 21 on (see the notes)
+_PICTURE = re.compile(r'\.(?:png|jpe?g|gif|webp|svg|ico)$', re.I)
+_TOKEN = re.compile(r'([?&][^=&#]*token[^=&#]*=)[^&#]+', re.I)
 
 
 def _stores(context):
@@ -84,9 +97,9 @@ def _stores(context):
 
 
 def _versions(folder, label, context):
-    """{key: (state, newest put value or None)} for the DATA keys: the newest version's state, and the newest put,
-    which a later deletion leaves in the files until they are compacted."""
-    newest, put = {}, {}
+    """{key: (state, [put values, newest first])} for the DATA keys: the newest version's state, and every put
+    still in the files, which a later deletion or overwrite leaves until they are compacted."""
+    newest, puts = {}, {}
     try:
         database = ccl_leveldb.RawLevelDb(folder)
     except _READ_ERRORS as ex:
@@ -99,16 +112,16 @@ def _versions(folder, label, context):
                 continue
             if key not in newest or record.seq > newest[key][0]:
                 newest[key] = (record.seq, record.state)
-            if record.state == ccl_leveldb.KeyState.Live and record.value and (
-                    key not in put or record.seq > put[key][0]):
-                put[key] = (record.seq, bytes(record.value))
+            if record.state == ccl_leveldb.KeyState.Live and record.value:
+                puts.setdefault(key, {})[record.seq] = bytes(record.value)
     except _READ_ERRORS as ex:
         # keep what was read before the damaged record rather than losing the whole store
         logfunc(f'{label}: stopped reading {context.get_relative_path(folder)} after {len(newest)} notification '
                 f'keys: {type(ex).__name__} {ex}')
     finally:
         database.close()
-    return {key: (state, put.get(key, (0, None))[1]) for key, (_seq, state) in newest.items()}
+    return {key: (state, [value for _seq, value in sorted(puts.get(key, {}).items(), reverse=True)])
+            for key, (_seq, state) in newest.items()}
 
 
 def _text(value):
@@ -222,16 +235,75 @@ def _media(url, site, entries):
     return check_in_embedded_media(path, body, os.path.basename(path) + extension, force_type=mime) or ''
 
 
-def _row(state, value, store, label, context, entries):
-    """One notification's columns, from its newest stored version when one is readable."""
-    if value is None:
-        return ('',) * 17 + (_DELETED_KEY,)
-    stored_state = _LIVE if state == ccl_leveldb.KeyState.Live else _DELETED_VALUE
+def _site_data(data):
+    """The JavaScript value a site attached to a notification: a Blink version, from version 21 a trailer
+    offset record, then a V8 value."""
+    if not data or data[0] != 0xff:
+        raise ValueError('no Blink version tag')
+    version, start = 0, 1
+    for shift in range(0, 35, 7):
+        byte = data[start]
+        start += 1
+        version |= (byte & 0x7f) << shift
+        if not byte & 0x80:
+            break
+    if version >= 21:
+        start += _BLINK_TRAILER
+    host = ccl_blink_value_deserializer.BlinkV8Deserializer()
+    return ccl_v8_value_deserializer.Deserializer(
+        io.BytesIO(data[start:]), host_object_delegate=host.read).read()
+
+
+def _links(value, seen):
+    """Every http or https address among the strings of a site's data, in stored order."""
+    if isinstance(value, str):
+        return [value] if value.startswith(('http://', 'https://')) else []
+    if not isinstance(value, (dict, list, tuple)) or id(value) in seen:
+        return []
+    seen.add(id(value))
+    return [link for item in (value.values() if isinstance(value, dict) else value) for link in _links(item, seen)]
+
+
+def _site_links(data, shown, label):
+    """The addresses in a notification's site data that no other column shows, one per line, pictures left out."""
+    if not data or ccl_v8_value_deserializer is None:
+        return ''
     try:
-        message, _typedef = decode_message(value, _TYPEDEF)
-    except Exception as ex:  # pylint: disable=broad-exception-caught
-        logfunc(f'{label}: a notification in {context.get_relative_path(store)} did not decode: {ex}')
-        return ('',) * 17 + (stored_state,)
+        links = _links(_site_data(data), set())
+    except _DATA_ERRORS as ex:
+        logfunc(f'{label}: the data a site attached to a notification did not decode: {type(ex).__name__}')
+        return ''
+    return '\n'.join(_TOKEN.sub(r'\1[not shown]', link) for link in dict.fromkeys(links)
+                     if link not in shown and not _PICTURE.search(link.split('?', 1)[0]))
+
+
+def _rows(state, values, store, label, context, entries):
+    """A key's rows: its newest stored version, then the newest version of each notification it held before.
+
+    A site that reuses a tag stores its next notification under the same key, with a new creation time.
+    """
+    if not values:
+        return [_BLANK + (_DELETED_KEY,)]
+    rows, shown = [], set()
+    for index, value in enumerate(values):
+        stored_state = _LIVE if state == ccl_leveldb.KeyState.Live else _DELETED_VALUE
+        if index:
+            stored_state = _REPLACED
+        try:
+            message, _typedef = decode_message(value, _TYPEDEF)
+        except Exception as ex:  # pylint: disable=broad-exception-caught
+            logfunc(f'{label}: a notification in {context.get_relative_path(store)} did not decode: {ex}')
+            rows.append(_BLANK + (stored_state,))
+            continue
+        if message.get('9') in shown:
+            continue
+        shown.add(message.get('9'))
+        rows.append(_row(message, stored_state, label, entries))
+    return rows
+
+
+def _row(message, stored_state, label, entries):
+    """The columns of one stored version of a notification."""
     payload = message.get('4') or {}
     created = _chromium_time(message.get('9'))
     closed = message.get('13')
@@ -242,7 +314,8 @@ def _row(state, value, store, label, context, entries):
             _media(_text(payload.get('6')), _text(message.get('2')), entries),
             _media(_text(payload.get('15')), _text(message.get('2')), entries),
             message.get('7', ''), message.get('8', ''), _CLOSED.get(closed, closed if closed is not None else ''),
-            _text(payload.get('5')), _text(payload.get('6')), _text(payload.get('15')), actions, stored_state)
+            _text(payload.get('5')), _text(payload.get('6')), _text(payload.get('15')), actions,
+            _site_links(payload.get('8'), (_text(payload.get('6')), _text(payload.get('15'))), label), stored_state)
 
 
 @artifact_processor
@@ -256,15 +329,15 @@ def chromiumWebNotifications(context):
         if not records:
             continue
         sources.append(store)
-        browser = get_browser_name(store + '/x')
+        browser = browser_label(store + '/x')
         user = android_user(context.get_relative_path(store))
         for key in sorted(records):
-            state, value = records[key]
-            data_list.append(_row(state, value, store, label, context, _cache_entries(store, cache))
-                             + (browser, user))
+            state, values = records[key]
+            data_list.extend(row + (browser, user) for row in _rows(
+                state, values, store, label, context, _cache_entries(store, cache)))
     data_headers = (('Created', 'datetime'), ('First Click', 'datetime'), ('Last Click', 'datetime'),
                     ('Closed', 'datetime'), ('Site Timestamp', 'datetime'), 'Site', 'Title', 'Body', ('Icon', 'media'),
                     ('Image', 'media'), 'Clicks',
                     'Action Button Clicks', 'Closed Reason (as stored)', 'Tag', 'Icon URL', 'Image URL',
-                    'Action Buttons', 'State', 'Browser', 'Android User')
+                    'Action Buttons', 'Links in Site Data', 'State', 'Browser', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

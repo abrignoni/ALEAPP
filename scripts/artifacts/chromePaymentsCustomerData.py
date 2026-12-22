@@ -72,8 +72,8 @@ import os
 import sqlite3
 
 from scripts.ilapfuncs import logfunc, artifact_processor, open_sqlite_db_readonly
-from scripts.artifacts.chrome import get_browser_name
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.chrome import browser_label
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 
 def _table_exists(cursor, table):
@@ -103,13 +103,12 @@ def _unique_web_data(context):
 @artifact_processor
 def get_chromePaymentsCustomerData(context):
     all_data = []
-    data_headers = ['Customer ID', 'Browser Name', 'Database']
+    data_headers = ['Customer ID', 'Browser Name', 'Database', 'Android User']
     report_files = []
 
     for file_found in _unique_web_data(context):
-        browser_name = get_browser_name(file_found)
-        if file_found.find('app_sbrowser') >= 0:
-            browser_name = 'Browser'
+        browser_name = browser_label(file_found)
+        user = android_user(context.get_relative_path(file_found))
 
         db = open_sqlite_db_readonly(file_found)
         if db is None:
@@ -138,6 +137,6 @@ def get_chromePaymentsCustomerData(context):
         report_files.append(file_found)
 
         for row in rows:
-            all_data.append((row[0], browser_name, os.path.basename(file_found)))
+            all_data.append((row[0], browser_name, os.path.basename(file_found), user))
 
     return data_headers, all_data, '\n'.join(report_files)
