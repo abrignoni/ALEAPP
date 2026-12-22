@@ -59,16 +59,16 @@ class TestGroupMeRawRead(unittest.TestCase):
                                               'ON groups.group_id=messages.conversation_id '
                                               'ORDER BY messages.created_at ASC').fetchall()
                     headers, rows, source = self.parse(path)
-                    self.assertEqual(headers[7], 'read (as stored)')
-                    self.assertEqual(len(headers), 20)
+                    self.assertEqual(headers[10], 'read (as stored)')
+                    self.assertEqual(len(headers), 24)
                     self.assertEqual(headers[-1], 'Source File')
-                    self.assertTrue(all(len(r) == 20 for r in rows))
-                    self.assertEqual([(r[7],) for r in rows], expected)
-                    self.assertEqual([type(r[7]) for r in rows], [type(r[0]) for r in expected])
+                    self.assertTrue(all(len(r) == 24 for r in rows))
+                    self.assertEqual([(r[10],) for r in rows], expected)
+                    self.assertEqual([type(r[10]) for r in rows], [type(r[0]) for r in expected])
                     self.assertEqual(source, str(path))
                     self.assertGreater(len(rows), len(VALUES) + 1)
-                    self.assertTrue(any(r[2] is None for r in rows))
-                    self.assertIn(b'\x00\xff', [r[7] for r in rows])
+                    self.assertTrue(any(r[6] is None for r in rows))
+                    self.assertIn(b'\x00\xff', [r[10] for r in rows])
 
     def test_missing_columns_remain_positional_null(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -76,8 +76,8 @@ class TestGroupMeRawRead(unittest.TestCase):
             create_store(path, missing=('read', 'deleted_at', 'deletion_actor')).close()
             _, rows, _ = self.parse(path)
             self.assertEqual(len(rows), len(VALUES) + 1)
-            self.assertTrue(all(r[7] is None and r[8] is None and r[1] == '' for r in rows))
-            self.assertTrue(all(r[9] == 'message' for r in rows))
+            self.assertTrue(all(r[10] is None and r[11] is None and r[1] == '' for r in rows))
+            self.assertTrue(all(r[5] == 'message' for r in rows))
 
     def test_committed_wal_update_and_duplicate(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -92,7 +92,7 @@ class TestGroupMeRawRead(unittest.TestCase):
                 self.assertTrue(Path(str(path) + '-wal').is_file())
                 _, rows, _ = self.parse(path)
                 self.assertEqual(len(rows), len(VALUES) + 2)
-                self.assertEqual([r[7] for r in rows].count('wal-only'), 2)
+                self.assertEqual([r[10] for r in rows].count('wal-only'), 2)
             finally:
                 db.close()
 
