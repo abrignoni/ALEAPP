@@ -6,11 +6,12 @@ __artifacts_v2__ = {
                        "that server's channels cached beside it.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-23",
-        "last_update_date": "2026-10-23",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from the kv_cache0 table of files/kv-storage/@account.<id>/a, "
-                 "one row per server id among the records of kind guilds. For records of kind "
+                 "one row per server id among the records of kind guilds, for each account folder "
+                 "and Android user. For records of kind "
                  "guilds and guild_channels, data is one byte followed by JSON, as messages0 "
                  "rows are; what that byte encodes is not established, and some other kinds in "
                  "the table did not decode as JSON after it. Joined At is the "
@@ -54,7 +55,7 @@ from os.path import basename, isdir
 from scripts.ilapfuncs import artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc
 from scripts.sqlite_wal import (KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED,
                                 rows_not_in_current)
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 _ACCOUNT_ID_RE = re.compile(r'[/\\]@account\.(\d+)[/\\]')
 
@@ -220,6 +221,7 @@ def discordServers(context):
         'Description',
         'Cached Channels',
         'Account ID',
+        'Android User',
     )
     data_list = []
     sources = []
@@ -232,6 +234,7 @@ def discordServers(context):
             continue
         match = _ACCOUNT_ID_RE.search(file_found)
         account_id = match.group(1) if match else ''
+        user = android_user(context.get_relative_path(file_found))
         guilds, channels = discord_kv_lookup([file_found])
         if not guilds:
             continue
@@ -241,9 +244,9 @@ def discordServers(context):
             if guild_id:
                 per_guild[guild_id] = per_guild.get(guild_id, 0) + 1
         for guild_id, guild in guilds.items():
-            if (account_id, guild_id) in seen:
+            if (user, account_id, guild_id) in seen:
                 continue
-            seen.add((account_id, guild_id))
+            seen.add((user, account_id, guild_id))
             owner_id = str(guild.get('ownerId') or '')
             joined_at = _joined_at(guild.get('joinedAt'))
             if joined_at is None and guild.get('joinedAt'):
@@ -257,6 +260,7 @@ def discordServers(context):
                 guild.get('description') or '',
                 per_guild.get(guild_id, 0),
                 account_id,
+                user,
             ))
         sources.append(context.get_relative_path(file_found))
 

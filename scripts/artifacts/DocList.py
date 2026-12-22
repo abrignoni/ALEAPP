@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "get_DocList": {
         "name": "Google Drive - DocList",
-        "description": "Parses the EntryView rows of the Google Drive DocList.db database (title, owner, kind, creation, last modified and last opened times, URIs, MD5 and size). Reads distinct matched main DocList.db and reports the row source. Missing projected columns in an otherwise compatible EntryView are blank; query/open failures are logged by source and do not stop other databases.",
+        "description": "Parses the EntryView rows of the Google Drive DocList.db database (title, owner, kind, creation, last modified and last opened times, URIs, MD5 and size). Reads each distinct matched main DocList.db once and reports the Android user whose storage held it. Missing projected columns in an otherwise compatible EntryView are blank; query/open failures are logged by source and do not stop other databases.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2020-12-21",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": "Original parser: Kevin Pagano (@stark4n6). The inspected Anne and Pixel8Pro EntryView schemas contain no rows and omit owner, lastModifierAccountAlias, lastModifierAccountName and shareableUri; these columns are blank rather than mapped to unrelated fields. A valid empty view is not a query error.",
@@ -31,7 +31,7 @@ import sqlite3
 
 from scripts.ilapfuncs import (artifact_processor, open_sqlite_db_readonly, convert_human_ts_to_utc,
                               null_absent_columns, logfunc)
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 
 @artifact_processor
@@ -67,7 +67,7 @@ def get_DocList(context):
         if Path(source_path).name != 'DocList.db':
             continue
         relative = context.get_relative_path(source_path)
-        source_paths.append(relative)
+        source_paths.append(source_path)
         db = None
         try:
             db = open_sqlite_db_readonly(source_path)
@@ -84,11 +84,11 @@ def get_DocList(context):
         for row in rows:
             dates = [convert_human_ts_to_utc(row[index]) if row[index] else None
                      for index in (0, 3, 4)]
-            data_list.append((*dates, row[1], row[2], *row[5:], relative))
+            data_list.append((*dates, row[1], row[2], *row[5:], android_user(relative)))
 
     data_headers = (
         ('Created Date', 'datetime'), ('Modified Date', 'datetime'), ('Opened Date', 'datetime'),
         'File Name', 'Owner', 'Last Modifier Account Alias', 'Last Modifier Account Name',
-        'File Type', 'Shareable URI', 'HTML URI', 'MD5 Checksum', 'Size', 'Source File',
+        'File Type', 'Shareable URI', 'HTML URI', 'MD5 Checksum', 'Size', 'Android User',
     )
     return data_headers, data_list, '\n'.join(source_paths)
