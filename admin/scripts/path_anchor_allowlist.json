@@ -101,7 +101,7 @@
   "*/app_sbrowser/Default/Top Sites*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_sbrowser/Default/Web Data*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_webview/Default/Bookmarks*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
-  "*/app_webview/Default/Cookies*": "cross-app by design: rows attribute the owning app or browser; matched 51 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
+  "*/app_webview/Default/[Cc]ookies*": "cross-app by design: rows attribute the owning app or browser; matched 51 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_webview/Default/DIPS*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_webview/Default/History*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/app_webview/Default/Login Data*": "cross-app by design: rows attribute the owning app or browser; matched 0 package(s), measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",

@@ -71,8 +71,10 @@ __artifacts_v2__ = {
                  "account and Android user. Where the cache holds two such files in folders that differ "
                  "only in case, the first one read is shown: on the tested images each such pair is the "
                  "same picture, saved with different bytes in 5 of 6. It is blank when no such file is in "
-                 "the extraction. A thumbnail does not show that the person opened the file: on the tested "
-                 "images files with no Accessed time in Dropbox - Files have thumbnails.",
+                 "the extraction. A cached picture that no row names gets its own row, with the cache "
+                 "folder path as Cloud Path and Format and Revision blank; the tested images hold none. A "
+                 "thumbnail does not show that the person opened the file: on the tested images files with "
+                 "no Accessed time in Dropbox - Files have thumbnails.",
         "paths": ('*/com.dropbox.android/databases/*-db.db*',
                   '*/com.dropbox.android/cache/u*/tmp/*'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -270,6 +272,7 @@ _TEXT_PREFS = {
 
 _EMAIL_RE = re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+')
 _ACCOUNT_FOLDER_RE = re.compile(r'/com\.dropbox\.android/(?:cache/)?u(\d+)/')
+_CASE_TAG_RE = re.compile(r'~case-[0-9a-f]+(?:-\d+)?$')
 _DBID_RE = re.compile(r'dbid:[A-Za-z0-9_-]+')
 
 
@@ -449,7 +452,8 @@ def dropbox_account(context):
 
 
 def _cached_pictures(context):
-    """{(Android user, account number, cloud path, size): file} of the app's cached thumbnails, lower case."""
+    """{(Android user, account number, cloud path, size), lower case: (file, cloud path, size)} of the
+    app's cached thumbnails."""
     pictures = {}
     for path in unique_files(context):
         path = str(path)
@@ -458,8 +462,10 @@ def _cached_pictures(context):
         if not folder or not relative[folder.end():].startswith('tmp/') or not os.path.isfile(path):
             continue
         cloud_path, _, file_name = relative[folder.end() + len('tmp'):].rpartition('/')
-        size = file_name.rsplit('.', 1)[0]
-        pictures.setdefault((android_user(relative), folder.group(1), cloud_path.lower(), size.lower()), path)
+        # The seeker adds ~case-<tag> to a copy whose name differs only in case from another.
+        size = _CASE_TAG_RE.sub('', file_name.rsplit('.', 1)[0])
+        pictures.setdefault((android_user(relative), folder.group(1), cloud_path.lower(), size.lower()),
+                            (path, cloud_path, size))
     return pictures
 
 
@@ -471,15 +477,22 @@ def dropbox_thumbnails(context):
     FROM thumbnail_info
     ORDER BY dropbox_canon_path
     '''
+    def media(picture, cloud_path):
+        name = os.path.splitext(os.path.basename(str(cloud_path)))[0] + os.path.splitext(picture)[1]
+        return check_in_media(picture, name)
+
     pictures = _cached_pictures(context)
+    named = set()
     rows, sources = _account_rows(context, '-db.db', query)
     for cloud_path, size, *rest, account, user in rows:
-        picture = pictures.get((user, account, str(cloud_path).lower(), str(size).lower()))
-        media = None
-        if picture:
-            name = os.path.splitext(os.path.basename(str(cloud_path)))[0] + os.path.splitext(picture)[1]
-            media = check_in_media(picture, name)
-        data_list.append((media, cloud_path, size, *rest, account, user))
+        key = (user, account, str(cloud_path).lower(), str(size).lower())
+        named.add(key)
+        thumbnail = media(pictures[key][0], cloud_path) if key in pictures else None
+        data_list.append((thumbnail, cloud_path, size, *rest, account, user))
+    for key, (picture, cloud_path, size) in sorted(pictures.items()):
+        if key not in named:
+            sources += ('\n' if sources else '') + picture
+            data_list.append((media(picture, cloud_path), cloud_path, size, '', '', key[1], key[0]))
 
     data_headers = (
         ('Thumbnail', 'media'),

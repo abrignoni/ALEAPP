@@ -1,8 +1,10 @@
 """Saved tab pages, days used, custom tabs and thumbnails without a usable filename timestamp."""
 from pathlib import Path
+import json
 import sqlite3
 import struct
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -165,6 +167,28 @@ class TestDuckDuckGoEdges(unittest.TestCase):
             _, rows, _ = artifact.duckduckgo_days_used.__wrapped__(Context(directory, [*files, other]))
         self.assertEqual(sorted(rows), [('2026-01-01', '0'), ('2026-01-02', '0'), ('2026-01-03', '0'),
                                         ('2026-01-04', '11')])
+
+    def test_saved_chats_of_storage_copies_that_differ(self):
+        def store(folder):
+            text = (Path(folder) / 'CURRENT').read_text(encoding='utf-8')
+            chats = [{'chatId': chat, 'title': chat, 'model': 'm', 'messages': [
+                {'role': 'user', 'createdAt': '2026-01-01T10:00:00.000Z', 'content': chat}]} for chat in text.split()]
+            record = SimpleNamespace(seq=1, user_key=b'_https://duckduckgo.com\0\1savedAIChats',
+                                     value=b'\1' + json.dumps({'chats': chats}).encode(),
+                                     origin_file=Path(folder) / '000003.log')
+            return SimpleNamespace(iterate_records_raw=lambda: [record])
+
+        with tempfile.TemporaryDirectory() as directory:
+            files = []
+            for view, text in (('data/data', 'both first'), ('data/user/0', 'both second')):
+                path = Path(directory) / view / PACKAGE / 'app_webview/Default/Local Storage/leveldb/CURRENT'
+                path.parent.mkdir(parents=True)
+                path.write_text(text, encoding='utf-8')
+                files.append(path)
+            with patch.object(artifact.ccl_leveldb, 'RawLevelDb', side_effect=store):
+                headers, rows, source = artifact.duckduckgo_duckai.__wrapped__(Context(directory, files))
+        self.assertEqual([r[headers.index('Title')] for r in rows], ['both', 'first', 'second'])
+        self.assertEqual(len(source.splitlines()), 2)
 
     def test_days_used_of_every_user(self):
         table = 'CREATE TABLE app_days_used (date, previous_date)'

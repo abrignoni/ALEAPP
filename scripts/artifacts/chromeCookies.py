@@ -33,7 +33,7 @@ __artifacts_v2__ = {
                  "a filled Encrypted Value Bytes, and a few rows had both columns blank. Encrypted Value Bytes "
                  "is blank when encrypted_value is empty and when the database has no encrypted_value column; "
                  "no database on those three images lacked the column.",
-        "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/[Cc]ookies*', '*/app_webview/Default/Cookies*'),
+        "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/[Cc]ookies*', '*/app_webview/Default/[Cc]ookies*'),
         "output_types": "standard",
         "artifact_icon": "globe",
         "sample_data": {

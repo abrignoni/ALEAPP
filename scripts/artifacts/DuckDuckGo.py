@@ -751,7 +751,7 @@ def duckduckgo_thumbnails(context):
 
 @artifact_processor
 def duckduckgo_duckai(context):
-    data_list = []
+    file_rows = []
     source_paths = set()
 
     duckchats = "_https://duckduckgo.com savedAIChats"
@@ -804,11 +804,15 @@ def duckduckgo_duckai(context):
 
         return b.decode('utf-8', errors='ignore')
 
-    for in_db_dir in dict.fromkeys(pathlib.Path(path).parent for path in unique_files(context)):
+    for in_db_dir in dict.fromkeys(
+            pathlib.Path(path).parent for path in unique_files(context, keep_differing_views=True)):
+        data_list = []
+        file_rows.append((in_db_dir / 'CURRENT', data_list))
         user = android_user(context.get_relative_path(str(in_db_dir / 'CURRENT')))
         try:
             leveldb_records = ccl_leveldb.RawLevelDb(in_db_dir)
-        except Exception:  # pylint: disable=broad-exception-caught
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            logfunc(f'DuckDuckGo: a LevelDB folder was not read: {type(error).__name__}')
             continue
 
         for record in leveldb_records.iterate_records_raw():
@@ -876,5 +880,7 @@ def duckduckgo_duckai(context):
         "Android User"
     )
 
-    return data_headers, data_list, '\n'.join(sorted(source_paths))
+    # The Origin File path differs between storage copies, so it is left out of the comparison.
+    rows = union_view_rows(context, file_rows, ignore=(data_headers.index('Origin File'),))
+    return data_headers, rows, '\n'.join(sorted(source_paths))
 

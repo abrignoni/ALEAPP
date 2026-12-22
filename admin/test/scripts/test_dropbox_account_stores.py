@@ -96,14 +96,22 @@ class DropboxAccountStoresTest(unittest.TestCase):
             variant.parent.mkdir(parents=True, exist_ok=True)
             variant.write_bytes(b'y')
             paths.append(variant)
+            for name in ('Gone.png/large.jpg', 'Gone.png/large~case-0a1b2c3d.jpg'):
+                extra = Path(root) / f'data/data/{APP}/cache/u1/tmp/{name}'
+                extra.parent.mkdir(parents=True, exist_ok=True)
+                extra.write_bytes(b'z')
+                paths.append(extra)
             with patch.object(artifact, 'check_in_media', side_effect=lambda path, name: (path, name)):
-                headers, rows, _ = artifact.dropbox_thumbnails.__wrapped__(context(root, paths))
+                headers, rows, source = artifact.dropbox_thumbnails.__wrapped__(context(root, paths))
+        self.assertTrue(source.endswith('Gone.png/large.jpg'))
         self.assertEqual(headers[0], ('Thumbnail', 'media'))
         self.assertEqual([(r[0] and (r[0][0].split('/cache/')[1], r[0][1]), r[1], r[-2]) for r in rows],
                          [(('u1/tmp/Pics/A.jpg/large.jpg', 'a.jpg'), '/pics/a.jpg', '1'),
                           (None, '/pics/b.jpg', '1'),
                           (('u2/tmp/Pics/A.jpg/large.jpg', 'a.jpg'), '/pics/a.jpg', '2'),
-                          (None, '/pics/b.jpg', '2')])
+                          (None, '/pics/b.jpg', '2'),
+                          (('u1/tmp/Gone.png/large.jpg', 'Gone.jpg'), '/Gone.png', '1')])
+        self.assertEqual(rows[-1][2:], ('large', '', '', '1', '0'))
 
     def test_copies_that_differ_and_a_damaged_database_keep_their_rows(self):
         table = 'CREATE TABLE file_views(viewOpType, actionTimeUtcMs, path, url, rev, isDir, source)'
