@@ -178,22 +178,29 @@ class ChromiumSnssAliasesTest(unittest.TestCase):
             self.assertEqual(source, a)
             self.assertEqual(log.call_count, 1)
 
-    def test_each_entry_says_whether_its_tab_was_on_it(self):
+    def test_the_selected_entry_is_found_by_its_position_not_its_stored_index(self):
+        def tab(tab_id, selected):
+            return 4, struct.pack('<iiq', tab_id, selected, 13300000000000001)
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             tail = '/com.android.chrome/app_chrome/Profile 1/Sessions/Tabs_100'
-            on_it = write(root, 'Dump/data/data' + tail, _file(
-                (1, _navigation()), (4, struct.pack('<iiq', 7, 2, 13300000000000001))))
-            off = write(root, 'Dump/data/user/10' + tail, _file(
-                (1, _navigation()), (4, struct.pack('<iiq', 7, 9, 13300000000000001))))
-            unreadable = write(root, 'Dump/data/user/11' + tail, _file((1, _navigation())))
-            headers, rows, _ = module.chrome_session_tabs.__wrapped__(FileContext(root, [on_it, off, unreadable]))
+            # seven entries kept of a longer list: their stored indices start at 4
+            kept = write(root, 'Dump/data/data' + tail, _file(
+                tab(7, 6), *[(1, _navigation(index=index)) for index in range(4, 11)],
+                tab(8, 0), (1, _navigation(tab_id=8, index=0)), (1, _navigation(tab_id=8, index=1))))
+            damaged = write(root, 'Dump/data/user/10' + tail, _file(
+                tab(7, 1), (1, b'\x00'), (1, _navigation(index=3))))
+            no_record = write(root, 'Dump/data/user/11' + tail, _file((1, _navigation())))
+            headers, rows, _ = module.chrome_session_tabs.__wrapped__(
+                FileContext(root, [kept, damaged, no_record]))
             names = [header[0] if isinstance(header, tuple) else header for header in headers]
             rows = [dict(zip(names, row)) for row in rows]
-            self.assertEqual([(row['Index'], bool(row['URL']), row['Selected Entry'], bool(row['Tab Timestamp']),
-                               row['Android User']) for row in rows],
-                             [(2, True, 'Yes', True, '0'), (2, True, 'No', True, '10'),
-                              (9, False, 'Yes', True, '10'), (2, True, '', False, '11')])
+            chosen = [(row['Android User'], row['Tab ID'], row['Index'])
+                      for row in rows if row['Selected Entry'] == 'Yes']
+            self.assertEqual(chosen, [('0', 7, 10), ('0', 8, 0), ('10', 7, 3)])
+            self.assertEqual([(row['Selected Entry'], row['Tab Closed']) for row in rows
+                              if row['Android User'] == '11'], [('', '')])
+            self.assertEqual(sum(bool(row['Tab Closed']) for row in rows), 10)
             self.assertEqual({(row['Browser'], row['Tabs File']) for row in rows},
                              {('com.android.chrome (Profile 1)', 'Tabs_100')})
 

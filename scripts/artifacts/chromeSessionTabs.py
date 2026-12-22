@@ -2,8 +2,8 @@ __artifacts_v2__ = {
     "chrome_session_tabs": {
         "name": "Chromium Session Tabs - Navigation Entries",
         "description": "Pages held in the tab restore file of a Chromium browser, with the address, page title, "
-                       "stored timestamp and HTTP status the browser stored for each entry, the tab it belongs to "
-                       "and whether it is the entry the browser stored as selected in that tab.",
+                       "stored timestamp and HTTP status the browser stored for each entry, the tab it belongs to, "
+                       "when the tab was closed and which entry was selected in it.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-09-04",
         "last_update_date": "2026-12-22",
@@ -13,45 +13,55 @@ __artifacts_v2__ = {
                  "folder, with the vendored snss_parser. The path pattern carries no package name and matches "
                  "any package that keeps an app_chrome/<profile>/Sessions folder, so the Browser column "
                  "reports the package the file was found under, followed by the profile folder when it is not "
-                 "Default, and the same glob covers Chrome, Brave and Edge. One row per navigation entry in "
-                 "each selected file, taken from the command Chromium calls kCommandUpdateTabNavigation. "
-                 "Mirrored storage views with the same canonical identity and exactly equal complete bytes are "
-                 "reported once, using the preferred storage spelling. Different byte states remain separate; "
-                 "Tabs File is the file's name and Android User the user whose app data folder holds it (0 for "
-                 "data/data). Original parser contribution: @AlexisBrignoni, Claude. Timestamp is the entry's "
-                 "stored time, microseconds since 1601, and Tab ID and Index identify the tab and the position "
-                 "of the entry in that tab's back and forward list, so several rows with one Tab ID in one "
-                 "Tabs File are one tab's history. Selected Entry and Tab Timestamp come from the command "
-                 "Chromium calls kCommandSelectedNavigationInTab, a fixed structure of a tab id, the selected "
-                 "index and a timestamp, microseconds since 1601. Selected Entry is Yes on the entry whose "
-                 "Index is that index, No on the tab's other entries, and blank when the file holds no such "
-                 "record for the tab. Tab Timestamp is the record's timestamp, the same on every row of the "
-                 "tab; the event at which Chromium records it was not sourced here, so it is reported as "
-                 "stored. When the selected index is not among the entries stored in the file, the tab gets a "
-                 "row with that Index and no page. Earlier releases gave these records as a second artifact, "
-                 "Chromium Session Tabs - Tab State. Transition Type and Referrer Policy are integers Chromium "
-                 "defines and are reported as stored. Reference: Chromium at commit "
+                 "Default (no tested image had another), and the same glob covers Chrome, Brave and Edge. One "
+                 "row per navigation entry in each selected file, taken from the command Chromium calls "
+                 "kCommandUpdateTabNavigation. Mirrored storage views with the same canonical identity and "
+                 "exactly equal complete bytes are reported once, using the preferred storage spelling. "
+                 "Different byte states remain separate; Tabs File is the file's name and Android User the "
+                 "user whose app data folder holds it (0 for data/data). Original parser contribution: "
+                 "@AlexisBrignoni, Claude. Timestamp is the entry's stored time, microseconds since 1601, and "
+                 "Tab ID and Index identify the tab and the position of the entry in that tab's back and "
+                 "forward list, so several rows with one Tab ID in one Tabs File are one tab's history. "
+                 "Selected Entry and Tab Closed come from the command Chromium calls "
+                 "kCommandSelectedNavigationInTab, a fixed structure of a tab id, the selected index and a "
+                 "timestamp. Chromium stores that index as the number of entries written before the selected "
+                 "one "
+                 "(https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_service_impl.cc#L1009-L1023) "
+                 "and its own reader numbers the entries by position "
+                 "(https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_service_impl.cc#L1423-L1442). "
+                 "Selected Entry is therefore Yes on the entry at that position among the tab's entries in the "
+                 "file, whose Index can be a different number, and No on the tab's other entries. Tab Closed "
+                 "is the record's timestamp, microseconds since 1601 UTC. Chromium describes it as the time "
+                 "when the window, tab or group was closed, and as not always set "
+                 "(https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_types.h#L71-L74); "
+                 "it is the same on every row of the tab. Both columns are blank when the file holds no such "
+                 "record for the tab. Earlier releases gave these records as a second artifact, Chromium "
+                 "Session Tabs - Tab State. Transition Type and Referrer Policy are integers Chromium defines "
+                 "and are reported as stored. Reference: Chromium at commit "
                  "5babd82a3403ae4c580afc34df4c677d70779b52: "
                  "https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/serialized_navigation_entry.cc#L116 "
                  "(WriteToPickle, which sets the field order) and "
                  "https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_service_impl.cc#L116-L119 "
-                 "(the two command ids). Has Post Data, Overriding User Agent and HTTP Status hold one value "
-                 "across every row of an image whose entries are all ordinary page loads; they are reported as "
-                 "stored and what sets them is not established here. Each entry also carries a page state blob "
-                 "holding form and scroll state; it is not decoded and only its size is reported. On the "
-                 "tested images 6 of 119 entries, 3 each on pixel7a_a14 and samsungs20_a13, left 4 bytes of "
-                 "their record unread after the last field read here; the others were read to their end. "
-                 "Chromium's components/sessions/core/tab_restore_service.h describes the service whose "
-                 "command ids are used here as maintaining the most recently closed tabs and windows "
+                 "(the two command ids). Has Post Data is bit 1 of the stored type mask and Overriding User "
+                 "Agent the stored flag, shown as True or False. HTTP Status is the stored integer; it held 0, "
+                 "200 or 404 on the tested rows. What sets them is not established here. Each entry also "
+                 "carries an encoded page state string; it is not decoded and Page State Bytes is its stored "
+                 "length. On the 27 images below 6 of 119 entries, 3 each on pixel7a_a14 and samsungs20_a13, "
+                 "left 4 bytes of their record unread after the last field read here; the others were read to "
+                 "their end. Chromium's components/sessions/core/tab_restore_service.h describes the service "
+                 "whose command ids are used here as maintaining the most recently closed tabs and windows "
                  "(https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_service.h#L37). "
                  "A row is a navigation entry stored in that file. It does not show that the page was open at "
                  "acquisition, and the file is not a full browsing history. Which tabs reach the file on "
-                 "Android was not measured. A page here need not appear in the browser's History database. On "
-                 "the 27 images compared for this version: 120 rows on 15 images, for 57 tabs. Every tab had "
-                 "one selected-entry record; Selected Entry was Yes on 58 rows, one of them, on s20fe_a13, a "
-                 "tab whose selected entry the file does not hold. Has Post Data and Overriding User Agent "
-                 "held False on every row with a page. Browser held one value on every row of 10 of the 15 "
-                 "images and Android User on 13.",
+                 "Android was not measured. Whether a page here also appears in the browser's History database "
+                 "was not checked. On the 27 images run for this version: 119 rows on 15 images, for 58 tabs. "
+                 "Every tab had one selected-entry record, and Selected Entry was Yes on one row of each. On 3 "
+                 "tabs (dragna_pixel9a_a16, russell_pixel6a_a13 and s20fe_a13) the stored Index values did not "
+                 "start at 0. Tab Closed was after the selected entry's Timestamp on all 58 tabs. On the one "
+                 "tab of s20fe_a13 the six other entries carry Timestamps 13 days after Tab Closed, all within "
+                 "a quarter of a second; why was not established. Has Post Data and Overriding User Agent held "
+                 "False on every row. Browser held one value on every row of 10 of the 15 images and Android "
+                 "User on 13.",
         "paths": ('*/app_chrome/*/Sessions/Tabs_*',),
         "output_types": "standard",
         "artifact_icon": "browser",
@@ -73,7 +83,7 @@ __artifacts_v2__ = {
             "pixel7a_a14": "Android 14 | 11 rows",
             "russell_a14": "Android 14 | 4 rows",
             "russell_pixel6a_a13": "Android 13 | 21 rows",
-            "s20fe_a13": "Android 13 | 8 rows",
+            "s20fe_a13": "Android 13 | 7 rows",
             "samsunga53_a14": "Android 14 | 2 rows",
             "samsungs20_a13": "Android 13 | 3 rows",
             "sharon_a13": "Android 13 | 9 rows",
@@ -90,9 +100,11 @@ import datetime
 import hashlib
 import os
 import re
+import struct
 
 from scripts.ilapfuncs import artifact_processor, logfunc
-from scripts.snss_parser import SNSSError, read_navigation_entries, read_selected_navigations
+from scripts.snss_parser import (COMMAND_SELECTED_NAVIGATION_IN_TAB, COMMAND_UPDATE_TAB_NAVIGATION, SNSSError,
+                                 decode_navigation_entry, decode_selected_navigation, read_commands)
 from scripts.artifacts.storagePathViews import android_user, canonical_path
 
 _CHROMIUM_EPOCH = datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc)
@@ -169,24 +181,38 @@ def _tab_files(context):
     yield from sorted(retained)
 
 
-def _tab_states(path):
-    """{tab id: its last stored selected entry and time}; empty with a log line when the records do not read."""
-    try:
-        return {record['tab_id']: record for record in read_selected_navigations(path)}
-    except (SNSSError, OSError) as error:
-        logfunc(f'Chromium Session Tabs: could not read the tab states in {os.path.basename(path)}: {error}')
-        return {}
+def _tab_entries(path):
+    """[(entry, its tab's record or None, position among the tab's entries)], in file order.
+
+    Chromium writes a tab's record, then its entries. The record's index counts the entries written
+    before the selected one, so it is a position in the file, not an entry's own stored index.
+    """
+    found = []
+    tabs, position = {}, 0  # tabs: the record being read, by its tab id
+    for command_id, payload in read_commands(path):
+        try:
+            if command_id == COMMAND_SELECTED_NAVIGATION_IN_TAB:
+                tabs, position = {}, 0
+                tab = decode_selected_navigation(payload)
+                tabs[tab['tab_id']] = tab
+            elif command_id == COMMAND_UPDATE_TAB_NAVIGATION:
+                position += 1  # an entry that does not decode still holds its place
+                entry = decode_navigation_entry(payload)
+                found.append((entry, tabs.get(entry['tab_id']), position - 1))
+        except (SNSSError, struct.error, UnicodeDecodeError):
+            continue
+    return found
 
 
 @artifact_processor
 def chrome_session_tabs(context):
     data_headers = (
         ('Timestamp', 'datetime'),
+        ('Tab Closed', 'datetime'),
         'Browser',
         'Tab ID',
         'Index',
         'Selected Entry',
-        ('Tab Timestamp', 'datetime'),
         'URL',
         'Title',
         'HTTP Status',
@@ -205,25 +231,21 @@ def chrome_session_tabs(context):
 
     for file_found in _tab_files(context):
         try:
-            entries = read_navigation_entries(file_found)
+            entries = _tab_entries(file_found)
         except (SNSSError, OSError) as error:
             logfunc(f'Chromium Session Tabs: could not read {os.path.basename(file_found)}: {error}')
             continue
-        selected = _tab_states(file_found)
         relative = context.get_relative_path(file_found)
         browser = _browser(relative)
         place = (os.path.basename(file_found), android_user(relative))
-        listed = set()
-        for entry in entries:
-            tab = selected.get(entry['tab_id'])
-            listed.add((entry['tab_id'], entry['index']))
+        for entry, tab, position in entries:
             data_list.append((
                 _chromium_time(entry['timestamp']),
+                '' if tab is None else _chromium_time(tab['timestamp']),
                 browser,
                 entry['tab_id'],
                 entry['index'],
-                '' if tab is None else ('Yes' if tab['index'] == entry['index'] else 'No'),
-                '' if tab is None else _chromium_time(tab['timestamp']),
+                '' if tab is None else ('Yes' if tab['index'] == position else 'No'),
                 entry['url'],
                 entry['title'],
                 entry['http_status_code'] if entry['http_status_code'] is not None else '',
@@ -236,11 +258,7 @@ def chrome_session_tabs(context):
                 entry['page_state_length'],
                 *place,
             ))
-        for tab_id, tab in selected.items():
-            if (tab_id, tab['index']) not in listed:  # the entry the tab was on is not in the file
-                data_list.append(('', browser, tab_id, tab['index'], 'Yes', _chromium_time(tab['timestamp']),
-                                  *('',) * 10, *place))
-        if entries or selected:
+        if entries:
             sources.append(file_found)
 
     return data_headers, data_list, '\n'.join(sources)

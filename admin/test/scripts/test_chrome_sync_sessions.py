@@ -220,12 +220,12 @@ class StoreTest(unittest.TestCase):
         tail = ('com.android.chrome', '0')
         started = datetime.datetime(2023, 3, 28, 10, 40, tzinfo=UTC)
         self.assertEqual(rows, [
-            (datetime.datetime(2023, 7, 22, 4, 26, 40, tzinfo=UTC), 'Desk', 'No', 'Maker',
-             'Model Desk', '', 'DEVICE_FORM_FACTOR_DESKTOP (1)', 'TYPE_PHONE (6)', '', started, 1, 1,
+            (datetime.datetime(2023, 7, 22, 4, 26, 40, tzinfo=UTC), started, 'Desk', 'No', 'Maker',
+             'Model Desk', '', 'DEVICE_FORM_FACTOR_DESKTOP (1)', 'TYPE_PHONE (6)', '', 1, 1,
              'TYPE_TABBED (1)', 'Chrome ANDROID 1.0', 'DESK', 'DESK', 'signin-DESK') + tail,
-            (datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), 'Phone', 'Yes', 'Maker',
+            (datetime.datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC), '', 'Phone', 'Yes', 'Maker',
              'Model Phone', 'OS_TYPE_ANDROID (5)', '', 'TYPE_PHONE (6)', '120.0.1',
-             '', '', '', '', 'Chrome ANDROID 1.0', 'LOCAL', '', 'signin-LOCAL') + tail,
+             '', '', '', 'Chrome ANDROID 1.0', 'LOCAL', '', 'signin-LOCAL') + tail,
         ])
         self.assertEqual(source, str(self.root / CHROME / STORE))
 
@@ -257,15 +257,15 @@ class StoreTest(unittest.TestCase):
         self.assertEqual([(row[2], row[3]) for row in tabs], [('Phone', '')])
         headers, devices, _source = self._run('chrome_sync_device_info')
         self.assertEqual({len(row) for row in devices}, {len(headers)})
-        self.assertEqual([(row[1], row[2], row[14], row[15]) for row in devices],
+        self.assertEqual([(row[2], row[3], row[14], row[15]) for row in devices],
                          [('Phone', '', 'LOCAL', ''), ('Phone', '', '', 'session_sync-OLD')])
 
     def test_a_device_with_only_a_session_gets_its_own_device_row(self):
         self._store(CHROME, [(1, b'sessions-dt-h', header('DESK', 'Desk', [(10, [20])], 1_680_000_000_000))])
         _headers, rows, source = self._run('chrome_sync_device_info')
         self.assertEqual(rows, [
-            ('', 'Desk', '', '', '', '', 'DEVICE_FORM_FACTOR_DESKTOP (1)', 'TYPE_WIN (1)', '',
-             datetime.datetime(2023, 3, 28, 10, 40, tzinfo=UTC), 1, 1, 'TYPE_TABBED (1)', '', '', 'DESK', '',
+            ('', datetime.datetime(2023, 3, 28, 10, 40, tzinfo=UTC), 'Desk', '', '', '', '',
+             'DEVICE_FORM_FACTOR_DESKTOP (1)', 'TYPE_WIN (1)', '', 1, 1, 'TYPE_TABBED (1)', '', '', 'DESK', '',
              'com.android.chrome', '0')])
         self.assertEqual(source, str(self.root / CHROME / STORE))
 
@@ -304,7 +304,7 @@ class StoreTest(unittest.TestCase):
         self._store(DECOY, standard_records())
         _headers, rows, source = self._run('chrome_sync_device_info')
         self.assertEqual(len(rows), 2 * 2 + 1)
-        self.assertEqual(sorted((row[-1], row[1]) for row in rows), [
+        self.assertEqual(sorted((row[-1], row[2]) for row in rows), [
             ('0', 'Desk'),
             ('0', 'Phone'),
             ('10', 'Desk'),
@@ -327,7 +327,7 @@ class StoreTest(unittest.TestCase):
         self._store(EDGE, [(1, b'device_info-dt-G', device('G', 'Edge Phone', 1))])
         self._store(OPERA, [(1, b'device_info-dt-H', device('H', 'Opera Phone', 1))])
         _headers, rows, _source = self._run('chrome_sync_device_info')
-        self.assertEqual([(row[1], row[-2]) for row in rows], [
+        self.assertEqual([(row[2], row[-2]) for row in rows], [
             ('Edge Phone', 'com.microsoft.emmx'), ('Opera Phone', 'com.opera.browser')])
 
     def test_a_folder_outside_a_browser_profile_is_not_read(self):
