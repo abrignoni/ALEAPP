@@ -108,6 +108,17 @@ class CashAppTest(unittest.TestCase):
         self.assertEqual(1, len(self._run(cashApp.cashapp_account)[0]))
         self.assertEqual(4, len(self._run(cashApp.cashapp_instruments)[0]))
 
+    def test_a_damaged_copy_does_not_stop_the_others(self):
+        damaged = self.root / 'data/data' / PACKAGE / '1/cash_money.db'
+        _build(damaged, [_payment(f'damaged-{number}') for number in range(500)])
+        content = damaged.read_bytes()
+        damaged.write_bytes(content[:len(content) // 2] + b'\xff' * (len(content) - len(content) // 2))
+        _build(self.root / 'data/user/10' / PACKAGE / '1/cash_money.db', [_payment('kept')])
+        with patch.object(cashApp, 'logfunc') as log:
+            rows, _source = self._run(cashApp.get_cashApp)
+        self.assertEqual(['kept'], [row['Payment Token'] for row in rows if row['Android User'] == '10'])
+        self.assertTrue(any('only in part' in str(call) for call in log.call_args_list))
+
     def test_other_package_is_not_read(self):
         _build(self.root / 'data/data/com.other.cash/databases/cash_money.db', [_payment('other')])
         self.assertEqual([], self._run(cashApp.get_cashApp)[0])

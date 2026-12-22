@@ -105,6 +105,33 @@ class CallNotesTest(unittest.TestCase):
         rows, _source = self._run(callTranscription.google_dialer_call_notes)
         self.assertEqual(['call-1', None, 'call-3'], [row['Call ID'] for row in rows])
 
+    def test_a_damaged_database_does_not_stop_the_others(self):
+        damaged = self.root / 'data/data' / FILES / 'fermat.db'
+        _database(damaged)
+        db = sqlite3.connect(damaged)
+        db.executemany('INSERT INTO fermat_data VALUES (?, ?, NULL)',
+                       [(BASE_MS + 5000 + number, f'damaged-{number}') for number in range(2000)])
+        db.commit()
+        db.close()
+        content = damaged.read_bytes()
+        damaged.write_bytes(content[:len(content) // 2] + b'\xff' * (len(content) - len(content) // 2))
+        _database(self.root / 'data/user/10' / FILES / 'fermat.db')
+        with patch.object(callTranscription, 'logfunc') as log:
+            rows, _source = self._run(callTranscription.google_dialer_call_notes)
+        self.assertEqual(['call-1', None], [row['Call ID'] for row in rows if row['Android User'] == '10'])
+        self.assertTrue(any('only in part' in str(call) for call in log.call_args_list))
+
+    def test_recordings_no_record_names(self):
+        self._write(f'data/data/{FILES}/fermat_files/left.wav', b'left')
+        self._write(f'data/user/0/{FILES}/fermat_files/left.wav', b'left, longer')
+        self._write(f'data/data/{FILES}/fermat_files/left-transcription.pb', b'')
+        with patch.object(callTranscription, 'check_in_media', side_effect=lambda path, name: f'ref:{name}'):
+            rows, source = self._run(callTranscription.google_dialer_call_notes)
+        self.assertEqual([('', 'ref:left.wav', 'left.wav', '0')] * 2, [
+            (row['Call Created (record key)'], row['Recording'], row['Audio Files'], row['Android User'])
+            for row in rows])
+        self.assertEqual(2, len(source.split('\n')))
+
     def test_call_notes_and_recordings_stay_with_their_user(self):
         for prefix in ('data/data', 'data/user/10'):
             _database(self.root / prefix / FILES / 'fermat.db')

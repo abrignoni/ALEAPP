@@ -101,6 +101,7 @@ __artifacts_v2__ = {
 }
 
 import json
+import sqlite3
 import struct
 
 from google.protobuf.message import DecodeError
@@ -127,10 +128,16 @@ def _databases(context):
         yield path, '' if folder == 'databases' else folder, user
 
 
-def _records(path, table, query):
-    if not does_table_exist_in_db(path, table):
-        return []
-    return get_sqlite_db_records(path, null_absent_columns(path, query))
+def _records(context, path, table, query):
+    """The rows of a query, or those read before a damaged page stops it."""
+    rows = []
+    try:
+        if does_table_exist_in_db(path, table):
+            for row in get_sqlite_db_records(path, null_absent_columns(path, query)):
+                rows.append(row)
+    except sqlite3.DatabaseError as error:
+        logfunc(f'Cash App: {table} of {context.get_relative_path(path)} could be read only in part: {error}')
+    return rows
 
 
 def _time(value):
@@ -182,7 +189,7 @@ def get_cashApp(context):
     for path, folder, user in _databases(context):
         data_list = []
         file_rows.append((path, data_list))
-        for row in _records(path, 'payment', '''
+        for row in _records(context, path, 'payment', '''
                 SELECT payment.display_date, payment.created_at, payment.captured_at, payment.paid_out_at,
                        payment.refunded_at, payment.role, payment.orientation,
                        sender.customer_display_name, payment.sender_id, sender.cashtag,
@@ -216,8 +223,8 @@ def cashapp_account(context):
         aliases = '; '.join(
             f'{kind}: {text}' + (' (verified)' if verified == 1 else '')
             for kind, text, verified in _records(
-                path, 'profileAlias', 'SELECT type, canonical_text, verified FROM profileAlias'))
-        for row in _records(path, 'profile', '''
+                context, path, 'profileAlias', 'SELECT type, canonical_text, verified FROM profileAlias'))
+        for row in _records(context, path, 'profile', '''
                 SELECT customer_since, full_name, cashtag, address, country_code, default_currency,
                        is_verified_account, has_passcode, profile_id
                 FROM profile'''):
@@ -237,14 +244,14 @@ def cashapp_instruments(context):
     for path, folder, user in _databases(context):
         data_list = []
         file_rows.append((path, data_list))
-        for row in _records(path, 'instrument', '''
+        for row in _records(context, path, 'instrument', '''
                 SELECT cash_instrument_type, card_brand, suffix, bank_name, display_name,
                        balance_amount, balance_currency, wallet_address
                 FROM instrument'''):
             kind, brand, suffix, bank, name, balance, currency, wallet = row
             data_list.append((kind, brand, suffix, bank, name, _amount(balance, currency), currency, balance,
                               wallet, '', '', '', '', 'instrument', folder, user))
-        for row in _records(path, 'issuedCard', '''
+        for row in _records(context, path, 'issuedCard', '''
                 SELECT instrument_type, last_four, cardholder_name, enabled, activated, is_virtual
                 FROM issuedCard'''):
             kind, last_four, holder, enabled, activated, virtual = row

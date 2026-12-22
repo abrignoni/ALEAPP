@@ -51,13 +51,15 @@ __artifacts_v2__ = {
                  "was said. Audio Files gives each recorded path with its stored source type (the app's code "
                  "writes down link, up link, or down and up link) and its length from durationMs, read as "
                  "milliseconds. Recording holds the audio files present in the extraction, matched by Android "
-                 "user and file name in the fermat_files folder. No column of this database is named for a "
-                 "phone number; Call ID is the stored callId and its link to the call log was not established. "
-                 "The call actions blob (duplexCallActions in fermat_call_actions_state) is not decoded and "
-                 "not reported, and was not examined for a number. The three listed images hold the database "
-                 "with no rows in these tables (each file is in WAL mode and the image holds no -wal file for "
-                 "it), so the fields come from its schema and the app's code (version code 20129568, "
-                 "decompiled with jadx) and were tested only on a database made for the test.",
+                 "user and file name in the fermat_files folder. A file there that no record names, other than "
+                 "a .pb file, has its own row with only Recording, its file name in Audio Files and Android "
+                 "User filled. No column of this database is named for a phone number; Call ID is the stored "
+                 "callId and its link to the call log was not established. The call actions blob "
+                 "(duplexCallActions in fermat_call_actions_state) is not decoded and not reported, and was "
+                 "not examined for a number. The three listed images hold the database with no rows in these "
+                 "tables (each file is in WAL mode and the image holds no -wal file for it), so the fields "
+                 "come from its schema and the app's code (version code 20129568, decompiled with jadx) and "
+                 "were tested only on a database made for the test.",
         "paths": ('*/com.google.android.dialer/files/fermat.db*',
                   '*/com.google.android.dialer/files/fermat_files/*'),
         "output_types": "standard",
@@ -70,6 +72,7 @@ __artifacts_v2__ = {
     },
 }
 
+import sqlite3
 import struct
 from pathlib import PurePosixPath
 
@@ -122,14 +125,31 @@ def get_callTranscription(context):
     return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)
 
 
-def _by_call(path, table, columns):
+def _records(context, path, table, query):
+    """The rows of a query, or those read before a damaged page stops it."""
+    rows = []
+    try:
+        if does_table_exist_in_db(path, table):
+            for row in get_sqlite_db_records(path, null_absent_columns(path, query)):
+                rows.append(row)
+    except sqlite3.DatabaseError as error:
+        logfunc(f'Call Notes: {table} of {context.get_relative_path(path)} could be read only in part: {error}')
+    return rows
+
+
+def _by_call(context, path, table, columns):
     """{fermat_data createdTimestampMs: [row, ...]} for one of the tables that name a call."""
     rows = {}
-    if does_table_exist_in_db(path, table):
-        query = f'SELECT fermatDataCreatedTimestampMs, {columns} FROM {table} ORDER BY rowid'
-        for created, *row in get_sqlite_db_records(path, null_absent_columns(path, query)):
-            rows.setdefault(created, []).append(row)
+    query = f'SELECT fermatDataCreatedTimestampMs, {columns} FROM {table} ORDER BY rowid'
+    for created, *row in _records(context, path, table, query):
+        rows.setdefault(created, []).append(row)
     return rows
+
+
+def _media(staged, name):
+    """The media references of the staged copies of one recording that could be registered."""
+    references = (check_in_media(path, name) for path in staged)
+    return [reference for reference in references if reference]
 
 
 def _audio_text(path, side, duration):
@@ -141,27 +161,24 @@ def _audio_text(path, side, duration):
 def google_dialer_call_notes(context):
     file_rows = []
     recordings = {}
-    for file_found in unique_files(context):
+    named = set()
+    for file_found in unique_files(context, keep_differing_views=True):
         relative = _posix(context.get_relative_path(file_found))
-        if '/fermat_files/' in relative:
-            recordings[android_user(relative), _file_name(relative)] = file_found
+        if '/fermat_files/' in relative and not relative.endswith('.pb'):
+            recordings.setdefault((android_user(relative), _file_name(relative)), []).append(file_found)
 
     for path, user in user_files(context, 'fermat.db', keep_differing_views=True):
         copy_rows = []
         file_rows.append((path, copy_rows))
-        if not does_table_exist_in_db(path, 'fermat_data'):
-            continue
-        summaries = _by_call(path, 'fermat_summary_state', 'summary')
-        audio = _by_call(path, 'fermat_audio', 'audioFilePath, audioSourceType, durationMs')
-        transcripts = _by_call(path, 'fermat_transcription_state', 'transcriptionPath')
+        summaries = _by_call(context, path, 'fermat_summary_state', 'summary')
+        audio = _by_call(context, path, 'fermat_audio', 'audioFilePath, audioSourceType, durationMs')
+        transcripts = _by_call(context, path, 'fermat_transcription_state', 'transcriptionPath')
         query = 'SELECT createdTimestampMs, callEndedTimestampMs, callId FROM fermat_data ORDER BY createdTimestampMs'
-        for created, ended, call_id in get_sqlite_db_records(path, null_absent_columns(path, query)):
+        for created, ended, call_id in _records(context, path, 'fermat_data', query):
             media = []
             for audio_path, _side, _duration in audio.get(created, []):
-                staged = recordings.get((user, _file_name(audio_path)))
-                reference = check_in_media(staged, _file_name(audio_path)) if staged else None
-                if reference:
-                    media.append(reference)
+                named.add((user, _file_name(audio_path)))
+                media.extend(_media(recordings.get((user, _file_name(audio_path)), ()), _file_name(audio_path)))
             copy_rows.append((
                 convert_unix_ts_to_utc(created) or '', convert_unix_ts_to_utc(ended) or '',
                 '\n\n'.join(text for (text,) in summaries.get(created, []) if text),
@@ -169,8 +186,14 @@ def google_dialer_call_notes(context):
                 '\n'.join(_audio_text(*row) for row in audio.get(created, [])),
                 '\n'.join(text for (text,) in transcripts.get(created, []) if text), call_id, user))
 
+    data_list = union_view_rows(context, file_rows)
+    sources = [path for path, _rows in file_rows]
+    for (user, name), staged in recordings.items():
+        if (user, name) not in named:
+            sources.extend(staged)
+            data_list.extend(('', '', '', reference, name, '', None, user) for reference in _media(staged, name))
+
     data_headers = (
         ('Call Created (record key)', 'datetime'), ('Call Ended', 'datetime'), 'Summary', ('Recording', 'media'),
         'Audio Files', 'Transcript Files', 'Call ID', 'Android User')
-    data_list = union_view_rows(context, file_rows)
-    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)
+    return data_headers, data_list, '\n'.join(sources)
