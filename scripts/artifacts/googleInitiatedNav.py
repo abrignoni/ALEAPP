@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Locations & Maps",
-        "notes": "Field 4.1 Text is field 4.1 of each field 1 entry, decoded as UTF-8 by this module. Navigated in the artifact name follows the source cache filename new_recent_history_cache_navigated.cs; it does not establish that navigation was started. Cache File names the file a row is from. The car file is read as the history of Google Maps on a car screen from its name only; no source for that is cited. Latitude and Longitude are the values of fields 4.5.3 and 4.5.4, the pair Google Maps Searches reads for its places. No source says what point they mark, and nothing shows it is the position of the device. Android User is read from the path of the file. Timestamp is field 2 read as Unix microseconds and shown as UTC, a reading for which no source is cited; the field meanings and the event the timestamp marks remain unestablished. Input is decoded after skipping its first 8 bytes. Preferred storage-path views are selected by the existing unique_files rules; other views are not compared. The report-level source lists every selected file, including one that contributes no row. A file that does not decode, and an entry without field 2 or field 4.1, is skipped without a log line. Original artifact contribution: @abrignoni.",
+        "notes": "Field 4.1 Text is field 4.1 of each field 1 entry, decoded as UTF-8 by this module. Navigated in the artifact name follows the source cache filename new_recent_history_cache_navigated.cs; it does not establish that navigation was started. Cache File names the file a row is from. The car file is read as the history of Google Maps on a car screen from its name only; no source for that is cited. Latitude and Longitude are the values of fields 4.5.3 and 4.5.4, the pair Google Maps Searches reads for its places. No source says what point they mark, and nothing shows it is the position of the device. Android User is read from the path of the file. Timestamp is field 2 read as Unix microseconds and shown as UTC, a reading for which no source is cited; the field meanings and the event the timestamp marks remain unestablished. Input is decoded after skipping its first 8 bytes. Preferred storage-path views are selected by the existing unique_files rules; other views are not compared. The report-level source lists every selected file, including one that contributes no row. A file that does not decode, and an entry without field 2 or field 4.1, is skipped and logged. Original artifact contribution: @abrignoni.",
         "paths": ('*/new_recent_history_cache_navigated.cs',
                   '*/com.google.android.apps.maps/files/new_car_recent_history_cache_navigated.cs'),
         "output_types": "all",
@@ -29,7 +29,7 @@ import os
 
 from scripts.ilapfuncs import decode_protobuf
 
-from scripts.ilapfuncs import artifact_processor
+from scripts.ilapfuncs import artifact_processor, logfunc
 from scripts.artifacts.googleMapsSearches import TYPEDEF
 from scripts.artifacts.storagePathViews import android_user, unique_files
 
@@ -56,7 +56,8 @@ def get_googleInitiatedNav(context):
             with open(file_found, 'rb') as f:
                 data = f.read()
             values, _ = decode_protobuf(data[8:], TYPEDEF)
-        except Exception:
+        except Exception as ex:
+            logfunc(f'Google Maps - Navigated Cache Entries: {origin[0]} could not be read: {ex}')
             continue
         if not isinstance(values, dict):
             continue
@@ -72,7 +73,8 @@ def get_googleInitiatedNav(context):
                 point = item['4'].get('5', {})
                 data_list.append((_us_to_utc(item['2']), item['4']['1'].decode(errors='replace'),
                                   point.get('3', ''), point.get('4', '')) + origin)
-            except (KeyError, TypeError, AttributeError):
+            except (KeyError, TypeError, AttributeError) as ex:
+                logfunc(f'Google Maps - Navigated Cache Entries: an entry of {origin[0]} was skipped: {ex!r}')
                 continue
 
     data_headers = (('Timestamp', 'datetime'), 'Field 4.1 Text', 'Latitude', 'Longitude', 'Cache File',

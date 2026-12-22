@@ -61,15 +61,25 @@ class GoogleMapsHistory(unittest.TestCase):
                          [('Made up place', 1.5, 2.5, 'new_car_recent_history_cache_navigated.cs', '0'),
                           ('Made up place', 1.5, 2.5, 'new_recent_history_cache_navigated.cs', '10')])
 
+    def test_an_entry_that_cannot_be_read_is_logged_and_skipped(self):
+        for module, artifact, name in (
+                (googleMapsSearches, googleMapsSearches.get_googleMapsSearches, 'new_recent_history_cache_search.cs'),
+                (googleInitiatedNav, googleInitiatedNav.get_googleInitiatedNav, 'new_recent_history_cache_navigated.cs')):
+            with self.subTest(name=name), mock.patch.object(module, 'logfunc') as log:
+                rows = self.run_on(artifact, {PHONE + name: self.history(PLACE, {'9': 1}, PLACE)})
+                self.assertEqual((len(rows), log.call_count), (2, 1))
+
     def test_both_directions_files_are_read(self):
         def place(name):
             return {'1': {'1': {'1': name, '3': {'3': 1.5, '4': 2.5}}}}
         route = {'1': {'1': place(b'First'), '1-1': place(b'Last'), '12': b'data'}}
-        decoded = {'2': {'1': route}, '4': 1700000009000, '5': {'1': 1700000000000}}
-        with mock.patch.object(googleLastTrip, 'decode_protobuf', return_value=(decoded, None)):
+        decoded = {'2': {'1': route, '3': 1, '4': {'2': 1}}, '4': 1700000009000, '5': {'1': 1700000000000}}
+        with mock.patch.object(googleLastTrip, 'decode_protobuf', return_value=(decoded, None)), \
+                mock.patch.object(googleLastTrip, 'logfunc') as log:
             rows = self.run_on(googleLastTrip.get_googleLastTrip, {
                 PHONE + 'saved_directions.data.cs': b'',
                 PHONE + 'directions_as_changed_in_navigation.data.cs': b''})
+        log.assert_not_called()
         self.assertEqual([(row['Directionality'], row['Place'], row['Cache File']) for row in rows],
                          [('Start', 'First', 'saved_directions.data.cs'),
                           ('End', 'Last', 'saved_directions.data.cs'),
