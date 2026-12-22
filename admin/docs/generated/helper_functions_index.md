@@ -23,7 +23,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 497 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 265 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 193 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
-| 155 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
+| 156 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 113 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 80 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
 | 64 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
@@ -93,10 +93,10 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 370 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 121 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 92 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 74 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 371 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 123 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 93 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 75 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 47 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 8 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
@@ -581,6 +581,18 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `mark_history` | `mark_history(rows, history)` | Set in_history ('yes' / 'not in the rows read' / '' when no history of that browser and user was read) on each |
 | 0 | `parse_search` | `parse_search(url)` | (engine host, kind, search terms) of a search URL, or None. |
 | 0 | `scan` | `scan(k, mm, log=print)` | Rows (COLUMNS + offset) of searches found in the memory of browser processes. |
+
+## `scripts.android_memory.java_serial`
+
+`scripts/android_memory/java_serial.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | class `Error` | | (no docstring) |
+| 0 | `loads` | `loads(b)` | All top-level values of a serialization stream. Raises Error if b is not one. |
+| 0 | `mutf8` | `mutf8(b)` | Java's modified UTF-8 (java.io.DataInput, "Modified UTF-8"): NUL is the two bytes C0 80, and a character |
 
 ## `scripts.android_memory.media_carve`
 
