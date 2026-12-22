@@ -61,6 +61,33 @@ class GoogleMapsHistory(unittest.TestCase):
                          [('Made up place', 1.5, 2.5, 'new_car_recent_history_cache_navigated.cs', '0'),
                           ('Made up place', 1.5, 2.5, 'new_recent_history_cache_navigated.cs', '10')])
 
+    def test_two_differing_copies_of_a_file_give_every_row_once(self):
+        other = {'2': 1700000002000000, '4': {'1': b'Only in one copy', '5': {'3': 1.5, '4': 2.5}}}
+        second = 'data/user/0/com.google.android.apps.maps/files/'
+        for artifact, name in (
+                (googleMapsSearches.get_googleMapsSearches, 'new_recent_history_cache_search.cs'),
+                (googleInitiatedNav.get_googleInitiatedNav, 'new_recent_history_cache_navigated.cs')):
+            with self.subTest(name=name):
+                rows = self.run_on(artifact, {PHONE + name: self.history(PLACE),
+                                              second + name: self.history(PLACE, other)})
+                self.assertEqual(len(rows), 2)
+
+    def test_directions_with_the_real_decoder(self):
+        def place(name, latitude):
+            return {'1': {'1': {'1': name, '3': {'3': latitude, '4': 2.5}}}}
+        def message(fields):
+            return {'type': 'message', 'message_typedef': fields, 'name': ''}
+        text, number, double = ({'type': kind, 'name': ''} for kind in ('bytes', 'int', 'double'))
+        info = message({'1': text, '3': message({'3': double, '4': double})})
+        route = message({'1': message({'1': message({'1': info})}), '12': text})
+        typedef = {'2': message({'1': message({'1': route})}), '4': number, '5': message({'1': number})}
+        body = blackboxprotobuf.encode_message(
+            {'2': {'1': {'1': {'1': [place(b'First', 1.5), place(b'Last', 3.5)], '12': b'data'}}},
+             '4': 1700000009000, '5': {'1': 1700000000000}}, typedef)
+        rows = self.run_on(googleLastTrip.get_googleLastTrip, {PHONE + 'saved_directions.data.cs': body})
+        self.assertEqual([(row['Directionality'], row['Place'], row['Latitude'], row['Data']) for row in rows],
+                         [('Start', 'First', 1.5, 'data'), ('End', 'Last', 3.5, '')])
+
     def test_an_entry_that_cannot_be_read_is_logged_and_skipped(self):
         for module, artifact, name in (
                 (googleMapsSearches, googleMapsSearches.get_googleMapsSearches, 'new_recent_history_cache_search.cs'),

@@ -15,7 +15,9 @@ __artifacts_v2__ = {
                  "follows the file name and no source for it is cited. Field 5 also holds field 5.2 "
                  "and, on some entries, field 5.4; neither is shown. The unit of the timestamp is the "
                  "reading of this module, shown as UTC. No source says what point Latitude and "
-                 "Longitude mark, and nothing shows it is the position of the device. Android User is read from the path of the file.",
+                 "Longitude mark, and nothing shows it is the position of the device. Android User is read from the path of the file. "
+                 "Copies of one file under different storage paths are read once when they are the "
+                 "same; when they differ, every copy is read and a row they share is reported once.",
         "paths": ('*/com.google.android.apps.maps/files/new_recent_history_cache_search.cs',
                   '*/com.google.android.apps.maps/files/new_car_recent_history_cache_search.cs'),
         "output_types": "all",
@@ -46,7 +48,7 @@ import os
 from scripts.ilapfuncs import decode_protobuf
 
 from scripts.ilapfuncs import artifact_processor, logfunc
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 
 TYPEDEF = {'1': {'type': 'message', 'message_typedef': {'2': {'type': 'int', 'name': ''}, '4': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes', 'name': ''}, '2': {'type': 'bytes', 'name': ''}, '3': {'type': 'bytes', 'name': ''}, '4': {'type': 'bytes', 'name': ''}, '5': {'type': 'message', 'message_typedef': {'3': {'type': 'double', 'name': ''}, '4': {'type': 'double', 'name': ''}}, 'name': ''}, '10': {'type': 'int', 'name': ''}, '11': {'type': 'bytes', 'name': ''}, '12': {'type': 'int', 'name': ''}, '13': {'type': 'int', 'name': ''}, '14': {'type': 'int', 'name': ''}, '17': {'type': 'message', 'message_typedef': {'1': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes', 'name': ''}, '3': {'type': 'bytes', 'name': ''}, '4': {'type': 'message', 'message_typedef': {'3': {'type': 'fixed64', 'name': ''}, '4': {'type': 'fixed64', 'name': ''}}, 'name': ''}, '5': {'type': 'bytes', 'name': ''}, '6': {'type': 'bytes', 'name': ''}, '8': {'type': 'fixed32', 'name': ''}, '9': {'type': 'int', 'name': ''}, '10': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes', 'name': ''}, '2': {'type': 'bytes', 'name': ''}}, 'name': ''}, '11': {'type': 'int', 'name': ''}, '13': {'type': 'message', 'message_typedef': {'4': {'type': 'bytes', 'name': ''}, '5': {'type': 'message', 'message_typedef': {'3': {'type': 'int', 'name': ''}, '4': {'type': 'int', 'name': ''}, '5': {'type': 'int', 'name': ''}, '6': {'type': 'int', 'name': ''}}, 'name': ''}}, 'name': ''}, '14': {'type': 'bytes', 'name': ''}, '16': {'type': 'message', 'message_typedef': {'1': {'type': 'message', 'message_typedef': {}, 'name': ''}}, 'name': ''}, '21': {'type': 'bytes', 'name': ''}, '24': {'type': 'message', 'message_typedef': {'1': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes', 'name': ''}, '4': {'type': 'bytes', 'name': ''}, '5': {'type': 'bytes', 'name': ''}}, 'name': ''}}, 'name': ''}}, 'name': ''}}, 'name': ''}, '6': {'type': 'message', 'message_typedef': {'1': {'type': 'message', 'message_typedef': {'1': {'type': 'double', 'name': ''}, '2': {'type': 'double', 'name': ''}, '3': {'type': 'double', 'name': ''}}, 'name': ''}, '3': {'type': 'message', 'message_typedef': {'1': {'type': 'int', 'name': ''}, '2': {'type': 'int', 'name': ''}}, 'name': ''}, '4': {'type': 'fixed32', 'name': ''}}, 'name': ''}, '16': {'type': 'int', 'name': ''}}, 'name': ''}, '5': {'type': 'message', 'message_typedef': {'1': {'type': 'bytes', 'name': ''}, '2': {'type': 'bytes', 'name': ''}, '4': {'type': 'bytes', 'name': ''}}, 'name': ''}, '9': {'type': 'int', 'name': ''}, '1': {'type': 'bytes', 'name': ''}, '11': {'type': 'bytes', 'name': ''}}, 'name': ''}, '2': {'type': 'bytes', 'name': ''}}
 
@@ -80,19 +82,20 @@ def _extract_search(item):
 
 @artifact_processor
 def get_googleMapsSearches(context):
-    files_found = unique_files(context)
-    data_list = []
+    files_found = unique_files(context, keep_differing_views=True)
+    file_rows = {}
     source_paths = []
     for file_found in files_found:
         file_found = str(file_found)
         source_paths.append(file_found)
+        copy_rows = file_rows[file_found] = []
         origin = (os.path.basename(file_found), android_user(context.get_relative_path(file_found)))
         try:
             with open(file_found, 'rb') as f:
                 data = f.read()
             values, _ = decode_protobuf(data[8:], TYPEDEF)
         except Exception as ex:
-            logfunc(f'Google Maps Searches: {origin[0]} could not be read: {ex}')
+            logfunc(f'Google Maps Searches: {origin[0]} could not be read: {type(ex).__name__}')
             continue
         entry = values.get('1')
         if isinstance(entry, list):
@@ -103,11 +106,11 @@ def get_googleMapsSearches(context):
             items = []
         for item in items:
             try:
-                data_list.append(_extract_search(item) + origin)
+                copy_rows.append(_extract_search(item) + origin)
             except (KeyError, TypeError, AttributeError) as ex:
                 logfunc(f'Google Maps Searches: an entry of {origin[0]} was skipped: {ex!r}')
                 continue
 
     data_headers = (('Timestamp', 'datetime'), 'Place', 'Search Text', 'Latitude', 'Longitude', 'URL',
                     'Cache File', 'Android User')
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, union_view_rows(context, file_rows.items()), '\n'.join(source_paths)
