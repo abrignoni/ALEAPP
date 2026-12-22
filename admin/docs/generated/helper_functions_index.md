@@ -20,13 +20,13 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 699 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 496 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 497 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 265 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 192 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 155 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 113 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 81 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
-| 63 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 64 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
 | 44 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 43 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
 | 39 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
@@ -93,9 +93,9 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 368 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 113 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 90 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 369 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 116 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 92 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 71 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 46 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 8 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
@@ -287,6 +287,18 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | ---: | --- | --- | --- |
 | 6 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
 
+## `scripts.mmkv_parser`
+
+`scripts/mmkv_parser.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 4 | class `MMKVError` | | Raised when a file cannot be read as an MMKV store. |
+| 3 | `decode_value` | `decode_value(container)` | Decode a value container to a str or an int. |
+| 3 | `read_dict` | `read_dict(path, key=None, aes256=False, recover=False)` | Return {key: decoded value} using the last occurrence of each key. |
+| 3 | `read_entries` | `read_entries(path, key=None, aes256=False, recover=False)` | Return every (key, raw_value_container) entry in file order. |
+| 1 | `carve_slack` | `carve_slack(path)` | Return records carved from the space past the recorded data region. |
+
 ## `scripts.realm_parser`
 
 `scripts/realm_parser.py`
@@ -367,18 +379,6 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | | `TraceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `VmTracesAtLastAnrReader` | | (no docstring) |
 | 0 | `warn_full` | `warn_full(report, name, limit)` | Say once on the report that table ``name`` stopped at ``limit`` rows. |
-
-## `scripts.mmkv_parser`
-
-`scripts/mmkv_parser.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 3 | `decode_value` | `decode_value(container)` | Decode a value container to a str or an int. |
-| 3 | class `MMKVError` | | Raised when a file cannot be read as an MMKV store. |
-| 3 | `read_entries` | `read_entries(path, key=None, aes256=False, recover=False)` | Return every (key, raw_value_container) entry in file order. |
-| 2 | `read_dict` | `read_dict(path, key=None, aes256=False, recover=False)` | Return {key: decoded value} using the last occurrence of each key. |
-| 1 | `carve_slack` | `carve_slack(path)` | Return records carved from the space past the recorded data region. |
 
 ## `scripts.android_boot_reason`
 
