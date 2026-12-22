@@ -1,5 +1,4 @@
 """Actual SQLite type values survive Mastodon notification projection."""
-import ast
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -23,12 +22,13 @@ class Context:
         return str(path)
 
 
-def notification_query():
-    tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
-    function = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
-                    and n.name == 'get_mastodon_notifications')
-    return next(n.args[2].value for n in ast.walk(function)
-                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == '_query_all')
+# An independent projection of the stored rows, to compare the artifact with.
+NOTIFICATION_QUERY = '''
+    select json_extract(json, '$.created_at'), json_extract(json, '$.account.acct'),
+        case type when 0 then 'Follow' when 2 then 'Mention' when 3 then 'Boost' when 4 then 'Favorite' end,
+        json_extract(json, '$.status.url'), json_extract(json, '$.status.content'),
+        json_extract(json, '$.status.visibility'), json_extract(json, '$.status.created_at'), id, type
+    from notifications_all'''
 
 
 def type_cases():
@@ -62,11 +62,11 @@ class MastodonRawTypeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'account.db'
             db = write_database(path)
-            selected = db.execute(notification_query()).fetchall()
+            selected = db.execute(NOTIFICATION_QUERY).fetchall()
             db.close()
             headers, rows, source = module.get_mastodon_notifications.__wrapped__(Context([path]))
             expected = [(datetime.fromisoformat(r[0]).astimezone(timezone.utc) if r[0] else '', datetime.fromisoformat(r[6]).astimezone(timezone.utc) if r[6] else '', r[1], r[2], r[8], r[3],
-                         'first & last' if r[4] else r[4], r[5], r[7], str(path)) for r in selected]
+                         'first & last' if r[4] else r[4], r[5], '', r[7], str(path)) for r in selected]
             self.assertEqual(rows, expected)
             self.assertEqual(len(rows), 16)
             self.assertEqual([row[4] for row in rows[:14]], type_cases())
