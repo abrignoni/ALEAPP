@@ -106,7 +106,7 @@ __artifacts_v2__ = {
 
 import datetime
 
-from scripts.artifacts.chromeSyncSessions import _browser, _decoded, _stores
+from scripts.artifacts.chromeSyncSessions import _decoded, _package, _stores
 from scripts.artifacts.storagePathViews import android_user
 from scripts.ilapfuncs import artifact_processor
 
@@ -140,7 +140,7 @@ def chromeReadingList(context):
     data_list = []
     sources = []
     for folder, relative, sync in _stores(context, label):
-        browser = _browser(relative)
+        browser = _package(relative)
         parts = relative.split('/')
         profile = parts[parts.index('app_chrome') + 1] if 'app_chrome' in parts else ''
         user = android_user(relative)
