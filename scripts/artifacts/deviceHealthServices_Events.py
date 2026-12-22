@@ -50,9 +50,11 @@ __artifacts_v2__ = {
                  "samples, so a row shows what was on top at that moment, not when an app was opened or for how "
                  "long it was used, and time without rows is not evidence that the device was idle. On "
                  "dragna_pixel9a_a16, most samples taken while UsageStats covered the period named "
-                 "the package UsageStats last recorded as resumed. The Temperature, TopActivityData, "
-                 "AppWakeLockData, ThermalTierHistory, ThermalEventHistory and DeviceHealthLeversEvent tables of the same database "
-                 "are not reported. On russell_a14 the database has no AppThermal table. When an extraction holds copies of the database that differ, each is read "
+                 "the package UsageStats last recorded as resumed. Other tables of "
+                 "the same database are not reported: Temperature, ThermalTierHistory and ThermalEventHistory hold "
+                 "device temperatures and name no app, TopActivityData holds counts per activity, "
+                 "AppWakeLockData holds wake locks per app and not what was on screen, and the meaning of the "
+                 "numbers in DeviceHealthLeversEvent was not established. On russell_a14 the database has no AppThermal table. When an extraction holds copies of the database that differ, each is read "
                  "and a row they share is reported once.",
         "paths": ('*/com.google.android.apps.turbo/databases/turbo_db*',),
         "output_types": "standard",
@@ -66,9 +68,10 @@ __artifacts_v2__ = {
 }
 
 import sqlite3
+from datetime import datetime, timedelta, timezone
 
 from scripts.artifacts.storagePathViews import union_view_rows, user_files
-from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 _STATE_TABLES = (
     ('screen_events', 'Screen'),
@@ -91,7 +94,10 @@ def _query(db, table, sql, path):
 
 def _time(value):
     """Unix milliseconds as a UTC time, or blank when the stored value is not a number."""
-    return convert_unix_ts_to_utc(value) if isinstance(value, (int, float)) and value else ''
+    try:
+        return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(milliseconds=value) if value else ''
+    except (OverflowError, TypeError):
+        return ''
 
 
 def _offset(value):

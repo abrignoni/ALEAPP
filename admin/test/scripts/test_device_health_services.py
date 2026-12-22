@@ -46,12 +46,12 @@ class DeviceHealthTest(unittest.TestCase):
 
     def test_states_are_named_and_an_unknown_one_is_kept(self):
         path = self.database(
-            'databases/battery_event.db', *STATES, 'INSERT INTO screen_events VALUES (1700000003000, 1, -14400000)',
+            'databases/battery_event.db', *STATES, 'INSERT INTO screen_events VALUES (1700000003123, 1, -14400000)',
             'INSERT INTO airplane_events VALUES (1700000002000, 0, 19800000)', 'INSERT INTO dnd_events VALUES (1700000001000, 7, NULL)')
         rows = self.rows(events.deviceHealthStateChanges, path)
         self.assertEqual([(row['Setting'], row['State'], row['UTC Offset']) for row in rows], [
             ('Do Not Disturb', 7, ''), ('Airplane mode', 'Off', '+05:30'), ('Screen', 'On', '-04:00')])
-        self.assertEqual(rows[2]['Timestamp'], datetime(2023, 11, 14, 22, 13, 23, tzinfo=timezone.utc))
+        self.assertEqual(rows[2]['Timestamp'], datetime(2023, 11, 14, 22, 13, 23, 123000, tzinfo=timezone.utc))
 
     def test_copies_that_differ_and_a_second_user(self):
         paths = [self.database('databases/battery_event.db', *STATES,
@@ -66,6 +66,26 @@ class DeviceHealthTest(unittest.TestCase):
         with mock.patch.object(events, 'logfunc') as log:
             self.assertEqual(self.rows(events.deviceHealthForegroundScreens, path), [])
         log.assert_not_called()
+
+    def test_a_foreground_sample_fills_each_column(self):
+        path = self.database(
+            'databases/turbo_db',
+            'CREATE TABLE AppThermal(id, packageName, topActivity, baseActivity, timestamp, temperatureCelsius)',
+            "INSERT INTO AppThermal VALUES (1, 'one.app', 'one.Top', 'one.Base', 1700000001500, 30.5)")
+        self.assertEqual(self.rows(events.deviceHealthForegroundScreens, path), [{
+            'Timestamp': datetime(2023, 11, 14, 22, 13, 21, 500000, tzinfo=timezone.utc), 'Package': 'one.app',
+            'Top Activity': 'one.Top', 'Base Activity': 'one.Base', 'Temperature (C)': 30.5, 'Android User': '0'}])
+
+    def test_a_bluetooth_record_is_joined_to_its_device(self):
+        path = self.database(
+            'databases/bluetooth.db', 'CREATE TABLE device_address(device_idx, bd_addr, device_identifier)',
+            'CREATE TABLE battery_event(device_idx, timestamp_millis, battery_id, battery_level, volume_level, time_zone)',
+            "INSERT INTO device_address VALUES (1, 'AA', 'first'), (2, 'BB', 'second')",
+            "INSERT INTO battery_event VALUES (2, 1700000001000, 3, 80, 7, 'UTC')")
+        self.assertEqual(self.rows(battery.Turbo_Bluetooth, path), [{
+            'Timestamp': datetime(2023, 11, 14, 22, 13, 21, tzinfo=timezone.utc), 'BT Device MAC Address': 'BB',
+            'Device Identifier (as stored)': 'second', 'Battery ID (as stored)': 3, 'Battery Level': 80,
+            'Volume Level': 7, 'Timezone': 'UTC', 'Android User': '0'}])
 
     def test_charge_types_and_battery_saver_are_named(self):
         path = self.database(
