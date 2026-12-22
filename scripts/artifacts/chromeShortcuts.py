@@ -39,18 +39,20 @@ __artifacts_v2__ = {
                  "On the tested images only two pairs occur: 7 (SEARCH_HISTORY) with 5 (GENERATED) on 44 rows "
                  "and 1 (HISTORY_URL) with 1 (TYPED) on 6 rows; no qualifier bits were set, so the qualifier "
                  "branch is unexercised. Match Type and Transition each held one value on every row of "
-                 "adams_ss135dl_a13, anne_a15, russell_a14, s20fe_a13, samsunga53_a14 and samsungs20_a13, "
-                 "which carry only the first pair. Input Text, Fill Into Edit, URL, Contents, Description and "
-                 "Keyword are the text, fill_into_edit, url, contents, description and keyword columns as "
-                 "stored, and Hits is number_of_hits as stored. Keyword was blank on 6 of the 50 tested rows. "
-                 "Not reported: document_type, which held 0 on every tested row, and contents_class and "
-                 "description_class. Tested on Chrome (com.android.chrome), Brave (com.brave.browser) and Edge "
-                 "(com.microsoft.emmx), including a Brave profile under Android user 150; a constructed tree "
-                 "with the Chrome store under data/data, data/user/0 and data/user/10 and a decoy Shortcuts "
-                 "file outside app_chrome returned the first copy once, the user 10 copy separately, and "
-                 "nothing from the decoy. Not read: Shortcuts files in profiles other than Default, Samsung "
-                 "Internet (app_sbrowser), Opera (app_opera) and Android System WebView (app_webview) folders, "
-                 "none of which held a Shortcuts database on the tested images.",
+                 "adams_ss135dl_a13, anne_a15, dragna_pixel9a_a16, russell_a14, s20fe_a13, samsunga53_a14 and "
+                 "samsungs20_a13, which carry only the first pair, and of emu_a16_chrome_cache_known_20261209, "
+                 "hc_pixel8pro_a16 and hc_pixel8pro_a17, one row each, which carry only the second. Input "
+                 "Text, Fill Into Edit, URL, Contents, Description and Keyword are the text, fill_into_edit, "
+                 "url, contents, description and keyword columns as stored, and Hits is number_of_hits as "
+                 "stored. Keyword was blank on 6 of the 50 tested rows. Not reported: document_type, which "
+                 "held 0 on every tested row, and contents_class and description_class. Tested on Chrome "
+                 "(com.android.chrome), Brave (com.brave.browser) and Edge (com.microsoft.emmx), including a "
+                 "Brave profile under Android user 150; a constructed tree with the Chrome store under "
+                 "data/data, data/user/0 and data/user/10 and a decoy Shortcuts file outside app_chrome "
+                 "returned the first copy once, the user 10 copy separately, and nothing from the decoy. Not "
+                 "read: Shortcuts files in profiles other than Default, Samsung Internet (app_sbrowser), Opera "
+                 "(app_opera) and Android System WebView (app_webview) folders, none of which held a Shortcuts "
+                 "database on the tested images.",
         "paths": ('*/app_chrome/Default/Shortcuts*',),
         "output_types": "standard",
         "artifact_icon": "search",

@@ -23,15 +23,17 @@ __artifacts_v2__ = {
                  "https://github.com/chromium/chromium/blob/77a2fd4e2e4c2937b5fc24e5f5e88f9e2f999784/content/browser/notifications/notification_database_data.proto#L66-L80). "
                  "Site is the origin; Title, Body, Tag, Icon URL and Image URL are the notification's own "
                  "fields as stored, and Action Buttons the stored titles of its buttons. Links in Site Data "
-                 "are the http and https addresses, one per line, in the data the site attached to the "
-                 "notification "
-                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/content/browser/notifications/notification_database_data.proto#L79), "
+                 "are the strings that start with http:// or https:// in the data the site attached to the "
+                 "notification, each once, one per line "
+                 "(https://github.com/chromium/chromium/blob/77a2fd4e2e4c2937b5fc24e5f5e88f9e2f999784/content/browser/notifications/notification_database_data.proto#L79), "
                  "a serialized JavaScript value read with ccl_chromium_reader; what the site used each address "
-                 "for is not recorded. Links to picture files are left out, as are addresses already in Icon "
-                 "URL or Image URL. That data can hold credentials: the value of any address parameter with "
-                 "token in its name is shown as [not shown], and the rest of the data is not reported. The "
-                 "column is blank when ccl_chromium_reader is not installed. Created is when the notification "
-                 "was first requested to be shown "
+                 "for is not recorded. An address inside a longer string is not shown. Addresses whose path "
+                 "ends in .png, .jpg, .jpeg, .gif, .webp, .svg or .ico are left out, as are addresses already "
+                 "in Icon URL or Image URL. That data can hold credentials: the value of any address parameter "
+                 "with token in its name is shown as [not shown]. Other parameters are shown as stored, and "
+                 "the rest of the data is not reported. The column is blank when ccl_chromium_reader is not "
+                 "installed and when the data does not decode, which the run log names; no tested image logged "
+                 "one. Created is when the notification was first requested to be shown "
                  "(https://github.com/chromium/chromium/blob/77a2fd4e2e4c2937b5fc24e5f5e88f9e2f999784/content/public/browser/notification_database_data.h#L81-L82), "
                  "stored as microseconds since 1601-01-01 UTC although the field is named creation_time_millis "
                  "(https://github.com/chromium/chromium/blob/77a2fd4e2e4c2937b5fc24e5f5e88f9e2f999784/content/browser/notifications/notification_database_conversions.cc#L62-L63). "
@@ -57,7 +59,7 @@ __artifacts_v2__ = {
                  "deletion and an earlier version is still in the files; the columns come from the last "
                  "version stored before it. Replaced, value kept: an earlier notification the same key held, "
                  "told apart by its creation time. The key holds the tag when the site gave one "
-                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/content/browser/notifications/notification_id_generator.cc#L41-L64), "
+                 "(https://github.com/chromium/chromium/blob/77a2fd4e2e4c2937b5fc24e5f5e88f9e2f999784/content/browser/notifications/notification_id_generator.cc#L41-L64), "
                  "so a site that uses a tag again stores its next notification under the same key. Versions "
                  "with one creation time are one notification, shown from the newest of them. Deleted, key "
                  "only: no earlier version is left and every column but State is blank (not seen on any tested "
@@ -101,25 +103,25 @@ __artifacts_v2__ = {
                  "under their URLs, and Icon and Image showed files identical to the test page's own. Other "
                  "Chrome versions were not tested this way. The storage views one extraction can hold for an "
                  "app data directory (data/data, data/user/0, data_mirror) are read once; a second Android "
-                 "user's store is read as its own (no tested image had one), and Android User is the user "
-                 "whose app data directory holds the store, read from the store's path (data/data, data/user/0 "
-                 "and userdata/data are user 0, data/user/<n> and userdata/user/<n> user n). The store folders "
-                 "that held a notification record are listed in the report's source paths. When ccl_leveldb "
-                 "raises on a damaged record, the records read before it are kept and the run log names the "
-                 "folder; no tested image exercised this. On the tested images: 42 rows on 5 images "
-                 "(sharon_a14 21, galaxys10_a10 17, hickman_a13 2, pixel3_a12 1, "
+                 "user's store is read as its own (no tested image gave a row from one), and Android User is "
+                 "the user whose app data directory holds the store, read from the store's path (data/data, "
+                 "data/user/0 and userdata/data are user 0, data/user/<n> and userdata/user/<n> user n). The "
+                 "store folders that held a notification record are listed in the report's source paths. When "
+                 "ccl_leveldb raises on a damaged record, the records read before it are kept and the run log "
+                 "names the folder; no tested image exercised this. On the tested images: 42 rows on 5 of 27 "
+                 "images (sharon_a14 21, galaxys10_a10 17, hickman_a13 2, pixel3_a12 1, "
                  "samsung_a166u_a16_known_20261117 1): 18 Live, 8 Deleted, value kept and 16 Replaced, value "
-                 "kept (sharon_a14 15, hickman_a13 1). No other browser or app profile on those images held a "
-                 "notification record. On sharon_a14, Android's notification history (read with ALEAPP's "
-                 "notification history parser) held 44 entries, none from Chrome, and none of the 21 titles "
-                 "was among them. Closed and Action Buttons were blank, Closed Reason was Unknown and Action "
-                 "Button Clicks held 0 on all 42 rows. Clicks was 1 on 2 rows, and First Click and Last Click "
-                 "were set on those 2 only, equal on each. Body was set on 31 rows, Tag on 24, Image URL on 16 "
-                 "and Links in Site Data on 39, with a token value hidden on 2. Icon showed a picture on 24 "
-                 "rows and Image on 15; both were empty on all 17 rows of galaxys10_a10, whose 17 icon URLs "
-                 "had no entry in its cache. Site held one value on every image but sharon_a14, where it held "
-                 "two. Browser held Samsung Internet on the samsung_a166u_a16_known_20261117 row and Chrome on "
-                 "every other row, and Android User held 0 on every row.",
+                 "kept (sharon_a14 15, hickman_a13 1). No other browser or app profile on those images gave a "
+                 "row. On sharon_a14, Android's notification history (read with ALEAPP's notification history "
+                 "parser) held 44 entries, none from Chrome, and none of the 21 titles was among them. Closed "
+                 "and Action Buttons were blank, Closed Reason was Unknown and Action Button Clicks held 0 on "
+                 "all 42 rows. Clicks was 1 on 2 rows, and First Click and Last Click were set on those 2 "
+                 "only, equal on each. Body was set on 31 rows, Tag on 24, Image URL on 16 and Links in Site "
+                 "Data on 39, with a token value hidden on 2. Icon showed a picture on 24 rows and Image on "
+                 "15; both were empty on all 17 rows of galaxys10_a10, whose 17 icon URLs had no entry in its "
+                 "cache. Site held one value on every image but sharon_a14, where it held two. Browser held "
+                 "Samsung Internet on the samsung_a166u_a16_known_20261117 row and Chrome on every other row, "
+                 "and Android User held 0 on every row.",
         "paths": ('*/app_*/Default/Platform Notifications/*', '*/cache/[Cc]ache/*_0'),
         "output_types": "standard",
         "artifact_icon": "bell",
@@ -170,7 +172,7 @@ except (ImportError, TypeError):  # TypeError: see browserArtifactsViaMisterSkin
 
 _STORE = 'Platform Notifications'
 _READ_ERRORS = (OSError, ValueError, KeyError, IndexError, EOFError, struct.error)
-# "DATA:" <origin identifier> '\0' <notification id> (see the notes)
+# "DATA:" <origin identifier> '\0' <notification id>
 _DATA_KEY = re.compile(rb'^DATA:([^\x00]*)\x00(.*)$', re.S)
 _CLOSED = {0: 'User', 1: 'Developer', 2: 'Unknown'}
 _TYPEDEF = {
@@ -187,7 +189,7 @@ _REPLACED = 'Replaced, value kept'
 _BLANK = ('',) * 18
 _DATA_ERRORS = (ValueError, KeyError, IndexError, EOFError, TypeError, AssertionError, NotImplementedError,
                 OverflowError, RecursionError, struct.error, re.error)
-_BLINK_TRAILER = 13  # tag, offset and length, written from Blink wire format 21 on (see the notes)
+_BLINK_TRAILER = 13  # tag, offset and length, written from Blink wire format 21 on
 _PICTURE = re.compile(r'\.(?:png|jpe?g|gif|webp|svg|ico)$', re.I)
 _TOKEN = re.compile(r'([?&][^=&#]*token[^=&#]*=)[^&#]+', re.I)
 

@@ -58,7 +58,7 @@ __artifacts_v2__ = {
                  ". Reference: Chromium, 'payments_autofill_table.cc', "
                  "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/components/autofill/core/browser/webdata/payments/payments_autofill_table.cc "
                  "and 'payments_customer_data.h', "
-                 "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/components/autofill/core/browser/payments/payments_customer_data.h "
+                 "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/components/autofill/core/browser/payments/payments_customer_data.h. "
                  "Android User is the Android user whose app data folder holds the file (0 for data/data); it "
                  "held 0 on the 5 rows of the tested images.",
         "paths": ('*/app_chrome/Default/Web Data*', '*/app_sbrowser/Default/Web Data*',

@@ -67,18 +67,18 @@ __artifacts_v2__ = {
                  "the records read before it are kept and the run log names the folder; a key's state then "
                  "reflects only the versions read before the stop. Samsung Internet and app WebView profiles "
                  "are matched and read; no tested image had type 5 records in them. On the tested images: "
-                 "2,214 rows on 22 images, Chrome 2,003, Brave 149 and Edge 62; 313 Live, 488 Deleted, value "
-                 "kept, 21 Overwritten, value kept (on 7 images) and 1,392 Deleted, key only. The value's host "
-                 "equalled the key's on every row with a value. Event and Event Type (as stored) are blank on "
-                 "the 1,392 Deleted, key only rows. On the 20 images compared with the same profile's History "
-                 "urls (host match), 128 hosts on 13 images appeared only in deleted keys and had no History "
-                 "row. Android User is the Android user whose app data directory holds the store, read from "
-                 "the store's path (data/data, data/user/0 and userdata/data are user 0, data/user/<n> and "
-                 "userdata/user/<n> user n); the store folders read are listed in the report's source paths. "
-                 "Android User held 0 on every row of 19 of the 22 images with rows; russell_a14 and "
-                 "russell_pixel6a_a13 also had user 10 (67 rows in all) and samsungs20_a13 user 150 (34 rows). "
-                 "Browser held one value on every row of 14 of the 22 images, and on those 14 Android User "
-                 "held 0 on every row.",
+                 "2,214 rows on 22 of 27 images, Chrome 2,003, Brave 149 and Edge 62; 313 Live, 488 Deleted, "
+                 "value kept, 21 Overwritten, value kept (on 7 images) and 1,392 Deleted, key only. On the 20 "
+                 "images compared, the value's host equalled the key's on every row with a value. Event and "
+                 "Event Type (as stored) are blank on the 1,392 Deleted, key only rows. On those 20 images, "
+                 "compared with the same profile's History urls (host match), 128 hosts on 13 images appeared "
+                 "only in deleted keys and had no History row. Android User is the Android user whose app data "
+                 "directory holds the store, read from the store's path (data/data, data/user/0 and "
+                 "userdata/data are user 0, data/user/<n> and userdata/user/<n> user n); the store folders "
+                 "read are listed in the report's source paths. Android User held 0 on every row of 19 of the "
+                 "22 images with rows; russell_a14 and russell_pixel6a_a13 also had user 10 (67 rows in all) "
+                 "and samsungs20_a13 user 150 (34 rows). Browser held one value on every row of 14 of the 22 "
+                 "images, and on those 14 Android User held 0 on every row.",
         "paths": ('*/app_*/Default/shared_proto_db/*',),
         "output_types": "standard",
         "artifact_icon": "globe",
