@@ -2,12 +2,14 @@
 
 The tables carry the columns the artifacts read. Every value is made up for the test.
 """
+import fnmatch
 import json
 import sqlite3
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
@@ -21,11 +23,15 @@ PACKAGE = 'com.squareup.cash/databases'
 
 
 class EvidenceContext:
-    def __init__(self, root):
+    """Hands an artifact the files its registered paths match."""
+
+    def __init__(self, root, artifact):
         self.root = root
+        self.patterns = cashApp.__artifacts_v2__[artifact]['paths']
 
     def get_files_found(self):
-        return [str(path) for path in sorted(self.root.rglob('*')) if path.is_file()]
+        return [str(path) for path in sorted(self.root.rglob('*')) if path.is_file() and any(
+            fnmatch.fnmatchcase('/' + self.get_relative_path(path), pattern) for pattern in self.patterns)]
 
     def get_relative_path(self, path):
         return str(Path(path).relative_to(self.root)).replace('\\', '/')
@@ -76,7 +82,7 @@ class CashAppTest(unittest.TestCase):
         self.root = Path(folder.name)
 
     def _run(self, function):
-        headers, rows, source = function.__wrapped__(EvidenceContext(self.root))
+        headers, rows, source = function.__wrapped__(EvidenceContext(self.root, function.__name__))
         names = [header if isinstance(header, str) else header[0] for header in headers]
         for row in rows:
             self.assertEqual(len(names), len(row))
@@ -92,6 +98,26 @@ class CashAppTest(unittest.TestCase):
                          {(row['Payment Token'], row['Database Folder'], row['Android User']) for row in rows})
         self.assertEqual(3, len(rows))
         self.assertEqual(3, len(source.split('\n')))
+
+    def test_a_differing_copy_adds_only_its_own_rows(self):
+        _build(self.root / 'data/data' / PACKAGE / '1/cash_money.db', [_payment('shared'), _payment('first')])
+        _build(self.root / 'data/user/0' / PACKAGE / '1/cash_money.db', [_payment('shared'), _payment('second')])
+        rows, source = self._run(cashApp.get_cashApp)
+        self.assertEqual(['first', 'second', 'shared'], sorted(row['Payment Token'] for row in rows))
+        self.assertEqual(2, len(source.split('\n')))
+        self.assertEqual(1, len(self._run(cashApp.cashapp_account)[0]))
+        self.assertEqual(4, len(self._run(cashApp.cashapp_instruments)[0]))
+
+    def test_other_package_is_not_read(self):
+        _build(self.root / 'data/data/com.other.cash/databases/cash_money.db', [_payment('other')])
+        self.assertEqual([], self._run(cashApp.get_cashApp)[0])
+
+    def test_database_opened_on_its_own(self):
+        _build(self.root / 'cash_money.db', [_payment('alone')])
+        with patch.object(EvidenceContext, 'get_files_found', lambda context: [str(context.root / 'cash_money.db')]):
+            for function in (cashApp.get_cashApp, cashApp.cashapp_account, cashApp.cashapp_instruments):
+                rows, _source = self._run(function)
+                self.assertEqual({('', '')}, {(row['Database Folder'], row['Android User']) for row in rows})
 
     def test_payment_values(self):
         render_data = json.dumps({'note': 'Lunch', 'instrument': {'display_name': 'Test 0000'}})
@@ -116,6 +142,16 @@ class CashAppTest(unittest.TestCase):
         self.assertEqual('SMS: 5550100 (verified); EMAIL: a@example.com', row['Aliases'])
         self.assertEqual('1 Test St, Town, 00000', row['Address'])
         self.assertEqual(('No', 'Yes'), (row['Verified Account'], row['Has Passcode']))
+
+    def test_truncated_address_leaves_the_account(self):
+        path = self.root / 'data/data' / PACKAGE / '1/cash_money.db'
+        _build(path, [])
+        db = sqlite3.connect(path)
+        db.execute('UPDATE profile SET address = ?', (b'\x0d\x01',))  # a fixed32 field cut short
+        db.commit()
+        db.close()
+        (row,), _source = self._run(cashApp.cashapp_account)
+        self.assertEqual(('First Person', ''), (row['Name'], row['Address']))
 
     def test_instruments_with_and_without_issued_cards(self):
         _build(self.root / 'data/data' / PACKAGE / '1/cash_money.db', [])

@@ -9,16 +9,18 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per row of the payment table. Names and cashtags come from the customer table and "
-                 "are blank when the payment's sender or recipient has no row there or the row holds none. "
-                 "Display Date is the display_date column; what event it marks is not established. Times are "
-                 "converted as Unix time in UTC, with the scale taken from the size of the value: every stored "
-                 "time on the listed images has 13 digits and was read as milliseconds. The unit is not "
-                 "sourced from the app's code. A stored 0 is shown blank. Role, Orientation and Transaction "
-                 "Status are the stored values. Whose role it describes is not sourced; on cookbook_a11 the "
-                 "sender ID equals the profile ID and the role names the sender. Amount (as stored) is the "
-                 "amount column. Transaction Amount divides it by 100 for USD, GBP, CAD, AUD and EUR and is "
-                 "blank for any other currency. That follows the convention Square documents for its API "
+        "notes": "Copies of one file under different storage paths of the same Android user are combined, and "
+                 "a row they share is reported once. One row per row of the payment table. Names and cashtags "
+                 "come from the customer table and are blank when the payment's sender or recipient has no row "
+                 "there or the row holds none. Display Date is the display_date column; what event it marks is "
+                 "not established. Times are converted as Unix time in UTC, with the scale taken from the size "
+                 "of the value: every stored time on the listed images has 13 digits and was read as "
+                 "milliseconds. The unit is not sourced from the app's code. A stored 0 is shown blank. Role, "
+                 "Orientation and Transaction Status are the stored values. Whose role it describes is not "
+                 "sourced; on cookbook_a11 the sender ID equals the profile ID and the role names the sender. "
+                 "Amount (as stored) is the amount column. Transaction Amount divides it by 100 for USD, GBP, "
+                 "CAD, AUD and EUR and is blank for any other currency. That follows the convention Square "
+                 "documents for its API "
                  "(https://developer.squareup.com/docs/build-basics/working-with-monetary-amounts, read "
                  "2026-12-21); that this database follows it is not established here. Payment Instrument is "
                  "the instrument display name in the payment's render_data. Database Folder is the name of the "
@@ -43,14 +45,16 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per row of the profile table. Aliases lists every row of the profileAlias table in "
-                 "the same database as type: value, with (verified) added when the verified column is 1. "
-                 "Address joins every non-empty length-delimited field of the stored address, read as UTF-8, "
-                 "in field number order. Integer fields are left out. What each part is was not established. "
-                 "It is populated on cookbook_a11 only. Customer Since is converted as Unix time in UTC; the "
-                 "stored value has 13 digits on the listed images and was read as milliseconds. Verified "
-                 "Account and Has Passcode are the stored flags shown as Yes or No. Database Folder is the "
-                 "name of the folder that holds the file, and is blank when that folder is databases.",
+        "notes": "Copies of one file under different storage paths of the same Android user are combined, and "
+                 "a row they share is reported once. One row per row of the profile table. Aliases lists every "
+                 "row of the profileAlias table in the same database as type: value, with (verified) added "
+                 "when the verified column is 1. Address joins every non-empty length-delimited field of the "
+                 "stored address, read as UTF-8, in field number order. Integer fields are left out. What each "
+                 "part is was not established. It is populated on cookbook_a11 only. Customer Since is "
+                 "converted as Unix time in UTC; the stored value has 13 digits on the listed images and was "
+                 "read as milliseconds. Verified Account and Has Passcode are the stored flags shown as Yes or "
+                 "No. Database Folder is the name of the folder that holds the file, and is blank when that "
+                 "folder is databases.",
         "paths": ('*/com.squareup.cash/databases/cash_money.db*',
                   '*/com.squareup.cash/databases/*/cash_money.db*'),
         "output_types": ["html", "tsv", "lava"],
@@ -70,11 +74,12 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per row of the instrument table and of the issuedCard table; Stored In names the "
-                 "table. Type is cash_instrument_type or instrument_type as stored. Last Digits is suffix for "
-                 "the instrument table and last_four for the issuedCard table. Balance (as stored) is the "
-                 "balance_amount column and Balance divides it by 100 for USD, GBP, CAD, AUD and EUR, under "
-                 "the Square API convention "
+        "notes": "Copies of one file under different storage paths of the same Android user are combined, and "
+                 "a row they share is reported once. One row per row of the instrument table and of the "
+                 "issuedCard table; Stored In names the table. Type is cash_instrument_type or instrument_type "
+                 "as stored. Last Digits is suffix for the instrument table and last_four for the issuedCard "
+                 "table. Balance (as stored) is the balance_amount column and Balance divides it by 100 for "
+                 "USD, GBP, CAD, AUD and EUR, under the Square API convention "
                  "(https://developer.squareup.com/docs/build-basics/working-with-monetary-amounts, read "
                  "2026-12-21), which is not established for this database. A balance in any other currency is "
                  "shown only as stored. The instrument table has no time column on the listed images, so these "
@@ -96,22 +101,29 @@ __artifacts_v2__ = {
 }
 
 import json
+import struct
 
 from google.protobuf.message import DecodeError
 
-from scripts.artifacts.storagePathViews import user_files
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
 from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, decode_protobuf,
                                does_table_exist_in_db, get_sqlite_db_records, logfunc,
                                null_absent_columns)
 
-_DECODE_ERRORS = (DecodeError, ValueError, TypeError, KeyError, IndexError)
+_DECODE_ERRORS = (DecodeError, ValueError, TypeError, KeyError, IndexError, struct.error)
 _TWO_DECIMAL_CURRENCIES = ('USD', 'GBP', 'CAD', 'AUD', 'EUR')
 
 
 def _databases(context):
-    """(path, database folder, Android user) of each cash_money.db, one per user and folder."""
-    for path, user in user_files(context, 'cash_money.db'):
-        folder = context.get_relative_path(path).replace('\\', '/').split('/')[-2]
+    """(path, database folder, Android user) of each cash_money.db.
+
+    A copy of the same file under another storage path is read too when it differs, so
+    every caller passes its rows through union_view_rows. A database opened on its own
+    has no folder.
+    """
+    for path, user in user_files(context, 'cash_money.db', keep_differing_views=True):
+        parts = context.get_relative_path(path).replace('\\', '/').split('/')
+        folder = parts[-2] if len(parts) > 1 else ''
         yield path, '' if folder == 'databases' else folder, user
 
 
@@ -166,10 +178,10 @@ def _address(blob):
 
 @artifact_processor
 def get_cashApp(context):
-    data_list = []
-    sources = []
+    file_rows = []
     for path, folder, user in _databases(context):
-        sources.append(path)
+        data_list = []
+        file_rows.append((path, data_list))
         for row in _records(path, 'payment', '''
                 SELECT payment.display_date, payment.created_at, payment.captured_at, payment.paid_out_at,
                        payment.refunded_at, payment.role, payment.orientation,
@@ -192,15 +204,15 @@ def get_cashApp(context):
         'Recipient Display Name', 'Recipient ID', 'Recipient Cashtag',
         'Transaction Amount', 'Currency', 'Amount (as stored)', 'Transaction Status', 'Note',
         'Payment Instrument', 'Payment Token', 'Database Folder', 'Android User')
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(path for path, _rows in file_rows)
 
 
 @artifact_processor
 def cashapp_account(context):
-    data_list = []
-    sources = []
+    file_rows = []
     for path, folder, user in _databases(context):
-        sources.append(path)
+        data_list = []
+        file_rows.append((path, data_list))
         aliases = '; '.join(
             f'{kind}: {text}' + (' (verified)' if verified == 1 else '')
             for kind, text, verified in _records(
@@ -216,15 +228,15 @@ def cashapp_account(context):
     data_headers = (
         ('Customer Since', 'datetime'), 'Name', 'Cashtag', 'Aliases', 'Address', 'Country',
         'Default Currency', 'Verified Account', 'Has Passcode', 'Profile ID', 'Database Folder', 'Android User')
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(path for path, _rows in file_rows)
 
 
 @artifact_processor
 def cashapp_instruments(context):
-    data_list = []
-    sources = []
+    file_rows = []
     for path, folder, user in _databases(context):
-        sources.append(path)
+        data_list = []
+        file_rows.append((path, data_list))
         for row in _records(path, 'instrument', '''
                 SELECT cash_instrument_type, card_brand, suffix, bank_name, display_name,
                        balance_amount, balance_currency, wallet_address
@@ -243,4 +255,4 @@ def cashapp_instruments(context):
         'Type', 'Card Brand', 'Last Digits', 'Bank', 'Display Name', 'Balance', 'Currency',
         'Balance (as stored)', 'Wallet Address', 'Cardholder Name', 'Enabled', 'Activated', 'Virtual',
         'Stored In', 'Database Folder', 'Android User')
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(path for path, _rows in file_rows)
