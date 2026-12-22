@@ -259,12 +259,15 @@ _digests = {}
 _logged = set()
 
 
+def _log_once(message):
+    if message not in _logged:
+        _logged.add(message)
+        logfunc(message)
+
+
 def _looks_like_export(path):
-    try:
-        with open(path, 'rb') as handle:
-            head = handle.read(_SNIFF_BYTES)
-    except OSError:
-        return False
+    with open(path, 'rb') as handle:
+        head = handle.read(_SNIFF_BYTES)
     text = head.decode('utf-8', 'ignore').lstrip('﻿ \t\r\n')
     return text.startswith('{') and bool(_TOP_KEY.search(text))
 
@@ -275,24 +278,27 @@ def _file_key(path):
 
 
 def _load(path):
-    """The export as a dict, or None when the file is not one or does not parse."""
+    """The export as a dict, or None when the file is not one or does not parse.
+
+    A file that could not be read is logged and not kept as None, so it is tried again.
+    """
+    name = os.path.basename(path)
     try:
         key = _file_key(path)
-    except OSError:
-        return None
-    if key in _cache:
-        return _cache[key]
-    doc = None
-    if _looks_like_export(path):
-        try:
+        if key in _cache:
+            return _cache[key]
+        doc = None
+        if _looks_like_export(path):
             with open(path, 'r', encoding='utf-8-sig') as handle:
                 parsed = json.load(handle)
-        except (OSError, UnicodeDecodeError, ValueError, RecursionError) as ex:
-            logfunc(f'Google Timeline Export: could not parse {os.path.basename(path)}: '
-                    f'{type(ex).__name__}: {ex}')
-        else:
-            if isinstance(parsed, dict) and any(name in parsed for name in _SECTIONS):
+            if isinstance(parsed, dict) and any(section in parsed for section in _SECTIONS):
                 doc = parsed
+    except OSError as ex:
+        _log_once(f'Google Timeline Export: could not read {name}, so whether it is an export '
+                  f'is not known: {type(ex).__name__}: {ex.strerror}')
+        return None
+    except (ValueError, RecursionError) as ex:
+        logfunc(f'Google Timeline Export: could not parse {name}: {type(ex).__name__}: {ex}')
     _cache[key] = doc
     return doc
 
@@ -336,11 +342,8 @@ def _exports(context):
         except OSError:
             digest = None
         if digest is not None and digest in seen:
-            message = (f'Google Timeline Export: {relative} is byte-identical to '
-                       f'{seen[digest]}; its rows are reported once, under {seen[digest]}')
-            if message not in _logged:
-                _logged.add(message)
-                logfunc(message)
+            _log_once(f'Google Timeline Export: {relative} is byte-identical to '
+                      f'{seen[digest]}; its rows are reported once, under {seen[digest]}')
             continue
         if digest is not None:
             seen[digest] = relative
@@ -378,14 +381,22 @@ class _Counts:
         self.coordinates = 0
 
     def only(self, values, kind=dict):
-        """The values of the given type. Any other holds nothing to report and is counted."""
-        kept = [value for value in _list(values) if isinstance(value, kind)]
-        self.skipped += len(_list(values)) - len(kept)
+        """The values of the given type. Any other holds nothing to report and is counted,
+        and so is a value found where the list should be. An absent list is not."""
+        if not isinstance(values, list):
+            self.skipped += values is not None
+            return []
+        kept = [value for value in values if isinstance(value, kind)]
+        self.skipped += len(values) - len(kept)
         return kept
 
     def entries(self, path, section, name):
         """The entries of a section holding name, with a value of the type it should have."""
-        holders = [entry for entry in _list(_doc(path).get(section))
+        entries = _doc(path).get(section)
+        if not isinstance(entries, list):
+            self.skipped += entries is not None
+            return []
+        holders = [entry for entry in entries
                    if isinstance(entry, dict) and name in entry]
         expected = list if name == 'timelinePath' else dict
         kept = [entry for entry in holders if isinstance(entry[name], expected)]
@@ -602,11 +613,13 @@ def googleTimelineExportTrips(context):
             if not isinstance(trip, dict):
                 counts.skipped += 1
                 continue
+            stored = trip.get('destinations')
             destinations = [str(_get(d, 'identifier', 'placeId'))
-                            for d in counts.only(trip.get('destinations'))]
+                            for d in counts.only(stored)]
             data_list.append((
                 *_segment_times(segment, counts),
-                _get(trip, 'distanceFromOriginKms'), len(destinations),
+                _get(trip, 'distanceFromOriginKms'),
+                len(destinations) if isinstance(stored, (list, type(None))) else '',
                 ', '.join(destinations), relative))
         counts.log(relative)
     data_headers = (
@@ -667,10 +680,12 @@ def googleTimelineExportRawWifi(context):
     data_list = []
     exports, sources = _exports(context)
     for scan, relative, also_in in _device_signals(exports, 'wifiScan', counts):
-        devices = counts.only(scan.get('devicesRecords'))
+        records = scan.get('devicesRecords')
+        devices = counts.only(records)
+        found = len(devices) if records is None or isinstance(records, list) else ''
         listing = ', '.join(f'{_mac(d.get("mac"))} {_get(d, "rawRssi")}' for d in devices)
         data_list.append((counts.time(scan.get('deliveryTime')),
-                          _get(scan, 'deliveryTime'), len(devices), listing, relative, also_in))
+                          _get(scan, 'deliveryTime'), found, listing, relative, also_in))
     counts.log(_names(exports))
     data_headers = (('Delivery Time', 'datetime'), 'Delivery Time (as recorded)',
                ('Access Point Count', 'number'), 'Access Points (MAC RSSI)', 'Source File', 'Also In')

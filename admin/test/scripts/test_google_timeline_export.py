@@ -291,6 +291,39 @@ class GoogleTimelineExportTest(unittest.TestCase):
             self.assertEqual(rows['Trips'][0][7:9], (1, 'PLACE_B'))
             self.assertEqual(rows['RawWifi'][0][2], 1)
 
+    def test_a_section_that_is_not_a_list_is_logged(self):
+        path = self.write('Timeline.json', {'semanticSegments': {}, 'rawSignals': 'text',
+                                            'userLocationProfile': {'frequentPlaces': {},
+                                                                    'frequentTrips': 1}})
+        for name in module.__artifacts_v2__:
+            self.logs.clear()
+            self.assertEqual(self.run_artifact(name, path)[1], [])
+            self.assertTrue(any('expected form' in line for line in self.logs), name)
+
+    def test_a_count_is_empty_when_its_list_is_not_a_list(self):
+        for value, expected in ((None, 0), ([], 0), ({}, ''), ('text', '')):
+            path = self.write('Timeline.json', {
+                'semanticSegments': [{'timelineMemory': {'trip': {'destinations': value}}}],
+                'rawSignals': [{'wifiScan': {'devicesRecords': value}}]})
+            _, wifi, _ = self.run_artifact('googleTimelineExportRawWifi', path)
+            _, trips, _ = self.run_artifact('googleTimelineExportTrips', path)
+            self.assertEqual((wifi[0][2], trips[0][7]), (expected, expected), value)
+
+    def test_an_unreadable_file_is_logged_and_tried_again(self):
+        path = self.write('Timeline.json', export())
+        for target in ('os.stat', 'open'):
+            self.logs.clear()
+            module._cache.clear()  # pylint: disable=protected-access
+            module._logged.clear()  # pylint: disable=protected-access
+            where = module.os if target == 'os.stat' else module
+            with mock.patch.object(where, target.rsplit('.', maxsplit=1)[-1],
+                                   side_effect=PermissionError(13, 'denied'),
+                                   create=target == 'open'):
+                for name in ('googleTimelineExportVisits', 'googleTimelineExportRawWifi'):
+                    self.assertEqual(self.run_artifact(name, path)[1], [])
+            self.assertEqual(sum('could not read Timeline.json' in line for line in self.logs), 1)
+            self.assertEqual(len(self.run_artifact('googleTimelineExportVisits', path)[1]), 1)
+
     def test_an_unknown_raw_signal_is_logged(self):
         path = self.write('Timeline.json', {'rawSignals': [{'somethingNew': {}}, None]})
         self.run_artifact('googleTimelineExportRawPositions', path)
