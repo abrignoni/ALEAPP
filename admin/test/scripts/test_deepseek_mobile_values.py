@@ -30,7 +30,7 @@ class TestDeepseekMobileValues(unittest.TestCase):
             db = sqlite3.connect(path)
             expected = db.execute('SELECT id,token,email,mobile_number FROM app_user_info').fetchall()
             db.close()
-            self.assertEqual(rows, expected)
+            self.assertEqual(rows, [(*row, '0') for row in expected])
             self.assertEqual([type(row[3]) for row in rows], [type(value) for value in VALUES])
             self.assertEqual(rows[-1], rows[-2])
             self.assertEqual(source, str(path))

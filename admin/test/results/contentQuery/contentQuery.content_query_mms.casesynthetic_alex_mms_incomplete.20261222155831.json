@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "module_name": "contentQuery",
+    "artifact_name": "MMS (content query)",
+    "function_name": "content_query_mms",
+    "case_number": "casesynthetic_alex_mms_incomplete",
+    "number_of_columns": 19,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 299,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/contentQuery/testdata.contentQuery.content_query_mms.casesynthetic_alex_mms_incomplete.zip",
+    "start_time": "2026-12-22T15:58:31.270001+00:00",
+    "end_time": "2026-12-22T15:58:31.293916+00:00",
+    "run_time_seconds": 0.00061798095703125,
+    "last_commit": {
+      "hash": "020491d89d66c82a305e13ce973f2b4bf508b82f",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T10:50:18-05:00",
+      "message": "DeepSeek, DHL and content query: name the Android user and tie messages to their chat"
+    }
+  },
+  "headers": [
+    "Date (UTC)",
+    "Date Sent (UTC)",
+    "Message Box",
+    "From",
+    "To",
+    "Cc",
+    "Bcc",
+    "Subject",
+    "Message Type",
+    "Content Type",
+    "Read",
+    "Seen",
+    "Text Only",
+    "Thread ID",
+    "Subscription ID",
+    "Creator",
+    "Message ID",
+    "Parse Note",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1767243600,
+      1767243590,
+      "1 (INBOX)",
+      "+15550100003",
+      "insert-address-token",
+      "+15550100004; test.user@example.com",
+      "",
+      "NULL",
+      "132",
+      "application/vnd.wap.multipart.related",
+      "1",
+      "1",
+      "0",
+      "5",
+      "1",
+      "com.example.messaging",
+      "7",
+      "the provider error text after this row was read as an error; it could also be the end of the last value, which would then be longer",
+      1
+    ]
+  ]
+}

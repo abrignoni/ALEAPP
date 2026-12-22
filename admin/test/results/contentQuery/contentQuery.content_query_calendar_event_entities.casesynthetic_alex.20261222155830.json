@@ -1,0 +1,90 @@
+{
+  "metadata": {
+    "module_name": "contentQuery",
+    "artifact_name": "Calendar Event Entities (content query)",
+    "function_name": "content_query_calendar_event_entities",
+    "case_number": "casesynthetic_alex",
+    "number_of_columns": 14,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 253,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/contentQuery/testdata.contentQuery.content_query_calendar_event_entities.casesynthetic_alex.zip",
+    "start_time": "2026-12-22T15:58:30.401188+00:00",
+    "end_time": "2026-12-22T15:58:30.443055+00:00",
+    "run_time_seconds": 0.0004520416259765625,
+    "last_commit": {
+      "hash": "020491d89d66c82a305e13ce973f2b4bf508b82f",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T10:50:18-05:00",
+      "message": "DeepSeek, DHL and content query: name the Android user and tie messages to their chat"
+    }
+  },
+  "headers": [
+    "Start (UTC)",
+    "End (UTC)",
+    "Time Zone",
+    "All Day",
+    "Title",
+    "Description",
+    "Location",
+    "Organizer",
+    "Recurrence Rule",
+    "Deleted",
+    "Calendar ID",
+    "Event ID",
+    "Parse Note",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1767265200,
+      1767268800,
+      "America/New_York",
+      "0",
+      "Dentist",
+      "Bring the X-ray\nand the referral",
+      "Main St 100",
+      "test.user@example.com",
+      "NULL",
+      "0",
+      "1",
+      "5",
+      "",
+      1
+    ],
+    [
+      1767358800,
+      "",
+      "UTC",
+      "0",
+      "Weekly\nsync",
+      "",
+      "",
+      "test.user@example.com",
+      "FREQ=WEEKLY;BYDAY=MO",
+      "0",
+      "1",
+      "6",
+      "",
+      3
+    ],
+    [
+      1767398400,
+      1767484800,
+      "UTC",
+      "1",
+      "Holiday",
+      "NULL",
+      "NULL",
+      "holidays@example.com",
+      "NULL",
+      "1",
+      "2",
+      "7",
+      "",
+      5
+    ]
+  ]
+}

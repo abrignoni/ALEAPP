@@ -61,10 +61,9 @@ class MmsJoinTest(unittest.TestCase):
         mms, addr = self.write('mms.txt', MMS), self.write('mms_addr.txt', ADDR)
         rows, sources = self.rows('mms', mms, addr)
         self.assertEqual(sources, [mms, addr])
-        self.assertTrue(all(row['Source File'].endswith('mms.txt') for row in rows))
-        rows, sources = self.rows('mms_addr', addr, mms)
+        self.assertEqual(list(rows[0])[-1], 'Source Line')
+        _rows, sources = self.rows('mms_addr', addr, mms)
         self.assertEqual(sources, [addr, mms])
-        self.assertTrue(all(row['Source File'].endswith('mms_addr.txt') for row in rows))
 
     def test_empty_and_null_keys_are_not_matched(self):
         mms, addr = self.write('mms.txt', MMS), self.write('mms_addr.txt', ADDR)
@@ -339,7 +338,7 @@ class AlexPrfsTest(unittest.TestCase):
         _headers, rows, _sources = contentQuery._read(StubContext(self.folder.name, txt), 'sms')  # pylint: disable=protected-access
         self.assertEqual(len(rows), 1)
         _headers, rows, _sources = contentQuery._read(StubContext(self.folder.name, txt), 'mms')  # pylint: disable=protected-access
-        self.assertIn(contentQuery.NOTE_ADDRESSES_ABSENT, rows[0][-3])  # Parse Note
+        self.assertIn(contentQuery.NOTE_ADDRESSES_ABSENT, rows[0][-2])  # Parse Note
 
 
 if __name__ == '__main__':
