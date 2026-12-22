@@ -130,6 +130,24 @@ class CallNotesTest(unittest.TestCase):
             rows, _source = self._run(callTranscription.google_dialer_call_notes)
         self.assertEqual([('call-1', 'ref:one.wav'), (None, '')], [(row['Call ID'], row['Recording']) for row in rows])
 
+    def test_live_and_rollback_calls_keep_their_own_recording(self):
+        for prefix, audio in (('data/user/10', b'live'), ('data/misc_ce/10/rollback/77', b'before the update')):
+            _database(self.root / prefix / FILES / 'fermat.db')
+            self._write(f'{prefix}/{FILES}/fermat_files/one.wav', audio)
+            self._write(f'{prefix}/{FILES}/fermat_files/left.wav', audio)
+        db = sqlite3.connect(self.root / 'data/user/10' / FILES / 'fermat.db')
+        db.execute('DELETE FROM fermat_data WHERE callId IS NULL')
+        db.commit()
+        db.close()
+        with patch.object(callTranscription, 'check_in_media',
+                          side_effect=lambda path, name: f'{name}: {Path(path).read_bytes().decode()}'):
+            rows, _source = self._run(callTranscription.google_dialer_call_notes)
+        self.assertEqual(
+            [(None, '', ''), (None, '', 'left.wav: before the update'), (None, '10', 'left.wav: live'),
+             ('call-1', '', 'one.wav: before the update'), ('call-1', '10', 'one.wav: live')],
+            sorted(((row['Call ID'], row['Android User'], row['Recording']) for row in rows),
+                   key=lambda row: (row[0] or '', *row[1:])))
+
     def test_recordings_no_record_names(self):
         self._write(f'data/data/{FILES}/fermat_files/left.wav', b'left')
         self._write(f'data/user/0/{FILES}/fermat_files/left.wav', b'left, longer')

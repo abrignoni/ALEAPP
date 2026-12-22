@@ -50,11 +50,11 @@ __artifacts_v2__ = {
                  "and shown to the whole second. The summary is text the app generated, not a record of what "
                  "was said. Audio Files gives each recorded path with its stored source type (the app's code "
                  "writes down link, up link, or down and up link) and its length from durationMs, read as "
-                 "milliseconds. Recording holds the audio files present in the extraction, matched by Android "
-                 "user and file name in the fermat_files folder. A file there that no record names, other than "
-                 "a .pb file, has its own row with only Recording, its file name in Audio Files and Android "
-                 "User filled. No column of this database is named for a phone number; Call ID is the stored "
-                 "callId and its link to the call log was not established. The call actions blob "
+                 "milliseconds. Recording holds the audio files present in the extraction, matched by file "
+                 "name in the fermat_files folder beside the database. A file there that no record names, "
+                 "other than a .pb file, has its own row with only Recording, its file name in Audio Files and "
+                 "Android User filled. No column of this database is named for a phone number; Call ID is the "
+                 "stored callId and its link to the call log was not established. The call actions blob "
                  "(duplexCallActions in fermat_call_actions_state) is not decoded and not reported, and was "
                  "not examined for a number. The three listed images hold the database with no rows in these "
                  "tables (each file is in WAL mode and the image holds no -wal file for it), so the fields "
@@ -78,7 +78,7 @@ from pathlib import PurePosixPath
 
 from google.protobuf.message import DecodeError
 
-from scripts.artifacts.storagePathViews import android_user, snapshot_key, union_view_rows, unique_files, user_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, union_view_rows, unique_files, user_files
 from scripts.ilapfuncs import (artifact_processor, check_in_media, convert_unix_ts_to_utc, decode_protobuf,
                                does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
 
@@ -146,17 +146,6 @@ def _by_call(context, path, table, columns):
     return rows
 
 
-def _recording_key(relative, name):
-    """(Android user, file name), with a rollback copy's file under the user it belongs to.
-
-    unique_files leaves out a rollback recording that matches the live one, so a call read
-    from a rollback database has to find the live file.
-    """
-    live = snapshot_key(relative)
-    user = live.split('\x00')[1].split(':')[1] if live else android_user(relative)
-    return user, _file_name(name)
-
-
 def _media(staged, name):
     """The media references of the staged copies of one recording that could be registered."""
     references = (check_in_media(path, name) for path in staged)
@@ -171,16 +160,19 @@ def _audio_text(path, side, duration):
 @artifact_processor
 def google_dialer_call_notes(context):
     file_rows = []
-    recordings = {}
+    recordings = {}  # {path with its storage view normalized: [staged files]}
     named = set()
-    for file_found in unique_files(context, keep_differing_views=True):
-        relative = _posix(context.get_relative_path(file_found))
+    omitted = {}  # {rollback copy left out: the identical live file kept for it}
+    kept = unique_files(context, keep_differing_views=True, snapshot_copies=omitted)
+    for stored, staged in [(path, path) for path in kept] + list(omitted.items()):
+        relative = _posix(context.get_relative_path(stored))
         if '/fermat_files/' in relative and not relative.endswith('.pb'):
-            recordings.setdefault(_recording_key(relative, relative), []).append(file_found)
+            recordings.setdefault(canonical_path(relative)[0], []).append(staged)
 
     for path, user in user_files(context, 'fermat.db', keep_differing_views=True):
         copy_rows = []
         file_rows.append((path, copy_rows))
+        folder = canonical_path(context.get_relative_path(path))[0].rsplit('/', 1)[0] + '/fermat_files/'
         summaries = _by_call(context, path, 'fermat_summary_state', 'summary')
         audio = _by_call(context, path, 'fermat_audio', 'audioFilePath, audioSourceType, durationMs')
         transcripts = _by_call(context, path, 'fermat_transcription_state', 'transcriptionPath')
@@ -188,9 +180,9 @@ def google_dialer_call_notes(context):
         for created, ended, call_id in _records(context, path, 'fermat_data', query):
             media = []
             for audio_path, _side, _duration in audio.get(created, []):
-                key = _recording_key(context.get_relative_path(path), audio_path)
-                named.add(key)
-                media.extend(_media(recordings.get(key, ()), key[1]))
+                staged = recordings.get(folder + _file_name(audio_path), ())
+                named.update(staged)
+                media.extend(_media(staged, _file_name(audio_path)))
             copy_rows.append((
                 convert_unix_ts_to_utc(created) or '', convert_unix_ts_to_utc(ended) or '',
                 '\n\n'.join(text for (text,) in summaries.get(created, []) if text),
@@ -200,11 +192,11 @@ def google_dialer_call_notes(context):
 
     data_list = union_view_rows(context, file_rows)
     sources = [path for path, _rows in file_rows]
-    for key, staged in recordings.items():
-        if key not in named:
-            user, name = key
-            sources.extend(staged)
-            data_list.extend(('', '', '', reference, name, '', None, user) for reference in _media(staged, name))
+    for staged in dict.fromkeys(path for paths in recordings.values() for path in paths):
+        if staged not in named:
+            sources.append(staged)
+            name, user = _file_name(staged), android_user(context.get_relative_path(staged))
+            data_list.extend(('', '', '', reference, name, '', None, user) for reference in _media([staged], name))
 
     data_headers = (
         ('Call Created (record key)', 'datetime'), ('Call Ended', 'datetime'), 'Summary', ('Recording', 'media'),
