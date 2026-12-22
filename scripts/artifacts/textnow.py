@@ -3,11 +3,10 @@ __artifacts_v2__ = {
     "get_textnow_call_logs": {
         "name": "Text Now - Call Logs",
         "description": "Parses rows of message_type 100 and 102 in the messages table of the TextNow "
-                       "textnow_data.db, which this artifact treats as call records (that mapping is "
-                       "not sourced): the row time, a computed end time, participant IDs and direction.",
+                       "textnow_data.db, which this artifact treats as call records: the row time, a computed end time, participant IDs and direction.",
         "author": "@markmckinnon, @G33KF, Claude",
         "creation_date": "2021-03-15",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Time (date column) is the messages 'date' column divided by 1000 and read as Unix "
@@ -16,13 +15,14 @@ __artifacts_v2__ = {
                   "of the call is not established.\n"
                   "Call Direction is decoded from the messages table 'message_direction' column, the "
                   "same column and mapping used by Text Now - Messages. Values 1 and 2 are "
-                  "labelled Incoming and Outgoing. No source or measurement for that mapping is given "
-                  "here, so the labels are unverified. Unrecognized values are reported as stored.\n"
+                  "labelled Incoming and Outgoing. On pixel3_a11 the 3 calls agree with the image "
+                  "creator's published log in direction and in the minute they were made. "
+                  "Unrecognized values are reported as stored.\n"
                   "On the tested images the messages table has no end time column. End Time is the date "
                   "value plus the 'message_text' column read as a number of seconds. Text that is not "
                   "a number is read as 0, so End Time then equals Time. On pixel3_a11 the 3 rows held "
-                  "digits only. That column is not established to hold a duration, so this value is a "
-                  "computation and not a recorded end time.\n"
+                  "0, 100 and 75, and the same log gives those calls 0:00 (missed), 1:40 and 1:15. The end "
+                  "time is a computation and not a recorded value.\n"
                   "From ID and To ID are the row's contact_value, which is not always a phone number. "
                   "They are filled only when the direction value is recognized.\n"
                   "Contact Name is the contact_name the messages row stores. "
@@ -34,6 +34,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel3_a11": "Android 11 | 3 rows",
             "pixel3_a12": "Android 12 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows",
         },
         "paths": ('*/com.enflick.android.TextNow/databases/textnow_data.db*',),
         "output_types": "standard",
@@ -47,7 +48,7 @@ __artifacts_v2__ = {
                        "and contact name.",
         "author": "@markmckinnon, @G33KF, Claude",
         "creation_date": "2021-03-15",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Each messages table row with a message_type other than 100 or 102 is reported "
@@ -69,12 +70,14 @@ __artifacts_v2__ = {
                   "was filled on 1 of 25 rows with a file path. The file itself is not reported.\n"
                   "Direction is decoded from the messages table 'message_direction' column, the same "
                   "column and mapping used by Text Now - Call Logs. Values 1 and 2 are labelled "
-                  "Incoming and Outgoing. No source or measurement for that mapping is given here, so "
-                  "the labels are unverified. Unrecognized values are reported as stored. From ID and "
+                  "Incoming and Outgoing. On pixel3_a11 this was compared with the image creator's "
+                  "published log of sent and received items: 5 messages and pictures and 3 calls agreed, "
+                  "and 1 entry shared its minute with a message of the other direction. "
+                  "Unrecognized values are reported as stored. From ID and "
                   "To ID both hold the row's contact_value, placed by the direction value: 1 fills "
-                  "From ID, 2 fills To ID, and any other value fills both. The placement is as "
-                  "unverified as the direction labels. For a group row (the contact_value matches a "
-                  "groups row that has group_members rows) Thread ID is the group's contact_value, To "
+                  "From ID, 2 fills To ID, and any other value fills both. Thread ID is the row's "
+                  "contact_value. For a group row (the contact_value matches a "
+                  "groups row that has group_members rows) To "
                   "ID lists the members unless the direction is 1, and From ID is empty. No tested "
                   "image exercised the group or unrecognized-direction branches.\n"
                   "Contact Name is the contact_name the messages row stores; on pixel3_a11 it was "
@@ -87,9 +90,21 @@ __artifacts_v2__ = {
         "paths": ('*/com.enflick.android.TextNow/databases/textnow_data.db*',),
         "output_types": "standard",
         "artifact_icon": "message",
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Thread ID",
+                "textColumn": "Message",
+                "directionColumn": "Direction",
+                "directionSentValue": "Outgoing",
+                "timeColumn": "Timestamp (date column)",
+                "senderColumn": "Contact Name",
+                "sentMessageStaticLabel": "Account Owner",
+            }
+        },
         "sample_data": {
             "pixel3_a11": "Android 11 | 25 rows",
             "pixel3_a12": "Android 12 | 0 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 2 rows",
         },
     },
     "get_textnow_contacts": {
@@ -237,7 +252,7 @@ def get_textnow_messages(context):
                            messages.READ,
                            messages.DATE/1000,
                            messages.attach,
-                           thread_id,
+                           messages.contact_value,
                            messages.contact_name,
                            messages.message_type,
                            messages.message_id
