@@ -183,7 +183,7 @@ import hashlib
 import os
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import android_user, shared_storage_files, unique_files
+from scripts.artifacts.storagePathViews import android_user, app_folders, shared_storage_files, unique_files
 from scripts.ilapfuncs import (
     artifact_processor, check_in_media, logfunc, null_absent_columns, open_sqlite_db_readonly)
 
@@ -237,27 +237,32 @@ def get_textnow_call_logs(context):
     return data_headers, data_list, '\n'.join(source_paths)
 
 
+_PACKAGE = 'com.enflick.android.TextNow'
+
+
 def _image_cache(context):
-    """{(Android user, file name): path} of the app's Glide image cache."""
+    """{(app folder, file name): path} of the app's Glide image cache."""
     index = {}
     for path in unique_files(context):
         relative = context.get_relative_path(path).replace('\\', '/')
         if '/com.enflick.android.TextNow/cache/image_manager_disk_cache/' in '/' + relative:
-            index[(android_user(relative), os.path.basename(relative))] = str(path)
+            index[(app_folders(relative, _PACKAGE)[0], os.path.basename(relative))] = str(path)
     return index
 
 
-def _message_media(context, user, attach, text, cached):
+def _message_media(context, folders, attach, text, cached):
     """(media reference, what linked it) for the file a message records."""
     for path in shared_storage_files(context, attach):
         reference = check_in_media(path, os.path.basename(path))
         if reference:
             return reference, 'Attachment path'
     if str(text or '').startswith(('http://', 'https://')):
-        path = cached.get((user, hashlib.sha256(text.encode('utf-8')).hexdigest() + '.0'))
-        reference = check_in_media(path, 'TextNow cached image') if path else None
-        if reference:
-            return reference, 'Image cache (message link)'
+        name = hashlib.sha256(text.encode('utf-8')).hexdigest() + '.0'
+        for folder in folders:
+            path = cached.get((folder, name))
+            reference = check_in_media(path, 'TextNow cached image') if path else None
+            if reference:
+                return reference, 'Image cache (message link)'
     return '', ''
 
 
@@ -270,6 +275,7 @@ def get_textnow_messages(context):
         file_name = str(file_found)
         if file_name.endswith('textnow_data.db'):
             user = android_user(context.get_relative_path(file_found))
+            folders = app_folders(context.get_relative_path(file_found), _PACKAGE)
             db = open_sqlite_db_readonly(file_found)
             cursor = db.cursor()
             try:
@@ -318,7 +324,7 @@ def get_textnow_messages(context):
             for row in all_rows:
                 sendtime = datetime.datetime.fromtimestamp(int(row[5]), datetime.timezone.utc)
 
-                media, linked_by = _message_media(context, user, row[6], row[3], cached)
+                media, linked_by = _message_media(context, folders, row[6], row[3], cached)
                 data_list.append((sendtime, row[2], row[8], row[3], media, row[7], f'{user}:{row[7]}',
                                   row[0], row[1], row[4], row[6], linked_by,
                                   row[9], row[10]))

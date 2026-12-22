@@ -140,6 +140,20 @@ class ChatMedia(unittest.TestCase):
         self.assertEqual(column(result, 'Android User'), ['0'])
         self.assertEqual(column(result, 'Recorded In'), ['messages.photo_url'])
 
+    def test_groupme_rollback_snapshot(self):
+        self.groupme('data/data')
+        self.groupme('data/misc_ce/0/rollback/5')
+        database(self.root / 'data/misc_ce/0/rollback/5/com.groupme.android/databases/groupme.db',
+                 'DELETE FROM messages WHERE created_at = 3')
+        shared = self.cache(0, URL)
+        old = put(self.root / 'data/misc_ce/0/rollback/5/com.groupme.android/cache/groupme_image_cache' / shared.name, JPEG)
+        result = groupMe.get_groupMe_chat.__wrapped__(self.context)
+        self.assertEqual(sorted(value for value in column(result, 'Picture') if value), sorted([f'file:{shared}', f'file:{old}']))
+        self.assertEqual(len(groupMe.groupme_cached_images.__wrapped__(self.context)[1]), 2)
+        old.unlink()
+        result = groupMe.get_groupMe_chat.__wrapped__(self.context)
+        self.assertEqual([value for value in column(result, 'Picture') if value], [f'file:{shared}'] * 2)
+
     # TextNow
 
     def textnow(self, attach='', text=''):
@@ -157,6 +171,13 @@ class ChatMedia(unittest.TestCase):
         picture = put(self.root / 'data/media/0/Download/a [1].jpg', JPEG)
         self.assertEqual(self.textnow(attach='/storage/emulated/0/Download/a [1].jpg'),
                          [f'file:{picture}', 'Attachment path'])
+
+    def test_textnow_attachment_staged_under_another_name(self):
+        staged = str(put(self.root / 'data/media/0/Download/picture_1.jpg', JPEG))
+        seeker = SimpleNamespace(search=lambda pattern: [staged], file_infos={
+            staged: SimpleNamespace(source_path='data/media/0/Download/Picture.jpg')})
+        self.context.get_seeker = lambda: seeker
+        self.assertEqual(self.textnow(attach='/storage/emulated/0/Download/Picture.jpg')[0], f'file:{staged}')
 
     def test_textnow_link_in_the_image_cache(self):
         name = hashlib.sha256(URL.encode()).hexdigest() + '.0'

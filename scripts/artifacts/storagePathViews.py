@@ -347,9 +347,23 @@ def shared_storage_files(context, recorded):
         return []
     user, below = match.groups()
     ends = (f'/media/{user}/{below}', f'/emulated/{user}/{below}')
-    found = context.get_seeker().search(f'*/{user}/{glob.escape(below)}') or []
-    return sorted({str(path) for path in found if os.path.isfile(str(path))
-                   and ('/' + str(context.get_relative_path(path)).replace('\\', '/')).endswith(ends)})
+    seeker = context.get_seeker()
+    found = seeker.search(f'*/{user}/{glob.escape(below)}') or []
+    # The staged name can differ from the evidence name, so the seeker's own record comes first.
+    infos = getattr(seeker, 'file_infos', None) or {}
+
+    def evidence_path(path):
+        recorded_path = getattr(infos.get(path), 'source_path', None) or context.get_relative_path(path)
+        return '/' + str(recorded_path).replace('\\', '/')
+
+    return sorted({str(path) for path in found if os.path.isfile(str(path)) and evidence_path(path).endswith(ends)})
+
+
+def app_folders(relative_path, package):
+    """Where to look for an app's other files, given one of them: its own data folder, the same for
+    every storage view, then the live folder when the file is in a rollback snapshot."""
+    keys = (canonical_path(relative_path)[0], snapshot_key(relative_path))
+    return tuple(key.split(f'/{package}/')[0] for key in keys if key)
 
 
 def user_files(context, name, files=None, keep_differing_views=False):

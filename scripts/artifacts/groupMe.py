@@ -195,7 +195,7 @@ from pathlib import Path
 
 from scripts.artifacts.FCMQueuedMessagesGroupMe import _RENDITIONS, _java_string_hash_code
 from scripts.artifacts.TorBrowser import _file_times, _utc
-from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
+from scripts.artifacts.storagePathViews import android_user, app_folders, canonical_path, snapshot_key, unique_files
 from scripts.ilapfuncs import (
     artifact_processor, check_in_media, does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
 from scripts.mmkv_parser import MMKVError, read_dict
@@ -221,15 +221,30 @@ def _app_folder(context, path):
     return canonical_path(context.get_relative_path(path))[0].split('/com.groupme.android/')[0]
 
 
+def _user(relative_path):
+    """The Android user of an app file, also when it sits in a rollback snapshot."""
+    snapshot = snapshot_key(relative_path)
+    return snapshot.split('\x00')[1].split(':')[1] if snapshot else android_user(relative_path)
+
+
+def _cache_places(context, store_path):
+    """Where the pictures of one groupme.db are kept: its own app folder, then its user's shared storage."""
+    relative = context.get_relative_path(store_path)
+    return *app_folders(relative, 'com.groupme.android'), f'shared {_user(relative)}'
+
+
 def _cached_images(context):
-    """{(Android user, entry name): path} of the image cache, in shared storage or the app folder."""
+    """{(place, entry name): (Android user, path)} of the image cache, in shared storage or the app folder."""
     index = {}
     for path in unique_files(context):
         relative = '/' + context.get_relative_path(path).replace('\\', '/')
         folder, _, name = relative.rpartition('/')
         if folder.endswith('/com.groupme.android/cache/groupme_image_cache') and _CACHE_ENTRY.match(name):
             shared = _SHARED_USER.search(relative)
-            index.setdefault((shared.group(1) if shared else android_user(relative), name), str(path))
+            if shared:
+                index.setdefault((f'shared {shared.group(1)}', name), (shared.group(1), str(path)))
+            else:
+                index.setdefault((_app_folder(context, path), name), (_user(relative), str(path)))
     return index
 
 
@@ -239,14 +254,15 @@ def _cache_names(url, rendition):
     return f'{key}0', f'{key}.0'
 
 
-def _picture(url, user, cached):
+def _picture(url, places, cached):
     """The cached copy of a message's picture, the full address before its smaller renditions."""
     for rendition in _RENDITIONS if url else ():
         for name in _cache_names(url, rendition):
-            path = cached.get((user, name))
-            reference = check_in_media(path, 'GroupMe picture' + rendition) if path else None
-            if reference:
-                return reference
+            for place in places:
+                path = cached.get((place, name), ('', None))[1]
+                reference = check_in_media(path, 'GroupMe picture' + rendition) if path else None
+                if reference:
+                    return reference
     return ''
 
 
@@ -361,6 +377,7 @@ def get_groupMe_chat(context):
     for source_path in store_paths:
         source_file = context.get_relative_path(source_path)
         user = android_user(source_file)
+        places = _cache_places(context, source_path)
         entries, account_path = accounts.get(_app_folder(context, source_path), ({}, None))
         owner = str(entries.get(ACCOUNT_KEY + 'USER_ID', ''))
         source_paths.extend(path for path in (source_path, account_path) if path)
@@ -372,7 +389,7 @@ def get_groupMe_chat(context):
             if owner and row[20] == 0:
                 direction = 'Outgoing' if str(row[19]) == owner else 'Incoming'
             data_list.append((_sec_to_utc(row[0]), _sec_to_utc(row[1]), direction, row[3], row[22] or chats.get(row[21]) or row[21],
-                              row[9], _picture(row[10], user, cached), row[2], row[4], row[5], row[6], row[7], row[8], row[10], row[11], row[12],
+                              row[9], _picture(row[10], places, cached), row[2], row[4], row[5], row[6], row[7], row[8], row[10], row[11], row[12],
                               row[13], row[14], row[15], row[16], row[17], row[18],
                               f'{user}:{row[21]}', row[21], source_file))
 
@@ -418,24 +435,25 @@ def groupme_cached_images(context):
     named = {}
     source_paths = []
     for source_path in _store_paths(context):
-        user = android_user(context.get_relative_path(source_path))
+        places = _cache_places(context, source_path)
         try:
             recorded = _recorded_urls(source_path)
         except sqlite3.DatabaseError as ex:
             logfunc(f'GroupMe: {context.get_relative_path(source_path)} not read: {ex}')
             continue
         source_paths.append(source_path)
-        for url, places in recorded.items():
+        for url, columns in recorded.items():
             for rendition in _RENDITIONS:
                 for name in _cache_names(url, rendition):
-                    named.setdefault((user, name), (url, rendition, places))
+                    for place in places:
+                        named.setdefault((place, name), (url, rendition, columns))
 
     data_list = []
-    for (user, name), path in sorted(_cached_images(context).items()):
-        url, rendition, places = named.get((user, name), ('', '', []))
+    for (place, name), (user, path) in sorted(_cached_images(context).items()):
+        url, rendition, columns = named.get((place, name), ('', '', []))
         modified, no_zone = _file_times(context.get_seeker(), path)
         data_list.append((_utc(modified), no_zone, check_in_media(path, 'GroupMe cached image') or '',
-                          ', '.join(places), url, rendition, name, user))
+                          ', '.join(columns), url, rendition, name, user))
         source_paths.append(path)
 
     data_headers = (('File Modified', 'datetime'), 'Modified (no zone, as stored)', ('Image', 'media'),
