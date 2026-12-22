@@ -1,17 +1,18 @@
+import os
+import re
+import sqlite3
 from datetime import datetime, timezone
 
-from scripts.ilapfuncs import (
-    artifact_processor,
-    open_sqlite_db_readonly
-)
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 __artifacts_v2__ = {
     "deepseek_chat_info": {
         "name": "Deepseek Chat Info",
         "description": "Deepseek chat sessions from the chat_session_list table, with each session's updated_at value",
-        "author": "RicardoBentoSantos, @AlexisBrignoni, Codex",
+        "author": "RicardoBentoSantos, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-05-24",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": (
@@ -19,85 +20,61 @@ __artifacts_v2__ = {
             "updated_at marks are this parser's reading and have not been checked against a source or data: no "
             "registered corpus holds this database (20 zip listings and 24 tar indexes checked "
             "on 2026-10-04). The updated_at (as stored) column shows the value the database "
-            "holds, unchanged. Timestamp is blank when updated_at is empty, zero, or cannot be "
-            "read as Unix seconds."
+            "holds, as text. Timestamp is blank when updated_at is empty, zero, or cannot be "
+            "read as Unix seconds. When an extraction holds the same database under more than one storage path and "
+            "the copies differ, each is read and a row they share is reported once. A copy in a rollback folder is read "
+            "as a file of its own. Android User is taken from the folder the database sits in (data/data is user 0) and is "
+            "blank when that names no user."
         ),
-        "paths": ('*/data/com.deepseek.chat/databases/deepseek_chat_*.db*'),
+        "paths": ('*/com.deepseek.chat/databases/deepseek_chat_*.db*',),
         "output_types": ["html", "lava", "tsv"],
         "artifact_icon": "message-circle"
     }
 }
 
+CHAT_DATABASE = re.compile(r'^deepseek_chat_.*\.db$')
+
+
+def utc_seconds(value):
+    """Unix seconds as a UTC time, or blank when there is none or it cannot be read as one."""
+    try:
+        seconds = float(value)
+        return datetime.fromtimestamp(seconds, timezone.utc) if seconds else ''
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ''
+
+
+def read_databases(context, name, reader):
+    """(rows, source paths): reader(db) for every copy of the databases whose file name matches, each row with
+    the Android user added. A database that fails is logged and the others are still read."""
+    file_rows = []
+    for path in unique_files(context, keep_differing_views=True):
+        path = str(path)
+        if not name.match(os.path.basename(path)):
+            continue
+        relative = context.get_relative_path(path)
+        db = open_sqlite_db_readonly(path)
+        if db is None:
+            continue
+        rows = []
+        try:
+            for row in reader(db):
+                rows.append((*row, android_user(relative)))
+        except sqlite3.Error as error:
+            logfunc(f'Deepseek: could not read all of {relative}: {error}')
+        finally:
+            db.close()
+        file_rows.append((path, rows))
+    return union_view_rows(context, file_rows), '\n'.join(path for path, _rows in file_rows)
+
+
+def _sessions(db):
+    for chat, title, updated in db.execute('SELECT id, title, updated_at FROM chat_session_list'):
+        yield utc_seconds(updated), chat, title, '' if updated is None else str(updated)
+
 
 @artifact_processor
 def deepseek_chat_info(context):
-    files_found = context.get_files_found()
-
-    data_list = []
-    source_path = ""
-
-    query = """
-    SELECT
-        id,
-        title,
-        updated_at
-    FROM
-        chat_session_list
-    """
-
-    data_headers = (
-        ('Timestamp', 'datetime'),
-        'Chat ID',
-        'Title',
-        'updated_at (as stored)'
-    )
-
-    for source_path in files_found:
-
-        db = open_sqlite_db_readonly(source_path)
-
-        if db is None:
-            continue
-
-        try:
-
-            cursor = db.cursor()
-            cursor.execute(query)
-
-            all_rows = cursor.fetchall()
-
-            for row in all_rows:
-
-                chat_id, title, updated_at = row
-
-                lava_timestamp = None
-                updated_at_stored = '' if updated_at is None else str(updated_at)
-
-                if updated_at:
-
-                    try:
-
-                        ts = float(updated_at)
-
-                        datetime.fromtimestamp(ts, tz=timezone.utc)
-
-                        lava_timestamp = ts
-
-                    except Exception:  # pylint: disable=broad-exception-caught
-
-                        lava_timestamp = None
-
-                data_list.append((
-                    lava_timestamp,
-                    chat_id,
-                    title,
-                    updated_at_stored
-                ))
-
-        except Exception as e:  # pylint: disable=broad-exception-caught
-            print(f"Error processing {source_path}: {e}")
-
-        finally:
-            db.close()
-
+    data_headers = (('Timestamp', 'datetime'), 'Chat ID', 'Title', 'updated_at (as stored)', 'Android User')
+    data_list, source_path = read_databases(context, CHAT_DATABASE, _sessions)
     return data_headers, data_list, source_path

@@ -5,10 +5,14 @@ __artifacts_v2__ = {
                        "search date text each row stores.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Travel & Vehicles",
-        "notes": "One row per row of the TBL_TRACK_SHIPMENT table. Airway Bill is the "
+        "notes": "One row per row of the TBL_TRACK_SHIPMENT table. When an extraction "
+                 "holds the same database under more than one storage path and the copies differ, each "
+                 "is read and a row they share is reported once. A copy in a rollback folder is read "
+                 "as a file of its own. Android User is taken from the folder the database sits in and "
+                 "is blank when that names no user. Airway Bill is the "
                  "airWayBill column and Search Date is the search_date column, as stored; what "
                  "action writes a row was not established beyond the table and column names. "
                  "User ID (user_id) is the user_id column, as stored; one of the two rows on "
@@ -31,10 +35,14 @@ __artifacts_v2__ = {
                        "notification and language settings each row stores.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Travel & Vehicles",
-        "notes": "One row per row of the TBL_USERSETTING table. Setting Row ID (_id) is the "
+        "notes": "One row per row of the TBL_USERSETTING table. When an extraction "
+                 "holds the same database under more than one storage path and the copies differ, each "
+                 "is read and a row they share is reported once. A copy in a rollback folder is read "
+                 "as a file of its own. Android User is taken from the folder the database sits in and "
+                 "is blank when that names no user. Setting Row ID (_id) is the "
                  "_id column of that row, as stored; whether it identifies an account, and "
                  "whether it equals the user_id on the tracked "
                  "shipment rows, was not established. Language and the notification flags are "
@@ -50,21 +58,13 @@ __artifacts_v2__ = {
     },
 }
 
-import os
-
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
 
 
 def _text(value):
     '''A stored value as text, with a stored null read as absent.'''
     return '' if value is None else str(value)
-
-
-def _databases(context):
-    '''Every DHL database in the extraction, duplicate storage views collapsed.'''
-    return [str(f) for f in unique_files(context)
-            if os.path.basename(str(f)) == 'dhledb.db']
 
 
 def _rows(path, statement):
@@ -78,53 +78,50 @@ def _rows(path, statement):
 
 @artifact_processor
 def dhl_tracked_shipments(context):
-    data_list = []
-    source_files = []
-
-    for path in _databases(context):
-        relative = context.get_relative_path(path)
+    file_rows = []
+    for path, user in user_files(context, 'dhledb.db', keep_differing_views=True):
+        rows = []
         for user_id, airway_bill, search_date in _rows(
                 path, 'SELECT user_id, airWayBill, search_date FROM TBL_TRACK_SHIPMENT'):
-            source_files.append(relative)
-            data_list.append((
+            rows.append((
                 _text(search_date),
                 _text(airway_bill),
                 _text(user_id),
-                relative,
+                user,
             ))
-
+        file_rows.append((path, rows))
+    data_list = union_view_rows(context, file_rows)
     data_list.sort(key=lambda r: (str(r[0]), str(r[1])), reverse=True)
 
     data_headers = (
         'Search Date',
         'Airway Bill',
         'User ID (user_id)',
-        'Source File',
+        'Android User',
     )
-    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)
 
 
 @artifact_processor
 def dhl_account(context):
-    data_list = []
-    source_files = []
-
-    for path in _databases(context):
-        relative = context.get_relative_path(path)
+    file_rows = []
+    for path, user in user_files(context, 'dhledb.db', keep_differing_views=True):
+        rows = []
         for row in _rows(path, '''
                 SELECT _id, languageCd, notifyShipment, notifyPromotion,
                        notifyInfo
                 FROM TBL_USERSETTING'''):
             identifier, language, notify_shipment, notify_promo, notify_info = row
-            source_files.append(relative)
-            data_list.append((
+            rows.append((
                 _text(identifier),
                 _text(language),
                 _text(notify_shipment),
                 _text(notify_promo),
                 _text(notify_info),
-                relative,
+                user,
             ))
+        file_rows.append((path, rows))
+    data_list = union_view_rows(context, file_rows)
 
     data_headers = (
         'Setting Row ID (_id)',
@@ -132,6 +129,6 @@ def dhl_account(context):
         'Notify Shipment (as stored)',
         'Notify Promotion (as stored)',
         'Notify Info (as stored)',
-        'Source File',
+        'Android User',
     )
-    return data_headers, data_list, '\n'.join(sorted(set(source_files)))
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)

@@ -83,7 +83,7 @@ __artifacts_v2__ = {
                        "with dates read as milliseconds.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from ALEX raw text output only (content_provider_<serial>/sms/sms.txt, or "
@@ -121,7 +121,8 @@ __artifacts_v2__ = {
                  "provider returned to the shell user when the tool ran; deleted records are not in the output. "
                  "Columns not listed here are not shown (Content Query Files lists the columns of each file), and a "
                  "listed column that a device does not print is blank and named in the log. Source Line is the line "
-                 "of the file where the row starts. Evidence tier: source-verified and tested on synthetic files "
+                 "of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence tier: source-verified and tested on synthetic files "
                  "only.",
         "paths": ('*/content_provider_*/sms/sms.txt', '*/extra/content_provider/sms/sms.txt'),
         "output_types": "standard",
@@ -139,7 +140,7 @@ __artifacts_v2__ = {
                        "printed, with dates read as seconds.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from ALEX raw text output only (content_provider_<serial>/mms/mms.txt, or "
@@ -166,7 +167,7 @@ __artifacts_v2__ = {
                  "none says 'addresses unknown' with the reason. A message row whose _id is "
                  "empty or the text NULL is not matched and says 'addresses unknown'; address rows whose msg_id is "
                  "empty or NULL are not matched to any message. The report's source list names mms_addr.txt next to "
-                 "mms.txt; Source File and Source Line stay those of the message row. The "
+                 "mms.txt; Source Line stays that of the message row. The "
                  "parts of each message are in MMS Parts (content query), keyed by its _id. Date and Date Sent: the "
                  "provider contract gives the type INTEGER (long) and no unit (Telephony.BaseMmsColumns.DATE and "
                  "DATE_SENT, https://developer.android.com/reference/android/provider/Telephony.BaseMmsColumns#DATE). "
@@ -198,7 +199,8 @@ __artifacts_v2__ = {
                  "provider returned to the shell user when the tool ran; deleted records are not in the output. "
                  "Columns not listed here are not shown (Content Query Files lists the columns of each file), and a "
                  "listed column that a device does not print is blank and named in the log. Source Line is the line "
-                 "of the file where the row starts. Evidence tier: source-verified and tested on synthetic files "
+                 "of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence tier: source-verified and tested on synthetic files "
                  "only.",
         "paths": ('*/content_provider_*/mms/mms.txt', '*/extra/content_provider/mms/mms.txt',
                   '*/content_provider_*/mms/mms_addr.txt', '*/extra/content_provider/mms/mms_addr.txt'),
@@ -217,7 +219,7 @@ __artifacts_v2__ = {
                        "as printed, with the PduHeaders name of each address type.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from ALEX raw text output only (content_provider_<serial>/mms/mms_addr.txt, or "
@@ -239,7 +241,7 @@ __artifacts_v2__ = {
                  "full list (a provider error, rows followed by an error, rows that could not be split, an empty or "
                  "unrecognised file, a file that could not be read, or rows that print no _id column) and holds no "
                  "row with that _id. The report's source list names mms.txt next to "
-                 "mms_addr.txt; Source File and Source Line stay those of the address row. The same addresses are "
+                 "mms_addr.txt; Source Line stays that of the address row. The same addresses are "
                  "shown on the message rows of MMS (content query) as From, To, Cc and Bcc. ALEX up to commit "
                  "8f27e7a (prosch88/ALEX) writes no file when the output holds 'No result found' or "
                  "another of its four error strings anywhere, including inside a value; from ed3d41eb (2026-11-25) it "
@@ -256,7 +258,8 @@ __artifacts_v2__ = {
                  "row where a value holds ', <name>=' for a name of that list (the split may be off there) and a row "
                  "that could not be split. Columns not listed here are not shown (Content Query Files lists the "
                  "columns of each file), and a listed column that a device does not print is blank and named in the "
-                 "log. Source Line is the line of the file where the row starts. Evidence tier: source-verified and "
+                 "log. Source Line is the line of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence tier: source-verified and "
                  "tested on synthetic files only.",
         "paths": ('*/content_provider_*/mms/mms_addr.txt', '*/extra/content_provider/mms/mms_addr.txt',
                   '*/content_provider_*/mms/mms.txt', '*/extra/content_provider/mms/mms.txt'),
@@ -275,7 +278,7 @@ __artifacts_v2__ = {
                        "printed; the part content (media) is not in this output.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from ALEX raw text output only (content_provider_<serial>/mms/mms_part.txt, or "
@@ -307,7 +310,8 @@ __artifacts_v2__ = {
                  "provider returned to the shell user when the tool ran; deleted records are not in the output. "
                  "Columns not listed here are not shown (Content Query Files lists the columns of each file), and a "
                  "listed column that a device does not print is blank and named in the log. Source Line is the line "
-                 "of the file where the row starts. Evidence tier: source-verified and tested on synthetic files "
+                 "of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence tier: source-verified and tested on synthetic files "
                  "only.",
         "paths": ('*/content_provider_*/mms/mms_part.txt', '*/extra/content_provider/mms/mms_part.txt'),
         "output_types": ["html", "tsv", "lava"],
@@ -325,7 +329,7 @@ __artifacts_v2__ = {
                        "as printed, with the date read as milliseconds and the duration as seconds.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "Read from ALEX raw text output only (content_provider_<serial>/call_log/call_log_calls.txt, or "
@@ -359,7 +363,8 @@ __artifacts_v2__ = {
                  "provider returned to the shell user when the tool ran; deleted records are not in the output. "
                  "Columns not listed here are not shown (Content Query Files lists the columns of each file), and a "
                  "listed column that a device does not print is blank and named in the log. Source Line is the line "
-                 "of the file where the row starts. Evidence tier: source-verified and tested on synthetic files "
+                 "of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence tier: source-verified and tested on synthetic files "
                  "only.",
         "paths": ('*/content_provider_*/call_log/call_log_calls.txt',
                   '*/extra/content_provider/call_log/call_log_calls.txt'),
@@ -378,7 +383,7 @@ __artifacts_v2__ = {
                        "content://com.android.contacts/contacts, as printed.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "Read from android_triage (<date>_contentprovider/contacts_contacts.txt) and ALEX raw text output "
@@ -411,7 +416,8 @@ __artifacts_v2__ = {
                  "provider returned to the shell user when the tool ran; deleted records are not in the output. "
                  "Columns not listed here are not shown (Content Query Files lists the columns of each file), and a "
                  "listed column that a device does not print is blank and named in the log. Source Line is the line "
-                 "of the file where the row starts. Source File holds the file each row came from. Evidence tier: "
+                 "of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence tier: "
                  "source-verified and tested on synthetic files only.",
         "paths": ('*/*_contentprovider/contacts_contacts.txt',
                   '*/content_provider_*/com.android.contacts/com.android.contacts_contacts.txt',
@@ -431,7 +437,7 @@ __artifacts_v2__ = {
                        "content://com.android.contacts/data/phones, as printed.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "Read from android_triage (<date>_contentprovider/contacts_data_phones.txt) and ALEX raw text output "
@@ -468,7 +474,8 @@ __artifacts_v2__ = {
                  "provider returned to the shell user when the tool ran; deleted records are not in the output. "
                  "Columns not listed here are not shown (Content Query Files lists the columns of each file), and a "
                  "listed column that a device does not print is blank and named in the log. Source Line is the line "
-                 "of the file where the row starts. Source File holds the file each row came from. Evidence tier: "
+                 "of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence tier: "
                  "source-verified and tested on synthetic files only.",
         "paths": ('*/*_contentprovider/contacts_data_phones.txt',
                   '*/content_provider_*/com.android.contacts/com.android.contacts_data_phones.txt',
@@ -488,7 +495,7 @@ __artifacts_v2__ = {
                        "content://com.android.calendar/events, as printed, with start and end read as milliseconds.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Productivity",
         "notes": "Read from android_triage only (<date>_contentprovider/calendar_events.txt); ALEX does not query "
@@ -515,7 +522,8 @@ __artifacts_v2__ = {
                  "'Row: <next row number> <first column>=...' cannot be told apart from a new row. Rows are what the "
                  "provider returned to the shell user when the tool ran. Columns not listed here are not shown "
                  "(Content Query Files lists the columns of each file), and a listed column that a device does not "
-                 "print is blank and named in the log. Source Line is the line of the file where the row starts. "
+                 "print is blank and named in the log. Source Line is the line of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. "
                  "Evidence tier: source-verified and tested on synthetic files only.",
         "paths": ('*/*_contentprovider/calendar_events.txt',),
         "output_types": "standard",
@@ -534,7 +542,7 @@ __artifacts_v2__ = {
                        "milliseconds.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Productivity",
         "notes": "Read from android_triage (<date>_contentprovider/calendar_event_entities.txt) and ALEX raw text "
@@ -570,8 +578,9 @@ __artifacts_v2__ = {
                  "'Row: <next row number> <first column>=...' cannot be told apart from a new row. Rows are what the "
                  "provider returned to the shell user when the tool ran. Columns not listed here are not shown "
                  "(Content Query Files lists the columns of each file), and a listed column that a device does not "
-                 "print is blank and named in the log. Source Line is the line of the file where the row starts. "
-                 "Source File holds the file each row came from. Evidence tier: source-verified and tested on "
+                 "print is blank and named in the log. Source Line is the line of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. "
+                 "Evidence tier: source-verified and tested on "
                  "synthetic files only.",
         "paths": ('*/*_contentprovider/calendar_event_entities.txt',
                   '*/content_provider_*/com.android.calendar/com.android.calendar_event_entities.txt',
@@ -591,7 +600,7 @@ __artifacts_v2__ = {
                        "content://com.android.calendar/calendars, as printed.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Productivity",
         "notes": "Read from android_triage (<date>_contentprovider/calendar_calendars.txt) and ALEX raw text output "
@@ -618,8 +627,9 @@ __artifacts_v2__ = {
                  "rows of the file agree on; Parse Note flags a row where a value holds ', <name>=' for a name of that "
                  "list (the split may be off there) and a row that could not be split. Columns not listed here are not "
                  "shown (Content Query Files lists the columns of each file), and a listed column that a device does "
-                 "not print is blank and named in the log. Source Line is the line of the file where the row starts. "
-                 "Source File holds the file each row came from. Evidence tier: source-verified and tested on "
+                 "not print is blank and named in the log. Source Line is the line of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. "
+                 "Evidence tier: source-verified and tested on "
                  "synthetic files only.",
         "paths": ('*/*_contentprovider/calendar_calendars.txt',
                   '*/content_provider_*/com.android.calendar/com.android.calendar_calendars.txt',
@@ -639,7 +649,7 @@ __artifacts_v2__ = {
                        "content://media/external/file, as printed, with dates read per the MediaStore contract.",
         "author": "@Maxitelmo, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Read from android_triage (<date>_contentprovider/media_external_file.txt) and ALEX raw text output "
@@ -675,8 +685,9 @@ __artifacts_v2__ = {
                  "agree on; Parse Note flags a row where a value holds ', <name>=' for a name of that list (the split "
                  "may be off there) and a row that could not be split. Columns not listed here are not shown (Content "
                  "Query Files lists the columns of each file), and a listed column that a device does not print is "
-                 "blank and named in the log. Source Line is the line of the file where the row starts. Source File "
-                 "holds the file each row came from. Evidence tier: source-verified and tested on synthetic files "
+                 "blank and named in the log. Source Line is the line of the file where the row starts. When more than one file is "
+                 "read, a row does not name its file; the report\'s source list names each. Evidence "
+                 "tier: source-verified and tested on synthetic files "
                  "only.",
         "paths": ('*/*_contentprovider/media_external_file.txt', '*/content_provider_*/media/media_external_file.txt',
                   '*/extra/content_provider/media/media_external_file.txt'),
@@ -796,7 +807,7 @@ def _relative(context, path):
     return context.get_relative_path(path).replace('\\', '/').rstrip('/')
 
 
-def _headers(key, with_source_file):
+def _headers(key):
     headers = []
     for header, _column, shown in COLUMNS[key]:
         if shown in ('ms', 's'):
@@ -807,8 +818,6 @@ def _headers(key, with_source_file):
         position, extra = JOINED_HEADERS[key]
         headers[position:position] = extra
     headers += ['Parse Note', 'Source Line']
-    if with_source_file:
-        headers.append('Source File')
     return tuple(headers)
 
 
@@ -930,7 +939,7 @@ def _joined(context, key, layout, relative):
     return None, None
 
 
-def _read(context, key, with_source_file=True):
+def _read(context, key):
     rows, sources = [], []
     run = context.get_seeker()
     for path in sorted(context.get_files_found()):
@@ -969,10 +978,8 @@ def _read(context, key, with_source_file=True):
                 position = JOINED_HEADERS[key][0]
                 row[position:position] = joined(values, notes)
             row += ['; '.join(notes), record.line]
-            if with_source_file:
-                row.append(relative)
             rows.append(tuple(row))
-    return _headers(key, with_source_file), rows, '\n'.join(sources)
+    return _headers(key), rows, '\n'.join(sources)
 
 
 @artifact_processor
