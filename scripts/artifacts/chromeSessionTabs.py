@@ -35,10 +35,11 @@ __artifacts_v2__ = {
                  "when the window, tab or group was closed, and as not always set "
                  "(https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_types.h#L71-L74); "
                  "it is the same on every row of the tab. Both columns are blank when the file holds no such "
-                 "record for the tab. Earlier releases gave these records as a second artifact, Chromium "
-                 "Session Tabs - Tab State. Transition Type and Referrer Policy are integers Chromium defines "
-                 "and are reported as stored. Reference: Chromium at commit "
-                 "5babd82a3403ae4c580afc34df4c677d70779b52: "
+                 "record for the tab. A record with no readable entry after it, as when the file is cut short, "
+                 "gives a row with the tab and its close time only; no tested image had one. Earlier releases "
+                 "gave these records as a second artifact, Chromium Session Tabs - Tab State. Transition Type "
+                 "and Referrer Policy are integers Chromium defines and are reported as stored. Reference: "
+                 "Chromium at commit 5babd82a3403ae4c580afc34df4c677d70779b52: "
                  "https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/serialized_navigation_entry.cc#L116 "
                  "(WriteToPickle, which sets the field order) and "
                  "https://github.com/chromium/chromium/blob/5babd82a3403ae4c580afc34df4c677d70779b52/components/sessions/core/tab_restore_service_impl.cc#L116-L119 "
@@ -183,25 +184,31 @@ def _tab_files(context):
 
 
 def _tab_entries(path):
-    """[(entry, its tab's record or None, position among the tab's entries)], in file order.
+    """[(entry, its tab's record or None, position among the tab's entries)], in file order; a record with no
+    readable entry gives (None, record, None).
 
     Chromium writes a tab's record, then its entries. The record's index counts the entries written
     before the selected one, so it is a position in the file, not an entry's own stored index.
     """
     found = []
-    tabs, position = {}, 0  # tabs: the record being read, by its tab id
+    tabs, position, read = {}, 0, False  # tabs: the record being read, by its tab id
     for command_id, payload in read_commands(path):
         try:
             if command_id == COMMAND_SELECTED_NAVIGATION_IN_TAB:
-                tabs, position = {}, 0
+                if tabs and not read:
+                    found.append((None, *tabs.values(), None))
+                tabs, position, read = {}, 0, False
                 tab = decode_selected_navigation(payload)
                 tabs[tab['tab_id']] = tab
             elif command_id == COMMAND_UPDATE_TAB_NAVIGATION:
                 position += 1  # an entry that does not decode still holds its place
                 entry = decode_navigation_entry(payload)
                 found.append((entry, tabs.get(entry['tab_id']), position - 1))
+                read = read or entry['tab_id'] in tabs
         except (SNSSError, struct.error, UnicodeDecodeError):
             continue
+    if tabs and not read:
+        found.append((None, *tabs.values(), None))
     return found
 
 
@@ -240,6 +247,9 @@ def chrome_session_tabs(context):
         browser = _browser(relative)
         place = (os.path.basename(file_found), android_user(relative))
         for entry, tab, position in entries:
+            if entry is None:
+                data_list.append(('', _chromium_time(tab['timestamp']), browser, tab['tab_id'], *('',) * 12, *place))
+                continue
             data_list.append((
                 _chromium_time(entry['timestamp']),
                 '' if tab is None else _chromium_time(tab['timestamp']),

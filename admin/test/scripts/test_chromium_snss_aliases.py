@@ -58,9 +58,8 @@ class ChromiumSnssAliasesTest(unittest.TestCase):
     def test_exact_aliases_divergent_decoded_equal_states_and_separate_tenants(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            data = _file((1, _navigation()), (1, _navigation()),
-                         (4, struct.pack('<iiq', 7, 2, 13300000000000001)),
-                         (4, struct.pack('<iiq', 7, 2, 13300000000000001)))
+            data = _file((4, struct.pack('<iiq', 7, 2, 13300000000000001)), (1, _navigation()),
+                         (4, struct.pack('<iiq', 7, 2, 13300000000000001)), (1, _navigation()))
             tail = '/com.android.chrome/app_chrome/Default/Sessions/Tabs_100'
             paths = [write(root, prefix + tail, data) for prefix in
                      ['Dump/data/data', 'Dump/data/user/0', 'Dump/data_mirror/data_ce/null/0',
@@ -143,7 +142,7 @@ class ChromiumSnssAliasesTest(unittest.TestCase):
     def test_read_failures_reach_existing_wrapper_and_comparison_failure_retains_both(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            data = _file((1, _navigation()), (4, struct.pack('<iiq', 7, 2, 13300000000000001)))
+            data = _file((4, struct.pack('<iiq', 7, 2, 13300000000000001)), (1, _navigation()))
             tail = '/com.android.chrome/app_chrome/Default/Sessions/Tabs_100'
             paths = [write(root, 'Dump/data/data' + tail, data),
                      write(root, 'Dump/data/user/0' + tail, data)]
@@ -203,6 +202,19 @@ class ChromiumSnssAliasesTest(unittest.TestCase):
             self.assertEqual(sum(bool(row['Tab Closed']) for row in rows), 10)
             self.assertEqual({(row['Browser'], row['Tabs File']) for row in rows},
                              {('com.android.chrome (Profile 1)', 'Tabs_100')})
+
+    def test_a_tab_record_with_no_readable_page_keeps_its_row(self):
+        def tab(tab_id):
+            return 4, struct.pack('<iiq', tab_id, 0, 13300000000000001)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = write(root, 'Dump/data/data/com.android.chrome/app_chrome/Default/Sessions/Tabs_100', _file(
+                tab(7), (1, b'\x00'), tab(8), (1, _navigation(tab_id=8, index=0)), tab(9))
+                + struct.pack('<H', 400) + b'\x01cut short')
+            headers, rows, _ = module.chrome_session_tabs.__wrapped__(FileContext(root, [path]))
+            self.assertEqual({len(row) for row in rows}, {len(headers)})
+            self.assertEqual([(row[3], bool(row[1]), bool(row[6])) for row in rows],
+                             [(7, True, False), (8, True, True), (9, True, False)])
 
 
 if __name__ == '__main__':
