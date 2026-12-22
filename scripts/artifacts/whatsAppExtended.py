@@ -13,19 +13,24 @@ __artifacts_v2__ = {
         "description": "WhatsApp emoji reactions to messages (msgstore.db message_add_on_reaction)",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Each row is one entry in the message_add_on_reaction table joined to its "
-                 "message_add_on record and the message it reacted to. In every tested image the "
-                 "add-on record's message_add_on_type was 56 for all reaction rows; the value is "
-                 "also reported as stored. In tested one-to-one chats the add-on's "
-                 "sender_jid_row_id held -1 (55 of 55 rows), so the Sender columns resolve only in "
-                 "group chats; in a one-to-one chat the Chat JID column identifies the other party "
-                 "and the Direction column shows Outgoing where the add-on's from_me is 1 and "
-                 "Incoming where it is 0. Table and join layout informed by WAInsight, "
-                 "https://github.com/akhil-dara/WAInsight (MIT); the commit read is not recorded "
-                 "here.",
+                 "message_add_on record and the message it reacted to. In every tested image "
+                 "the add-on record's message_add_on_type was 56 for all reaction rows; the "
+                 "value is also reported as stored. In tested one-to-one chats the add-on's "
+                 "sender_jid_row_id held -1 (55 of 55 rows), so the Sender columns resolve "
+                 "only in group chats; in a one-to-one chat the Chat JID column identifies the "
+                 "other party and the Direction column shows Outgoing where the add-on's "
+                 "from_me is 1 and Incoming where it is 0. Table and join layout informed by "
+                 "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
+                 "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
+                 "of its own folder, and Android User names the user. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
+                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
+                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "thumbs-up",
@@ -49,17 +54,22 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages recorded as edited (msgstore.db message_edit_info)",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "message_edit_info holds a message row id (message_row_id), original_key_id, "
-                 "edited_timestamp and sender_timestamp; they are reported under Original Key ID, "
-                 "edited_timestamp and Sender Timestamp as stored, and what each marks is not "
-                 "sourced here. This artifact reads no pre-edit text from that table, and the "
-                 "message table stores a single text_data value per row, so the Message column "
-                 "shows the text as currently stored. Table and join layout informed by WAInsight, "
-                 "https://github.com/akhil-dara/WAInsight (MIT); the commit read is not recorded "
-                 "here.",
+                 "edited_timestamp and sender_timestamp; they are reported under Original Key "
+                 "ID, edited_timestamp and Sender Timestamp as stored, and what each marks is "
+                 "not sourced here. This artifact reads no pre-edit text from that table, and "
+                 "the message table stores a single text_data value per row, so the Message "
+                 "column shows the text as currently stored. Table and join layout informed by "
+                 "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
+                 "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
+                 "of its own folder, and Android User names the user. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
+                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
+                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "edit",
@@ -83,20 +93,26 @@ __artifacts_v2__ = {
         "description": "WhatsApp message rows referenced by msgstore.db's message_revoked table",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Rows in message_revoked joined to the message row they reference. Across all "
                  "tested images (283 rows) text_data on the referenced row was empty, and this "
-                 "artifact reports text_data as currently stored, including any nonempty value; the "
-                 "other fields are the timestamps, direction, parties and key id. Observed message_type "
-                 "values were 15 and 64 (reported as stored; no lookup table for them exists in "
-                 "the database). On the two oldest tested databases (WhatsApp 2.20.198.15 and "
-                 "2.21.20.20) message_revoked lacks the revoke_timestamp and admin_jid_row_id "
-                 "columns; the query substitutes empty values for them. Both report 0 rows in "
-                 "sample_data, so that path produced no reported row on the tested images. Table "
-                 "and join layout informed by WAInsight, https://github.com/akhil-dara/WAInsight "
-                 "(MIT); the commit read is not recorded here.",
+                 "artifact reports text_data as currently stored, including any nonempty "
+                 "value; the other fields are the timestamps, direction, parties and key id. "
+                 "Observed message_type values were 15 and 64 (reported as stored; no lookup "
+                 "table for them exists in the database). On the two oldest tested databases "
+                 "(WhatsApp 2.20.198.15 and 2.21.20.20) message_revoked lacks the "
+                 "revoke_timestamp and admin_jid_row_id columns; the query substitutes empty "
+                 "values for them. Both report 0 rows in sample_data, so that path produced no "
+                 "reported row on the tested images. Table and join layout informed by "
+                 "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
+                 "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
+                 "of its own folder, and Android User names the user. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
+                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
+                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "trash-2",
@@ -120,17 +136,22 @@ __artifacts_v2__ = {
         "description": "WhatsApp poll questions and options with stored vote totals (msgstore.db)",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per poll option, joined to the poll's message row; the question is the "
-                 "message row's text_data. Vote Total is the integer stored in "
+        "notes": "One row per poll option, joined to the poll's message row; the question is "
+                 "the message row's text_data. Vote Total is the integer stored in "
                  "message_poll_option.vote_total, as stored. The per-voter tables "
-                 "(message_add_on_poll_vote and its options table) were empty or absent on every "
-                 "tested image, so per-voter votes are not parsed; a corpus exercising them would "
-                 "allow that to be added. Table and join layout informed by WAInsight, "
-                 "https://github.com/akhil-dara/WAInsight (MIT); the commit read is not recorded "
-                 "here.",
+                 "(message_add_on_poll_vote and its options table) were empty or absent on "
+                 "every tested image, so per-voter votes are not parsed; a corpus exercising "
+                 "them would allow that to be added. Table and join layout informed by "
+                 "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
+                 "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
+                 "of its own folder, and Android User names the user. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
+                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
+                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "chart-bar",
@@ -154,17 +175,23 @@ __artifacts_v2__ = {
         "description": "Rows of msgstore.db's receipt_user table: one per recipient per message, with its receipt_timestamp, read_timestamp and played_timestamp",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per recipient per message from the receipt_user table. The three "
                  "timestamp columns carry the table's own column names (receipt_timestamp, "
-                 "read_timestamp, played_timestamp); the database does not document their exact "
-                 "semantics and this artifact does not assert them. Receipt rows whose "
-                 "message_row_id matches no row in the message table are kept, with the message "
-                 "fields empty (112 of 206 rows on one tested image). Table and join layout "
-                 "informed by WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit "
-                 "read is not recorded here.",
+                 "read_timestamp, played_timestamp); the database does not document their "
+                 "exact semantics and this artifact does not assert them. Receipt rows whose "
+                 "message_row_id matches no row in the message table are kept, with the "
+                 "message fields empty (112 of 206 rows on one tested image). Table and join "
+                 "layout informed by WAInsight, https://github.com/akhil-dara/WAInsight (MIT); "
+                 "the commit read is not recorded here. Each Android user's msgstore.db is "
+                 "read, with the wa.db of its own folder, and Android User names the user. A "
+                 "second user can hold a second account: abrignoni/ALEAPP#443 reports one kept "
+                 "by Samsung's Dual Messenger as user 95. Android User held 0 on every row of "
+                 "pixel7a_a14, samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's "
+                 "WhatsApp as user 0 and sharon_a14's as user 95, each user gave the rows of "
+                 "its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "user-check",
@@ -188,21 +215,26 @@ __artifacts_v2__ = {
         "description": "Rows of msgstore.db's message_system table with their message rows and companion tables",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Rows in message_system joined to the message row and to the companion tables "
                  "that hold decoded details where present: affected participants "
                  "(message_system_chat_participant), old and new number "
                  "(message_system_number_change), and prior value "
-                 "(message_system_value_change.old_data). action_type is an integer with no lookup "
-                 "table in the database and is reported as stored. Is Me Joined (as stored) is "
-                 "message_system_group.is_me_joined. The companion column names are this module's "
-                 "labels for the joined tables. A query that fails on an unexpected schema reports "
-                 "no rows and logs its SQLite error; an empty result is not evidence the table held "
-                 "nothing. Table and join layout informed by WAInsight, "
-                 "https://github.com/akhil-dara/WAInsight (MIT); the commit read is not recorded "
-                 "here.",
+                 "(message_system_value_change.old_data). action_type is an integer with no "
+                 "lookup table in the database and is reported as stored. Is Me Joined (as "
+                 "stored) is message_system_group.is_me_joined. The companion column names are "
+                 "this module's labels for the joined tables. A query that fails on an "
+                 "unexpected schema reports no rows and logs its SQLite error; an empty result "
+                 "is not evidence the table held nothing. Table and join layout informed by "
+                 "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
+                 "not recorded here. Each Android user's msgstore.db is read, with the wa.db "
+                 "of its own folder, and Android User names the user. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
+                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
+                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -225,6 +257,7 @@ __artifacts_v2__ = {
 
 import sqlite3
 
+from scripts.artifacts.WhatsApp import read_stores
 from scripts.ilapfuncs import (artifact_processor, attach_sqlite_db_readonly,
                                convert_unix_ts_to_utc, null_absent_columns,
                                open_sqlite_db_readonly, logfunc, is_sqlite_sidecar)
@@ -300,9 +333,8 @@ def _ts(value):
     return convert_unix_ts_to_utc(value)
 
 
-@artifact_processor
-def get_whatsapp_reactions(context):
-    files_found = context.get_files_found()
+def _whatsapp_reactions(store):
+    files_found = store.files
     db, cursor, source, wa_attached = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -337,8 +369,12 @@ def get_whatsapp_reactions(context):
 
 
 @artifact_processor
-def get_whatsapp_message_edits(context):
-    files_found = context.get_files_found()
+def get_whatsapp_reactions(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_reactions)
+
+
+def _whatsapp_message_edits(store):
+    files_found = store.files
     db, cursor, source, wa_attached = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -370,8 +406,12 @@ def get_whatsapp_message_edits(context):
 
 
 @artifact_processor
-def get_whatsapp_revoked_messages(context):
-    files_found = context.get_files_found()
+def get_whatsapp_message_edits(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_message_edits)
+
+
+def _whatsapp_revoked_messages(store):
+    files_found = store.files
     db, cursor, source, wa_attached = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -408,8 +448,12 @@ def get_whatsapp_revoked_messages(context):
 
 
 @artifact_processor
-def get_whatsapp_polls(context):
-    files_found = context.get_files_found()
+def get_whatsapp_revoked_messages(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_revoked_messages)
+
+
+def _whatsapp_polls(store):
+    files_found = store.files
     db, cursor, source, wa_attached = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -442,8 +486,12 @@ def get_whatsapp_polls(context):
 
 
 @artifact_processor
-def get_whatsapp_message_receipts(context):
-    files_found = context.get_files_found()
+def get_whatsapp_polls(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_polls)
+
+
+def _whatsapp_message_receipts(store):
+    files_found = store.files
     db, cursor, source, wa_attached = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -475,8 +523,12 @@ def get_whatsapp_message_receipts(context):
 
 
 @artifact_processor
-def get_whatsapp_system_events(context):
-    files_found = context.get_files_found()
+def get_whatsapp_message_receipts(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_message_receipts)
+
+
+def _whatsapp_system_events(store):
+    files_found = store.files
     db, cursor, source, _wa_attached = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -537,3 +589,8 @@ def get_whatsapp_system_events(context):
                     'Chat Name', 'Text', 'Affected Participants', 'Old JID', 'New JID',
                     'Prior Value', 'Is Me Joined (as stored)')
     return data_headers, data_list, source
+
+
+@artifact_processor
+def get_whatsapp_system_events(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_system_events)

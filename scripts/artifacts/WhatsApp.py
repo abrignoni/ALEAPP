@@ -4,10 +4,60 @@ __artifacts_v2__ = {
         "description": "Rows of WhatsApp's wa.db wa_contacts table (name columns, wa_name, jid, number and status text), excluding channel (@newsletter) and status@broadcast jids",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Reads the first wa.db matched and reports its wa_contacts rows, except rows whose jid ends in @newsletter, the jid form of the chats msgstore.db's newsletter table describes, and the row whose jid is status@broadcast. When any rows are left out, their number is written to the run log. On the 12 tested images the rows left out numbered 791 (781 @newsletter, 10 status@broadcast); none held a given name, family name, display name or number, so each would have shown its jid as Name and JID, with no Number. wa.db holds more @newsletter jids than msgstore.db's newsletter table holds channels: 275 against 10 channels on kevin_pocox7_a15, 191 against 5 on russell_a14, and 255 on anne_a15, whose newsletter table is empty. The @newsletter jids with no chat in msgstore.db appeared in no other TEXT column of wa.db or msgstore.db on any tested image (full-text index tables were not searched). What those rows record was not established, and an @newsletter jid in wa.db does not show that a channel was followed. Name is given_name and family_name when either is not null, otherwise display_name, otherwise the jid; 1,722 of the 1,809 reported rows across the tested images showed the jid as Name. WhatsApp Name is the wa_name column as stored, and it is never used to fill Name. It was set on 230 of the 1,809 rows, 210 of them rows whose Name was the jid; on the 20 rows where both it and one of given_name, family_name or display_name were set, it differed from Name on 15. In 20 pairs of tested images, one device's own account appeared in the other device's wa_contacts; wa_name was set in 10 of them, and in all 10 it equalled the push_name value in the first device's own WhatsApp preferences (startup_prefs.xml, or com.whatsapp_preferences_light.xml on pixel3_a11 and pixel3_a12). A published description of wa_name is 'WhatsApp name of the contact (as set in their profile)'. Reference: Igor Mikhailov, 'WhatsApp in Plain Sight: Where and How You Can Collect Forensic Artifacts', https://www.group-ib.com/blog/whatsapp-forensic-artifacts/. When wa_name was written, and whether it follows later changes to the contact's profile name, was not established. Number is the number column as stored, with no fallback to the jid; it was empty on 1,731 of the 1,809 rows. Status Text is the status column as stored, and Status Timestamp is status_timestamp read as milliseconds since 1970-01-01 UTC, shown blank where the stored value is 0. Status Text was set on 730 of the 1,809 rows and Status Timestamp on 531, all of them rows with a Status Text; the other 199 rows with a Status Text stored a timestamp of 0. Of the 20 pairs of tested images above, status was set in 15; in the 11 of those whose first device stores a my_current_status value in its own com.whatsapp_preferences_light.xml, status equalled that value in all 11. Where one contact carried the same Status Text on two different tested phones with a timestamp on both (4 contacts), Status Timestamp was identical on both. What event Status Timestamp marks was not established. A published description of status is 'Text in the status line of the contact'. Reference: Igor Mikhailov, 'WhatsApp in Plain Sight: Where and How You Can Collect Forensic Artifacts', https://www.group-ib.com/blog/whatsapp-forensic-artifacts/. Rows whose jid ends in @g.us, @lid or @bot are reported as stored.",
+        "notes": "Reports the wa_contacts rows of wa.db, except rows whose jid ends in "
+                 "@newsletter, the jid form of the chats msgstore.db's newsletter table "
+                 "describes, and the row whose jid is status@broadcast. When any rows are left "
+                 "out, their number is written to the run log. On the 12 tested images the "
+                 "rows left out numbered 791 (781 @newsletter, 10 status@broadcast); none held "
+                 "a given name, family name, display name or number, so each would have shown "
+                 "its jid as Name and JID, with no Number. wa.db holds more @newsletter jids "
+                 "than msgstore.db's newsletter table holds channels: 275 against 10 channels "
+                 "on kevin_pocox7_a15, 191 against 5 on russell_a14, and 255 on anne_a15, "
+                 "whose newsletter table is empty. The @newsletter jids with no chat in "
+                 "msgstore.db appeared in no other TEXT column of wa.db or msgstore.db on any "
+                 "tested image (full-text index tables were not searched). What those rows "
+                 "record was not established, and an @newsletter jid in wa.db does not show "
+                 "that a channel was followed. Name is given_name and family_name when either "
+                 "is not null, otherwise display_name, otherwise the jid; 1,722 of the 1,809 "
+                 "reported rows across the tested images showed the jid as Name. WhatsApp Name "
+                 "is the wa_name column as stored, and it is never used to fill Name. It was "
+                 "set on 230 of the 1,809 rows, 210 of them rows whose Name was the jid; on "
+                 "the 20 rows where both it and one of given_name, family_name or display_name "
+                 "were set, it differed from Name on 15. In 20 pairs of tested images, one "
+                 "device's own account appeared in the other device's wa_contacts; wa_name was "
+                 "set in 10 of them, and in all 10 it equalled the push_name value in the "
+                 "first device's own WhatsApp preferences (startup_prefs.xml, or "
+                 "com.whatsapp_preferences_light.xml on pixel3_a11 and pixel3_a12). A "
+                 "published description of wa_name is 'WhatsApp name of the contact (as set in "
+                 "their profile)'. Reference: Igor Mikhailov, 'WhatsApp in Plain Sight: Where "
+                 "and How You Can Collect Forensic Artifacts', "
+                 "https://www.group-ib.com/blog/whatsapp-forensic-artifacts/. When wa_name was "
+                 "written, and whether it follows later changes to the contact's profile name, "
+                 "was not established. Number is the number column as stored, with no fallback "
+                 "to the jid; it was empty on 1,731 of the 1,809 rows. Status Text is the "
+                 "status column as stored, and Status Timestamp is status_timestamp read as "
+                 "milliseconds since 1970-01-01 UTC, shown blank where the stored value is 0. "
+                 "Status Text was set on 730 of the 1,809 rows and Status Timestamp on 531, "
+                 "all of them rows with a Status Text; the other 199 rows with a Status Text "
+                 "stored a timestamp of 0. Of the 20 pairs of tested images above, status was "
+                 "set in 15; in the 11 of those whose first device stores a my_current_status "
+                 "value in its own com.whatsapp_preferences_light.xml, status equalled that "
+                 "value in all 11. Where one contact carried the same Status Text on two "
+                 "different tested phones with a timestamp on both (4 contacts), Status "
+                 "Timestamp was identical on both. What event Status Timestamp marks was not "
+                 "established. A published description of status is 'Text in the status line "
+                 "of the contact'. Reference: Igor Mikhailov, 'WhatsApp in Plain Sight: Where "
+                 "and How You Can Collect Forensic Artifacts', "
+                 "https://www.group-ib.com/blog/whatsapp-forensic-artifacts/. Rows whose jid "
+                 "ends in @g.us, @lid or @bot are reported as stored. Each Android user's "
+                 "wa.db is read and Android User names the user. A second user can hold a "
+                 "second account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual "
+                 "Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
+                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
+                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/wa.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -31,10 +81,27 @@ __artifacts_v2__ = {
         "description": "WhatsApp call logs (msgstore.db)",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "A call whose jid is a LID jid (...@lid) is matched to wa.db contacts through msgstore.db jid_map when that table exists. Calls that match no contact are still reported. With no wa.db every call is still reported and an incoming call's Caller is shown by jid; run on copies of the 12 listed images' msgstore.db with wa.db left out, the artifact reported the same number of calls as with it. Call End Timestamp is not stored: it is the call's timestamp plus its duration read as seconds. On an outgoing call Caller reads Self and Caller JID is blank. For an incoming call that matches no contact, or whose contact has no WhatsApp name, Caller is shown by jid. The LID-keyed case and the no-contact case are exercised by a constructed test (admin/test/scripts/test_whatsapp_lid_contacts.py); whether any image listed in sample_data holds such a call is not stated here.",
+        "notes": "A call whose jid is a LID jid (...@lid) is matched to wa.db contacts through "
+                 "msgstore.db jid_map when that table exists. Calls that match no contact are "
+                 "still reported. With no wa.db every call is still reported and an incoming "
+                 "call's Caller is shown by jid; run on copies of the 12 listed images' "
+                 "msgstore.db with wa.db left out, the artifact reported the same number of "
+                 "calls as with it. Call End Timestamp is not stored: it is the call's "
+                 "timestamp plus its duration read as seconds. On an outgoing call Caller "
+                 "reads Self and Caller JID is blank. For an incoming call that matches no "
+                 "contact, or whose contact has no WhatsApp name, Caller is shown by jid. The "
+                 "LID-keyed case and the no-contact case are exercised by a constructed test "
+                 "(admin/test/scripts/test_whatsapp_lid_contacts.py); whether any image listed "
+                 "in sample_data holds such a call is not stated here. Each Android user's "
+                 "msgstore.db is read, with the wa.db of its own folder, and Android User "
+                 "names the user. A second user can hold a second account: "
+                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
+                 "95. Android User held 0 on every row of pixel7a_a14, samsungs20_a13 and "
+                 "sharon_a14. On a tree with pixel7a_a14's WhatsApp as user 0 and sharon_a14's "
+                 "as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -58,18 +125,24 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages (legacy msgstore.db schema with messages.data)",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Legacy schema only (a messages table with a data column); modern databases are "
-                 "covered by the One To One / Group Messages artifacts. Key Remote JID is "
-                 "messages.key_remote_jid as stored; it is not a message identifier. Rows are read "
-                 "from the messages table and wa.db is not used. Recipients lists the "
+        "notes": "Legacy schema only (a messages table with a data column); modern databases "
+                 "are covered by the One To One / Group Messages artifacts. Key Remote JID is "
+                 "messages.key_remote_jid as stored; it is not a message identifier. Rows are "
+                 "read from the messages table and wa.db is not used. Recipients lists the "
                  "group_participants jids recorded for a key_remote_jid, and shows the "
-                 "key_remote_jid itself when there are none. The row whose key_remote_jid is -1 is "
-                 "not reported; pixel3_a11 and pixel3_a12 each hold one such row, with no data "
-                 "value. Rows are in timestamp order. On the listed images other than pixel3_a11 "
-                 "and pixel3_a12, msgstore.db has no messages table and 0 rows are reported.",
+                 "key_remote_jid itself when there are none. The row whose key_remote_jid is "
+                 "-1 is not reported; pixel3_a11 and pixel3_a12 each hold one such row, with "
+                 "no data value. Rows are in timestamp order. On the listed images other than "
+                 "pixel3_a11 and pixel3_a12, msgstore.db has no messages table and 0 rows are "
+                 "reported. Each Android user's msgstore.db is read, with the wa.db of its own "
+                 "folder, and Android User names the user. A second user can hold a second "
+                 "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
+                 "as user 95. Android User held 0 on every row of pixel7a_a14, samsungs20_a13 "
+                 "and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user 0 and "
+                 "sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -90,32 +163,81 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages in chats whose jid is not a group (@g.us) or channel (@newsletter) jid (modern msgstore.db schema)",
         "author": "@abrignoni, @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid does not end in @g.us or @newsletter. g.us is the server name the third-party open-source client whatsmeow gives for group jids (GroupServer, https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); no WhatsApp source for it is cited here. On the 12 listed images this selects the same rows as message.recipient_count = 0, which this artifact used before: every message in an @g.us chat stored a recipient_count of 1 or more, and every message in another chat stored 0. A chat keyed by any other jid form is reported here as stored; on the listed images the chats holding these rows were keyed by @s.whatsapp.net and @lid jids only. Message Type shows this module's label for message_type 0, 1, 2, 3, 5, 7, 9 and 16, for which no source is cited here, and for 90 (Call) the label of ANDROID_MESSAGE_TYPE in whacodes.py of the third-party b16f00t/whapa (https://github.com/b16f00t/whapa/blob/c17ca34e570411280fa2ccd3db0b08394da246b3/libs/whacodes.py#L103), not a WhatsApp source; other values are shown as stored. A chat keyed by a LID jid (...@lid) is matched to wa.db contacts through msgstore.db jid_map when that table exists. Messages whose chat matches no contact are still reported. With no wa.db every message is still reported and the participant is shown by jid; run on copies of the 12 listed images' msgstore.db with wa.db left out, the artifact reported the same number of rows as with it. When no contact matches, or the contact has no WhatsApp name, the participant is shown by jid. Other Participant JID is the jid of the matched wa_contacts row, otherwise the jid that jid_map links the chat's LID jid to, otherwise the chat's jid; it is filled on incoming and outgoing rows. The conversation view groups rows by Other Participant JID and labels each conversation with Other Participant WA User Name, so a LID-keyed chat and the phone-number chat that jid_map links it to are shown as one conversation, and two chats whose contacts share a WhatsApp name are shown as two conversations. On the listed images 9 WhatsApp names were each shared by the chats of two @s.whatsapp.net jids (1 on hc_pixel8pro_a16, 1 on hc_pixel8pro_a17, 1 on kevin_pocox7_a15, 1 on russell_a14, 2 on sharon_a13, 3 on sharon_a14). On sharon_a14, 48 LID-keyed chats each had such a phone-number chat. Messages in channel (newsletter) chats are not reported here; WhatsApp - Channel Messages reports them. "
-                 "Content says what the row was, from the msgstore.db tables that record it, parts joined by '; ': "
-                 "message_call_log joined to call_log (voice or video, the duration and the call_result, or that the "
-                 "call_log record is gone) and message_system (System event: <what> (action type N), or the action "
-                 "type as stored where no label is given). The labels are given only for the values seen on "
-                 "hickman_a13 and pixel7a_a14 (action types 4, 5, 11, 12, 14, 15, 20, 67 and 129, call result 5) and "
-                 "are the third-party readings of SYSTEM_ACTION_TYPE and CALL_RESULT in whacodes.py of b16f00t/whapa "
+        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid does "
+                 "not end in @g.us or @newsletter. g.us is the server name the third-party "
+                 "open-source client whatsmeow gives for group jids (GroupServer, "
+                 "https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); "
+                 "no WhatsApp source for it is cited here. On the 12 listed images this "
+                 "selects the same rows as message.recipient_count = 0, which this artifact "
+                 "used before: every message in an @g.us chat stored a recipient_count of 1 or "
+                 "more, and every message in another chat stored 0. A chat keyed by any other "
+                 "jid form is reported here as stored; on the listed images the chats holding "
+                 "these rows were keyed by @s.whatsapp.net and @lid jids only. Message Type "
+                 "shows this module's label for message_type 0, 1, 2, 3, 5, 7, 9 and 16, for "
+                 "which no source is cited here, and for 90 (Call) the label of "
+                 "ANDROID_MESSAGE_TYPE in whacodes.py of the third-party b16f00t/whapa "
+                 "(https://github.com/b16f00t/whapa/blob/c17ca34e570411280fa2ccd3db0b08394da246b3/libs/whacodes.py#L103), "
+                 "not a WhatsApp source; other values are shown as stored. A chat keyed by a "
+                 "LID jid (...@lid) is matched to wa.db contacts through msgstore.db jid_map "
+                 "when that table exists. Messages whose chat matches no contact are still "
+                 "reported. With no wa.db every message is still reported and the participant "
+                 "is shown by jid; run on copies of the 12 listed images' msgstore.db with "
+                 "wa.db left out, the artifact reported the same number of rows as with it. "
+                 "When no contact matches, or the contact has no WhatsApp name, the "
+                 "participant is shown by jid. Other Participant JID is the jid of the matched "
+                 "wa_contacts row, otherwise the jid that jid_map links the chat's LID jid to, "
+                 "otherwise the chat's jid; it is filled on incoming and outgoing rows. The "
+                 "conversation view groups rows by Other Participant JID and labels each "
+                 "conversation with Other Participant WA User Name, so a LID-keyed chat and "
+                 "the phone-number chat that jid_map links it to are shown as one "
+                 "conversation, and two chats whose contacts share a WhatsApp name are shown "
+                 "as two conversations. On the listed images 9 WhatsApp names were each shared "
+                 "by the chats of two @s.whatsapp.net jids (1 on hc_pixel8pro_a16, 1 on "
+                 "hc_pixel8pro_a17, 1 on kevin_pocox7_a15, 1 on russell_a14, 2 on sharon_a13, "
+                 "3 on sharon_a14). On sharon_a14, 48 LID-keyed chats each had such a "
+                 "phone-number chat. Messages in channel (newsletter) chats are not reported "
+                 "here; WhatsApp - Channel Messages reports them. Content says what the row "
+                 "was, from the msgstore.db tables that record it, parts joined by '; ': "
+                 "message_call_log joined to call_log (voice or video, the duration and the "
+                 "call_result, or that the call_log record is gone) and message_system (System "
+                 "event: <what> (action type N), or the action type as stored where no label "
+                 "is given). The labels are given only for the values seen on hickman_a13 and "
+                 "pixel7a_a14 (action types 4, 5, 11, 12, 14, 15, 20, 67 and 129, call result "
+                 "5) and are the third-party readings of SYSTEM_ACTION_TYPE and CALL_RESULT in "
+                 "whacodes.py of b16f00t/whapa "
                  "(https://github.com/b16f00t/whapa/blob/c17ca34e570411280fa2ccd3db0b08394da246b3/libs/whacodes.py#L168-L213) "
-                 "and of determine_metadata and _construct_call_description of KnugiHK/WhatsApp-Chat-Exporter "
-                 "(https://github.com/KnugiHK/WhatsApp-Chat-Exporter/blob/66e0161d5388b20b12503598808cc51fa0280a59/Whatsapp_Chat_Exporter/utility.py#L638-L722, https://github.com/KnugiHK/WhatsApp-Chat-Exporter/blob/66e0161d5388b20b12503598808cc51fa0280a59/Whatsapp_Chat_Exporter/android_handler.py#L1050-L1064), "
-                 "not a WhatsApp source. After those, for each table named message_system_<name> with rows for the "
-                 "message, '<name>: ' and its stored values under their own column names: a *_jid_row_id or "
-                 "*_lid_row_id column as the jid it points to ('(not in jid)' when that jid row is gone), a BLOB as "
-                 "its size, empty and NULL values left out. The table and column names are WhatsApp's; this artifact "
-                 "gives them no further meaning. Quoted Sender and Quoted Message are the message_quoted row of the "
-                 "message: Self when its from_me is 1, else its sender jid, else the chat jid when the chat is not a "
-                 "group, broadcast or channel; its text_data, else the quoted message type in brackets. That is the "
-                 "quote as the replying message stores it, which can differ from the original or outlive it. Reactions "
-                 "lists each message_add_on_reaction of the message in add-on time order, as the reaction followed by "
-                 "Self or the sender, read as for the quote; an empty reaction is not listed. Media File Hash (as "
-                 "stored) is message_media.file_hash (a BLOB shown as base64), reported even when the media file is "
-                 "not in the extraction. A table the database lacks adds nothing, and Message stays the stored text_data. "
-                 "Quotes, reactions and message_system_<name> details were also seen on a private sample.",
+                 "and of determine_metadata and _construct_call_description of "
+                 "KnugiHK/WhatsApp-Chat-Exporter "
+                 "(https://github.com/KnugiHK/WhatsApp-Chat-Exporter/blob/66e0161d5388b20b12503598808cc51fa0280a59/Whatsapp_Chat_Exporter/utility.py#L638-L722, "
+                 "https://github.com/KnugiHK/WhatsApp-Chat-Exporter/blob/66e0161d5388b20b12503598808cc51fa0280a59/Whatsapp_Chat_Exporter/android_handler.py#L1050-L1064), "
+                 "not a WhatsApp source. After those, for each table named "
+                 "message_system_<name> with rows for the message, '<name>: ' and its stored "
+                 "values under their own column names: a *_jid_row_id or *_lid_row_id column "
+                 "as the jid it points to ('(not in jid)' when that jid row is gone), a BLOB "
+                 "as its size, empty and NULL values left out. The table and column names are "
+                 "WhatsApp's; this artifact gives them no further meaning. Quoted Sender and "
+                 "Quoted Message are the message_quoted row of the message: Self when its "
+                 "from_me is 1, else its sender jid, else the chat jid when the chat is not a "
+                 "group, broadcast or channel; its text_data, else the quoted message type in "
+                 "brackets. That is the quote as the replying message stores it, which can "
+                 "differ from the original or outlive it. Reactions lists each "
+                 "message_add_on_reaction of the message in add-on time order, as the reaction "
+                 "followed by Self or the sender, read as for the quote; an empty reaction is "
+                 "not listed. Media File Hash (as stored) is message_media.file_hash (a BLOB "
+                 "shown as base64), reported even when the media file is not in the "
+                 "extraction. A table the database lacks adds nothing, and Message stays the "
+                 "stored text_data. Quotes, reactions and message_system_<name> details were "
+                 "also seen on a private sample. Each Android user's msgstore.db is read, with "
+                 "the wa.db of its own folder, and Android User names the user. A second user "
+                 "can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. When more than one user has a database, "
+                 "Media links only a file in the storage of the row's own user. Android User "
+                 "held 0 on every row of pixel7a_a14, samsungs20_a13 and sharon_a14. On a tree "
+                 "with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, each user "
+                 "gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -152,12 +274,38 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages in chats whose jid is a group (@g.us) jid (modern msgstore.db schema)",
         "author": "@abrignoni, @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid ends in @g.us. g.us is the server name the third-party open-source client whatsmeow gives for group jids (GroupServer, https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); no WhatsApp source for it is cited here. On the 12 listed images this selects the same rows as message.recipient_count >= 1, which this artifact used before. Message Type shows this module's label for message_type 0, 1, 2, 3, 5, 7, 9 and 16, for which no source is cited here, and for 90 (Call) the third-party catalog label WhatsApp - One To One Messages describes; other values are shown as stored. A sender keyed by a LID jid (...@lid) is matched to wa.db contacts through msgstore.db jid_map when that table exists. A sender that matches no contact, or has no WhatsApp name, is shown by jid. On outgoing rows Sending Party reads Self and Sending Party JID is blank. With no wa.db every message is still reported and incoming senders are shown by jid; run on copies of the 12 listed images' msgstore.db with wa.db left out, the artifact reported the same number of rows as with it. Group JID is the raw_string of the chat's jid row. The conversation view groups rows by Group JID and uses Conversation Name, the chat's subject, as the label. Distinct group jids remain separate conversations when their subjects match or are empty. "
-                 "Content, Quoted Sender, Quoted Message, Reactions and Media File Hash (as stored) are read as "
-                 "the notes of WhatsApp - One To One Messages describe.",
+        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid ends "
+                 "in @g.us. g.us is the server name the third-party open-source client "
+                 "whatsmeow gives for group jids (GroupServer, "
+                 "https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); "
+                 "no WhatsApp source for it is cited here. On the 12 listed images this "
+                 "selects the same rows as message.recipient_count >= 1, which this artifact "
+                 "used before. Message Type shows this module's label for message_type 0, 1, "
+                 "2, 3, 5, 7, 9 and 16, for which no source is cited here, and for 90 (Call) "
+                 "the third-party catalog label WhatsApp - One To One Messages describes; "
+                 "other values are shown as stored. A sender keyed by a LID jid (...@lid) is "
+                 "matched to wa.db contacts through msgstore.db jid_map when that table "
+                 "exists. A sender that matches no contact, or has no WhatsApp name, is shown "
+                 "by jid. On outgoing rows Sending Party reads Self and Sending Party JID is "
+                 "blank. With no wa.db every message is still reported and incoming senders "
+                 "are shown by jid; run on copies of the 12 listed images' msgstore.db with "
+                 "wa.db left out, the artifact reported the same number of rows as with it. "
+                 "Group JID is the raw_string of the chat's jid row. The conversation view "
+                 "groups rows by Group JID and uses Conversation Name, the chat's subject, as "
+                 "the label. Distinct group jids remain separate conversations when their "
+                 "subjects match or are empty. Content, Quoted Sender, Quoted Message, "
+                 "Reactions and Media File Hash (as stored) are read as the notes of WhatsApp "
+                 "- One To One Messages describe. Each Android user's msgstore.db is read, "
+                 "with the wa.db of its own folder, and Android User names the user. A second "
+                 "user can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. When more than one user has a database, "
+                 "Media links only a file in the storage of the row's own user. Android User "
+                 "held 0 on every row of pixel7a_a14, samsungs20_a13 and sharon_a14. On a tree "
+                 "with pixel7a_a14's WhatsApp as user 0 and sharon_a14's as user 95, each user "
+                 "gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -193,50 +341,57 @@ __artifacts_v2__ = {
         "description": "WhatsApp group chats (chats with a subject in msgstore.db other than channels), with the group creator where wa.db records one and the group picture where the app stored one",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": (
-            "Reads msgstore.db's chat table joined to jid, one row per chat that carries a subject "
-            "and whose jid_row_id names a jid row; all 27 chats with a subject on the tested "
-            "images had one. The chat table is read directly rather than through chat_view, "
-            "because chat_view has no jid_row_id column on 7 of the 12 tested images (pixel3_a11, "
-            "pixel3_a12, pixel7a_a14, russell_a14, russell_pixel6a_a13, sharon_a13, sharon_a14); "
-            "on the other 5, reading chat gives the same rows as reading chat_view. Chats keyed by "
-            "a newsletter jid (...@newsletter) also carry a subject and are not reported here; "
-            "WhatsApp - Channels reports them. Of the 27 chats with a subject on the tested "
-            "images, 18 are newsletter chats (10 on kevin_pocox7_a15, 5 on russell_a14, 3 on "
-            "samsungs20_a13) and the 9 reported are groups (...@g.us). Chat Created Timestamp is "
-            "chat.created_timestamp read as milliseconds since 1970-01-01 UTC. On all 9 group rows "
-            "it equalled the timestamp of the chat's earliest stored message, a system message "
-            "(message_type 7, message_system action_type 11) with from_me=1. What that message "
-            "records, and whether the value marks when the group was created or when the chat "
-            "was created on this device, was not established. Creator JID is wa.db's "
-            "wa_group_admin_settings.creator_jid for the chat's jid. Creator JID held a value on 4 "
-            "of the 9 group rows and was blank for all 5 groups on pixel7a_a14, russell_a14 and "
-            "sharon_a14. It is also blank when wa.db lacks the creator_jid column, as on "
-            "pixel3_a11, or when no wa.db is found (exercised on a constructed database only). "
-            "Creator JID (via jid_map) is the jid that msgstore.db's jid_map links to a Creator "
-            "JID recorded as a LID jid (...@lid). Creator JID (via jid_map) held a value on the 3 "
-            "group rows whose Creator JID is a LID jid (anne_a15, hc_pixel8pro_a16, "
-            "hc_pixel8pro_a17), each a ...@s.whatsapp.net jid, and was blank on the other 6. "
-            "Creator JID (via jid_map) is also blank when msgstore.db has no jid_map table "
-            "(exercised on a constructed database only). Creator WA User Name and Creator WA "
-            "Number come from the wa.db wa_contacts row whose jid equals Creator JID (via jid_map) "
-            "when that holds a value, and Creator JID otherwise. Creator WA User Name was blank on "
-            "8 of the 9 group rows, all but anne_a15, and Creator WA Number was blank on all 9: "
-            "the matching wa_contacts row stores a name and no number on anne_a15, and no name or "
-            "number on hc_pixel8pro_a16, hc_pixel8pro_a17 and sharon_a13. Group Picture is the "
-            "file in com.whatsapp/files/Avatars, in the same app container as the msgstore.db "
-            "read, whose name is the group's jid followed by .j. Group Picture was blank on 7 of "
-            "the 9 group rows and held a value on 2 (sharon_a13 and sharon_a14), both JPEG images. "
-            "The file name is the only link between the file and the group; when the file was "
-            "written is not established. Creator WA Profile Picture is the file in the same folder "
-            "named after Creator JID or Creator JID (via jid_map), followed by .j. Creator WA "
-            "Profile Picture was blank on every tested image, because none of the four images with "
-            "a Creator JID holds such a file; the lookup was exercised on constructed files only. "
-            "Only the first msgstore.db matched is read, as in the module's other artifacts."
-        ),
+        "notes": "Reads msgstore.db's chat table joined to jid, one row per chat that carries "
+                 "a subject and whose jid_row_id names a jid row; all 27 chats with a subject "
+                 "on the tested images had one. The chat table is read directly rather than "
+                 "through chat_view, because chat_view has no jid_row_id column on 7 of the 12 "
+                 "tested images (pixel3_a11, pixel3_a12, pixel7a_a14, russell_a14, "
+                 "russell_pixel6a_a13, sharon_a13, sharon_a14); on the other 5, reading chat "
+                 "gives the same rows as reading chat_view. Chats keyed by a newsletter jid "
+                 "(...@newsletter) also carry a subject and are not reported here; WhatsApp - "
+                 "Channels reports them. Of the 27 chats with a subject on the tested images, "
+                 "18 are newsletter chats (10 on kevin_pocox7_a15, 5 on russell_a14, 3 on "
+                 "samsungs20_a13) and the 9 reported are groups (...@g.us). Chat Created "
+                 "Timestamp is chat.created_timestamp read as milliseconds since 1970-01-01 "
+                 "UTC. On all 9 group rows it equalled the timestamp of the chat's earliest "
+                 "stored message, a system message (message_type 7, message_system action_type "
+                 "11) with from_me=1. What that message records, and whether the value marks "
+                 "when the group was created or when the chat was created on this device, was "
+                 "not established. Creator JID is wa.db's wa_group_admin_settings.creator_jid "
+                 "for the chat's jid. Creator JID held a value on 4 of the 9 group rows and "
+                 "was blank for all 5 groups on pixel7a_a14, russell_a14 and sharon_a14. It is "
+                 "also blank when wa.db lacks the creator_jid column, as on pixel3_a11, or "
+                 "when no wa.db is found (exercised on a constructed database only). Creator "
+                 "JID (via jid_map) is the jid that msgstore.db's jid_map links to a Creator "
+                 "JID recorded as a LID jid (...@lid). Creator JID (via jid_map) held a value "
+                 "on the 3 group rows whose Creator JID is a LID jid (anne_a15, "
+                 "hc_pixel8pro_a16, hc_pixel8pro_a17), each a ...@s.whatsapp.net jid, and was "
+                 "blank on the other 6. Creator JID (via jid_map) is also blank when "
+                 "msgstore.db has no jid_map table (exercised on a constructed database only). "
+                 "Creator WA User Name and Creator WA Number come from the wa.db wa_contacts "
+                 "row whose jid equals Creator JID (via jid_map) when that holds a value, and "
+                 "Creator JID otherwise. Creator WA User Name was blank on 8 of the 9 group "
+                 "rows, all but anne_a15, and Creator WA Number was blank on all 9: the "
+                 "matching wa_contacts row stores a name and no number on anne_a15, and no "
+                 "name or number on hc_pixel8pro_a16, hc_pixel8pro_a17 and sharon_a13. Group "
+                 "Picture is the file in com.whatsapp/files/Avatars, in the same app container "
+                 "as the msgstore.db read, whose name is the group's jid followed by .j. Group "
+                 "Picture was blank on 7 of the 9 group rows and held a value on 2 (sharon_a13 "
+                 "and sharon_a14), both JPEG images. The file name is the only link between "
+                 "the file and the group; when the file was written is not established. "
+                 "Creator WA Profile Picture is the file in the same folder named after "
+                 "Creator JID or Creator JID (via jid_map), followed by .j. Creator WA Profile "
+                 "Picture was blank on every tested image, because none of the four images "
+                 "with a Creator JID holds such a file; the lookup was exercised on "
+                 "constructed files only. Each Android user's msgstore.db is read, with the "
+                 "wa.db of its own folder, and Android User names the user. A second user can "
+                 "hold a second account: abrignoni/ALEAPP#443 reports one kept by Samsung's "
+                 "Dual Messenger as user 95. Android User held 0 on every row of pixel7a_a14, "
+                 "samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user "
+                 "0 and sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/com.whatsapp/databases/wa.db*',
                   '*/com.whatsapp/files/Avatars/*'),
         "output_types": "standard",
@@ -261,10 +416,36 @@ __artifacts_v2__ = {
         "description": "WhatsApp channels with a row in msgstore.db's newsletter table",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-27",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Reads msgstore.db's newsletter table, one row per channel, joined to the channel's chat. Chat Created Timestamp is chat.created_timestamp read as milliseconds since 1970-01-01 UTC. On the three tested images holding channels (kevin_pocox7_a15, russell_a14, samsungs20_a13; 18 channels), each channel's earliest stored message was one of two system messages with from_me=1 (message_system action_type 132 and 134) carrying that same millisecond value, and no message in the channel was older. What those two system messages record, and whether the timestamp marks when the channel was followed, was not established. Verified (as stored), Membership (as stored) and Muted (as stored) are the newsletter table's integers, reported without an interpretation. Membership (as stored) and Muted (as stored) each held the same value, 1, on all 18 channels. Verified (as stored) held 1 on 15 channels and 0 on 3, and held the same value, 1, on all 3 channels of samsungs20_a13. Subscriber Count is newsletter.subscribers_count as stored. Messages Stored counts the chat's rows in the message table. Newsletter chats with no newsletter row are not reported: pixel7a_a14 and sharon_a14 each hold 20, with no name, no timestamps and no messages. wa.db lists newsletter jids for channels absent from this table (275 newsletter jids on kevin_pocox7_a15 against its 10 channels), so a newsletter jid in wa.db does not show that the channel was followed. wa.db's wa_newsletter_props, whose property names are keyed by a numeric id or a two-letter code, is not reported. Only the first msgstore.db matched is read, as in the module's other artifacts.",
+        "notes": "Reads msgstore.db's newsletter table, one row per channel, joined to the "
+                 "channel's chat. Chat Created Timestamp is chat.created_timestamp read as "
+                 "milliseconds since 1970-01-01 UTC. On the three tested images holding "
+                 "channels (kevin_pocox7_a15, russell_a14, samsungs20_a13; 18 channels), each "
+                 "channel's earliest stored message was one of two system messages with "
+                 "from_me=1 (message_system action_type 132 and 134) carrying that same "
+                 "millisecond value, and no message in the channel was older. What those two "
+                 "system messages record, and whether the timestamp marks when the channel was "
+                 "followed, was not established. Verified (as stored), Membership (as stored) "
+                 "and Muted (as stored) are the newsletter table's integers, reported without "
+                 "an interpretation. Membership (as stored) and Muted (as stored) each held "
+                 "the same value, 1, on all 18 channels. Verified (as stored) held 1 on 15 "
+                 "channels and 0 on 3, and held the same value, 1, on all 3 channels of "
+                 "samsungs20_a13. Subscriber Count is newsletter.subscribers_count as stored. "
+                 "Messages Stored counts the chat's rows in the message table. Newsletter "
+                 "chats with no newsletter row are not reported: pixel7a_a14 and sharon_a14 "
+                 "each hold 20, with no name, no timestamps and no messages. wa.db lists "
+                 "newsletter jids for channels absent from this table (275 newsletter jids on "
+                 "kevin_pocox7_a15 against its 10 channels), so a newsletter jid in wa.db does "
+                 "not show that the channel was followed. wa.db's wa_newsletter_props, whose "
+                 "property names are keyed by a numeric id or a two-letter code, is not "
+                 "reported. Each Android user's msgstore.db is read, with the wa.db of its own "
+                 "folder, and Android User names the user. A second user can hold a second "
+                 "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
+                 "as user 95. Android User held 0 on every row of pixel7a_a14, samsungs20_a13 "
+                 "and sharon_a14. On a tree with pixel7a_a14's WhatsApp as user 0 and "
+                 "sharon_a14's as user 95, each user gave the rows of its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*',),
         "output_types": "standard",
         "artifact_icon": "broadcast",
@@ -288,10 +469,43 @@ __artifacts_v2__ = {
         "description": "Messages stored in WhatsApp channel (newsletter) chats",
         "author": "@AlexisBrignoni, Claude, Codex, @G33KF",
         "creation_date": "2026-09-27",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Every message in a channel (newsletter) chat in msgstore.db. Channel Name comes from the newsletter table, falling back to the chat subject and then the jid. On the three tested images holding channel messages (kevin_pocox7_a15, russell_a14, samsungs20_a13; 5,217 rows), sender_jid_row_id was 0 on every message, so msgstore.db records no author and the channel is shown as the sender. Message Direction shows Incoming where from_me is 0 and Outgoing where it is 1; the conversation view shows Outgoing rows under the label Local User, which does not establish that the account posted them. The 36 Outgoing rows on those images were all system messages (message_type 7, message_system action_type 132 or 134), two per channel, carrying the channel chat's created timestamp; what they record was not established. Message Type shows this module's label for message_type 0 (Text), 1 (Picture), 2 (Audio), 3 (Video), 5 (Static Location), 7 (System Message), 9 (Document) and 16 (Live Location), for which no source is cited here, and for 90 (Call) the third-party catalog label WhatsApp - One To One Messages describes; other values are reported as stored. Server Message ID is newsletter_message.server_message_id and is blank on the 106 rows with no newsletter_message row; newsletter_message rows with no message row (one on each of the three images) are not reported. Reaction From Me is newsletter_message.reaction_from_me and held no value on any tested image. Of the 2,276 channel messages with a message_media row, 29 recorded a local file path, all on kevin_pocox7_a15, and all 29 render in Media; the others record no local file. Media and Local Path To Media held no value on any row of russell_a14 or samsungs20_a13. Reaction totals from other followers (newsletter_message_reaction) and the channel message search index (the message_newsletter_fts tables) are not reported. Only the first msgstore.db matched is read, as in the module's other artifacts.",
+        "notes": "Every message in a channel (newsletter) chat in msgstore.db. Channel Name "
+                 "comes from the newsletter table, falling back to the chat subject and then "
+                 "the jid. On the three tested images holding channel messages "
+                 "(kevin_pocox7_a15, russell_a14, samsungs20_a13; 5,217 rows), "
+                 "sender_jid_row_id was 0 on every message, so msgstore.db records no author "
+                 "and the channel is shown as the sender. Message Direction shows Incoming "
+                 "where from_me is 0 and Outgoing where it is 1; the conversation view shows "
+                 "Outgoing rows under the label Local User, which does not establish that the "
+                 "account posted them. The 36 Outgoing rows on those images were all system "
+                 "messages (message_type 7, message_system action_type 132 or 134), two per "
+                 "channel, carrying the channel chat's created timestamp; what they record was "
+                 "not established. Message Type shows this module's label for message_type 0 "
+                 "(Text), 1 (Picture), 2 (Audio), 3 (Video), 5 (Static Location), 7 (System "
+                 "Message), 9 (Document) and 16 (Live Location), for which no source is cited "
+                 "here, and for 90 (Call) the third-party catalog label WhatsApp - One To One "
+                 "Messages describes; other values are reported as stored. Server Message ID "
+                 "is newsletter_message.server_message_id and is blank on the 106 rows with no "
+                 "newsletter_message row; newsletter_message rows with no message row (one on "
+                 "each of the three images) are not reported. Reaction From Me is "
+                 "newsletter_message.reaction_from_me and held no value on any tested image. "
+                 "Of the 2,276 channel messages with a message_media row, 29 recorded a local "
+                 "file path, all on kevin_pocox7_a15, and all 29 render in Media; the others "
+                 "record no local file. Media and Local Path To Media held no value on any row "
+                 "of russell_a14 or samsungs20_a13. Reaction totals from other followers "
+                 "(newsletter_message_reaction) and the channel message search index (the "
+                 "message_newsletter_fts tables) are not reported. Each Android user's "
+                 "msgstore.db is read, with the wa.db of its own folder, and Android User "
+                 "names the user. A second user can hold a second account: "
+                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
+                 "95. When more than one user has a database, Media links only a file in the "
+                 "storage of the row's own user. Android User held 0 on every row of "
+                 "pixel7a_a14, samsungs20_a13 and sharon_a14. On a tree with pixel7a_a14's "
+                 "WhatsApp as user 0 and sharon_a14's as user 95, each user gave the rows of "
+                 "its own image.",
         "paths": ('*/com.whatsapp/databases/msgstore.db*', '*/WhatsApp/Media/*', '*/com.whatsapp/files/Media/*'),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -468,6 +682,7 @@ __artifacts_v2__ = {
 import base64
 import datetime
 import os
+import re
 import sqlite3
 from xml.parsers.expat import ExpatError
 
@@ -475,7 +690,8 @@ import xmltodict
 
 from scripts.ilapfuncs import artifact_processor, attach_sqlite_db_readonly, open_sqlite_db_readonly, check_in_media, \
     logfunc, is_sqlite_sidecar
-from scripts.artifacts.storagePathViews import unique_files, android_user, union_view_rows, user_files
+from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key,
+                                                unique_files, union_view_rows, user_files)
 
 # Re-used location columns shared by the one-to-one and group message queries.
 _LOCATION_HEADERS = ('Shared Latitude/Starting Latitude (Live Location)',
@@ -547,6 +763,83 @@ def _media(file_path):
         return ''
     ref = check_in_media(str(file_path), name=os.path.basename(str(file_path)))
     return ref or ''
+
+
+_MEDIA_USER = re.compile(r'(?:^|/)(?:(?:user)?data/media|storage/emulated|emulated)/(\d+)/')
+
+
+def _after_media(path):
+    """The part of a path after its Media/ folder, the form msgstore.db stores file_path in, or None."""
+    _before, marker, rest = ('/' + str(path).replace('\\', '/')).partition('/Media/')
+    return rest if marker else None
+
+
+class _Store:
+    """One Android user's database: the files of its app folder, and that user's media."""
+
+    def __init__(self, files, media=None):
+        self.files = files
+        self._media = media
+
+    def media(self, stored_path):
+        """The media reference for a file_path value of this store.
+
+        media is None when the extraction holds one store. With several, two accounts can hold
+        different files of the same name, so only this user's file is linked.
+        """
+        if self._media is None or not stored_path:
+            return _media(stored_path)
+        return _media(self._media.get(_after_media(stored_path), ''))
+
+
+def _user_media(context, user):
+    """{path after Media/: staged file} of the shared storage and app folders of one Android user.
+
+    A path that names no user, such as sdcard/, is taken as user 0's and gives way to one that does.
+    """
+    named, unnamed = {}, {}
+    for path in unique_files(context):
+        relative = context.get_relative_path(path).replace('\\', '/')
+        rest = _after_media(relative)
+        if not rest or os.path.isdir(path):
+            continue
+        match = _MEDIA_USER.search(relative)
+        owner = match.group(1) if match else android_user(relative)
+        if owner == user:
+            named.setdefault(rest, path)
+        elif not owner and user == '0':
+            unnamed.setdefault(rest, path)
+    return {**unnamed, **named}
+
+
+def read_stores(context, name, reader):
+    """Run reader once per database called name, one per Android user, and add an Android User column.
+
+    A second user holds its own copy of the app: a work profile, a Secure Folder or Samsung's Dual
+    Messenger. Taking the first match reported one account and left the others out. The reader takes a
+    _Store and returns (headers, rows, source path); with no database it gets one empty _Store.
+    """
+    stores, copies = [], []
+    for path, user in user_files(context, name):
+        live_key = snapshot_key(context.get_relative_path(path))
+        (stores if live_key is None else copies).append((path, user, live_key))
+    live = {canonical_path(context.get_relative_path(path))[0] for path, _user, _key in stores}
+    for path, _user, live_key in copies:
+        if live_key in live:
+            logfunc(f'WhatsApp: a {name} copy from before an app update was not read, its live database was: '
+                    f'{context.get_relative_path(path)}')
+        else:
+            stores.append((path, live_key.split('\x00')[1].partition(':')[2], live_key))
+    files = [str(path) for path in context.get_files_found()]
+    headers, data_list, sources = (), [], []
+    for path, user, _key in stores or [('', '', None)]:
+        folder = os.path.dirname(os.path.dirname(path)) + os.sep if path else None
+        headers, rows, source = reader(_Store([item for item in files if folder and item.startswith(folder)],
+                                              _user_media(context, user) if len(stores) > 1 else None))
+        data_list.extend(tuple(row) + (user,) for row in rows)
+        if source:
+            sources.append(source)
+    return tuple(headers) + ('Android User',), data_list, '\n'.join(sources)
 
 
 def _open_msgstore(files_found):
@@ -743,9 +1036,8 @@ def _message_contents(db):
         return {}
 
 
-@artifact_processor
-def get_whatsapp_contacts(context):
-    files_found = context.get_files_found()
+def _whatsapp_contacts(store):
+    files_found = store.files
     source = _find(files_found, 'wa.db')
     data_list = []
     if source:
@@ -788,8 +1080,12 @@ def get_whatsapp_contacts(context):
 
 
 @artifact_processor
-def get_whatsapp_call_logs(context):
-    files_found = context.get_files_found()
+def get_whatsapp_contacts(context):
+    return read_stores(context, 'wa.db', _whatsapp_contacts)
+
+
+def _whatsapp_call_logs(store):
+    files_found = store.files
     db, cursor, source, _wa = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -824,8 +1120,12 @@ def get_whatsapp_call_logs(context):
 
 
 @artifact_processor
-def get_whatsapp_messages(context):
-    files_found = context.get_files_found()
+def get_whatsapp_call_logs(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_call_logs)
+
+
+def _whatsapp_messages(store):
+    files_found = store.files
     db, cursor, source, _wa = _open_msgstore(files_found)
     data_list = []
     data_headers = (('Message Timestamp', 'datetime'), ('Received Timestamp', 'datetime'),
@@ -870,8 +1170,12 @@ def get_whatsapp_messages(context):
 
 
 @artifact_processor
-def get_whatsapp_one_to_one_messages(context):
-    files_found = context.get_files_found()
+def get_whatsapp_messages(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_messages)
+
+
+def _whatsapp_one_to_one_messages(store):
+    files_found = store.files
     db, cursor, source, _wa = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -911,7 +1215,7 @@ def get_whatsapp_one_to_one_messages(context):
         contents = _message_contents(db)
         for row in rows:
             data_list.append((_str_to_utc(row[0]), _str_to_utc(row[1]), _str_to_utc(row[14]),
-                              row[4], row[2], row[6], _media(row[7]), row[3],
+                              row[4], row[2], row[6], store.media(row[7]), row[3],
                               row[5]) + contents.get(row[16], _NO_CONTENT)
                              + (row[7], row[8], row[9], row[10], row[11],
                                 row[12], row[13], row[15]))
@@ -926,8 +1230,12 @@ def get_whatsapp_one_to_one_messages(context):
 
 
 @artifact_processor
-def get_whatsapp_group_messages(context):
-    files_found = context.get_files_found()
+def get_whatsapp_one_to_one_messages(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_one_to_one_messages)
+
+
+def _whatsapp_group_messages(store):
+    files_found = store.files
     db, cursor, source, _wa = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -969,7 +1277,7 @@ def get_whatsapp_group_messages(context):
         contents = _message_contents(db)
         for row in rows:
             data_list.append((_str_to_utc(row[0]), _str_to_utc(row[1]), _str_to_utc(row[15]),
-                              row[5], row[3], row[2], row[7], _media(row[8]), row[4],
+                              row[5], row[3], row[2], row[7], store.media(row[8]), row[4],
                               row[6]) + contents.get(row[17], _NO_CONTENT)
                              + (row[8], row[9], row[10], row[11],
                                 row[12], row[13], row[14], row[16]))
@@ -984,8 +1292,12 @@ def get_whatsapp_group_messages(context):
 
 
 @artifact_processor
-def get_whatsapp_group_details(context):
-    files_found = context.get_files_found()
+def get_whatsapp_group_messages(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_group_messages)
+
+
+def _whatsapp_group_details(store):
+    files_found = store.files
     db, cursor, source, _wa = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -1036,6 +1348,11 @@ def get_whatsapp_group_details(context):
     return data_headers, data_list, source
 
 
+@artifact_processor
+def get_whatsapp_group_details(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_group_details)
+
+
 def _newsletter_joins(cursor):
     """Return (joins, channel name expression), tolerating an absent newsletter table."""
     if not _has_table(cursor, 'newsletter'):
@@ -1044,9 +1361,8 @@ def _newsletter_joins(cursor):
             "NULLIF(newsletter.name, '')")
 
 
-@artifact_processor
-def get_whatsapp_channels(context):
-    files_found = context.get_files_found()
+def _whatsapp_channels(store):
+    files_found = store.files
     db, cursor, source, _wa = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -1080,8 +1396,12 @@ def get_whatsapp_channels(context):
 
 
 @artifact_processor
-def get_whatsapp_channel_messages(context):
-    files_found = context.get_files_found()
+def get_whatsapp_channels(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_channels)
+
+
+def _whatsapp_channel_messages(store):
+    files_found = store.files
     db, cursor, source, _wa = _open_msgstore(files_found)
     data_list = []
     if db:
@@ -1114,7 +1434,7 @@ def get_whatsapp_channel_messages(context):
         ''')
         for row in rows:
             data_list.append((_str_to_utc(row[0]), _str_to_utc(row[1]), row[2], row[3], row[4],
-                              _media(row[5]), row[6], row[7], row[8], row[9], row[5], row[10]))
+                              store.media(row[5]), row[6], row[7], row[8], row[9], row[5], row[10]))
         db.close()
 
     data_headers = (('Message Timestamp', 'datetime'), ('Received Timestamp', 'datetime'),
@@ -1122,6 +1442,11 @@ def get_whatsapp_channel_messages(context):
                     'Message Type', 'Channel JID', 'Server Message ID', 'Reaction From Me',
                     'Local Path To Media', 'Media File Size')
     return data_headers, data_list, source
+
+
+@artifact_processor
+def get_whatsapp_channel_messages(context):
+    return read_stores(context, 'msgstore.db', _whatsapp_channel_messages)
 
 
 @artifact_processor

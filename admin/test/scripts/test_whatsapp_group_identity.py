@@ -40,17 +40,17 @@ class WhatsAppGroupIdentity(unittest.TestCase):
         con.close()
         Context.set_files_found([fixture.msgstore, fixture.wa])
         headers, rows, _ = get_whatsapp_group_messages.__wrapped__(Context)
-        self.assertEqual(len(headers), 23)
-        self.assertEqual(headers[-1], 'Group JID')
+        self.assertEqual(len(headers), 24)
+        self.assertEqual(headers[-2], 'Group JID')
         self.assertEqual(headers[5], 'Conversation Name')
         self.assertEqual(headers[8], 'Sending Party JID')
         self.assertEqual(len(rows), 15)  # Three original group rows plus twelve new ones.
         for index, subject in enumerate(subjects, 10):
-            selected = [row for row in rows if row[-1] == f'1203630000000000{index}@g.us']
+            selected = [row for row in rows if row[-2] == f'1203630000000000{index}@g.us']
             self.assertEqual(len(selected), 2)
             self.assertEqual({row[3] for row in selected}, {'Incoming', 'Outgoing'})
             self.assertEqual([row[5] for row in selected], [subject, subject])
-        identity_counts = collections.Counter(row[-1] for row in rows)
+        identity_counts = collections.Counter(row[-2] for row in rows)
         self.assertEqual(len(identity_counts), 7)
         view = __artifacts_v2__['get_whatsapp_group_messages']['data_views']['conversation']
         self.assertEqual(view['conversationDiscriminatorColumn'], 'Group JID')
