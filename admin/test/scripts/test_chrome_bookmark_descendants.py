@@ -66,8 +66,8 @@ class ChromeBookmarkDescendantsTest(unittest.TestCase):
             journal = write_json(root,{'roots':{}}, name='AccountBookmarks-journal')
             headers, rows, source, log = self.parse(root,[local,account,journal])
             self.assertEqual(len(rows),9)
-            self.assertEqual(headers[-1],'Source File')
-            self.assertEqual([r[-1] for r in rows if r[3]=='Acct'],[str(account.relative_to(root))])
+            self.assertEqual(headers[-1],'Android User')
+            self.assertEqual([r[10] for r in rows if r[3]=='Acct'],['AccountBookmarks: synced'])
             self.assertEqual(source.split('\n'),[str(local),str(account)])
             self.assertEqual(log.call_count,0)
 
@@ -77,7 +77,7 @@ class ChromeBookmarkDescendantsTest(unittest.TestCase):
             headers, rows, source, log = self.parse(root,[path])
             self.assertEqual(len(rows),8)
             self.assertEqual(headers[:2],[('Added Date','datetime'),'Added Date (as stored)'])
-            self.assertEqual(len(headers),11)
+            self.assertEqual(len(headers),13)
             self.assertEqual([r[3] for r in rows],['Repeated','A/雪','Repeated','','Repeated','Empty','Repeated','Repeated'])
             self.assertEqual([r[4] for r in rows],['Root','Root','A/雪','A/雪','','Root','Root','Other'])
             self.assertEqual([json.loads(r[7]) for r in rows],
@@ -155,12 +155,34 @@ class ChromeBookmarkDescendantsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             first = write_json(root,make_tree(),'data/user/10/com.android.chrome/app_chrome/Default')
             second = write_json(root,make_tree())
-            headers, rows, sources, _ = self.parse(root,[first,second])
+            _, rows, sources, _ = self.parse(root,[first,second])
             self.assertEqual(len(rows),16)
-            self.assertEqual(headers[-1],'Source File')
             self.assertEqual([r[:-1] for r in rows[:8]],[r[:-1] for r in rows[8:]])
-            self.assertEqual([r[-1] for r in rows[:8]],[str(first.relative_to(root))]*8)
+            self.assertEqual([r[-1] for r in rows],['10']*8+['0']*8)
             self.assertEqual(sources.splitlines(),list(map(str,[first,second])))
+
+    def test_opera_folders_kept_by_key_are_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            def folder(*children):
+                return {'name':'','type':'folder','id':'9','date_added':STAMP,'children':list(children)}
+            pushed = {'name':'Shop','type':'url','url':'https://shop.test/','id':'1','date_added':STAMP,
+                      'meta_info':{'opera_favorite_pushed_partner':'0,0,1'}}
+            own = {'name':'Mine','type':'url','url':'https://mine.test/','id':'2','date_added':STAMP,'meta_info':None}
+            path = write_json(root,{'roots':{'bookmark_bar':folder(),'custom_root':{
+                'speedDial':folder(pushed),'userRoot':folder(own),'trash':folder()}}},
+                'data/data/com.opera.browser/app_opera')
+            headers, rows, _, log = self.parse(root,[path])
+            self.assertEqual(headers[-2],'Opera Pushed Partner (as stored)')
+            self.assertEqual([(r[3],r[6],*r[10:]) for r in rows],
+                             [('Shop','Opera','custom_root/speedDial','0,0,1','0'),
+                              ('Mine','Opera','custom_root/userRoot','','0')])
+            self.assertEqual(log.call_count,0)
+
+    def test_samsung_internet_is_named(self):
+        with tempfile.TemporaryDirectory() as root:
+            _, rows, _, _ = self.parse(root,[write_json(root,make_tree(),
+                'data/user/150/com.sec.android.app.sbrowser/app_sbrowser/Default')])
+            self.assertEqual({(r[6],r[-1]) for r in rows},{('Samsung Internet','150')})
 
     def test_moderate_deep_children_are_walked_without_recursive_helper(self):
         with tempfile.TemporaryDirectory() as root:
