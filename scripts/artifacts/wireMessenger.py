@@ -661,7 +661,8 @@ def _ms_to_utc(value):
         return ''
 
 
-def _user_id(files_found):
+def _account(files_found):
+    """(account ID, preference file it was read from)."""
     for file_found in files_found:
         file_found = str(file_found)
         if file_found.endswith('com.wire.preferences.xml'):
@@ -671,8 +672,12 @@ def _user_id(files_found):
                 continue
             for elem in root:
                 if 'active_account' in str(elem.attrib):
-                    return elem.text
-    return None
+                    return elem.text, file_found
+    return None, ''
+
+
+def _user_id(files_found):
+    return _account(files_found)[0]
 
 
 def _user_db(files_found):
@@ -757,7 +762,7 @@ def get_wire_messages(context):
     files_found = unique_files(context)
     source_path = _user_db(files_found)
     data_list = []
-    self_id = _user_id(files_found)
+    self_id, prefs_path = _account(files_found)
     asset_name, asset_join = _asset_source(source_path) if source_path else ("''", '')
     for r in _run(source_path, MESSAGES_SQL.format(asset_name=asset_name, asset_join=asset_join)):
         direction = ''
@@ -776,8 +781,7 @@ def get_wire_messages(context):
                     ('MsgDeletion.timestamp', 'datetime'), 'Direction', 'User Name', 'Conversation',
                     'Message Content', 'Message ID', 'Message Type', 'Reaction', 'Reacted By', 'Call Duration',
                     'Asset Name', 'Conversation ID')
-    prefs = [str(path) for path in files_found if str(path).endswith('com.wire.preferences.xml')]
-    return data_headers, data_list, '\n'.join([source_path] + prefs) if source_path else ''
+    return data_headers, data_list, f'{source_path}\n{prefs_path}' if source_path else ''
 
 
 _WIRE_ACCOUNT_DIR_RE = re.compile(r'[/\\]wire\.com[/\\]([^/\\]+)[/\\]')

@@ -78,7 +78,9 @@ __artifacts_v2__ = {
                   "the received side. From ID and "
                   "To ID both hold the row's contact_value, placed by the direction value: 1 fills "
                   "From ID, 2 fills To ID, and any other value fills both. Thread ID is the row's "
-                  "contact_value. For a group row (the contact_value matches a "
+                  "contact_value. Conversation Key is the Android user number from the path, a colon and "
+                  "the Thread ID, so two users' threads with the same number stay apart in LAVA's "
+                  "conversation view. For a group row (the contact_value matches a "
                   "groups row that has group_members rows) To "
                   "ID lists the members unless the direction is 1, and From ID is empty. No tested "
                   "image exercised the group or unrecognized-direction branches.\n"
@@ -94,7 +96,7 @@ __artifacts_v2__ = {
         "artifact_icon": "message",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Thread ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
@@ -170,7 +172,7 @@ import datetime
 import os
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, null_absent_columns, open_sqlite_db_readonly
 
 
@@ -230,6 +232,7 @@ def get_textnow_messages(context):
     for file_found in unique_files(context):
         file_name = str(file_found)
         if file_name.endswith('textnow_data.db'):
+            user = android_user(context.get_relative_path(file_found))
             db = open_sqlite_db_readonly(file_found)
             cursor = db.cursor()
             try:
@@ -278,7 +281,8 @@ def get_textnow_messages(context):
             for row in all_rows:
                 sendtime = datetime.datetime.fromtimestamp(int(row[5]), datetime.timezone.utc)
 
-                data_list.append((sendtime, row[2], row[8], row[3], row[7], row[0], row[1], row[4], row[6],
+                data_list.append((sendtime, row[2], row[8], row[3], row[7], f'{user}:{row[7]}',
+                                  row[0], row[1], row[4], row[6],
                                   row[9], row[10]))
 
             db.close()
@@ -289,6 +293,7 @@ def get_textnow_messages(context):
         'Contact Name',
         'Message',
         'Thread ID',
+        'Conversation Key',
         'From ID',
         'To ID',
         'Read',

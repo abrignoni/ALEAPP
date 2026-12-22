@@ -53,6 +53,8 @@ __artifacts_v2__ = {
                  "Direction show there. Conversation is the group name, or the chats table's name for a direct "
                  "message, or the Conversation ID when neither is stored. On pixel7a_a14 and hickman_a13 a direct "
                  "message's Conversation ID was the other person's user ID. "
+                 "Conversation Key is the Android user number from the path, a colon and the Conversation "
+                 "ID, so two users' chats with the same ID stay apart in LAVA's conversation view. "
                  "Message Deletion Time and Message Deletion Actor (as stored) are the messages table's "
                  "deleted_at and deletion_actor columns. deleted_at is 0 where no deletion timestamp is "
                  "stored, reported here as an empty cell rather than an epoch date. The database's own "
@@ -79,12 +81,13 @@ __artifacts_v2__ = {
                  "holds a second user's copy.",
         "paths": ('*/com.groupme.android/databases/groupme.db*',
                   '*/com.groupme.android/databases/tray.db*',
-                  '*/com.groupme.android/files/mmkv/mmkv.default'),
+                  '*/com.groupme.android/files/mmkv/mmkv.default',
+                  '*/com.groupme.android/files/mmkv/mmkv.default.crc'),
         "output_types": "standard",
         "artifact_icon": "message",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Conversation",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
@@ -118,7 +121,8 @@ __artifacts_v2__ = {
                  "pixel3_a12 and pixel7a_a14 the messages carrying this ID matched the sent entries of "
                  "the image creator's published log.",
         "paths": ('*/com.groupme.android/databases/tray.db*',
-                  '*/com.groupme.android/files/mmkv/mmkv.default'),
+                  '*/com.groupme.android/files/mmkv/mmkv.default',
+                  '*/com.groupme.android/files/mmkv/mmkv.default.crc'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
@@ -132,9 +136,10 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import sqlite3
 from pathlib import Path
 
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import (
     artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
 from scripts.mmkv_parser import MMKVError, read_dict
@@ -158,6 +163,15 @@ def _app_folder(context, path):
     return canonical_path(context.get_relative_path(path))[0].split('/com.groupme.android/')[0]
 
 
+def _optional_records(context, path, query):
+    """Rows of a store that only adds to the messages, so a damaged one is logged and skipped."""
+    try:
+        return list(get_sqlite_db_records(path, query))
+    except sqlite3.DatabaseError as ex:
+        logfunc(f'GroupMe: {context.get_relative_path(path)} not read: {ex}')
+        return []
+
+
 def _accounts(context):
     """{app folder: (account entries, file read)}, from MMKV first and tray.db after it."""
     accounts = {}
@@ -174,7 +188,7 @@ def _accounts(context):
     for path in files:
         folder = _app_folder(context, path)
         if Path(path).name == 'tray.db' and folder not in accounts:
-            entries = dict(get_sqlite_db_records(path, 'SELECT KEY, VALUE FROM TrayPreferences'))
+            entries = dict(_optional_records(context, path, 'SELECT KEY, VALUE FROM TrayPreferences'))
             if entries.get(ACCOUNT_KEY + 'USER_ID'):
                 accounts[folder] = (entries, path)
     return accounts
@@ -258,19 +272,21 @@ def get_groupMe_chat(context):
     source_paths = []
     for source_path in store_paths:
         source_file = context.get_relative_path(source_path)
+        user = android_user(source_file)
         entries, account_path = accounts.get(_app_folder(context, source_path), ({}, None))
         owner = str(entries.get(ACCOUNT_KEY + 'USER_ID', ''))
         source_paths.extend(path for path in (source_path, account_path) if path)
         chats = {}
         if does_table_exist_in_db(source_path, 'chats'):
-            chats = dict(get_sqlite_db_records(source_path, 'SELECT user_id, name FROM chats'))
+            chats = dict(_optional_records(context, source_path, 'SELECT user_id, name FROM chats'))
         for row in get_sqlite_db_records(source_path, null_absent_columns(source_path, query)):
             direction = ''
             if owner and row[20] == 0:
                 direction = 'Outgoing' if str(row[19]) == owner else 'Incoming'
             data_list.append((_sec_to_utc(row[0]), _sec_to_utc(row[1]), direction, row[3], row[22] or chats.get(row[21]) or row[21],
                               row[9], row[2], row[4], row[5], row[6], row[7], row[8], row[10], row[11], row[12],
-                              row[13], row[14], row[15], row[16], row[17], row[18], row[21], source_file))
+                              row[13], row[14], row[15], row[16], row[17], row[18],
+                              f'{user}:{row[21]}', row[21], source_file))
 
     data_headers = (('Message Time', 'datetime'), ('Message Deletion Time', 'datetime'),
                     'Direction', 'Message Sender', 'Conversation', 'Message', 'Group Name', 'Message Sender Type',
@@ -278,7 +294,7 @@ def get_groupMe_chat(context):
                     'Message Deletion Actor (as stored)', 'Picture URL',
                     'Picture URI', 'Picture Width', 'Picture Height', 'Picture Is GIF',
                     'Video URL', 'Message Latitude', 'Message Longitude', 'Location Name',
-                    'Conversation ID', 'Source File')
+                    'Conversation Key', 'Conversation ID', 'Source File')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

@@ -2,6 +2,7 @@
 
 All names, IDs and texts are invented.
 """
+import fnmatch
 import sqlite3
 import struct
 import sys
@@ -101,6 +102,19 @@ class ChatDirection(unittest.TestCase):
         result = groupMe.get_groupMe_chat.__wrapped__(self.context)
         self.assertEqual(column(result, 'Conversation'), ['Test Group'] * 3 + ['22', '33'])
 
+    def test_groupme_with_a_damaged_tray_keeps_its_messages(self):
+        app = self.root / 'data/data/com.groupme.android'
+        self.groupme(app)
+        (app / 'databases/tray.db').write_bytes(b'not a database' * 100)
+        result = groupMe.get_groupMe_chat.__wrapped__(self.context)
+        self.assertEqual(column(result, 'Direction'), [''] * 5)
+
+    def test_groupme_collects_the_mmkv_length_file(self):
+        name = 'data/data/com.groupme.android/files/mmkv/mmkv.default.crc'
+        for artifact in ('get_groupMe_chat', 'groupme_account'):
+            paths = groupMe.__artifacts_v2__[artifact]['paths']
+            self.assertTrue(any(fnmatch.fnmatch('/' + name, pattern) for pattern in paths))
+
     def test_groupme_owner_is_not_taken_from_another_user(self):
         self.groupme(self.root / 'data/data/com.groupme.android')
         self.tray(self.root / 'data/user/10/com.groupme.android', '11')
@@ -131,6 +145,7 @@ class ChatDirection(unittest.TestCase):
         self.assertEqual(column(result, 'Conversation'), ['Other'] * 3 + ['Owner'] * 3)
         self.assertEqual(column(result, 'Sender Name')[1], 'Other')
         self.assertEqual(column(result, 'Android User'), ['0'] * 3 + ['10'] * 3)
+        self.assertEqual(column(result, 'Conversation Key'), ['0:c1'] * 3 + ['10:c1'] * 3)
 
     def test_teams_without_an_active_account(self):
         self.teams(self.root / 'data/data/com.microsoft.teams', None)
@@ -154,7 +169,11 @@ class ChatDirection(unittest.TestCase):
                  f"('m2', '{OTHER_ID}', 'SuccessfulCall', '{OTHER_ID}', '[]', 2000, 85000), "
                  f"('m3', 'g1', 'StartedUsingDevice', '{SELF_ID}', '[]', 3000, NULL)",
                  "INSERT INTO MsgDeletion VALUES ('m4', 4000)")
+        other = self.root / 'data/user/10/com.wire/shared_prefs/com.wire.preferences.xml'
+        other.parent.mkdir(parents=True)
+        other.write_text(f'<map><string name="active_account">{OTHER_ID}</string></map>', encoding='utf-8')
         result = wireMessenger.get_wire_messages.__wrapped__(self.context)
+        self.assertEqual(result[2], f'{app / "databases" / SELF_ID}\n{prefs}')
         self.assertEqual(column(result, 'Direction'), ['Outgoing', 'Incoming', '', ''])
         self.assertEqual(column(result, 'Conversation'), ['Other', 'Other', 'Test Group', ''])
         self.assertEqual(column(result, 'Message Type')[3], 'Deleted')
@@ -171,6 +190,7 @@ class ChatDirection(unittest.TestCase):
                  "(2, '+1', 'Other', 2, 1, 'b', 1, 2000, '')")
         result = textnow.get_textnow_messages.__wrapped__(self.context)
         self.assertEqual(column(result, 'Thread ID'), ['+1', '+1'])
+        self.assertEqual(column(result, 'Conversation Key'), ['0:+1', '0:+1'])
         self.assertEqual(column(result, 'Direction'), ['Incoming', 'Outgoing'])
 
 

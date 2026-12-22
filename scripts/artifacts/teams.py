@@ -23,7 +23,10 @@ __artifacts_v2__ = {
                  "User Display Name is the name stored on the message and is blank on some rows. Sender Name is "
                  "that name or, where it is blank, the displayName of the User row with the message's from value. "
                  "Conversation is the topic name or, where there is none, the names of the people whose messages "
-                 "read as Incoming in it. It is the Conversation ID when there are none: every message in it reads as Outgoing, the conversation holds only ThreadActivity rows, or no active account was found. Topic Name "
+                 "read as Incoming in it. It is the Conversation ID when there are none: every message in it "
+                 "reads as Outgoing, the conversation holds only ThreadActivity rows, or no active account was "
+                 "found. Conversation Key is the Android User, a colon and the Conversation ID, so two users' "
+                 "chats with the same ID stay apart in LAVA's conversation view. Topic Name "
                  "was empty on the tested images. Each Android user's database is read, and Android User names the "
                  "user. Android User was 0 on every row of the tested images.",
         "paths": ('*/com.microsoft.teams/databases/SkypeTeams.db*',
@@ -32,7 +35,7 @@ __artifacts_v2__ = {
         "artifact_icon": "message",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Conversation",
                 "textColumn": "Content",
                 "directionColumn": "Direction",
@@ -128,7 +131,7 @@ import os
 import xml.etree.ElementTree as ET
 
 from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 
 def _ms_to_utc(value):
@@ -149,6 +152,8 @@ def _run(source_path, sql):
     if not source_path:
         return []
     db = open_sqlite_db_readonly(source_path)
+    if db is None:
+        return []
     cursor = db.cursor()
     try:
         cursor.execute(sql)
@@ -196,7 +201,7 @@ def get_teams(context):
         user = android_user(context.get_relative_path(source_path))
         names = {}
         own = set()
-        for mri, object_id, name in get_sqlite_db_records(source_path, 'SELECT mri, objectId, displayName FROM User'):
+        for mri, object_id, name in _run(source_path, 'SELECT mri, objectId, displayName FROM User'):
             names[mri] = names.get(mri) or name
             if active and object_id == active:
                 own.add(mri)
@@ -223,9 +228,10 @@ def get_teams(context):
         for row, sender, direction in parsed:
             label = topics[row[5]] or ', '.join(others.get(row[5], {}).values()) or row[5]
             data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), direction, sender, label, row[2], row[1], row[3],
-                              row[5], row[6], user))
+                              f'{user}:{row[5]}', row[5], row[6], user))
     data_headers = (('Timestamp', 'datetime'), ('Delete Time', 'datetime'), 'Direction', 'Sender Name', 'Conversation',
-                    'Content', 'User Display Name', 'Topic Name', 'Conversation ID', 'Message ID', 'Android User')
+                    'Content', 'User Display Name', 'Topic Name', 'Conversation Key',
+                    'Conversation ID', 'Message ID', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
 
 
