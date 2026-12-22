@@ -109,6 +109,9 @@ __artifacts_v2__ = {
                   "was sent. So in this test the scheduled message that had gone out was not listed here, and in GoogleMessages "
                   "its row had the same Message Status as a text sent at once. An empty result does not show that "
                   "scheduling was never used. "
+                  "When an extraction holds copies of one bugle_db that differ, each is read "
+                  "and a row they share is reported once. Android User also names the rollback snapshot when a row "
+                  "comes from the copy Android keeps from before an app update. "
                   "Scheduled attachments, group conversations and other versions were not tested."),
         "paths": ('*/com.google.android.apps.messaging/databases/bugle_db*',),
         "output_types": "standard",
@@ -148,7 +151,10 @@ __artifacts_v2__ = {
                   "stored 0 or 1. Google Account is gaia_email. Client Info is the client_info text.\n"
                   "That code removes records (deleteScannedDesktop, removeStaleDesktops), so an empty table does not "
                   "show that no device was ever paired. The table also holds an encryption key and an HMAC key for "
-                  "each device; they are not reported."),
+                  "each device; they are not reported.\n"
+                  "When an extraction holds copies of one bugle_db that differ, each is read "
+                  "and a row they share is reported once. Android User also names the rollback snapshot when a row "
+                  "comes from the copy Android keeps from before an app update."),
         "paths": ('*/com.google.android.apps.messaging/databases/bugle_db*',),
         "output_types": "standard",
         "artifact_icon": "monitor",
@@ -170,10 +176,12 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import re
+import sqlite3
 
 from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records,
-                               is_sqlite_sidecar, logfunc, null_absent_columns, open_sqlite_db_readonly)
-from scripts.artifacts.storagePathViews import android_user, unique_files
+                               is_sqlite_sidecar, logfunc, null_absent_columns)
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 
 # AOSP Messaging MessageData names 1 to 9 and 100 to 107. The rest are the names in the
 # code of Google Messages versionCode 311755063.
@@ -213,8 +221,38 @@ def _utc(milliseconds):
     return datetime.datetime.fromtimestamp(int(milliseconds) / 1000, datetime.timezone.utc)
 
 
-def _bugle_databases(context):
-    return [str(path) for path in unique_files(context) if str(path).endswith('bugle_db')]
+def _store_user(relative_path):
+    """The Android user of a bugle_db path, naming the rollback snapshot it sits in, if any."""
+    snapshot = re.search(r'misc_[cd]e/(\d+)/rollback/(\d+)/', relative_path.replace('\\', '/'))
+    if snapshot:
+        return f'{snapshot[1]} (rollback snapshot {snapshot[2]})'
+    return android_user(relative_path)
+
+
+def _read(context, file_found, query):
+    """The query's rows, up to the point where a damaged database stops being readable."""
+    records = []
+    try:
+        for record in get_sqlite_db_records(file_found, null_absent_columns(file_found, query)):
+            records.append(record)
+    except sqlite3.DatabaseError as error:
+        logfunc(f'{context.get_relative_path(file_found)} could not be read past {len(records)} row(s): {error}')
+    return records
+
+
+def _table_rows(context, table, query, build_row):
+    """(rows, source paths) from the table in every bugle_db, reading copies of one store that differ."""
+    source_paths = [str(path) for path in unique_files(context, keep_differing_views=True)
+                    if str(path).endswith('bugle_db')]
+    file_rows = []
+    for file_found in source_paths:
+        relative_path = context.get_relative_path(file_found)
+        if not does_table_exist_in_db(file_found, table):
+            logfunc(f'No readable {table} table in {relative_path}')
+            continue
+        user = _store_user(relative_path)
+        file_rows.append((file_found, [build_row(record) + (user,) for record in _read(context, file_found, query)]))
+    return union_view_rows(context, file_rows), '\n'.join(source_paths)
 
 
 @artifact_processor
@@ -231,12 +269,10 @@ def get_googleMessages(context):
             continue  # Skip all other files
 
         source_paths.append(file_found)
-        db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
         # Older bugle_db generations lack file_size_bytes and local_cache_path
         # on parts (community report, PR #638/#633); absent columns are read
         # as NULL so the query works across generations.
-        cursor.execute(null_absent_columns(file_found, '''
+        all_rows = _read(context, file_found, '''
         SELECT
         parts.timestamp,
         parts.content_type AS "Message Type",
@@ -264,9 +300,7 @@ def get_googleMessages(context):
         JOIN participants ON participants._id=messages.sender_id
         JOIN conversations ON conversations._id=parts.conversation_id
         ORDER BY parts.timestamp ASC, parts.rowid, messages.rowid, participants.rowid, conversations.rowid
-        '''))
-        all_rows = cursor.fetchall()
-        db.close()
+        ''')
 
         for row in all_rows:
             timestamp = datetime.datetime.fromtimestamp(int(row[0]) / 1000, datetime.timezone.utc) if row[0] else ''
@@ -276,16 +310,15 @@ def get_googleMessages(context):
     return data_headers, data_list, '\n'.join(source_paths)
 
 
+def _scheduled_row(record):
+    scheduled, created, status, conversation, body, types, message_id, conversation_id = record
+    return (_utc(scheduled), _utc(created), _label(SCHEDULED_STATUS, status), conversation, body, types,
+            message_id, conversation_id)
+
+
 @artifact_processor
 def googleMessagesScheduled(context):
-    data_list = []
-    source_paths = _bugle_databases(context)
-    for file_found in source_paths:
-        if not does_table_exist_in_db(file_found, 'scheduled_send'):
-            logfunc(f'No scheduled_send table in {context.get_relative_path(file_found)}')
-            continue
-        user = android_user(context.get_relative_path(file_found))
-        for record in get_sqlite_db_records(file_found, null_absent_columns(file_found, '''
+    data_list, source_path = _table_rows(context, 'scheduled_send', '''
         SELECT
         scheduled_send.scheduled_time AS scheduled,
         scheduled_send.creation_time AS created,
@@ -302,27 +335,24 @@ def googleMessagesScheduled(context):
         FROM scheduled_send
         LEFT JOIN conversations ON conversations._id = scheduled_send.conversation_id
         ORDER BY scheduled_send.scheduled_time, scheduled_send._id
-        ''')):
-            scheduled, created, status, conversation, body, types, message_id, conversation_id = record
-            data_list.append((_utc(scheduled), _utc(created), _label(SCHEDULED_STATUS, status),
-                              conversation, body, types, message_id,
-                              conversation_id, user))
+        ''', _scheduled_row)
 
     data_headers = (('Scheduled Time', 'datetime'), ('Created', 'datetime'), 'Status', 'Conversation Name', 'Message',
                     'Message Type', 'Message ID', 'Conversation ID', 'Android User')
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, source_path
+
+
+def _paired_device_row(record):
+    (last_connection, created, browser, os_name, os_version, device_type, pairing_type, account, active,
+     persistent, client_info, desktop_id) = record
+    return (_utc(last_connection), _utc(created), _label(BROWSER, browser), os_name, os_version,
+            _label(DEVICE_TYPE, device_type), _label(PAIRING_TYPE, pairing_type), account, active, persistent,
+            (client_info or b'').decode('utf-8', 'backslashreplace'), desktop_id)
 
 
 @artifact_processor
 def googleMessagesPairedDevices(context):
-    data_list = []
-    source_paths = _bugle_databases(context)
-    for file_found in source_paths:
-        if not does_table_exist_in_db(file_found, 'desktop'):
-            logfunc(f'No desktop table in {context.get_relative_path(file_found)}')
-            continue
-        user = android_user(context.get_relative_path(file_found))
-        for record in get_sqlite_db_records(file_found, null_absent_columns(file_found, '''
+    data_list, source_path = _table_rows(context, 'desktop', '''
         SELECT
         desktop.last_connection_time AS last_connection,
         desktop.creation_time AS created,
@@ -338,17 +368,9 @@ def googleMessagesPairedDevices(context):
         desktop.desktop_id AS desktop_id
         FROM desktop
         ORDER BY desktop.last_connection_time, desktop._id
-        ''')):
-            (last_connection, created, browser, os_name, os_version, device_type,
-             pairing_type, account, active, persistent, client_info, desktop_id) = record
-            data_list.append((_utc(last_connection), _utc(created),
-                              _label(BROWSER, browser), os_name, os_version,
-                              _label(DEVICE_TYPE, device_type), _label(PAIRING_TYPE, pairing_type),
-                              account, active, persistent,
-                              (client_info or b'').decode('utf-8', 'backslashreplace'),
-                              desktop_id, user))
+        ''', _paired_device_row)
 
     data_headers = (('Last Connection', 'datetime'), ('Record Created', 'datetime'),
                     'Browser', 'Operating System', 'OS Version', 'Device Type', 'Pairing Type', 'Google Account',
                     'Active', 'Persistent', 'Client Info', 'Device ID', 'Android User')
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, source_path

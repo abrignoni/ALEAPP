@@ -117,6 +117,43 @@ class GoogleMessagesLinkedTests(unittest.TestCase):
             _, rows, source = self.run_artifact(artifact, path)
             self.assertEqual((rows, source), ([], str(path)))
 
+    def test_current_schema_fills_created_pairing_and_account(self):
+        path = self.make(f'''CREATE TABLE desktop ({DESKTOP}, pairing_type INT, gaia_email TEXT, creation_time INT);
+            INSERT INTO desktop VALUES (1, 'device-1', {BASE}, -1, NULL, '', '', 7, NULL, NULL, 0, 0, 2, 1,
+                'account@example.com', {BASE - 5000});''')
+        row = rows_by_header(self.run_artifact(googleMessagesPairedDevices, path))[0]
+        self.assertEqual((row['Last Connection'], row['Record Created'], row['Browser'], row['Device Type'],
+                          row['Pairing Type'], row['Google Account'], row['Client Info']),
+                         (utc(BASE), utc(BASE - 5000), 'Edge (7)', 'PWA (2)', 'GAIA (1)', 'account@example.com', ''))
+
+    def scheduled(self, user, *ids):
+        return self.make(f'CREATE TABLE scheduled_send ({SCHEDULED});' + ''.join(
+            f'INSERT INTO scheduled_send VALUES ({i}, {i}, 1, {BASE + i}, 0, {BASE});' for i in ids), user=user)
+
+    def test_differing_copies_are_joined_and_snapshots_are_named(self):
+        paths = [self.scheduled('data/data', 1, 2), self.scheduled('data/user/0', 2, 3),
+                 self.scheduled('data/misc_ce/0/rollback/77', 1)]
+        rows = rows_by_header(self.run_artifact(googleMessagesScheduled, *paths))
+        self.assertEqual([(r['Message ID'], r['Android User']) for r in rows],
+                         [(1, '0'), (2, '0'), (3, '0'), (1, '0 (rollback snapshot 77)')])
+
+    def test_a_damaged_database_does_not_lose_the_others(self):
+        broken = self.scheduled('data/user/10', 1)
+        con = sqlite3.connect(broken)
+        page = con.execute("SELECT rootpage FROM sqlite_master WHERE name = 'scheduled_send'").fetchone()[0]
+        size = con.execute('PRAGMA page_size').fetchone()[0]
+        con.close()
+        with open(broken, 'r+b') as handle:
+            handle.seek((page - 1) * size)
+            handle.write(b'\xff' * size)
+        unreadable = self.scheduled('data/user/11', 1)
+        unreadable.write_bytes(unreadable.read_bytes()[:100] + b'\xff' * 4000)
+        good = self.scheduled('data/data', 5)
+        rows = rows_by_header(self.run_artifact(googleMessagesScheduled, broken, unreadable, good))
+        self.assertEqual([(r['Message ID'], r['Android User']) for r in rows], [(5, '0')])
+        for artifact in (get_googleMessages, googleMessagesPairedDevices):
+            self.run_artifact(artifact, broken, unreadable, good)
+
 
 if __name__ == '__main__':
     unittest.main()
