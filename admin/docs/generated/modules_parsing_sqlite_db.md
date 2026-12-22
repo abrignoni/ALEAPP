@@ -53,6 +53,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | calculatorLockVault |
 | calculatorPlusVault |
 | camScanner |
+| cashApp |
 | catima |
 | ccleaner |
 | cellBroadcasts |
@@ -291,7 +292,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | calllog |
 | calllogs |
 | capCut |
-| cashApp |
 | chatgpt |
 | chatgpt2 |
 | chrome |
