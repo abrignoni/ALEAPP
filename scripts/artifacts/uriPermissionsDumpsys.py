@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "capture: when a grant was added or removed, for which UID and URI, and which package granted it.",
         "author": "Muhammad Umair Aslam, Claude",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-21",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Reads a text file that holds the output of 'adb shell dumpsys activity permissions', either saved on its "
@@ -15,7 +15,9 @@ __artifacts_v2__ = {
                  "the header is indented in the captures this was written from; a file with a different layout was not "
                  "tested. UTF-8 and UTF-16 files are both read, because PowerShell redirection writes UTF-16. One row is "
                  "one 'Uri Permission History' line: '+' (Add) or '-' (Remove), the UID, the URI, and for adds the "
-                 "granting package. 'Time (device local, as printed)' is the text in the file, which carries no time zone "
+                 "granting package. Remove lines carry a number after the UID in square brackets or in double quotes; both "
+                 "are shown as Remove, and the difference is not decoded because no source for it was checked. A "
+                 "history line in any other form is left out and counted in the log. 'Time (device local, as printed)' is the text in the file, which carries no time zone "
                  "and is not converted. 'Receiving Package' is taken from the 'UID n holds' part of the same section when "
                  "that UID appears there, and is blank otherwise. The history is kept in memory, so it holds what the "
                  "system recorded since it started and is not a complete record. Evidence tier: the format was read from "
@@ -76,8 +78,9 @@ _MODE_LINE = re.compile(r'mode=(0x[0-9a-fA-F]+) owned=(0x[0-9a-fA-F]+) global=(0
                         r'persistable=(0x[0-9a-fA-F]+) persisted=(0x[0-9a-fA-F]+)')
 _TARGET = re.compile(r'targetPkg=(\S+)')
 _CREATE = re.compile(r'persistedCreate=(\d+)')
-_HISTORY = re.compile(r'^\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}): ([+-])(\d+)(?:<\d+>|\[\d+\])\s+(\S+) \[user (\d+)\]'
+_HISTORY = re.compile(r'^\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}): ([+-])(\d+)(?:<\d+>|\[\d+\]|"\d+")\s+(\S+) \[user (\d+)\]'
                       r'(?:<-(\S+))?')
+_HISTORY_START = re.compile(r'^\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}: ')
 
 
 def _encoding(path):
@@ -115,7 +118,7 @@ def _parse_section(lines):
     """(history lines, live grants, uid->package) from the lines of one section."""
     uid_package, live, history = {}, [], []
     uid, current = None, None
-    in_history = False
+    in_history, unread = False, 0
     for line in lines:
         if 'Uri Permission History' in line:
             in_history = True
@@ -125,6 +128,8 @@ def _parse_section(lines):
             if match:
                 stamp, sign, history_uid, uri, _, source = match.groups()
                 history.append((stamp, sign, history_uid, uri, source or ''))
+            elif _HISTORY_START.match(line):
+                unread += 1
             continue
         match = _UID_HOLDS.match(line)
         if match:
@@ -151,6 +156,8 @@ def _parse_section(lines):
             create = _CREATE.search(line)
             if create:
                 current['create'] = create.group(1)
+    if unread:
+        logfunc(f'URI permissions dumpsys: {unread} history line(s) in a form this module does not read were left out')
     return history, live, uid_package
 
 

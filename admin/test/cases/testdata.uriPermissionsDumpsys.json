@@ -1,6 +1,6 @@
 {
   "casefsa_a05_excalidraw": {
-    "description": "Saved capture from one rooted Samsung A05 (Android 15, Chrome 155) after one File System Access grant from excalidraw.com, not a public image. Account data removed; the dumpsys activity permissions text saved on its own; it holds Android system packages and the one grant, and its history section has 17 lines.",
+    "description": "Saved 'dumpsys activity permissions' text from one rooted Samsung A05 (Android 15, Chrome 155), taken after a File System Access grant from excalidraw.com; not a public image. The text is unchanged. It lists 7 live permissions (one held by Chrome, the others by system apps) and 19 history lines: 9 for Chrome, from this and earlier Excalidraw tests on the same phone, 5 from the Bluetooth provider, 4 for two items of the downloads provider and 1 from the config updater. Two of the remove lines use the double-quote form.",
     "maker": "Muhammad Umair Aslam",
     "make_data": {
       "input_data_path": "fsa_a05_input.zip",

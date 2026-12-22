@@ -5,20 +5,20 @@
     "function_name": "uri_permission_history_dumpsys",
     "case_number": "casefsa_a05_embedded_synthetic",
     "number_of_columns": 6,
-    "number_of_rows": 17,
-    "total_data_size_bytes": 3065,
+    "number_of_rows": 19,
+    "total_data_size_bytes": 3205,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/uriPermissionsDumpsys/testdata.uriPermissionsDumpsys.uri_permission_history_dumpsys.casefsa_a05_embedded_synthetic.zip",
-    "start_time": "2026-12-21T14:11:55.072883+00:00",
-    "end_time": "2026-12-21T14:11:55.128864+00:00",
-    "run_time_seconds": 0.00458526611328125,
+    "start_time": "2026-12-22T06:23:56.894014+00:00",
+    "end_time": "2026-12-22T06:23:56.966449+00:00",
+    "run_time_seconds": 0.00761103630065918,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-21T19:11:55.120917",
-      "message": "File not yet committed to git"
+      "hash": "73f3488f631a4f2e4c597bc5c008a81609de939e",
+      "author_name": "PWA-Forensics",
+      "author_email": "371785427+PWA-Forensics@users.noreply.github.com",
+      "date": "2026-12-22T11:19:39+05:00",
+      "message": "Rework per review: merge into existing modules, dumpsys for all apps"
     }
   },
   "headers": [
@@ -157,6 +157,22 @@
       "android",
       "com.google.android.configupdater",
       "content://com.google.android.configupdater.fileprovider/downloads/update4559629891280530120.tmp"
+    ],
+    [
+      "2026-12-15 17:48:17.548",
+      "Remove",
+      "10196",
+      "",
+      "",
+      "content://downloads/all_downloads/11"
+    ],
+    [
+      "2026-12-15 17:48:17.589",
+      "Remove",
+      "10196",
+      "",
+      "",
+      "content://downloads/all_downloads/12"
     ],
     [
       "2026-12-15 17:50:46.112",
