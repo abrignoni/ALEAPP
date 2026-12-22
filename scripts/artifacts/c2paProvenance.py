@@ -12,48 +12,51 @@ __artifacts_v2__ = {
                        "the file and are not cryptographically verified.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-07-12",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Read by c2pareader (github.com/abrignoni/c2pareader), vendored as "
-                 "scripts/vendor/c2pareader.py: standard library only, a JUMBF/CBOR reader for the "
-                 "manifest store, an XML reader for XMP, and a COSE_Sign1, X.509 and RFC 3161 reader "
-                 "for the signature. SIGNATURE CAVEAT: the signer, issuer, algorithm, validity and "
-                 "signing time are read from the manifest AS STATED. Nothing is cryptographically "
-                 "verified, no certificate chain is validated and no revocation is checked, so "
-                 "'Signed By' is a lead to corroborate, not proof of origin. "
-                 "The container is decided from the file's bytes, not its extension, and walked to "
-                 "the end of its metadata (for JPEG, to the first scan): JPEG APP11 and APP1, PNG caBX and iTXt, ISOBMFF (HEIC, HEIF, AVIF, MP4, "
-                 "MOV) C2PA and XMP uuid boxes, moov/udta/XMP_ and HEIF XMP items, WebP C2PA and XMP "
-                 "chunks, GIF application extensions, TIFF/DNG tags 52545 and 700, and JPEG XL "
-                 "jumb and xml boxes. Location in File names the place a row came from. A file "
-                 "gets a row per manifest in its first manifest store (a second store, not seen on any "
-                 "tested file, is not decoded) and per distinct XMP statement of a digital source type "
-                 "(two packets in one file that state the same source type, creator tool, creators, "
-                 "credit and rights give one row); a "
-                 "file with no row is not shown to carry no provenance metadata, and a file whose "
-                 "walk stopped early is counted in the log. "
-                 "Digital Source Type shows IPTC's own label and the stated code, from the IPTC "
-                 "Digital Source Type vocabulary (cv.iptc.org/newscodes/digitalsourcetype, release "
-                 "dated 2024-10-23); a code outside it is shown as stated. AI Generated? is Yes for "
-                 "trainedAlgorithmicMedia, compositeWithTrainedAlgorithmicMedia and "
-                 "compositeSynthetic, whose definitions there name generative AI or a model trained "
-                 "on captured content; No for the capture, scan, human edit, screen capture and "
-                 "software image codes (originalPhotograph, which the cited release does not hold, "
-                 "included); and Unknown for every other code, including algorithmicMedia, "
-                 "composite and virtualRecording, and when a manifest states no code. When one "
-                 "manifest states several codes any Yes makes the row Yes, and an Unknown code "
-                 "leaves the others' result unchanged. "
-                 "Manifest numbers the manifests in the store; the last is the active one, and the "
-                 "earlier ones belong to the ingredients it names, which may be a prior version or a "
-                 "component. The thumbnail is shown for JPEG, PNG, GIF and WebP files (GIF not "
-                 "exercised on any tested file). On anne_a15, kevin_pocox7_a15, "
-                 "pixel7a_a14, samsungs20_a13 and sharon_a14 the 71 rows came from PNG caBX stores (9), "
-                 "WebP C2PA chunks (4), JPEG APP11 stores (3), JPEG APP1 XMP (50), PNG iTXt XMP (4) and "
-                 "a HEIF XMP item (1). One PNG store was in a file named .jpg. Stated codes: "
-                 "trainedAlgorithmicMedia (55), compositeWithTrainedAlgorithmicMedia (11), composite (1, "
-                 "on a manifest that also states trainedAlgorithmicMedia), algorithmicallyEnhanced (1), "
-                 "and no code on 4 manifests. No file on those images held a store in an ISOBMFF, GIF, TIFF or JPEG XL container; those readers are written from the specifications and tested on synthetic files only.",
+                 "scripts/vendor/c2pareader.py: standard library only, a JUMBF/CBOR reader for the manifest "
+                 "store, an XML reader for XMP, and a COSE_Sign1, X.509 and RFC 3161 reader for the signature. "
+                 "SIGNATURE CAVEAT: the signer, issuer, algorithm, validity and signing time are read from the "
+                 "manifest AS STATED. Nothing is cryptographically verified, no certificate chain is validated "
+                 "and no revocation is checked, so 'Signed By' is a lead to corroborate, not proof of origin. "
+                 "The container is decided from the file's bytes, not its extension, and walked to the end of "
+                 "its metadata (for JPEG, to the first scan): JPEG APP11 and APP1, PNG caBX and iTXt, ISOBMFF "
+                 "(HEIC, HEIF, AVIF, MP4, MOV) C2PA and XMP uuid boxes, moov/udta/XMP_ and HEIF XMP items, "
+                 "WebP C2PA and XMP chunks, GIF application extensions, TIFF/DNG tags 52545 and 700, and JPEG "
+                 "XL jumb and xml boxes. Location in File names the place a row came from. A file gets a row "
+                 "per manifest in its first manifest store (a second store, not seen on any tested file, is "
+                 "not decoded) and per distinct XMP statement of a digital source type (two packets in one "
+                 "file that state the same source type, creator tool, creators, credit and rights give one "
+                 "row); a file with no row is not shown to carry no provenance metadata, and a file whose walk "
+                 "stopped early is counted in the log. Digital Source Type shows IPTC's own label and the "
+                 "stated code, from the IPTC Digital Source Type vocabulary "
+                 "(cv.iptc.org/newscodes/digitalsourcetype, release dated 2024-10-23); a code outside it is "
+                 "shown as stated. AI Generated? is Yes for trainedAlgorithmicMedia, "
+                 "compositeWithTrainedAlgorithmicMedia and compositeSynthetic, whose definitions there name "
+                 "generative AI or a model trained on captured content; No for the capture, scan, human edit, "
+                 "screen capture and software image codes (originalPhotograph, which the cited release does "
+                 "not hold, included); and Unknown for every other code, including algorithmicMedia, composite "
+                 "and virtualRecording, and when a manifest states no code. When one manifest states several "
+                 "codes any Yes makes the row Yes, and an Unknown code leaves the others' result unchanged. "
+                 "Manifest numbers the manifests in the store; the last is the active one, and the earlier "
+                 "ones belong to the ingredients it names, which may be a prior version or a component. The "
+                 "thumbnail is shown for JPEG, PNG, GIF and WebP files (GIF not exercised on any tested file). "
+                 "On anne_a15, kevin_pocox7_a15, pixel7a_a14, samsungs20_a13 and sharon_a14 the 71 rows came "
+                 "from PNG caBX stores (9), WebP C2PA chunks (4), JPEG APP11 stores (3), JPEG APP1 XMP (50), "
+                 "PNG iTXt XMP (4) and a HEIF XMP item (1). One PNG store was in a file named .jpg. Stated "
+                 "codes: trainedAlgorithmicMedia (55), compositeWithTrainedAlgorithmicMedia (11), composite "
+                 "(1, on a manifest that also states trainedAlgorithmicMedia), algorithmicallyEnhanced (1), "
+                 "and no code on 4 manifests. dragna_pixel9a_a16, russell_a14 and "
+                 "samsung_a166u_a16_known_20261117 are not in that breakdown; their 211 rows came from JPEG "
+                 "APP11 stores (111), JPEG APP1 XMP (65), ISOBMFF C2PA uuid boxes in MP4 files (25, all on "
+                 "dragna_pixel9a_a16) and WebP C2PA chunks (10). No listed image held a store in a GIF, TIFF "
+                 "or JPEG XL container; those three readers are written from the specifications and tested on "
+                 "synthetic files only. A row does not show who put the file on the device: on russell_a14 and "
+                 "sharon_a14, 104 rows are for files in WhatsApp's profile picture cache, so read Source File "
+                 "before treating a picture as the user's. Author(s) / Creator was empty on all 282 rows of "
+                 "the listed images.",
         "paths": (  # case-insensitive extensions; fnmatch '*' already spans '/', so these
                     # match media at ANY depth. Uppercase forms catch iOS defaults (.HEIC/.JPG/.MOV).
             '*.[jJ][pP][gG]', '*.[jJ][pP][eE][gG]', '*.[jJ][pP][eE]',
@@ -67,8 +70,11 @@ __artifacts_v2__ = {
         "artifact_icon": "certificate",
         "sample_data": {
             "anne_a15": "2 rows",
+            "dragna_pixel9a_a16": "147 rows",
             "kevin_pocox7_a15": "13 rows",
             "pixel7a_a14": "3 rows",
+            "russell_a14": "63 rows",
+            "samsung_a166u_a16_known_20261117": "1 row",
             "samsungs20_a13": "7 rows",
             "sharon_a14": "46 rows",
         },

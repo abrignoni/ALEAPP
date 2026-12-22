@@ -5,20 +5,20 @@
     "function_name": "calculatorvault_preferences",
     "case_number": "caseemu_a15_calc",
     "number_of_columns": 5,
-    "number_of_rows": 6,
-    "total_data_size_bytes": 363,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 284,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/calculatorLockVault/testdata.calculatorLockVault.calculatorvault_preferences.caseemu_a15_calc.zip",
-    "start_time": "2026-09-28T17:01:14.374682+00:00",
-    "end_time": "2026-09-28T17:01:14.398232+00:00",
-    "run_time_seconds": 0.0001800060272216797,
+    "start_time": "2026-12-22T00:04:09.071058+00:00",
+    "end_time": "2026-12-22T00:04:09.123977+00:00",
+    "run_time_seconds": 0.0003230571746826172,
     "last_commit": {
-      "hash": "434f554f711fdca7b73d57cefc87f9c1354f0563",
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-09-28T12:58:00-04:00",
-      "message": "Add Calculator Lock - Calculator History (HISTORY.DB)"
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
     }
   },
   "headers": [
@@ -29,13 +29,6 @@
     "Android User"
   ],
   "data": [
-    [
-      "HOME_PRESS",
-      "true",
-      "boolean",
-      "",
-      ""
-    ],
     [
       "PASSWORD",
       "2468",
@@ -54,20 +47,6 @@
       "SET_PASSWORD",
       "true",
       "boolean",
-      "",
-      ""
-    ],
-    [
-      "key.KEY_FIRST_LAUNCH_3",
-      "false",
-      "boolean",
-      "",
-      ""
-    ],
-    [
-      "key.KEY_LANGUAGE",
-      "en",
-      "string",
       "",
       ""
     ]

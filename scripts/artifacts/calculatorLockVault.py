@@ -289,40 +289,39 @@ __artifacts_v2__ = {
     },
     "calculatorvault_preferences": {
         "name": "Calculator Lock - Preferences",
-        "description": "Preference names and values from the app's shared_prefs file, including "
-                       "the PASSWORD entry, which the tested version stores in plain text",
+        "description": "Preference names and values from the app's shared_prefs file, with listed app state, "
+                       "language and ad consent entries left out, including the PASSWORD entry, which the tested "
+                       "version stores in plain text",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-09-28",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Every entry in com.calculator.lock.hide.photo.video_preferences.xml gets a row, "
-                 "so entries added by later versions still appear. Each Android user's copy of "
-                 "the file is read, with the duplicate storage paths of one copy read once. "
-                 "Android User names the user whose app folder holds the copy when copies from "
-                 "more than one user are read, and is blank otherwise, as on the corpus below. "
-                 "pixel7a_a14, the only registered corpus found to carry the app, holds its data "
-                 "for one Android user only, so reading a second user's copy was checked on a "
-                 "constructed extraction. The Observed Use column is "
-                 "filled for PASSWORD and TAKE_PICTURE, naming every class of base.apk from the "
-                 "same extraction (version 1.94) whose bytecode names that preference and, from "
-                 "the jadx 1.5.6 decompilation, whether it reads or writes it; l4.b and m4.i are "
-                 "obfuscated names from that build. Observed Use is blank for the other names, "
-                 "and a blank is not a finding that no class reads them. The PASSWORD entry held a "
-                 "plain text value in the corpus below, which is a finding about how the app "
-                 "stores that value on that version, not about any other version. Entries "
-                 "beginning IABTCF_ follow the IAB Transparency and Consent Framework key naming "
-                 "(Reference: IAB Tech Lab, 'Consent Management Platform API', TCF v2, "
-                 "https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/e8db2af0d3eb13723496282c382bb4421cd1f44e/TCFv2/IAB%20Tech%20Lab%20-%20CMP%20API%20v2.md) "
-                 "and are not part of the app's own storage feature: of the three in the corpus "
-                 "below, base.apk names only IABTCF_gdprApplies, and only in classes under "
-                 "com.google.android.gms.",
+        "notes": "One row per entry of com.calculator.lock.hide.photo.video_preferences.xml, apart from "
+                 "key.KEY_FIRST_LAUNCH_3, key.KEY_LANGUAGE, HOME_PRESS, COUNT_SKIP_SECURE_QUESTION and the "
+                 "IABTCF_ names, which are left out by name. Their names suggest app state, a language setting "
+                 "and ad consent settings; what the app does with the four named entries was not established "
+                 "from its code. The log counts the entries left out of each file. An entry under any other "
+                 "name is reported. Each Android user's copy of the file is read, with the duplicate storage "
+                 "paths of one copy read once. Android User names the user whose app folder holds the copy "
+                 "when copies from more than one user are read, and is blank otherwise, as on the corpus "
+                 "below. pixel7a_a14, the only registered corpus found to carry the app, holds its data for "
+                 "one Android user only, so reading a second user's copy was checked on a constructed "
+                 "extraction. The Observed Use column is filled for PASSWORD and TAKE_PICTURE, naming every "
+                 "class of base.apk from the same extraction (version 1.94) whose bytecode names that "
+                 "preference and, from the jadx 1.5.6 decompilation, whether it reads or writes it; l4.b and "
+                 "m4.i are obfuscated names from that build. Observed Use is blank for the other names, and a "
+                 "blank is not a finding that no class reads them. The PASSWORD entry held a plain text value "
+                 "in the corpus below, which is a finding about how the app stores that value on that version, "
+                 "not about any other version. The IABTCF_ names follow the IAB Transparency and Consent "
+                 "Framework key naming (Reference: IAB Tech Lab, 'Consent Management Platform API', TCF v2, "
+                 "https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/e8db2af0d3eb13723496282c382bb4421cd1f44e/TCFv2/IAB%20Tech%20Lab%20-%20CMP%20API%20v2.md).",
         "paths": ('*/com.calculator.lock.hide.photo.video/shared_prefs/'
                   'com.calculator.lock.hide.photo.video_preferences.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
         "sample_data": {
-            "pixel7a_a14": "Android 14 | com.calculator.lock.hide.photo.video | 10 rows",
+            "pixel7a_a14": "Android 14 | com.calculator.lock.hide.photo.video | 3 rows",
         },
     },
     "calculatorvault_calculator_history": {
@@ -407,6 +406,10 @@ PREFERENCE_HEADERS = (
     'Observed Use',
     'Android User',
 )
+
+# Names left out of Preferences: by name they look like launch, language, home key and prompt state.
+# IABTCF_ names (ad consent) are left out by prefix. Any other name is reported.
+APP_STATE_PREFERENCES = ('key.KEY_FIRST_LAUNCH_3', 'key.KEY_LANGUAGE', 'HOME_PRESS', 'COUNT_SKIP_SECURE_QUESTION')
 
 # For each name, every class of base.apk (version 1.94) whose bytecode names it, found by
 # scanning the dex bytecode for the string, with reads and writes told apart in the jadx
@@ -918,8 +921,12 @@ def calculatorvault_preferences(context):
             logfunc(f'Calculator Lock: could not parse {prefs_path}: {error}')
             continue
 
+        skipped = 0
         for entry in root:
             name = entry.get('name', '')
+            if name in APP_STATE_PREFERENCES or name.startswith('IABTCF_'):
+                skipped += 1
+                continue
             if entry.tag == 'set':
                 value = ', '.join((child.text or '') for child in entry)
             elif entry.tag == 'string':
@@ -927,6 +934,9 @@ def calculatorvault_preferences(context):
             else:
                 value = entry.get('value', '')
             data_list.append((name, value, entry.tag, PREFERENCE_USE.get(name, ''), user))
+        if skipped:
+            logfunc(f'Calculator Lock: {skipped} preference(s) on the left-out list not reported '
+                    f'from {context.get_relative_path(prefs_path)}')
 
     data_list = _blank_single_user(
         data_list, [_android_user(context.get_relative_path(path)) for path in source_paths])
