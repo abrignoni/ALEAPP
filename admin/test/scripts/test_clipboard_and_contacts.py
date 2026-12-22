@@ -72,7 +72,7 @@ class ClipboardTest(Base):
         self.add('data/semclipboard/clips.info')
         text, picture = self.rows()
         self.assertEqual(text, {
-            'Copied Time': datetime(2026, 1, 1, tzinfo=timezone.utc), 'Kind': 'Text', 'Text': 'copied words',
+            'Clip Time': datetime(2026, 1, 1, tzinfo=timezone.utc), 'Kind': 'Text', 'Text': 'copied words',
             'Picture': '', 'Picture File Name': '', 'Caller App': 'com.example.notes', 'Caller UID': 10200,
             'HTML (as stored)': '', 'Android User': '0', 'Clipboard Folder': 'semclipboard'})
         self.assertEqual((picture['Kind'], picture['Picture'], picture['Caller App'], picture['Android User']),
@@ -82,7 +82,7 @@ class ClipboardTest(Base):
         self.add('data/clipboard/3/clip', clip('Text', 1, 1, mValue='x')[:40])
         self.add('data/clipboard/3/b.png')
         rows = self.rows()
-        self.assertEqual([(row['Picture'], row['Copied Time']) for row in rows], [('media:b.png', '')])
+        self.assertEqual([(row['Picture'], row['Clip Time']) for row in rows], [('media:b.png', '')])
 
     def test_a_clipboard_folder_of_another_app_is_left_out(self):
         self.add('data/data/com.example/files/clipboard/4/clip', clip('Text', 1, 1, mValue='x'))
@@ -106,10 +106,11 @@ class ContactsTest(Base):
             con.execute("INSERT INTO accounts VALUES (1, 'com.example.chat', 'me')")
             con.execute('INSERT INTO contacts VALUES (1, 1, 1767225600000)')
             con.executemany('INSERT INTO raw_contacts VALUES (?, 1, ?, ?)', [(1, 'Name', None), (2, 'Handle', 1)])
+            con.execute("INSERT INTO raw_contacts VALUES (3, NULL, 'Unjoined', 1)")
         else:
             con.execute('INSERT INTO contacts VALUES (1)')
             con.execute("INSERT INTO raw_contacts VALUES (1, 1, 'Name', 'sim', 'SIM')")
-        con.executemany('INSERT INTO data VALUES (?, ?, ?, ?)', [(1, 1, 1, '555'), (2, 1, 2, 'a@b.c'), (3, 2, 3, 'x')])
+        con.executemany('INSERT INTO data VALUES (?, ?, ?, ?)', [(1, 1, 1, '555'), (2, 1, 2, 'a@b.c'), (3, 2, 3, 'x'), (4, 2, 1, None)])
         con.commit()
         con.close()
 
@@ -118,8 +119,8 @@ class ContactsTest(Base):
         rows = self.run_artifact(contacts.contacts)
         self.assertEqual([(row['Display Name'], row['Phone Number'], row['Email Address'],
                            row['Account Type (as stored)'], row['Account Name (as stored)']) for row in rows], [
-            ('Name', '555', '', '', ''), ('Name', '', 'a@b.c', '', ''), ('Name', '', '', 'com.example.chat', 'me')])
-        self.assertEqual({row['Contact Last Updated'] for row in rows}, {datetime(2026, 1, 1, tzinfo=timezone.utc)})
+            ('Name', '555', '', '', ''), ('Name', '', 'a@b.c', '', ''), ('Name', '', '', 'com.example.chat', 'me'), ('Unjoined', '', '', 'com.example.chat', 'me')])
+        self.assertEqual({row['Contact Last Updated'] for row in rows}, {datetime(2026, 1, 1, tzinfo=timezone.utc), ''})
         self.assertEqual({row['Android User'] for row in rows}, {'10'})
 
     def test_a_database_with_the_account_on_the_record(self):

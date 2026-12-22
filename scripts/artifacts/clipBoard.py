@@ -1,35 +1,40 @@
 __artifacts_v2__ = {
     "clipboard": {
         "name": "Clipboard Data",
-        "description": "Text, HTML, links and pictures held in Samsung's clipboard folder, one row per clip, "
-                       "with the clip's stored time and the app its caller UID belongs to",
+        "description": "Text, HTML, URI and picture clips in Samsung's clipboard folders and in Samsung Keyboard's "
+                       "remote_send folder, one row per clip, with the clip's stored time and the app its caller UID "
+                       "belongs to",
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2022-01-08",
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "One row per clip file. Samsung keeps each clip in its own folder as a serialized Java "
-                 "object, read here with the object reader ALEAPP uses for memory dumps. Copied Time is the "
-                 "object's mTimestamp, read as Unix milliseconds. On the 15 screenshot clips of cookbook_a11 "
-                 "and galaxys10_a10 it is within 9 seconds of the time in the screenshot's file name, apart "
-                 "from a whole number of hours. Kind is the clip class name without Sem and ClipData. Text is "
-                 "the object's mValue or, for HTML clips, its mPlainText; for a class not seen on the test "
-                 "images it is every other text field with its name. Picture is the file the clip names in "
-                 "mImagePath, or its thumbnail when that file is not in the input; Picture File Name is kept "
-                 "when neither is, which was 1 of 21 clips on cookbook_a11. A picture beside a clip that could "
-                 "not be read has a row of its own with no time; no test image has one. Caller UID is "
-                 "mCallerUid as stored. Caller App is the package that UID has in packages.list, and is blank "
-                 "when several packages share the UID, when packages.list is not in the input or when it does "
-                 "not list the UID. packages.list shows the packages at extraction, not at the time of the "
-                 "clip. The system UID 1000, or 15001000 for user 150, is on all 15 of those screenshot clips. "
-                 "Android User is the UID divided by 100000 "
-                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/os/UserHandle.java#L47). "
-                 "Clipboard Folder is semclipboard or clipboard for the system store. "
-                 "com.samsung.android.honeyboard/clipboard/remote_send is a copy Samsung Keyboard keeps; on 4 "
-                 "of its 6 rows the caller is the keyboard itself, so it does not name the app the content was "
-                 "copied from. The keyboard's own history and pictures are in the Samsung Honeyboard "
-                 "artifacts, and an item can appear in both. A row does not show who copied the content or "
-                 "that it was pasted.",
+                 "object, read here with the object reader ALEAPP uses for memory dumps. Clip Time is the "
+                 "object's mTimestamp, read as Unix milliseconds. Which event it marks is not established. On "
+                 "the 15 screenshot clips of cookbook_a11 and galaxys10_a10 it is within 9 seconds of the time "
+                 "in the screenshot's file name, apart from a whole number of hours. Kind is the clip class "
+                 "name without Sem and ClipData. Text is the object's mValue or, for HTML clips, its "
+                 "mPlainText. When a clip has neither, Text lists every other text field that holds something, "
+                 "with its name; on the test images that gave no text. Picture is the file the clip names in "
+                 "mImagePath, or its thumbnail when that file is not in the input, which did not occur on the "
+                 "test images. Picture File Name is the file name in mImagePath, whether or not the file is in "
+                 "the input. On 1 of the 10 picture clips of cookbook_a11 neither the file nor its thumbnail "
+                 "was. A picture that no readable clip names has a row of its own with no time; no test image "
+                 "has one. Caller UID is mCallerUid as stored. Caller App is the package that UID has in "
+                 "packages.list (for another Android user the last five digits of the UID are looked up), and "
+                 "is blank when several packages share the UID, when packages.list is not in the input or when "
+                 "it does not list the UID. packages.list shows the packages at extraction, not at the time of "
+                 "the clip. The system UID 1000, or 15001000 for user 150, is on all 15 of those screenshot "
+                 "clips. Android User is the whole-number part of the UID divided by 100000 "
+                 "(https://github.com/aosp-mirror/platform_frameworks_base/blob/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/os/UserHandle.java#L47), "
+                 "or the user in the path when the row has no UID. Clipboard Folder is semclipboard or "
+                 "clipboard for the system store. com.samsung.android.honeyboard/clipboard/remote_send is a "
+                 "folder in Samsung Keyboard's own data that holds clips of the same format; what places a "
+                 "clip there is not established. On 4 of its 6 rows the caller is the keyboard itself, so it "
+                 "does not name the app the content was copied from. The keyboard's own history and pictures "
+                 "are in the Samsung Honeyboard artifacts. A row does not show who copied the content or that "
+                 "it was pasted.",
         "paths": ('*/*data/clipboard/*', '*/*data/semclipboard/*',
                   '*/com.samsung.android.honeyboard/clipboard/remote_send/*',
                   '*/system/packages.list'),
@@ -168,6 +173,6 @@ def clipboard(context):
                               android_user(context.get_relative_path(path)), store))
             source_paths.append(path)
 
-    data_headers = (('Copied Time', 'datetime'), 'Kind', 'Text', ('Picture', 'media'), 'Picture File Name',
+    data_headers = (('Clip Time', 'datetime'), 'Kind', 'Text', ('Picture', 'media'), 'Picture File Name',
                     'Caller App', 'Caller UID', 'HTML (as stored)', 'Android User', 'Clipboard Folder')
     return data_headers, data_list, '\n'.join(source_paths)

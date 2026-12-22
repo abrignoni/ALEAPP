@@ -8,19 +8,23 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "Reads contacts2.db and contacts.db. One row per phone number or email address of each raw "
-                 "contact, and one row for a raw contact that has neither, which is how a chat app's own "
-                 "record of a person can look: 66 of the 285 rows on the images in sample_data. Android joins "
-                 "the raw contacts it takes to be one person, so a person can have several rows, one or more "
-                 "per account. Display Name is the name of the joined contact. Account Type and Account Name "
-                 "are the accounts row each raw contact points to, as stored; a blank pair means the database "
-                 "names no account for it (3 rows). Contact Last Updated is contact_last_updated_timestamp of "
-                 "the joined contact, in Unix milliseconds. Android documents it as the last update to any "
-                 "data of the contact, including deletes and inserts of underlying data "
+        "notes": "Reads contacts2.db and contacts.db; the test images hold only contacts2.db. One row per "
+                 "phone number or email address of each raw contact, and one row for a raw contact that has "
+                 "neither: 106 of the 337 rows on the images in sample_data. A chat app's own record of a "
+                 "person can look like that. Android joins the raw contacts it takes to be one person, so a "
+                 "person can have several rows, one or more per account. Display Name is the name of the "
+                 "joined contact, or the raw contact's own name when there is none; 1 row, on sharon_a13, has "
+                 "no joined contact and so no Contact Last Updated. Account Type and Account Name are the "
+                 "accounts row each raw contact points to, as stored; a blank pair means the database names no "
+                 "account for it (5 rows). Contact Last Updated is contact_last_updated_timestamp of the "
+                 "joined contact, in Unix milliseconds. Android documents it as the last update to any data of "
+                 "the contact, including deletes and inserts of underlying data "
                  "(https://github.com/aosp-mirror/platform_frameworks_base/blob/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/provider/ContactsContract.java#L1076-L1081), "
-                 "so it is not the time the contact was added. On pixel7a_a14 it held one value on all 33 "
-                 "rows. Other details a contact can hold (postal addresses, notes, chat app profile links, "
-                 "photos) and the deleted_contacts table, which holds only an id and a time, are not reported.",
+                 "so it need not be the time the contact was added. Samsung's own contacts provider, on 10 of "
+                 "the images, was not read as code; its values are read the same way. On pixel7a_a14 it held "
+                 "one value on all 33 rows. Other details a contact can hold (postal addresses, notes, chat "
+                 "app profile links, photos) and the deleted_contacts table, whose only columns are contact_id "
+                 "and contact_deleted_timestamp on the test images, are not reported.",
         "paths": ('*/com.android.providers.contacts/databases/contact*', '*/com.samsung.android.providers.contacts/databases/contact*'),
         "output_types": ["html","tsv","lava"],
         "artifact_icon": "users",
@@ -31,7 +35,7 @@ __artifacts_v2__ = {
             "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.android.providers.contacts | 13 rows",
             "samsunga53_a14": "Android 14 | com.samsung.android.providers.contacts | 4 rows",
             "samsungs20_a13": "Android 13 | com.samsung.android.providers.contacts | 6 rows",
-            "sharon_a13": "Android 13 | com.samsung.android.providers.contacts | 32 rows",
+            "sharon_a13": "Android 13 | com.samsung.android.providers.contacts | 33 rows",
             "sharon_a14": "Android 14 | com.samsung.android.providers.contacts | 53 rows",
             "adams_ss135dl_a13": "Android 13 | com.samsung.android.providers.contacts | 7 rows",
             "falken_a326u_a13": "Android 13 | com.samsung.android.providers.contacts | 11 rows",
@@ -42,6 +46,9 @@ __artifacts_v2__ = {
             "pixel7a_a14": "Android 14 | com.android.providers.contacts | 33 rows",
             "russell_a14": "Android 14 | com.android.providers.contacts | 26 rows",
             "russell_pixel6a_a13": "Android 13 | com.android.providers.contacts | 5 rows",
+            "hickman_a13": "Android 13 | com.android.providers.contacts | 31 rows",
+            "pixel3_a11": "Android 11 | com.android.providers.contacts | 18 rows",
+            "emu_a15_oss_v16": "Android 15 | com.android.providers.contacts | 2 rows",
             "emu_a15_oss_v10": "Android 15 | com.android.providers.contacts | 2 rows",
         },
     }
@@ -78,12 +85,12 @@ def _query(file_name):
     return f'''
         SELECT {updated}, {name} AS contact_name, details.mimetype, details.data1, {account}
           FROM raw_contacts
-          JOIN contacts ON contacts._id = raw_contacts.contact_id
+          LEFT JOIN contacts ON contacts._id = raw_contacts.contact_id
           {name_join}
           {account_join}
           LEFT JOIN (SELECT data._id AS data_id, data.raw_contact_id, data.data1, mimetypes.mimetype
                        FROM data JOIN mimetypes ON mimetypes._id = data.mimetype_id
-                      WHERE mimetypes.mimetype IN ('{PHONE}', '{EMAIL}')) AS details
+                      WHERE mimetypes.mimetype IN ('{PHONE}', '{EMAIL}') AND data.data1 IS NOT NULL) AS details
                  ON details.raw_contact_id = raw_contacts._id
          ORDER BY contact_name, contacts._id, raw_contacts._id, details.data_id'''
 
