@@ -48,6 +48,21 @@ class AccountTimes(unittest.TestCase):
         row, _headers = account_row(entry)
         self.assertEqual((row['Token Created'], row['Account Info Updated'], row['Filters Updated']), ('', '', ''))
 
+    def test_copies_of_one_file_that_differ_are_both_read(self):
+        other = dict(ENTRY, b={'acct': 'second'})
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for view, entries in (('data/data', [ENTRY]), ('data/user/0', [ENTRY, other])):
+                path = pathlib.Path(folder) / view / 'org.joinmastodon.android/files/accounts.json'
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps({'accounts': entries}))
+                paths.append(str(path))
+            context = SimpleNamespace(get_files_found=lambda: paths,
+                                      get_relative_path=lambda p: str(pathlib.Path(p).relative_to(folder)))
+            _headers, rows, source = mastodon.get_mastodon_accounts.__wrapped__(context)
+        self.assertEqual([row[4] for row in rows], ['user', 'second'])
+        self.assertEqual(source.split('\n'), paths)
+
     def test_a_list_under_the_short_key_is_read(self):
         row, _headers = account_row(ENTRY, 'a')
         self.assertEqual(row['Account (acct)'], 'user')
