@@ -16,7 +16,7 @@ __artifacts_v2__ = {
                  "does not have are left empty rather than failing the query. Date Last Used is "
                  "server_card_metadata.use_date, read as microseconds since 1601-01-01 UTC: the browser reads "
                  "that column with base::Time::FromDeltaSinceWindowsEpoch(base::Microseconds(...)), and on the "
-                 "one tested image carrying a row the value decodes to 2024-01-27 that way while a Unix "
+                 "one tested image carrying a row the value decodes to a date in 2024 that way, while a Unix "
                  "seconds reading is out of representable range. The local credit_cards table uses a different "
                  "epoch (Unix seconds) and is not read by this artifact; it was present but empty in every "
                  "tested image and it stores its number encrypted. Card Network is reported as stored. Card "
@@ -80,9 +80,11 @@ __artifacts_v2__ = {
                  "and 'enum_types.mojom', "
                  "https://github.com/chromium/chromium/blob/8f4baaae073181e7e0fea1807f8db6ad720dbcb7/components/autofill/core/browser/data_model/payments/enum_types.mojom "
                  ". Browser Name comes from the app package by a text match: brave, microsoft (shown as Edge), "
-                 "opera and android.chrome; the app_sbrowser folder is shown as Samsung Internet, and any "
-                 "other app by its package name, or Unknown when the path has none. Android User is the user "
-                 "in the path (0 for data/data) and is blank for a file outside an app data folder.",
+                 "opera and android.chrome. The app_sbrowser folder is shown as Samsung Internet. A store in "
+                 "an app_webview folder is shown by its package name, also when the package is a browser's. "
+                 "Any other app is shown by its package name, or Unknown when the path has none. Android User "
+                 "is the user in the path (0 for data/data) and is blank for a file outside an app data "
+                 "folder.",
         "paths": ('*/app_chrome/Default/Web Data*', '*/app_sbrowser/Default/Web Data*',
                   '*/data/*/app_opera/Web Data*', '*/app_webview/Default/Web Data*',
                   '*/app_chrome/Default/Account Web Data*', '*/app_sbrowser/Default/Account Web Data*',

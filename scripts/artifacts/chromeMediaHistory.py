@@ -7,12 +7,13 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 19 "
-                 "images checked, and its playback, playbackSession and origin tables were empty on each, so "
-                 "the columns have not been seen filled. Browser Name comes from the app package by a text "
-                 "match: brave, microsoft (shown as Edge), opera and android.chrome; the app_sbrowser folder "
-                 "is shown as Samsung Internet, and any other app by its package name, or Unknown when the "
-                 "path has none. Android User is the user in the path (0 for data/data) and is blank for a "
+        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 21 "
+                 "images run, and its playback, playbackSession and origin tables were empty on each, so the "
+                 "columns have not been seen filled. Browser Name comes from the app package by a text match: "
+                 "brave, microsoft (shown as Edge), opera and android.chrome. The app_sbrowser folder is shown "
+                 "as Samsung Internet. A store in an app_webview folder is shown by its package name, also "
+                 "when the package is a browser's. Any other app is shown by its package name, or Unknown when "
+                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
                  "file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
@@ -31,12 +32,13 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 19 "
-                 "images checked, and its playback, playbackSession and origin tables were empty on each, so "
-                 "the columns have not been seen filled. Browser Name comes from the app package by a text "
-                 "match: brave, microsoft (shown as Edge), opera and android.chrome; the app_sbrowser folder "
-                 "is shown as Samsung Internet, and any other app by its package name, or Unknown when the "
-                 "path has none. Android User is the user in the path (0 for data/data) and is blank for a "
+        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 21 "
+                 "images run, and its playback, playbackSession and origin tables were empty on each, so the "
+                 "columns have not been seen filled. Browser Name comes from the app package by a text match: "
+                 "brave, microsoft (shown as Edge), opera and android.chrome. The app_sbrowser folder is shown "
+                 "as Samsung Internet. A store in an app_webview folder is shown by its package name, also "
+                 "when the package is a browser's. Any other app is shown by its package name, or Unknown when "
+                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
                  "file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",
@@ -55,12 +57,13 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 19 "
-                 "images checked, and its playback, playbackSession and origin tables were empty on each, so "
-                 "the columns have not been seen filled. Browser Name comes from the app package by a text "
-                 "match: brave, microsoft (shown as Edge), opera and android.chrome; the app_sbrowser folder "
-                 "is shown as Samsung Internet, and any other app by its package name, or Unknown when the "
-                 "path has none. Android User is the user in the path (0 for data/data) and is blank for a "
+        "notes": "No tested image has rows: Chrome's Media History database was present on three of the 21 "
+                 "images run, and its playback, playbackSession and origin tables were empty on each, so the "
+                 "columns have not been seen filled. Browser Name comes from the app package by a text match: "
+                 "brave, microsoft (shown as Edge), opera and android.chrome. The app_sbrowser folder is shown "
+                 "as Samsung Internet. A store in an app_webview folder is shown by its package name, also "
+                 "when the package is a browser's. Any other app is shown by its package name, or Unknown when "
+                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
                  "file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Media History*', '*/app_sbrowser/Default/Media History*', '*/app_opera/Media History*', '*/app_webview/Default/Media History*'),
         "output_types": "standard",

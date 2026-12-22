@@ -11,13 +11,18 @@ __artifacts_v2__ = {
                  "an empty value left blank. Chromium writes the table's times that way "
                  "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/content/browser/btm/btm_database.cc#L87-L88 "
                  "and "
-                 "https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/sql/statement.cc#L69-L71); "
-                 "that source is newer than the tested databases and holds the activation and bounce columns, "
-                 "not the interaction and site storage ones. Browser Name comes from the app package by a text "
-                 "match: brave, microsoft (shown as Edge), opera and android.chrome; the app_sbrowser folder "
-                 "is shown as Samsung Internet, and any other app by its package name, or Unknown when the "
-                 "path has none. Android User is the user in the path (0 for data/data) and is blank for a "
-                 "file outside an app data folder.",
+                 "https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/sql/statement.cc#L69-L71). "
+                 "That source holds the activation and bounce columns, not the interaction and site storage "
+                 "ones, which Chromium 120.0.6099.230 writes the same way "
+                 "(https://github.com/chromium/chromium/blob/cd2ca78927de15f20169009a0799d02aa5120b4c/chrome/browser/dips/dips_database.cc#L70-L76 "
+                 "and "
+                 "https://github.com/chromium/chromium/blob/cd2ca78927de15f20169009a0799d02aa5120b4c/chrome/browser/dips/dips_database.cc#L554-L557). "
+                 "Browser Name comes from the app package by a text match: brave, microsoft (shown as Edge), "
+                 "opera and android.chrome. The app_sbrowser folder is shown as Samsung Internet. A store in "
+                 "an app_webview folder is shown by its package name, also when the package is a browser's. "
+                 "Any other app is shown by its package name, or Unknown when the path has none. Android User "
+                 "is the user in the path (0 for data/data) and is blank for a file outside an app data "
+                 "folder.",
         "paths": ('*/app_chrome/Default/DIPS*', '*/app_sbrowser/Default/DIPS*', '*/app_opera/DIPS*', '*/app_webview/Default/DIPS*'),
         "output_types": "standard",
         "artifact_icon": "globe",

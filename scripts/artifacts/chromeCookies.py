@@ -7,15 +7,17 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "On pixel3_a12 and pixel7a_a14, Opera for Android keeps its cookie database at "
-                 "app_opera/cookies, in lowercase. The artifact reads that name as well as Cookies. Browser "
-                 "Name comes from the app package by a text match: brave, microsoft (shown as Edge), opera and "
-                 "android.chrome; the app_sbrowser folder is shown as Samsung Internet, and any other app by "
-                 "its package name, or Unknown when the path has none. Android User is the user in the path (0 "
-                 "for data/data) and is blank for a file outside an app data folder. Top-Level Site is "
-                 "top_frame_site_key as stored: when it is not empty, the scheme and site of the topmost frame "
-                 "the cookie was created in, which can differ from the cookie's own Host. Chromium says it is "
-                 "not the site for cookies at the time the cookie was created "
+        "notes": "On hickman_a13, pixel3_a11, pixel3_a12 and pixel7a_a14, Opera for Android keeps its cookie "
+                 "database at app_opera/cookies, in lowercase. The artifact reads that name as well as "
+                 "Cookies. Browser Name comes from the app package by a text match: brave, microsoft (shown as "
+                 "Edge), opera and android.chrome. The app_sbrowser folder is shown as Samsung Internet. A "
+                 "store in an app_webview folder is shown by its package name, also when the package is a "
+                 "browser's. Any other app is shown by its package name, or Unknown when the path has none. "
+                 "Android User is the user in the path (0 for data/data) and is blank for a file outside an "
+                 "app data folder. Top-Level Site is top_frame_site_key as stored: when it is not empty, the "
+                 "scheme and site of the topmost frame the cookie was created in, which can differ from the "
+                 "cookie's own Host. Chromium says it is not the site for cookies at the time the cookie was "
+                 "created "
                  "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/net/extras/sqlite/sqlite_persistent_cookie_store.cc#L251-L254). "
                  "It is blank for a cookie stored without one and for a database from before schema version "
                  "15, which has no such column. Encrypted Value Bytes is the length of the cookie's "
@@ -23,13 +25,14 @@ __artifacts_v2__ = {
                  "an encrypted cookie with an empty value and the ciphertext in encrypted_value "
                  "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/net/extras/sqlite/sqlite_persistent_cookie_store.cc#L1363-L1379), "
                  "so a row with a blank Value and a filled Encrypted Value Bytes has its value only in that "
-                 "column; Brave and Edge, which also wrote such rows, were not read at source. Every row with "
-                 "a blank Value and a filled Encrypted Value Bytes came from Chrome on anne_a15 and "
-                 "samsunga53_a14, and from Brave and Edge on pixel7a_a14, where Chrome kept its values in "
-                 "Value. On those three images no WebView row, no Opera row (pixel7a_a14) and no Samsung "
-                 "Internet row (anne_a15) had a filled Encrypted Value Bytes, and a few rows had both columns "
-                 "blank. Encrypted Value Bytes is blank when encrypted_value is empty and when the database "
-                 "has no encrypted_value column; no database on those three images lacked the column.",
+                 "column; Brave and Edge, which also wrote such rows, were not read at source. On anne_a15, "
+                 "samsunga53_a14 and pixel7a_a14, the three images this was measured on, every row with a "
+                 "blank Value and a filled Encrypted Value Bytes came from Chrome (anne_a15, samsunga53_a14) "
+                 "or from Brave and Edge (pixel7a_a14), where Chrome kept its values in Value. On those three "
+                 "images no WebView row, no Opera row (pixel7a_a14) and no Samsung Internet row (anne_a15) had "
+                 "a filled Encrypted Value Bytes, and a few rows had both columns blank. Encrypted Value Bytes "
+                 "is blank when encrypted_value is empty and when the database has no encrypted_value column; "
+                 "no database on those three images lacked the column.",
         "paths": ('*/app_chrome/Default/Cookies*', '*/app_sbrowser/Default/Cookies*', '*/app_opera/[Cc]ookies*', '*/app_webview/Default/Cookies*'),
         "output_types": "standard",
         "artifact_icon": "globe",

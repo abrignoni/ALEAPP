@@ -20,10 +20,11 @@ __artifacts_v2__ = {
                  "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/chrome/browser/offline_pages/recent_tab_helper.h#L28-L31). "
                  "File Path is the saved page's path as stored in the database, which names the file on the "
                  "device; a content URI is stored for some pages. Browser Name comes from the app package by a "
-                 "text match: brave, microsoft (shown as Edge), opera and android.chrome; the app_sbrowser "
-                 "folder is shown as Samsung Internet, and any other app by its package name, or Unknown when "
-                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
-                 "file outside an app data folder.",
+                 "text match: brave, microsoft (shown as Edge), opera and android.chrome. The app_sbrowser "
+                 "folder is shown as Samsung Internet. A store in an app_webview folder is shown by its "
+                 "package name, also when the package is a browser's. Any other app is shown by its package "
+                 "name, or Unknown when the path has none. Android User is the user in the path (0 for "
+                 "data/data) and is blank for a file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Offline Pages/metadata/OfflinePages.db*', '*/app_sbrowser/Default/Offline Pages/metadata/OfflinePages.db*', '*/app_webview/Default/Offline Pages/metadata/OfflinePages.db*'),
         "output_types": "standard",
         "artifact_icon": "cloud-download",
