@@ -93,6 +93,14 @@ class ChatDirection(unittest.TestCase):
         result = groupMe.get_groupMe_chat.__wrapped__(self.context)
         self.assertEqual(column(result, 'Direction')[:2], ['Outgoing', 'Incoming'])
 
+    def test_groupme_without_a_chats_table_keeps_its_messages(self):
+        app = self.root / 'data/data/com.groupme.android'
+        self.groupme(app)
+        self.tray(app, '11')
+        database(app / 'databases/groupme.db', 'DROP TABLE chats')
+        result = groupMe.get_groupMe_chat.__wrapped__(self.context)
+        self.assertEqual(column(result, 'Conversation'), ['Test Group'] * 3 + ['22', '33'])
+
     def test_groupme_owner_is_not_taken_from_another_user(self):
         self.groupme(self.root / 'data/data/com.groupme.android')
         self.tray(self.root / 'data/user/10/com.groupme.android', '11')

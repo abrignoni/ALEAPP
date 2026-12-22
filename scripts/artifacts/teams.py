@@ -9,21 +9,23 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Direction is Outgoing when the message's from value is the mri of the active account and "
-                 "Incoming when it is not. The active account is the User row whose objectId is the "
-                 "Active_User_global value of shared_prefs/com.microsoft.teams_app_preferences.xml in the same app "
-                 "folder. Direction is blank on ThreadActivity rows, which describe the conversation, and on every row "
-                 "when no active account is found. Messages sent from another account used on the device "
-                 "read as Incoming. On pixel3_a12 and pixel7a_a14 it was compared with the image creator's published "
-                 "log of sent and received items: 46 of the 55 log entries fell on the minute of messages with one direction, "
-                 "and all 46 agreed. In 3 the minute held both directions and 6 had no message at that minute. "
-                 "LAVA's conversation view puts every row that is not Outgoing on the received side, so rows with a blank Direction show there. "
+        "notes": "Direction is Outgoing when the message's from value is the mri of the active account and Incoming "
+                 "when it is not. The active account is the User row whose objectId is the Active_User_global value "
+                 "of shared_prefs/com.microsoft.teams_app_preferences.xml in the same app folder. Direction is blank"
+                 " on rows whose messageType starts with ThreadActivity/ (AddMember, TopicUpdate, PictureUpdate and "
+                 "JoiningEnabledUpdate on the tested images), and on every row when no active account is found. "
+                 "Messages sent from another account used on the device read as Incoming. On pixel3_a12 and "
+                 "pixel7a_a14 it was compared with the image creator's published log of sent and received items: 46 "
+                 "of the 55 log entries had messages of one direction in the same minute, and all 46 agreed. In 2 "
+                 "the minute held both directions. 7 had no message in that minute, 6 of them calls. LAVA's "
+                 "conversation view puts every row that is not Outgoing on the received side, so rows with a blank "
+                 "Direction show there. "
                  "User Display Name is the name stored on the message and is blank on some rows. Sender Name is "
                  "that name or, where it is blank, the displayName of the User row with the message's from value. "
-                 "Conversation is the topic name or, where there is none, the names of the other people who "
-                 "sent messages in it, or the Conversation ID when only the account owner did. Topic Name was empty on "
-                 "the tested images. Each Android user's database is read, and Android User names the user. Android "
-                 "User was 0 on every row of the tested images.",
+                 "Conversation is the topic name or, where there is none, the names of the people whose messages "
+                 "read as Incoming in it. It is the Conversation ID when there are none: every message in it reads as Outgoing, the conversation holds only ThreadActivity rows, or no active account was found. Topic Name "
+                 "was empty on the tested images. Each Android user's database is read, and Android User names the "
+                 "user. Android User was 0 on every row of the tested images.",
         "paths": ('*/com.microsoft.teams/databases/SkypeTeams.db*',
                   '*/com.microsoft.teams/shared_prefs/com.microsoft.teams_app_preferences.xml'),
         "output_types": "standard",
@@ -220,10 +222,10 @@ def get_teams(context):
             parsed.append((row, sender, direction))
         for row, sender, direction in parsed:
             label = topics[row[5]] or ', '.join(others.get(row[5], {}).values()) or row[5]
-            data_list.append((_ms_to_utc(row[0]), row[1], sender, direction, row[2], row[3], _ms_to_utc(row[4]), label,
+            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), direction, sender, label, row[2], row[1], row[3],
                               row[5], row[6], user))
-    data_headers = (('Timestamp', 'datetime'), 'User Display Name', 'Sender Name', 'Direction', 'Content', 'Topic Name',
-                    ('Delete Time', 'datetime'), 'Conversation', 'Conversation ID', 'Message ID', 'Android User')
+    data_headers = (('Timestamp', 'datetime'), ('Delete Time', 'datetime'), 'Direction', 'Sender Name', 'Conversation',
+                    'Content', 'User Display Name', 'Topic Name', 'Conversation ID', 'Message ID', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

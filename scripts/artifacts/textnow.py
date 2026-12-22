@@ -71,9 +71,11 @@ __artifacts_v2__ = {
                   "Direction is decoded from the messages table 'message_direction' column, the same "
                   "column and mapping used by Text Now - Call Logs. Values 1 and 2 are labelled "
                   "Incoming and Outgoing. On pixel3_a11 this was compared with the image creator's "
-                  "published log of sent and received items: 5 messages and pictures and 3 calls agreed, "
-                  "and 1 entry shared its minute with a message of the other direction. "
-                  "Unrecognized values are reported as stored. From ID and "
+                  "published log of sent and received items: 4 messages and pictures and 3 calls had a "
+                  "row of the same direction in the log's minute, 1 message had its row within 5 seconds "
+                  "of that minute, and 1 entry shared its minute with a message of the other direction. "
+                  "Unrecognized values are reported as stored, and LAVA's conversation view shows them on "
+                  "the received side. From ID and "
                   "To ID both hold the row's contact_value, placed by the direction value: 1 fills "
                   "From ID, 2 fills To ID, and any other value fills both. Thread ID is the row's "
                   "contact_value. For a group row (the contact_value matches a "
@@ -276,23 +278,23 @@ def get_textnow_messages(context):
             for row in all_rows:
                 sendtime = datetime.datetime.fromtimestamp(int(row[5]), datetime.timezone.utc)
 
-                data_list.append((sendtime, row[7], row[0], row[1], row[2], row[3], row[4], row[6], row[9],
-                                  row[10], row[8]))
+                data_list.append((sendtime, row[2], row[8], row[3], row[7], row[0], row[1], row[4], row[6],
+                                  row[9], row[10]))
 
             db.close()
 
     data_headers = (
         ('Timestamp (date column)', 'datetime'),
+        'Direction',
+        'Contact Name',
+        'Message',
         'Thread ID',
         'From ID',
         'To ID',
-        'Direction',
-        'Message',
         'Read',
         'Attachment',
         'Message Type (as stored)',
         'Message ID',
-        'Contact Name',
     )
     return data_headers, data_list, '\n'.join(source_paths)
 

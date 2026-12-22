@@ -40,17 +40,19 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "None",
         "category": "Messaging",
-        "notes": "Direction is Outgoing when the message's user_id is the logged-in account's user ID "
-                 "and Incoming when it is not. The account's ID is read from the same app folder, from "
-                 "files/mmkv/mmkv.default or databases/tray.db (see GroupMe - Account). Direction is "
-                 "blank on system messages, and on every row when no account ID is found. On "
-                 "pixel3_a12 and pixel7a_a14 it was compared with the image creator's published log of "
-                 "sent and received messages: all 40 log entries that fell on a stored message's minute "
-                 "agreed, and 3 entries had no message at that minute. Rows are compared with the "
-                 "account logged in when the image was made. "
-                 "LAVA's conversation view puts every row that is not Outgoing on the received side, so rows with a blank Direction show there. "
-                 "Conversation is the group name, or the chats table's name for a direct message, whose "
-                 "Conversation ID is the other person's user ID. "
+        "notes": "Direction is Outgoing when the message's user_id is the logged-in account's user ID and Incoming "
+                 "when it is not. The account's ID is read from the same app folder, from files/mmkv/mmkv.default or"
+                 " databases/tray.db (see GroupMe - Account). Direction is blank on system messages, and on every "
+                 "row when no account ID is found. A non-system row from a service sender also reads as Incoming. On"
+                 " pixel3_a12 and pixel7a_a14 it was compared with the image creator's published log of sent and "
+                 "received items. Of 43 log entries, 38 had a stored message in the same minute and all 38 agreed. 2"
+                 " had the message within 5 seconds of that minute, with the same direction. The 3 call entries had "
+                 "only system rows in that minute, which carry no Direction. Only the account stored in the app "
+                 "folder is used. Messages sent from another account used on the device read as Incoming. LAVA's "
+                 "conversation view puts every row that is not Outgoing on the received side, so rows with a blank "
+                 "Direction show there. Conversation is the group name, or the chats table's name for a direct "
+                 "message, or the Conversation ID when neither is stored. On pixel7a_a14 and hickman_a13 a direct "
+                 "message's Conversation ID was the other person's user ID. "
                  "Message Deletion Time and Message Deletion Actor (as stored) are the messages table's "
                  "deleted_at and deletion_actor columns. deleted_at is 0 where no deletion timestamp is "
                  "stored, reported here as an empty cell rather than an epoch date. The database's own "
@@ -112,7 +114,9 @@ __artifacts_v2__ = {
         "notes": "Read from the com.groupme.android.preference.account entries of "
                  "files/mmkv/mmkv.default, or of databases/tray.db when that file has none. "
                  "The app also stores an access token there. It is not reported. User ID is "
-                 "the value the messages table stores in user_id for the account's own messages.",
+                 "the value the messages table stores in user_id for the account's own messages. On "
+                 "pixel3_a12 and pixel7a_a14 the messages carrying this ID matched the sent entries of "
+                 "the image creator's published log.",
         "paths": ('*/com.groupme.android/databases/tray.db*',
                   '*/com.groupme.android/files/mmkv/mmkv.default'),
         "output_types": ['html', 'tsv', 'lava'],
@@ -131,7 +135,8 @@ import datetime
 from pathlib import Path
 
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc, null_absent_columns
+from scripts.ilapfuncs import (
+    artifact_processor, does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
 from scripts.mmkv_parser import MMKVError, read_dict
 
 ACCOUNT_KEY = 'com.groupme.android.preference.account.'
@@ -242,7 +247,7 @@ def get_groupMe_chat(context):
         messages.user_id,
         messages.is_system,
         messages.conversation_id,
-        COALESCE(groups.name, (SELECT chats.name FROM chats WHERE chats.user_id=messages.conversation_id))
+        groups.name
         FROM messages
         LEFT JOIN groups ON groups.group_id=messages.conversation_id
         ORDER BY messages.created_at ASC
@@ -256,21 +261,24 @@ def get_groupMe_chat(context):
         entries, account_path = accounts.get(_app_folder(context, source_path), ({}, None))
         owner = str(entries.get(ACCOUNT_KEY + 'USER_ID', ''))
         source_paths.extend(path for path in (source_path, account_path) if path)
+        chats = {}
+        if does_table_exist_in_db(source_path, 'chats'):
+            chats = dict(get_sqlite_db_records(source_path, 'SELECT user_id, name FROM chats'))
         for row in get_sqlite_db_records(source_path, null_absent_columns(source_path, query)):
             direction = ''
             if owner and row[20] == 0:
                 direction = 'Outgoing' if str(row[19]) == owner else 'Incoming'
-            data_list.append((_sec_to_utc(row[0]), _sec_to_utc(row[1]), row[2], row[3], row[4], row[5],
-                              row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14],
-                              row[15], row[16], row[17], row[18], direction, row[22] or row[21], row[21], source_file))
+            data_list.append((_sec_to_utc(row[0]), _sec_to_utc(row[1]), direction, row[3], row[22] or chats.get(row[21]) or row[21],
+                              row[9], row[2], row[4], row[5], row[6], row[7], row[8], row[10], row[11], row[12],
+                              row[13], row[14], row[15], row[16], row[17], row[18], row[21], source_file))
 
     data_headers = (('Message Time', 'datetime'), ('Message Deletion Time', 'datetime'),
-                    'Group Name', 'Message Sender', 'Message Sender Type',
+                    'Direction', 'Message Sender', 'Conversation', 'Message', 'Group Name', 'Message Sender Type',
                     'Is System Message', 'Message Hidden (as stored)', 'read (as stored)',
-                    'Message Deletion Actor (as stored)', 'Message', 'Picture URL',
+                    'Message Deletion Actor (as stored)', 'Picture URL',
                     'Picture URI', 'Picture Width', 'Picture Height', 'Picture Is GIF',
-                    'Video URL', 'Message Latitude', 'Message Longitude', 'Location Name', 'Direction',
-                    'Conversation', 'Conversation ID', 'Source File')
+                    'Video URL', 'Message Latitude', 'Message Longitude', 'Location Name',
+                    'Conversation ID', 'Source File')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

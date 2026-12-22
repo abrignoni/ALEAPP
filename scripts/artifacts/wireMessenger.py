@@ -70,17 +70,21 @@ __artifacts_v2__ = {
         "requirements": "None",
         "category": "Messaging",
         "notes": (
-                 'Direction is Outgoing when the row\'s user_id is the account named in com.wire.preferences.xml and Incoming when '
-                 'it is not. It is filled only for the message and call types, and is blank on the others, such as '
-                 'StartedUsingDevice and MemberJoin, and on MsgDeletion rows. On pixel3_a11 and pixel3_a12 it was compared with '
-                 'the image creator\'s published log of sent and received messages and calls: 36 of the 38 log entries fell on '
-                 'a stored row\'s minute and all 36 agreed. '
-                 "LAVA's conversation view puts every row that is not Outgoing on the received side, so rows with a blank Direction show there. "
-                 'Conversation is the stored conversation name or, for a one to one chat without one, the name of the user '
-                 'whose ID is the conversation ID. MsgDeletion rows have no conversation. '
+                 "Direction is Outgoing when the row's user_id is the active_account value of "
+                 "com.wire.preferences.xml and Incoming when it is not. It is filled for the types Text, "
+                 "TextEmojiOnly, Asset, AnyAsset, VideoAsset, AudioAsset, Knock, RichMedia, Location, MissedCall, "
+                 "SuccessfulCall and Recalled. It is blank on every other type (ConnectRequest, MemberJoin and "
+                 "StartedUsingDevice on the tested images) and on MsgDeletion rows. On pixel3_a11 and pixel3_a12 it "
+                 "was compared with the image creator's published log of sent and received messages and calls: 35 of"
+                 " the 38 log entries had a stored row in the same minute and all 35 agreed. 1 had its row within 5 "
+                 "seconds of that minute, with the same direction. 2 had no row. LAVA's conversation view puts every"
+                 " row that is not Outgoing on the received side, so rows with a blank Direction show there. "
+                 "Conversation is the stored conversation name or, without one, the name of the user whose ID is the"
+                 " conversation ID, or the Conversation ID when neither exists. MsgDeletion rows have no "
+                 "conversation. "
                  'The module records a test on Android 13 with Wire 3.81.35; the image used is not recorded. Rows were produced '
                  'on pixel3_a11 and pixel3_a12 (see sample_data). Rows taken from the MsgDeletion table are given the Message '
-                 "Type Deleted by this parser and carry the table's timestamp column in Date / Time Deleted. These rows have no "
+                 "Type Deleted by this parser and carry the table's timestamp column in MsgDeletion.timestamp. These rows have no "
                  'sent time. On pixel3_a12 the table held 2 rows and neither message id was present in Messages; on pixel3_a11 '
                  "it held none. In a public copy of the legacy Wire sync engine source dated 2018 (not the vendor's own "
                  'repository; the app versions on the tested images are not recorded) the insert into MsgDeletion found there '
@@ -757,22 +761,23 @@ def get_wire_messages(context):
     asset_name, asset_join = _asset_source(source_path) if source_path else ("''", '')
     for r in _run(source_path, MESSAGES_SQL.format(asset_name=asset_name, asset_join=asset_join)):
         direction = ''
-        if r[3] in _WIRE_SENT_TYPES:
+        if self_id and r[3] in _WIRE_SENT_TYPES:
             direction = 'Outgoing' if r[10] == self_id else 'Incoming'
-        data_list.append((_str_to_utc(r[0]), _str_to_utc(r[6]), '', r[1], r[2], direction, r[3], r[4], r[5], r[7],
-                          r[8], r[9], r[12], r[11]))
+        data_list.append((_str_to_utc(r[0]), _str_to_utc(r[6]), '', direction, r[2], r[12], r[4], r[1], r[3], r[5],
+                          r[7], r[8], r[9], r[11]))
 
     # Surface deleted messages from MsgDeletion read-only (the original modified the source DB to do this).
     # MsgDeletion.timestamp is not a sent time, so it gets its own column (see the notes for what
     # the legacy source stores in it).
     for d in _run(source_path, 'SELECT message_id, timestamp FROM MsgDeletion'):
-        data_list.append(('', '', _ms_to_utc(d[1]), d[0], '', '', 'Deleted', '', '', '', '', '', '', ''))
+        data_list.append(('', '', _ms_to_utc(d[1]), '', '', '', '', d[0], 'Deleted', '', '', '', '', ''))
 
     data_headers = (('Date / Time Sent', 'datetime'), ('Date / Time Reacted', 'datetime'),
-                    ('MsgDeletion.timestamp', 'datetime'), 'Message ID', 'User Name', 'Direction', 'Message Type',
-                    'Message Content', 'Reaction', 'Reacted By', 'Call Duration', 'Asset Name', 'Conversation',
-                    'Conversation ID')
-    return data_headers, data_list, source_path
+                    ('MsgDeletion.timestamp', 'datetime'), 'Direction', 'User Name', 'Conversation',
+                    'Message Content', 'Message ID', 'Message Type', 'Reaction', 'Reacted By', 'Call Duration',
+                    'Asset Name', 'Conversation ID')
+    prefs = [str(path) for path in files_found if str(path).endswith('com.wire.preferences.xml')]
+    return data_headers, data_list, '\n'.join([source_path] + prefs) if source_path else ''
 
 
 _WIRE_ACCOUNT_DIR_RE = re.compile(r'[/\\]wire\.com[/\\]([^/\\]+)[/\\]')
