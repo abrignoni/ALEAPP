@@ -1,30 +1,31 @@
 {
   "metadata": {
     "module_name": "cmh",
-    "artifact_name": "cmh",
+    "artifact_name": "Samsung CMH - Photos and Videos",
     "function_name": "get_cmh",
     "case_number": "casesynthetic_cmh_location",
-    "number_of_columns": 11,
-    "number_of_rows": 2,
-    "total_data_size_bytes": 321,
+    "number_of_columns": 12,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 481,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin\\test\\cases\\data\\cmh\\testdata.cmh.get_cmh.casesynthetic_cmh_location.zip",
-    "start_time": "2026-10-25T06:00:52.512353+00:00",
-    "end_time": "2026-10-25T06:00:52.639051+00:00",
-    "run_time_seconds": 0.0036461353302001953,
+    "input_zip_path": "admin/test/cases/data/cmh/testdata.cmh.get_cmh.casesynthetic_cmh_location.zip",
+    "start_time": "2026-12-22T13:53:54.063837+00:00",
+    "end_time": "2026-12-22T13:53:54.135208+00:00",
+    "run_time_seconds": 0.0009181499481201172,
     "last_commit": {
-      "hash": "f31203aa5d23fd279ab868cc7b5ed265c06ff819",
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-10-23T15:25:32-04:00",
-      "message": "Join artifact source paths with newlines (#1762)"
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
     "Timestamp",
     "Date Added",
     "Date Modified",
+    "Media Type",
     "Title",
     "Bucket Name",
     "Latitude",
@@ -32,13 +33,14 @@
     "Address",
     "URI",
     "Data Location",
-    "Is Private"
+    "Android User"
   ],
   "data": [
     [
       1760000000,
       1760000000,
       1760000000,
+      "Image",
       "synthetic_1",
       "Camera",
       51.5,
@@ -46,12 +48,13 @@
       "Synthetic Street, Synthetic City",
       "content://media/external/images/media/1",
       "/storage/emulated/0/DCIM/Camera/synthetic_1.jpg",
-      0
+      "0"
     ],
     [
       1760000060,
       1760000060,
       1760000060,
+      "Image",
       "synthetic_2",
       "Camera",
       null,
@@ -59,7 +62,21 @@
       null,
       "content://media/external/images/media/2",
       "/storage/emulated/0/DCIM/Camera/synthetic_2.jpg",
-      0
+      "0"
+    ],
+    [
+      1760000120,
+      1760000120,
+      1760000120,
+      "Video",
+      "synthetic_3",
+      "Camera",
+      null,
+      null,
+      null,
+      "content://media/external/video/media/3",
+      "/storage/emulated/0/DCIM/Camera/synthetic_3.mp4",
+      "0"
     ]
   ]
 }

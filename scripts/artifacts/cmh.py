@@ -1,18 +1,16 @@
 __artifacts_v2__ = {
     "get_cmh": {
-        "name": "cmh",
-        "description": "Parses the Samsung CMH media store (image dates, title, bucket, latitude, longitude, address (from location_view, joined on the file's _id), URI and path) from cmh.db.",
-        "author": "@abrignoni",
+        "name": "Samsung CMH - Photos and Videos",
+        "description": "Photos and videos in Samsung's CMH media database, with their dates, folder, coordinates, stored address, URI and path",
+        "author": "@abrignoni, Claude",
         "creation_date": "2020-03-05",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Queries the files table directly (media_type 1 = images). In the samples "
-                 "examined, older CMH versions defined an images view over the files table with "
-                 "the same filter and newer CMH versions did not carry that view. The files table "
+        "notes": "Reads the files table rows with media_type 1 (Image) or 3 (Video). The files table "
                  "uses column names that Android's MediaStore also uses. The units applied here "
                  "(datetaken in milliseconds, date_added and date_modified in seconds) and "
-                 "media_type 1 for images are MediaStore's documented conventions "
+                 "media_type 1 for images and 3 for videos are MediaStore's documented conventions "
                  "(https://developer.android.com/reference/android/provider/MediaStore.MediaColumns "
                  "and "
                  "https://developer.android.com/reference/android/provider/MediaStore.Files.FileColumns); "
@@ -26,15 +24,19 @@ __artifacts_v2__ = {
                  "the view held one row per _id. Address is therefore the location table's text "
                  "for a row holding the same coordinates as the file, and it is blank when the "
                  "location table holds no such row for the database's locale. URI is the files "
-                 "row's uri column, as stored. On a Samsung Android 16 database (213 rows in files) the location_view was still in the schema but the "
+                 "row's uri column, as stored. Android User is the user whose storage holds the database: "
+                 "0, or 150 for the Secure Folder copies on cookbook_a11, samsungs20_a13 and "
+                 "samsung_a166u_a16_known_20261117. Videos are 56 of the 8,481 rows on the images in "
+                 "sample_data. The isprivate column is not reported: it held no value on any of "
+                 "those rows. On a Samsung Android 16 database (213 rows in files) the location_view was still in the schema but the "
                  "location table it selects from was not, so querying the view failed with \"no such table: "
                  "main.location\" and the artifact reported no rows. The artifact now tests the view first and, "
                  "when it cannot be queried, reports the files rows with Address blank because there is no "
                  "table to read it from; that blank does not show the photos had no address. On that database "
-                 "Latitude, Longitude and Is Private held no value on any of the 213 rows. On a second Samsung "
+                 "Latitude and Longitude held no value on any of the 213 rows. On a second Samsung "
                  "Android 16 database (5,523 image rows in files, same missing location table) Date Added, "
-                 "Date Modified, Title and Bucket Name held no value on any row, as did Latitude, Longitude "
-                 "and Is Private, while Date Taken, URI and Path were filled on all 5,523; those columns are "
+                 "Date Modified, Title and Bucket Name held no value on any row, as did Latitude and "
+                 "Longitude, while Date Taken, URI and Path were filled on all 5,523; those columns are "
                  "NULL in the files table, not dropped by this artifact. On two further Android 16 "
                  "extractions the owner's database (4,561 and 1,447 image rows) also lacked the location table, "
                  "and a Secure Folder user's database (21 and 3 rows) was read beside it. Whether other builds "
@@ -44,19 +46,28 @@ __artifacts_v2__ = {
         "artifact_icon": "file",
         "sample_data": {
             "galaxys10_a10": "Android 10 | com.samsung.cmh | 32 rows",
-            "samsunga53_a14": "Android 14 | com.samsung.cmh | 2 rows",
+            "cookbook_a11": "Android 11 | com.samsung.cmh | 17 rows",
             "samsungs20_a13": "Android 13 | com.samsung.cmh | 16 rows",
-            "sharon_a14": "Android 14 | com.samsung.cmh | 1410 rows",
-            "anne_a15": "Android 15 | com.samsung.cmh | 212 rows",
+            "s20fe_a13": "Android 13 | com.samsung.cmh | 9 rows",
+            "sharon_a13": "Android 13 | com.samsung.cmh | 336 rows",
+            "adams_ss135dl_a13": "Android 13 | com.samsung.cmh | 94 rows",
+            "falken_a326u_a13": "Android 13 | com.samsung.cmh | 30 rows",
+            "samsunga53_a14": "Android 14 | com.samsung.cmh | 2 rows",
+            "sharon_a14": "Android 14 | com.samsung.cmh | 1439 rows",
+            "anne_a15": "Android 15 | com.samsung.cmh | 223 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.cmh | 6283 rows",
         },
     }
 }
 
 import datetime
-import hashlib
 import sqlite3
 
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, does_table_exist_in_db, is_sqlite_sidecar
+
+# android.provider.MediaStore.Files.FileColumns MEDIA_TYPE_IMAGE and MEDIA_TYPE_VIDEO
+MEDIA_TYPES = {1: 'Image', 3: 'Video'}
 
 
 def _ms_to_utc(value):
@@ -71,29 +82,23 @@ def _sec_to_utc(value):
     return ''
 
 
+def cmh_databases(context):
+    """[(path, Android user)] of the cmh.db files, one per Android user and app folder."""
+    databases = []
+    for file_found in unique_files(context):
+        file_found = str(file_found)
+        relative = str(context.get_relative_path(file_found))
+        if is_sqlite_sidecar(file_found) or ('.magisk' in relative and 'mirror' in relative):
+            continue
+        databases.append((file_found, android_user(relative)))
+    return databases
+
+
 @artifact_processor
 def get_cmh(context):
-    files_found = context.get_files_found()
-    # Extractions can hold several cmh.db copies (e.g. one per user profile);
-    # parse every distinct copy that carries the files table. The same
-    # database can appear under aliased paths (data/data vs data/user/0,
-    # tool mirror folders), so byte-identical copies are only parsed once.
     data_list = []
     sources = []
-    seen_hashes = set()
-    for file_found in files_found:
-        file_found = str(file_found)
-        if is_sqlite_sidecar(file_found):
-            continue
-        if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
-            continue  # Skip mirror, it should be duplicate data
-
-        with open(file_found, 'rb') as db_file:
-            file_hash = hashlib.sha256(db_file.read()).hexdigest()
-        if file_hash in seen_hashes:
-            continue
-        seen_hashes.add(file_hash)
-
+    for file_found, user in cmh_databases(context):
         if not does_table_exist_in_db(file_found, 'files'):
             logfunc(f'No files table in {file_found} (unsupported CMH schema version?)')
             continue
@@ -114,12 +119,12 @@ def get_cmh(context):
                 address, join = 'NULL', ''
             cursor.execute(f'''
                 SELECT
-                files.datetaken, files.date_added, files.date_modified, files.title,
+                files.datetaken, files.date_added, files.date_modified, files.media_type, files.title,
                 files.bucket_display_name, files.latitude, files.longitude,
-                {address}, files.uri, files._data, files.isprivate
+                {address}, files.uri, files._data
                 FROM files
                 {join}
-                WHERE files.media_type = 1
+                WHERE files.media_type IN (1, 3)
             ''')
             all_rows = cursor.fetchall()
         except sqlite3.OperationalError as ex:
@@ -130,8 +135,8 @@ def get_cmh(context):
         if all_rows:
             sources.append(file_found)
         for r in all_rows:
-            data_list.append((_ms_to_utc(r[0]), _sec_to_utc(r[1]), _sec_to_utc(r[2]), r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]))
+            data_list.append((_ms_to_utc(r[0]), _sec_to_utc(r[1]), _sec_to_utc(r[2]), MEDIA_TYPES[r[3]], *r[4:], user))
 
-    source_path = '\n'.join(sources) if sources else str(files_found[0])
-    data_headers = (('Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), 'Title', 'Bucket Name', 'Latitude', 'Longitude', 'Address', 'URI', 'Data Location', 'Is Private')
-    return data_headers, data_list, source_path
+    data_headers = (('Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), 'Media Type',
+                    'Title', 'Bucket Name', 'Latitude', 'Longitude', 'Address', 'URI', 'Data Location', 'Android User')
+    return data_headers, data_list, '\n'.join(sources)
