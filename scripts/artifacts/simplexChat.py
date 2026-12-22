@@ -2,11 +2,11 @@ __artifacts_v2__ = {
     "simplex_messages": {
         "name": "SimpleX Chat - Messages",
         "description": "Parses the chat items held in the SimpleX Chat Android encrypted database, with the "
-                       "direction, the contact and the item text. Record Origin marks the messages read from "
+                       "direction, the chat and the item text. Record Origin marks the messages read from "
                        "the app's own backup of that database that the live database does not hold.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @G33KF",
         "creation_date": "2026-08-20",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per chat item. On the two images in sample_data the database is encrypted "
@@ -48,11 +48,26 @@ __artifacts_v2__ = {
                  "and the delete time, a UTC time that the app leaves empty on a received message "
                  "until it is read (Messages.hs, CITimed and contactTimedTTL, "
                  "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Messages.hs#L503-L519). "
-                 "Group ID was empty on every row of anne_a15 and kevin_pocox7_a15, so it was not "
-                 "exercised on real data, and User Mention was uniformly zero. Disappearing TTL and "
+                 "A message of a direct chat stores a contact id, one of a group stores a group id and, when "
+                 "received, the id of the member who sent it, and one of the user's own notes stores only a "
+                 "note folder id (Store/Messages.hs, createNewChatItem_, "
+                 "https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/src/Simplex/Chat/Store/Messages.hs#L563-L570). "
+                 "Chat is the contact's or the group's profile display name, the local display name when the "
+                 "profile has none, or the stored id when no name is found. On a note row Chat is Private "
+                 "notes: the database stores no name for the note folder, so this artifact writes the app's "
+                 "English label for it "
+                 "(https://github.com/simplex-chat/simplex-chat/blob/26697277545408f09bf4b9a3ef30658ee5b7d427/apps/multiplatform/common/src/commonMain/resources/MR/base/strings.xml#L77). "
+                 "Sender on a received group message is the display name of the member the row names, blank "
+                 "when the row holds no member id or no member record has that id. The "
+                 "show_group_as_sender column is not read. Conversation Key joins the Android user, the kind of chat, its id and its "
+                 "name, so two chats with one name, or one contact in two Android users' stores, stay apart "
+                 "in the conversation view. Neither image has either case; both were checked only in the "
+                 "unit test. A chat renamed after the backup was written has another key on the backup's "
+                 "rows. "
+                 "Group ID was empty on every row of anne_a15 and kevin_pocox7_a15, so group names and group "
+                 "senders were checked only in the unit test, and User Mention was uniformly zero. Disappearing TTL and "
                  "Disappears At were empty on every live row of both. On the same images 3 and 2 rows "
-                 "have no contact and no group. They carry a note_folder_id, which this artifact does "
-                 "not report, and show as Sent with a blank Contact. Item Content is the record's own "
+                 "are notes, all shown as Sent. Item Content is the record's own "
                  "structured content, as stored. On the two images every row with no text was an "
                  "image, file or video message (7 and 8 rows), and Item Content is what identifies it. "
                  "Field mapping was done against two private samples provided by Mattia; no sample "
@@ -82,7 +97,7 @@ __artifacts_v2__ = {
                  "the stored item status, the update time or a reference to another table (115 on "
                  "anne_a15 and 16 on kevin_pocox7_a15). Why a record is in the backup and not in the "
                  "live database is not established. Recovery Method and Recovery Location are filled "
-                 "only on the rows from the backup. Contact on those rows, and Sender on the received "
+                 "only on the rows from the backup. Chat on those rows, and Sender on the received "
                  "ones, are the names the backup itself holds. When no live database was read beside a "
                  "backup, every row of the backup is reported. A backup is opened with the same keys "
                  "as a live database, so one made under a passphrase that secrets.json does not carry "
@@ -112,8 +127,8 @@ __artifacts_v2__ = {
         "data_views": {
             "conversation": {
                 "directionSentValue": "Sent",
-                "conversationDiscriminatorColumn": "Contact",
-                "conversationLabelColumn": "Contact",
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Chat",
                 "directionColumn": "Direction",
                 "senderColumn": "Sender",
                 "textColumn": "Message",
@@ -364,6 +379,7 @@ _ORIGIN_LIVE = 'Live'
 _ORIGIN_BACKUP = 'App backup'
 _ORIGIN_EARLIER = 'Earlier version'
 _METHOD_BACKUP = 'Backup database read'
+_NOTES = 'Private notes'  # the app's name for the note folder
 
 _FRACTION = re.compile(r'^(.*\.)(\d+)(.*)$')
 
@@ -565,6 +581,33 @@ def _contact_names(connection):
     return names
 
 
+def _group_names(connection):
+    '''{('group', group id) or ('member', group member id): display name} in one database.'''
+    names = {}
+    for kind, statement in (('group', '''
+            SELECT g.group_id, g.local_display_name, p.display_name
+            FROM "groups" g
+            LEFT JOIN group_profiles p ON p.group_profile_id = g.group_profile_id'''), ('member', '''
+            SELECT m.group_member_id, m.local_display_name, p.display_name
+            FROM group_members m
+            LEFT JOIN contact_profiles p
+                ON p.contact_profile_id = COALESCE(m.member_profile_id, m.contact_profile_id)''')):
+        for record_id, local_name, display_name in _rows(connection, statement):
+            names[(kind, record_id)] = _text(display_name) or _text(local_name)
+    return names
+
+
+def _chat(names, contact_id, group_id, note_folder_id):
+    '''(kind, id, name) of the chat a message belongs to; the id is the name when none is stored.'''
+    if contact_id is not None:
+        return 'contact', contact_id, names.get(contact_id) or _text(contact_id)
+    if group_id is not None:
+        return 'group', group_id, names.get(('group', group_id)) or _text(group_id)
+    if note_folder_id is not None:
+        return 'notes', note_folder_id, _NOTES
+    return '', '', ''
+
+
 def _readings(context, statement, key, content=()):
     '''[(row, contact names, relative path, (origin, method, location))] over every store.
 
@@ -578,14 +621,14 @@ def _readings(context, statement, key, content=()):
         current = {}
         if live:
             relative, connection = live
-            names = _contact_names(connection)
+            names = {**_contact_names(connection), **_group_names(connection)}
             for row in _rows(connection, statement):
                 current[tuple(row[i] for i in key)] = row
                 readings.append((row, names, relative, (_ORIGIN_LIVE, '', '')))
             connection.close()
         if backup:
             relative, connection = backup
-            names = _contact_names(connection)
+            names = {**_contact_names(connection), **_group_names(connection)}
             for row in _rows(connection, statement):
                 match = current.get(tuple(row[i] for i in key))
                 if match is None:
@@ -608,13 +651,14 @@ def simplex_messages(context):
         SELECT item_ts, created_at, updated_at, item_sent, contact_id, group_id,
                item_text, item_content, item_status, item_deleted, item_edited,
                item_deleted_ts, quoted_content, quoted_sent, item_live, timed_ttl,
-               timed_delete_at, user_mention, chat_item_id
+               timed_delete_at, user_mention, chat_item_id, group_member_id, note_folder_id
         FROM chat_items''', key=(18, 1), content=(6, 7, 12)):
         (item_ts, created_at, updated_at, item_sent, contact_id, group_id, item_text,
          item_content, item_status, item_deleted, item_edited, item_deleted_ts,
          quoted_content, quoted_sent, item_live, timed_ttl, timed_delete_at,
-         user_mention, chat_item_id) = row
-        contact = names.get(contact_id, _text(contact_id))
+         user_mention, chat_item_id, group_member_id, note_folder_id) = row
+        kind, chat_id, chat = _chat(names, contact_id, group_id, note_folder_id)
+        received_from = {'contact': chat, 'group': names.get(('member', group_member_id), '')}.get(kind, '')
         direction = _direction(item_sent)
         source_files.append(relative)
         data_list.append((
@@ -624,8 +668,8 @@ def simplex_messages(context):
             _timestamp(item_deleted_ts),
             _timestamp(timed_delete_at),
             direction,
-            {'Sent': 'Account Holder', 'Received': contact}.get(direction, ''),
-            contact,
+            {'Sent': 'Account Holder', 'Received': received_from}.get(direction, ''),
+            chat,
             _text(item_text),
             origin,
             _text(item_status),
@@ -639,12 +683,13 @@ def simplex_messages(context):
             _text(group_id),
             _text(item_content),
             _text(chat_item_id),
+            f'{android_user(relative)}/{kind}/{chat_id}/{chat}',
             method,
             location,
             relative,
         ))
 
-    data_list.sort(key=lambda r: (str(r[0]), str(r[-4])), reverse=True)
+    data_list.sort(key=lambda r: (str(r[0]), str(r[-5])), reverse=True)
 
     data_headers = (
         ('Timestamp', 'datetime'),
@@ -654,7 +699,7 @@ def simplex_messages(context):
         ('Disappears At', 'datetime'),
         'Direction',
         'Sender',
-        'Contact',
+        'Chat',
         'Message',
         'Record Origin',
         'Status (as stored)',
@@ -668,6 +713,7 @@ def simplex_messages(context):
         'Group ID',
         'Item Content (as stored)',
         'Chat Item ID',
+        'Conversation Key',
         'Recovery Method',
         'Recovery Location',
         'Source File',

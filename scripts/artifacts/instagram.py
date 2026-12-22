@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "for media messages",
         "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Each messages row holds a JSON copy of the message; the sender, content type "
@@ -21,7 +21,9 @@ __artifacts_v2__ = {
                  "user_id, or more than one distinct user_id, Direction is left blank. Sender Username uses the "
                  "participant list in the thread's thread_info JSON first. If the sender has no name there, "
                  "the reader checks the account preferences of the same app and Android profile. It leaves "
-                 "the name blank when neither source resolves the id. Conversation Key joins App and Thread ID. "
+                 "the name blank when neither source resolves the id. Conversation Key joins the Android user, App "
+                 "and Thread ID, so one thread held by two Android users stays apart. On pixel3_a12 and pixel7a_a14 "
+                 "every row is of Android user 0, so this was checked only in the unit test. "
                  "Thread is the display label.\n"
                  "Item Type is reported as stored. Rows typed video_call_event are reported by "
                  "the Instagram - Direct Call Events artifact, not here. Rows typed media "
@@ -272,7 +274,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 
 _EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
@@ -478,6 +480,7 @@ def instagramDirectMessages(context):
     account_usernames = _account_username_map(context)
     for source_path in _direct_dbs(context):
         app = _app(context, source_path)
+        user = android_user(context.get_relative_path(source_path))
         container = _container(context, source_path)
         own_id = _session_user_id(source_path)
         titles, users = _thread_maps(source_path)
@@ -511,7 +514,7 @@ def instagramDirectMessages(context):
                 sender_id,
                 thread_id,
                 str(message.get('item_id') or ''),
-                f'{app}/{thread_id}',
+                f'{user}:{app}/{thread_id}',
             ))
 
     data_headers = (
