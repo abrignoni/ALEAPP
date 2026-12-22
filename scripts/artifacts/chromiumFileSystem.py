@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "Origin Private File System).",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-29",
-        "last_update_date": "2026-11-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Reads the Origins database in every Default/File System folder found (on the tested "
@@ -100,7 +100,7 @@ __artifacts_v2__ = {
                        "the Paths database of each site folder, with the saved file shown as media.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-29",
-        "last_update_date": "2026-11-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Reads the Paths database in each type folder of a Chromium profile's File System folder "
@@ -209,95 +209,99 @@ __artifacts_v2__ = {
     },
     "chromiumFileSystemBuckets": {
         "name": "Chromium Website Storage Buckets",
-        "description": "File System API storage Chromium keeps per storage bucket under WebStorage, such as the "
-                       "storage of a site embedded in another site, with the bucket's storage key and times.",
+        "description": "Storage buckets listed in the QuotaManager database of a Chromium profile: the site whose "
+                       "storage each bucket holds, the top-level site it was embedded in when the storage is "
+                       "partitioned, and when the bucket was last accessed and last modified. Buckets with a File "
+                       "System API folder also show how many entries it lists.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-29",
-        "last_update_date": "2026-11-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Reads the File System API storage Chromium keeps per storage bucket: "
+        "notes": "One row per bucket in the buckets table of a profile's WebStorage/QuotaManager database, and "
+                 "per bucket File System API folder that table does not list. That folder is "
                  "<profile>/WebStorage/<bucket id>/FileSystem "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/quota/storage_directory_util.cc#L11-L25), "
                  "used for every bucket that is not a site's first-party default bucket "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/file_system/obfuscated_file_util.cc#L926-L942), "
                  "such as the storage of a site embedded in another site. Format and meanings come from "
-                 "Chromium at commit 3a50e012e4c9b8a410a4e2b12bf577e69ee8f755 (tag 130.0.6723.58). One "
-                 "row per bucket FileSystem folder. Its Paths databases have the same format as a "
-                 "first-party site's and their entries are listed in Chromium File System API - Files. "
-                 "The bucket is looked up by its id in the buckets table of WebStorage/QuotaManager "
+                 "Chromium at commit 3a50e012e4c9b8a410a4e2b12bf577e69ee8f755 (tag 130.0.6723.58). Its Paths "
+                 "databases have the same format as a first-party site's and their entries are listed in "
+                 "Chromium File System API - Files. The buckets table "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/quota/quota_database.cc#L164-L176), "
-                 "read with the read-only opener. Storage Key is the bucket's serialized StorageKey as "
-                 "stored "
+                 "read with the read-only opener. Storage Key is the bucket's serialized StorageKey as stored "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/quota/quota_database.cc#L88-L97): "
                  "an origin, then for storage partitioned by a top-level site /^0 and that site "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/third_party/blink/common/storage_key/storage_key.cc#L629-L715). "
-                 "Site is the origin and Top-Level Site the part after ^0, blank for other shapes; Bucket "
-                 "Name is the bucket's name as stored. Bucket Last Accessed and Bucket Last Modified are "
-                 "the bucket's last_accessed and last_modified, microseconds since 1601-01-01 UTC "
+                 "Site is the origin and Top-Level Site the part after ^0, blank for other shapes; Bucket Name "
+                 "is the bucket's name as stored. Bucket Last Accessed and Bucket Last Modified are the "
+                 "bucket's last_accessed and last_modified, microseconds since 1601-01-01 UTC "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/sql/statement.cc#L43-L45). "
-                 "They are the bucket's, not its File System storage's: Chromium sets them when any "
-                 "storage client reports an access to or a change in the bucket "
+                 "They are the bucket's, not its File System storage's: Chromium sets them when any storage "
+                 "client reports an access to or a change in the bucket "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/quota/quota_manager_impl.cc#L1985-L2046), "
                  "and File System storage reports an access when it is opened "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/file_system/sandbox_file_system_backend_delegate.cc#L240-L244). "
-                 "Saved Entries counts the folders and files the bucket's Paths databases list, not "
-                 "counting the root folder. A row with no saved entries shows the bucket's FileSystem "
-                 "folder exists; Chromium makes it when a page opens the file system "
+                 "Saved Entries counts the folders and files the bucket's Paths databases list, not counting "
+                 "the root folder. It is blank for a bucket with no FileSystem folder in the extraction, and 0 "
+                 "when the folder lists no entry; Chromium makes it when a page opens the file system "
                  "(https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/file_system/sandbox_file_system_backend_delegate.cc#L97-L104, "
                  "https://github.com/chromium/chromium/blob/3a50e012e4c9b8a410a4e2b12bf577e69ee8f755/storage/browser/file_system/sandbox_file_system_backend_delegate.cc#L223-L258). "
-                 "When QuotaManager is missing or does not list the id, Site, Top-Level Site, Storage "
-                 "Key, Bucket Name and both times are blank. "
-                 "Android User is the Android user whose app data directory holds the bucket, read from its "
-                 "path (data/data, data/user/0 and userdata/data are user 0, data/user/<n> and userdata/user/<n> "
-                 "user n; data_mirror and user_de paths name the user the same way, and the column is blank "
-                 "when the path is under no app data directory); each bucket FileSystem folder "
-                 "read is listed in the report's source paths, with QuotaManager when it lists any bucket. "
-                 "The storage views one extraction can hold "
-                 "for an app data directory (data/data, data/user/0, data_mirror) are read once; a second "
-                 "Android user's folder is read as its own. The Paths databases are read with the "
-                 "vendored ccl_leveldb, newest version of each key only "
+                 "When QuotaManager is missing or does not list the id, Site, Top-Level Site, Storage Key, "
+                 "Bucket Name and both times are blank. Android User is the Android user whose app data "
+                 "directory holds the bucket, read from its path (data/data, data/user/0 and userdata/data are "
+                 "user 0, data/user/<n> and userdata/user/<n> user n; data_mirror and user_de paths name the "
+                 "user the same way, and the column is blank when the path is under no app data directory); "
+                 "each QuotaManager that lists a bucket and each bucket FileSystem folder read is in the "
+                 "report's source paths. The storage views one extraction can hold for an app data directory "
+                 "(data/data, data/user/0, data_mirror) are read once; a second Android user's folder is read "
+                 "as its own. The Paths databases are read with the vendored ccl_leveldb, newest version of "
+                 "each key only "
                  "(https://github.com/google/leveldb/blob/bb74ef739973a70ca9f0d90788a1da89b788c0ad/db/dbformat.cc#L47-L63). "
-                 "Known data (Chrome 124.0.6367.219 on an Android 15 emulator): a page on one site "
-                 "embedding a page from a second site that wrote a file through webkitRequestFileSystem "
-                 "and one through the Origin Private File System stored both in a bucket FileSystem "
-                 "folder and made no File System folder; the bucket's storage key named the embedded site "
-                 "and the top-level site, and its two times matched the embedded page's load to the "
-                 "second. The embedded page's address was not in History. After clearing only browsing "
-                 "history for the last hour, the bucket row, its times, folders, file names and file "
-                 "contents were unchanged. After clearing cookies and site data for the last hour, the "
-                 "bucket folder and its QuotaManager row were gone, and no file left in the WebStorage "
-                 "folder named the site. Other Chrome versions and WebView apps were not tested this way. "
-                 "On the tested images: 28 rows on 5 of 20 images (anne_a15 6, cookbook_a11 1, "
-                 "kevin_pocox7_a15 14, russell_a14 4, sharon_a14 3); every row held a Top-Level Site and "
-                 "both times, and Browser held Chrome, Bucket Name held _default, Saved Entries held 0 "
-                 "and Android User held 0 on every row. Every one of those folders held a Paths database. "
-                 "Buckets "
-                 "QuotaManager lists that have no FileSystem folder are not reported.",
+                 "Known data (Chrome 124.0.6367.219 on an Android 15 emulator): a page on one site embedding a "
+                 "page from a second site that wrote a file through webkitRequestFileSystem and one through "
+                 "the Origin Private File System stored both in a bucket FileSystem folder and made no File "
+                 "System folder; the bucket's storage key named the embedded site and the top-level site, and "
+                 "its two times matched the embedded page's load to the second. The embedded page's address "
+                 "was not in History. After clearing only browsing history for the last hour, the bucket row, "
+                 "its times, folders, file names and file contents were unchanged. After clearing cookies and "
+                 "site data for the last hour, the bucket folder and its QuotaManager row were gone, and no "
+                 "file left in the WebStorage folder named the site. Other Chrome versions and WebView apps "
+                 "were not tested this way. A bucket records that a site had storage in this browser or app "
+                 "profile. It does not show that a person opened the site: advertising and other embedded "
+                 "sites have buckets too. The table's other columns, such as use_count and quota, are not "
+                 "reported. On the tested images: 516 rows on 20 images, 31 of them with a FileSystem folder "
+                 "(on 6 images) and no saved entries in any. Top-Level Site was set on 138 rows, and both "
+                 "times on 514. Bucket Name was _default on 444 rows and default on 72. Android User held 0 on "
+                 "500 rows, 10 on 14 and 150 on 2. The File System tests above are the known data for this "
+                 "artifact; a bucket without a FileSystem folder was not tested with known data.",
         "paths": ('*/Default/WebStorage/*/FileSystem/*', '*/Default/WebStorage/QuotaManager*'),
         "output_types": "standard",
         "artifact_icon": "layers",
         "sample_data": {
-            "anne_a15": "Android 15 | 6 rows",
-            "cookbook_a11": "Android 11 | 1 row",
-            "emu_a15_oss2_v3": "Android 15 | 0 rows",
-            "emu_a15_oss_v17": "Android 15 | 0 rows",
+            "anne_a15": "Android 15 | 40 rows",
+            "cookbook_a11": "Android 11 | 30 rows",
+            "emu_a15_oss2_v3": "Android 15 | 2 rows",
+            "emu_a15_oss_v17": "Android 15 | 7 rows",
             "galaxys10_a10": "Android 10 | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | 0 rows",
-            "hc_pixel8pro_a17": "Android 17 | 0 rows",
-            "hickman_a13": "Android 13 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | 14 rows",
+            "hc_pixel8pro_a16": "Android 16 | 24 rows",
+            "hc_pixel8pro_a17": "Android 17 | 27 rows",
+            "hickman_a13": "Android 13 | 16 rows",
+            "kevin_pocox7_a15": "Android 15 | 170 rows",
             "pixel3_a11": "Android 11 | 0 rows",
             "pixel3_a12": "Android 12 | 0 rows",
-            "pixel7a_a14": "Android 14 | 0 rows",
-            "russell_a14": "Android 14 | 4 rows",
-            "russell_pixel6a_a13": "Android 13 | 0 rows",
-            "s20fe_a13": "Android 13 | 0 rows",
-            "samsunga53_a14": "Android 14 | 0 rows",
-            "samsungs20_a13": "Android 13 | 0 rows",
-            "sharon_a13": "Android 13 | 0 rows",
-            "sharon_a14": "Android 14 | 3 rows",
-            "userb2_a13": "Android 13 | 0 rows",
+            "pixel7a_a14": "Android 14 | 15 rows",
+            "russell_a14": "Android 14 | 50 rows",
+            "russell_pixel6a_a13": "Android 13 | 29 rows",
+            "s20fe_a13": "Android 13 | 6 rows",
+            "samsunga53_a14": "Android 14 | 10 rows",
+            "samsungs20_a13": "Android 13 | 9 rows",
+            "sharon_a13": "Android 13 | 23 rows",
+            "sharon_a14": "Android 14 | 36 rows",
+            "userb2_a13": "Android 13 | 6 rows",
+            "dragna_pixel9a_a16": "Android 16 | 12 rows",
+            "emu_a15_oss2_v2": "Android 15 | 2 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 2 rows",
         },
     },
 }
