@@ -94,7 +94,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 368 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 101 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 108 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 87 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 69 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 45 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
@@ -947,9 +947,9 @@ artifact modules importing any one name from it, or the module itself.
 
 | Used by | Module | Kind |
 | ---: | --- | --- |
-| 15 | `scripts.artifacts.chrome` | artifact module |
 | 11 | `scripts.blackboxprotobuf` | vendored or generated |
 | 10 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
+| 9 | `scripts.artifacts.chrome` | artifact module |
 | 9 | `scripts.ccl.ccl_android_fcm_queued_messages` | vendored or generated |
 | 7 | `scripts.artifacts.settingsSecure` | artifact module |
 | 4 | `scripts.artifacts.burner` | artifact module |
