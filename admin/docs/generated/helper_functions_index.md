@@ -20,13 +20,13 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 703 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 503 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 265 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
-| 193 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
+| 505 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 264 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 194 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 156 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 116 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 80 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
-| 64 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 65 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
 | 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
 | 44 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 39 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
@@ -39,8 +39,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
 | 7 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
 | 6 | `logdevinfo` | `logdevinfo(message='')` | (no docstring) |
-| 5 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
-| 5 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
+| 4 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
+| 4 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
 | 4 | `device_info` | `device_info(category, label, value, source_file='')` | Stores device information in the identifiers dictionary |
 | 3 | `alex_default_row_filter` | `alex_default_row_filter(path, table, alias=None)` | A SQL condition that leaves out the rows of an ALEX rebuild that are not records. |
 | 3 | `attach_sqlite_db_readonly` | `attach_sqlite_db_readonly(path, db_name)` | Return the query to attach a sqlite db in read-only mode. |
@@ -93,11 +93,11 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 372 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 129 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 373 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 132 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 94 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 80 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
-| 52 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
+| 82 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 54 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 9 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
 | 2 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
@@ -980,6 +980,7 @@ artifact modules importing any one name from it, or the module itself.
 | 1 | `scripts.artifacts.WhatsApp` | artifact module |
 | 1 | `scripts.artifacts.accounts_ce` | artifact module |
 | 1 | `scripts.artifacts.androidDropbox` | artifact module |
+| 1 | `scripts.artifacts.appOpsHistoryDb` | artifact module |
 | 1 | `scripts.artifacts.chromeSyncSessions` | artifact module |
 | 1 | `scripts.artifacts.chromiumHttpCache` | artifact module |
 | 1 | `scripts.artifacts.cmh` | artifact module |

@@ -65,6 +65,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | developerVerifierInstalls |
 | dhl |
 | discordServers |
+| downloads |
 | dropbox |
 | dust |
 | easyVoiceRecorder |
@@ -321,7 +322,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | discordChats |
 | disneyPlus |
 | dmss |
-| downloads |
 | emulatedSmeta |
 | etsy |
 | exoplayerCaches |
