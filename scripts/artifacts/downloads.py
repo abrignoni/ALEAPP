@@ -55,9 +55,11 @@ __artifacts_v2__ = {
 }
 
 from datetime import datetime, timedelta, timezone
+import os
+import sqlite3
 
-from scripts.artifacts.storagePathViews import user_files
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
 
 # Downloads.Impl.STATUS_* at android-15.0.0_r1; the reference is in the notes.
 _STATUS = {
@@ -79,6 +81,18 @@ FROM downloads
 '''
 
 
+def _read(path, query):
+    """The rows of a query. A damaged database is logged and keeps the rows read before the damage,
+    so it does not cost the other databases their rows."""
+    rows = []
+    try:
+        for row in get_sqlite_db_records(path, query):
+            rows.append(row)
+    except sqlite3.Error as error:
+        logfunc(f'Native Downloads: {os.path.basename(path)} not read completely: {error}')
+    return rows
+
+
 def _ms_to_utc(value):
     """Unix milliseconds as UTC with the milliseconds kept, or None when there is no usable time."""
     try:
@@ -93,15 +107,12 @@ def _status(code):
 
 @artifact_processor
 def downloads(context):
-    data_list = []
-    source_paths = []
-    for path, user in user_files(context, 'downloads.db'):
-        source_paths.append(path)
-        for row in get_sqlite_db_records(path, _QUERY):
-            data_list.append((_ms_to_utc(row[0]), *row[1:10], _status(row[10]), *row[11:], user))
+    file_rows = [
+        (path, [(_ms_to_utc(row[0]), *row[1:10], _status(row[10]), *row[11:], user) for row in _read(path, _QUERY)])
+        for path, user in user_files(context, 'downloads.db', keep_differing_views=True)]
 
     data_headers = (('Last Modified', 'datetime'), 'Title', 'Description', 'Download URI',
                     'Save Location', 'Requested Path', 'Mime Type', 'Initiating App Package',
                     'Current Bytes', 'Total Bytes', 'Status', 'Error Message', 'ETAG',
                     'Visible in Downloads UI', 'Deleted', 'Android User')
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(path for path, _ in file_rows)

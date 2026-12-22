@@ -1,5 +1,6 @@
 """Native Downloads, Dahua DMSS and the app op accesses report every Android user."""
 from pathlib import Path
+import re
 import sqlite3
 import tempfile
 from types import SimpleNamespace
@@ -83,6 +84,51 @@ class EveryAndroidUserTest(unittest.TestCase):
         self.assertEqual(rows[1][3:6], ('CACHED', '', 'TRUSTED_PROXIED'))
         self.assertEqual(rows[2][2], '9999')
         self.assertIn('123456', str(rows[2][3]))
+
+    def test_copies_that_differ_and_a_damaged_database_keep_their_rows(self):
+        insert = "INSERT INTO downloads(lastmod, title, status) VALUES(1700000000000, ?, 200)"
+        table = f"CREATE TABLE downloads({','.join(DOWNLOAD_COLUMNS)})"
+        inside = 'com.android.providers.downloads/databases/downloads.db'
+        with tempfile.TemporaryDirectory() as root:
+            paths = [database(root, f'data/data/{inside}', (table,), (insert, 'both'), (insert, 'first')),
+                     database(root, f'data/user/0/{inside}', (table,), (insert, 'both'), (insert, 'second')),
+                     Path(root) / f'data/user/10/{inside}',
+                     database(root, f'data/user/11/{inside}', (table,), (insert, 'later'))]
+            paths[2].parent.mkdir(parents=True)
+            paths[2].write_bytes(b'SQLite format 3\0' + b'damaged ' * 1000)
+            _, rows, source = downloads.downloads.__wrapped__(context(root, paths))
+        self.assertEqual([(r[1], r[-1]) for r in rows],
+                         [('both', '0'), ('first', '0'), ('second', '0'), ('later', '11')])
+        self.assertEqual(len(source.splitlines()), 4)
+
+    def test_dmss_iot_rows_of_every_account_user_and_copy(self):
+
+        def create(name, sql):
+            columns = sorted(set(re.findall(r'\b[a-zA-Z]+\b', re.sub(r"'[^']*'", '', sql)))
+                             - set('SELECT CASE WHEN THEN ELSE END FROM'.split()) - {name})
+            return f"CREATE TABLE {name}({','.join(columns)})"
+        statements = [(create('AlarmPartEntity', dmss.SENSORS_SQL),), (create('CloudDevices', dmss.CLOUD_SQL),),
+                      (create('GeneralAlarmMessage', dmss.NOTIF_SQL),),
+                      ('INSERT INTO AlarmPartEntity(version) VALUES(1)',),
+                      ('INSERT INTO CloudDevices(devicename) VALUES(?)', 'hub'),
+                      ("INSERT INTO GeneralAlarmMessage(alarmTime, alarmTimeStr, areaName, alarmTypeStr, checked) "
+                       "VALUES(1700000000000, 'shown', 'yard', 'gwMsg_ATSFault_Stop', '1')",)]
+        with tempfile.TemporaryDirectory() as root:
+            inside = 'com.mm.android.DMSS/databases'
+            paths = [database(root, f'data/user/0/{inside}/.db', *statements),
+                     database(root, f'data/user/10/{inside}/ezaccount.db', *statements),
+                     database(root, f'data/data/{inside}/.db', *statements,
+                              ('INSERT INTO CloudDevices(devicename) VALUES(?)', 'extra'))]
+            for function, count in ((dmss.get_dmss_sensors, 2), (dmss.get_dmss_cloud, 3),
+                                    (dmss.get_dmss_notifications, 2)):
+                headers, rows, source = function.__wrapped__(context(root, paths))
+                self.assertEqual(len(rows), count)
+                self.assertTrue(all(len(row) == len(headers) for row in rows))
+                account = headers.index('Account')
+                self.assertEqual({(r[account], r[-1]) for r in rows}, {('Without Account', '0'), ('ezaccount', '10')})
+                self.assertEqual(len(source.splitlines()), 3)
+        self.assertEqual(rows[0][0].isoformat(), '2023-11-14T22:13:20+00:00')
+        self.assertEqual((rows[0][1], rows[0][3], rows[0][-3:]), ('shown', 'yard', ('ATS restored', 'Yes', '0')))
 
 
 if __name__ == '__main__':

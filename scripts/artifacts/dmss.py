@@ -110,7 +110,7 @@ import datetime
 import os
 import sqlite3
 
-from scripts.artifacts.storagePathViews import android_user, unique_files, user_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files, user_files
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_media, does_table_exist_in_db, logfunc
 
 SENSORS_SQL = '''
@@ -174,16 +174,14 @@ def _run(source_path, sql):
 
 def _device_rows(context, sql):
     """(rows, source paths) of a query on every user's devicechannel.db, the user last on each row."""
-    data_list, sources = [], []
-    for path, user in user_files(context, 'devicechannel.db'):
-        sources.append(path)
-        data_list.extend((*row, user) for row in _run(path, sql))
-    return data_list, '\n'.join(sources)
+    file_rows = [(path, [(*row, user) for row in _run(path, sql)])
+                 for path, user in user_files(context, 'devicechannel.db', keep_differing_views=True)]
+    return union_view_rows(context, file_rows), '\n'.join(path for path, _ in file_rows)
 
 
 def _iot_dbs(context):
     """Yield (db_path, account_label, Android user) for the no-account .db and each per-account DB."""
-    for file_found in unique_files(context):
+    for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         name = os.path.basename(file_found)
         user = android_user(context.get_relative_path(file_found))
@@ -196,13 +194,9 @@ def _iot_dbs(context):
 def _iot_rows(context, table, sql):
     """(rows, source paths) of a query on the databases that hold the table, each row with its
     account first and its Android user last."""
-    data_list, sources = [], []
-    for path, account, user in _iot_dbs(context):
-        if not does_table_exist_in_db(path, table):
-            continue
-        sources.append(path)
-        data_list.extend((account, *row, user) for row in _run(path, sql))
-    return data_list, '\n'.join(sources)
+    file_rows = [(path, [(account, *row, user) for row in _run(path, sql)])
+                 for path, account, user in _iot_dbs(context) if does_table_exist_in_db(path, table)]
+    return union_view_rows(context, file_rows), '\n'.join(path for path, _ in file_rows)
 
 
 @artifact_processor
