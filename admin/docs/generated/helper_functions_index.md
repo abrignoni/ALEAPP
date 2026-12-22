@@ -20,8 +20,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 699 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 493 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 269 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 492 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 266 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 191 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 155 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 113 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
@@ -37,7 +37,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 19 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
 | 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
-| 8 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
+| 7 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
 | 6 | `logdevinfo` | `logdevinfo(message='')` | (no docstring) |
 | 5 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
 | 5 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
@@ -93,11 +93,11 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 368 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 95 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 86 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 65 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
-| 42 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
+| 367 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 98 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 87 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 66 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 45 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 6 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
 
@@ -947,13 +947,14 @@ artifact modules importing any one name from it, or the module itself.
 
 | Used by | Module | Kind |
 | ---: | --- | --- |
-| 17 | `scripts.artifacts.chrome` | artifact module |
+| 15 | `scripts.artifacts.chrome` | artifact module |
 | 11 | `scripts.blackboxprotobuf` | vendored or generated |
 | 10 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
 | 9 | `scripts.ccl.ccl_android_fcm_queued_messages` | vendored or generated |
 | 7 | `scripts.artifacts.settingsSecure` | artifact module |
 | 4 | `scripts.artifacts.burner` | artifact module |
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
+| 3 | `scripts.artifacts.ChessComGames` | artifact module |
 | 3 | `scripts.artifacts.appOpsAccesses` | artifact module |
 | 2 | `scripts.artifacts.burnerMessages` | artifact module |
 | 2 | `scripts.artifacts.discordServers` | artifact module |
