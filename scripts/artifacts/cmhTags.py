@@ -10,25 +10,29 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Rows come from the tag_map join table in cmh.db: each row is one label stored "
-                 "against one file, with the label text from the tags table "
-                 "and the file path and dates from the files table. Tag Display Name is the "
-                 "tags table's own tag_display_name (values such as Scene and SubScene as stored) "
-                 "and Tag is its tag_data.\n"
-                 "The tag_map and tags tables have no column naming what produced a label. A label records what "
-                 "was stored against the file (image or video); it is not a statement that the "
-                 "subject was present.\n"
-                 "A tag_map row whose fk_file_id has no row in the files table is still "
-                 "reported, with the file and date columns empty. This was 54 of 496 rows on "
-                 "sharon_a14. Why the file row is absent is not established.\n"
-                 "Date Taken and Date Added are the linked file's datetaken and date_added from the files table, not the time the label was recorded; tag_map had no time column in any database examined. datetaken is read as Unix milliseconds and date_added as Unix seconds, reported as UTC. These are the units the companion CMH artifact applies; that the CMH files table uses them was not sourced. Title is files.title as stored.\n"
-                 "Scene Score is tag_map.scene_score as stored. It was populated on 2212 of 2222 "
-                 "rows on anne_a15 and 469 of 496 rows on sharon_a14. Its scale and meaning are "
-                 "not established: values ran from about 0.66 to 1.0 on anne_a15 and from 0.5 to 100 "
-                 "on sharon_a14. The column has a schema default of 0.5, so a value of 0.5 may "
-                 "be the default. tag_map also holds scene_region and scene_region_ratio, "
-                 "populated on some rows. They are not reported here and their meaning is not "
-                 "established.\n"
+        "notes": "Rows come from the tag_map join table in cmh.db: each row is one label stored against one "
+                 "file, with the label text from the tags table and the file path and dates from the files "
+                 "table. Tag Display Name is the tags table's own tag_display_name (values such as Scene and "
+                 "SubScene as stored) and Tag is its tag_data.\n"
+                 "The tag_map and tags tables have no column naming what produced a label. A label records "
+                 "what was stored against the file (image or video); it is not a statement that the subject "
+                 "was present.\n"
+                 "A tag_map row whose fk_file_id has no row in the files table is still reported, with the "
+                 "file and date columns empty. This was 54 of 496 rows on sharon_a14. Why the file row is "
+                 "absent is not established.\n"
+                 "Date Taken and Date Added are the linked file's datetaken and date_added from the files "
+                 "table, not the time the label was recorded; tag_map had no time column in any database "
+                 "examined. datetaken is read as Unix milliseconds and date_added as Unix seconds, reported as "
+                 "UTC. These are the units the companion CMH artifact applies; that the CMH files table uses "
+                 "them was not sourced. Title is files.title as stored.\n"
+                 "Scene Score is tag_map.scene_score as stored. It was populated on 2212 of 2222 rows on "
+                 "anne_a15 and 469 of 496 rows on sharon_a14. Its scale and meaning are not established: "
+                 "values ran from about 0.66 to 1.0 on anne_a15 and from 0.5 to 100 on sharon_a14. The column "
+                 "has a schema default of 0.5, so a value of 0.5 may be the default. The query reports every "
+                 "tag_map row. In the older database generation the schema's own trigger also writes user tags "
+                 "to tags and tag_map, with tag_display_name UserTag; no such row was present on the images in "
+                 "sample_data. tag_map also holds scene_region, scene_region_ratio and scene_position. They "
+                 "are not reported here and their meaning is not established.\n"
                  "Android User is the user whose storage holds the database.",
         "paths": ('*/cmh.db*',),
         "output_types": "standard",
@@ -56,21 +60,22 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Rows come from the ocr_tag table in cmh.db, joined to the files table on "
-                 "fk_file_id. Recognised Text is the image_ocr_tag value with its 0x1F characters "
-                 "shown as ' | '. The stored value contained 0x1F characters on 1,244 of 1,290 "
-                 "rows across the nine images that hold ocr_tag rows. Empty pieces between "
-                 "them are dropped. What the 0x1F characters delimit is not established. The "
-                 "ocr_tag columns read here do not name what produced the text. Apart from "
-                 "that replacement the text is not changed. It can be partial or wrong; it is "
-                 "not a transcription verified by anything. Android User is the user "
-                 "whose storage holds the database.\nTag "
-                 "Added Timestamp is the ocr_tag row's tag_added_date, read as Unix "
-                 "milliseconds and reported as UTC; the unit was not sourced. Date Taken "
-                 "is the linked file's datetaken, read as Unix milliseconds and reported as UTC, "
-                 "the unit the companion CMH artifact applies; that the CMH files table uses it "
-                 "was not sourced. Version (as stored) is the ocr_tag row's version column; what "
-                 "it versions is not established. Title is files.title as stored.",
+        "notes": "Rows come from the ocr_tag table in cmh.db, joined to the files table on fk_file_id. "
+                 "Recognised Text is the image_ocr_tag value with its 0x1F characters shown as ' | '. The "
+                 "stored value contained 0x1F characters on 1,244 of 1,290 rows across the nine images that "
+                 "hold ocr_tag rows. Empty pieces between them are dropped. What the 0x1F characters delimit "
+                 "is not established. The ocr_tag columns read here do not name what produced the text. Apart "
+                 "from that replacement the text is not changed. It can be partial or wrong; it is not a "
+                 "transcription verified by anything. Android User is the user whose storage holds the "
+                 "database.\n"
+                 "Tag Added Timestamp is the ocr_tag row's tag_added_date, read as Unix milliseconds and "
+                 "reported as UTC; the unit was not sourced. Read that way it was never earlier than the "
+                 "linked file's date_added on the 1,290 rows. What the app records at that time is not "
+                 "established. 9 of the 1,290 rows are recorded against a video file. Date Taken is the linked "
+                 "file's datetaken, read as Unix milliseconds and reported as UTC, the unit the companion CMH "
+                 "artifact applies; that the CMH files table uses it was not sourced. Version (as stored) is "
+                 "the ocr_tag row's version column; what it versions is not established. Title is files.title "
+                 "as stored.",
         "paths": ('*/cmh.db*',),
         "output_types": "standard",
         "artifact_icon": "file-text",
@@ -97,7 +102,19 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Rows are the tag_map entries whose scene_qr_barcode_info column is populated, joined to the files table. The value is reported exactly as stored and is not decoded, resolved or requested; a stored URL is text in the database, and its presence records a value held in the scene_qr_barcode_info column against that file; the tag_map table has no column naming what produced the value, and it does not show that anyone opened it.\nThe same content can appear on more than one row where it is stored on several tag_map rows. On anne_a15 each of the 2 values is on 2 rows, for one file under two labels.\nDate Taken and Date Added are the linked file's datetaken and date_added from the files table, not the time the value was recorded; tag_map had no time column in any database examined. datetaken is read as Unix milliseconds and date_added as Unix seconds, reported as UTC. These are the units the companion CMH artifact applies; that the CMH files table uses them was not sourced. Title is files.title as stored. Android User is the user whose storage holds the database.",
+        "notes": "Rows are the tag_map entries whose scene_qr_barcode_info column is populated, joined to the "
+                 "files table. The value is reported exactly as stored and is not decoded, resolved or "
+                 "requested; a stored URL is text in the database, and its presence records a value held in "
+                 "the scene_qr_barcode_info column against that file; the tag_map table has no column naming "
+                 "what produced the value, and it does not show that anyone opened it.\n"
+                 "The same content can appear on more than one row where it is stored on several tag_map rows. "
+                 "On anne_a15 there are 2 values on 2 files; each value is on 2 rows, one per label.\n"
+                 "Date Taken and Date Added are the linked file's datetaken and date_added from the files "
+                 "table, not the time the value was recorded; tag_map had no time column in any database "
+                 "examined. datetaken is read as Unix milliseconds and date_added as Unix seconds, reported as "
+                 "UTC. These are the units the companion CMH artifact applies; that the CMH files table uses "
+                 "them was not sourced. Title is files.title as stored. Android User is the user whose storage "
+                 "holds the database.",
         "paths": ('*/cmh.db*',),
         "output_types": "standard",
         "artifact_icon": "maximize",
@@ -123,14 +140,30 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Rows come from the usertag table in cmh.db. The table has more than one generation. Newer databases carry fk_sec_media_id and timestamp. fk_sec_media_id is joined to files.sec_media_id, the join cmh.db makes itself in its files_delete_recommendation_view, to give the linked file. On anne_a15 the one row links to a files row this way. timestamp is read as Unix milliseconds and reported as UTC. The unit was not sourced; the one populated row in the corpus holds a 13-digit value. The older generation, seen on Android 10 and Android 11 images, carries neither column. Rows from it would be reported with the tag value alone and no file or time. No older-generation database in the corpus holds a usertag row. That generation links tags to files through tag_map, which this artifact does not follow. Absent columns are read as NULL rather than assumed.\nTag Value is the stored user_tag_data. Title is files.title as stored. This artifact does not report how a row was created. The usertag columns mp_user_tag_id, server_id and dirty (user_tag_type in the older generation) are not reported and their meaning is not established. Android User is the user whose storage holds the database.",
+        "notes": "Rows come from the usertag table in cmh.db. The table has more than one generation. Newer "
+                 "databases carry fk_sec_media_id and timestamp. fk_sec_media_id is joined to "
+                 "files.sec_media_id, the join cmh.db makes itself in its files_delete_recommendation_view, to "
+                 "give the linked file. On anne_a15 the one row links to a files row this way. timestamp is "
+                 "read as Unix milliseconds and reported as UTC. The unit was not sourced; the one populated "
+                 "row on the images in sample_data holds a 13-digit value that, read this way, is 45 seconds "
+                 "after the linked file's date_added. What event the time marks is not established. The older "
+                 "generation, seen on Android 10 and Android 11 images, carries neither column. Rows from it "
+                 "would be reported with the tag value alone and no file or time. No older-generation database "
+                 "on the images in sample_data holds a usertag row. That generation links tags to files "
+                 "through tag_map, which this artifact does not follow. Absent columns are read as NULL rather "
+                 "than assumed.\n"
+                 "Tag Value is the stored user_tag_data. Title is files.title as stored. This artifact does "
+                 "not report how a row was created. The other usertag columns (user_tag_id, mp_user_tag_id, "
+                 "server_id and dirty; user_tag_p_id, user_tag_id and user_tag_type in the older generation) "
+                 "are not reported and their meaning is not established. Android User is the user whose "
+                 "storage holds the database.",
         "paths": ('*/cmh.db*',),
         "output_types": "standard",
         "artifact_icon": "user-check",
         "sample_data": {
                 "sharon_a13": "Android 13 | com.samsung.cmh | 0 rows",
                 "samsung_a166u_a16_known_20261117": "Android 16 | com.samsung.cmh | 0 rows",
-                "cookbook_a11": "Android 11 | com.samsung.cmh | 0 rows",
+                "cookbook_a11": "Android 11 | com.samsung.cmh | 0 rows (older usertag schema)",
                 "adams_ss135dl_a13": "Android 13 | com.samsung.cmh | 0 rows",
                 "falken_a326u_a13": "Android 13 | com.samsung.cmh | 0 rows",
                 "anne_a15": "Android 15 | com.samsung.cmh | 1 row",
@@ -295,9 +328,9 @@ def cmh_user_tags(context):
         if rows:
             sources.append(file_found)
         for row in rows:
-            data_list.append((_ms_to_utc(row[0]), row[1], _ms_to_utc(row[2]), row[3], row[4], user))
+            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[2]), row[1], row[3], row[4], user))
 
     data_headers = (
-        ('Timestamp', 'datetime'), 'Tag Value', ('Date Taken', 'datetime'),
+        ('Timestamp', 'datetime'), ('Date Taken', 'datetime'), 'Tag Value',
         'Title', 'File Path', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
