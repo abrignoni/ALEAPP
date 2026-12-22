@@ -34,9 +34,9 @@ def write_database(path, items, blob_keys=()):
     return path
 
 
-def write_blob(path):
+def write_blob(path, data=b'blob'):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b'blob')
+    path.write_bytes(data)
     return path
 
 
@@ -90,6 +90,24 @@ class CelloTest(unittest.TestCase):
         rows, _ = self.run_artifact([first, other, blob])
         self.assertEqual([row['File Name'] for row in rows], ['one', 'two', 'three'])
         self.assertTrue(rows[0]['Stored File'])
+
+    def test_the_app_folder_can_be_the_first_of_the_extraction(self):
+        rows, _ = self.run_artifact([
+            write_database(self.root / APP / 'app_cello/a@example/cello.db', [(1, 'one')], [(1, '0_one_blob')]),
+            write_blob(self.root / APP / 'cache/shiny_blobs/blobs/0_one_blob')])
+        self.assertEqual([(row['File Name'], bool(row['Stored File'])) for row in rows], [('one', True)])
+
+    def test_files_of_one_name_are_all_shown_when_they_differ(self):
+        app = self.root / 'data/data' / APP
+        folders = [app / name / 'shiny_blobs/blobs' for name in ('cache', 'files')]
+        files = [write_database(app / 'app_cello/a@example/cello.db', [(1, 'one')], [(1, '0_one_blob')])]
+        for folder, data in zip(folders, (b'first', b'other')):
+            files += [write_blob(folder / '0_one_blob', data), write_blob(folder / '0_alone_blob', data),
+                      write_blob(folder / '0_same_blob')]
+        rows, _ = self.run_artifact(files)
+        self.assertEqual(len(rows[0]['Stored File']), 2)
+        self.assertEqual([row['Stored File'].rsplit('/', 1)[-1] for row in rows[1:]],
+                         ['0_alone_blob', '0_alone_blob', '0_same_blob'])
 
     def test_a_rollback_copy_finds_the_live_file(self):
         copy = write_database(self.root / 'data/misc_ce/0/rollback/5' / APP / 'app_cello/a@example/cello.db',

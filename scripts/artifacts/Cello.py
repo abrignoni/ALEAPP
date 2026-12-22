@@ -18,24 +18,25 @@ __artifacts_v2__ = {
                  "an md5checksum matched it. The files show the app stored a copy; they do not show the person "
                  "opened it. A stored file that no item of the same Android user names gets a row of its own "
                  "with only Stored File and Android User filled. russell_pixel6a_a13 holds 3, all PDF files of "
-                 "user 10; the account they belong to is not known. A blobKey with no file leaves Stored File "
-                 "blank. Properties whose item is not in the items table give no row; on sharon_a14 three of "
-                 "them name a file the extraction does not hold. Files under secure_blobs and "
-                 "blobs_in_construction are not read. The Shared With Me Date, Modified By Me Date and Viewed "
-                 "By Me Date columns are the shared_with_me_date, modified_by_me_date and viewed_by_me_date "
-                 "columns of the items table; which account the name refers to is not recorded in the row and "
-                 "is not established here. Quota Size is quota_bytes. It was 0 for every folder and for 44 of "
-                 "101 files, including 3 on sharon_a13 whose stored file is not empty, so a 0 does not mean an "
-                 "empty file; it equalled the size of the stored file on the other 3. The Trashed column is "
-                 "the trashed flag as stored; the table also has an explicitly_trashed column and, on every "
-                 "image with rows except pixel3_a11, a trashed_date column, and this artifact reports neither. "
-                 "Offline is Yes when the item has an offlineStatus property of 1; no item on the images in "
-                 "sample_data has that property, and what a value of 1 means was not sourced. No source for "
-                 "the unit of the dates was found; they are read as Unix milliseconds. On 5 of the 6 items "
-                 "with a stored file, a date read this way is within one second of the modification time of "
-                 "the file in the extraction. A date stored as 0 or NULL is reported blank. When an extraction "
-                 "holds differing copies of one database under several storage paths, a row the copies share "
-                 "is reported once. A cello.db that cannot be read in full is named in the run log.",
+                 "user 10; the account they belong to is not known. Files of one name whose bytes differ are "
+                 "all shown. A blobKey with no file leaves Stored File blank. Properties whose item is not in "
+                 "the items table give no row; on sharon_a14 three of them name a file the extraction does not "
+                 "hold. Files under secure_blobs and blobs_in_construction are not read. The Shared With Me "
+                 "Date, Modified By Me Date and Viewed By Me Date columns are the shared_with_me_date, "
+                 "modified_by_me_date and viewed_by_me_date columns of the items table; which account the name "
+                 "refers to is not recorded in the row and is not established here. Quota Size is quota_bytes. "
+                 "It was 0 for every folder and for 44 of 101 files, including 3 on sharon_a13 whose stored "
+                 "file is not empty, so a 0 does not mean an empty file; it equalled the size of the stored "
+                 "file on the other 3. The Trashed column is the trashed flag as stored; the table also has an "
+                 "explicitly_trashed column and, on every image with rows except pixel3_a11, a trashed_date "
+                 "column, and this artifact reports neither. Offline is Yes when the item has an offlineStatus "
+                 "property of 1; no item on the images in sample_data has that property, and what a value of 1 "
+                 "means was not sourced. No source for the unit of the dates was found; they are read as Unix "
+                 "milliseconds. On 5 of the 6 items with a stored file, a date read this way is within one "
+                 "second of the modification time of the file in the extraction. A date stored as 0 or NULL is "
+                 "reported blank. When an extraction holds differing copies of one database under several "
+                 "storage paths, a row the copies share is reported once. A cello.db that cannot be read in "
+                 "full is named in the run log.",
         "paths": ('*/com.google.android.apps.docs/app_cello/*/cello.db*',
                   '*/com.google.android.apps.docs/files/shiny_blobs/blobs/*',
                   '*/com.google.android.apps.docs/cache/shiny_blobs/blobs/*'),
@@ -66,6 +67,7 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import filecmp
 import json
 import sqlite3
 from collections import defaultdict
@@ -89,7 +91,7 @@ def _ms_to_utc(value):
 def _app_folder(relative_path):
     """The app data folder a file belongs to, the same for its storage views and its rollback copy."""
     key = snapshot_key(relative_path) or canonical_path(relative_path)[0]
-    return key.split(_PACKAGE)[0]
+    return f'/{key}'.split(_PACKAGE)[0]  # the package can be the first folder of the extraction
 
 
 def _account(relative_path):
@@ -125,7 +127,7 @@ def _blob_keys(properties):
 @artifact_processor
 def get_Cello(context):
     databases = []
-    blobs = {}
+    blobs = defaultdict(list)
     for file_found in unique_files(context, keep_differing_views=True):
         relative = context.get_relative_path(file_found).replace('\\', '/')
         if '.magisk' in relative and 'mirror' in relative:
@@ -133,7 +135,9 @@ def get_Cello(context):
         if relative.rsplit('/', 1)[-1] == 'cello.db':
             databases.append((file_found, relative))
         elif '/shiny_blobs/blobs/' in relative:
-            blobs.setdefault((_app_folder(relative), relative.rsplit('/', 1)[-1]), file_found)
+            copies = blobs[(_app_folder(relative), relative.rsplit('/', 1)[-1])]
+            if not any(filecmp.cmp(file_found, copy, shallow=False) for copy in copies):
+                copies.append(file_found)
 
     file_rows = []
     linked = set()
@@ -164,9 +168,7 @@ def get_Cello(context):
                 found = (_app_folder(relative), key)
                 if found in blobs:
                     linked.add(found)
-                    reference = check_in_media(blobs[found], r[2] or '')
-                    if reference:
-                        media.append(reference)
+                    media.extend(filter(None, (check_in_media(blob, r[2] or '') for blob in blobs[found])))
             rows.append((_ms_to_utc(r[1]), r[2], _ms_to_utc(r[3]), _ms_to_utc(r[4]), _ms_to_utc(r[5]),
                          _ms_to_utc(r[6]), r[7], media if len(media) > 1 else ''.join(media),
                          'Yes' if str(r[12]) == '1' else '', r[8], r[9], r[10], r[11],
@@ -175,7 +177,7 @@ def get_Cello(context):
 
     data_list = union_view_rows(context, file_rows)
     sources = [path for path, _rows in file_rows]
-    for found, blob in blobs.items():
+    for found, blob in ((found, blob) for found, copies in blobs.items() for blob in copies):
         if found not in linked:  # a stored file no item names
             sources.append(blob)
             data_list.append(('',) * 7 + (check_in_media(blob, found[1]) or '',) + ('',) * 6
