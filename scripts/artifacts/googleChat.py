@@ -46,33 +46,42 @@ __artifacts_v2__ = {
     "get_googleChat_reactions": {
         "name": "Google Chat - Reactions",
         "description": "Reactions to Google Chat messages from the topic_messages table of "
-                       "dynamite.db, with the time each was made",
+                       "dynamite.db, with the time stored for each emoji",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-22",
         "last_update_date": "2026-12-22",
-        "requirements": "none",
+        "requirements": "blackboxprotobuf",
         "category": "Messaging",
-        "notes": "Which emoji was put on which message, when, and by whom. One row is one "
-                 "emoji on one message, as the reactions column of topic_messages holds it. "
-                 "Reaction, Count, Current User Participated and Reaction Timestamp are fields "
-                 "1 to 4 of the Reaction message (emoji, count, current_user_participated, "
-                 "create_timestamp) in the reverse-engineered googlechat.proto of the "
-                 "purple-googlechat project "
-                 "(https://github.com/EionRobb/purple-googlechat/blob/ed160654c8f3d57cc88d65fd62ae1fd1e8cda91a/googlechat.proto#L1023-L1028); "
-                 "Google does not publish it. Reaction Timestamp is read as Unix microseconds. "
+        "notes": "Which emoji is stored on which message, the time stored with it, and the "
+                 "user ID stored beside it when there is one. One row is one emoji on one "
+                 "message, as the reactions column of topic_messages holds it. Reaction, "
+                 "Count, Current User Participated and Reaction Timestamp are read from fields "
+                 "1 to 4 of each stored entry. They are named after the Reaction message "
+                 "(emoji, count, current_user_participated, create_timestamp) in the "
+                 "reverse-engineered googlechat.proto of the purple-googlechat project "
+                 "(https://github.com/EionRobb/purple-googlechat/blob/ed160654c8f3d57cc88d65fd62ae1fd1e8cda91a/googlechat.proto#L1023-L1028), "
+                 "which is not a definition published by Google. That the database stores that "
+                 "message is taken from the matching layout. Reaction Timestamp is read as "
+                 "Unix microseconds; the proto does not name its unit, and on every tested row "
+                 "it falls 39 to 539 seconds after Message Timestamp, which reads create_time "
+                 "as Unix microseconds as the purple-googlechat client does "
+                 "(https://github.com/EionRobb/purple-googlechat/blob/ed160654c8f3d57cc88d65fd62ae1fd1e8cda91a/googlechat_events.c#L639). "
                  "Where Count is above 1, which of the reactions it dates is not established. "
                  "Reaction User ID is the user ID stored beside the Reaction. That position is "
-                 "not in the published definition: it was read from the data. iphone11_ios17 "
-                 "and pixel7a_a14 hold the same reaction with the same time: the ID beside it "
-                 "on the first is the pixel7a_a14 account's, and on pixel7a_a14 Current User "
-                 "Participated is Yes. The ID is often not stored, so a blank does not mean "
-                 "that nobody is known to have reacted. Reaction User is that ID's name in the "
-                 "users table. A blank Current User Participated means the field is not "
-                 "stored. For a custom emoji Reaction is its shortcode; none was seen on the "
-                 "tested images, and neither was a message with more than one emoji. Rows held "
-                 "only by the write-ahead log's earlier states are not read here. Account is "
-                 "the name of the folder holding the database. Count held 1 on every row of "
-                 "the tested images.",
+                 "not in the cited proto; it was read from the data. iphone11_ios17 and "
+                 "pixel7a_a14 hold the same reaction with the same time: the ID beside it on "
+                 "the first is the pixel7a_a14 account's, and on pixel7a_a14 Current User "
+                 "Participated is Yes. On the tested images every stored ID agreed with the "
+                 "user who reacted, 5 of 5; that meaning is not sourced. The ID is often not "
+                 "stored, so a blank does not mean that nobody is known to have reacted. "
+                 "Reaction User is that ID's name in the users table. A blank Current User "
+                 "Participated means the field is not stored. For a custom emoji Reaction is "
+                 "the field the same proto names shortcode (lines 163 to 183); none was seen "
+                 "on the tested images, so that path ran only in the unit test. No tested "
+                 "message held more than one emoji. Rows held only by the write-ahead log's "
+                 "earlier states are not read here. Account is the name of the folder holding "
+                 "the database; for a database directly under databases it holds the word "
+                 "databases. Count held 1 on every row of the tested images.",
         "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
