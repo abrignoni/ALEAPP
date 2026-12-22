@@ -131,6 +131,15 @@ class ChatMedia(unittest.TestCase):
         self.assertEqual(sorted(column(result, 'Rendition')), ['', '.preview'])
         self.assertEqual(sorted(column(result, 'Image URL')), ['', URL])
 
+    def test_groupme_cached_images_reports_each_file_once(self):
+        self.groupme('data/data')
+        path = self.cache(0, URL)
+        put(self.root / 'mnt/pass_through/0/emulated/0/Android/data/com.groupme.android/cache/groupme_image_cache'
+            / path.name, JPEG)
+        result = groupMe.groupme_cached_images.__wrapped__(self.context)
+        self.assertEqual(column(result, 'Android User'), ['0'])
+        self.assertEqual(column(result, 'Recorded In'), ['messages.photo_url'])
+
     # TextNow
 
     def textnow(self, attach='', text=''):

@@ -54,16 +54,17 @@ __artifacts_v2__ = {
                  "message, or the Conversation ID when neither is stored. On pixel7a_a14 and hickman_a13 a direct "
                  "message's Conversation ID was the other person's user ID. "
                  "Picture is the copy of the message's picture kept in the app's groupme_image_cache folder. "
-                 "The app names an entry with the Java String.hashCode of the picture's web address followed "
-                 "by 0 or .0, and keeps smaller copies under the hash of the address with .large or .preview "
-                 "added. The full address is looked up first, then .large, then .preview, in the cache of the "
-                 "same Android user. Picture was filled on 2 of the 4 messages with a Picture URL on "
-                 "pixel3_a12, 4 of 10 on pixel7a_a14 and 5 of 9 on hickman_a13. On 10 of those 11 the file's "
-                 "width and height equal the Picture Width and Picture Height of the message; on the other "
-                 "only the .large copy was cached and it is smaller. A blank Picture beside a Picture URL "
-                 "means no cached copy was found. Picture URI, the location the picture was picked from on the"
-                 " device, is not followed. The tested images hold no message with a Video URL and none marked"
-                 " as a GIF. "
+                 "The parser looks for a file named with the Java String.hashCode of the picture's web address"
+                 " followed by 0 or .0, then of the address with .large and with .preview added, in the cache "
+                 "of the same Android user. Every matched file on the tested images ended in 0. That naming is"
+                 " derived from the files, not from the app's code. Picture was filled on 2 of the 4 messages "
+                 "with a Picture URL on pixel3_a12, 4 of 10 on pixel7a_a14 and 5 of 9 on hickman_a13. On 10 of"
+                 " those 11 the file's width and height equal the Picture Width and Picture Height of the "
+                 "message; on the other only the .large copy was cached and it is smaller. A blank Picture "
+                 "beside a Picture URL means no cached copy was found under those names. Picture URI is not "
+                 "followed: on the tested images it held a content:// or file:// address, and its meaning is "
+                 "not established. The tested images hold no message with a Video URL and none marked as a "
+                 "GIF. "
                  "Conversation Key is the Android user number from the path, a colon and the Conversation "
                  "ID, so two users' chats with the same ID stay apart in LAVA's conversation view. "
                  "Message Deletion Time and Message Deletion Actor (as stored) are the messages table's "
@@ -130,19 +131,21 @@ __artifacts_v2__ = {
         "notes": "One row per image file in the app's groupme_image_cache folder. Recorded In lists the "
                  "groupme.db columns that hold the web address whose hash is the file's name (Java "
                  "String.hashCode of the address, or of the address with .large or .preview added, followed by"
-                 " 0 or .0), read from every column whose name ends in url. messages.photo_url is a message's "
-                 "picture and the avatar_url and image_url columns are pictures of people and chats. Rendition"
-                 " is the ending that was added, blank for the address itself. Recorded In, Image URL and "
-                 "Rendition are blank when no address in the database gives the file's name: 7 of 13 files on "
-                 "pixel3_a12, 11 of 24 on pixel7a_a14, 12 of 24 on hickman_a13 and 12 of 14 on "
+                 " 0 or .0), read from every column whose name ends in url. messages.photo_url is the column "
+                 "GroupMe - Chat Information reports as Picture URL; what the other columns hold is known here"
+                 " only from their names. The file naming is derived from the files, not from the app's code. "
+                 "Rendition is the ending that was added, blank for the address itself. Recorded In, Image URL"
+                 " and Rendition are blank when no address in the database gives the file's name: 7 of 13 "
+                 "files on pixel3_a12, 11 of 24 on pixel7a_a14, 12 of 24 on hickman_a13 and 5 of 7 on "
                  "russell_pixel6a_a13. Why a file has no address there is not established, so a blank does not"
                  " show that a message was deleted. File Modified is the modification time the tool reads from"
                  " the input for the file, as a UTC time; what the app was doing then is not established. For "
                  "a folder or single-file input it is the time the operating system reports for that file on "
                  "the examiner's machine. When the input holds a date and time with no zone, File Modified is "
                  "blank and Modified (no zone, as stored) shows that reading; it was blank on every row of the"
-                 " tested images. The cache was in shared storage (media/<n>/Android/data) on the tested "
-                 "images. Files in the separate groupme_gif_cache folder are not listed.",
+                 " tested images. On the tested images the cache was in shared storage "
+                 "(media/<n>/Android/data). russell_pixel6a_a13 also lists it under mnt/pass_through, and each"
+                 " file is reported once. Files in the separate groupme_gif_cache folder are not listed.",
         "paths": ('*/com.groupme.android/cache/groupme_image_cache/*',
                   '*/com.groupme.android/databases/groupme.db*'),
         "output_types": "standard",
@@ -151,7 +154,7 @@ __artifacts_v2__ = {
             "pixel3_a12": "Android 12 | com.groupme.android vc 213010104 | 13 rows",
             "pixel7a_a14": "Android 14 | com.groupme.android vc 240460204 | 24 rows",
             "hickman_a13": "Android 13 | 24 rows",
-            "russell_pixel6a_a13": "Android 13 | com.groupme.android vc 231500204 | 14 rows",
+            "russell_pixel6a_a13": "Android 13 | com.groupme.android vc 231500204 | 7 rows",
             "russell_a14": "Android 14 | com.groupme.android vc 242190204 | 0 rows, no groupme_image_cache folder",
         },
     },
@@ -199,7 +202,7 @@ from scripts.mmkv_parser import MMKVError, read_dict
 
 ACCOUNT_KEY = 'com.groupme.android.preference.account.'
 _CACHE_ENTRY = re.compile(r'-?\d+(?:\.\d+)?$')
-_SHARED_USER = re.compile(r'/(?:media|storage/emulated)/(\d+)/Android/data/')
+_SHARED_USER = re.compile(r'/(?:media|emulated)/(\d+)/Android/data/')
 
 
 def _store_paths(context):

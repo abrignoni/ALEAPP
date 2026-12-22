@@ -87,7 +87,8 @@ __artifacts_v2__ = {
                  "The file is shown only when its SHA-256 equals the sha its Assets2 row records. An asset "
                  "with an encryption value that starts AES_CBS__ is then decrypted with the base64 key that "
                  "follows: the first 16 bytes are the IV and the rest is AES-CBC with PKCS#7 padding, the "
-                 "layout in the same public copy of the sync engine "
+                 "layout in a public copy of the legacy Wire sync engine dated 2018, not the vendor's own "
+                 "repository "
                  "(https://github.com/wireappru/wire-android-sync-engine/blob/d42492b5713255f618165ad24da0bde4704b84f7/zmessaging/src/main/scala/com/waz/utils/crypto/AESUtils.scala#L29-L48)."
                  " The label AES_CBS does not appear in that copy. Original file is the shared-storage file "
                  "the asset's source column names, used when the cache has no usable copy and only when the "
@@ -96,7 +97,8 @@ __artifacts_v2__ = {
                  'The module records a test on Android 13 with Wire 3.81.35; the image used is not recorded. Rows were produced '
                  'on pixel3_a11, pixel3_a12 and hickman_a13 (see sample_data). Rows taken from the MsgDeletion table are given the Message '
                  "Type Deleted by this parser and carry the table's timestamp column in MsgDeletion.timestamp. These rows have no "
-                 'sent time. On pixel3_a12 the table held 2 rows and neither message id was present in Messages; on pixel3_a11 '
+                 'sent time. On pixel3_a12 the table held 2 rows and neither message id was present in Messages; on hickman_a13 it held '
+                 '1 row, whose message id was not in Messages; on pixel3_a11 '
                  "it held none. In a public copy of the legacy Wire sync engine source dated 2018 (not the vendor's own "
                  'repository; the app versions on the tested images are not recorded) the insert into MsgDeletion found there '
                  'stores the device clock time at which the app removed the message, and it is called for a deletion made by the '
@@ -155,7 +157,7 @@ __artifacts_v2__ = {
     "wire_cached_attachments": {
         "name": "Wire - Cached Attachments",
         "description": "Pictures and files kept in the legacy Wire app's cache/assets_<account ID> folder, decrypted "
-                       "with the key the app's database records for each one.",
+                       "when the app's database records a key for the file.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-22",
         "last_update_date": "2026-12-22",
@@ -165,8 +167,8 @@ __artifacts_v2__ = {
                  "files of messages and profile pictures. The file name is the asset ID. The file is shown "
                  "only when its SHA-256 equals the sha its Assets2 row records. An asset with an encryption "
                  "value that starts AES_CBS__ is then decrypted with the base64 key that follows: the first 16"
-                 " bytes are the IV and the rest is AES-CBC with PKCS#7 padding, the layout in the a public "
-                 "copy of the legacy Wire sync engine dated 2018, not the vendor's own repository "
+                 " bytes are the IV and the rest is AES-CBC with PKCS#7 padding, the layout in a public copy "
+                 "of the legacy Wire sync engine dated 2018, not the vendor's own repository "
                  "(https://github.com/wireappru/wire-android-sync-engine/blob/d42492b5713255f618165ad24da0bde4704b84f7/zmessaging/src/main/scala/com/waz/utils/crypto/AESUtils.scala#L29-L48)."
                  " The label AES_CBS does not appear in that copy. Attachment is blank when the database has "
                  "no row for the file or a check fails. Used By is Message when a Messages row has that "
