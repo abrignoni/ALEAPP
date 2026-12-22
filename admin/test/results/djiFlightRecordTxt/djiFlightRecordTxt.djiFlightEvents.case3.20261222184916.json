@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "module_name": "djiFlightRecordTxt",
+    "artifact_name": "DJI Drone - Flight Events",
+    "function_name": "djiFlightEvents",
+    "case_number": "case3",
+    "number_of_columns": 6,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 405,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiFlightEvents.case3.zip",
+    "start_time": "2026-12-22T18:49:16.979559+00:00",
+    "end_time": "2026-12-22T18:49:17.014997+00:00",
+    "run_time_seconds": 0.0010709762573242188,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Event",
+    "Detail",
+    "Home Latitude",
+    "Home Longitude",
+    "Log File"
+  ],
+  "data": [
+    [
+      1529448518,
+      "Home Point",
+      "Return height 49 m",
+      39.96119911714223,
+      -106.21646208123082,
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+    ],
+    [
+      1507651343,
+      "Home Point",
+      "Return height 20 m",
+      39.961247606244875,
+      -106.21630127453149,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+    ],
+    [
+      1507651345,
+      "App Warning",
+      "Return-to-Home Altitude:65FT",
+      null,
+      null,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+    ],
+    [
+      1507651345,
+      "App Tip",
+      "Taking off",
+      null,
+      null,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+    ]
+  ]
+}

@@ -4,21 +4,21 @@
     "artifact_name": "DJI Drone - TXT Flight Log Summary",
     "function_name": "djiFlightRecordTxtSummary",
     "case_number": "case2",
-    "number_of_columns": 30,
+    "number_of_columns": 32,
     "number_of_rows": 1,
-    "total_data_size_bytes": 381,
+    "total_data_size_bytes": 355,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiFlightRecordTxtSummary.case2.zip",
-    "start_time": "2026-10-16T17:29:11.597665+00:00",
-    "end_time": "2026-10-16T17:29:11.613087+00:00",
-    "run_time_seconds": 0.00026297569274902344,
+    "start_time": "2026-12-22T18:49:16.878647+00:00",
+    "end_time": "2026-12-22T18:49:16.911217+00:00",
+    "run_time_seconds": 0.00026798248291015625,
     "last_commit": {
-      "hash": "d34efa9c8f29b24c496fab0f1b0e65b661819d6d",
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-10-16T11:32:05-04:00",
-      "message": "Add DJI TXT identifiers, App and RC GPS, and trim the DF020 baseline"
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
     }
   },
   "headers": [
@@ -37,7 +37,7 @@
     "Timestamped Records",
     "Latitude",
     "Longitude",
-    "Total Distance (m)",
+    "Total Distance (as stored)",
     "Total Time (s)",
     "Maximum Height (m)",
     "Maximum Horizontal Speed (m/s)",
@@ -49,9 +49,11 @@
     "Street",
     "City",
     "Area",
+    "Component Serials",
+    "Firmware Entries",
     "Records Not Reported",
     "Warnings",
-    "Source File"
+    "Log File"
   ],
   "data": [
     [
@@ -82,9 +84,11 @@
       "",
       "Map Loading",
       "",
+      null,
+      null,
       "",
       "",
-      "sdcard/DJI/dji.go.v5/FlightRecord/DJIFlightRecord_2024-09-01_[14-55-49].txt"
+      "DJIFlightRecord_2024-09-01_[14-55-49].txt"
     ]
   ]
 }

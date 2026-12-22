@@ -6,8 +6,12 @@ precomputed key independently checked against pydjirecord's table decoder.
 """
 import datetime
 import math
+from pathlib import Path
 import struct
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from scripts.artifacts import djiFlightRecordTxt as module
 
 
@@ -290,6 +294,95 @@ class ParserTests(unittest.TestCase):
     def test_short_component_serial(self):
         _, rows = module.parse_txt(log(6, record(40, struct.pack('<HB', 2, 9) + b'SN', 6)))
         self.assertEqual(rows[0]['status'], 'Short Component Serial payload')
+
+
+def context(root):
+    paths = sorted(str(path) for path in Path(root).rglob('*') if path.is_file())
+    return SimpleNamespace(get_files_found=lambda: paths,
+                           get_relative_path=lambda path: str(Path(path).relative_to(root)))
+
+
+def home(lat, height, recorded=True):
+    result = bytearray(24)
+    struct.pack_into('<ddf', result, 0, math.radians(-105), math.radians(lat), 100.0)
+    result[20] = int(recorded)
+    struct.pack_into('<H', result, 22, height)
+    return bytes(result)
+
+
+class ArtifactTests(unittest.TestCase):
+    def run_log(self, function, records):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'DJI/dji.go.v4/FlightRecord/DJIFlightRecord_a.txt'
+            path.parent.mkdir(parents=True)
+            path.write_bytes(log(6, records))
+            headers, rows, source = function.__wrapped__(context(root))
+        self.assertTrue(source.endswith('DJIFlightRecord_a.txt'))
+        self.assertTrue(all(len(row) == len(headers) for row in rows))
+        self.assertTrue(all(row[-1] == 'DJIFlightRecord_a.txt' for row in rows))
+        return rows
+
+    def test_events_are_messages_and_changes(self):
+        custom = record(5, struct.pack('<2sffq', b'\0\0', 0, 0, TIME_MS), 6)
+        camera = [record(25, bytes((state, 0)), 6) for state in (0, 0, 64, 64, 0)]
+        homes = [record(2, home(*value), 6) for value in ((40, 30, False), (40, 30), (40, 30), (41, 30), (41, 50))]
+        rows = self.run_log(module.djiFlightEvents, custom + record(10, b'Wind\0', 6) + b''.join(camera)
+                            + b''.join(homes) + b'\xff\xd8x\xff\xd9' + record(1, osd(), 6))
+        self.assertEqual([row[1] for row in rows],
+                         ['App Warning', 'Video Recording Started', 'Video Recording Stopped',
+                          'Home Point', 'Home Point', 'Home Point', 'Home Point', 'Embedded JPEG'])
+        self.assertEqual(rows[0][2], 'Wind')
+        self.assertEqual([row[2] for row in rows[3:7]],
+                         ['Return height 30 m; home point not recorded', 'Return height 30 m',
+                          'Return height 30 m', 'Return height 50 m'])
+        self.assertAlmostEqual(rows[5][3], 41)
+        self.assertTrue(all(row[0] is not None for row in rows))
+
+    def test_recording_already_on_is_not_a_start(self):
+        rows = self.run_log(module.djiFlightEvents, record(25, bytes((64, 0)), 6))
+        self.assertEqual([row[1] for row in rows], ['Video Recording On'])
+
+    def test_track_and_device_positions(self):
+        controller = bytearray(30)
+        struct.pack_into('<3BH2B2i', controller, 0, 1, 2, 3, 2020, 4, 5, 400000000, -1050000000)
+        records = record(1, osd(), 6) + record(14, struct.pack('<dd', 40, -105), 6) + record(11, bytes(controller), 6)
+        track = self.run_log(module.djiFlightTrack, records)
+        self.assertEqual(len(track), 1)
+        self.assertAlmostEqual(track[0][1], 40)
+        self.assertEqual(track[0][3:7], (12.3, 5.0, -1.0, 90.5))
+        positions = self.run_log(module.djiAppControllerPositions, records)
+        self.assertEqual([row[3] for row in positions], ['App GPS', 'Controller'])
+        self.assertEqual([row[1:3] for row in positions], [(40, -105), (40, -105)])
+        self.assertEqual(positions[1][4], '2020-04-05 01:02:03')
+
+    def test_videos_with_and_without_their_info_file(self):
+        info = ('#Mon Jan 06 10:05:00 UTC 2020\nCaptureDate=2020/01/06 10\\:00\\:00\nPositionGPSLat=40.5\n'
+                'PositionGPSLng=-105.5\nPositionRelativeAlt=12.0\n'
+                'ProductType=13\nPixelXDimension_Drone=1920\nPixelYDimension_Drone=1080\n')
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'DJI/dji.go.v4/DJI_RECORD'
+            folder.mkdir(parents=True)
+            (folder / 'a.info').write_text(info, encoding='utf-8')
+            for name in ('a.mp4', 'b.mp4'):
+                (folder / name).write_bytes(b'x')
+            (folder / 'c.info').write_text('CaptureDate=\nPositionGPSLat=0\nPositionGPSLng=0\n',
+                                           encoding='utf-8')
+            with patch.object(module, 'check_in_media', side_effect=lambda path, name: name):
+                headers, rows, source = module.djiRecordedVideos.__wrapped__(context(root))
+        self.assertTrue(all(len(row) == len(headers) for row in rows))
+        self.assertEqual(rows[0], ('2020/01/06 10:00:00', 'a.mp4', 40.5, -105.5, 12.0, 'MavicPro (13)',
+                                   '1920 x 1080', 'Mon Jan 06 10:05:00 UTC 2020', 'a.mp4'))
+        self.assertEqual(rows[1][:4], ('', 'b.mp4', None, None))
+        self.assertEqual(rows[2][:5], ('', None, None, None, None))
+        self.assertEqual(rows[2][-1], 'c.info')
+        self.assertEqual(len(source.splitlines()), 4)
+
+    def test_summary_lists_distinct_serials_and_firmware(self):
+        serial = record(40, struct.pack('<HB', 3, 4) + b'R999', 6)
+        firmware = record(15, bytes((3, 6, 1, 2, 3, 4)), 6)
+        summary, _ = module.parse_txt(log(6, serial * 2 + firmware * 2 + record(40, b'a', 6)))
+        self.assertEqual(summary['component_serials'], 'RC (3): R999')
+        self.assertEqual(summary['firmware_entries'], 'MC (3) / 6: 1.2.3')
 
 
 if __name__ == '__main__':

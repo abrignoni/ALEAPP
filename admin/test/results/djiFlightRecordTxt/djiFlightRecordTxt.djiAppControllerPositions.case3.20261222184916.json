@@ -1,0 +1,92 @@
+{
+  "metadata": {
+    "module_name": "djiFlightRecordTxt",
+    "artifact_name": "DJI Drone - App and Controller Positions",
+    "function_name": "djiAppControllerPositions",
+    "case_number": "case3",
+    "number_of_columns": 9,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 532,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiAppControllerPositions.case3.zip",
+    "start_time": "2026-12-22T18:49:16.944822+00:00",
+    "end_time": "2026-12-22T18:49:16.979088+00:00",
+    "run_time_seconds": 0.0013840198516845703,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Latitude",
+    "Longitude",
+    "Device",
+    "Controller GPS Time (as stored)",
+    "Satellites",
+    "Accuracy (m)",
+    "Valid Data (as stored)",
+    "Log File"
+  ],
+  "data": [
+    [
+      1529448518,
+      39.9612107,
+      -106.2163303,
+      "App GPS",
+      null,
+      null,
+      null,
+      null,
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt"
+    ],
+    [
+      1507651343,
+      39.9612768,
+      -106.2161088,
+      "Controller",
+      "2017-10-10 16:02:22",
+      8,
+      0.9900000095367432,
+      1,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+    ],
+    [
+      1507651343,
+      39.9612866,
+      -106.2162815,
+      "App GPS",
+      null,
+      null,
+      null,
+      null,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+    ],
+    [
+      1507651344,
+      39.9612768,
+      -106.2161088,
+      "Controller",
+      "2017-10-10 16:02:23",
+      8,
+      0.9900000095367432,
+      1,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+    ],
+    [
+      1507651344,
+      39.9612866,
+      -106.2162815,
+      "App GPS",
+      null,
+      null,
+      null,
+      null,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt"
+    ]
+  ]
+}

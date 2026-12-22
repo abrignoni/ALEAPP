@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "djiFlightRecordTxt",
+    "artifact_name": "DJI Drone - Flight Track",
+    "function_name": "djiFlightTrack",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 166,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiFlightTrack.case1.zip",
+    "start_time": "2026-12-22T18:49:16.844965+00:00",
+    "end_time": "2026-12-22T18:49:16.878198+00:00",
+    "run_time_seconds": 0.00029778480529785156,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Latitude",
+    "Longitude",
+    "Relative Height (m)",
+    "Horizontal Speed (m/s, derived)",
+    "Vertical Speed (m/s)",
+    "Yaw (degrees)",
+    "GPS Satellites",
+    "Flight Time (s)",
+    "Log File"
+  ],
+  "data": [
+    [
+      null,
+      40.0,
+      -105.00000000000001,
+      12.3,
+      5.0,
+      -1.0,
+      90.5,
+      12,
+      15.5,
+      "DJIFlightRecord_synthetic_v6.txt"
+    ],
+    [
+      1530000000,
+      40.0,
+      -105.00000000000001,
+      12.3,
+      5.0,
+      -1.0,
+      90.5,
+      12,
+      15.5,
+      "DJIFlightRecord_synthetic_v6.txt"
+    ]
+  ]
+}
