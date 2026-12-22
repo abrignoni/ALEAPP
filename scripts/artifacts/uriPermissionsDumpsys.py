@@ -15,9 +15,13 @@ __artifacts_v2__ = {
                  "the header is indented in the captures this was written from; a file with a different layout was not "
                  "tested. UTF-8 and UTF-16 files are both read, because PowerShell redirection writes UTF-16. One row is "
                  "one 'Uri Permission History' line: '+' (Add) or '-' (Remove), the UID, the URI, and for adds the "
-                 "granting package. Remove lines carry a number after the UID in square brackets or in double quotes; both "
-                 "are shown as Remove, and the difference is not decoded because no source for it was checked. A "
-                 "history line in any other form is left out and counted in the log. 'Time (device local, as printed)' is the text in the file, which carries no time zone "
+                 "granting package. Remove lines carry a number after the UID in square brackets, "
+                 "double quotes or braces; all three are shown as Remove, and the difference is not decoded because no "
+                 "source for it was checked. A history line in any other form is left out and counted in the log. 'Scope' "
+                 "is 'URI and everything below it' when the line shows [prefix] after the URI, otherwise 'One URI'; in "
+                 "the Samsung A05 test case 'Scope' was 'One URI' on all 19 rows, and other captures from that phone hold "
+                 "both values. "
+                 "'Time (device local, as printed)' is the text in the file, which carries no time zone "
                  "and is not converted. 'Receiving Package' is taken from the 'UID n holds' part of the same section when "
                  "that UID appears there, and is blank otherwise. The history is kept in memory, so it holds what the "
                  "system recorded since it started and is not a complete record. Evidence tier: the format was read from "
@@ -78,8 +82,8 @@ _MODE_LINE = re.compile(r'mode=(0x[0-9a-fA-F]+) owned=(0x[0-9a-fA-F]+) global=(0
                         r'persistable=(0x[0-9a-fA-F]+) persisted=(0x[0-9a-fA-F]+)')
 _TARGET = re.compile(r'targetPkg=(\S+)')
 _CREATE = re.compile(r'persistedCreate=(\d+)')
-_HISTORY = re.compile(r'^\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}): ([+-])(\d+)(?:<\d+>|\[\d+\]|"\d+")\s+(\S+) \[user (\d+)\]'
-                      r'(?:<-(\S+))?')
+_HISTORY = re.compile(r'^\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}): ([+-])(\d+)(?:<\d+>|\[\d+\]|"\d+"|\{\d+\})\s+'
+                      r'(\S+) \[user (\d+)\]( \[prefix\])?(?:<-(\S+))?\s*$')
 _HISTORY_START = re.compile(r'^\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}: ')
 
 
@@ -126,8 +130,8 @@ def _parse_section(lines):
         if in_history:
             match = _HISTORY.match(line)
             if match:
-                stamp, sign, history_uid, uri, _, source = match.groups()
-                history.append((stamp, sign, history_uid, uri, source or ''))
+                stamp, sign, history_uid, uri, _, prefix, source = match.groups()
+                history.append((stamp, sign, history_uid, uri, bool(prefix), source or ''))
             elif _HISTORY_START.match(line):
                 unread += 1
             continue
@@ -178,15 +182,21 @@ def _captures(context, label):
     return found
 
 
+def _scope(prefix):
+    return 'URI and everything below it' if prefix else 'One URI'
+
+
 @artifact_processor
 def uri_permission_history_dumpsys(context):
-    data_headers = ('Time (device local, as printed)', 'Event', 'UID', 'Receiving Package', 'Granting Package', 'URI')
+    data_headers = ('Time (device local, as printed)', 'Event', 'UID', 'Receiving Package', 'Granting Package',
+                    'Scope', 'URI')
     data_list, sources = [], []
     for path, history, _, uid_package in _captures(context, 'Android URI Permission History'):
         if path not in sources:
             sources.append(path)
-        for stamp, sign, uid, uri, source in history:
-            data_list.append((stamp, 'Add' if sign == '+' else 'Remove', uid, uid_package.get(uid, ''), source, uri))
+        for stamp, sign, uid, uri, prefix, source in history:
+            data_list.append((stamp, 'Add' if sign == '+' else 'Remove', uid, uid_package.get(uid, ''), source,
+                              _scope(prefix), uri))
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -210,6 +220,6 @@ def uri_permissions_live_dumpsys(context):
             state = '' if persisted_value is None else ('Persisted' if persisted_value else 'Not persisted')
             created = _utc_ms(grant['create']) if grant['create'] else ''
             data_list.append((grant['uid'], grant['package'], grant['source'], created,
-                              'URI and everything below it' if grant['prefix'] else 'One URI', form, provider,
+                              _scope(grant['prefix']), form, provider,
                               document_id, grant['uri'], access, state, grant['persistable'], grant['persisted']))
     return data_headers, data_list, '\n'.join(sources)

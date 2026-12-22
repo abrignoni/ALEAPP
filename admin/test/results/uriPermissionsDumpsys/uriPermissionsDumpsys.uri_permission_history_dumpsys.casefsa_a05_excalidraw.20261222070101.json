@@ -4,21 +4,21 @@
     "artifact_name": "Android URI Permission History (dumpsys)",
     "function_name": "uri_permission_history_dumpsys",
     "case_number": "casefsa_a05_excalidraw",
-    "number_of_columns": 6,
+    "number_of_columns": 7,
     "number_of_rows": 19,
-    "total_data_size_bytes": 3205,
+    "total_data_size_bytes": 3338,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/uriPermissionsDumpsys/testdata.uriPermissionsDumpsys.uri_permission_history_dumpsys.casefsa_a05_excalidraw.zip",
-    "start_time": "2026-12-22T06:23:56.797912+00:00",
-    "end_time": "2026-12-22T06:23:56.893075+00:00",
-    "run_time_seconds": 0.0009920597076416016,
+    "start_time": "2026-12-22T07:01:01.773981+00:00",
+    "end_time": "2026-12-22T07:01:02.191442+00:00",
+    "run_time_seconds": 0.0013301372528076172,
     "last_commit": {
-      "hash": "73f3488f631a4f2e4c597bc5c008a81609de939e",
-      "author_name": "PWA-Forensics",
-      "author_email": "371785427+PWA-Forensics@users.noreply.github.com",
-      "date": "2026-12-22T11:19:39+05:00",
-      "message": "Rework per review: merge into existing modules, dumpsys for all apps"
+      "hash": "80017d002b32956a2b28baa6a263474eb3fe0a80",
+      "author_name": "x",
+      "author_email": "x@x",
+      "date": "2026-12-22T12:01:00+05:00",
+      "message": "r3"
     }
   },
   "headers": [
@@ -27,6 +27,7 @@
     "UID",
     "Receiving Package",
     "Granting Package",
+    "Scope",
     "URI"
   ],
   "data": [
@@ -36,6 +37,7 @@
       "10213",
       "com.android.chrome",
       "com.android.externalstorage",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3Atest.excalidraw"
     ],
     [
@@ -44,6 +46,7 @@
       "10061",
       "com.samsung.android.app.routines",
       "com.android.bluetooth",
+      "One URI",
       "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_budspro.svg"
     ],
     [
@@ -52,6 +55,7 @@
       "10061",
       "com.samsung.android.app.routines",
       "com.android.bluetooth",
+      "One URI",
       "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_galaxy_bud_plus.svg"
     ],
     [
@@ -60,6 +64,7 @@
       "10061",
       "com.samsung.android.app.routines",
       "com.android.bluetooth",
+      "One URI",
       "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_beans.svg"
     ],
     [
@@ -68,6 +73,7 @@
       "10061",
       "com.samsung.android.app.routines",
       "com.android.bluetooth",
+      "One URI",
       "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_buds3.svg"
     ],
     [
@@ -76,6 +82,7 @@
       "10061",
       "com.samsung.android.app.routines",
       "com.android.bluetooth",
+      "One URI",
       "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/icon_resources_map.json"
     ],
     [
@@ -84,6 +91,7 @@
       "10213",
       "com.android.chrome",
       "com.android.externalstorage",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
     ],
     [
@@ -92,6 +100,7 @@
       "10213",
       "com.android.chrome",
       "",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3Atest.excalidraw"
     ],
     [
@@ -100,6 +109,7 @@
       "10213",
       "com.android.chrome",
       "",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
     ],
     [
@@ -108,6 +118,7 @@
       "10213",
       "com.android.chrome",
       "com.android.externalstorage",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3Ahook-test.excalidraw"
     ],
     [
@@ -116,6 +127,7 @@
       "10213",
       "com.android.chrome",
       "com.android.externalstorage",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
     ],
     [
@@ -124,6 +136,7 @@
       "10213",
       "com.android.chrome",
       "",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
     ],
     [
@@ -132,6 +145,7 @@
       "10213",
       "com.android.chrome",
       "",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3Ahook-test.excalidraw"
     ],
     [
@@ -140,6 +154,7 @@
       "10196",
       "",
       "com.android.providers.downloads",
+      "One URI",
       "content://downloads/all_downloads/11"
     ],
     [
@@ -148,6 +163,7 @@
       "10196",
       "",
       "com.android.providers.downloads",
+      "One URI",
       "content://downloads/all_downloads/12"
     ],
     [
@@ -156,6 +172,7 @@
       "1000",
       "android",
       "com.google.android.configupdater",
+      "One URI",
       "content://com.google.android.configupdater.fileprovider/downloads/update4559629891280530120.tmp"
     ],
     [
@@ -164,6 +181,7 @@
       "10196",
       "",
       "",
+      "One URI",
       "content://downloads/all_downloads/11"
     ],
     [
@@ -172,6 +190,7 @@
       "10196",
       "",
       "",
+      "One URI",
       "content://downloads/all_downloads/12"
     ],
     [
@@ -180,6 +199,7 @@
       "10213",
       "com.android.chrome",
       "com.android.externalstorage",
+      "One URI",
       "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
     ]
   ]
