@@ -14,8 +14,9 @@ __artifacts_v2__ = {
                  "com.coffeebeanventures.easyvoicerecorder/databases/evr.db, which is the app's "
                  "own list of the audio in its recordings folder. Recording is the audio file the "
                  "Document URI names, looked up by that path in the same Android user's shared "
-                 "storage. It is blank when the file is not in the extraction or the URI names "
-                 "another volume, such as an SD card. All 4 rows of the tested image have it. "
+                 "storage. It is blank when the file is not in the extraction, the URI "
+                 "names another volume, such as an SD card, or the value is not an external storage "
+                 "document URI. All 4 rows of the tested image have it. "
                  "The path column holds a Storage "
                  "Access Framework document URI rather than a filesystem path, so Folder and File "
                  "Name are decoded from that URI: the tree and document parts are percent-encoded "
@@ -29,13 +30,12 @@ __artifacts_v2__ = {
                  "the file was in the library and not when it was recorded. The row survives the "
                  "audio file being deleted: one recording was removed from the folder and the app "
                  "reopened, and its row was still present, so an entry whose path no longer "
-                 "resolves is a record that the file was once in the folder. That was measured on "
+                 "resolves is a record that the file was once in the folder. The tested image holds all 4 files, so it does not "
+                 "show this. That was measured on "
                  "this app rather than assumed, and it does not generalise. MX Player, tested the "
                  "same way on the same device, dropped its row on the next scan. "
                  "should_be_stickied (as stored) retains the native SQLite value without a "
-                 "Yes/No conversion. What the value means is not established. The earlier parser "
-                 "displayed No on every row of the tested image; that observation does not "
-                 "distinguish zero, NULL or other false-valued stored values. No item was pinned "
+                 "Yes/No conversion. What the value means is not established. All 4 rows of the tested image store 0. No item was pinned "
                  "in the app on that device, so the pin interpretation was not exercised. "
                  "**Validation limit:** "
                  "the tested device is an emulator with no working microphone, so no recording was "
@@ -44,7 +44,9 @@ __artifacts_v2__ = {
                  "incomplete-recording row. The parsing was run against one real store of four "
                  "rows; the recording flow itself is not exercised here, and a sample from a "
                  "device that actually recorded would close that gap. Android User is the user whose "
-                 "storage holds the database.",
+                 "storage holds the database. When copies of one user's database differ, rows they share "
+                 "are reported once and a row only one copy holds is reported too; the tested image held "
+                 "identical copies, so that ran on constructed files only.",
         "paths": ('*/com.coffeebeanventures.easyvoicerecorder/databases/evr.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "mic",
@@ -73,12 +75,13 @@ __artifacts_v2__ = {
                  "recordings that have since been deleted was not measured, so a count higher "
                  "than the number of rows in the Easy Voice Recorder Library artifact is worth "
                  "following rather than interpreted. install_info_key is "
-                 "a JSON value holding the app's first install and last update times in Unix "
-                 "milliseconds, and those two are reported as their own rows in UTC. Timestamp is "
+                 "a JSON value whose first_install_time and last_update_time are Unix milliseconds, "
+                 "reported as their own rows in UTC; what they record is taken from those names. Timestamp is "
                  "blank on every other row, because the rest of these settings carry no time. "
                  "__v2_encoder_preference_key and wave_sample_rate are also reported as stored. "
                  "Every other key in the file is left out; on the tested device those were theme, "
-                 "advertising and consent settings. Values are shown as stored. Android User is the "
+                 "advertising and consent settings. Values are shown as stored, without "
+                 "surrounding whitespace. Android User is the "
                  "user whose storage holds the preferences file.",
         "paths": ('*/com.coffeebeanventures.easyvoicerecorder/shared_prefs/'
                   'com.coffeebeanventures.easyvoicerecorder_preferences.xml',),

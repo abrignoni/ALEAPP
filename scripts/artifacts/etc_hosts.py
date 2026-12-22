@@ -1,7 +1,7 @@
 __artifacts_v2__ = {
     "get_etc_hosts": {
         "name": "Hosts File Entries",
-        "description": "Host names the device's hosts file maps to an address, such as sites redirected or blocked on the device. The two default localhost entries are left out.",
+        "description": "Host names listed in each hosts file found, with the address each is mapped to. A site can be redirected or blocked this way. The two default localhost entries are left out.",
         "author": "@ydkhatri; @AlexisBrignoni, Codex",
         "creation_date": "2020-10-09",
         "last_update_date": "2026-12-22",
@@ -18,8 +18,9 @@ __artifacts_v2__ = {
                  "joined and backslash tokens are not interpreted as continuations. No IP validity, "
                  "connection, ownership, user modification or malicious meaning is inferred. "
                  "Hosts File names the file, because the pattern also matches a copy carried by a "
-                 "root module under data/adb/modules. No such copy is on the registered images whose "
-                 "file listings were searched, so that case was run on constructed files only.",
+                 "root module under data/adb/modules. No such copy is in the 43 image file "
+                 "listings searched in December 2026, so several files at once ran on constructed files only. "
+                 "No image run gave a row: each hosts file held only the default entries or comments.",
         "paths": ('*/system/etc/hosts',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "file",
@@ -70,7 +71,8 @@ def get_etc_hosts(context):
             status = 'Stored alias'
             if len(tokens) == 1:
                 logfunc(f'Hosts line has no hostname: {relative}:{line_number}')
-                data_list.append((address, '', line_number, None, 'Missing hostname', display, relative))
+                status = 'Missing hostname; replacement UTF-8 display' if replacement else 'Missing hostname'
+                data_list.append((address, '', line_number, None, status, display, relative))
                 continue
             if replacement:
                 status = 'Stored alias; replacement UTF-8 display'
