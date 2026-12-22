@@ -3,7 +3,7 @@ __artifacts_v2__ = {
         "name": "TOR Thumbnails",
         "description": "Thumbnail files from the Tor Browser folder "
                        "mozac_browser_thumbnails/thumbnails, under cache or no_backup. File Modified is the modification "
-                       "time the tool reads from the input for the file; files that do not open "
+                       "time the tool reads from the input for the file; files that do not decode "
                        "as images are not listed.",
         "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2021-12-23",
