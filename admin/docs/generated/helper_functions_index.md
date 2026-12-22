@@ -94,7 +94,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 368 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 110 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 112 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 87 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 70 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 45 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
@@ -495,12 +495,12 @@ Imported as a module by 2 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 2 | `read_navigation_entries` | `read_navigation_entries(path)` | Every decodable command 1 entry in the file. |
 | 2 | class `SNSSError` | | Raised for a file that is not a readable SNSS session file. |
-| 1 | `read_selected_navigations` | `read_selected_navigations(path)` | Every decodable command 4 record in the file. |
-| 0 | `decode_navigation_entry` | `decode_navigation_entry(payload)` | One command 1 payload as a dict. `unread` is 0 when the pickle was consumed exactly. |
-| 0 | `decode_selected_navigation` | `decode_selected_navigation(payload)` | One command 4 payload: the tab, its selected navigation index, and the stored timestamp. |
-| 0 | `read_commands` | `read_commands(path)` | Yield (command id, payload) for every command in the file, in file order. |
+| 1 | `decode_navigation_entry` | `decode_navigation_entry(payload)` | One command 1 payload as a dict. `unread` is 0 when the pickle was consumed exactly. |
+| 1 | `decode_selected_navigation` | `decode_selected_navigation(payload)` | One command 4 payload: the tab, its selected navigation index, and the stored timestamp. |
+| 1 | `read_commands` | `read_commands(path)` | Yield (command id, payload) for every command in the file, in file order. |
+| 1 | `read_navigation_entries` | `read_navigation_entries(path)` | Every decodable command 1 entry in the file. |
+| 0 | `read_selected_navigations` | `read_selected_navigations(path)` | Every decodable command 4 record in the file. |
 
 ## `scripts.android_memory`
 
