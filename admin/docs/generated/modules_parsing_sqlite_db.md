@@ -218,8 +218,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | Cello |
 | ChessComGames |
 | Deepseek_ChatInfo |
-| Deepseek_ChatMessages |
-| Deepseek_UserInfo |
 | DocList |
 | FacebookMessenger |
 | FilesByGoogle |
