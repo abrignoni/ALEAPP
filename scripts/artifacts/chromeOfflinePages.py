@@ -1,13 +1,29 @@
 __artifacts_v2__ = {
     "get_chromeOfflinePages": {
         "name": "Chromium - Offline Pages",
-        "description": "Parses Offline Pages from Chromium Based Browsers",
-        "author": "@abrignoni",
+        "description": "Rows of the offlinepages_v1 table of Chromium based browsers: web pages saved on the device, "
+                       "with the page address, title, file, times and the client that saved each page",
+        "author": "@abrignoni, @AlexisBrignoni, Claude",
         "creation_date": "2020-04-02",
-        "last_update_date": "2020-04-02",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "",
+        "notes": "Client Namespace is client_namespace as stored, the part of the browser a page was saved "
+                 "for, followed by the lifetime Chromium's policy gives it "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/components/offline_pages/core/offline_page_client_policy.cc#L26-L88); "
+                 "a namespace that policy does not name is shown alone. Chromium's source calls a temporary "
+                 "page one that is automatically downloaded and cleaned up, and a persistent page one the user "
+                 "downloads, which only the user can delete "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/components/offline_pages/core/offline_page_client_policy.h#L21-L30). "
+                 "last_n pages are snapshots the browser makes of recent pages shown in a tab, removing the "
+                 "oldest "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/chrome/browser/offline_pages/recent_tab_helper.h#L28-L31). "
+                 "File Path is the saved page's path as stored in the database, which names the file on the "
+                 "device; a content URI is stored for some pages. Browser Name comes from the app package by a "
+                 "text match: brave, microsoft (shown as Edge), opera and android.chrome; the app_sbrowser "
+                 "folder is shown as Samsung Internet, and any other app by its package name, or Unknown when "
+                 "the path has none. Android User is the user in the path (0 for data/data) and is blank for a "
+                 "file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Offline Pages/metadata/OfflinePages.db*', '*/app_sbrowser/Default/Offline Pages/metadata/OfflinePages.db*', '*/app_webview/Default/Offline Pages/metadata/OfflinePages.db*'),
         "output_types": "standard",
         "artifact_icon": "cloud-download",
@@ -22,6 +38,16 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.android.chrome vc 653310333 | 38 rows",
             "russell_pixel6a_a13": "Android 13 | com.android.chrome vc 573513033, com.brave.browser vc 415212624 | 9 rows",
             "userb2_a13": "Android 13 | com.android.chrome vc 677808133 | 4 rows",
+            "cookbook_a11": "Android 11 | 11 rows",
+            "dragna_pixel9a_a16": "Android 16 | 2 rows",
+            "hc_pixel8pro_a17": "Android 17 | 3 rows",
+            "hickman_a13": "Android 13 | 4 rows",
+            "pixel3_a11": "Android 11 | 1 row",
+            "pixel3_a12": "Android 12 | 7 rows",
+            "russell_a14": "Android 14 | 19 rows",
+            "s20fe_a13": "Android 13 | 2 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 1 row",
+            "sharon_a13": "Android 13 | 16 rows",
         },
     }
 }
@@ -30,8 +56,23 @@ import os
 import sqlite3
 
 from scripts.ilapfuncs import logfunc, open_sqlite_db_readonly, artifact_processor, convert_human_ts_to_utc
-from scripts.artifacts.chrome import get_browser_name
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.chrome import browser_label
+from scripts.artifacts.storagePathViews import android_user, unique_files
+
+
+# Chromium offline_page_client_policy.cc, BuildPolicies: the lifetime of each client's pages.
+_LIFETIMES = {
+    'bookmark': 'temporary', 'last_n': 'temporary', 'async_loading': 'persistent',
+    'custom_tabs': 'temporary', 'download': 'persistent', 'ntp_suggestions': 'persistent',
+    'browser_actions': 'persistent', 'live_page_sharing': 'temporary',
+    'auto_async_loading': 'temporary', 'default': 'temporary',
+}
+
+
+def _client(namespace):
+    """client_namespace as stored, with its lifetime when Chromium's policy names it."""
+    lifetime = _LIFETIMES.get(namespace)
+    return f'{namespace} ({lifetime})' if lifetime else namespace or ''
 
 
 @artifact_processor
@@ -39,11 +80,11 @@ def get_chromeOfflinePages(context):
     files_found = unique_files(context)
     all_data = []
 
-    data_headers = ['Creation Time', 'Last Access Time', 'Online URL', 'File Path', 'Title', 'Access Count', 'File Size']
+    data_headers = ['Creation Time', 'Last Access Time', 'Online URL', 'File Path', 'Title', 'Access Count', 'File Size', 'Client Namespace']
     lava_data_headers = data_headers.copy()
     lava_data_headers[0] = (lava_data_headers[0], 'datetime')
     lava_data_headers[1] = (lava_data_headers[1], 'datetime')
-    all_data_headers = lava_data_headers + ['Browser Name']
+    all_data_headers = lava_data_headers + ['Browser Name', 'Android User']
 
     report_files = []
 
@@ -51,11 +92,10 @@ def get_chromeOfflinePages(context):
         file_found = str(file_found)
         if not os.path.basename(file_found) == 'OfflinePages.db':  # skip -journal and other files
             continue
-        browser_name = get_browser_name(file_found)
-        if file_found.find('app_sbrowser') >= 0:
-            browser_name = 'Browser'
-        elif file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
+        if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
             continue  # Skip sbin/.magisk/mirror/data/.. , it should be duplicate data
+        browser_name = browser_label(file_found)
+        user = android_user(context.get_relative_path(file_found))
 
         db = open_sqlite_db_readonly(file_found)
         if db is None:
@@ -74,7 +114,8 @@ def get_chromeOfflinePages(context):
         file_path,
         title,
         access_count,
-        file_size
+        file_size,
+        client_namespace
         from offlinepages_v1
         ''')
             all_rows = cursor.fetchall()
@@ -89,9 +130,9 @@ def get_chromeOfflinePages(context):
         if len(all_rows) > 0:
             data_list = []
             for row in all_rows:
-                data_list.append((convert_human_ts_to_utc(row[0]),convert_human_ts_to_utc(row[1]),row[2],row[3],row[4],row[5],row[6]))
+                data_list.append((convert_human_ts_to_utc(row[0]),convert_human_ts_to_utc(row[1]),row[2],row[3],row[4],row[5],row[6],_client(row[7])))
 
-            data_list = [row + (browser_name,) for row in data_list]
+            data_list = [row + (browser_name, user) for row in data_list]
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Offline Pages data available')

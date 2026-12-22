@@ -2,36 +2,53 @@ __artifacts_v2__ = {
     "get_chromeLoginData": {
         "name": "Chromium - Login Data",
         "description": "Rows of the logins table of the Login Data database of Chromium based browsers, with the stored password value decrypted where it carries the v10 prefix and the result passes a padding and text check.",
-        "author": "@abrignoni, @AlexisBrignoni, Codex",
+        "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2020-03-20",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": (
-            "Created Time is date_created read as microseconds since 1601-01-01 UTC, shown to the "
-            "second. Chromium binds the column that way: "
-            "https://github.com/chromium/chromium/blob/f944233df11d0ed7beaef976919b6df3bf95e23d/components/password_manager/core/browser/password_store/login_database.cc#L240 "
-            "and https://github.com/chromium/chromium/blob/f944233df11d0ed7beaef976919b6df3bf95e23d/sql/statement.cc#L43 . "
-            "A stored 0 is shown blank. The same file converts a database of schema version 8 or lower "
-            "from seconds since 1970 (lines 823 to 833); this artifact does not handle such a database, "
-            "and the tested databases were versions 29, 34 and 41. "
-            "Password: at Chromium tag 120.0.6099.230 the build for Android uses os_crypt_posix.cc, which "
-            "encrypts with AES-128-CBC under a key derived from a fixed text (PBKDF2, one iteration), "
-            "an initialization vector of 16 spaces, and the prefix v10: "
-            "https://github.com/chromium/chromium/blob/cd2ca78927de15f20169009a0799d02aa5120b4c/components/os_crypt/sync/os_crypt_posix.cc#L39-L55 "
-            "and https://github.com/chromium/chromium/blob/cd2ca78927de15f20169009a0799d02aa5120b4c/components/os_crypt/sync/BUILD.gn#L40-L41 . "
-            "Other Chromium versions and other browsers were not read. A v10 value is decrypted with that "
-            "key and shown only when the PKCS#7 padding is valid and the result is UTF-8 text; a wrong key "
-            "passes the padding test about once in 256 values, so the check lowers that risk and does not "
-            "remove it. Password Status says what was done with each stored value: blank when "
-            "password_value is empty, otherwise decrypted, not decrypted with the reason, or no v10 "
-            "prefix with the number of stored bytes. A value without the v10 prefix is not shown; "
-            "os_crypt_posix.cc reads such a value as clear text (lines 115 to 124). "
-            "On the tested images 5 rows were reported (galaxys10_a10 1, pixel7a_a14 3, "
-            "russell_pixel6a_a13 1): password_value was empty on 4 and a v10 value on 1, which passed "
-            "both checks; date_created was 0 on 3 and a 1601 microsecond value on 2. The not decrypted "
-            "and no prefix outcomes were exercised with constructed values only."
-        ),
+        "notes": "Created Time is date_created read as microseconds since 1601-01-01 UTC, shown to the second. "
+                 "Chromium binds the column that way: "
+                 "https://github.com/chromium/chromium/blob/f944233df11d0ed7beaef976919b6df3bf95e23d/components/password_manager/core/browser/password_store/login_database.cc#L240 "
+                 "and "
+                 "https://github.com/chromium/chromium/blob/f944233df11d0ed7beaef976919b6df3bf95e23d/sql/statement.cc#L43 "
+                 ". A stored 0 is shown blank. The same file converts a database of schema version 8 or lower "
+                 "from seconds since 1970 (lines 823 to 833); this artifact does not handle such a database. "
+                 "Password: at Chromium tag 120.0.6099.230 the build for Android uses os_crypt_posix.cc, which "
+                 "encrypts with AES-128-CBC under a key derived from a fixed text (PBKDF2, one iteration), an "
+                 "initialization vector of 16 spaces, and the prefix v10: "
+                 "https://github.com/chromium/chromium/blob/cd2ca78927de15f20169009a0799d02aa5120b4c/components/os_crypt/sync/os_crypt_posix.cc#L39-L55 "
+                 "and "
+                 "https://github.com/chromium/chromium/blob/cd2ca78927de15f20169009a0799d02aa5120b4c/components/os_crypt/sync/BUILD.gn#L40-L41 "
+                 ". Other Chromium versions and other browsers were not read. A v10 value is decrypted with "
+                 "that key and shown only when the PKCS#7 padding is valid and the result is UTF-8 text; a "
+                 "wrong key passes the padding test about once in 256 values, so the check lowers that risk "
+                 "and does not remove it. Password Status says what was done with each stored value: blank "
+                 "when password_value is empty, otherwise decrypted, not decrypted with the reason, or no v10 "
+                 "prefix with the number of stored bytes. A value without the v10 prefix is not shown; "
+                 "os_crypt_posix.cc reads such a value as clear text (lines 115 to 124). On the tested images "
+                 "5 rows were reported (galaxys10_a10 1, pixel7a_a14 3, russell_pixel6a_a13 1): password_value "
+                 "was empty on 4 and a v10 value on 1, which passed both checks; date_created was 0 on 3 and a "
+                 "1601 microsecond value on 2. The not decrypted and no prefix outcomes were exercised with "
+                 "constructed values only. Last Used Time is date_last_used, which Chromium describes as when "
+                 "the user last used the login to log in to the site, updated after a successful form "
+                 "submission; it defaults to the created time "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/components/password_manager/core/browser/password_form.h#L349-L356), "
+                 "so a value close to Created Time does not show a later login. Password Modified Time is "
+                 "date_password_modified, when the password value was last changed "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/components/password_manager/core/browser/password_form.h#L364); "
+                 "a database upgraded from a schema version below 30 had it filled with the created time "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/components/password_manager/core/browser/password_store/login_database.cc#L856-L859). "
+                 "Both are stored the way date_created is "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/components/password_manager/core/browser/password_store/login_database.cc#L263-L267), "
+                 "and a stored 0 is shown blank. Federation URL is federation_url as stored: the origin of the "
+                 "identity provider used for a federated login "
+                 "(https://github.com/chromium/chromium/blob/73f28aa626142b4fa2c04ba8987d029b5b15cf0f/components/password_manager/core/browser/password_form.h#L415). "
+                 "A database whose table lacks one of these columns gives a blank. Browser Name comes from the "
+                 "app package by a text match: brave, microsoft (shown as Edge), opera and android.chrome; the "
+                 "app_sbrowser folder is shown as Samsung Internet, and any other app by its package name, or "
+                 "Unknown when the path has none. Android User is the user in the path (0 for data/data) and "
+                 "is blank for a file outside an app data folder.",
         "paths": ('*/app_chrome/Default/Login Data*', '*/app_sbrowser/Default/Login Data*', '*/app_opera/Login Data*', '*/app_webview/Default/Login Data*'),
         "output_types": "standard",
         "artifact_icon": "key",
@@ -42,6 +59,20 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.brave.browser vc 428414124, com.microsoft.emmx vc 365012523 | 0 rows",
             "sharon_a14": "Android 14 | com.android.chrome vc 653310333, com.sec.android.app.sbrowser vc 1260103502 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.android.chrome vc 573513033, com.brave.browser vc 415212624 | 1 row",
+            "anne_a15": "Android 15 | 0 rows",
+            "cookbook_a11": "Android 11 | 3 rows",
+            "dragna_pixel9a_a16": "Android 16 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | 0 rows",
+            "hickman_a13": "Android 13 | 12 rows",
+            "kevin_pocox7_a15": "Android 15 | 0 rows",
+            "pixel3_a11": "Android 11 | 8 rows",
+            "pixel3_a12": "Android 12 | 12 rows",
+            "russell_a14": "Android 14 | 0 rows",
+            "s20fe_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+            "sharon_a13": "Android 13 | 2 rows",
+            "userb2_a13": "Android 13 | 0 rows",
         },
     }
 }
@@ -53,8 +84,8 @@ import sqlite3
 from Crypto.Cipher import AES
 from Crypto.Protocol.KDF import PBKDF2
 from scripts.ilapfuncs import logfunc, open_sqlite_db_readonly, artifact_processor
-from scripts.artifacts.chrome import get_browser_name
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.chrome import browser_label
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 
 _EPOCH_1601 = datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc)
@@ -90,12 +121,12 @@ def decrypt(ciphertxt, key=b"peanuts"):
     return plaintxt, 'Decrypted (v10, fixed key)'
 
 
-def created_time(date_created):
-    '''date_created as microseconds since 1601-01-01 UTC, to the second.'''
-    if not isinstance(date_created, int) or date_created <= 0:
+def stored_time(value):
+    '''A stored time as microseconds since 1601-01-01 UTC, to the second.'''
+    if not isinstance(value, int) or value <= 0:
         return ''
     try:
-        return _EPOCH_1601 + datetime.timedelta(seconds=date_created // 1000000)
+        return _EPOCH_1601 + datetime.timedelta(seconds=value // 1000000)
     except OverflowError:
         return ''
 
@@ -105,10 +136,12 @@ def get_chromeLoginData(context):
     files_found = unique_files(context)
     all_data = []
 
-    data_headers = ['Created Time', 'Username', 'Password', 'Password Status', 'Origin URL', 'Blacklisted by User']
+    data_headers = ['Created Time', 'Username', 'Password', 'Password Status', 'Origin URL', 'Blacklisted by User',
+                    'Last Used Time', 'Password Modified Time', 'Federation URL']
     lava_data_headers = data_headers.copy()
-    lava_data_headers[0] = (lava_data_headers[0], 'datetime')
-    all_data_headers = lava_data_headers + ['Browser Name']
+    for index in (0, 6, 7):
+        lava_data_headers[index] = (lava_data_headers[index], 'datetime')
+    all_data_headers = lava_data_headers + ['Browser Name', 'Android User']
 
     report_files = []
 
@@ -116,11 +149,10 @@ def get_chromeLoginData(context):
         file_found = str(file_found)
         if not os.path.basename(file_found) == 'Login Data':  # skip -journal and other files
             continue
-        browser_name = get_browser_name(file_found)
-        if file_found.find('app_sbrowser') >= 0:
-            browser_name = 'Browser'
-        elif file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
+        if file_found.find('.magisk') >= 0 and file_found.find('mirror') >= 0:
             continue  # Skip sbin/.magisk/mirror/data/.. , it should be duplicate data
+        browser_name = browser_label(file_found)
+        user = android_user(context.get_relative_path(file_found))
 
         db = open_sqlite_db_readonly(file_found)
         if db is None:
@@ -131,13 +163,21 @@ def get_chromeLoginData(context):
         # read-only handle, because SQLite has to write to replay and clear it.
         try:
             cursor = db.cursor()
-            cursor.execute('''
+            columns = {row[1] for row in cursor.execute('PRAGMA table_info(logins)')}
+            # Older schemas lack some of these; a missing one is read as NULL
+            last_used, modified, federation = (
+                name if name in columns else 'NULL'
+                for name in ('date_last_used', 'date_password_modified', 'federation_url'))
+            cursor.execute(f'''
         SELECT
         username_value,
         password_value,
         date_created,
         origin_url,
-        blacklisted_by_user
+        blacklisted_by_user,
+        {last_used},
+        {modified},
+        {federation}
         FROM logins
         ''')
             all_rows = cursor.fetchall()
@@ -153,9 +193,10 @@ def get_chromeLoginData(context):
             data_list = []
             for row in all_rows:
                 password, password_status = decrypt(row[1])
-                data_list.append((created_time(row[2]), row[0], password, password_status, row[3], row[4]))
+                data_list.append((stored_time(row[2]), row[0], password, password_status, row[3], row[4],
+                                  stored_time(row[5]), stored_time(row[6]), row[7] or ''))
 
-            data_list = [row + (browser_name,) for row in data_list]
+            data_list = [row + (browser_name, user) for row in data_list]
             all_data.extend(data_list)
         else:
             logfunc(f'No {browser_name} - Login Data available')

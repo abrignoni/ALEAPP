@@ -103,7 +103,7 @@ class StoreNameCaseTest(unittest.TestCase):
         journal = self.root / f'data/data/{OPERA}/cookies-journal'
         journal.write_bytes(b'')
         _, rows, source = chromeCookies.get_chromeCookies.__wrapped__(self._context([db, str(journal)]))
-        self.assertEqual([(row[1], row[2], row[-1]) for row in rows], [('.example.org', 'id', 'Opera')])
+        self.assertEqual([(row[1], row[2], row[-2]) for row in rows], [('.example.org', 'id', 'Opera')])
         self.assertEqual(source, db)
 
         self.assertEqual(rows[0][4], '')
@@ -123,15 +123,16 @@ class StoreNameCaseTest(unittest.TestCase):
         headers, rows, _ = chromeCookies.get_chromeCookies.__wrapped__(self._context([db]))
         self.assertEqual(list(headers), [('Last Access Date', 'datetime'), 'Host', 'Name', 'Value',
                                          ('Encrypted Value Bytes', 'number'), ('Created Date', 'datetime'),
-                                         ('Expiration Date', 'datetime'), 'Path', 'Browser Name'])
+                                         ('Expiration Date', 'datetime'), 'Path', 'Top-Level Site', 'Browser Name',
+                                         'Android User'])
         utc = datetime.timezone.utc
         self.assertEqual(sorted(rows, key=lambda row: row[2]), [
             (datetime.datetime(2023, 4, 5, 6, 7, 8, tzinfo=utc), '.example.org', 'plain', 'v', '',
              datetime.datetime(2021, 2, 3, 4, 5, 6, tzinfo=utc), datetime.datetime(2022, 3, 4, 5, 6, 7, tzinfo=utc),
-             '/b', 'Chrome'),
+             '/b', '', 'Chrome', '0'),
             (datetime.datetime(2023, 4, 5, 6, 7, 8, tzinfo=utc), '.example.org', 'sid', '', 32,
              datetime.datetime(2021, 2, 3, 4, 5, 6, tzinfo=utc), datetime.datetime(2022, 3, 4, 5, 6, 7, tzinfo=utc),
-             '/a', 'Chrome')])
+             '/a', '', 'Chrome', '0')])
 
 
 if __name__ == '__main__':
