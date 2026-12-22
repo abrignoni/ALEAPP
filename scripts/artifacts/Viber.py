@@ -22,12 +22,14 @@ __artifacts_v2__ = {
                   "Each Android user's viber_data is read. Android User is the user number taken from "
                   "the database's path (data/data is user 0). It is blank when the path names no user. "
                   "A copy of the database kept from before an app update is not read when the same "
-                  "user's live database is present, and the run log names it. No tested run held one. A "
-                  "second user can hold a second account: abrignoni/ALEAPP#443 reports a phone with "
-                  "Viber set up twice."
-                  " Android User held 0 on every row of hc_pixel8pro_a16 and pixel7a_a14. Reading a "
-                  "second user's calls was exercised only in the unit test: sharon_a14, the second user "
-                  "of a constructed two-user tree, holds none."),
+                  "user's live database is present. The run log names the copy when it differs from the "
+                  "live database; one that reads the same is left out without a log line. "
+                  "hc_pixel8pro_a16, pixel7a_a14 and sharon_a14 hold no such copy, so this was "
+                  "exercised only in the unit test. A second user can hold a second account: "
+                  "abrignoni/ALEAPP#443 reports a phone with Viber set up twice. Android User held 0 on "
+                  "every row of hc_pixel8pro_a16 and pixel7a_a14. Reading a second user's calls was "
+                  "exercised only in the unit test: sharon_a14, the second user of a constructed "
+                  "two-user tree, holds none."),
         "paths": ('*/com.viber.voip/databases/*',),
         "output_types": "standard",
         "artifact_icon": "phone-call",
@@ -48,12 +50,14 @@ __artifacts_v2__ = {
         "notes": ("Each Android user's viber_data is read. Android User is the user number taken from "
                   "the database's path (data/data is user 0). It is blank when the path names no user. "
                   "A copy of the database kept from before an app update is not read when the same "
-                  "user's live database is present, and the run log names it. No tested run held one. A "
-                  "second user can hold a second account: abrignoni/ALEAPP#443 reports a phone with "
-                  "Viber set up twice."
-                  " Android User held 0 on every row of hc_pixel8pro_a16, pixel7a_a14 and sharon_a14. On "
-                  "a constructed tree with pixel7a_a14's Viber as user 0 and sharon_a14's as user 95, "
-                  "each user gave the rows of its own image."),
+                  "user's live database is present. The run log names the copy when it differs from the "
+                  "live database; one that reads the same is left out without a log line. "
+                  "hc_pixel8pro_a16, pixel7a_a14 and sharon_a14 hold no such copy, so this was "
+                  "exercised only in the unit test. A second user can hold a second account: "
+                  "abrignoni/ALEAPP#443 reports a phone with Viber set up twice. Android User held 0 on "
+                  "every row of hc_pixel8pro_a16, pixel7a_a14 and sharon_a14. On a constructed tree "
+                  "with pixel7a_a14's Viber as user 0 and sharon_a14's as user 95, each user gave the "
+                  "rows of its own image."),
         "paths": ('*/com.viber.voip/databases/*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
@@ -80,19 +84,22 @@ __artifacts_v2__ = {
                   "occurred on hc_pixel8pro_a16 (17 messages), pixel7a_a14 (34) or sharon_a14 (5051). "
                   "Direction/status value mappings are not vendor-documented and the evidence for them "
                   "is not recorded here; unrecognized values are reported as stored.\n"
-                  "In the conversation view only rows labelled Outgoing are attributed to the device "
-                  "owner; a row whose direction value is blank or unrecognized is not attributed to the "
-                  "owner.\n"
+                  "In the conversation view only rows labelled Outgoing are shown as sent by the "
+                  "account of that row's database; a row whose direction value is blank or unrecognized "
+                  "is not.\n"
                   "Unread carries the messages table 'unread' column as stored; it is not a read flag.\n"
                   "Each Android user's viber_messages is read. Android User is the user number taken "
                   "from the database's path (data/data is user 0). It is blank when the path names no "
-                  "user. Conversation Key is the Android User and the Thread ID, so two users' threads "
-                  "with the same number stay apart in the conversation view. A copy of the database "
-                  "kept from before an app update is not read when the same user's live database is "
-                  "present, and the run log names it. No tested run held one. A second user can hold a "
-                  "second account: abrignoni/ALEAPP#443 reports a phone with Viber set up twice."
-                  " Android User held 0 on every row of hc_pixel8pro_a16, pixel7a_a14 and sharon_a14. On "
-                  "a constructed tree with pixel7a_a14's Viber as user 0 and sharon_a14's as user 95, "
+                  "user. Conversation Key is the Android User, a colon and the Thread ID, so two users' "
+                  "threads with the same number stay apart in the conversation view. When Android User "
+                  "is blank it is the Thread ID alone. A copy of the database kept from before an app "
+                  "update is not read when the same user's live database is present. The run log names "
+                  "the copy when it differs from the live database; one that reads the same is left out "
+                  "without a log line. hc_pixel8pro_a16, pixel7a_a14 and sharon_a14 hold no such copy, "
+                  "so this was exercised only in the unit test. A second user can hold a second "
+                  "account: abrignoni/ALEAPP#443 reports a phone with Viber set up twice. Android User "
+                  "held 0 on every row of hc_pixel8pro_a16, pixel7a_a14 and sharon_a14. On a "
+                  "constructed tree with pixel7a_a14's Viber as user 0 and sharon_a14's as user 95, "
                   "each user gave the rows of its own image."),
         "paths": ('*/com.viber.voip/databases/*',),
         "output_types": "standard",
@@ -127,10 +134,13 @@ __artifacts_v2__ = {
         "notes": ("Each Android user's viber_prefs is read. Android User is the user number taken from "
                   "the database's path (data/data is user 0). It is blank when the path names no user. "
                   "A copy of the database kept from before an app update is not read when the same "
-                  "user's live database is present, and the run log names it. No tested run held one. A "
-                  "second user can hold a second account: abrignoni/ALEAPP#443 reports a phone with "
-                  "Viber set up twice."
-                  " No tested image holds a hidden chat PIN, so this ran only in the unit test."),
+                  "user's live database is present. The run log names the copy when it differs from the "
+                  "live database; one that reads the same is left out without a log line. "
+                  "hc_pixel8pro_a16, pixel7a_a14 and sharon_a14 hold no such copy, so this was "
+                  "exercised only in the unit test. A second user can hold a second account: "
+                  "abrignoni/ALEAPP#443 reports a phone with Viber set up twice. hc_pixel8pro_a16, "
+                  "pixel7a_a14 and sharon_a14 hold no hidden chat PIN row, so PIN recovery and reading "
+                  "a second user's viber_prefs ran only in the unit test."),
         "paths": ('*/com.viber.voip/databases/*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "lock",
@@ -170,7 +180,7 @@ def _each_user(context, name, reader):
     live = {canonical_path(context.get_relative_path(path))[0] for path, _user, _key in stores}
     for path, _user, live_key in copies:
         if live_key in live:
-            logfunc(f'Viber: a {name} copy from before an app update was not read, its live database was: '
+            logfunc(f'Viber: a {name} copy from before an app update was not read because the live database was read. Copy: '
                     f'{context.get_relative_path(path)}')
         else:
             stores.append((path, live_key.split('\x00')[1].partition(':')[2], live_key))
@@ -178,12 +188,13 @@ def _each_user(context, name, reader):
     for path, user, _key in stores:
         db = open_sqlite_db_readonly(path)
         if db is None:
+            logfunc(f'Viber: {name} could not be opened: {context.get_relative_path(path)}')
             continue
         sources.append(path)
         try:
             data_list.extend(tuple(row) + (user,) for row in reader(db.cursor()))
         except (sqlite3.Error, TypeError, ValueError, OverflowError, OSError) as ex:
-            logfunc(f'Viber: {name} not read from {context.get_relative_path(path)}: {ex}')
+            logfunc(f'Viber: {name} not fully read from {context.get_relative_path(path)}: {ex}')
         finally:
             db.close()
     return data_list, '\n'.join(sources)
@@ -245,7 +256,7 @@ def _messages(cursor):
 def get_Viber_messages(context):
     data_list, source = _each_user(context, 'viber_messages', _messages)
     # Two users' databases number their threads separately.
-    data_list = [row[:-1] + (f'{row[-1]}:{row[5]}' if row[-1] else row[5], row[-1]) for row in data_list]
+    data_list = [row[:-1] + (f'{row[-1]}:{row[5]}' if row[-1] and row[5] is not None else row[5], row[-1]) for row in data_list]
     data_headers = (('Message Date', 'datetime'), 'Direction', ('From Phone Number', 'phonenumber'), 'Message', 'Recipients', 'Thread ID', 'Unread', 'File Attachment', 'Conversation Key', 'Android User')
     return data_headers, data_list, source
 
