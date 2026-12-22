@@ -57,6 +57,7 @@ class ClaudeSnapshotTest(unittest.TestCase):
                         'created_at': '2026-01-02T03:04:05Z', 'sender': 'human',
                         'content': [{'type': 'thinking', 'thinking': 'hidden'}, {'type': 'text', 'text': 'from the cache'},
                                     {'type': 'tool_use', 'name': 'web_search', 'input': '{"query":"trains"}'},
+                                    {'type': 'tool_use', 'name': 'list', 'input': {}},
                                     {'type': 'tool_result', 'content': []}],
                         'files': [{'file_name': 'notes.txt'}]})))
         con.commit()
@@ -120,7 +121,7 @@ class ClaudeSnapshotTest(unittest.TestCase):
         self.assertEqual(cache_rows, [{
             'Message Created Time': datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc),
             'Sender': 'human', 'Conversation Name': 'Trip plans', 'Message': 'from the cache',
-            'Tool Calls': 'web_search: {"query":"trains"}',
+            'Tool Calls': 'web_search: {"query":"trains"}\nlist: {}',
             'First Stored File Name': 'notes.txt', 'Other Blocks': 'thinking 1; tool_result 1',
             'Conversation ID': 'conv-1', 'Android User': '0'}])
 

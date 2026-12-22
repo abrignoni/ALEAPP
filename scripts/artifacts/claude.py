@@ -209,7 +209,7 @@ def _message_text(blocks):
         elif kind == 'tool_use':
             tool_input = block.get('input')
             if not isinstance(tool_input, str):
-                tool_input = json.dumps(tool_input, ensure_ascii=False) if tool_input else ''
+                tool_input = '' if tool_input is None else json.dumps(tool_input, ensure_ascii=False)
             tools.append(': '.join(part for part in (block.get('name') or 'tool_use', tool_input) if part))
         else:
             others[str(kind)] = others.get(str(kind), 0) + 1

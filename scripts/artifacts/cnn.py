@@ -53,7 +53,8 @@ __artifacts_v2__ = {
                  "beyond the key names. On both images none of these keys holds a time, headline or URL for an "
                  "identifier. The list is not shown to be a complete reading or viewing history. Meter Reset "
                  "Date is last_article_meter_reset_date as stored. On both images it is eight digits that read "
-                 "as YYYYMMDD. It belongs to the whole article_meter_set list, not to one article.",
+                 "as YYYYMMDD. It belongs to the whole article_meter_set list, not to one article. "
+                 "Android User is blank for a rollback copy of the app's data, which is listed apart.",
         "paths": ('*/com.cnn.mobile.android.phone/files/datastore/article_meter.preferences_pb',
                   '*/com.cnn.mobile.android.phone/files/datastore/article_shown.preferences_pb',
                   '*/com.cnn.mobile.android.phone/shared_prefs/com.cnn.mobile.android.phone_preferences.xml'),
@@ -115,7 +116,7 @@ from datetime import datetime, timedelta, timezone
 
 import scripts.blackboxprotobuf as blackboxprotobuf
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
-from scripts.artifacts.storagePathViews import user_files
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
 
 # An Android DataStore preferences file is a protobuf whose field 1 repeats one entry per
 # stored preference: field 1 of the entry is the key and field 2 is a typed value, whose
@@ -130,6 +131,9 @@ PREFERENCES_FILE = 'com.cnn.mobile.android.phone_preferences.xml'
 HISTORY_KEYS = ('PAGE_VIEW_HISTORY_IDS', 'WATCH_HISTORY.VIDEO_IDS')
 # Lines of the app's crash log that name a screen, a launch or a move to the front or back.
 SCREEN_LINES = ('Navigation: ', 'State: ', 'App launched ')
+PACKAGE = 'com.cnn.mobile.android.phone'
+# An address is a field of its own in the log lines: '| Url: <address> |' or '(url=<address>, name=' or '(url=<address>)'.
+URL = re.compile(r'\| Url: (https?://\S+)|\(url=(https?://\S+?)(?=,? \w+=|\)?$)')
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
@@ -189,8 +193,14 @@ def _decoded_identifier(value):
 
 
 def _files(context, basename):
-    """[(path, Android user)] of the files with this name, one per Android user."""
-    return [(path, user) for path, user in user_files(context, basename) if not os.path.isdir(path)]
+    """[(path, Android user)] of the files with this name, with every copy that reads differently."""
+    return [(path, user) for path, user in user_files(context, basename, keep_differing_views=True)
+            if not os.path.isdir(path)]
+
+
+def _container(context, path, user):
+    """What tells one copy of the app's data from another: the user, or the folder of a rollback copy."""
+    return user or str(context.get_relative_path(path)).replace('\\', '/').split(f'/{PACKAGE}/', maxsplit=1)[0]
 
 
 def _history_identifiers(path):
@@ -216,17 +226,16 @@ def _history_identifiers(path):
 @artifact_processor
 def cnnAndroidSearches(context):
     data_headers = ('Position', 'Search Term', 'Android User')
-    data_list = []
+    file_rows = []
     source_files = []
 
     for path, user in _files(context, 'search.preferences_pb'):
         terms = _json_list(_preferences(path).get('recent_search'))
-        for index, term in enumerate(terms):
-            data_list.append((index, term, user))
+        file_rows.append((path, [(index, term, user) for index, term in enumerate(terms)]))
         if terms:
             source_files.append(path)
 
-    return data_headers, data_list, '\n'.join(source_files)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(source_files)
 
 
 @artifact_processor
@@ -234,12 +243,13 @@ def cnnAndroidArticles(context):
     data_headers = ('Path', 'Identifier (as stored)', 'Stored Under',
                     'Meter Reset Date (as stored, no zone recorded)', 'Android User')
     source_files = []
-    keys_of = {}        # (Android user, identifier): the keys that hold it, in reading order
-    resets = {}
+    keys_of = {}        # (container, Android user, identifier): the keys that hold it, in reading order
+    resets = {}         # container: the reset dates its copies hold
 
     def add(path, user, key, identifiers):
+        container = _container(context, path, user)
         for identifier in identifiers:
-            keys = keys_of.setdefault((user, identifier), [])
+            keys = keys_of.setdefault((container, user, identifier), [])
             if key not in keys:
                 keys.append(key)
         if identifiers and path not in source_files:
@@ -251,7 +261,10 @@ def cnnAndroidArticles(context):
             preferences = _preferences(path)
             stored = preferences.get(key)
             if key == METER_KEY:
-                resets[user] = preferences.get('last_article_meter_reset_date', '')
+                reset = preferences.get('last_article_meter_reset_date', '')
+                dates = resets.setdefault(_container(context, path, user), [])
+                if reset and reset not in dates:
+                    dates.append(reset)
             if stored:
                 add(path, user, key, _json_list(stored) or [stored])
     for path, user in _files(context, PREFERENCES_FILE):
@@ -259,8 +272,8 @@ def cnnAndroidArticles(context):
             add(path, user, key, identifiers)
 
     data_list = [(_decoded_identifier(identifier), identifier, ', '.join(keys),
-                  resets.get(user, '') if METER_KEY in keys else '', user)
-                 for (user, identifier), keys in keys_of.items()]
+                  ', '.join(resets.get(container, [])) if METER_KEY in keys else '', user)
+                 for (container, user, identifier), keys in keys_of.items()]
     return data_headers, data_list, '\n'.join(source_files)
 
 
@@ -300,7 +313,7 @@ def _log_lines(session):
 def cnnAndroidScreenLog(context):
     data_headers = (('Time (session start plus offset)', 'datetime'), 'Event', 'Headline', 'URL', 'Log Line',
                     'Android User')
-    data_list = []
+    file_rows = []
     source_files = []
     for path, user in _files(context, 'com.google.android.datatransport.events'):
         rows = []
@@ -310,10 +323,10 @@ def cnnAndroidScreenLog(context):
                 time = EPOCH + timedelta(seconds=started, milliseconds=offset) if isinstance(started, int) else ''
                 event = re.split(r'[(|]', text.removeprefix('Navigation: '))[0].strip()
                 headline = re.search(r'\| Headline: (.*?) \| ', text)
-                url = re.search(r'https?://[^\s,)|]+', text)
+                url = URL.search(text)
                 rows.append((time, event, headline.group(1) if headline and headline.group(1) != 'null' else '',
-                             url.group(0) if url else '', text, user))
+                             (url.group(1) or url.group(2)) if url else '', text, user))
+        file_rows.append((path, rows))
         if rows:
-            data_list.extend(rows)
             source_files.append(path)
-    return data_headers, data_list, '\n'.join(source_files)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(source_files)

@@ -60,6 +60,33 @@ class CnnTest(unittest.TestCase):
             ('/_components/video/two', 'PAGE_VIEW_HISTORY_IDS, WATCH_HISTORY.VIDEO_IDS')])
         self.assertEqual([row['Meter Reset Date (as stored, no zone recorded)'] for row in rows], ['20260101', ''])
 
+    def test_copies_that_differ_are_all_read_and_rollback_copies_stay_apart(self):
+        views = ['data/data', 'data/user/0', 'data/misc_ce/0/rollback/7', 'data/misc_ce/10/rollback/7']
+        meters = []
+        for number, view in enumerate(views):
+            path = self.root / view / PACKAGE / 'files/datastore/article_meter.preferences_pb'
+            path.parent.mkdir(parents=True)
+            path.write_bytes(bytes([number]))
+            meters.append(path)
+        stored = {str(path): {'article_meter_set': json.dumps([identifier('/_pages/shared'), identifier(f'/_pages/{n}')]),
+                              'last_article_meter_reset_date': f'2026010{n + 1}'} for n, path in enumerate(meters)}
+        with mock.patch.object(cnn, '_preferences', side_effect=lambda path: stored[str(path)]):
+            rows = self.run_artifact(cnn.cnnAndroidArticles, meters)
+        found = [(row['Path'], row['Meter Reset Date (as stored, no zone recorded)'], row['Android User']) for row in rows]
+        live = '20260101, 20260102'
+        self.assertEqual(found, [
+            ('/_pages/shared', live, '0'), ('/_pages/0', live, '0'), ('/_pages/1', live, '0'),
+            ('/_pages/shared', '20260103', ''), ('/_pages/2', '20260103', ''),
+            ('/_pages/shared', '20260104', ''), ('/_pages/3', '20260104', '')])
+
+    def test_an_address_is_kept_whole(self):
+        found = [match.group(1) or match.group(2) for match in map(cnn.URL.search, (
+            'Navigation: Article | Headline: null | Url: https://e.com/a,b(c) | Paid: false',
+            'Navigation: Loading(url=https://e.com/a,b(c), pageType=null)',
+            'Navigation: Loading(url=https://e.com/a(c) pageType=null)',
+            'Navigation: PageView(url=https://e.com/a,b)'))]
+        self.assertEqual(found, ['https://e.com/a,b(c)', 'https://e.com/a,b(c)', 'https://e.com/a(c)', 'https://e.com/a,b'])
+
     def test_the_screen_log_of_a_split_report(self):
         log = ('867 State: foreground\n1500 $A$:{"name":"x"}\n'
                '2500 Navigation: Article | Headline: A title | Url: https://example.com/2026/01/01/a | Paid: false\n'
