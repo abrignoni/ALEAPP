@@ -22,7 +22,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 704 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
 | 508 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 264 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
-| 193 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
+| 194 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 157 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 120 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 78 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
@@ -93,8 +93,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 376 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 146 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 375 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 148 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 97 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 90 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 56 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
@@ -219,6 +219,14 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | | `Context.get_relative_path` | `get_relative_path(full_path)` | Converts a full on-disk path into one that carries none of the |
 | | `Context.clear` | `clear()` | Resets all context-related class variables to None, effectively |
 
+## `scripts.artifacts.fcmQueuedRecords`
+
+`scripts/artifacts/fcmQueuedRecords.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 9 | `fcm_records` | `fcm_records(context, packages=None)` | ([FcmPush], store folders read as newline joined text). |
+
 ## `scripts.filetype`
 
 `scripts/filetype.py`
@@ -288,14 +296,6 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 6 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
-
-## `scripts.artifacts.fcmQueuedRecords`
-
-`scripts/artifacts/fcmQueuedRecords.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 5 | `fcm_records` | `fcm_records(context, packages=None)` | ([FcmPush], store folders read as newline joined text). |
 
 ## `scripts.mmkv_parser`
 
@@ -975,7 +975,6 @@ artifact modules importing any one name from it, or the module itself.
 | 7 | `scripts.artifacts.settingsSecure` | artifact module |
 | 4 | `scripts.artifacts.burner` | artifact module |
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
-| 4 | `scripts.ccl.ccl_android_fcm_queued_messages` | vendored or generated |
 | 3 | `scripts.artifacts.ChessComGames` | artifact module |
 | 3 | `scripts.artifacts.appOpsAccesses` | artifact module |
 | 3 | `scripts.artifacts.discordAccounts` | artifact module |
