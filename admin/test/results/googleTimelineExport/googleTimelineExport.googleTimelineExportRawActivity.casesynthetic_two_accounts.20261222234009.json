@@ -1,0 +1,154 @@
+{
+  "metadata": {
+    "module_name": "googleTimelineExport",
+    "artifact_name": "Google Timeline Export - Raw Activity Records",
+    "function_name": "googleTimelineExportRawActivity",
+    "case_number": "casesynthetic_two_accounts",
+    "number_of_columns": 6,
+    "number_of_rows": 15,
+    "total_data_size_bytes": 2395,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportRawActivity.casesynthetic_two_accounts.zip",
+    "start_time": "2026-12-22T23:40:09.122487+00:00",
+    "end_time": "2026-12-22T23:40:09.275403+00:00",
+    "run_time_seconds": 0.0074579715728759766,
+    "last_commit": {
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Timestamp (as recorded)",
+    "Top Activity",
+    "Top Confidence",
+    "Probable Activities",
+    "Also In"
+  ],
+  "data": [
+    [
+      1741694409,
+      "2025-03-11T09:00:09.000-03:00",
+      "ON_FOOT",
+      0.509674,
+      "STILL 0.180278, ON_FOOT 0.509674, UNKNOWN 0.063879, WALKING 0.246169",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741694974,
+      "2025-03-11T09:09:34.000-03:00",
+      "STILL",
+      0.963925,
+      "UNKNOWN 0.036075, STILL 0.963925",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741696318,
+      "2025-03-11T09:31:58.000-03:00",
+      "ON_FOOT",
+      0.344827,
+      "IN_ROAD_VEHICLE 0.270534, TILTING 0.343059, ON_FOOT 0.344827, IN_VEHICLE 0.04158",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741697948,
+      "2025-03-11T09:59:08.000-03:00",
+      "IN_ROAD_VEHICLE",
+      1.0,
+      "IN_ROAD_VEHICLE 1.0",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741699012,
+      "2025-03-11T10:16:52.000-03:00",
+      "ON_FOOT",
+      0.339689,
+      "WALKING 0.146845, STILL 0.257652, ON_FOOT 0.339689, IN_VEHICLE 0.255815",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741700032,
+      "2025-03-11T10:33:52.000-03:00",
+      "STILL",
+      0.406646,
+      "IN_ROAD_VEHICLE 0.121108, STILL 0.406646, ON_FOOT 0.256076, TILTING 0.21617",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741701023,
+      "2025-03-11T10:50:23.000-03:00",
+      "IN_VEHICLE",
+      0.36453,
+      "IN_VEHICLE 0.36453, WALKING 0.226559, ON_FOOT 0.128382, STILL 0.280529",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741701920,
+      "2025-03-11T11:05:20.000-03:00",
+      "IN_ROAD_VEHICLE",
+      0.44523,
+      "UNKNOWN 0.041432, IN_ROAD_VEHICLE 0.44523, ON_FOOT 0.164277, IN_VEHICLE 0.349061",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741703262,
+      "2025-03-11T11:27:42.000-03:00",
+      "STILL",
+      1.0,
+      "STILL 1.0",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741704596,
+      "2025-03-11T11:49:56.000-03:00",
+      "IN_ROAD_VEHICLE",
+      0.391424,
+      "UNKNOWN 0.070102, IN_ROAD_VEHICLE 0.391424, IN_VEHICLE 0.206749, WALKING 0.331726",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741705799,
+      "2025-03-11T12:09:59.000-03:00",
+      "IN_VEHICLE",
+      0.819264,
+      "IN_VEHICLE 0.819264, ON_FOOT 0.180736",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741707062,
+      "2025-03-11T12:31:02.000-03:00",
+      "ON_FOOT",
+      0.462749,
+      "IN_VEHICLE 0.215234, IN_ROAD_VEHICLE 0.322017, ON_FOOT 0.462749",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741707514,
+      "2025-03-11T12:38:34.000-03:00",
+      "TILTING",
+      0.447501,
+      "WALKING 0.196926, TILTING 0.447501, STILL 0.355573",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741708399,
+      "2025-03-11T12:53:19.000-03:00",
+      "STILL",
+      0.670573,
+      "WALKING 0.064993, IN_ROAD_VEHICLE 0.257001, STILL 0.670573, UNKNOWN 0.007434",
+      "TIMELINE_SYNTH_TWO/sdcard/Documents/Timeline (1).json"
+    ],
+    [
+      1741708633,
+      "2025-03-11T12:57:13.000-03:00",
+      "IN_ROAD_VEHICLE",
+      1.0,
+      "IN_ROAD_VEHICLE 1.0",
+      ""
+    ]
+  ]
+}
