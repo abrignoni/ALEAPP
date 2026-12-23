@@ -134,6 +134,24 @@ class BothGenerations(unittest.TestCase):
                 table('core_device', 'lastSyncTime, deviceName', [(START, 'Watch')])})
         self.assertEqual([r['Android User'] for r in rows], ['10'])
 
+    def test_a_snapshot_row_uses_the_zone_of_its_own_profile(self):
+        old = 'data/misc_ce/0/rollback/123/com.fitbit.FitbitMobile/databases/'
+        saved = START + 7 * 3600000 + 123456
+        row = (saved, saved, CLOCK, LINK, None, 80, 120, 2.5, 'Kilometer', 1200)
+        rows = run(fitbit.get_fitbit_activity, {
+            old + 'activity_db': log((1, *row)), old + 'fitbit-db': PROFILE,
+            FOLDER + 'activity_db': log((2, *row)),
+            FOLDER + 'fitbit-db': table('PROFILE', 'TIME_ZONE', [('America/Los_Angeles',)])})
+        self.assertEqual({r['Log ID']: int(r['Start Time'].timestamp() * 1000) for r in rows},
+                         {'1': START, '2': START + 3 * 3600000})
+
+    def test_a_live_daily_total_is_kept_over_an_older_copy(self):
+        old = 'data/misc_ce/0/rollback/123/com.fitbit.FitbitMobile/databases/'
+        rows = run(fitbit.get_fitbit_daily_totals, {
+            old + 'activity_database': table('StepsPerDay', 'date, value', [(19783, 200)]),
+            FOLDER + 'activity_database': table('StepsPerDay', 'date, value', [(19783, 500)])})
+        self.assertEqual([r['Steps'] for r in rows], [500])
+
 
 class OtherLists(unittest.TestCase):
     def test_a_notification_that_is_not_json_is_kept(self):

@@ -680,7 +680,8 @@ from collections import Counter
 
 import pytz
 
-from scripts.artifacts.storagePathViews import android_user, snapshot_key, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, snapshot_key, \
+    unique_files
 from scripts.geo_utils import render_gps_track_png, build_track_kml
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_embedded_media, \
     logfunc, null_absent_columns
@@ -780,21 +781,35 @@ def _path_user(context, path):
     return snapshot.split('\x00')[1].split(':')[1] if snapshot else android_user(relative)
 
 
-def _user_rows(context, name, query, sources):
-    """{Android user: rows} of a query on every copy of a database, a row the copies share once."""
+def _databases(context, name, sources):
+    """[(path, Android user)] of every copy of a database, live copies before rollback snapshots."""
+    found = [str(path) for path in unique_files(context, keep_differing_views=True)
+             if str(path).replace('\\', '/').rsplit('/', 1)[-1] == name]
+    found.sort(key=lambda path: snapshot_key(context.get_relative_path(path)) is not None)
+    sources.extend(path for path in found if path not in sources)
+    return [(path, _path_user(context, path)) for path in found]
+
+
+def _app_folder(context, path):
+    """The app folder a database is in, the same for every storage view but not for a snapshot."""
+    return canonical_path(context.get_relative_path(path))[0].split('/databases/')[0]
+
+
+def _user_rows(context, name, query, sources, zones=None):
+    """{Android user: rows} of a query on every copy of a database, a row the copies share once.
+
+    With zones, each row ends with the time zone of the profile kept beside its copy.
+    """
     users = {}
-    for path in unique_files(context, keep_differing_views=True):
-        path = str(path)
-        if path.replace('\\', '/').rsplit('/', 1)[-1] != name:
-            continue
-        if path not in sources:
-            sources.append(path)
-        kept = users.setdefault(_path_user(context, path), [])
-        have, own = Counter(kept), Counter()
+    seen = {}
+    for path, user in _databases(context, name, sources):
+        kept, have, own = users.setdefault(user, []), seen.setdefault(user, Counter()), Counter()
+        zone = () if zones is None else (zones.get(_app_folder(context, path)) or zones.get(user),)
         for row in _read(path, query):
             own[row] += 1
             if own[row] > have[row]:
-                kept.append(row)
+                have[row] += 1
+                kept.append(row + zone)
     return users
 
 
@@ -804,19 +819,22 @@ def _source_of(context, sources, name, user):
                 and _path_user(context, path) == user)
 
 
-def _all_rows(context, name, query, sources):
-    return [(user, row) for user, rows in _user_rows(context, name, query, sources).items()
+def _all_rows(context, name, query, sources, zones=None):
+    return [(user, row) for user, rows in _user_rows(context, name, query, sources, zones).items()
             for row in rows]
 
 
 def _zones(context, sources):
-    """{Android user: time zone} set in the account's profile."""
+    """{app folder or Android user: time zone} set in the account's profile."""
     zones = {}
-    for user, (name,) in _all_rows(context, 'fitbit-db', 'SELECT TIME_ZONE FROM PROFILE', sources):
-        try:
-            zones.setdefault(user, pytz.timezone(name))
-        except (pytz.UnknownTimeZoneError, AttributeError):
-            pass
+    for path, user in _databases(context, 'fitbit-db', sources):
+        for (name,) in _read(path, 'SELECT TIME_ZONE FROM PROFILE'):
+            try:
+                zone = pytz.timezone(name)
+            except (pytz.UnknownTimeZoneError, AttributeError):
+                continue
+            zones.setdefault(_app_folder(context, path), zone)
+            zones.setdefault(user, zone)
     return zones
 
 
@@ -917,7 +935,7 @@ def get_fitbit_activity(context):
             DISTANCE_UNIT, STEPS, CALORIES, CALORIES_ON_SERVER, AVERAGE_HEART_RATE, SPEED, PACE,
             ELEVATION_GAIN, VERY_ACTIVE_MINUTES, MODERATELY_ACTIVE_MINUTES, OUT_OF_RANGE_HEART_RATE_ZONE,
             FAT_BURN_HEART_RATE_ZONE, CARDIO_HEART_RATE_ZONE, PEAK_HEART_RATE_ZONE, HAS_GPS,
-            SOURCE_NAME FROM ACTIVITY_LOG_ENTRY''', sources):
+            SOURCE_NAME FROM ACTIVITY_LOG_ENTRY''', sources, zones):
         log_id = str(_shown(r[5]))
         new = newer.get((user, log_id))
         if new:
@@ -925,7 +943,7 @@ def get_fitbit_activity(context):
             start, basis = _ms_to_utc(new[1]), 'Newer database'
         else:
             start, basis = _activity_start(r[0], r[1], r[2], r[3], r[9], sessions.get((user, r[4])),
-                                           zones.get(user))
+                                           r[-1])
         distance = _shown(r[10])
         if r[11] and r[11] != 'Kilometer':
             distance = f'{distance} {r[11]}'
@@ -1026,11 +1044,12 @@ def get_fitbit_heart(context):
     for user, r in _all_rows(context, 'health-metrics-database',
                              'SELECT date, beatsPerMinute FROM resting_heart_rate', sources):
         if r[1]:
-            days[(user, _day(r[0]))] = r[1]
+            days.setdefault((user, _day(r[0])), r[1])
     for user, r in _all_rows(context, 'heart_rate_db',
-                             'SELECT DATE_TIME, RESTING_HEART_RATE FROM HEART_RATE_DAILY_SUMMARY', sources):
+                             'SELECT DATE_TIME, RESTING_HEART_RATE FROM HEART_RATE_DAILY_SUMMARY', sources,
+                             zones):
         if r[1]:
-            days.setdefault((user, _local_day(r[0], zones.get(user))), r[1])
+            days.setdefault((user, _local_day(r[0], r[-1])), r[1])
     data_list = [(day, rate, user) for (user, day), rate in sorted(days.items())]
     data_headers = ('Date', 'Resting Heart Rate', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
@@ -1095,11 +1114,11 @@ def get_fitbit_sleep_summary(context):
                           *(_minutes(value) for value in r[5:9]), str(r[9]), user))
     for user, r in _all_rows(context, 'sleep', '''SELECT START_TIME, DURATION, DATE_OF_SLEEP, LOG_TYPE_STRING,
             IS_MAIN_SLEEP, MINUTES_ASLEEP, MINUTES_AWAKE, MINUTES_TO_FALL_ASLEEP, MINUTES_AFTER_WAKEUP, LOG_ID
-            FROM SLEEP_LOG''', sources):
+            FROM SLEEP_LOG''', sources, zones):
         if (user, str(r[9])) in covered:
             continue
         end = _ms_to_utc(r[0] + r[1]) if r[0] and r[1] else ''
-        data_list.append((_ms_to_utc(r[0]), end, _local_day(r[2], zones.get(user)), _shown(r[3]),
+        data_list.append((_ms_to_utc(r[0]), end, _local_day(r[2], r[-1]), _shown(r[3]),
                           _yes_no(r[4]), *(_shown(value) for value in r[5:9]), str(r[9]), user))
     data_headers = (('Start Time', 'datetime'), ('End Time', 'datetime'), 'Date of Sleep', 'Type',
                     'Main Sleep', 'Minutes Asleep', 'Minutes Awake', 'Minutes to Fall Asleep',
@@ -1135,10 +1154,10 @@ def get_fitbit_user(context):
                           *(_shown(v) for v in r[6:]), 'fitbit-db', user))
     for user, r in _all_rows(context, 'social_db', '''SELECT LAST_UPDATED, FULL_NAME, DISPLAY_NAME, NULL,
             DATE_OF_BIRTH, JOINED_DATE, GENDER, HEIGHT, WEIGHT, TIMEZONE, NULL, COUNTRY, STATE, CITY, NULL,
-            ABOUT_ME, AVATAR_URL, ENCODED_ID FROM USER_PROFILE''', sources):
-        zone = zones.get(user)
+            ABOUT_ME, AVATAR_URL, ENCODED_ID FROM USER_PROFILE''', sources, zones):
+        zone = r[-1]
         data_list.append((_ms_to_utc(r[0]), *(_shown(v) for v in r[1:4]), _local_day(r[4], zone),
-                          _local_day(r[5], zone), *(_shown(v) for v in r[6:]), 'social_db', user))
+                          _local_day(r[5], zone), *(_shown(v) for v in r[6:-1]), 'social_db', user))
     data_headers = (('Last Updated', 'datetime'), 'Full Name', 'Display Name', 'Email', 'Date of Birth',
                     'Joined Date', 'Gender', 'Height', 'Weight', 'Time Zone', 'Locale', 'Country', 'State',
                     'City', 'Phone Number', 'About Me', 'Avatar URL', 'User ID', 'Database', 'Android User')
@@ -1166,7 +1185,7 @@ def get_fitbit_hourly_steps(context):
             hour = f'{_day(r[0])} {int(r[1]) // 3600:02d}:{int(r[1]) % 3600 // 60:02d}'
         except (ValueError, TypeError):
             continue
-        hours[(user, hour)] = r[2]
+        hours.setdefault((user, hour), r[2])
     for user, r in _all_rows(context, 'hourly_activity.db', 'SELECT date, time, steps FROM daily_steps',
                              sources):
         hours.setdefault((user, f'{_shown(r[0])} {str(_shown(r[1]))[:5]}'), r[2])
@@ -1183,16 +1202,18 @@ def get_fitbit_daily_totals(context):
     for index, (table, column) in enumerate((('StepsPerDay', 'value'), ('DistancePerDay', 'kilometers'),
                                              ('CaloriesPerDay', 'energy'), ('FloorsPerDay', 'value'))):
         for user, r in _all_rows(context, 'activity_database', f'SELECT date, {column} FROM {table}', sources):
-            days.setdefault((user, _day(r[0])), [None] * 6)[index] = _rounded(r[1])
+            day = days.setdefault((user, _day(r[0])), [None] * 6)
+            if day[index] is None:
+                day[index] = _rounded(r[1])
     for user, r in _all_rows(context, 'fitbit-db', '''SELECT START_DATE, GOAL_TYPE, RESULT, TARGET FROM GOAL''',
-                              sources):
+                             sources, zones):
         if r[1] not in _DAILY_GOALS:
             continue
-        day = days.setdefault((user, _local_day(r[0], zones.get(user))), [None] * 6)
+        day = days.setdefault((user, _local_day(r[0], r[-1])), [None] * 6)
         index = _DAILY_GOALS[r[1]]
         if day[index] is None and (r[2] or 0) > 0:
             day[index] = _rounded(r[2])
-        if index == 0:
+        if index == 0 and day[5] is None:
             day[5] = _rounded(r[3])
     data_list = [(day, *(_shown(value) for value in values), user)
                  for (user, day), values in sorted(days.items()) if any(value is not None for value in values[:5])]
@@ -1321,6 +1342,7 @@ def get_fitbit_wearos_gps_route(context):
     sources = []
     data_list = []
     for user, rows in _user_rows(context, 'passive_stats.db', _WEAROS_GPS, sources).items():
+        rows = sorted(rows, key=lambda r: r[0] or 0)
         coords = [(r[1], r[2]) for r in rows if r[1] and r[2]]
         if not coords:
             continue
