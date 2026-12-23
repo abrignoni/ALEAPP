@@ -7,7 +7,9 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "One row per entry in the media table of databases/gallery.db. This table is the app's own "
+        "notes": "One row per entry in the media table of databases/gallery.db, and one for each file in the "
+                 "app's recycle bin folder that no entry names. Those have only Media, Filename, Full "
+                 "Path and Android User; no image in sample_data has one. This table is the app's own "
                  "index of media files, and it carries a Favorite flag, a recycle bin deletion "
                  "time and a recorded date taken. Each row carries the Filename and Full Path as "
                  "stored, the Type, the Size in bytes, the Video Duration as stored (unit not established), the "
@@ -75,15 +77,19 @@ def _ms(value):
 
 def _recycled_files(context):
     """{storage key: path} of the files in the app's recycle bin, under its own files folder."""
-    return {canonical_path(context.get_relative_path(f))[0]: str(f)
-            for f in unique_files(context) if os.path.isfile(f) and DB_SUFFIX not in str(f)}
+    omitted = {}
+    files = {str(f): str(f) for f in unique_files(context, snapshot_copies=omitted)}
+    # A snapshot copy left out as identical is still what the snapshot's own database names.
+    return {canonical_path(context.get_relative_path(f))[0]: kept
+            for f, kept in {**files, **omitted}.items() if os.path.isfile(kept) and DB_SUFFIX not in f}
 
 
-def _media(context, db_path, full_path, recycled):
+def _media(context, db_path, full_path, recycled, used):
     """The picture or video a row names: the recycle bin copy, or the file in shared storage."""
     if full_path.startswith(RECYCLE_BIN):
         app = canonical_path(context.get_relative_path(db_path))[0].rsplit('/databases/', 1)[0]
         found = recycled.get(f'{app}/files/{full_path[len(RECYCLE_BIN):]}')
+        used.add(found)
     else:
         found = next(iter(shared_storage_files(context, full_path)), None)
     return (check_in_media(found, os.path.basename(full_path)) or '') if found else ''
@@ -103,6 +109,7 @@ def fossify_gallery_media(context):
     data_list = []
     sources = []
     recycled = _recycled_files(context)
+    used = set()
     for db_path in _db_files(context):
         records = get_sqlite_db_records(db_path, query)
         if not records:
@@ -110,11 +117,20 @@ def fossify_gallery_media(context):
         for r in records:
             favorite = 'Yes' if r[5] else 'No'
             data_list.append((
-                _ms(r[7]), _ms(r[6]), _ms(r[8]), _media(context, db_path, r[1] or '', recycled), r[0] or '', r[1] or '', _type(r[2]), r[3],
+                _ms(r[7]), _ms(r[6]), _ms(r[8]), _media(context, db_path, r[1] or '', recycled, used), r[0] or '',
+                r[1] or '', _type(r[2]), r[3],
                 r[4], favorite, android_user(context.get_relative_path(db_path)),
             ))
         if db_path not in sources:
             sources.append(db_path)
+
+    # A file in the recycle bin folder that no record names still gets a row.
+    for path in sorted(set(recycled.values()) - used):
+        name = os.path.basename(path)
+        below = path.replace('\\', '/').rsplit('/files/storage/', 1)[-1]
+        data_list.append(('', '', '', check_in_media(path, name) or '', name, f'{RECYCLE_BIN}storage/{below}', '', '', '',
+                          '', android_user(context.get_relative_path(path))))
+        sources.append(path)
 
     data_headers = (
         ('Date Taken', 'datetime'), ('Deleted', 'datetime'), ('Last Modified', 'datetime'), ('Media', 'media'), 'Filename', 'Full Path', 'Type',

@@ -340,7 +340,8 @@ def shared_storage_files(context, recorded):
 
     Takes /storage/emulated/<n>/..., /data/media/<n>/... or a file:// URI of either, already
     percent-decoded. The seeker is asked for that one file, so an artifact does not have to
-    collect the whole Download or Pictures folder. Any other path gives [].
+    collect the whole Download or Pictures folder. Any other path gives []. A file under an app's
+    own data folder is left out: an app can keep a deleted copy there under the original path.
     """
     match = _RECORDED_SHARED.match(str(recorded or ''))
     if not match:
@@ -356,7 +357,11 @@ def shared_storage_files(context, recorded):
         recorded_path = getattr(infos.get(path), 'source_path', None) or context.get_relative_path(path)
         return '/' + str(recorded_path).replace('\\', '/')
 
-    return sorted({str(path) for path in found if os.path.isfile(str(path)) and evidence_path(path).endswith(ends)})
+    def in_app_folder(path):
+        return snapshot_key(path) is not None or any(pattern.search(path) for _storage, pattern in _VIEWS)
+
+    return sorted({str(path) for path in found if os.path.isfile(str(path)) and evidence_path(path).endswith(ends)
+                   and not in_app_folder(evidence_path(path))})
 
 
 def app_folders(relative_path, package):
