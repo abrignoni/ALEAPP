@@ -287,7 +287,7 @@ def _user(context, file_found):
     return android_user(context.get_relative_path(file_found))
 
 
-def _read_rows(path, query):
+def read_rows(path, query):
     db = open_sqlite_db_readonly(path)
     if db is None:
         return []
@@ -303,12 +303,13 @@ def _read_rows(path, query):
     return rows
 
 
-def gecko_rows(context, name, query):
+def gecko_rows(context, name, query, extra=None):
     """(rows, paths read) of a query on every database called name, for every browser built on Gecko.
 
     Each row ends with the browser's package name and the Android user. A copy of a database under
     another storage path is read only when it differs, and a row the copies share is given once.
-    query is the SQL, or a function that returns it for a path.
+    query is the SQL, or a function that returns it for a path. extra(path, row) gives values to add
+    to a row from the files beside that copy, before the copies are compared.
     """
     file_rows = []
     for path in unique_files(context, keep_differing_views=True):
@@ -318,7 +319,8 @@ def gecko_rows(context, name, query):
         match = re.search(r'/([^/]+)/(?:files|databases)/', context.get_relative_path(path))
         browser = match.group(1) if match else ''
         sql = query(path) if callable(query) else query
-        file_rows.append((path, [(*row, browser, _user(context, path)) for row in _read_rows(path, sql)]))
+        file_rows.append((path, [(*row, *(extra(path, row) if extra else ()), browser, _user(context, path))
+                                 for row in read_rows(path, sql)]))
     return union_view_rows(context, file_rows), [path for path, _rows in file_rows]
 
 

@@ -25,7 +25,7 @@ __artifacts_v2__ = {
     }
 }
 
-from scripts.artifacts.firefox import gecko_rows
+from scripts.artifacts.firefox import gecko_rows, read_rows
 from scripts.ilapfuncs import artifact_processor, convert_human_ts_to_utc
 
 QUERY = '''
@@ -57,22 +57,26 @@ SITE_PERMISSIONS = ('location', 'notification', 'microphone', 'camera', 'bluetoo
 
 @artifact_processor
 def get_firefoxPermissions(context):
-    interactions, _paths = gecko_rows(context, 'permissions.sqlite', INTERACTIONS)
-    last_used = {(origin, browser, user): moment for moment, origin, browser, user in interactions}
-    seen = set()
-    data_list = []
+    stores = {}
 
-    def interaction(site):
-        """The time recorded for a site, or for its origin without the attributes after ^."""
-        site = site if site in last_used else (site[0].split('^')[0], *site[1:])
-        seen.add(site)
-        return convert_human_ts_to_utc(last_used.get(site))
+    def interaction(path, row):
+        """The time this copy records for a site, or for its origin without the attributes after ^."""
+        if path not in stores:
+            stores[path] = {origin: moment for moment, origin in read_rows(path, INTERACTIONS)}
+        times = stores[path]
+        return (times.get(row[1]) or times.get(row[1].split('^')[0]),)
 
-    rows, sources = gecko_rows(context, 'permissions.sqlite', QUERY)
-    for changed, origin, kind, status, expires, browser, user in rows:
+    rows, sources = gecko_rows(context, 'permissions.sqlite', QUERY, interaction)
+    data_list = [(convert_human_ts_to_utc(changed), convert_human_ts_to_utc(expires), convert_human_ts_to_utc(used),
+                  origin, kind, status, browser, user)
+                 for changed, origin, kind, status, expires, used, browser, user in rows]
+    last_used = {}
+    for moment, origin, browser, user in gecko_rows(context, 'permissions.sqlite', INTERACTIONS)[0]:
         site = (origin, browser, user)
-        data_list.append((convert_human_ts_to_utc(changed), convert_human_ts_to_utc(expires),
-                          interaction(site), origin, kind, status, *site[1:]))
+        last_used[site] = max(moment or '', last_used.get(site, ''))
+    seen = set()
+    for row in data_list:
+        seen.update({(row[3], *row[6:]), (row[3].split('^')[0], *row[6:])})
     choices, paths = gecko_rows(
         context, 'site_permissions_database',
         f"SELECT datetime(saved_at/1000,'unixepoch'), origin, {', '.join(SITE_PERMISSIONS)} FROM site_permissions")
@@ -80,7 +84,8 @@ def get_firefoxPermissions(context):
         site = (origin, browser, user)
         for kind, status in zip(SITE_PERMISSIONS, stored):
             if status:
-                data_list.append((convert_human_ts_to_utc(saved), '', interaction(site),
+                seen.add(site)
+                data_list.append((convert_human_ts_to_utc(saved), '', convert_human_ts_to_utc(last_used.get(site)),
                                   origin, kind, SITE_STATUS.get(status, status), *site[1:]))
     # A site with a recorded interaction and no permission has a row of its own.
     for site, moment in last_used.items():

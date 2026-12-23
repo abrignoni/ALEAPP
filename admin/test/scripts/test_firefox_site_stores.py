@@ -64,6 +64,32 @@ class Stores(unittest.TestCase):
                          [('https://a.test^partitionKey=x', 'cookie', 'Block', True), ('https://b.test', 'location', 'Allow', False),
                           ('https://b.test', 'notification', 'Block', False), ('https://c.test', '', '', True)])
 
+    def test_each_copy_keeps_its_own_interaction_time(self):
+        def store(moment):
+            return ['CREATE TABLE moz_perms (id, origin, type, permission, expireTime, modificationTime)',
+                    "INSERT INTO moz_perms VALUES (1, 'https://a.test', 'cookie', 2, 0, 1700000000000)",
+                    'CREATE TABLE moz_origin_interactions (origin, lastInteractionTime)',
+                    f"INSERT INTO moz_origin_interactions VALUES ('https://a.test', {moment})"]
+        other = PROFILE.replace('data/data', 'data/user/0')
+        rows = run(firefoxPermissions.get_firefoxPermissions, {
+            PROFILE + 'permissions.sqlite': store(1700000001000), other + 'permissions.sqlite': store(1700000002000)})
+        self.assertEqual(sorted(r['Last Interaction'].second for r in rows), [21, 22])
+
+    def test_each_copy_of_a_tab_keeps_its_own_pages(self):
+        def store(title):
+            return ['CREATE TABLE recently_closed_tabs (uuid, title, url, created_at)',
+                    f"INSERT INTO recently_closed_tabs VALUES ('id1', '{title}', 'u', 1700000000000)"]
+
+        def state(url):
+            return json.dumps({'GECKO_STATE': {'history': {'entries': [{'url': url}]}}})
+        other = APP.replace('data/data', 'data/user/0')
+        folder = 'files/mozac.feature.recentlyclosed/id1'
+        for second, pages in ((state('two'), ['one', 'two']), ('{', ['one', 'one'])):
+            rows = run(firefoxRecentlyClosedTabs.get_firefoxRecentlyClosedTabs, {
+                APP + 'databases/recently_closed_tabs': store('A'), other + 'databases/recently_closed_tabs': store('B'),
+                APP + folder: state('one'), other + folder: second})
+            self.assertEqual([r['Tab Pages'] for r in sorted(rows, key=lambda r: r['Title'])], pages)
+
     def test_sites_the_browser_added_are_left_out(self):
         rows = run(firefoxTopSites.get_firefoxTopSites, {APP + 'databases/top_sites': [
             'CREATE TABLE top_sites (id, title, url, is_default, created_at)',

@@ -23,9 +23,10 @@ __artifacts_v2__ = {
 import datetime
 import json
 import os
+import re
 
 from scripts.artifacts.firefox import gecko_rows, tab_pages
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
 
@@ -43,13 +44,19 @@ def _ms_to_utc(value):
         return ''
 
 
+def _app(context, path):
+    """The app folder a file is in, the same for every storage view of it."""
+    return re.split('/(?:files|databases)/', canonical_path(context.get_relative_path(path))[0])[0]
+
+
 @artifact_processor
 def get_firefoxRecentlyClosedTabs(context):
     pages = {}
     state_files = []
-    for path in unique_files(context):
+    for path in unique_files(context, keep_differing_views=True):
         path = str(path).replace('\\', '/')
-        if '/files/mozac.feature.recentlyclosed/' not in path or not os.path.isfile(path):
+        folder, marker, uuid = path.partition('/files/mozac.feature.recentlyclosed/')
+        if not marker or not os.path.isfile(path):
             continue
         try:
             with open(path, encoding='utf-8') as handle:
@@ -57,15 +64,18 @@ def get_firefoxRecentlyClosedTabs(context):
         except (OSError, ValueError) as error:
             logfunc(f'Firefox: could not read {context.get_relative_path(path)}: {error}')
             continue
-        relative = context.get_relative_path(path)
-        app = relative.replace('\\', '/').split('/files/')[0].rsplit('/', 1)[-1]
-        pages.setdefault((app, android_user(relative), os.path.basename(path)), '\n'.join(tab_pages(state)))
+        pages.setdefault((_app(context, path), uuid), {})[folder] = '\n'.join(tab_pages(state))
         state_files.append(path)
 
+    def tab_state(path, row):
+        """The pages of a tab from the files beside this copy of the database, else from another copy."""
+        found = pages.get((_app(context, path), row[3]), {})
+        return (found.get(path.rsplit('/databases/', 1)[0], next(iter(found.values()), '')),)
+
     rows, sources = gecko_rows(context, 'recently_closed_tabs',
-                               'SELECT created_at, title, url, uuid FROM recently_closed_tabs')
-    data_list = [(_ms_to_utc(created_at), title, url, pages.get((browser, user, uuid), ''), browser, user)
-                 for created_at, title, url, uuid, browser, user in rows]
+                               'SELECT created_at, title, url, uuid FROM recently_closed_tabs', tab_state)
+    data_list = [(_ms_to_utc(created_at), title, url, visited, browser, user)
+                 for created_at, title, url, _uuid, visited, browser, user in rows]
 
     data_headers = (
         ('Created At', 'datetime'),
