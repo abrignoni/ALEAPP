@@ -1,29 +1,32 @@
 __artifacts_v2__ = {
     "get_firefoxRecentlyClosedTabs": {
         "name": "Firefox - Recently Closed Tabs",
-        "description": "Parses Firefox recently closed tabs (the created_at time, title, URL and Android user) from each recently_closed_tabs database.",
+        "description": "Firefox recently closed tabs (created_at time, title, URL and the pages in the tab's history) from each recently_closed_tabs database.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2022-01-12",
-        "last_update_date": "2026-12-20",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": (
-            "Created At is the created_at column of the recently_closed_tabs table. It is read as milliseconds since 1970 UTC and shown as UTC. In Mozilla's android-components source, the action that updates a tab's lastAccess takes System.currentTimeMillis as its default value (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/action/BrowserAction.kt#L390-L394). The HTML report, the TSV and the LAVA database keep the milliseconds. A value of 0 or less is shown blank. No row on the images run holds one. The 0 case was exercised only by a unit test with made-up values. A negative value was not exercised. Each recently_closed_tabs database is read once, however many storage views of it the extraction holds. A rollback snapshot is skipped only when the live copy is also found and the two are identical, including their -wal and -journal. Otherwise it is read. No image run holds a snapshot of this store. Android User comes from the store's path: 0 for data/data, the number in the path for data/user/<n> and the other per-user layouts (data_mirror, userdata, user_de), and blank for any other path, including a rollback snapshot. Only the data/data case occurred on the images run. The others were exercised by unit tests with made-up values: data/user/<n> through this module, the rest on the shared path helper. On the 39 images run, 7 hold the store. Six hold it empty, under three views each. One (pixel7a_a14) gave one row, for user 0. The column name does not say what the time marks. In the same source the row is built with createdAt = lastAccess (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/feature/recentlyclosed/src/main/java/mozilla/components/feature/recentlyclosed/db/RecentlyClosedTabEntity.kt#L45-L52), and lastAccess is documented there as the last time the tab was selected (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/state/recover/RecoverableTab.kt#L31). The same file gives lastAccess a default of 0 (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/state/recover/RecoverableTab.kt#L47), so a stored 0 can be that default and is not taken as a time. It is shown blank, not as 1970-01-01. No row on the images run holds a 0. That commit is from June 2024; other app versions were not read. The three files cited do not describe the value as the time the tab was closed or opened. On pixel7a_a14 the one row's Created At is 100.7 seconds after the only history visit places.sqlite holds for the same URL; one row cannot show what the time marks."
-        ),
-        "paths": ('*/org.mozilla.firefox/databases/recently_closed_tabs*',),
+        "notes": "One row per tab in the recently_closed_tabs table. Tab Pages lists the addresses in the tab's own back and forward list, in stored order, from the file in files/mozac.feature.recentlyclosed named with the tab's uuid; which page was showing is not marked, and it is blank when there is no such file. The file is written by the code at https://github.com/mozilla-firefox/firefox/blob/6d751cf5d0af4b7fcc1b232b6c2ba0551afabe1d/mobile/android/android-components/components/browser/session-storage/src/main/java/mozilla/components/browser/session/storage/FileEngineSessionStateStorage.kt#L55-L62. Created At is the created_at column of the recently_closed_tabs table. It is read as milliseconds since 1970 UTC and shown as UTC. In Mozilla's android-components source, the action that updates a tab's lastAccess takes System.currentTimeMillis as its default value (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/action/BrowserAction.kt#L390-L394). The HTML report, the TSV and the LAVA database keep the milliseconds. A value of 0 or less is shown blank. No row on the images run holds one. The 0 case was exercised only by a unit test with made-up values. A negative value was not exercised. The column name does not say what the time marks. In the same source the row is built with createdAt = lastAccess (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/feature/recentlyclosed/src/main/java/mozilla/components/feature/recentlyclosed/db/RecentlyClosedTabEntity.kt#L45-L52), and lastAccess is documented there as the last time the tab was selected (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/state/recover/RecoverableTab.kt#L31). The same file gives lastAccess a default of 0 (https://github.com/mozilla-mobile/firefox-android/blob/fe8a71cd70ad5674abe1824fe11dc78372b736c2/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/state/recover/RecoverableTab.kt#L47), so a stored 0 can be that default and is not taken as a time. It is shown blank, not as 1970-01-01. No row on the images run holds a 0. That commit is from June 2024; other app versions were not read. The three files cited do not describe the value as the time the tab was closed or opened. On pixel7a_a14 the one row's Created At is 100.7 seconds after the only history visit places.sqlite holds for the same URL; one row cannot show what the time marks. Browser is the app's package name, so Tor Browser and other browsers built on Firefox for Android are listed too. The databases of every Android user are read, and a row that several copies of one database share is listed once.",
+        "paths": ('*/databases/recently_closed_tabs*',
+                  '*/files/mozac.feature.recentlyclosed/*'),
         "output_types": "standard",
+        "multiline_columns": ["Tab Pages"],
         "artifact_icon": "globe",
         "sample_data": {
-            "pixel7a_a14": "Android 14 | org.mozilla.firefox vc 2016030615 | 1 row",
+            "hickman_a13": "Android 13 | 1 row",
+            "pixel7a_a14": "Android 14 | 1 row",
         },
     }
 }
 
 import datetime
+import json
 import os
 
+from scripts.artifacts.firefox import gecko_rows, tab_pages
 from scripts.artifacts.storagePathViews import android_user, unique_files
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
+from scripts.ilapfuncs import artifact_processor, logfunc
 
 
 def _ms_to_utc(value):
@@ -42,26 +45,34 @@ def _ms_to_utc(value):
 
 @artifact_processor
 def get_firefoxRecentlyClosedTabs(context):
-    data_list = []
-    source_paths = []
-    for file_found in unique_files(context):
-        file_found = str(file_found)
-        if not os.path.basename(file_found) == 'recently_closed_tabs':  # skip -journal and other files
+    pages = {}
+    state_files = []
+    for path in unique_files(context):
+        path = str(path).replace('\\', '/')
+        if '/files/mozac.feature.recentlyclosed/' not in path or not os.path.isfile(path):
             continue
+        try:
+            with open(path, encoding='utf-8') as handle:
+                state = json.load(handle)
+        except (OSError, ValueError) as error:
+            logfunc(f'Firefox: could not read {context.get_relative_path(path)}: {error}')
+            continue
+        relative = context.get_relative_path(path)
+        app = relative.replace('\\', '/').split('/files/')[0].rsplit('/', 1)[-1]
+        pages.setdefault((app, android_user(relative), os.path.basename(path)), '\n'.join(tab_pages(state)))
+        state_files.append(path)
 
-        source_paths.append(file_found)
-        user = android_user(context.get_relative_path(file_found))
-        db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
-        cursor.execute('SELECT created_at, title, url FROM recently_closed_tabs')
-        for created_at, title, url in cursor.fetchall():
-            data_list.append((_ms_to_utc(created_at), title, url, user))
-        db.close()
+    rows, sources = gecko_rows(context, 'recently_closed_tabs',
+                               'SELECT created_at, title, url, uuid FROM recently_closed_tabs')
+    data_list = [(_ms_to_utc(created_at), title, url, pages.get((browser, user, uuid), ''), browser, user)
+                 for created_at, title, url, uuid, browser, user in rows]
 
     data_headers = (
         ('Created At', 'datetime'),
         'Title',
         'URL',
+        'Tab Pages',
+        'Browser',
         'Android User',
     )
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, '\n'.join(sources + state_files)
