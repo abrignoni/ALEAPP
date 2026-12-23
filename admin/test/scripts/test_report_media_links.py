@@ -11,6 +11,7 @@ class ReportMediaLinksTests(unittest.TestCase):
             tag = html_media_tag(f'media/{name}', 'image/svg+xml', '', 'logo')
             self.assertIn(f'<img title="logo"  src="media/{name}"', tag)
             self.assertNotIn('<a ', tag)
+            self.assertTrue(tag.endswith(f'<br>media/{name}'), tag)
 
     def test_the_extension_decides_not_the_stored_type(self):
         for name in ('a.html', 'a.None', 'a'):
@@ -23,10 +24,9 @@ class ReportMediaLinksTests(unittest.TestCase):
                 self.assertNotIn('<', tag)
                 self.assertTrue(tag.startswith(f'media/{name} (not linked'), tag)
 
-    def test_only_a_kml_file_the_tool_wrote_is_linked(self):
-        self.assertIn('<a href="media/a.kml"', html_media_tag(
-            'media/a.kml', 'application/vnd.google-earth.kml+xml', ''))
-        self.assertNotIn('<a ', html_media_tag('media/a.kml', None, ''))
+    def test_kml_is_not_linked_whatever_its_type(self):
+        for mimetype in (None, 'application/vnd.google-earth.kml+xml'):
+            self.assertNotIn('<a ', html_media_tag('media/a.kml', mimetype, ''))
 
     def test_an_unlinked_name_is_escaped(self):
         tag = html_media_tag('media/<b>&.html', None, '')
