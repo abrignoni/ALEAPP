@@ -1,42 +1,49 @@
 __artifacts_v2__ = {
     "galleryvault_vault_files": {
         "name": "GalleryVault - Vault Files",
-        "description": "Reports rebuilt GalleryVault object bytes and stored trailer fields. Status describes "
-                       "the returned rebuilt length after the existing stored-size cap, without verifying "
-                       "content or the parsed check byte.",
+        "description": "Reports rebuilt GalleryVault object bytes, the file name and stored trailer fields. "
+                       "The check byte selects the object layout and is applied during recovery. Status "
+                       "describes the returned rebuilt length after the stored-size cap and does not verify "
+                       "content.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Each vault object is a 2803-byte decoy PNG, followed by the tail of the original file, "
-                 "followed by a trailer bounded by the markers >>tyfs>> and <<tyfs<<. The trailer holds "
-                 "the relocated first 2803 bytes of the original, the original size, a DES-ECB wrapped XOR"
-                 " key and a DES-ECB wrapped JSON block naming the file. Both DES blocks use the "
-                 "hard-coded key 'tianxiaw' documented by S-RM; the relocated block is recovered with "
-                 "keystream[i] = xor_key[i % key length] XOR (i AND 0xFF), which was derived and confirmed"
-                 " against the corpora below. S-RM describes the unwrapped key as 4 bytes. The length of "
-                 "the relocated block is read from the trailer. Recovery is reported per object, and an "
-                 "object whose trailer cannot be parsed or rebuilt still gets a row; a file that cannot be"
-                 " read is logged and gets none. Recovery Status compares the rebuilt length with the "
-                 "stored original size and does not verify content. S-RM reports objects whose encrypted "
-                 "block extends past the trailer, flagged by the check byte. This module reports that byte "
-                 "in Check Byte (as stored) and does not act on it, so that case is not handled. Reference: S-RM, 'Cracking the "
-                 "Vault: Exposing the weaknesses of encrypted apps', "
+        "notes": "Each vault object is a decoy PNG (2803 bytes), followed by the tail of the original "
+                 "file, followed by a trailer bounded by the markers >>tyfs>> and <<tyfs<<. The trailer "
+                 "holds the relocated first bytes of the original, the original size, a DES-ECB wrapped "
+                 "XOR key, a DES-ECB wrapped JSON block naming the file, and a check byte. Both DES blocks "
+                 "use the hard-coded key 'tianxiaw' (S-RM); S-RM describes the unwrapped key as 4 bytes. "
+                 "The XOR keystream is xor_key[i mod key length] XOR (i AND 0xFF). The check byte selects "
+                 "the layout: when it is zero the relocated block alone is XOR encrypted and the tail is "
+                 "stored in clear; when it is nonzero the relocated block and the tail form one continuous "
+                 "XOR stream. Both layouts are recovered; any nonzero check byte is treated as set. "
+                 "On the hc_pixel8pro extraction all 27 objects (13 with check byte 0, 14 with check "
+                 "byte 1) rebuilt to exactly their stored size; 26 carried a recognized image or video "
+                 "signature (13 PNG, 9 JPEG, 4 MP4) and one was typed from its file name, and content "
+                 "was not otherwise verified. The check-byte-1 set is 13 thumbnails and one full file. "
+                 "A thumbnail object (name ending _t) carries "
+                 "no name of its own; it shares the UUID of its full-size object and its Original File Name "
+                 "is filled from that object. Object Role is Thumbnail for a _t object and File otherwise; "
+                 "a File can carry either check byte. The length of the relocated block is read from the "
+                 "trailer. An object whose trailer cannot be parsed or rebuilt still gets a row; a file "
+                 "that cannot be read is logged and gets none. Recovery Status compares the rebuilt length "
+                 "with the stored original size after the helper caps output to that size, distinguishing "
+                 "no nonempty rebuilt bytes from a length equal to or shorter than the stored size; equal "
+                 "length does not prove content integrity. Check Byte (as stored) reports the stored byte. "
+                 "Reference: S-RM, 'Cracking the Vault: Exposing the weaknesses of encrypted apps', "
                  "https://www.s-rminform.com/latest-thinking/cracking-the-vault-exposing-the-weaknesses-of-encrypted-apps"
-                 " Status wording distinguishes no nonempty rebuilt bytes from a returned rebuilt length "
-                 "equal to or shorter than the stored size. The recovery helper slices output to the "
-                 "stored size before this comparison; equal length does not prove content integrity or "
-                 "that no truncation occurred. The existing non-object status, decryption, recovery bytes,"
-                 " format fallback, admission, source and dates are unchanged. The parsed check byte "
-                 "is reported as stored and not otherwise used; its layout implications remain unresolved. Original contribution "
-                 "credited to Alexis Brignoni and Claude; cited S-RM research and historical sample claims"
-                 " retained, not newly verified.",
+                 " Original contribution credited to @AlexisBrignoni and Claude.",
         "paths": ('*/.galleryvault_*/files/*/*',),
         "output_types": "standard",
         "artifact_icon": "lock",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 27 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 27 rows (same device as hc_pixel8pro_a17)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 27 rows (13 check byte 0, 14 check byte 1; all rebuilt to stored size)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 4 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 1 row",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 2 rows",
             "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 2 rows",
         },
     },
@@ -46,17 +53,33 @@ __artifacts_v2__ = {
                        "the path each file was taken from",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "The file_v1 table can be empty while encrypted objects remain on external "
-                 "storage; compare against the GalleryVault - Vault Files artifact."
-                 " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user.",
-        "paths": ('*/com.thinkyeah.galleryvault/databases/galleryvault.db*',),
+                 "storage; compare against the GalleryVault - Vault Files artifact. Rows are read "
+                 "both from the app's galleryvault.db (Store: App database) and from the decoded "
+                 "gv_db.dat backup on shared storage (Store: Vault backup); a row whose reported "
+                 "columns are identical in both is listed once with both stores named. The backup can "
+                 "retain rows after the "
+                 "live database has been emptied: on the "
+                 "hc_pixel8pro extraction the live database held no file_v1 rows and the backup "
+                 "supplied 14 (why the live database was empty was not established). Android User is "
+                 "read from the path of the database the row came from: data/data is user 0, "
+                 "data/user/<n> and data/media/<n> are user <n>; it is blank when the path names no "
+                 "user.",
+        "paths": (
+            '*/com.thinkyeah.galleryvault/databases/galleryvault.db*',
+            '*/.galleryvault_*/backup/gv_db.dat*',
+        ),
         "output_types": "standard",
         "artifact_icon": "eye-off",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 14 rows (Vault backup; live empty)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 14 rows (Vault backup; live empty)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 2 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 1 row",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 1 row",
             "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 2 rows",
         },
     },
@@ -65,51 +88,78 @@ __artifacts_v2__ = {
         "description": "GalleryVault folders, their child counts and creation times",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "The folder type labels come from the names the app gives its own default "
-                 "folders in this table; a type of 0 matched no default folder name and is "
-                 "labelled 'User created', a reading that is not sourced. A column the store "
-                 "version does not have is reported empty; the pixel3_a12 store has no "
-                 "child_folder_count column."
-                 " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user.",
-        "paths": ('*/com.thinkyeah.galleryvault/databases/galleryvault.db*',),
+        "notes": "The folder type labels are the names the app gives its own default folders, read "
+                 "from the name column of this table: -4 Private Notes, -3 Private Recordings, -2 "
+                 "Private Contacts, -1 Recycle Bin, 1 From Share, 2 From Download, 3 From Camera, 4 "
+                 "From Restore, 5 New Added; the -4, -3, -2 and 5 labels were seen only on the "
+                 "hc_pixel8pro extraction. A folder whose type is 0 is none of the app's named "
+                 "default types and is labelled 'User created'; some type-0 folder names recur "
+                 "across unrelated images, so this label is not sourced and does not establish that "
+                 "the folder was created by the user. Profile ID is the folder's profile_id as stored; "
+                 "GalleryVault records a profile_id per folder and what distinguishes its profiles "
+                 "was not sourced. A column the store version does not have is reported empty; the "
+                 "pixel3_a12 store has no child_folder_count column. Rows are read both from "
+                 "galleryvault.db (Store: App database) and the decoded gv_db.dat backup (Store: "
+                 "Vault backup); a row whose reported columns are identical in both is listed once with both stores "
+                 "named, and on the hc_pixel8pro extraction all 23 folders came from the backup "
+                 "because the live database was empty. Android User is read from the path of the "
+                 "database the row came from: data/data is user 0, data/user/<n> and data/media/<n> "
+                 "are user <n>; it is blank when the path names no user.",
+        "paths": (
+            '*/com.thinkyeah.galleryvault/databases/galleryvault.db*',
+            '*/.galleryvault_*/backup/gv_db.dat*',
+        ),
         "output_types": "standard",
         "artifact_icon": "folder",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows",
-            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 15 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 23 rows (Vault backup; live empty)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 23 rows (Vault backup; live empty)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 15 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 14 rows",
             "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 14 rows",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 15 rows",
         },
     },
     "galleryvault_break_in_reports": {
         "name": "GalleryVault - Break-in Reports",
-        "description": "Selected break_in_report rows from galleryvault.db, including stored "
-                       "wrongly_attempt_code and is_new values and an optional reference to the file named by "
-                       "photo_path.",
+        "description": "break_in_report rows from GalleryVault, including stored wrongly_attempt_code "
+                       "and is_new values and the image named by photo_path, rendered inline.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "One row per selected break_in_report query result, ordered by timestamp within each "
-                 "selected galleryvault.db; all returned occurrences are retained. wrongly_attempt_code "
-                 "(as stored) and is_new (as stored) retain their selected values and types without "
-                 "establishing an entered-code, unread, attempt, or user-action meaning. Timestamp retains"
-                 " the existing conversion and blank policy. Photo is the existing optional media "
-                 "reference resolved from photo_path. The historically recorded hc_pixel8pro_a17 and "
-                 "pixel7a_a14 samples each had zero rows; those observations are not fresh measurements or"
-                 " positive event/photo coverage. A row does not establish who operated the app or what "
-                 "caused its creation. Android User names the user whose database a row came from. "
-                 "Alias-state equivalence, locking_type, location fields, and other app meanings "
-                 "require separate review. Original contribution credited to @AlexisBrignoni and Claude."
-                 " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user.",
-        "paths": ('*/com.thinkyeah.galleryvault/databases/galleryvault.db*',),
+        "notes": "One row per break_in_report result, ordered by timestamp within each store. Rows are "
+                 "read both from galleryvault.db (Store: App database) and the decoded gv_db.dat backup "
+                 "(Store: Vault backup); a row whose reported columns are identical in both is listed once with both stores "
+                 "named. On the hc_pixel8pro extraction the live database held no break_in_report rows "
+                 "and the backup supplied 4. Photo is the image named by photo_path, written to the "
+                 "BreakInReports folder on shared storage; it is resolved by file name against the "
+                 "collected images and rendered inline, and on the hc_pixel8pro extraction all 4 "
+                 "resolved. wrongly_attempt_code (as stored) and is_new (as stored) keep their stored "
+                 "values and types; what they record (an entered code, an unread flag, an attempt count, "
+                 "a user action) was not sourced. Timestamp keeps the existing conversion and blank "
+                 "policy. A row does not establish who operated the app or what caused the report. "
+                 "locking_type, the location fields and other app meanings require separate review. "
+                 "Android User is read from the path of the database the row came from: data/data is "
+                 "user 0, data/user/<n> and data/media/<n> are user <n>; it is blank when the path names "
+                 "no user. Original contribution credited to @AlexisBrignoni and Claude.",
+        "paths": (
+            '*/com.thinkyeah.galleryvault/databases/galleryvault.db*',
+            '*/.galleryvault_*/backup/gv_db.dat*',
+            '*/.galleryvault_*/BreakInReports/*',
+        ),
         "output_types": "standard",
         "artifact_icon": "user-x",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 4 rows (Vault backup; 4 photos resolved)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 4 rows (Vault backup; 4 photos resolved)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 0 rows",
             "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 0 rows",
         },
     },
@@ -119,7 +169,7 @@ __artifacts_v2__ = {
                        "time written in each file name",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "File names follow PS_YYYYMMDD_HHMMSS. The time in the file name carries no "
@@ -134,8 +184,9 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "camera",
         "sample_data": {
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 4 rows",
             "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 4 rows",
-            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | no vault folder present",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | no BreakInReports images present, 0 rows",
         },
     },
     "galleryvault_locked_apps": {
@@ -193,39 +244,66 @@ __artifacts_v2__ = {
     },
     "galleryvault_browser_urls": {
         "name": "GalleryVault - Browser Start Pages",
-        "description": "Entries in the web_url table used by the built-in browser start page",
+        "description": "Entries in the web_url table backing the built-in browser start page that carry "
+                       "a nonzero visit count or last visit time.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Visit Count and the timestamps are reported as stored. Whether the table holds "
-                 "entries the app ships with was not sourced, so a row is not by itself evidence "
-                 "that the page was opened on the device."
-                 " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user.",
-        "paths": ('*/com.thinkyeah.galleryvault/databases/galleryvault.db*',),
+        "notes": "Rows where both visit_count and last_visit_time_utc are zero are excluded, so a "
+                 "reported row has a nonzero visit count or last visit time. Visit Count is reported as "
+                 "stored; the Last Visit and Create times are converted from epoch milliseconds to UTC. "
+                 "Whether a reported row means the page was opened on the device was not sourced. On the "
+                 "tested images every web_url entry carried a zero visit count and a zero last visit time "
+                 "(8 on pixel7a_a14, 8 on hickman_a13 and 8 in the hc_pixel8pro backup), so after the "
+                 "filter no image produced a row. Rows are read both "
+                 "from galleryvault.db (Store: App database) and the decoded gv_db.dat backup (Store: "
+                 "Vault backup). Android User is read from the path of the database the row came from: "
+                 "data/data is user 0, data/user/<n> and data/media/<n> are user <n>; it is blank when "
+                 "the path names no user.",
+        "paths": (
+            '*/com.thinkyeah.galleryvault/databases/galleryvault.db*',
+            '*/.galleryvault_*/backup/gv_db.dat*',
+        ),
         "output_types": "standard",
         "artifact_icon": "bookmark",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows",
-            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 8 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 0 rows (8 web_url entries, all zero visit count and time, excluded)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows (8 web_url entries, all zero visit count and time, excluded)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 0 rows (8 web_url entries, all zero visit count and time, excluded)",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 0 rows (8 web_url entries, all zero visit count and time, excluded)",
         },
     },
     "galleryvault_downloads": {
         "name": "GalleryVault - Downloads",
-        "description": "Rows of the download_task table in galleryvault.db: begin and end time, name, URLs, local path, sizes, state and error code as stored. No tested image held a row.",
+        "description": "Rows of the download_task table: begin and end time, name, URLs, local path, sizes, state and error code as stored.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "A column the store version does not have is reported empty."
-                 " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user.",
-        "paths": ('*/com.thinkyeah.galleryvault/databases/galleryvault.db*',),
+        "notes": "A column the store version does not have is reported empty. What state and error_code "
+                 "encode was not sourced. Rows are read both from galleryvault.db (Store: App database) "
+                 "and the decoded gv_db.dat backup (Store: Vault backup); a row whose reported columns are identical in both "
+                 "is listed once with both stores named. On the hc_pixel8pro extraction the live "
+                 "database held no download_task rows and the backup supplied 1. Android User is read "
+                 "from the path of the database the row came from: data/data is user 0, data/user/<n> "
+                 "and data/media/<n> are user <n>; it is blank when the path names no user.",
+        "paths": (
+            '*/com.thinkyeah.galleryvault/databases/galleryvault.db*',
+            '*/.galleryvault_*/backup/gv_db.dat*',
+        ),
         "output_types": "standard",
         "artifact_icon": "download",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 1 row (Vault backup; live empty)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 1 row (Vault backup; live empty)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 0 rows",
             "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 0 rows",
         },
     },
@@ -252,20 +330,34 @@ __artifacts_v2__ = {
     },
     "galleryvault_recycle_bin": {
         "name": "GalleryVault - Recycle Bin",
-        "description": "Rows of the recycle_bin_v1 table in galleryvault.db joined to file_v1: "
+        "description": "Rows of the recycle_bin_v1 table joined to file_v1: "
                        "the delete_time value and the file's name, original path, MIME type "
-                       "and size. No tested image held a row.",
+                       "and size.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user.",
-        "paths": ('*/com.thinkyeah.galleryvault/databases/galleryvault.db*',),
+        "notes": "Rows are read both from galleryvault.db (Store: App database) and the decoded "
+                 "gv_db.dat backup (Store: Vault backup); a row whose reported columns are identical in both is listed "
+                 "once with both stores named. On the hc_pixel8pro extraction the live database held "
+                 "no recycle_bin_v1 rows and the backup supplied 1 recycle_bin_v1 row, joined to a "
+                 "file_v1 row with an image MIME type and a DCIM original path. Android User is read "
+                 "from the path of the "
+                 "database the row came from: data/data is user 0, data/user/<n> and data/media/<n> "
+                 "are user <n>; it is blank when the path names no user.",
+        "paths": (
+            '*/com.thinkyeah.galleryvault/databases/galleryvault.db*',
+            '*/.galleryvault_*/backup/gv_db.dat*',
+        ),
         "output_types": "standard",
         "artifact_icon": "trash-2",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 1 row (Vault backup; live empty)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 1 row (Vault backup; live empty)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 0 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 0 rows",
             "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 0 rows",
         },
     },
@@ -276,24 +368,22 @@ __artifacts_v2__ = {
                        "databases folder: action time, action type value and file path.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Two copies of file_action_log.db are read: the one in the backup folder of "
-                 "the vault on shared storage (Store: Vault backup) and the one in the app's own "
-                 "databases folder (Store: App database). Every row of both is reported, so a row "
-                 "present in both appears twice, once per store. On pixel7a_a14 the backup holds "
-                 "2 rows and the app database 4, the 2 backup rows among them; hc_pixel8pro_a17 "
-                 "has no app database copy, and why was not established. The "
-                 "file_action_log.db.tmp beside the backup is not read. On pixel7a_a14 it is "
-                 "byte-identical to the app database copy, and on hc_pixel8pro_a17 to the backup "
-                 "copy; on another image it could differ, and its rows would not be reported. Android User is read from the "
-                 "path of the database the row came from: data/data is user 0, data/user/<n> and "
-                 "data/media/<n> are user <n>, and it is blank when the path names no user. "
-                 "Reading more than one user's copy was tested on synthetic databases and on a "
-                 "two-user input built from pixel7a_a14, which gave 12 rows, 6 for each user. "
-                 "Neither pixel7a_a14 nor hc_pixel8pro_a17 holds the vault under more than one "
-                 "user.",
+        "notes": "Two copies of file_action_log.db are read: the one in the backup folder of the "
+                 "vault on shared storage (Store: Vault backup) and the one in the app's own databases "
+                 "folder (Store: App database). A row whose reported columns are identical in both is listed once with both "
+                 "stores named. On pixel7a_a14 the backup holds 2 rows and the app database 4, the 2 "
+                 "backup rows among them, so 4 rows are reported: 2 as 'App database; Vault backup' and "
+                 "2 as 'App database'. hc_pixel8pro has no app database copy, so its 3 rows are 'Vault "
+                 "backup' (why the app copy was absent was not established). The file_action_log.db.tmp "
+                 "beside the backup is not read. Android User is read from the path of the database the "
+                 "row came from: data/data is user 0, data/user/<n> and data/media/<n> are user <n>, "
+                 "and it is blank when the path names no user. The per-store dedup is exercised on real "
+                 "data (pixel7a_a14: 2 rows held in both stores). Reading more than one Android user's "
+                 "copy is exercised only by the module's unit tests on synthetic databases, since no "
+                 "tested extraction holds the vault under more than one user.",
         "paths": (
             '*/.galleryvault_*/backup/file_action_log.db*',
             '*/com.thinkyeah.galleryvault/databases/file_action_log.db*',
@@ -301,8 +391,12 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "list",
         "sample_data": {
-            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 3 rows",
-            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 6 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 3 rows (Vault backup)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 3 rows (Vault backup)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 4 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 2 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 2 rows",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 4 rows (2 in both stores, 2 app database only)",
         },
     },
     "galleryvault_preferences": {
@@ -313,7 +407,7 @@ __artifacts_v2__ = {
         ),
         "author": "@segumarc, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-13",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": (
@@ -326,7 +420,14 @@ __artifacts_v2__ = {
             "ActiveTimeMS among them, are converted as Unix milliseconds; that unit was not "
             "sourced for each key. A LockPin of 72 "
             "hexadecimal characters is split into its first 40 characters and the remaining "
-            "32, which S-RM describes as a SHA1 followed by an MD5 of the PIN. "
+            "32, which S-RM describes as a SHA1 followed by an MD5 of the PIN (source-verified, not "
+            "confirmed against the vendor page here). A Recovered PIN "
+            "row is added when a numeric PIN of up to six digits, leading zeros included, matches both "
+            "stored hashes. When none matches the value is empty and the row is dropped, so the report "
+            "carries no Recovered PIN row rather than a blank one. The PIN recovered on hickman_a13, "
+            "pixel3_a11, pixel3_a12 and pixel7a_a14; the value is not reproduced here. A preference "
+            "with an empty value, including a time stored as zero, is dropped, so the report lists only "
+            "the preferences that carry a non-empty value. "
             "Icon Disguise Enabled and Calculator Disguise Shortcut ID are reported from the "
             "corresponding preference keys as stored. Last Android ID is the value used "
             "elsewhere in this parser "
@@ -345,6 +446,14 @@ __artifacts_v2__ = {
         ),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "key",
+        "sample_data": {
+            "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | 5 rows (no recoverable PIN row; no LockPin value to test)",
+            "hc_pixel8pro_a17": "Android 17 | com.thinkyeah.galleryvault vc 406018 | 5 rows (no recoverable PIN row; no LockPin value to test)",
+            "hickman_a13": "Android 13 | com.thinkyeah.galleryvault | 18 rows (PIN recovered)",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 19 rows (PIN recovered)",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 18 rows (PIN recovered)",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault vc 40309 | 18 rows (PIN recovered)",
+        },
     },
     "galleryvault_account_profile": {
         "name": "GalleryVault - Account Profile",
@@ -354,7 +463,7 @@ __artifacts_v2__ = {
         ),
         "author": "@segumarc, @AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-13",
-        "last_update_date": "2026-09-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": (
@@ -371,9 +480,9 @@ __artifacts_v2__ = {
             "android_id rather than another user's. The Android User column is read from the "
             "path above the package directory: data/data is user 0, and data/user/N and "
             "data_mirror/data_ce/<volume>/N are user N; it is blank where the path shows none "
-            "of these. A row is one decrypted field, so each account contributes eight rows, "
-            "and Account Token is the token field of the decrypted AccountInfo where present. "
-            "A container holding only one of the two files is skipped, since it cannot be "
+            "of these. A row is one decrypted field, so each account contributes seven rows. "
+            "The token field of the decrypted AccountInfo is a sign-in credential and is not "
+            "reported. A container holding only one of the two files is skipped, since it cannot be "
             "decrypted. Every AccountProfile.xml and Kidd.xml that produced a row is named in "
             "the source path. The single-container decryption is proven on the corpora below; "
             "the two-user pairing was exercised on a constructed two-container input built "
@@ -387,8 +496,8 @@ __artifacts_v2__ = {
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
-            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 8 rows",
-            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 8 rows",
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 7 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | 7 rows",
             "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault | "
                            "Kidd.xml only, no AccountProfile.xml, 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.thinkyeah.galleryvault | "
@@ -405,7 +514,7 @@ __artifacts_v2__ = {
         ),
         "author": "@segumarc, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": (
@@ -419,13 +528,18 @@ __artifacts_v2__ = {
         "paths": ('*/com.thinkyeah.galleryvault/databases/cloud_cache.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "cloud",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 14 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+        },
     },
     "galleryvault_cloud_folders": {
         "name": "GalleryVault - Cloud Folders",
         "description": "Rows of the cloud_folders table in the app's local cloud_cache.db, with parent paths resolved from the same table",
         "author": "@segumarc, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Rows are the cloud_folders table entries with parent paths resolved from the "
@@ -434,6 +548,11 @@ __artifacts_v2__ = {
         "paths": ('*/com.thinkyeah.galleryvault/databases/cloud_cache.db*',),
         "output_types": "standard",
         "artifact_icon": "folder",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 10 rows",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+        },
     },
     "galleryvault_cloud_files": {
         "name": "GalleryVault - Cloud Files",
@@ -443,7 +562,7 @@ __artifacts_v2__ = {
         ),
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": (
@@ -454,14 +573,20 @@ __artifacts_v2__ = {
             "user-action or ownership meaning is established. Each cloud_cache.db is read once per app data "
             "directory (duplicate storage views of one file are collapsed), and folder paths are"
             " resolved within the database each row came from. Reading more than one database "
-            "was tested on synthetic databases only. Positive real cloud_files coverage has not been "
-            "established. Original contribution credited to @segumarc. Other original module research"
+            "was tested on synthetic databases only. pixel3_a11 holds one cloud_files row "
+            "(is_complete 1); no other tested image carries a cloud_cache.db. Original "
+            "contribution credited to @segumarc. Other original module research"
             " credits are preserved."
                  " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user."
         ),
         "paths": ('*/com.thinkyeah.galleryvault/databases/cloud_cache.db*',),
         "output_types": "standard",
         "artifact_icon": "cloud",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 1 row",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+        },
     },
     "galleryvault_cloud_change_history": {
         "name": "GalleryVault - Cloud Change History",
@@ -471,20 +596,26 @@ __artifacts_v2__ = {
         ),
         "author": "@segumarc, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": (
             "Change Action Value is presented as the raw numeric code recorded by the "
             "app; the meaning of the codes was not sourced. Entry Type shows 1 as 'Folder' "
-            "and 2 as 'File'; no tested image is recorded for that reading. Entry Name is "
-            "blank when no row in "
+            "and 2 as 'File'; on pixel3_a11 all 12 Entry Names resolved, the 10 Folder rows to "
+            "cloud_folders names and the 2 File rows to a cloud_files name, consistent with that "
+            "reading. Entry Name is blank when no row in "
             "cloud_files or cloud_folders in the same cloud_cache.db carries the entry's uuid."
                  " Android User is read from the path of the database the row came from: data/data is user 0 and data/user/<n> is user <n>; it is blank when the path names no user."
         ),
         "paths": ('*/com.thinkyeah.galleryvault/databases/cloud_cache.db*',),
         "output_types": "standard",
         "artifact_icon": "list",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 12 rows (10 Folder, 2 File)",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+        },
     },
     "galleryvault_cloud_upload_tasks": {
         "name": "GalleryVault - Cloud Upload Tasks",
@@ -494,7 +625,7 @@ __artifacts_v2__ = {
         ),
         "author": "@segumarc, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-11-12",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": (
@@ -506,14 +637,21 @@ __artifacts_v2__ = {
         "paths": ('*/com.thinkyeah.galleryvault/databases/cloud_cache.db*',),
         "output_types": "standard",
         "artifact_icon": "upload-cloud",
+        "sample_data": {
+            "pixel3_a11": "Android 11 | com.thinkyeah.galleryvault | 0 rows (cloud_file_upload_tasks empty)",
+            "pixel3_a12": "Android 12 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+            "pixel7a_a14": "Android 14 | com.thinkyeah.galleryvault | cloud_cache.db not present",
+        },
     },
 }
 
+import hashlib
 import json
 import mimetypes
 import os
 import re
 import struct
+import tempfile
 import xml.etree.ElementTree as ET
 
 from Crypto.Cipher import DES
@@ -538,12 +676,16 @@ END_MARKER = b'<<tyfs<<'
 
 # Labels taken from the names the app gives its own default folders in folder_v1.
 FOLDER_TYPES = {
+    -4: 'Private Notes',
+    -3: 'Private Recordings',
+    -2: 'Private Contacts',
     -1: 'Recycle Bin',
     0: 'User created',
     1: 'From Share',
     2: 'From Download',
     3: 'From Camera',
     4: 'From Restore',
+    5: 'New Added',
 }
 
 BREAK_IN_NAME = re.compile(r'PS_(\d{8})_(\d{6})')
@@ -634,13 +776,32 @@ def _parse_vault_object(raw):
 
 
 def _recover_vault_file(raw, parsed):
-    """Rebuild the original bytes of a vault object, or return None."""
+    """Rebuild the original bytes of a vault object, or return None.
+
+    Two layouts are distinguished by the trailer check byte. With the check byte
+    clear, only the relocated first block is XOR encrypted and the rest of the
+    original is stored in clear after the decoy. With the check byte set, the whole
+    object (relocated block and tail together) is XOR encrypted under one continuous
+    keystream. The second layout was derived and confirmed on the corpora below: on
+    hc_pixel8pro it rebuilt the PNG end marker on all 13 thumbnail objects and the
+    gv_db.dat backup to a SQLite file that passed an integrity check, while the
+    clear-tail form did not; the clear-tail form in turn rebuilt the JPEG and MP4
+    full-size objects, which the whole-object form did not. S-RM flags this case with
+    the check byte but does not give the layout.
+    """
     xor_key = _unpad(_des_decrypt(parsed['wrapped_key']))
     if not xor_key:
         return None
     block = parsed['encrypted_block']
-    head = bytes(block[i] ^ xor_key[i % len(xor_key)] ^ (i & 0xFF) for i in range(len(block)))
-    recovered = head + raw[parsed['block_len']:parsed['marker_offset']]
+    tail = raw[parsed['block_len']:parsed['marker_offset']]
+    if parsed['check_byte']:
+        payload = block + tail
+        recovered = bytes(payload[i] ^ xor_key[i % len(xor_key)] ^ (i & 0xFF)
+                          for i in range(len(payload)))
+    else:
+        head = bytes(block[i] ^ xor_key[i % len(xor_key)] ^ (i & 0xFF)
+                     for i in range(len(block)))
+        recovered = head + tail
     return recovered[:parsed['original_size']]
 
 
@@ -700,6 +861,113 @@ def _galleryvault_dbs(files_found):
     exact-suffix test never returns a -wal/-shm/-journal sidecar."""
     return sorted(str(f) for f in files_found
                   if str(f).endswith('galleryvault.db'))
+
+
+def _decode_backup_db(path):
+    """Decode the gv_db.dat backup, a vault object wrapping galleryvault.db, to a
+    temporary SQLite file, or return None. The bytes are rebuilt in memory and written
+    to a tempfile this module owns; no evidence file is opened for writing."""
+    try:
+        with open(path, 'rb') as backup:
+            raw = backup.read()
+    except OSError as error:
+        logfunc(f'GalleryVault: could not read backup {path}: {error}')
+        return None
+    parsed = _parse_vault_object(raw)
+    if parsed is None:
+        logfunc(f'GalleryVault: backup {path} is not a readable vault object; skipped')
+        return None
+    data = _recover_vault_file(raw, parsed)
+    if not data or data[:16] != b'SQLite format 3\x00':
+        logfunc(f'GalleryVault: backup {path} did not rebuild to a SQLite database; skipped')
+        return None
+    handle, temp_path = tempfile.mkstemp(prefix='gv_backup_', suffix='.db')
+    with os.fdopen(handle, 'wb') as temp:
+        temp.write(data)
+    return temp_path
+
+
+def _galleryvault_db_sources(context):
+    """Ordered (display path, read path, store label, is temp) for every galleryvault.db
+    and every decoded gv_db.dat backup. Live databases come first so a row held by both a
+    live database and the backup is labelled 'App database; Vault backup'. The backup sits
+    on shared storage at .galleryvault_<id>/backup/gv_db.dat and holds a copy of the vault
+    database, which can retain rows after the live database has been emptied."""
+    files = unique_files(context)
+    sources = [(path, path, 'App database', False) for path in _galleryvault_dbs(files)]
+    backups = sorted(str(f) for f in files
+                     if str(f).replace('\\', '/').endswith('/backup/gv_db.dat'))
+    for path in backups:
+        decoded = _decode_backup_db(path)
+        if decoded:
+            sources.append((path, decoded, 'Vault backup', True))
+    return sources
+
+
+def _merge_rows(items):
+    """Collapse (user, store, record) items so an identical (user, record) seen in more
+    than one store is one row with the store names joined, preserving first-seen order."""
+    seen = {}
+    out = []
+    for user, store, record in items:
+        key = (user, tuple(record))
+        if key in seen:
+            index = seen[key]
+            if store not in out[index][1].split('; '):
+                out[index] = (user, f'{out[index][1]}; {store}', record)
+        else:
+            seen[key] = len(out)
+            out.append((user, store, record))
+    return out
+
+
+def _cleanup_sources(sources):
+    """Remove the temporary backup databases decoded for this run."""
+    for _display, read_path, _store, is_temp in sources:
+        if is_temp:
+            try:
+                os.unlink(read_path)
+            except OSError:
+                pass
+
+
+def _merged_db_rows(context, sources, table, query, drift=False):
+    """(user, store, record) for the query across every source in sources, with identical
+    rows from more than one store merged. query may be a string or a callable taking the
+    read path and returning the query, for a statement that varies with the store's schema.
+    Any temporary backup databases are removed after the rows are read."""
+    try:
+        items = []
+        for display, read_path, store, _temp in sources:
+            user = _store_user(context, display)
+            if callable(query):
+                db_query = query(read_path)
+            else:
+                db_query = null_absent_columns(read_path, query) if drift else query
+            for record in _query(read_path, table, db_query):
+                items.append((user, store, record))
+        return _merge_rows(items)
+    finally:
+        _cleanup_sources(sources)
+
+
+def _recover_numeric_pin(sha1_hex, md5_hex, max_length=6):
+    """Return the numeric PIN whose SHA1 and MD5 match the stored halves, or ''. The halves
+    are an unsalted SHA1 and MD5 of the PIN digits (S-RM), so a short numeric PIN can be
+    recovered by trial. Numeric PINs up to max_length digits are tried, leading zeros
+    included; a longer or non-numeric PIN is not attempted and returns ''."""
+    if not sha1_hex or not md5_hex:
+        return ''
+    sha1_hex = sha1_hex.lower()
+    md5_hex = md5_hex.lower()
+    for length in range(1, max_length + 1):
+        for number in range(10 ** length):
+            candidate = f'{number:0{length}d}'
+            encoded = candidate.encode()
+            if (hashlib.md5(encoded).hexdigest() == md5_hex
+                    and hashlib.sha1(encoded).hexdigest() == sha1_hex):
+                return candidate
+    return ''
 
 
 # The Android user of a shared storage path: data/media/<n> and its
@@ -843,12 +1111,17 @@ def galleryvault_vault_files(context):
     files_found = context.get_files_found()
     data_list = []
     source_path = ''
+    # A thumbnail object (<uuid>_t) carries no name of its own; it shares the UUID
+    # of the full-size object (<uuid>), whose name is filled in once both are read.
+    name_by_uuid = {}
+    thumbnail_rows = []
 
     for file_found in files_found:
         file_found = str(file_found)
         if not os.path.isfile(file_found):
             continue
         source_path = os.path.dirname(file_found)
+        user = _store_user(context, file_found)
         try:
             with open(file_found, 'rb') as vault_object:
                 raw = vault_object.read()
@@ -857,11 +1130,13 @@ def galleryvault_vault_files(context):
             continue
 
         parsed = _parse_vault_object(raw)
-        uuid = os.path.basename(file_found)
-        is_thumbnail = uuid.endswith('_t')
+        basename = os.path.basename(file_found)
+        is_thumbnail = basename.endswith('_t')
+        object_uuid = basename[:-2] if is_thumbnail else basename
         if parsed is None:
-            data_list.append(('', '', '', 'Not a GalleryVault object', '', '', '', '',
-                              uuid, context.get_relative_path(file_found), '', ''))
+            data_list.append(['', user, '', '', 'Not a GalleryVault object', '', '',
+                              '', '', object_uuid, context.get_relative_path(file_found),
+                              '', ''])
             continue
 
         metadata = parsed['metadata']
@@ -875,28 +1150,39 @@ def galleryvault_vault_files(context):
                 status = 'Rebuilt length equals stored size (capped to stored size; content not verified)'
             else:
                 status = f'Rebuilt length {len(recovered)} of {parsed["original_size"]} bytes (capped to stored size; content not verified)'
-            name = metadata.get('name') or f'{uuid}.{extension or "bin"}'
+            name = metadata.get('name') or f'{object_uuid}.{extension or "bin"}'
             if mime:
                 media = check_in_embedded_media(file_found, recovered, name,
                                                 force_type=mime, force_extension=extension) or ''
 
-        data_list.append((
+        object_name = metadata.get('name', '')
+        if object_name and not is_thumbnail:
+            name_by_uuid[object_uuid] = object_name
+        row = [
             _ms(metadata.get('create_time_utc')),
-            metadata.get('name', ''),
+            user,
+            object_name,
             media,
             status,
             kind,
             'Thumbnail' if is_thumbnail else 'File',
             parsed['original_size'],
             metadata.get('email', ''),
-            metadata.get('uuid', ''),
+            metadata.get('uuid', '') or object_uuid,
             context.get_relative_path(file_found),
             parsed['version'],
             parsed['check_byte'],
-        ))
+        ]
+        if is_thumbnail and not object_name:
+            thumbnail_rows.append((row, object_uuid))
+        data_list.append(row)
+
+    for row, object_uuid in thumbnail_rows:
+        row[2] = name_by_uuid.get(object_uuid, '')
 
     data_headers = (
         ('Create Time', 'datetime'),
+        'Android User',
         'Original File Name',
         ('Recovered File', 'media'),
         'Recovery Status',
@@ -914,16 +1200,15 @@ def galleryvault_vault_files(context):
 
 @artifact_processor
 def galleryvault_hidden_files(context):
-    source_paths = _galleryvault_dbs(unique_files(context))
+    sources = _galleryvault_db_sources(context)
     data_list = []
-    # The query is built per database: each Android user's copy can carry a
-    # different schema generation, so delete_state is resolved per store.
-    for source_path in source_paths:
-        user = _store_user(context, source_path)
-        columns = _columns(source_path, 'file_v1')
-        delete_state = 'file_v1.delete_state' if 'delete_state' in columns else "''"
 
-        query = f'''
+    def build_query(read_path):
+        # Each store can carry a different schema generation, so delete_state is
+        # resolved per store rather than assumed present.
+        columns = _columns(read_path, 'file_v1')
+        delete_state = 'file_v1.delete_state' if 'delete_state' in columns else "''"
+        return f'''
         SELECT file_v1.added_time_utc, file_v1.file_last_modified_time_utc, file_v1.name,
                folder_v1.name, file_v1.original_path, file_v1.mime_type, file_v1.file_size,
                file_v1.image_width, file_v1.image_height, file_v1.video_duration,
@@ -933,18 +1218,20 @@ def galleryvault_hidden_files(context):
         LEFT JOIN folder_v1 ON file_v1.folder_id = folder_v1._id
         ORDER BY file_v1.added_time_utc
         '''
-        for record in _query(source_path, 'file_v1', query):
-            dimensions = f'{record[7]} x {record[8]}' if record[7] or record[8] else ''
-            data_list.append((
-                _ms(record[0]), _ms(record[1]), user, record[2], record[3], record[4],
-                record[5], record[6], dimensions, record[9], record[10], record[11],
-                record[12], record[13], record[14], record[15], record[16],
-            ))
+
+    for user, store, record in _merged_db_rows(context, sources, 'file_v1', build_query):
+        dimensions = f'{record[7]} x {record[8]}' if record[7] or record[8] else ''
+        data_list.append((
+            _ms(record[0]), _ms(record[1]), user, store, record[2], record[3], record[4],
+            record[5], record[6], dimensions, record[9], record[10], record[11],
+            record[12], record[13], record[14], record[15], record[16],
+        ))
 
     data_headers = (
         ('Added Time', 'datetime'),
         ('File Last Modified Time', 'datetime'),
         'Android User',
+        'Store',
         'File Name',
         'Folder',
         'Original Path',
@@ -960,30 +1247,32 @@ def galleryvault_hidden_files(context):
         'UUID',
         'Source',
     )
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, '\n'.join(s[0] for s in sources)
 
 
 @artifact_processor
 def galleryvault_folders(context):
-    source_paths = _galleryvault_dbs(unique_files(context))
+    sources = _galleryvault_db_sources(context)
     data_list = []
     query = '''
     SELECT create_time_utc, name, folder_type, child_file_count, child_folder_count,
-           parent_folder_id, password_hash, uuid, _id
+           parent_folder_id, password_hash, uuid, _id, profile_id
     FROM folder_v1
     ORDER BY create_time_utc, folder_v1.rowid
     '''
     # Older stores lack child_folder_count; an absent column is reported empty.
-    for user, record in _user_rows(context, source_paths, 'folder_v1', query, drift=True):
+    for user, store, record in _merged_db_rows(context, sources, 'folder_v1', query, drift=True):
         data_list.append((
-            _ms(record[0]), user, record[1], FOLDER_TYPES.get(record[2], record[2]),
-            record[3], record[4], record[5], 'Yes' if record[6] else 'No', record[7],
-            record[8],
+            _ms(record[0]), user, store, record[9], record[1],
+            FOLDER_TYPES.get(record[2], record[2]), record[3], record[4], record[5],
+            'Yes' if record[6] else 'No', record[7], record[8],
         ))
 
     data_headers = (
         ('Create Time', 'datetime'),
         'Android User',
+        'Store',
+        'Profile ID',
         'Folder Name',
         'Folder Type',
         'Child File Count',
@@ -993,12 +1282,20 @@ def galleryvault_folders(context):
         'UUID',
         'Folder ID',
     )
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, '\n'.join(s[0] for s in sources)
 
 
 @artifact_processor
 def galleryvault_break_in_reports(context):
-    source_paths = _galleryvault_dbs(unique_files(context))
+    sources = _galleryvault_db_sources(context)
+    # The intruder photos named by photo_path live under BreakInReports on shared storage,
+    # not in the database folder, so index the collected images by file name and resolve
+    # each row's photo_path basename against them.
+    image_by_name = {}
+    for file_found in context.get_files_found():
+        file_found = str(file_found)
+        if '/BreakInReports/' in file_found.replace('\\', '/') and os.path.isfile(file_found):
+            image_by_name.setdefault(os.path.basename(file_found), file_found)
     data_list = []
     query = '''
     SELECT timestamp, wrongly_attempt_code, locking_type, photo_path, location_latitude,
@@ -1006,16 +1303,18 @@ def galleryvault_break_in_reports(context):
     FROM break_in_report
     ORDER BY timestamp
     '''
-    for user, record in _user_rows(context, source_paths, 'break_in_report', query):
-        media = check_in_media(record[3], os.path.basename(record[3] or '')) or '' if record[3] else ''
+    for user, store, record in _merged_db_rows(context, sources, 'break_in_report', query):
+        image = image_by_name.get(os.path.basename(record[3] or ''))
+        media = (check_in_media(image, os.path.basename(image)) or '') if image else ''
         data_list.append((
-            _ms(record[0]), user, record[1], record[2], media, record[3], record[4],
+            _ms(record[0]), user, store, record[1], record[2], media, record[3], record[4],
             record[5], record[6], record[7],
         ))
 
     data_headers = (
         ('Timestamp', 'datetime'),
         'Android User',
+        'Store',
         'wrongly_attempt_code (as stored)',
         'Locking Type',
         ('Photo', 'media'),
@@ -1025,7 +1324,7 @@ def galleryvault_break_in_reports(context):
         'Address',
         'is_new (as stored)',
     )
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, '\n'.join(s[0] for s in sources)
 
 
 @artifact_processor
@@ -1119,32 +1418,38 @@ def galleryvault_browser_history(context):
 
 @artifact_processor
 def galleryvault_browser_urls(context):
-    source_paths = _galleryvault_dbs(unique_files(context))
+    sources = _galleryvault_db_sources(context)
     data_list = []
+    # The web_url table ships with a set of default start pages that carry no visit and
+    # no visit time. Only rows with a recorded visit count or a last visit time are kept,
+    # so a page the user actually opened is reported and the shipped set is left out.
     query = '''
     SELECT last_visit_time_utc, create_time_utc, title, url, visit_count, fav_icon_url
     FROM web_url
+    WHERE (visit_count IS NOT NULL AND visit_count > 0)
+       OR (last_visit_time_utc IS NOT NULL AND last_visit_time_utc > 0)
     ORDER BY _id
     '''
-    for user, record in _user_rows(context, source_paths, 'web_url', query):
-        data_list.append((_ms(record[0]), _ms(record[1]), user, record[2], record[3], record[4],
-                          record[5]))
+    for user, store, record in _merged_db_rows(context, sources, 'web_url', query):
+        data_list.append((_ms(record[0]), _ms(record[1]), user, store, record[2], record[3],
+                          record[4], record[5]))
 
     data_headers = (
         ('Last Visit Time', 'datetime'),
         ('Create Time', 'datetime'),
         'Android User',
+        'Store',
         'Title',
         'URL',
         'Visit Count',
         'Favicon URL',
     )
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, '\n'.join(s[0] for s in sources)
 
 
 @artifact_processor
 def galleryvault_downloads(context):
-    source_paths = _galleryvault_dbs(unique_files(context))
+    sources = _galleryvault_db_sources(context)
     data_list = []
     query = '''
     SELECT begin_time, end_time, name, url, web_url, local_path, mime_type, total_size,
@@ -1153,16 +1458,18 @@ def galleryvault_downloads(context):
     ORDER BY begin_time
     '''
     # Older stores lack web_url and download_percentage; an absent column is reported empty.
-    for user, record in _user_rows(context, source_paths, 'download_task', query, drift=True):
+    for user, store, record in _merged_db_rows(context, sources, 'download_task', query, drift=True):
         data_list.append((
-            _ms(record[0]), _ms(record[1]), user, record[2], record[3], record[4], record[5],
-            record[6], record[7], record[8], record[9], record[10], record[11], record[12],
+            _ms(record[0]), _ms(record[1]), user, store, record[2], record[3], record[4],
+            record[5], record[6], record[7], record[8], record[9], record[10], record[11],
+            record[12],
         ))
 
     data_headers = (
         ('Begin Time', 'datetime'),
         ('End Time', 'datetime'),
         'Android User',
+        'Store',
         'Name',
         'Download URL',
         'Page URL',
@@ -1175,7 +1482,7 @@ def galleryvault_downloads(context):
         'Error Code',
         'Thumbnail URL',
     )
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, '\n'.join(s[0] for s in sources)
 
 
 @artifact_processor
@@ -1214,7 +1521,7 @@ def galleryvault_unhide_history(context):
 
 @artifact_processor
 def galleryvault_recycle_bin(context):
-    source_paths = _galleryvault_dbs(unique_files(context))
+    sources = _galleryvault_db_sources(context)
     data_list = []
     query = '''
     SELECT recycle_bin_v1.delete_time, file_v1.name, file_v1.original_path, file_v1.mime_type,
@@ -1223,13 +1530,14 @@ def galleryvault_recycle_bin(context):
     LEFT JOIN file_v1 ON recycle_bin_v1.file_id = file_v1._id
     ORDER BY recycle_bin_v1.delete_time
     '''
-    for user, record in _user_rows(context, source_paths, 'recycle_bin_v1', query):
-        data_list.append((_ms(record[0]), user, record[1], record[2], record[3], record[4],
-                          record[5], record[6]))
+    for user, store, record in _merged_db_rows(context, sources, 'recycle_bin_v1', query):
+        data_list.append((_ms(record[0]), user, store, record[1], record[2], record[3],
+                          record[4], record[5], record[6]))
 
     data_headers = (
         ('Delete Time', 'datetime'),
         'Android User',
+        'Store',
         'File Name',
         'Original Path',
         'MIME Type',
@@ -1237,7 +1545,7 @@ def galleryvault_recycle_bin(context):
         'UUID',
         'File ID',
     )
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, data_list, '\n'.join(s[0] for s in sources)
 
 
 @artifact_processor
@@ -1247,11 +1555,16 @@ def galleryvault_file_actions(context):
     source_paths = _dbs_named(unique_files(context), 'file_action_log.db')
     data_list = []
     query = 'SELECT action_time, action_type, file_path, _id FROM file_action ORDER BY action_time'
+    items = []
     for source_path in source_paths:
         user = _store_user(context, source_path)
         store = _file_action_store(context.get_relative_path(source_path))
         for record in _query(source_path, 'file_action', query):
-            data_list.append((_ms(record[0]), user, store, record[1], record[2], record[3]))
+            items.append((user, store, record))
+    # A row held identically by the vault backup copy and the app database copy is listed
+    # once, with both stores named, rather than twice.
+    for user, store, record in _merge_rows(items):
+        data_list.append((_ms(record[0]), user, store, record[1], record[2], record[3]))
 
     data_headers = (
         ('Action Time', 'datetime'),
@@ -1312,7 +1625,7 @@ def galleryvault_preferences(context):
 
         source_paths.append(file_found)
         user = _store_user(context, file_found)
-        first_row = len(data_list)
+        rows = []
 
         for label, raw_key, is_timestamp in preference_fields:
             value = _get_xml_value(root, raw_key)
@@ -1320,15 +1633,12 @@ def galleryvault_preferences(context):
             if is_timestamp:
                 value = _ms(value)
 
-            data_list.append((
-                label,
-                value,
-                raw_key,
-            ))
+            rows.append((label, value, raw_key))
 
         lock_pin = _get_xml_value(root, 'LockPin')
         lock_pin_part_1 = ''
         lock_pin_part_2 = ''
+        recovered_pin = ''
 
         if (
             lock_pin
@@ -1337,25 +1647,19 @@ def galleryvault_preferences(context):
         ):
             lock_pin_part_1 = lock_pin[:40]
             lock_pin_part_2 = lock_pin[40:]
+            recovered_pin = _recover_numeric_pin(lock_pin_part_1, lock_pin_part_2)
 
-        data_list.extend([
-            (
-                'LockPin',
-                lock_pin,
-                'LockPin',
-            ),
-            (
-                'LockPin Part 1 SHA1 (40 hex)',
-                lock_pin_part_1,
-                'LockPin',
-            ),
-            (
-                'LockPin Part 2 MD5 (32 hex)',
-                lock_pin_part_2,
-                'LockPin',
-            ),
+        rows.extend([
+            ('LockPin', lock_pin, 'LockPin'),
+            ('LockPin Part 1 SHA1 (40 hex)', lock_pin_part_1, 'LockPin'),
+            ('LockPin Part 2 MD5 (32 hex)', lock_pin_part_2, 'LockPin'),
+            ('Recovered PIN (numeric, up to 6 digits)', recovered_pin, 'LockPin'),
         ])
-        data_list[first_row:] = [(user,) + row for row in data_list[first_row:]]
+
+        # A preference absent from this file is read as an empty value; drop those rows so
+        # the report shows only the preferences the file actually holds.
+        data_list.extend((user, label, value, raw_key)
+                         for label, value, raw_key in rows if value not in (None, ''))
 
     data_headers = (
         'Android User',
@@ -1441,7 +1745,6 @@ def galleryvault_account_profile(context):
             (user, 'OAuth Login', str(account_info.get('is_oauth_login', ''))),
             (user, 'OAuth Provider', account_info.get('oauth_provider', '')),
             (user, 'OAuth User Email', account_info.get('oauth_user_email', '')),
-            (user, 'Account Token', account_info.get('token', '')),
         ])
 
     data_headers = (

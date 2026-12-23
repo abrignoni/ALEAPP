@@ -1,0 +1,35 @@
+{
+  "metadata": {
+    "module_name": "galleryVault",
+    "artifact_name": "GalleryVault - Browser Start Pages",
+    "function_name": "galleryvault_browser_urls",
+    "case_number": "pixel7a_a14",
+    "number_of_columns": 8,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/galleryVault/testdata.galleryVault.galleryvault_browser_urls.pixel7a_a14.zip",
+    "start_time": "2026-12-23T14:23:45.681281+00:00",
+    "end_time": "2026-12-23T14:23:45.741271+00:00",
+    "run_time_seconds": 0.0014116764068603516,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Last Visit Time",
+    "Create Time",
+    "Android User",
+    "Store",
+    "Title",
+    "URL",
+    "Visit Count",
+    "Favicon URL"
+  ],
+  "data": []
+}

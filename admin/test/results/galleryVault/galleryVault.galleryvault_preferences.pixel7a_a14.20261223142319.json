@@ -5,20 +5,20 @@
     "function_name": "galleryvault_preferences",
     "case_number": "pixel7a_a14",
     "number_of_columns": 4,
-    "number_of_rows": 21,
-    "total_data_size_bytes": 1130,
+    "number_of_rows": 18,
+    "total_data_size_bytes": 985,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/galleryVault/testdata.galleryVault.galleryvault_preferences.pixel7a_a14.zip",
-    "start_time": "2026-11-12T17:39:43.990146+00:00",
-    "end_time": "2026-11-12T17:39:44.012820+00:00",
-    "run_time_seconds": 0.00039386749267578125,
+    "start_time": "2026-12-23T14:23:19.479587+00:00",
+    "end_time": "2026-12-23T14:23:19.508894+00:00",
+    "run_time_seconds": 0.0020148754119873047,
     "last_commit": {
-      "hash": "ccf522fc06b634d1a00c98921408736596c94588",
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-11-12T11:39:33-05:00",
-      "message": "fix(galleryVault): read every Android user's file action log, AppLock.db and cloud_cache.db"
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
     }
   },
   "headers": [
@@ -51,30 +51,6 @@
       "Last Recycle Bin Cleanup Time",
       1707411113,
       "last_clear_expire_recycle_bin_file_time"
-    ],
-    [
-      "0",
-      "Cloud Storage Type",
-      "",
-      "use_cloud_storage_type"
-    ],
-    [
-      "0",
-      "Icon Disguise Enabled",
-      "",
-      "icon_disguise_enabled"
-    ],
-    [
-      "0",
-      "Calculator Disguise Shortcut ID",
-      "",
-      "calculator_short_cut_id"
-    ],
-    [
-      "0",
-      "Icon Disguise Enabled Time",
-      "",
-      "last_enable_icon_disguise_time"
     ],
     [
       "0",
@@ -152,6 +128,12 @@
       "0",
       "LockPin Part 2 MD5 (32 hex)",
       "81DC9BDB52D04DC20036DBD8313ED055",
+      "LockPin"
+    ],
+    [
+      "0",
+      "Recovered PIN (numeric, up to 6 digits)",
+      "1234",
       "LockPin"
     ]
   ]

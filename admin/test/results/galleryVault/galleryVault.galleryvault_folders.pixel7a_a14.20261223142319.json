@@ -4,26 +4,28 @@
     "artifact_name": "GalleryVault - Folders",
     "function_name": "galleryvault_folders",
     "case_number": "pixel7a_a14",
-    "number_of_columns": 10,
+    "number_of_columns": 12,
     "number_of_rows": 15,
-    "total_data_size_bytes": 1145,
+    "total_data_size_bytes": 1340,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/galleryVault/testdata.galleryVault.galleryvault_folders.pixel7a_a14.zip",
-    "start_time": "2026-11-12T17:39:44.075017+00:00",
-    "end_time": "2026-11-12T17:39:44.100290+00:00",
-    "run_time_seconds": 0.0033528804779052734,
+    "start_time": "2026-12-23T14:23:19.448621+00:00",
+    "end_time": "2026-12-23T14:23:19.478744+00:00",
+    "run_time_seconds": 0.0012340545654296875,
     "last_commit": {
-      "hash": "ccf522fc06b634d1a00c98921408736596c94588",
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-11-12T11:39:33-05:00",
-      "message": "fix(galleryVault): read every Android user's file action log, AppLock.db and cloud_cache.db"
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
     }
   },
   "headers": [
     "Create Time",
     "Android User",
+    "Store",
+    "Profile ID",
     "Folder Name",
     "Folder Type",
     "Child File Count",
@@ -37,6 +39,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "Recycle Bin",
       "Recycle Bin",
       0,
@@ -49,6 +53,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "From Camera",
       "From Camera",
       0,
@@ -61,6 +67,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "From Download",
       "From Download",
       0,
@@ -73,6 +81,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "From Restore",
       "From Restore",
       0,
@@ -85,6 +95,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "From Share",
       "From Share",
       0,
@@ -97,6 +109,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      2,
       "Recycle Bin",
       "Recycle Bin",
       0,
@@ -109,6 +123,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "My Pictures",
       "User created",
       1,
@@ -121,6 +137,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "My Videos",
       "User created",
       0,
@@ -133,6 +151,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "Cards and IDs",
       "User created",
       0,
@@ -145,6 +165,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      1,
       "Documents",
       "User created",
       0,
@@ -157,6 +179,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      2,
       "My Pictures",
       "User created",
       0,
@@ -169,6 +193,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      2,
       "My Videos",
       "User created",
       0,
@@ -181,6 +207,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      2,
       "Cards and IDs",
       "User created",
       0,
@@ -193,6 +221,8 @@
     [
       1707411111,
       "0",
+      "App database",
+      2,
       "Documents",
       "User created",
       0,
@@ -205,6 +235,8 @@
     [
       1707418656,
       "0",
+      "App database",
+      1,
       "My Secret Folder",
       "User created",
       1,
