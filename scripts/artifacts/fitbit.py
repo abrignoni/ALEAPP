@@ -824,6 +824,21 @@ def _all_rows(context, name, query, sources, zones=None):
             for row in rows]
 
 
+def _keep(store, key, value):
+    """Keep the first value stored for a key. Live copies are read first, and an empty value is filled later."""
+    if store.get(key) is None:
+        store[key] = value
+
+
+def _by_key(context, name, query, sources, key):
+    """{(Android user, key(row)): row}, live copies first, a column one copy leaves empty filled from the next."""
+    found = {}
+    for user, row in _all_rows(context, name, query, sources):
+        kept = found.get((user, key(row)), row)
+        found[(user, key(row))] = tuple(new if old is None else old for old, new in zip(kept, row))
+    return found
+
+
 def _zones(context, sources):
     """{app folder or Android user: time zone} set in the account's profile."""
     zones = {}
@@ -920,14 +935,13 @@ def _newer_activity(r, user):
 def get_fitbit_activity(context):
     sources = []
     zones = _zones(context, sources)
-    sessions = {(user, row[0]): row[1] for user, row in _all_rows(
-        context, 'exercise_db', 'SELECT UUID, START_TIME FROM EXERCISE_SESSION', sources)}
-    newer = {}
-    for user, row in _all_rows(context, 'activity_database', '''SELECT id, startTime, activityName, type,
+    sessions = _by_key(context, 'exercise_db', 'SELECT UUID, START_TIME FROM EXERCISE_SESSION', sources,
+                       lambda row: row[0])
+    newer = _by_key(context, 'activity_database', '''SELECT id, startTime, activityName, type,
             duration, totalDuration, distance, steps, energyBurned, averageHeartRate, elevationGain,
             heartRateZones, hasGps, source FROM exercise
-            LEFT JOIN exercise_details ON exercise_details.logId = exercise.id''', sources):
-        newer.setdefault((user, str(row[0])), row)
+            LEFT JOIN exercise_details ON exercise_details.logId = exercise.id''', sources,
+                    lambda row: str(row[0]))
     data_list = []
     used = set()
     for user, r in _all_rows(context, 'activity_db', '''SELECT LOG_DATE, TIME_CREATED, START_TIME,
@@ -942,7 +956,7 @@ def get_fitbit_activity(context):
             used.add((user, log_id))
             start, basis = _ms_to_utc(new[1]), 'Newer database'
         else:
-            start, basis = _activity_start(r[0], r[1], r[2], r[3], r[9], sessions.get((user, r[4])),
+            start, basis = _activity_start(r[0], r[1], r[2], r[3], r[9], sessions.get((user, r[4]), (None, None))[1],
                                            r[-1])
         distance = _shown(r[10])
         if r[11] and r[11] != 'Kilometer':
@@ -985,8 +999,8 @@ def _gps_rows(context, sources):
     database name).
     A newer point is left out when the older session of the same exercise has one for that second.
     """
-    session_of = {(user, str(_shown(row[0]))): row[1] for user, row in _all_rows(
-        context, 'activity_db', 'SELECT SERVER_ID, DETAILS_ID FROM ACTIVITY_LOG_ENTRY', sources)}
+    session_of = _by_key(context, 'activity_db', 'SELECT SERVER_ID, DETAILS_ID FROM ACTIVITY_LOG_ENTRY', sources,
+                         lambda row: str(_shown(row[0])))
     points = []
     seen = set()
     for user, r in _all_rows(context, 'exercise_db', '''SELECT TIME, LABEL, LATITUDE, LONGITUDE, ACCURACY,
@@ -996,7 +1010,7 @@ def _gps_rows(context, sources):
                        _rounded(r[6]), r[7], 'exercise_db'))
     for user, r in _all_rows(context, 'activity_database', '''SELECT time, latitude, longitude, accuracy,
             elevation, speed, logId FROM exercise_track_point''', sources):
-        session = session_of.get((user, str(r[6]))) or str(r[6])
+        session = session_of.get((user, str(r[6])), (None, None))[1] or str(r[6])
         if (user, session, (r[0] or 0) // 1000) not in seen:
             points.append((user, r[0], '', r[1], r[2], _rounded(r[3], 1000), _rounded(r[4], 1000),
                            _rounded(r[5]), session, 'activity_database'))
@@ -1050,7 +1064,7 @@ def get_fitbit_heart(context):
                              zones):
         if r[1]:
             days.setdefault((user, _local_day(r[0], r[-1])), r[1])
-    data_list = [(day, rate, user) for (user, day), rate in sorted(days.items())]
+    data_list = [(day, rate, user) for (user, day), rate in sorted(days.items(), key=lambda item: item[0])]
     data_headers = ('Date', 'Resting Heart Rate', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
@@ -1185,11 +1199,11 @@ def get_fitbit_hourly_steps(context):
             hour = f'{_day(r[0])} {int(r[1]) // 3600:02d}:{int(r[1]) % 3600 // 60:02d}'
         except (ValueError, TypeError):
             continue
-        hours.setdefault((user, hour), r[2])
+        _keep(hours, (user, hour), r[2])
     for user, r in _all_rows(context, 'hourly_activity.db', 'SELECT date, time, steps FROM daily_steps',
                              sources):
-        hours.setdefault((user, f'{_shown(r[0])} {str(_shown(r[1]))[:5]}'), r[2])
-    data_list = [(hour, _shown(steps), user) for (user, hour), steps in sorted(hours.items())]
+        _keep(hours, (user, f'{_shown(r[0])} {str(_shown(r[1]))[:5]}'), r[2])
+    data_list = [(hour, _shown(steps), user) for (user, hour), steps in sorted(hours.items(), key=lambda item: item[0])]
     data_headers = ('Date and Hour (as stored)', 'Steps', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
@@ -1202,21 +1216,19 @@ def get_fitbit_daily_totals(context):
     for index, (table, column) in enumerate((('StepsPerDay', 'value'), ('DistancePerDay', 'kilometers'),
                                              ('CaloriesPerDay', 'energy'), ('FloorsPerDay', 'value'))):
         for user, r in _all_rows(context, 'activity_database', f'SELECT date, {column} FROM {table}', sources):
-            day = days.setdefault((user, _day(r[0])), [None] * 6)
-            if day[index] is None:
-                day[index] = _rounded(r[1])
+            _keep(days.setdefault((user, _day(r[0])), {}), index, r[1])
     for user, r in _all_rows(context, 'fitbit-db', '''SELECT START_DATE, GOAL_TYPE, RESULT, TARGET FROM GOAL''',
                              sources, zones):
         if r[1] not in _DAILY_GOALS:
             continue
-        day = days.setdefault((user, _local_day(r[0], r[-1])), [None] * 6)
+        day = days.setdefault((user, _local_day(r[0], r[-1])), {})
         index = _DAILY_GOALS[r[1]]
-        if day[index] is None and (r[2] or 0) > 0:
-            day[index] = _rounded(r[2])
-        if index == 0 and day[5] is None:
-            day[5] = _rounded(r[3])
-    data_list = [(day, *(_shown(value) for value in values), user)
-                 for (user, day), values in sorted(days.items()) if any(value is not None for value in values[:5])]
+        _keep(day, index, r[2] if (r[2] or 0) > 0 else None)
+        if index == 0:
+            _keep(day, 5, r[3])
+    data_list = [(day, *(_rounded(values.get(index)) for index in range(6)), user)
+                 for (user, day), values in sorted(days.items(), key=lambda item: item[0])
+                 if any(values.get(index) is not None for index in range(5))]
     data_headers = ('Date', 'Steps', 'Distance (km)', 'Calories Burned', 'Floors', 'Very Active Minutes',
                     'Step Goal', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

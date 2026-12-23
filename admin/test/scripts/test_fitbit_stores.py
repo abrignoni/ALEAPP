@@ -152,6 +152,24 @@ class BothGenerations(unittest.TestCase):
             FOLDER + 'activity_database': table('StepsPerDay', 'date, value', [(19783, 500)])})
         self.assertEqual([r['Steps'] for r in rows], [500])
 
+    def test_an_empty_live_value_is_filled_from_another_copy(self):
+        old = 'data/misc_ce/0/rollback/123/com.fitbit.FitbitMobile/databases/'
+        rows = run(fitbit.get_fitbit_daily_totals, {
+            old + 'activity_database': table('StepsPerDay', 'date, value', [(19783, 500), (19784, None)]),
+            FOLDER + 'activity_database': table('StepsPerDay', 'date, value', [(19783, None), (19784, 7)])})
+        self.assertEqual([r['Steps'] for r in rows], [500, 7])
+
+    def test_the_live_session_link_is_kept_over_an_older_copy(self):
+        old = 'data/misc_ce/0/rollback/123/com.fitbit.FitbitMobile/databases/'
+        link = 'SERVER_ID, DETAILS_ID'
+        point = table('exercise_track_point', 'time, latitude, longitude, accuracy, elevation, speed, logId',
+                      [(START, 1.5, 2.5, 0.01, 0.02, 3.0, 7)])
+        row, = run(fitbit.get_fitbit_exercise, {
+            old + 'activity_db': table('ACTIVITY_LOG_ENTRY', link, [(7, 'old')]),
+            FOLDER + 'activity_db': table('ACTIVITY_LOG_ENTRY', link, [(7, 'live')]),
+            FOLDER + 'activity_database': point})
+        self.assertEqual(row['Session ID'], 'live')
+
 
 class OtherLists(unittest.TestCase):
     def test_a_notification_that_is_not_json_is_kept(self):
