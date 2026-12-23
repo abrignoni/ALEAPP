@@ -93,6 +93,23 @@ class TestMessengerAdminMetadata(unittest.TestCase):
                           for r in rows if r['Android User'] == user]
                 self.assertEqual(actual, expected)
 
+    def test_event_and_people_named_by_the_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = create_admin_fixture(directory)[1]
+            db = sqlite3.connect(path)
+            db.execute('CREATE TABLE thread_users(user_key, name)')
+            db.executemany('INSERT INTO thread_users VALUES(?,?)',
+                           [('FACEBOOK:999', 'first person'), ('FACEBOOK:888', 'second person')])
+            db.execute('UPDATE messages SET generic_admin_message_extensible_data=? WHERE msg_id="false"',
+                       (json.dumps({'event': 'an_event', 'caller_id': 999, 'callee_id': '888'}),))
+            db.commit()
+            db.close()
+            headers, rows = run(directory, [path], 'get_fb_threads_calls')
+            row = dict(zip(headers, rows[0]))
+            self.assertEqual([row[name] for name in ('Event (as stored)', 'Metadata Caller Name', 'Metadata Caller ID',
+                                                     'Metadata Callee Name', 'Metadata Callee ID')],
+                             ['an_event', 'first person', 999, 'second person', '888'])
+
 
 if __name__ == '__main__':
     unittest.main()

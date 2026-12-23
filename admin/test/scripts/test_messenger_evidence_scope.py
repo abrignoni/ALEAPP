@@ -185,6 +185,18 @@ class TestMessengerEvidenceScope(unittest.TestCase):
             self.assertEqual([r[headers.index('Direction')] for r in rows], ['Outgoing', 'Incoming'])
             headers, rows = run(directory, inside, 'get_fb_threads_calls')
             self.assertNotIn('Direction', headers)
+            # a storage copy with another account is compared with the uid file beside it
+            view = Path(directory)/'B/data/user/0/com.facebook.orca/databases'
+            view.mkdir(parents=True)
+            shutil.copy2(folder/'threads_db2', view/'threads_db2')
+            (view/'threads_db2-uid').write_text('43', encoding='utf-8')
+            db = sqlite3.connect(view/'threads_db2')
+            db.execute("UPDATE messages SET text='second ' || text")
+            db.commit()
+            db.close()
+            headers, rows = run(directory, inside + list(view.iterdir()), 'get_fb_threads_chats')
+            self.assertEqual([r[headers.index('Direction')] for r in rows],
+                             ['Outgoing', 'Incoming', 'Incoming', 'Outgoing'])
             # without the uid file nothing says which side the account is on
             headers, rows = run(directory, [folder/'threads_db2'], 'get_fb_threads_chats')
             self.assertEqual([r[headers.index('Direction')] for r in rows], ['', ''])
@@ -215,6 +227,21 @@ class TestMessengerEvidenceScope(unittest.TestCase):
             headers, rows = run(root, files + [live/'msys_database_77'], 'get_fb_msys_chats')
             self.assertEqual({r[headers.index('Message')]: r[headers.index('Account ID')] for r in rows},
                              {'same <message>': '42', 'second account': '77'})
+
+    def test_users_and_accounts_keep_their_conversations_apart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files = create_fixture(directory)
+            for key in ('get_fb_msys_chats', 'get_fb_msys_client_chats', 'get_fb_threads_chats'):
+                view = messenger.__artifacts_v2__[key]['data_views']['conversation']
+                headers, rows = run(directory, files, key)
+                index = headers.index(view['conversationDiscriminatorColumn'])
+                label = headers.index(view['conversationLabelColumn'])
+                users = {}
+                for row in rows:
+                    self.assertTrue(row[index].endswith(str(row[label] or '')))
+                    users.setdefault(row[index], set()).add(row[-1])
+                self.assertGreater(len(users), 1)
+                self.assertTrue(all(len(found) == 1 for found in users.values()))
 
     def test_a_database_opened_alone(self):
         with tempfile.TemporaryDirectory() as directory:

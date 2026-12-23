@@ -65,7 +65,10 @@ __artifacts_v2__ = {
                  "holds attachments.subtitle_text and Attachment CTA Native URL holds "
                  "attachment_ctas.native_url, each as stored; what the app puts in them is not "
                  "established. On pixel7a_a14 the two stored native_url values were each a pair of "
-                 "decimal numbers separated by a comma.",
+                 "decimal numbers separated by a comma. The conversation view groups rows by "
+                 "Conversation Key. Conversation Key is the Android user, the Account ID and the "
+                 "Thread Key joined by the parser, so two users or accounts holding the same "
+                 "thread keep separate conversations.",
         "paths": ('*/msys_database*',),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -80,7 +83,8 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Thread Key",
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Thread Key",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
@@ -149,32 +153,33 @@ __artifacts_v2__ = {
                  "and Incoming otherwise, and blank when either is missing or _user_info does not "
                  "hold exactly one row. client_threads.pk is assigned locally and differs between "
                  "the two copies of one conversation, and client_threads.thread_key held -1 on "
-                 "every thread, so the conversation view groups rows by Thread Participant IDs, "
-                 "the server_contact_id values of the thread's client_participants rows, sorted as "
-                 "text. Two threads with the same participants would share a value; none did on "
-                 "these images. Thread Name is thread_name, else default_thread_name; thread_name "
-                 "was empty on every thread. Reply To Text is reply_message_text as stored and was "
-                 "empty on every row except 1 on pixel7a_a14. One row is reported per attachment; "
-                 "no message on these images had more than one. Attachment Persisted Path is "
-                 "client_attachment_store_keys.persisted_path for the attachment: the key whose "
-                 "content_token equals the attachment's content_token, else its "
-                 "preview_content_token, else the first key stored for the attachment. Every "
-                 "attachment with store keys had a key for each of the two tokens, so the "
-                 "content_token key was the one reported on these images. The file is looked up at "
-                 "files/bankAndEcho/ plus that path in the same app container and Android user, "
-                 "not by file name. When that container holds no file at the path, the same path "
-                 "is looked up in the other app's container (Messenger for a Facebook app copy, "
-                 "the Facebook app for a Messenger copy) in the same evidence root, storage class "
-                 "and Android user. An examiner reported a private extraction in which a Facebook "
-                 "app copy recorded store keys whose files were only under the Messenger sandbox; "
-                 "this lookup has not been run on that extraction. On anne_a15, hc_pixel8pro_a16, "
-                 "samsung_a166u_a16_known_20261116 and sharon_a14 no store key names a file found "
-                 "only in the other app's container, so no file is linked this way on them; the "
-                 "lookup is covered by constructed test stores only. 6 attachments carried a path "
-                 "and 5 of those files were in the images; the Facebook app copies held no store "
-                 "keys. An attachment with no store key is matched by a hash the store records for "
-                 "it: advanced_crypto_transport_attachments.plaintext_hash, a 32-byte BLOB keyed "
-                 "by client_attachment_pk, which the schema declares a foreign key to "
+                 "every thread, so the conversation view groups rows by Conversation Key, which "
+                 "holds Thread Participant IDs, the server_contact_id values of the thread's "
+                 "client_participants rows, sorted as text. Two threads with the same participants "
+                 "would share a value; none did on these images. Thread Name is thread_name, else "
+                 "default_thread_name; thread_name was empty on every thread. Reply To Text is "
+                 "reply_message_text as stored and was empty on every row except 1 on pixel7a_a14. "
+                 "One row is reported per attachment; no message on these images had more than "
+                 "one. Attachment Persisted Path is client_attachment_store_keys.persisted_path "
+                 "for the attachment: the key whose content_token equals the attachment's "
+                 "content_token, else its preview_content_token, else the first key stored for the "
+                 "attachment. Every attachment with store keys had a key for each of the two "
+                 "tokens, so the content_token key was the one reported on these images. The file "
+                 "is looked up at files/bankAndEcho/ plus that path in the same app container and "
+                 "Android user, not by file name. When that container holds no file at the path, "
+                 "the same path is looked up in the other app's container (Messenger for a "
+                 "Facebook app copy, the Facebook app for a Messenger copy) in the same evidence "
+                 "root, storage class and Android user. An examiner reported a private extraction "
+                 "in which a Facebook app copy recorded store keys whose files were only under the "
+                 "Messenger sandbox; this lookup has not been run on that extraction. On anne_a15, "
+                 "hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and sharon_a14 no store key "
+                 "names a file found only in the other app's container, so no file is linked this "
+                 "way on them; the lookup is covered by constructed test stores only. 6 "
+                 "attachments carried a path and 5 of those files were in the images; the Facebook "
+                 "app copies held no store keys. An attachment with no store key is matched by a "
+                 "hash the store records for it: "
+                 "advanced_crypto_transport_attachments.plaintext_hash, a 32-byte BLOB keyed by "
+                 "client_attachment_pk, which the schema declares a foreign key to "
                  "client_attachments, and each plaintext_hash in the "
                  "client_attachments.metadata_v2 JSON object, stored in standard base64. Both are "
                  "written in URL-safe base64 without padding to compare them with file names. The "
@@ -223,7 +228,9 @@ __artifacts_v2__ = {
                  "App names the app folder or folders whose database held the row. Account ID is "
                  "the number in the database file name, msys_database_<number>. A row only an "
                  "update rollback copy holds, or holds with any value different, is listed with "
-                 "Android User blank. No image run had one.",
+                 "Android User blank. No image run had one. Conversation Key is the Android user, "
+                 "the Account ID and the Thread Participant IDs joined by the parser, so two users "
+                 "or accounts holding the same thread keep separate conversations.",
         "paths": (
             '*/com.facebook.orca/databases/msys_database_*',
             '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
@@ -249,7 +256,8 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Thread Participant IDs",
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Thread Participant IDs",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
@@ -556,13 +564,14 @@ __artifacts_v2__ = {
                  "49 seconds after their messages when read that way. The other three spellings "
                  "end in _ms and are read as Unix milliseconds on the name alone. None was present "
                  "on the images run, so that reading is untested. The conversation view groups "
-                 "messages by Thread Key.",
+                 "messages by Conversation Key, the Android user and the Thread Key joined by the "
+                 "parser, so two users holding the same thread keep separate conversations.",
         "paths": ('*/*threads_db2', '*/*threads_db2-*'),
         "output_types": "standard",
         "artifact_icon": "message",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Thread Key",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Thread Key",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
@@ -728,6 +737,18 @@ def _app_and_user(data_list, account=False):
             for row in data_list]
 
 
+def _with_conversation_key(data_list, thread_index, account=False):
+    """Add, before the account ID, app and user that end each row, the value a conversation is
+    grouped by. Two Android users or two accounts can hold the same thread, and each keeps its
+    own conversation."""
+    tail = 3 if account else 2
+    rows = []
+    for row in data_list:
+        scope = [f'user {row[-1]}' if row[-1] else '', row[-3] if account else '', str(row[thread_index] or '')]
+        rows.append((*row[:-tail], ' | '.join(part for part in scope if part), *row[-tail:]))
+    return rows
+
+
 def _merge_by_source(data_list, volatile=()):
     '''Collapse rows that are the same record found in more than one app sandbox.
 
@@ -853,9 +874,9 @@ def get_fb_msys_chats(context):
                 _str_to_utc(row[12]),
                 direction,
                 row[1],
+                row[3],
                 row[4],
                 row[2],
-                row[3],
                 row[5],
                 row[6],
                 row[7],
@@ -874,9 +895,9 @@ def get_fb_msys_chats(context):
         ('Reaction Timestamp', 'datetime'),
         'Direction',
         'Sender',
+        'Thread Key',
         'Message',
         'Sender ID',
-        'Thread Key',
         'Attachment Title Text',
         'Attachment Subtitle Text',
         'Attachment Name',
@@ -886,11 +907,12 @@ def get_fb_msys_chats(context):
         'Reaction',
         'Is Admin Message',
         'Message ID',
-        'Account ID', 'App',
+        'Conversation Key', 'Account ID', 'App',
         'Android User',
     )
     # index 11 is Attachment URL, a per-app signed CDN link
-    return data_headers, _app_and_user(_merge_by_source(data_list, volatile=(11,)), account=True), '\n'.join(sources)
+    return data_headers, _with_conversation_key(_app_and_user(
+        _merge_by_source(data_list, volatile=(11,)), account=True), 4, account=True), '\n'.join(sources)
 
 
 def _container_key(relative_path):
@@ -1266,11 +1288,11 @@ def get_fb_msys_client_chats(context):
                 _ms_to_utc(local_send_ts),
                 direction,
                 contact_names.get(sender_id, '') or sender_name or '',
+                ', '.join(sorted(participants.get(thread_pk, ()))),
                 text or '',
                 media_ref,
                 reply_text or '',
                 thread_name or default_thread_name or '',
-                ', '.join(sorted(participants.get(thread_pk, ()))),
                 sender_id,
                 mime_type or '',
                 '' if attachment_type is None else attachment_type,
@@ -1285,24 +1307,24 @@ def get_fb_msys_client_chats(context):
         ('Local Send Timestamp', 'datetime'),
         'Direction',
         'Sender',
+        'Thread Participant IDs',
         'Message',
         ('Attachment', 'media'),
         'Reply To Text',
         'Thread Name',
-        'Thread Participant IDs',
         'Sender ID',
         'Attachment MIME Type',
         'Attachment Type (as stored)',
         ('Attachment Size', 'number'),
         'Attachment Persisted Path',
-        'Account ID', 'App',
+        'Conversation Key', 'Account ID', 'App',
         'Android User',
     )
-    # Local Send Timestamp (1), Attachment (5) and Attachment Persisted Path (13) can be
+    # Local Send Timestamp (1), Attachment (6) and Attachment Persisted Path (13) can be
     # recorded in one mailbox copy and not the other, so they do not decide a merge. The
     # media file and its path are one group, so both always come from the same copy.
-    return data_headers, _app_and_user(
-        _merge_across_copies(data_list, volatile=((1,), (5, 13))), account=True), '\n'.join(sources)
+    return data_headers, _with_conversation_key(_app_and_user(
+        _merge_across_copies(data_list, volatile=((1,), (6, 13))), account=True), 4, account=True), '\n'.join(sources)
 
 
 @artifact_processor
@@ -1710,6 +1732,7 @@ def _threads_stores(context):
     """[(path, account id)] of every threads_db2 found, with the id its threads_db2-uid file holds."""
     accounts = {}
     paths = []
+    beside = {}
     for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         base = os.path.basename(file_found)
@@ -1722,10 +1745,14 @@ def _threads_stores(context):
             except OSError:
                 continue
             if uid:
+                beside[file_found] = uid
                 accounts.setdefault(canonical_path(_src(file_found, None))[0], uid)
 
     def account(path):
-        # A rollback copy whose uid file repeats the live one takes the live file's id.
+        # The file beside the database answers first. One left out because it reads the same
+        # as another storage copy or the live file is answered for by that one.
+        if f'{path}-uid' in beside:
+            return beside[f'{path}-uid']
         relative = _src(path, None)
         keys = (canonical_path(relative)[0], snapshot_key(relative))
         return next((accounts[f'{key}-uid'] for key in keys if f'{key}-uid' in accounts), '')
@@ -1810,11 +1837,12 @@ def get_fb_threads_chats(context):
                               row[1], row[3], row[4], row[2], *row[5:12], row[13], rel))
         db.close()
 
-    data_list = _app_and_user(without_snapshot_repeats(
-        union_view_rows(context, file_rows, ignore=(15,))))
+    data_list = _with_conversation_key(_app_and_user(without_snapshot_repeats(
+        union_view_rows(context, file_rows, ignore=(15,)))), 4)
     data_headers = (('Timestamp', 'datetime'), ('Message Reaction Timestamp', 'datetime'), 'Direction',
                     'Sender Name', 'Thread Key', 'Message', 'Sender ID', 'Snippet', 'Attachment Name',
-                    'Share Name', 'Share Description', 'Share Link', 'Sticker ID', 'Message Reaction', 'Message ID', 'App', 'Android User')
+                    'Share Name', 'Share Description', 'Share Link', 'Sticker ID', 'Message Reaction', 'Message ID',
+                    'Conversation Key', 'App', 'Android User')
     return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)
 
 
