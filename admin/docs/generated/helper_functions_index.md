@@ -19,8 +19,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 704 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 510 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 705 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 511 | `logfunc` | `logfunc(message='')` | (no docstring) |
 | 259 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 195 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 157 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
@@ -93,7 +93,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 372 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 373 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
 | 151 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 100 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 91 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
@@ -1003,6 +1003,7 @@ artifact modules importing any one name from it, or the module itself.
 | 1 | `scripts.artifacts.recentactivity_pb.task_snapshot_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.sRecoveryhist` | artifact module |
 | 1 | `scripts.artifacts.samsungMessageLogs` | artifact module |
+| 1 | `scripts.artifacts.uriPermissionGrants` | artifact module |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_v2_pb2` | vendored or generated |
 | 1 | `scripts.vendor.c2pareader` | vendored or generated |
