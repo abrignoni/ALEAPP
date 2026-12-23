@@ -34,7 +34,7 @@ class TestMessengerSeenField(unittest.TestCase):
                              [None, 'name', None, 'name', None, 'name'])
             self.assertEqual([row[0].timestamp() for row in rows],
                              [1700000000+index for index in range(6)])
-            self.assertTrue(all(row[-1] == str(target.relative_to(directory)) for row in rows))
+            self.assertTrue(all(row[-2:] == ('com.facebook.orca', '0') for row in rows))
 
 
 if __name__ == '__main__':

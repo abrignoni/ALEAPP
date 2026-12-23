@@ -59,7 +59,7 @@ class TestMessengerAdminMetadata(unittest.TestCase):
             rows = [dict(zip(headers, row)) for row in raw_rows]
             self.assertEqual(len(rows), 15)
             self.assertEqual(headers[:3], ['Message Timestamp', 'Derived Timestamp',
-                                          'Message Timestamp MS (as stored)'])
+                                          'Event (as stored)'])
             self.assertEqual(sum(r['Message ID'] == 'false' for r in rows), 3)
             self.assertTrue(all(not r['Message ID'].startswith('excluded') for r in rows))
             values = {r['Message ID']: r for r in rows}
@@ -83,14 +83,14 @@ class TestMessengerAdminMetadata(unittest.TestCase):
             self.assertEqual(values['bad-sender']['Sender JSON (as stored)'], '{invalid <sender>')
             self.assertTrue(any('preserved 2 rows with invalid metadata JSON and 1 rows' in str(c)
                                 for c in logs.call_args_list))
-            for source in files:
+            for source, user in zip(files, ('0', '10')):
                 db = sqlite3.connect(source)
                 expected = db.execute('SELECT msg_id,generic_admin_message_extensible_data,sender '
                                       'FROM messages WHERE thread_key="thread" AND '
                                       'generic_admin_message_extensible_data IS NOT NULL').fetchall()
                 db.close()
                 actual = [(r['Message ID'], r['Admin Metadata (as stored)'], r['Sender JSON (as stored)'])
-                          for r in rows if r['Source File'] == str(source.relative_to(directory))]
+                          for r in rows if r['Android User'] == user]
                 self.assertEqual(actual, expected)
 
 

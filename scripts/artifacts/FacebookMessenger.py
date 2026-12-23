@@ -1,20 +1,30 @@
 __artifacts_v2__ = {
     "get_fb_user_id": {
         "name": "Facebook Messenger - User ID",
-        "description": "User id stored in the threads_db2-uid file",
+        "description": "Facebook user ID stored in the threads_db2-uid file",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Storage aliases are selected by evidence-relative paths; mirror-only and secondary-user files remain eligible.",
+        "notes": "User ID is the text of the threads_db2-uid file. The threads_db2 chat artifact "
+                 "uses it to tell outgoing from incoming. Each non-empty line of each file read is "
+                 "a row. A storage copy that reads differently from the preferred one is read too. "
+                 "Each of the 11 images with a row held one.",
         "paths": ('*/*threads_db2-uid',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.orca vc 335215725 | 1 row",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.orca vc 343213368 | 1 row",
+            "hc_pixel8pro_a17": "Android 17 | com.facebook.orca | 1 row",
+            "hickman_a13": "Android 13 | com.facebook.orca | 1 row",
+            "pixel3_a11": "Android 11 | com.facebook.orca | 1 row",
+            "pixel3_a12": "Android 12 | com.facebook.orca | 1 row",
             "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 1 row",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.facebook.orca | 1 row",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.facebook.orca | 1 row",
+            "sharon_a13": "Android 13 | com.facebook.orca | 1 row",
             "sharon_a14": "Android 14 | com.facebook.orca vc 324209509 | 1 row",
         },
     },
@@ -23,42 +33,49 @@ __artifacts_v2__ = {
         "description": "Facebook/Messenger chat messages (msys_database)",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows that are the same record found in more than one place are merged, and the "
-                 "Source File column lists every location a row was found in. An extraction "
-                 "holding both the Facebook app and Messenger can carry a copy of msys_database "
-                 "in each sandbox; the join in this query can also emit the same row more than "
-                 "once from a single copy. Merging is keyed on row content within the same evidence root, storage class and Android user, not on package name, "
-                 "so a record present in only one of the copies read is kept: on one tested image "
-                 "the two copies held 11 and 13 contacts and the merged result is 13. Storage aliases are selected by evidence-relative root and Android user, not staged path. Sender is the "
-                 "contacts name whose id equals the message's sender_id and is blank when "
-                 "contacts holds no such row; the messages table declares no foreign key from "
-                 "sender_id to contacts. On cookbook_a11 the Messenger copy held 36 messages, 3 "
-                 "of them from senders with no contacts row. Direction is Outgoing when sender_id "
-                 "equals the facebook_user_id stored in the _user_info table of the same "
-                 "database and Incoming otherwise, and is blank when that table cannot be read. "
-                 "On the 16 database copies read from anne_a15, cookbook_a11, hc_pixel8pro_a16, "
+        "notes": "Rows that are the same record found in more than one place are merged. App names "
+                 "the app folder or folders whose database held the row, and Android User the user "
+                 "they belong to. Account ID is the number in the database file name, "
+                 "msys_database_<number>. A row only an update rollback copy holds, or holds with "
+                 "any value different, is listed with Android User blank. No image run had one. A "
+                 "storage copy of a file that reads differently from the preferred one is read "
+                 "too. An extraction holding both the Facebook app and Messenger can carry a copy "
+                 "of msys_database in each sandbox; the join in this query can also emit the same "
+                 "row more than once from a single copy. Merging is keyed on row content within "
+                 "the same evidence root, storage class and Android user, not on package name, so "
+                 "a record present in only one of the copies read is kept: on one tested image the "
+                 "two copies held 11 and 13 contacts and the merged result is 13. Sender is the "
+                 "contacts name whose id equals the message's sender_id and is blank when contacts "
+                 "holds no such row; the messages table declares no foreign key from sender_id to "
+                 "contacts. On cookbook_a11 the Messenger copy held 36 messages, 3 of them from "
+                 "senders with no contacts row. Direction is Outgoing when sender_id equals the "
+                 "facebook_user_id stored in the _user_info table of the same database and "
+                 "Incoming otherwise, and is blank when that table cannot be read. On the 16 "
+                 "database copies read from anne_a15, cookbook_a11, hc_pixel8pro_a16, "
                  "hc_pixel8pro_a17, pixel3_a12, pixel7a_a14, samsungs20_a13, sharon_a13 and "
-                 "sharon_a14, _user_info held one row and its facebook_user_id equalled the "
-                 "number in the database file name; on the seven of those images that carry a "
-                 "threads_db2-uid file it also equalled that file's content. "
-                 "Signed CDN links (the Attachment URL column) are excluded from the key, which "
-                 "means two genuinely different items would merge if they matched on every other "
-                 "reported column. Attachment Title Text holds attachments.title_text, "
-                 "Attachment Subtitle Text holds attachments.subtitle_text and Attachment CTA "
-                 "Native URL holds attachment_ctas.native_url, each as stored; what the app "
-                 "puts in them is not established. On pixel7a_a14 the two stored native_url "
-                 "values were each a pair of decimal numbers separated by a comma.",
+                 "sharon_a14, _user_info held one row and its facebook_user_id equalled the number "
+                 "in the database file name; on the seven of those images that carry a "
+                 "threads_db2-uid file it also equalled that file's content. Signed CDN links (the "
+                 "Attachment URL column) are excluded from the key, which means two genuinely "
+                 "different items would merge if they matched on every other reported column. "
+                 "Attachment Title Text holds attachments.title_text, Attachment Subtitle Text "
+                 "holds attachments.subtitle_text and Attachment CTA Native URL holds "
+                 "attachment_ctas.native_url, each as stored; what the app puts in them is not "
+                 "established. On pixel7a_a14 the two stored native_url values were each a pair of "
+                 "decimal numbers separated by a comma.",
         "paths": ('*/msys_database*',),
         "output_types": "standard",
         "artifact_icon": "message",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 2 rows",
+            "cookbook_a11": "Android 11 | com.facebook.katana vc 447626370, com.facebook.orca vc 317412704 | 36 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 0 rows",
             "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 26 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 0 rows",
+            "sharon_a13": "Android 13 | com.facebook.katana vc 443010651, com.facebook.orca vc 312804954 | 8 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 14 rows",
         },
         "data_views": {
@@ -79,125 +96,134 @@ __artifacts_v2__ = {
                        "store records names a file found in the media bank.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Reads client_messages from msys_database in the Messenger sandbox "
                  "(com.facebook.orca/databases) and the Facebook app sandbox "
-                 "(com.facebook.katana/app_mib_msys). Unless another image is named, the observations in "
-                 "these notes are from anne_a15, hc_pixel8pro_a16, pixel7a_a14 and sharon_a14. On those "
-                 "four every client_threads row had transport_key AdvancedCrypto. The messages table of the same database is read "
-                 "by the Chats (msys_database) artifact, and the two tables are not merged. client_messages "
-                 "has no offline_threading_id column. advanced_crypto_transport_messages records one on each "
-                 "of its rows, and only some client_messages rows have a row there. None of those values "
-                 "equalled a messages.offline_threading_id on these images "
+                 "(com.facebook.katana/app_mib_msys). Unless another image is named, the "
+                 "observations in these notes are from anne_a15, hc_pixel8pro_a16, pixel7a_a14 and "
+                 "sharon_a14. On those four every client_threads row had transport_key "
+                 "AdvancedCrypto. The messages table of the same database is read by the Chats "
+                 "(msys_database) artifact, and the two tables are not merged. client_messages has "
+                 "no offline_threading_id column. advanced_crypto_transport_messages records one "
+                 "on each of its rows, and only some client_messages rows have a row there. None "
+                 "of those values equalled a messages.offline_threading_id on these images "
                  "(messages was empty on hc_pixel8pro_a16). On sharon_a14 the Facebook copy held 1 "
-                 "client_messages row with the same text and time as a messages row; no other image had "
-                 "one. Message Timestamp is client_messages.authoritative_ts_ms read as milliseconds since "
-                 "the Unix epoch in UTC, or display_ts_ms where authoritative_ts_ms is not positive. On "
-                 "these images authoritative_ts_ms was positive on every row whose display_ts_ms was, so "
-                 "the fallback never applied. On hickman_a13 and pixel3_a12 authoritative_ts_ms was null on 3 "
-                 "and 2 rows with a positive display_ts_ms, so Message Timestamp is display_ts_ms on those "
-                 "rows. On the 35 rows of the database copies read that also have a "
-                 "reverb_db local_message_persistence_store row, joined through "
-                 "advanced_crypto_transport_messages.offline_threading_id, authoritative_ts_ms equalled "
-                 "that row's message_timestamp_ms on all 35. display_ts_ms equalled authoritative_ts_ms "
-                 "wherever both were positive, except 2 rows of the Messenger copy on hc_pixel8pro_a16 that "
-                 "differ by less than a second; on hickman_a13 8 rows and on pixel3_a12 3 rows differ, by up "
-                 "to 1455 ms. display_ts_ms is declared NOT NULL. Some rows carry the "
-                 "signed 64-bit minimum or that value plus one there, with authoritative_ts_ms null (on "
-                 "hickman_a13 and pixel3_a12 authoritative_ts_ms holds the same value), and "
-                 "they are reported with no Message Timestamp. On these images every row holding the "
-                 "minimum plus one carried Messenger's end-to-end encryption notice as its text and every "
-                 "row holding the minimum carried no text and a message_content_type of 4. On pixel3_a12 the "
-                 "2 rows holding the minimum plus one carried no text and a message_content_type of 4. None "
-                 "of them has "
-                 "an advanced_crypto_transport_messages row, so they cannot be joined to reverb_db this way; "
-                 "reverb_db is not read. Message Timestamp is filled on 16 of 20 rows on hc_pixel8pro_a16, "
-                 "28 of 49 on anne_a15, 22 of 26 on pixel7a_a14 and 3 of 14 on sharon_a14. Local Send "
-                 "Timestamp is local_send_ts_ms read the same way. It was set on 7, 6, 10 and 1 rows of "
-                 "those images, every one of them Outgoing, and equalled authoritative_ts_ms to the "
-                 "millisecond on each; what the app records there is not established. It can be set in "
-                 "one copy and not the other. sender_contact_pk is a foreign key to "
-                 "client_contacts, a key local to the file. Sender ID is "
-                 "fb_transport_contacts.server_contact_id for that key, blank when the key maps to more "
-                 "than one; on these images it equalled _user_info.facebook_user_id on the account's own "
-                 "rows and a contacts.id on every row. Sender is contacts.name for that id, else "
-                 "client_contacts.displayed_name. contacts.name was found for every row on these images, "
-                 "and displayed_name was empty on every sender row on three of the four, so it would have "
-                 "given no name there. Direction is Outgoing "
-                 "when Sender ID equals _user_info.facebook_user_id and Incoming otherwise, and blank when "
-                 "either is missing or _user_info does not hold exactly one row. client_threads.pk is "
-                 "assigned locally and differs between the two copies of one conversation, and "
-                 "client_threads.thread_key held -1 on every thread, so the conversation view groups rows by "
-                 "Thread Participant IDs, the server_contact_id values of the thread's client_participants "
-                 "rows, sorted as text. Two threads with the same participants would share a value; none "
-                 "did on these images. Thread Name is thread_name, else default_thread_name; thread_name "
-                 "was empty on every thread. Reply To Text is reply_message_text as stored and was empty on "
-                 "every row except 1 on pixel7a_a14. One row is reported per attachment; no message on these "
-                 "images had more than one. Attachment Persisted Path is "
+                 "client_messages row with the same text and time as a messages row; no other "
+                 "image had one. Message Timestamp is client_messages.authoritative_ts_ms read as "
+                 "milliseconds since the Unix epoch in UTC, or display_ts_ms where "
+                 "authoritative_ts_ms is not positive. On these images authoritative_ts_ms was "
+                 "positive on every row whose display_ts_ms was, so the fallback never applied. On "
+                 "hickman_a13 and pixel3_a12 authoritative_ts_ms was null on 3 and 2 rows with a "
+                 "positive display_ts_ms, so Message Timestamp is display_ts_ms on those rows. On "
+                 "the 35 rows of the database copies read that also have a reverb_db "
+                 "local_message_persistence_store row, joined through "
+                 "advanced_crypto_transport_messages.offline_threading_id, authoritative_ts_ms "
+                 "equalled that row's message_timestamp_ms on all 35. display_ts_ms equalled "
+                 "authoritative_ts_ms wherever both were positive, except 2 rows of the Messenger "
+                 "copy on hc_pixel8pro_a16 that differ by less than a second; on hickman_a13 8 "
+                 "rows and on pixel3_a12 3 rows differ, by up to 1455 ms. display_ts_ms is "
+                 "declared NOT NULL. Some rows carry the signed 64-bit minimum or that value plus "
+                 "one there, with authoritative_ts_ms null (on hickman_a13 and pixel3_a12 "
+                 "authoritative_ts_ms holds the same value), and they are reported with no Message "
+                 "Timestamp. On these images every row holding the minimum plus one carried "
+                 "Messenger's end-to-end encryption notice as its text and every row holding the "
+                 "minimum carried no text and a message_content_type of 4. On pixel3_a12 the 2 "
+                 "rows holding the minimum plus one carried no text and a message_content_type of "
+                 "4. None of them has an advanced_crypto_transport_messages row, so they cannot be "
+                 "joined to reverb_db this way; reverb_db is not read. Message Timestamp is filled "
+                 "on 16 of 20 rows on hc_pixel8pro_a16, 28 of 49 on anne_a15, 22 of 26 on "
+                 "pixel7a_a14 and 3 of 14 on sharon_a14. Local Send Timestamp is local_send_ts_ms "
+                 "read the same way. It was set on 7, 6, 10 and 1 rows of those images, every one "
+                 "of them Outgoing, and equalled authoritative_ts_ms to the millisecond on each; "
+                 "what the app records there is not established. It can be set in one copy and not "
+                 "the other. sender_contact_pk is a foreign key to client_contacts, a key local to "
+                 "the file. Sender ID is fb_transport_contacts.server_contact_id for that key, "
+                 "blank when the key maps to more than one; on these images it equalled "
+                 "_user_info.facebook_user_id on the account's own rows and a contacts.id on every "
+                 "row. Sender is contacts.name for that id, else client_contacts.displayed_name. "
+                 "contacts.name was found for every row on these images, and displayed_name was "
+                 "empty on every sender row on three of the four, so it would have given no name "
+                 "there. Direction is Outgoing when Sender ID equals _user_info.facebook_user_id "
+                 "and Incoming otherwise, and blank when either is missing or _user_info does not "
+                 "hold exactly one row. client_threads.pk is assigned locally and differs between "
+                 "the two copies of one conversation, and client_threads.thread_key held -1 on "
+                 "every thread, so the conversation view groups rows by Thread Participant IDs, "
+                 "the server_contact_id values of the thread's client_participants rows, sorted as "
+                 "text. Two threads with the same participants would share a value; none did on "
+                 "these images. Thread Name is thread_name, else default_thread_name; thread_name "
+                 "was empty on every thread. Reply To Text is reply_message_text as stored and was "
+                 "empty on every row except 1 on pixel7a_a14. One row is reported per attachment; "
+                 "no message on these images had more than one. Attachment Persisted Path is "
                  "client_attachment_store_keys.persisted_path for the attachment: the key whose "
-                 "content_token equals the attachment's content_token, else its preview_content_token, else "
-                 "the first key stored for the attachment. Every attachment with store keys had a key for "
-                 "each of the two tokens, so the content_token key was the one reported on these images. "
-                 "The file is looked up at files/bankAndEcho/ plus that path in the same app "
-                 "container and Android user, not by file name. When that container holds no file at "
-                 "the path, the same path is looked up in the other app's container (Messenger for a "
-                 "Facebook app copy, the Facebook app for a Messenger copy) in the same evidence root, "
-                 "storage class and Android user. An examiner reported a private extraction in which a "
-                 "Facebook app copy recorded store keys whose files were only under the Messenger "
-                 "sandbox; this lookup has not been run on that extraction. On anne_a15, hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and sharon_a14 "
-                 "no store key names a file found only in the other app's container, so no file is "
-                 "linked this way on them; the lookup is covered by constructed test stores only. "
-                 "6 attachments carried a path and 5 of those "
-                 "files were in the images; the Facebook app copies held no store keys. An attachment with "
-                 "no store key is matched by a hash the store records for it: "
-                 "advanced_crypto_transport_attachments.plaintext_hash, a 32-byte BLOB keyed by "
-                 "client_attachment_pk, which the schema declares a foreign key to client_attachments, "
-                 "and each plaintext_hash in the client_attachments.metadata_v2 JSON object, stored in "
-                 "standard base64. Both are written in URL-safe base64 without padding to compare them "
-                 "with file names. The file used is one named att. or prev. plus that "
-                 "value and an extension, in the same container and in the account folder named by the "
-                 "store's own msys_database_<id> file name, att. first; Attachment Persisted Path then "
-                 "stays blank. This found 1 GIF on each of hc_pixel8pro_a16 and hc_pixel8pro_a17, "
-                 "where its attachment has no store key and a NULL "
-                 "metadata_v2, and 2 images on each of samsung_a166u_a16_known_20261116 and "
-                 "samsung_a166u_a16_known_20261117, where metadata_v2 held the same hashes as the "
-                 "transport table. metadata_v2 held a plaintext_hash only on those two images. On every "
-                 "attachment that had a store key and a file named by one of its hashes (on "
-                 "anne_a15, pixel7a_a14, hc_pixel8pro_a16, hc_pixel8pro_a17 and the two samsung_a166u images), "
-                 "the att. file the hash named was a file a store key named. On anne_a15 the hash also "
-                 "named a prev. file that no store key names. The Facebook app copies' hashes named files "
-                 "only in the Messenger container, and a hash links only within the store's own "
-                 "container, so no file is linked from a Facebook app copy on these images; a merged "
-                 "row takes its image from the Messenger copy. Every file found under "
-                 "media_bank/AdvancedCrypto/<account>/persistent, linked or not, is "
-                 "listed in Facebook Messenger - Media Bank, among them the 1 file on hc_pixel8pro_a16, the "
-                 "1 on anne_a15 and the 2 preview files on pixel7a_a14 that no reported store key names. "
-                 "Attachment Size is client_attachments.filesize as stored. It equalled the byte count of "
-                 "the found file on the 5 attachments carrying both on the four images, and differed on 2 "
-                 "of 2 on pixel3_a12 and 3 of 3 on each "
-                 "samsung_a166u image; what the value measures is not established. Attachment "
-                 "Type (as stored) is attachment_type with no sourced meaning; values 1, 2, 3 and 7 were "
-                 "seen, and the 6 rows with 7 had no MIME type and no store key. A row read from both copies "
-                 "with every compared value equal is reported once with both files in Source File, within "
-                 "one evidence root, storage class and Android user. A row merges only with a row from "
-                 "another file, one to one, so identical rows of one file are all kept, and Local Send "
-                 "Timestamp, Attachment and Attachment Persisted Path are left out of the comparison; "
-                 "Attachment and its path are taken together from one copy: the copy with more of the "
-                 "two filled, and on a tie the copy with a found file; if both are equal, the first file "
-                 "read is kept. Rows "
-                 "differing in any other value are reported once per copy: on sharon_a14 the Messenger copy "
-                 "holds one client_participants row fewer for one conversation and names it differently, so "
-                 "its 2 rows appear from each copy, and on hc_pixel8pro_a16 1 message carrying the same "
-                 "offline_threading_id in both copies has different text in each and appears from each "
-                 "copy. Two further pairs of rows, one per copy, have no recorded id linking them: on "
-                 "hc_pixel8pro_a16 the same sender, thread and text with times 526 ms apart, and on "
-                 "anne_a15 the same sender, thread and time with different text. Whether each pair is "
-                 "one message is not established. "
-                 "Not read: client_reactions_v2 (rows on pixel7a_a14 and sharon_a14), edit history, "
-                 "polls, the is_edited, is_forwarded, is_hidden and is_tombstoned flags (0 on every row), "
-                 "the bankAndEcho/echo folder and reverb_db.",
+                 "content_token equals the attachment's content_token, else its "
+                 "preview_content_token, else the first key stored for the attachment. Every "
+                 "attachment with store keys had a key for each of the two tokens, so the "
+                 "content_token key was the one reported on these images. The file is looked up at "
+                 "files/bankAndEcho/ plus that path in the same app container and Android user, "
+                 "not by file name. When that container holds no file at the path, the same path "
+                 "is looked up in the other app's container (Messenger for a Facebook app copy, "
+                 "the Facebook app for a Messenger copy) in the same evidence root, storage class "
+                 "and Android user. An examiner reported a private extraction in which a Facebook "
+                 "app copy recorded store keys whose files were only under the Messenger sandbox; "
+                 "this lookup has not been run on that extraction. On anne_a15, hc_pixel8pro_a16, "
+                 "samsung_a166u_a16_known_20261116 and sharon_a14 no store key names a file found "
+                 "only in the other app's container, so no file is linked this way on them; the "
+                 "lookup is covered by constructed test stores only. 6 attachments carried a path "
+                 "and 5 of those files were in the images; the Facebook app copies held no store "
+                 "keys. An attachment with no store key is matched by a hash the store records for "
+                 "it: advanced_crypto_transport_attachments.plaintext_hash, a 32-byte BLOB keyed "
+                 "by client_attachment_pk, which the schema declares a foreign key to "
+                 "client_attachments, and each plaintext_hash in the "
+                 "client_attachments.metadata_v2 JSON object, stored in standard base64. Both are "
+                 "written in URL-safe base64 without padding to compare them with file names. The "
+                 "file used is one named att. or prev. plus that value and an extension, in the "
+                 "same container and in the account folder named by the store's own "
+                 "msys_database_<id> file name, att. first; Attachment Persisted Path then stays "
+                 "blank. This found 1 GIF on each of hc_pixel8pro_a16 and hc_pixel8pro_a17, where "
+                 "its attachment has no store key and a NULL metadata_v2, and 2 images on each of "
+                 "samsung_a166u_a16_known_20261116 and samsung_a166u_a16_known_20261117, where "
+                 "metadata_v2 held the same hashes as the transport table. metadata_v2 held a "
+                 "plaintext_hash only on those two images. On every attachment that had a store "
+                 "key and a file named by one of its hashes (on anne_a15, pixel7a_a14, "
+                 "hc_pixel8pro_a16, hc_pixel8pro_a17 and the two samsung_a166u images), the att. "
+                 "file the hash named was a file a store key named. On anne_a15 the hash also "
+                 "named a prev. file that no store key names. The Facebook app copies' hashes "
+                 "named files only in the Messenger container, and a hash links only within the "
+                 "store's own container, so no file is linked from a Facebook app copy on these "
+                 "images; a merged row takes its image from the Messenger copy. Every file found "
+                 "under media_bank/AdvancedCrypto/<account>/persistent, linked or not, is listed "
+                 "in Facebook Messenger - Media Bank, among them the 1 file on hc_pixel8pro_a16, "
+                 "the 1 on anne_a15 and the 2 preview files on pixel7a_a14 that no reported store "
+                 "key names. Attachment Size is client_attachments.filesize as stored. It equalled "
+                 "the byte count of the found file on the 5 attachments carrying both on the four "
+                 "images, and differed on 2 of 2 on pixel3_a12 and 3 of 3 on each samsung_a166u "
+                 "image; what the value measures is not established. Attachment Type (as stored) "
+                 "is attachment_type with no sourced meaning; values 1, 2, 3 and 7 were seen, and "
+                 "the 6 rows with 7 had no MIME type and no store key. A row read from both copies "
+                 "with every compared value equal is reported once with both apps in App, within "
+                 "one evidence root, storage class and Android user. Account ID is not compared. A "
+                 "row merges only with a row from another file, one to one, so identical rows of "
+                 "one file are all kept, and Local Send Timestamp, Attachment and Attachment "
+                 "Persisted Path are left out of the comparison; Attachment and its path are taken "
+                 "together from one copy: the copy with more of the two filled, and on a tie the "
+                 "copy with a found file; if both are equal, the first file read is kept. Rows "
+                 "differing in any other value are reported once per copy: on sharon_a14 the "
+                 "Messenger copy holds one client_participants row fewer for one conversation and "
+                 "names it differently, so its 2 rows appear from each copy, and on "
+                 "hc_pixel8pro_a16 1 message carrying the same offline_threading_id in both copies "
+                 "has different text in each and appears from each copy. Two further pairs of "
+                 "rows, one per copy, have no recorded id linking them: on hc_pixel8pro_a16 the "
+                 "same sender, thread and text with times 526 ms apart, and on anne_a15 the same "
+                 "sender, thread and time with different text. Whether each pair is one message is "
+                 "not established. Not read: client_reactions_v2 (rows on pixel7a_a14 and "
+                 "sharon_a14), edit history, polls, the is_edited, is_forwarded, is_hidden and "
+                 "is_tombstoned flags (0 on every row), the bankAndEcho/echo folder and reverb_db. "
+                 "App names the app folder or folders whose database held the row. Account ID is "
+                 "the number in the database file name, msys_database_<number>. A row only an "
+                 "update rollback copy holds, or holds with any value different, is listed with "
+                 "Android User blank. No image run had one.",
         "paths": (
             '*/com.facebook.orca/databases/msys_database_*',
             '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
@@ -240,61 +266,69 @@ __artifacts_v2__ = {
                        "a store key or a recorded hash links it to.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per file found under files/bankAndEcho/media_bank/AdvancedCrypto/<account>/"
-                 "persistent/ in the Messenger (com.facebook.orca) and Facebook app (com.facebook.katana) "
-                 "sandboxes, or one row per linking client_attachments row when more than one links it. The "
-                 "Messenger and Facebook app copies of one attachment are separate rows, so a file linked "
-                 "from both stores is listed once for each. No file was "
-                 "linked to more than one on the eight images holding media bank files. Copies of one file under /data/data, "
-                 "/data/user/0 and data_mirror are reported once. Linked By says how the file is tied to a "
-                 "client_attachments row of an msys_database in the same evidence root, storage class and "
-                 "Android user. The store is in the same app container, except for the last basis below. 'store key persisted_path': that attachment's "
-                 "client_attachment_store_keys.persisted_path equals the file's path under "
-                 "files/bankAndEcho/. 'advanced_crypto_transport_attachments plaintext_hash': the file is "
-                 "named att. or prev., 43 characters and an extension, and those characters equal the "
-                 "plaintext_hash BLOB of an advanced_crypto_transport_attachments row for that attachment "
-                 "(client_attachment_pk, which the schema declares a foreign key to client_attachments), "
-                 "written in URL-safe base64 without padding. 'metadata_v2 plaintext_hash': the same for a "
-                 "plaintext_hash in the attachment's client_attachments.metadata_v2 JSON object, converted "
-                 "from standard base64. A hash names no folder, so a hash link also requires the account "
-                 "folder in the file's path to equal the id in the store's msys_database_<id> file name. "
-                 "'store key persisted_path, other app sandbox': a store key of an msys_database in the "
-                 "other app's container (the Facebook app for a Messenger file, Messenger for a Facebook "
-                 "app file), in the same evidence root, storage class and Android user, records the "
-                 "file's path, and that other container holds no file at the path. A hash link is never "
-                 "made across the two containers. No such link was made on anne_a15, hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and sharon_a14. "
-                 "Several bases are joined with '; '. A file nothing links is reported with the attachment "
-                 "columns blank. Name Hash Matches Content is Yes when those 43 characters equal the "
-                 "URL-safe base64 SHA-256 of the file's bytes, No when they do not, and blank for a file "
-                 "not named that way. Message Timestamp, Thread Participant IDs and Sender ID are read for "
-                 "the linked attachment's message as in Facebook Messenger - Chats (msys_database "
-                 "client_messages), and were filled on every linked row on these images. Attachment PK is "
-                 "client_attachments.pk, a key local to the file, and Attachment Size is "
-                 "client_attachments.filesize as stored. Account ID is the account folder in the file's "
-                 "path and held one value per image. Source File names the media file and, on a linked row, "
-                 "the store it is linked from. A file that cannot be read is logged and listed with no "
-                 "File Size and no Name Hash Matches Content. Thread Participant IDs held one value on every image "
-                 "on its linked rows: every linked file on an image is tied to a message in a thread with the "
-                 "same participants. Linked By and "
-                 "Attachment MIME Type each held one value on hickman_a13, pixel3_a12 and pixel7a_a14, and "
-                 "Name Hash Matches Content held Yes on every pixel7a_a14 row. Measured on the eight images holding media bank "
-                 "files, 30 files: 10 linked by store key only (the 8 on hickman_a13 and pixel3_a12, named "
-                 "<time>.att.<uuid>.jpg or <time>.prev.<uuid>.jpg in dated subfolders, and 1 file with no "
-                 "extension on each hc_pixel8pro image), 7 by store key and the transport hash, 2 by all "
-                 "three, 3 by the transport hash alone (1 GIF on each hc_pixel8pro image and 1 prev. file "
-                 "on anne_a15) and 8 by both hashes without a store key (on the two samsung_a166u images); "
-                 "every file was linked. Name Hash Matches Content was Yes on 17 of the 20 files named "
-                 "with a hash and No on 3 prev. files, 1 on anne_a15 and 1 on each samsung_a166u image; "
-                 "each of the three carries the hash of the att. file of the same attachment, which is also "
-                 "in the media bank. Attachment Size equalled the linked att. file's byte count, where both are present, except on "
-                 "pixel3_a12 (2 of 2) and the three attachments on "
-                 "each samsung_a166u image; what the value measures is not established. No file was found "
-                 "under com.facebook.katana/files/bankAndEcho on these images. Not read: the media bank "
-                 "staging folders and com.facebook.katana/files/mib_msys/<account>/media_bank, which held "
-                 "no file with data on these images, the bankAndEcho/echo folder, bankAndEcho/mms_media_manager "
+        "notes": "One row per file found under "
+                 "files/bankAndEcho/media_bank/AdvancedCrypto/<account>/persistent/ in the "
+                 "Messenger (com.facebook.orca) and Facebook app (com.facebook.katana) sandboxes, "
+                 "or one row per linking client_attachments row when more than one links it. The "
+                 "Messenger and Facebook app copies of one attachment are separate rows, so a file "
+                 "linked from both stores is listed once for each. No file was linked to more than "
+                 "one on the eight images holding media bank files. Copies of one file under "
+                 "/data/data, /data/user/0 and data_mirror are reported once. Linked By says how "
+                 "the file is tied to a client_attachments row of an msys_database in the same "
+                 "evidence root, storage class and Android user. The store is in the same app "
+                 "container, except for the last basis below. 'store key persisted_path': that "
+                 "attachment's client_attachment_store_keys.persisted_path equals the file's path "
+                 "under files/bankAndEcho/. 'advanced_crypto_transport_attachments "
+                 "plaintext_hash': the file is named att. or prev., 43 characters and an "
+                 "extension, and those characters equal the plaintext_hash BLOB of an "
+                 "advanced_crypto_transport_attachments row for that attachment "
+                 "(client_attachment_pk, which the schema declares a foreign key to "
+                 "client_attachments), written in URL-safe base64 without padding. 'metadata_v2 "
+                 "plaintext_hash': the same for a plaintext_hash in the attachment's "
+                 "client_attachments.metadata_v2 JSON object, converted from standard base64. A "
+                 "hash names no folder, so a hash link also requires the account folder in the "
+                 "file's path to equal the id in the store's msys_database_<id> file name. 'store "
+                 "key persisted_path, other app sandbox': a store key of an msys_database in the "
+                 "other app's container (the Facebook app for a Messenger file, Messenger for a "
+                 "Facebook app file), in the same evidence root, storage class and Android user, "
+                 "records the file's path, and that other container holds no file at the path. A "
+                 "hash link is never made across the two containers. No such link was made on "
+                 "anne_a15, hc_pixel8pro_a16, samsung_a166u_a16_known_20261116 and sharon_a14. "
+                 "Several bases are joined with '; '. A file nothing links is reported with the "
+                 "attachment columns blank. Name Hash Matches Content is Yes when those 43 "
+                 "characters equal the URL-safe base64 SHA-256 of the file's bytes, No when they "
+                 "do not, and blank for a file not named that way. Message Timestamp, Thread "
+                 "Participant IDs and Sender ID are read for the linked attachment's message as in "
+                 "Facebook Messenger - Chats (msys_database client_messages), and were filled on "
+                 "every linked row on these images. Attachment PK is client_attachments.pk, a key "
+                 "local to the file, and Attachment Size is client_attachments.filesize as stored. "
+                 "Account ID is the account folder in the file's path and held one value per "
+                 "image. App and Android User are those of the folder the media file is in. A file "
+                 "that cannot be read is logged and listed with no File Size and no Name Hash "
+                 "Matches Content. Thread Participant IDs held one value on every image on its "
+                 "linked rows: every linked file on an image is tied to a message in a thread with "
+                 "the same participants. Linked By and Attachment MIME Type each held one value on "
+                 "hickman_a13, pixel3_a12 and pixel7a_a14, and Name Hash Matches Content held Yes "
+                 "on every pixel7a_a14 row. Measured on the eight images holding media bank files, "
+                 "30 files: 10 linked by store key only (the 8 on hickman_a13 and pixel3_a12, "
+                 "named <time>.att.<uuid>.jpg or <time>.prev.<uuid>.jpg in dated subfolders, and 1 "
+                 "file with no extension on each hc_pixel8pro image), 7 by store key and the "
+                 "transport hash, 2 by all three, 3 by the transport hash alone (1 GIF on each "
+                 "hc_pixel8pro image and 1 prev. file on anne_a15) and 8 by both hashes without a "
+                 "store key (on the two samsung_a166u images); every file was linked. Name Hash "
+                 "Matches Content was Yes on 17 of the 20 files named with a hash and No on 3 "
+                 "prev. files, 1 on anne_a15 and 1 on each samsung_a166u image; each of the three "
+                 "carries the hash of the att. file of the same attachment, which is also in the "
+                 "media bank. Attachment Size equalled the linked att. file's byte count, where "
+                 "both are present, except on pixel3_a12 (2 of 2) and the three attachments on "
+                 "each samsung_a166u image; what the value measures is not established. No file "
+                 "was found under com.facebook.katana/files/bankAndEcho on these images. Not read: "
+                 "the media bank staging folders and "
+                 "com.facebook.katana/files/mib_msys/<account>/media_bank, which held no file with "
+                 "data on these images, the bankAndEcho/echo folder, bankAndEcho/mms_media_manager "
                  "and bankAndEcho/mms_media_key_store (1 file on each samsung_a166u image).",
         "paths": (
             '*/com.facebook.orca/databases/msys_database_*',
@@ -325,43 +359,50 @@ __artifacts_v2__ = {
         "description": "Facebook/Messenger call log (msys_database)",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-12-03",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows that are the same record found in more than one place are merged, and the "
-                 "Source File column lists every location a row was found in. An extraction "
-                 "holding both the Facebook app and Messenger can carry a copy of msys_database "
-                 "in each sandbox; the join in this query can also emit the same row more than "
-                 "once from a single copy. Merging is keyed on row content within the same evidence root, storage class and Android user, not on package name, "
-                 "so a record present in only one of the copies read is kept: on one tested image "
-                 "the two copies held 11 and 13 contacts and the merged result is 13. Storage aliases are selected by evidence-relative root and Android user, not staged path. Every reported "
-                 "column except Source File takes part in the merge key. Rows come from the "
-                 "call_log table. Call Direction shows Outgoing for a stored call_direction of 1 "
-                 "and Incoming for 2. Video Call shows Yes for a stored call_media_type of 2. The "
-                 "Has Been Seen (as stored) column holds call_log.has_been_seen without a label; "
-                 "its meaning and any answered-call interpretation are not established. "
-                 "No source for the direction and media mappings was found and they were not tested "
-                 "against known calls, so what each stored value means is not established. On "
-                 "pixel7a_a14 (8 rows) and hc_pixel8pro_a16 (2 rows) the 3 rows with has_been_seen "
-                 "0 all carried a Call Duration above zero. Party Name is the contacts name whose "
-                 "id equals the call's thread_key. It was filled on 4 of 8 rows on pixel7a_a14 and on "
-                 "0 of 2 rows on hc_pixel8pro_a16. Thread Participants names the call thread's members in the "
+        "notes": "Rows that are the same record found in more than one place are merged. App names "
+                 "the app folder or folders whose database held the row, and Android User the user "
+                 "they belong to. Account ID is the number in the database file name, "
+                 "msys_database_<number>. A row only an update rollback copy holds, or holds with "
+                 "any value different, is listed with Android User blank. No image run had one. A "
+                 "storage copy of a file that reads differently from the preferred one is read "
+                 "too. An extraction holding both the Facebook app and Messenger can carry a copy "
+                 "of msys_database in each sandbox; the join in this query can also emit the same "
+                 "row more than once from a single copy. Merging is keyed on row content within "
+                 "the same evidence root, storage class and Android user, not on package name, so "
+                 "a record present in only one of the copies read is kept: on one tested image the "
+                 "two copies held 11 and 13 contacts and the merged result is 13. Every reported "
+                 "column except Account ID, App and Android User takes part in the merge key. A "
+                 "row merged from databases named for different accounts lists each number in "
+                 "Account ID. Rows come from the call_log table. Call Direction shows Outgoing for "
+                 "a stored call_direction of 1 and Incoming for 2. Video Call shows Yes for a "
+                 "stored call_media_type of 2. The Has Been Seen (as stored) column holds "
+                 "call_log.has_been_seen without a label; its meaning and any answered-call "
+                 "interpretation are not established. No source for the direction and media "
+                 "mappings was found and they were not tested against known calls, so what each "
+                 "stored value means is not established. On pixel7a_a14 (8 rows) and "
+                 "hc_pixel8pro_a16 (2 rows) the 3 rows with has_been_seen 0 all carried a Call "
+                 "Duration above zero. Party Name is the contacts name whose id equals the call's "
+                 "thread_key. It was filled on 4 of 8 rows on pixel7a_a14 and on 0 of 2 rows on "
+                 "hc_pixel8pro_a16. Thread Participants names the call thread's members in the "
                  "participants table other than the account (the id in the database's name, "
-                 "msys_database_<id>), each by contact name, else nickname, with the member id, sorted "
-                 "and joined with ', '. The table holds a thread's members as stored now, not at the time "
-                 "of the call; the column is blank when the table cannot be read, and a member row with no id is "
-                 "not named. On hickman_a13 Party "
-                 "Name was blank on its 3 calls and Thread Participants named a member on all 3; on "
-                 "pixel7a_a14 it named a member on all 8 calls, 4 of them with Party Name blank. Every "
-                 "call thread there held the account and one other member. On hc_pixel8pro_a16 it named a "
-                 "member on both calls. The same was also seen on a "
-                 "private sample.",
+                 "msys_database_<id>), each by contact name, else nickname, with the member id, "
+                 "sorted and joined with ', '. The table holds a thread's members as stored now, "
+                 "not at the time of the call; the column is blank when the table cannot be read, "
+                 "and a member row with no id is not named. On hickman_a13 Party Name was blank on "
+                 "its 3 calls and Thread Participants named a member on all 3; on pixel7a_a14 it "
+                 "named a member on all 8 calls, 4 of them with Party Name blank. Every call "
+                 "thread there held the account and one other member. On hc_pixel8pro_a16 it named "
+                 "a member on both calls. The same was also seen on a private sample.",
         "paths": ('*/msys_database*',),
         "output_types": "standard",
         "artifact_icon": "phone",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 2 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.facebook.katana vc 473224492, com.facebook.orca vc 344211717 | 2 rows",
             "hickman_a13": "Android 13 | 3 rows",
             "pixel3_a11": "Android 11 | 0 rows",
             "pixel3_a12": "Android 12 | 0 rows",
@@ -378,50 +419,53 @@ __artifacts_v2__ = {
                        "as stored.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-29",
-        "last_update_date": "2026-11-30",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Reads local_message_persistence_store_deleted_messages from reverb_db in the "
                  "Messenger sandbox (com.facebook.orca/databases) and the Facebook app sandbox "
-                 "(com.facebook.katana/app_mib_msys), one row per record. The table name is the only "
-                 "source for calling these deleted messages. No image listed in sample_data has a row, "
-                 "so what action writes one is not established. On the images listed in sample_data the table has no "
-                 "column named for message text. deleted_message_payload and deletion_message_payload "
-                 "are not decoded. The SQLite length() of each is reported, which is a byte count for "
-                 "a BLOB value, so a filled payload is visible. Deletion Timestamp and Message "
-                 "Timestamp convert deletion_timestamp_ms and message_timestamp_ms as Unix "
-                 "milliseconds. A NULL, zero or negative value is shown blank. In the images listed in "
-                 "sample_data, message_timestamp_ms in reverb_db's live local_message_persistence_store "
-                 "table equalled client_messages.authoritative_ts_ms in the msys_database beside it on "
-                 "every joined row: 39 rows across 6 files on 4 images, 22 distinct offline threading "
-                 "ids, joined through advanced_crypto_transport_messages. samsungs20_a13 had no live "
-                 "rows. That is a different table from the one this artifact reads. No row on these "
-                 "images tests either time column of the deleted messages table. Thread ID, the "
-                 "offline threading ids, Top-level Offline Threading ID, Supplemental Key and Local "
-                 "Only (as stored) are reported as stored, and a NULL is shown blank. What each "
-                 "identifies is not established. Account ID is the number in the reverb_db_<id>.db "
-                 "file name; it equalled _user_info.facebook_user_id of the msys_database_<id> beside "
-                 "it on 9 of 9 files on these images. A storage view of a file that reads differently "
-                 "from the preferred copy is read too. A record read from more than one file is "
-                 "reported once with every file in Source File, within one evidence root, storage class "
-                 "and Android user, when every reported value other than Deletion Timestamp and "
-                 "Deletion Message Payload Size is equal, Account ID included. Each file gives at most "
-                 "one row to a merged record, so identical rows of one file are all kept, and a row whose "
-                 "Deletion Timestamp and Deletion Message Payload Size match exactly is paired before "
-                 "one whose values differ. An examiner "
-                 "reported a private extraction in which the Messenger and Facebook app copies of the "
-                 "same records differed in deletion_timestamp_ms on most of them and in the length of "
+                 "(com.facebook.katana/app_mib_msys), one row per record. The table name is the "
+                 "only source for calling these deleted messages. No image listed in sample_data "
+                 "has a row, so what action writes one is not established. On the images listed in "
+                 "sample_data the table has no column named for message text. "
+                 "deleted_message_payload and deletion_message_payload are not decoded. The SQLite "
+                 "length() of each is reported, which is a byte count for a BLOB value, so a "
+                 "filled payload is visible. Deletion Timestamp and Message Timestamp convert "
+                 "deletion_timestamp_ms and message_timestamp_ms as Unix milliseconds. A NULL, "
+                 "zero or negative value is shown blank. In the images listed in sample_data, "
+                 "message_timestamp_ms in reverb_db's live local_message_persistence_store table "
+                 "equalled client_messages.authoritative_ts_ms in the msys_database beside it on "
+                 "every joined row: 39 rows across 6 files on 4 images, 22 distinct offline "
+                 "threading ids, joined through advanced_crypto_transport_messages. samsungs20_a13 "
+                 "had no live rows. That is a different table from the one this artifact reads. No "
+                 "row on these images tests either time column of the deleted messages table. "
+                 "Thread ID, the offline threading ids, Top-level Offline Threading ID, "
+                 "Supplemental Key and Local Only (as stored) are reported as stored, and a NULL "
+                 "is shown blank. What each identifies is not established. Account ID is the "
+                 "number in the reverb_db_<id>.db file name; it equalled "
+                 "_user_info.facebook_user_id of the msys_database_<id> beside it on 9 of 9 files "
+                 "on these images. A storage view of a file that reads differently from the "
+                 "preferred copy is read too. A record read from more than one file is reported "
+                 "once with every app in App, within one evidence root, storage class and Android "
+                 "user, when every reported value other than Deletion Timestamp and Deletion "
+                 "Message Payload Size is equal, Account ID included. Each file gives at most one "
+                 "row to a merged record, so identical rows of one file are all kept, and a row "
+                 "whose Deletion Timestamp and Deletion Message Payload Size match exactly is "
+                 "paired before one whose values differ. An examiner reported a private extraction "
+                 "in which the Messenger and Facebook app copies of the same records differed in "
+                 "deletion_timestamp_ms on most of them and in the length of "
                  "deletion_message_payload on some, with message_timestamp_ms, thread_id, "
-                 "offline_threading_id and deletion_offline_threading_id equal. Whether the remaining "
-                 "columns were equal was not reported, and this merge has not been run on that "
-                 "extraction. Which copy holds the time of the deletion is not "
+                 "offline_threading_id and deletion_offline_threading_id equal. Whether the "
+                 "remaining columns were equal was not reported, and this merge has not been run "
+                 "on that extraction. Which copy holds the time of the deletion is not "
                  "established, so neither value is dropped: the merged row shows the values of the "
-                 "first file in Source File, and Differing Values in Other Copies lists, for each other "
-                 "file whose value differs, deletion_timestamp_ms as stored (milliseconds), the "
-                 "deletion_message_payload length, or both, with that file. A stored NULL is written as "
-                 "NULL. It is blank when the copies agree. The table was present and empty on every image "
-                 "listed in sample_data, so no column of this artifact has been seen filled on these "
-                 "images.",
+                 "first file read, whose app is the first named in App, and Differing Values in "
+                 "Other Copies lists, for each other file whose value differs, "
+                 "deletion_timestamp_ms as stored (milliseconds), the deletion_message_payload "
+                 "length, or both, with the path of that file in the extraction. A stored NULL is "
+                 "written as NULL. It is blank when the copies agree. The table was present and "
+                 "empty on every image listed in sample_data, so no column of this artifact has "
+                 "been seen filled on these images.",
         "paths": (
             '*/com.facebook.orca/databases/reverb_db_*',
             '*/com.facebook.katana/app_mib_msys/*/reverb_db_*',
@@ -441,15 +485,20 @@ __artifacts_v2__ = {
         "description": "Facebook/Messenger contacts (msys_database)",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows that are the same record found in more than one place are merged, and the "
-                 "Source File column lists every location a row was found in. An extraction "
-                 "holding both the Facebook app and Messenger can carry a copy of msys_database "
-                 "in each sandbox. Merging is keyed on row content within the same evidence root, storage class and Android user, not on package name, "
-                 "so a record present in only one of the copies read is kept: on one tested image "
-                 "the two copies held 11 and 13 contacts and the merged result is 13. Storage aliases are selected by evidence-relative root and Android user, not staged path. Signed CDN links "
+        "notes": "Rows that are the same record found in more than one place are merged. App names "
+                 "the app folder or folders whose database held the row, and Android User the user "
+                 "they belong to. Account ID is the number in the database file name, "
+                 "msys_database_<number>. A row only an update rollback copy holds, or holds with "
+                 "any value different, is listed with Android User blank. No image run had one. A "
+                 "storage copy of a file that reads differently from the preferred one is read "
+                 "too. An extraction holding both the Facebook app and Messenger can carry a copy "
+                 "of msys_database in each sandbox. Merging is keyed on row content within the "
+                 "same evidence root, storage class and Android user, not on package name, so a "
+                 "record present in only one of the copies read is kept: on one tested image the "
+                 "two copies held 11 and 13 contacts and the merged result is 13. Signed CDN links "
                  "(the Profile Pic URL column) are excluded from the key, which means two "
                  "genuinely different items would merge if they matched on every other reported "
                  "column. Friendship Status (as stored) is the friendship_status integer as the "
@@ -458,97 +507,143 @@ __artifacts_v2__ = {
                  "were 0, 1, 3, 4 and 5; 0 was held by 12 contact rows across the copies read, 9 "
                  "of them the row of the account the database is named for and 3 of them not. "
                  "Birthday Timestamp (as stored) is birthday_timestamp as the database holds it, "
-                 "and Birthdate (MM-DD) is the month and day of that value read as Unix seconds "
-                 "in UTC. The database records no time zone for the value. On the five images "
-                 "listed in sample_data all 78 stored values (35 contact rows held none) fell in "
-                 "1970 at midnight in the America/Los_Angeles zone, and the UTC month and day "
-                 "equalled the month and day of that midnight on all 78. A value stored as "
-                 "midnight in a zone east of UTC would show as the previous day; none was seen.",
+                 "and Birthdate (MM-DD) is the month and day of that value read as Unix seconds in "
+                 "UTC. The database records no time zone for the value. On the five images listed "
+                 "in sample_data all 78 stored values (35 contact rows held none) fell in 1970 at "
+                 "midnight in the America/Los_Angeles zone, and the UTC month and day equalled the "
+                 "month and day of that midnight on all 78. A value stored as midnight in a zone "
+                 "east of UTC would show as the previous day; none was seen.",
         "paths": ('*/msys_database*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 22 rows",
+            "cookbook_a11": "Android 11 | com.facebook.katana vc 447626370, com.facebook.orca vc 317412704 | 248 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 3 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.facebook.katana vc 473224492, com.facebook.orca vc 344211717 | 3 rows",
+            "hickman_a13": "Android 13 | com.facebook.orca | 2 rows",
+            "pixel3_a12": "Android 12 | com.facebook.orca | 3 rows",
             "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 2 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.facebook.katana vc 707414481, com.facebook.orca vc 347415280 | 2 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.facebook.katana vc 707414481, com.facebook.orca vc 347415280 | 2 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 1 row",
+            "sharon_a13": "Android 13 | com.facebook.katana vc 443010651, com.facebook.orca vc 312804954 | 13 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 35 rows",
         },
     },
     "get_fb_threads_chats": {
         "name": "Facebook Messenger - Chats (threads_db2)",
-        "description": "Facebook/Messenger chat messages (threads_db2)",
+        "description": "Chat messages held in threads_db2, with the direction, sender, text and "
+                       "the first attachment or share",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the four images listed in "
-                 "sample_data. Messages with msg_type -1 and messages carrying "
-                 "generic_admin_message_extensible_data are not reported. Only the first "
-                 "attachment and the first share of a message are reported. The reaction time is "
-                 "read from whichever of four column spellings the database carries. Storage aliases are selected by evidence-relative root and Android user, not staged path.",
-        "paths": ('*/*threads_db2',),
+        "notes": "Rows were seen on three images: 26 on hickman_a13, 27 on pixel3_a11 and 34 on "
+                 "pixel3_a12. Direction is Outgoing when Sender ID equals the text of the "
+                 "threads_db2-uid file beside the database and Incoming otherwise; it is blank "
+                 "when that file is missing or the message has no sender ID. A rollback copy with "
+                 "no such file beside it takes the live file's. It was filled on all 87 rows. "
+                 "Message is blank on 32 of the 87 rows, and each of those holds an attachment "
+                 "name, a share or a Sticker ID (as stored in sticker_id, 1 row on each pixel3 "
+                 "image). Only the first attachment and the first share of a message are reported. "
+                 "Messages with msg_type -1 are not reported, and messages carrying "
+                 "generic_admin_message_extensible_data are in Facebook Messenger - Calls and "
+                 "Admin Messages (threads_db2). Message Reaction Timestamp is read from whichever "
+                 "of four column spellings the database carries. reaction_timestamp is read as "
+                 "Unix seconds: the 3 values on hickman_a13, the only reactions seen, fall 31 to "
+                 "49 seconds after their messages when read that way. The other three spellings "
+                 "end in _ms and are read as Unix milliseconds on the name alone. None was present "
+                 "on the images run, so that reading is untested. The conversation view groups "
+                 "messages by Thread Key.",
+        "paths": ('*/*threads_db2', '*/*threads_db2-*'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Thread Key",
+                "conversationLabelColumn": "Thread Key",
+                "textColumn": "Message",
+                "directionColumn": "Direction",
+                "directionSentValue": "Outgoing",
+                "timeColumn": "Timestamp",
+                "senderColumn": "Sender Name"
+            }
+        },
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277 | 0 rows",
+            "hickman_a13": "Android 13 | com.facebook.orca | 26 rows",
+            "pixel3_a11": "Android 11 | com.facebook.orca | 27 rows",
+            "pixel3_a12": "Android 12 | com.facebook.orca | 34 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094 | 0 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791 | 0 rows",
         },
     },
     "get_fb_threads_calls": {
-        "name": "Facebook Messenger - Admin Message Metadata (threads_db2)",
-        "description": "Messages carrying stored admin metadata in threads_db2, with raw metadata and sender fields",
+        "name": "Facebook Messenger - Calls and Admin Messages (threads_db2)",
+        "description": "Messages in threads_db2 that carry admin metadata, with the event name, "
+                       "the message sender, the caller_id and callee_id the metadata holds and the "
+                       "duration as stored. On the images run every one was a call-ended record.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "The legacy artifact key get_fb_threads_calls is retained. Rows are messages whose "
-                 "generic_admin_message_extensible_data is not NULL and whose thread matches threads; "
-                 "metadata presence does not establish that a message is a call. Message Timestamp "
-                 "uses the existing timestamp_ms/1000 Unix-seconds convention. Derived Timestamp "
-                 "preserves the previous message time minus call_duration expression; its meaning "
-                 "and the duration unit are not established. Duration HH:MM:SS preserves the old "
-                 "strftime formatting and wraps after 24 hours. The raw duration and complete admin "
-                 "metadata remain available. Video (as stored) and Metadata Caller ID hold JSON "
-                 "values without interpretation; complete metadata distinguishes missing keys, JSON "
-                 "null and boolean versus numeric values. Sender Name holds sender.name; Sender ID "
-                 "preserves the existing removal of the first nine characters of sender.user_key. "
-                 "Full sender JSON is retained. Invalid JSON is reported raw with blank extracted "
-                 "fields and a source-specific diagnostic, without suppressing healthy records. "
-                 "Storage aliases use evidence-relative paths and Android user scope. Historical "
-                 "sample_data entries yielded zero rows; positive real legacy coverage remains unavailable.",
-        "paths": ('*/*threads_db2',),
+        "notes": "Rows are the messages whose generic_admin_message_extensible_data is not NULL "
+                 "and whose thread is in the threads table. A row is a call only when its metadata "
+                 "says so: on hickman_a13 (4 rows), pixel3_a11 (8) and pixel3_a12 (8) Event (as "
+                 "stored) held one_on_one_call_ended on all 20. Metadata Caller Name and Metadata "
+                 "Callee Name are thread_users.name for the metadata's caller_id and callee_id, "
+                 "and are blank when the table holds no name for the ID. On all 20 rows the two "
+                 "keys held the same ID and the message's Sender ID was the other member of the "
+                 "thread, so who placed each call is not established from these fields. Message "
+                 "Timestamp is timestamp_ms read as Unix milliseconds. Derived Timestamp is that "
+                 "time less call_duration read as seconds; no source for the unit of call_duration "
+                 "was found, so whether it is the start of the call is not established. Duration "
+                 "HH:MM:SS shows call_duration on the same unsourced reading as seconds and wraps "
+                 "after 24 hours. Call Duration (as stored) holds the value itself. Video (as "
+                 "stored) is the metadata's video value as SQLite returns it: a JSON true or false "
+                 "shows as 1 or 0. Admin Metadata (as stored) keeps the original form. Sender ID "
+                 "is sender.user_key without its first nine characters (FACEBOOK:). The complete "
+                 "metadata and sender JSON are reported as stored; a row whose JSON cannot be read "
+                 "is kept with the extracted columns blank, and the log says how many there were.",
+        "paths": ('*/*threads_db2', '*/*threads_db2-*'),
         "output_types": "standard",
         "artifact_icon": "message",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277 | 0 rows",
+            "hickman_a13": "Android 13 | com.facebook.orca | 4 rows",
+            "pixel3_a11": "Android 11 | com.facebook.orca | 8 rows",
+            "pixel3_a12": "Android 12 | com.facebook.orca | 8 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094 | 0 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791 | 0 rows",
         },
     },
     "get_fb_threads_contacts": {
         "name": "Facebook Messenger - Contacts (threads_db2)",
-        "description": "Facebook/Messenger contacts (threads_db2)",
+        "description": "Users held in the thread_users table of threads_db2",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the four images listed in "
-                 "sample_data. Is Messenger User (as stored) holds is_messenger_user without a "
-                 "label, preserving NULL and unknown values; no membership interpretation is established. Friendship Status and Contact Relationship "
-                 "Status are reported as stored. Storage aliases are selected by evidence-relative root and Android user, not staged path.",
-        "paths": ('*/*threads_db2',),
+        "notes": "Rows were seen on hickman_a13 (2), pixel3_a11 (3) and pixel3_a12 (3). Is "
+                 "Messenger User (as stored) holds is_messenger_user without a label, preserving "
+                 "NULL and unknown values. It held 1 on all 8 rows and what it means is not "
+                 "established. Friendship Status and Contact Relationship Status are reported as "
+                 "stored.",
+        "paths": ('*/*threads_db2', '*/*threads_db2-*'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277 | 0 rows",
+            "hickman_a13": "Android 13 | com.facebook.orca | 2 rows",
+            "pixel3_a11": "Android 11 | com.facebook.orca | 3 rows",
+            "pixel3_a12": "Android 12 | com.facebook.orca | 3 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094 | 0 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791 | 0 rows",
         },
@@ -563,7 +658,8 @@ import os
 import re
 import sqlite3
 
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key, unique_files,
+                                               union_view_rows, without_snapshot_repeats)
 from scripts.context import Context
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, null_absent_columns, open_sqlite_db_readonly, is_sqlite_sidecar
 
@@ -598,8 +694,38 @@ def _q(cursor, sql):
     try:
         cursor.execute(sql)
         return cursor.fetchall()
-    except sqlite3.Error:
+    except sqlite3.Error as error:
+        # Stores of other app versions lack some tables and columns; that is not a fault.
+        if 'no such' not in str(error):
+            logfunc(f'Facebook Messenger: a database could not be read in full: {error}')
         return []
+
+
+def _apps(source):
+    """The Facebook packages holding the '; ' joined evidence relative paths of a row."""
+    found = []
+    for path in str(source).split('; '):
+        app = next((part for part in reversed(re.split(r'[\\/]', path)) if part.startswith('com.facebook.')), '')
+        if app and app not in found:
+            found.append(app)
+    return '; '.join(found)
+
+
+def _accounts(source):
+    """The account IDs in the msys_database_<id> names of a row's '; ' joined paths."""
+    found = (_STORE_ACCOUNT.match(re.split(r'[\\/]', path)[-1]) for path in str(source).split('; '))
+    return '; '.join(dict.fromkeys(match.group(1) for match in found if match))
+
+
+def _app_and_user(data_list, account=False):
+    """Replace the source paths, last in each row, with the app or apps and the Android user.
+    With account, the account ID the store is named for comes first.
+
+    Rows are merged only within one Android user, so the first path answers for the user.
+    """
+    return [tuple(row[:-1]) + ((_accounts(row[-1]),) if account else ())
+            + (_apps(row[-1]), android_user(str(row[-1]).split('; ', maxsplit=1)[0]))
+            for row in data_list]
 
 
 def _merge_by_source(data_list, volatile=()):
@@ -612,7 +738,7 @@ def _merge_by_source(data_list, volatile=()):
 
     Rows are keyed on their content within a proven evidence-root/storage-user namespace
     rather than filtered by package name, so a record
-    present in only one of the sandboxes is kept. The Source File column, which is last,
+    present in only one of the sandboxes is kept. The source path, which is last,
     is excluded from the key and the paths of every copy are joined, so the row still
     records each location the record was found in.
 
@@ -626,7 +752,7 @@ def _merge_by_source(data_list, volatile=()):
     skip = set(volatile)
     merged = {}
     order = []
-    for row in data_list:
+    for row in without_snapshot_repeats(data_list):
         key = (tuple(_namespace(row[-1])),
                tuple(value for index, value in enumerate(row[:-1]) if index not in skip))
         if key not in merged:
@@ -642,44 +768,48 @@ def _merge_by_source(data_list, volatile=()):
 
 @artifact_processor
 def get_fb_user_id(context):
-    files_found = unique_files(context)
+    files_found = unique_files(context, keep_differing_views=True)
     seeker = context.get_seeker()
-    data_list = []
-    source = ''
+    file_rows = []
     for file_found in files_found:
         file_found = str(file_found)
         if not file_found.endswith('threads_db2-uid'):
             continue
-        source = source or file_found
         rel = _src(file_found, seeker)
+        rows = []
+        file_rows.append((file_found, rows))
         try:
             with open(file_found, 'r', encoding='utf-8', errors='replace') as dat:
                 for line in dat:
                     uid = line.strip()
                     if uid:
-                        data_list.append((uid, rel))
+                        rows.append((uid, rel))
         except OSError:
             continue
 
-    data_headers = ('User ID', 'Source File')
-    return data_headers, data_list, source
+    data_list = _app_and_user(without_snapshot_repeats(
+        union_view_rows(context, file_rows, ignore=(1,))))
+    data_headers = ('User ID', 'App', 'Android User')
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)
 
 
 @artifact_processor
 def get_fb_msys_chats(context):
-    files_found = unique_files(context)
+    files_found = unique_files(context, keep_differing_views=True)
     seeker = context.get_seeker()
     data_list = []
-    source = ''
+    sources = []
     for file_found in files_found:
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if 'msys_database_' not in file_found:
+        if not os.path.basename(file_found).startswith('msys_database_'):
             continue
-        source = source or file_found
         rel = _src(file_found, seeker)
         db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        sources.append(file_found)
         cursor = db.cursor()
         # The account id this database records for itself. This artifact's path pattern
         # does not return the threads_db2-uid file, and the Facebook app's sandbox has none.
@@ -756,10 +886,11 @@ def get_fb_msys_chats(context):
         'Reaction',
         'Is Admin Message',
         'Message ID',
-        'Source File',
+        'Account ID', 'App',
+        'Android User',
     )
     # index 11 is Attachment URL, a per-app signed CDN link
-    return data_headers, _merge_by_source(data_list, volatile=(11,)), source
+    return data_headers, _app_and_user(_merge_by_source(data_list, volatile=(11,)), account=True), '\n'.join(sources)
 
 
 def _container_key(relative_path):
@@ -1013,7 +1144,7 @@ def _merge_across_copies(data_list, volatile=()):
 
     kept = []
     by_key = {}
-    for row in data_list:
+    for row in without_snapshot_repeats(data_list):
         source = row[-1]
         key = (tuple(_namespace(source)),
                tuple(v for i, v in enumerate(row[:-1]) if i not in skip))
@@ -1039,7 +1170,7 @@ def _merge_across_copies(data_list, volatile=()):
 
 @artifact_processor
 def get_fb_msys_client_chats(context):
-    files_found = unique_files(context)
+    files_found = unique_files(context, keep_differing_views=True)
     media_index = _media_bank_index(files_found)
     hash_index = _hash_named_index(media_index)
     data_list = []
@@ -1164,17 +1295,19 @@ def get_fb_msys_client_chats(context):
         'Attachment Type (as stored)',
         ('Attachment Size', 'number'),
         'Attachment Persisted Path',
-        'Source File',
+        'Account ID', 'App',
+        'Android User',
     )
     # Local Send Timestamp (1), Attachment (5) and Attachment Persisted Path (13) can be
     # recorded in one mailbox copy and not the other, so they do not decide a merge. The
     # media file and its path are one group, so both always come from the same copy.
-    return data_headers, _merge_across_copies(data_list, volatile=((1,), (5, 13))), '\n'.join(sources)
+    return data_headers, _app_and_user(
+        _merge_across_copies(data_list, volatile=((1,), (5, 13))), account=True), '\n'.join(sources)
 
 
 @artifact_processor
 def facebook_messenger_media_bank(context):
-    files_found = unique_files(context)
+    files_found = unique_files(context, keep_differing_views=True)
     data_headers = (
         ('Message Timestamp', 'datetime'),
         ('Media', 'media'),
@@ -1188,7 +1321,8 @@ def facebook_messenger_media_bank(context):
         'Thread Participant IDs',
         'Sender ID',
         'Account ID',
-        'Source File',
+        'App',
+        'Android User',
     )
     media_index = _media_bank_index(
         file_found for file_found in files_found if os.path.isfile(str(file_found)))
@@ -1302,17 +1436,21 @@ def facebook_messenger_media_bank(context):
             data_list.append(('', media_ref, file_name, file_size, matches, '', '', '', '', '',
                               '', account, source))
             continue
+        linked_rows = []
         for store, attachment_pk, basis in links:
             if store['file'] not in used:
                 used.append(store['file'])
             timestamp, mime_type, size, thread, sender = store['attachments'].get(
                 attachment_pk, ('', '', '', '', ''))
-            # Attachment PK is local to its store, so the store is named on the row too.
-            data_list.append((timestamp, media_ref, file_name, file_size, matches, basis,
-                              attachment_pk, mime_type, size, thread, sender, account,
-                              f"{source}; {Context.get_relative_path(store['file'])}"))
+            # Attachment PK is local to its store; Linked By says when that store is the other
+            # app's. A second storage copy of one store repeats its links, which are listed once.
+            row = (timestamp, media_ref, file_name, file_size, matches, basis,
+                   attachment_pk, mime_type, size, thread, sender, account, source)
+            if row not in linked_rows:
+                linked_rows.append(row)
+        data_list.extend(linked_rows)
 
-    return data_headers, data_list, '\n'.join(
+    return data_headers, _app_and_user(data_list), '\n'.join(
         [media_file for media_file in sorted(media_index.values())] + used)
 
 
@@ -1332,19 +1470,21 @@ def _thread_members(cursor, account):
 
 @artifact_processor
 def get_fb_msys_calls(context):
-    files_found = unique_files(context)
+    files_found = unique_files(context, keep_differing_views=True)
     seeker = context.get_seeker()
     data_list = []
-    source = ''
+    sources = []
     for file_found in files_found:
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if 'msys_database_' not in file_found:
+        if not os.path.basename(file_found).startswith('msys_database_'):
             continue
-        source = source or file_found
         rel = _src(file_found, seeker)
         db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        sources.append(file_found)
         cursor = db.cursor()
         rows = _q(cursor, '''
         SELECT
@@ -1366,8 +1506,8 @@ def get_fb_msys_calls(context):
 
     data_headers = (('Call Timestamp', 'datetime'), 'Call Duration', 'Party Name',
                     'Thread Participants', 'Call Direction',
-                    'Video Call', 'Has Been Seen (as stored)', 'Thread Key', 'Source File')
-    return data_headers, _merge_by_source(data_list), source
+                    'Video Call', 'Has Been Seen (as stored)', 'Thread Key', 'Account ID', 'App', 'Android User')
+    return data_headers, _app_and_user(_merge_by_source(data_list), account=True), '\n'.join(sources)
 
 
 def _merge_recording_differences(data_list, differing):
@@ -1382,9 +1522,10 @@ def _merge_recording_differences(data_list, differing):
     column name, that file's value as stored and the file are listed in the column added
     before Source File. Source File lists every file.
     """
+    pairs = without_snapshot_repeats([(raw, *row) for row, raw in data_list])
     kept = []
     by_key = {}
-    for row, raw in data_list:
+    for raw, *row in pairs:
         source = row[-1]
         key = (tuple(_namespace(source)),
                tuple(v for i, v in enumerate(row[:-1]) if i not in differing))
@@ -1487,32 +1628,35 @@ def get_fb_reverb_deleted_messages(context):
         ('Deleted Message Payload Size', 'number'),
         ('Deletion Message Payload Size', 'number'),
         'Differing Values in Other Copies',
-        'Source File',
+        'App',
+        'Android User',
     )
     # The copies of one record were seen to differ in deletion_timestamp_ms and in the
     # length of deletion_message_payload, so those two do not decide a merge, and each
     # copy's own value stays in the row.
-    return data_headers, _merge_recording_differences(data_list, {
+    return data_headers, _app_and_user(_merge_recording_differences(data_list, {
         0: 'deletion_timestamp_ms',
         10: 'deletion_message_payload length',
-    }), '\n'.join(sources)
+    })), '\n'.join(sources)
 
 
 @artifact_processor
 def get_fb_msys_contacts(context):
-    files_found = unique_files(context)
+    files_found = unique_files(context, keep_differing_views=True)
     seeker = context.get_seeker()
     data_list = []
-    source = ''
+    sources = []
     for file_found in files_found:
         file_found = str(file_found)
         if is_sqlite_sidecar(file_found):
             continue
-        if 'msys_database_' not in file_found:
+        if not os.path.basename(file_found).startswith('msys_database_'):
             continue
-        source = source or file_found
         rel = _src(file_found, seeker)
         db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        sources.append(file_found)
         cursor = db.cursor()
         rows = _q(cursor, '''
         SELECT
@@ -1533,9 +1677,9 @@ def get_fb_msys_contacts(context):
     data_headers = ('Birthdate (MM-DD)', 'Birthday Timestamp (as stored)',
                     'Facebook ID', 'Name', 'Normalized Name', 'User Name', 'Profile Pic URL',
                     'Email Address', 'Phone Number', 'Is Messenger User',
-                    'Friendship Status (as stored)', 'Source File')
+                    'Friendship Status (as stored)', 'Account ID', 'App', 'Android User')
     # index 6 is Profile Pic URL, a per-app signed CDN link
-    return data_headers, _merge_by_source(data_list, volatile=(6,)), source
+    return data_headers, _app_and_user(_merge_by_source(data_list, volatile=(6,)), account=True), '\n'.join(sources)
 
 
 _REACTION_TS_COLUMNS = ('reaction_timestamp', 'reaction_timestamp_ms',
@@ -1546,8 +1690,10 @@ def _reaction_ts_expr(cursor):
     """Pick the reaction-timestamp spelling this database carries.
 
     Four spellings have been reported across threads_db2 generations
-    (community report, PR #638). Only reaction_timestamp is corpus-verified
-    here; a database with none of the four reports the reaction with no time.
+    (community report, PR #638). Only reaction_timestamp has been seen in a
+    database here, and it held Unix seconds: the three on hickman_a13 are 31 to 49
+    seconds after the messages they belong to. The other three name milliseconds. A
+    database with none of the four reports the reaction with no time.
     """
     try:
         cols = {row[1] for row in cursor.execute('PRAGMA table_info(message_reactions)')}
@@ -1555,16 +1701,47 @@ def _reaction_ts_expr(cursor):
         cols = set()
     for name in _REACTION_TS_COLUMNS:
         if name in cols:
-            return f"datetime(message_reactions.{name}/1000,'unixepoch')"
+            divisor = '/1000' if name.endswith('_ms') else ''
+            return f"datetime(message_reactions.{name}{divisor},'unixepoch')"
     return 'NULL'
+
+
+def _threads_stores(context):
+    """[(path, account id)] of every threads_db2 found, with the id its threads_db2-uid file holds."""
+    accounts = {}
+    paths = []
+    for file_found in unique_files(context, keep_differing_views=True):
+        file_found = str(file_found)
+        base = os.path.basename(file_found)
+        if base.endswith('threads_db2'):
+            paths.append(file_found)
+        elif base.endswith('threads_db2-uid'):
+            try:
+                with open(file_found, 'r', encoding='utf-8', errors='replace') as handle:
+                    uid = handle.read().strip()
+            except OSError:
+                continue
+            if uid:
+                accounts.setdefault(canonical_path(_src(file_found, None))[0], uid)
+
+    def account(path):
+        # A rollback copy whose uid file repeats the live one takes the live file's id.
+        relative = _src(path, None)
+        keys = (canonical_path(relative)[0], snapshot_key(relative))
+        return next((accounts[f'{key}-uid'] for key in keys if f'{key}-uid' in accounts), '')
+
+    return [(path, account(path)) for path in paths]
+
+
+def _direction(account, sender_id):
+    if not account or sender_id in (None, ''):
+        return ''
+    return 'Outgoing' if str(sender_id) == account else 'Incoming'
 
 
 @artifact_processor
 def get_fb_threads_chats(context):
-    files_found = unique_files(context)
-    seeker = context.get_seeker()
-    data_list = []
-    source = ''
+    file_rows = []
     primary = '''
         SELECT
             CASE messages.timestamp_ms WHEN 0 THEN ''
@@ -1578,6 +1755,7 @@ def get_fb_threads_chats(context):
             json_extract(messages.shares, '$[0].name'),
             json_extract(messages.shares, '$[0].description'),
             json_extract(messages.shares, '$[0].href'),
+            {sticker},
             message_reactions.reaction,
             {reaction_ts},
             messages.msg_id
@@ -1599,6 +1777,7 @@ def get_fb_threads_chats(context):
             json_extract(messages.shares, '$[0].name'),
             json_extract(messages.shares, '$[0].description'),
             json_extract(messages.shares, '$[0].href'),
+            {sticker},
             message_reactions.reaction,
             {reaction_ts},
             messages.msg_id
@@ -1608,50 +1787,47 @@ def get_fb_threads_chats(context):
             AND generic_admin_message_extensible_data IS NULL AND msg_type != -1
         ORDER BY messages.thread_key, messages.timestamp_ms
         '''
-    for file_found in files_found:
-        file_found = str(file_found)
-        if not file_found.endswith('threads_db2'):
-            continue
-        source = source or file_found
-        rel = _src(file_found, seeker)
+    for file_found, account in _threads_stores(context):
+        rel = _src(file_found, None)
         db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        data_list = []
+        file_rows.append((file_found, data_list))
         cursor = db.cursor()
         reaction_ts = _reaction_ts_expr(cursor)
+        columns = {row[1] for row in _q(cursor, 'PRAGMA table_info(messages)')}
+        sticker = 'messages.sticker_id' if 'sticker_id' in columns else 'NULL'
         try:
-            cursor.execute(primary.format(reaction_ts=reaction_ts))
+            cursor.execute(primary.format(reaction_ts=reaction_ts, sticker=sticker))
             rows, has_snippet = cursor.fetchall(), True
         except sqlite3.Error:
-            rows, has_snippet = _q(cursor, fallback.format(reaction_ts=reaction_ts)), False
+            rows, has_snippet = _q(cursor, fallback.format(reaction_ts=reaction_ts, sticker=sticker)), False
         for row in rows:
-            if has_snippet:
-                data_list.append((_str_to_utc(row[0]), row[1], row[2], row[3], row[4], row[5], row[6],
-                                  row[7], row[8], row[9], row[10], _str_to_utc(row[11]), row[12], rel))
-            else:
-                data_list.append((_str_to_utc(row[0]), row[1], row[2], row[3], row[4], '', row[5],
-                                  row[6], row[7], row[8], row[9], _str_to_utc(row[10]), row[11], rel))
+            if not has_snippet:
+                row = (*row[:5], '', *row[5:])
+            data_list.append((_str_to_utc(row[0]), _str_to_utc(row[12]), _direction(account, row[2]),
+                              row[1], row[3], row[4], row[2], *row[5:12], row[13], rel))
         db.close()
 
-    data_list = [(row[0], row[11], *row[1:11], *row[12:]) for row in data_list]
-    data_headers = (('Timestamp', 'datetime'), ('Message Reaction Timestamp', 'datetime'), 'Sender Name', 'Sender ID', 'Thread Key', 'Message',
-                    'Snippet', 'Attachment Name', 'Share Name', 'Share Description', 'Share Link',
-                    'Message Reaction', 'Message ID',
-                    'Source File')
-    return data_headers, data_list, source
+    data_list = _app_and_user(without_snapshot_repeats(
+        union_view_rows(context, file_rows, ignore=(15,))))
+    data_headers = (('Timestamp', 'datetime'), ('Message Reaction Timestamp', 'datetime'), 'Direction',
+                    'Sender Name', 'Thread Key', 'Message', 'Sender ID', 'Snippet', 'Attachment Name',
+                    'Share Name', 'Share Description', 'Share Link', 'Sticker ID', 'Message Reaction', 'Message ID', 'App', 'Android User')
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)
 
 
 @artifact_processor
 def get_fb_threads_calls(context):
-    files_found = unique_files(context)
-    seeker = context.get_seeker()
-    data_list = []
-    source = ''
-    for file_found in files_found:
-        file_found = str(file_found)
-        if not file_found.endswith('threads_db2'):
-            continue
-        source = source or file_found
-        rel = _src(file_found, seeker)
+    file_rows = []
+    for file_found, _account in _threads_stores(context):
+        rel = _src(file_found, None)
         db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        data_list = []
+        file_rows.append((file_found, data_list))
         cursor = db.cursor()
         rows = _q(cursor, '''
         SELECT
@@ -1668,42 +1844,50 @@ def get_fb_threads_calls(context):
             CASE WHEN json_valid(messages.generic_admin_message_extensible_data) THEN json_extract(messages.generic_admin_message_extensible_data, '$.video') END,
             messages.generic_admin_message_extensible_data,
             messages.sender,
+            CASE WHEN json_valid(messages.generic_admin_message_extensible_data) THEN json_extract(messages.generic_admin_message_extensible_data, '$.event') END,
+            CASE WHEN json_valid(messages.generic_admin_message_extensible_data) THEN json_extract(messages.generic_admin_message_extensible_data, '$.callee_id') END,
             json_valid(messages.generic_admin_message_extensible_data),
             CASE WHEN messages.sender IS NOT NULL AND NOT json_valid(messages.sender) THEN 1 ELSE 0 END
         FROM messages, threads
         WHERE messages.thread_key=threads.thread_key AND generic_admin_message_extensible_data NOT NULL
         ORDER BY messages.thread_key
         ''')
-        invalid_metadata = sum(not row[13] for row in rows)
-        invalid_sender = sum(row[14] for row in rows)
+        invalid_metadata = sum(not row[15] for row in rows)
+        invalid_sender = sum(row[16] for row in rows)
         if invalid_metadata or invalid_sender:
             logfunc(f'Messenger admin metadata: preserved {invalid_metadata} rows with invalid '
                     f'metadata JSON and {invalid_sender} rows with invalid sender JSON in {rel}')
+        names = {str(user_key)[9:]: name for user_key, name in _q(
+            cursor, "SELECT user_key, name FROM thread_users WHERE user_key LIKE 'FACEBOOK:%'")}
         for row in rows:
-            data_list.append((_str_to_utc(row[0]), _str_to_utc(row[1]), *row[2:13], rel))
+            caller, event, callee = row[7], row[13], row[14]
+            data_list.append((
+                _str_to_utc(row[0]), _str_to_utc(row[1]), event, row[5], row[6],
+                names.get(str(caller)) or '', caller, names.get(str(callee)) or '', callee, row[9], row[8], row[10],
+                row[3], row[4], row[2], row[11], row[12], rel))
         db.close()
 
+    data_list = _app_and_user(without_snapshot_repeats(
+        union_view_rows(context, file_rows, ignore=(17,))))
     data_headers = (('Message Timestamp', 'datetime'), ('Derived Timestamp', 'datetime'),
-                    'Message Timestamp MS (as stored)', 'Message ID', 'Thread Key',
-                    'Sender Name', 'Sender ID', 'Metadata Caller ID', 'Call Duration (as stored)',
-                    'Duration HH:MM:SS', 'Video (as stored)', 'Admin Metadata (as stored)',
-                    'Sender JSON (as stored)', 'Source File')
-    return data_headers, data_list, source
+                    'Event (as stored)', 'Sender Name', 'Sender ID', 'Metadata Caller Name',
+                    'Metadata Caller ID', 'Metadata Callee Name', 'Metadata Callee ID', 'Duration HH:MM:SS', 'Call Duration (as stored)',
+                    'Video (as stored)', 'Message ID', 'Thread Key',
+                    'Message Timestamp MS (as stored)', 'Admin Metadata (as stored)',
+                    'Sender JSON (as stored)', 'App', 'Android User')
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)
 
 
 @artifact_processor
 def get_fb_threads_contacts(context):
-    files_found = unique_files(context)
-    seeker = context.get_seeker()
-    data_list = []
-    source = ''
-    for file_found in files_found:
-        file_found = str(file_found)
-        if not file_found.endswith('threads_db2'):
-            continue
-        source = source or file_found
-        rel = _src(file_found, seeker)
+    file_rows = []
+    for file_found, _account in _threads_stores(context):
+        rel = _src(file_found, None)
         db = open_sqlite_db_readonly(file_found)
+        if db is None:
+            continue
+        data_list = []
+        file_rows.append((file_found, data_list))
         cursor = db.cursor()
         rows = _q(cursor, null_absent_columns(file_found, '''
         SELECT
@@ -1719,7 +1903,9 @@ def get_fb_threads_contacts(context):
                               rel))
         db.close()
 
+    data_list = _app_and_user(without_snapshot_repeats(
+        union_view_rows(context, file_rows, ignore=(9,))))
     data_headers = ('User ID', 'First Name', 'Last Name', 'Username', 'Profile Pic URL',
                     'Is Messenger User (as stored)', 'Is Friend', 'Friendship Status',
-                    'Contact Relationship Status', 'Source File')
-    return data_headers, data_list, source
+                    'Contact Relationship Status', 'App', 'Android User')
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)

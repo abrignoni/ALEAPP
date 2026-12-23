@@ -45,7 +45,7 @@ class TestMessengerRawUserFlag(unittest.TestCase):
             self.assertEqual([row[headers.index('Friendship Status')] for row in rows], [2]*9)
             self.assertEqual([row[headers.index('Contact Relationship Status')] for row in rows],
                              [3]*9)
-            self.assertEqual(rows[-1][-1], str(files[-1].relative_to(directory)))
+            self.assertEqual(rows[-1][-2:], ('com.facebook.orca', '10'))
             self.assertEqual(run(directory, list(reversed(files)), 'get_fb_threads_contacts')[1],
                              [rows[-1], *rows[:-1]])
 
