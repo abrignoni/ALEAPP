@@ -83,8 +83,9 @@ __artifacts_v2__ = {
                   "Android user and per storage copy that reads differently; a database that "
                   "cannot be read in full is logged and the others are still read. Attachment and "
                   "message files are matched only within the app folder of the database that names "
-                  "them. A database in a rollback snapshot is also matched against the live app "
-                  "folder."),
+                  "them. Files beside the database are used first. A file missing there is taken "
+                  "from another storage copy of the folder or, for a database in a rollback "
+                  "snapshot, from the live app folder."),
         "paths": ('*/eu.faircode.email/databases/fairemail*', '*/eu.faircode.email/files/attachments/*', '*/eu.faircode.email/files/messages/*'),
         "output_types": ["standard"],
         "artifact_icon": "mail"
@@ -149,7 +150,7 @@ def _records(path, query):
         for row in get_sqlite_db_records(path, query):
             rows.append(row)
     except sqlite3.DatabaseError as error:
-        logfunc(f'FairEmail: a fairemail database could not be read in full: {error}')
+        logfunc(f'FairEmail: {path} could not be read in full, {len(rows)} rows kept: {error}')
     return rows
 
 
@@ -173,6 +174,47 @@ def _rows_once(context, file_rows, user_index=-1):
         row[user_index] = android_user(source)
         data_list.append(tuple(row))
     return data_list
+
+
+def _data_folder(path):
+    """The staged app data folder of <folder>/databases/fairemail."""
+    return ('own', os.path.dirname(os.path.dirname(str(path))))
+
+
+def _message_files(context):
+    """The attachment files and the message files, each as {(folder, id): [paths]}.
+
+    A file is named by an id its own database gave it. It is listed under the data folder it
+    sits in, and under the app folder (Android user) its storage copies share. A copy that
+    reads the same as another is left out, so records that share it get one and the same file.
+    """
+    preferred = set(unique_files(context))
+    attachments = {}
+    messages = {}
+    for file_found in unique_files(context, keep_differing_views=True):
+        parent = os.path.dirname(file_found)
+        directory = parent.replace('\\', '/')
+        if directory.endswith(f'/{_PACKAGE}/files/attachments'):
+            index = attachments
+        elif directory.endswith(f'/{_PACKAGE}/files/messages'):
+            index = messages
+        else:
+            continue
+        if not os.path.isfile(file_found):
+            continue
+        # FairEmail names an attachment file "<id>" or "<id>.<name>".
+        file_id = os.path.basename(file_found).split('.', 1)[0]
+        folders = [('own', os.path.dirname(os.path.dirname(parent)))]
+        if file_found in preferred:
+            folders.append(app_folders(context.get_relative_path(file_found), _PACKAGE)[0])
+        for folder in folders:
+            index.setdefault((folder, file_id), []).append(file_found)
+    return attachments, messages
+
+
+def _files_of(index, folders, file_id):
+    """The files of an id from the first of the folders that holds any."""
+    return next((index[(folder, file_id)] for folder in folders if (folder, file_id) in index), [])
 
 
 def _ms_to_utc(value):
@@ -235,19 +277,7 @@ def get_fair_mail_contacts(context):
 @artifact_processor
 def get_fair_mail_messages(context):
     databases = _databases(context)
-    # An attachment or message file is named by an id its own database gave it, so the files
-    # are kept apart by the app data folder (Android user) they came from.
-    attachments = {}
-    messages = {}
-    for file_found in unique_files(context):
-        if not os.path.isfile(file_found):
-            continue
-        folder = app_folders(context.get_relative_path(file_found), _PACKAGE)[0]
-        directory = os.path.dirname(file_found).replace('\\', '/')
-        if directory.endswith(f'/{_PACKAGE}/files/attachments'):
-            attachments.setdefault(folder, []).append(file_found)
-        elif directory.endswith(f'/{_PACKAGE}/files/messages'):
-            messages.setdefault(folder, []).append(file_found)
+    attachments, messages = _message_files(context)
 
     query = ('''
         SELECT m.id [Message ID],
@@ -277,9 +307,7 @@ def get_fair_mail_messages(context):
 
     file_rows = []
     for path, user in databases:
-        folders = app_folders(context.get_relative_path(path), _PACKAGE)
-        attachment_files = [file for folder in folders for file in attachments.get(folder, ())]
-        message_files = [file for folder in folders for file in messages.get(folder, ())]
+        folders = [_data_folder(path), *app_folders(context.get_relative_path(path), _PACKAGE)]
         rows = []
         for row in _records(path, query):
             content = ''
@@ -308,28 +336,18 @@ def get_fair_mail_messages(context):
                 # FairEmail names an attachment file "<id>" or "<id>.<name>", so the
                 # file is matched on the whole id before the first dot.
                 attachment_refs = []
-                for att_path in attachment_files:
-                    if not os.path.isfile(att_path):
-                        continue
-                    att_file_id = os.path.basename(att_path).split('.', 1)[0]
-                    for att_id in row[15].split(','):
-                        if str(att_id) == att_file_id:
-                            ref = check_in_media(att_path, os.path.basename(att_path))
-                            if ref:
-                                attachment_refs.append(ref)
+                for att_id in row[15].split(','):
+                    for att_path in _files_of(attachments, folders, att_id):
+                        ref = check_in_media(att_path, os.path.basename(att_path))
+                        if ref:
+                            attachment_refs.append(ref)
                 if len(attachment_refs) == 1:
                     attachment = attachment_refs[0]
                 elif attachment_refs:
                     attachment = attachment_refs
             infrastructure = row[14]
-            for message_path in message_files:
-                try:
-                    if int(os.path.basename(message_path)) == message_id:
-                        ref = check_in_media(message_path, os.path.basename(message_path))
-                        if ref:
-                            content = ref
-                except ValueError:
-                    continue
+            for message_path in _files_of(messages, folders, str(message_id)):
+                content = check_in_media(message_path, os.path.basename(message_path)) or content
 
             rows.append((received, sent, stored, account, folder, address_from, name_from, address_to, name_to, address_cc, name_cc, address_bcc, name_bcc, return_path, subject, preview, content, seen, attachment, infrastructure, user))
         file_rows.append((path, rows))
