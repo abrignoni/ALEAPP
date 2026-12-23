@@ -100,6 +100,7 @@ __artifacts_v2__ = {
                  "older app versions of hickman_a13, pixel3_a11, pixel3_a12 and "
                  "russell_pixel6a_a13.",
         "paths": ('*/com.google.android.apps.nbu.files/databases/files_master_database*',),
+        "multiline_columns": ["Text"],
         "output_types": "standard",
         "artifact_icon": "file-text",
         "sample_data": {
