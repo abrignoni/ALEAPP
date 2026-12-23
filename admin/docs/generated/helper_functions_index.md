@@ -19,9 +19,9 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 705 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 512 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 259 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 702 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 509 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 257 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 195 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 157 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 121 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
@@ -33,7 +33,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 38 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
 | 36 | `checkabx` | `checkabx(in_path)` | (no docstring) |
 | 25 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
-| 22 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
+| 21 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
 | 18 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
 | 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
@@ -94,10 +94,10 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 373 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 151 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 152 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 100 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 91 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
-| 58 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
+| 60 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 12 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
 | 4 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |

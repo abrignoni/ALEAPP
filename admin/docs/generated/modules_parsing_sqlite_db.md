@@ -226,9 +226,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | GarminActivities |
 | GarminChart |
 | GarminDailies |
-| GarminGcmJsonActivities |
 | GarminJson |
-| GarminNotifications |
 | GarminPolyline |
 | GarminResponse |
 | GarminSPo2 |
