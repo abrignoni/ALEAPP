@@ -37,8 +37,7 @@ __artifacts_v2__ = {
                  "creation time when there is one; it does not show that the app was opened or signed in "
                  "to then. The pattern is not anchored to one "
                  "package because the Firebase SDK writes the same file in each app that uses it. The "
-                 "Garmin Connect copy is read like the others; GarminPersistent also reports the first "
-                 "Garmin Connect file it finds. A file that cannot be read or is not a JSON object is "
+                 "Garmin Connect copy is read like the others. A file that cannot be read or is not a JSON object is "
                  "logged and gives no row; the source paths list the files that gave a row.",
         "paths": ('*/PersistedInstallation.*.json',),
         "output_types": "standard",

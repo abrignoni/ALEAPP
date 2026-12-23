@@ -75,18 +75,17 @@ __artifacts_v2__ = {
     },
     "get_garmin_notification_details": {
         "name": "Garmin - Notification Details",
-        "description": "Parses the full notification_info records (incl. phone number and actions) "
+        "description": "Parses the detailed notification_info columns (incl. phone number and actions) "
                        "from the Garmin Connect Mobile notification-database",
         "author": "Kevin Pagano (@stark4n6), Claude",
         "creation_date": "2023-01-18",
         "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Health & Fitness",
-        "notes": "Detailed companion to 'Garmin - Notifications'; keeps the extra columns "
-                 "(subtitle, positive/negative action, phone number, post/when timestamps). A "
-                 "status, post or when timestamp stored as 0 is left blank rather than shown as "
-                 "1970. Every Android user's notification-database is read and Android User names "
-                 "the user.",
+        "notes": "Parses the detailed notification_info columns: subtitle, positive and negative "
+                 "action, phone number, and the post and when timestamps. A status, post or when "
+                 "timestamp stored as 0 is left blank rather than shown as 1970. Every Android "
+                 "user's notification-database is read and Android User names the user.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/notification-database*',),
         "output_types": "standard",
         "artifact_icon": "bell",

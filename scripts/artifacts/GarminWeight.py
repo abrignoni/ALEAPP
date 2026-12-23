@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API modules. Date is the date column read as Unix milliseconds "
+                 "GarminJson, garmin and Garmin*API modules. Date is the date column read as Unix milliseconds "
                  "and shown in UTC; no source for that unit is recorded here. What the date value marks "
                  "is not established.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),

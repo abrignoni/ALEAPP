@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API modules."
+                 "GarminJson, garmin and Garmin*API modules."
                  " Activity Last Updated and Chart Last Updated are read as Unix milliseconds and "
                  "shown in UTC; no source for that unit is recorded here. No chart row exists on the "
                  "tested images, so neither time column has been produced.",

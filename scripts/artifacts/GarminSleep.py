@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API modules. Sleep Start Time GMT and Sleep End Time GMT are the "
+                 "GarminJson, garmin and Garmin*API modules. Sleep Start Time GMT and Sleep End Time GMT are the "
                  "sleepStartTimeGMT and sleepEndTimeGMT values read as Unix milliseconds and "
                  "shown in UTC; no source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
