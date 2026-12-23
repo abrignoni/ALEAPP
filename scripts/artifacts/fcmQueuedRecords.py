@@ -9,6 +9,7 @@ from a .log file without its last eight characters.
 
 import datetime
 import os
+import re
 from collections import namedtuple
 
 from scripts.artifacts.storagePathViews import android_user, canonical_path, snapshot_key, unique_files
@@ -27,6 +28,12 @@ def _utc(value):
     if value.tzinfo is None:
         return value.replace(tzinfo=datetime.timezone.utc)
     return value.astimezone(datetime.timezone.utc)
+
+
+def _user(relative):
+    """The Android user of a store folder. A rollback copy names it in misc_ce/<user>/rollback."""
+    snapshot = re.search(r'/misc_(?:ce|de)/(\d+)/rollback/', f'/{relative}'.replace('\\', '/'))
+    return snapshot.group(1) if snapshot else android_user(relative)
 
 
 def _store_dirs(context):
@@ -52,7 +59,7 @@ def fcm_records(context, packages=None):
         for folder in folders:
             relative = context.get_relative_path(folder)
             store = snapshot_key(relative) or canonical_path(relative)[0]
-            user = android_user(relative)
+            user = _user(relative)
             try:
                 with FcmIterator(folder) as iterator:
                     for record in iterator:

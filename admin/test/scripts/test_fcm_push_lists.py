@@ -150,7 +150,7 @@ class TestPushLists(unittest.TestCase):
         live = write_store(self.root/'data/data'/STORE, RECORDS[:2])
         rollback = write_store(self.root/'data/misc_ce/0/rollback/7'/STORE, RECORDS[:3])
         rows, _source = run(Context(self.root, [live, rollback]), FCMQueuedMessagesDump, 'get_fcm_dump')
-        self.assertEqual(len(rows), 3)
+        self.assertEqual([r['Android User'] for r in rows], ['0', '0', '0'])
         alone = write_store(self.root/'alone/fcm_queued_messages.ldb', RECORDS[:2])
         rows, _source = run(Context(self.root, [alone]), FCMQueuedMessagesDump, 'get_fcm_dump')
         self.assertEqual([r['Android User'] for r in rows], ['', ''])
