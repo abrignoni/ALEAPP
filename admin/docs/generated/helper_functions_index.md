@@ -181,6 +181,7 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | 14 | `esc` | `esc(value)` | HTML-escape a single evidence value for safe use in text or an attribute. |
 | 1 | `safe_source` | `safe_source(text)` | Escape an evidence text/document body for display as source on the HTML page. |
 | 1 | `safe_url` | `safe_url(url, text=None, target=None)` | Render an evidence URL as escaped text. **Never returns a link.** |
+| 0 | `is_linked_media` | `is_linked_media(name)` | True when a report cell may link to a media file with this name. |
 | 0 | `safe_join` | `safe_join(values, sep='<br>')` | Escape each evidence value and join with a tool-controlled separator. |
 | 0 | `safe_local_link` | `safe_local_link(path, text=None)` | Build an ``<a href>`` to a file inside the report folder. |
 | 0 | `safe_local_path` | `safe_local_path(path)` | Percent-encode a report-relative path for use in an ``href``/``src`` attribute. |
