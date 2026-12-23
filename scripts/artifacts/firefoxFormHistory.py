@@ -7,13 +7,14 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "firstUsed and lastUsed are read as microseconds. Browser is the app's package name, so Tor Browser and other browsers built on Firefox for Android are listed too. The databases of every Android user are read, and a row that several copies of one database share is listed once.",
+        "notes": "firstUsed and lastUsed are read as microseconds. Browser is the app's package name, so Tor Browser and other browsers built on Firefox for Android are listed too. The databases of every Android user are read, and a row that several copies of one database share is listed once. On the images in sample_data every row came from org.mozilla.firefox and Android user 0.",
         "paths": ('*/files/mozilla/*/formhistory.sqlite*',),
         "output_types": "standard",
         "artifact_icon": "globe",
         "sample_data": {
             "pixel3_a11": "Android 11 | 31 rows",
             "pixel3_a12": "Android 12 | 32 rows",
+            "pixel7a_a14": "Android 14 | org.mozilla.firefox vc 2016030615 | 0 rows",
         },
     }
 }

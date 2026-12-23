@@ -19,7 +19,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a17": "Android 17 | 0 rows",
             "hickman_a13": "Android 13 | 0 rows",
             "pixel3_a12": "Android 12 | 0 rows",
-            "pixel7a_a14": "Android 14 | 0 rows",
+            "pixel7a_a14": "Android 14 | org.mozilla.firefox vc 2016030615 | 0 rows",
             "russell_a14": "Android 14 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | 0 rows",
         },

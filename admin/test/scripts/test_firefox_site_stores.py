@@ -54,14 +54,14 @@ class Stores(unittest.TestCase):
         rows = run(firefoxPermissions.get_firefoxPermissions, {
             PROFILE + 'permissions.sqlite': [
                 'CREATE TABLE moz_perms (id, origin, type, permission, expireTime, modificationTime)',
-                "INSERT INTO moz_perms VALUES (1, 'https://a.test', 'cookie', 2, 0, 1700000000000)",
+                "INSERT INTO moz_perms VALUES (1, 'https://a.test^partitionKey=x', 'cookie', 2, 0, 1700000000000)",
                 'CREATE TABLE moz_origin_interactions (origin, lastInteractionTime)',
                 "INSERT INTO moz_origin_interactions VALUES ('https://a.test', 1700000001000), ('https://c.test', 1700000002000)"],
             APP + 'databases/site_permissions_database': [
                 f'CREATE TABLE site_permissions (origin, saved_at, {columns})',
                 f"INSERT INTO site_permissions VALUES ('https://b.test', 1700000000000, {values})"]})
         self.assertEqual([(r['Origin Site'], r['Permission Type'], r['Status'], bool(r['Last Interaction'])) for r in rows],
-                         [('https://a.test', 'cookie', 'Block', True), ('https://b.test', 'location', 'Allow', False),
+                         [('https://a.test^partitionKey=x', 'cookie', 'Block', True), ('https://b.test', 'location', 'Allow', False),
                           ('https://b.test', 'notification', 'Block', False), ('https://c.test', '', '', True)])
 
     def test_sites_the_browser_added_are_left_out(self):

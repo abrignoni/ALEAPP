@@ -1,7 +1,7 @@
 __artifacts_v2__ = {
     "get_firefoxTopSites": {
         "name": "Firefox - Top Sites",
-        "description": "Sites on the Firefox start page that the browser did not add itself (created time, title and URL) from the top_sites database.",
+        "description": "Pinned sites that the browser did not add itself (created time, title and URL) from the top_sites database.",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2022-01-12",
         "last_update_date": "2026-12-22",
@@ -20,7 +20,7 @@ __artifacts_v2__ = {
             "hickman_a13": "Android 13 | 0 rows",
             "pixel3_a11": "Android 11 | 0 rows",
             "pixel3_a12": "Android 12 | 0 rows",
-            "pixel7a_a14": "Android 14 | 0 rows",
+            "pixel7a_a14": "Android 14 | org.mozilla.firefox vc 2016030615 | 0 rows",
             "russell_a14": "Android 14 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | 0 rows",
         },
@@ -31,7 +31,7 @@ from scripts.artifacts.firefox import gecko_rows
 from scripts.ilapfuncs import artifact_processor, convert_human_ts_to_utc
 
 QUERY = '''
-    SELECT datetime(created_at/1000,'unixepoch') AS CreatedDate, title, url
+    SELECT datetime(NULLIF(created_at,0)/1000,'unixepoch') AS CreatedDate, title, url
     FROM top_sites
     WHERE is_default IS NOT 1'''
 
