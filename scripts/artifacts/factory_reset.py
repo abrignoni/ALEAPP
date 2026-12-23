@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Reports the factory_reset bootstat record; AOSP stores the event value in the file's modification time. bootstat writes this record with the device's current time when its RecordFactoryReset function runs and finds no factory_reset record (bootstat.cpp at tag android-14.0.0_r1, lines 1428 to 1431), so the value is the time of that run by the device clock. The time shown is the modification time the extraction recorded for the file.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2022-01-05",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Timestamp is the modification time the tool reads from the input for the file as a UTC time,"
@@ -108,8 +108,6 @@ def factory_reset(context):
         if not file_found.endswith('factory_reset'):
             continue # Skip all other files
 
-        file_name = 'factory_reset'
-
         recorded, reset_time_as_stored = _file_times(seeker, file_found)
         reset_time = _sec_to_utc(recorded)
 
@@ -117,8 +115,8 @@ def factory_reset(context):
             logdevinfo(f"<b>Factory Reset Timestamp (UTC): </b>{reset_time.strftime('%Y-%m-%d %H:%M:%S')}")
         elif reset_time_as_stored:
             logdevinfo(f"<b>Factory Reset Modified (No Zone): </b>{reset_time_as_stored}")
-        data_list.append((reset_time, reset_time_as_stored, file_name))
+        data_list.append((reset_time, reset_time_as_stored))
         source_paths.append(context.get_relative_path(file_found))
 
-    data_headers = (('Timestamp', 'datetime'), 'Modified (no zone, as stored)', 'File Name')
+    data_headers = (('Timestamp', 'datetime'), 'Modified (no zone, as stored)')
     return data_headers, data_list, '\n'.join(source_paths)
