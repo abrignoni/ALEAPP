@@ -1,0 +1,226 @@
+{
+  "metadata": {
+    "module_name": "uriPermissionsDumpsys",
+    "artifact_name": "Android URI Permission History (dumpsys)",
+    "function_name": "uri_permission_history_dumpsys",
+    "case_number": "casefsa_a05_embedded_synthetic",
+    "number_of_columns": 8,
+    "number_of_rows": 19,
+    "total_data_size_bytes": 3357,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/uriPermissionsDumpsys/testdata.uriPermissionsDumpsys.uri_permission_history_dumpsys.casefsa_a05_embedded_synthetic.zip",
+    "start_time": "2026-12-23T13:48:37.297009+00:00",
+    "end_time": "2026-12-23T13:48:37.319277+00:00",
+    "run_time_seconds": 0.002807140350341797,
+    "last_commit": {
+      "hash": "01ff353e239255275ade7f28caa5e9f7ddfc5be7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-23T08:45:25-05:00",
+      "message": "URI permissions dumpsys: report the source user, shared UIDs and several captures"
+    }
+  },
+  "headers": [
+    "Time (device local, as printed)",
+    "Event",
+    "UID",
+    "Receiving Package",
+    "Source Package",
+    "Source User",
+    "Scope",
+    "URI"
+  ],
+  "data": [
+    [
+      "2026-12-09 18:35:48.420",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3Atest.excalidraw"
+    ],
+    [
+      "2026-12-09 18:36:47.005",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "0",
+      "One URI",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_budspro.svg"
+    ],
+    [
+      "2026-12-09 18:36:47.008",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "0",
+      "One URI",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_galaxy_bud_plus.svg"
+    ],
+    [
+      "2026-12-09 18:36:47.010",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "0",
+      "One URI",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_beans.svg"
+    ],
+    [
+      "2026-12-09 18:36:47.011",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "0",
+      "One URI",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/routines_ic_buds3.svg"
+    ],
+    [
+      "2026-12-09 18:36:47.012",
+      "Add",
+      "10061",
+      "com.samsung.android.app.routines",
+      "com.android.bluetooth",
+      "0",
+      "One URI",
+      "content://com.android.bluetooth.files/external/data/user_de/0/com.android.bluetooth/files/scsp/7.0.0/com.samsung.android.app.routines/all/icon_resources_map.json"
+    ],
+    [
+      "2026-12-09 18:48:33.829",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
+    ],
+    [
+      "2026-12-09 19:01:51.425",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3Atest.excalidraw"
+    ],
+    [
+      "2026-12-09 19:01:51.428",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
+    ],
+    [
+      "2026-12-09 19:05:39.858",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3Ahook-test.excalidraw"
+    ],
+    [
+      "2026-12-09 19:06:51.409",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
+    ],
+    [
+      "2026-12-15 17:40:38.412",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
+    ],
+    [
+      "2026-12-15 17:40:38.412",
+      "Remove",
+      "10213",
+      "com.android.chrome",
+      "",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3Ahook-test.excalidraw"
+    ],
+    [
+      "2026-12-15 17:47:53.500",
+      "Add",
+      "10196",
+      "",
+      "com.android.providers.downloads",
+      "0",
+      "One URI",
+      "content://downloads/all_downloads/11"
+    ],
+    [
+      "2026-12-15 17:48:15.265",
+      "Add",
+      "10196",
+      "",
+      "com.android.providers.downloads",
+      "0",
+      "One URI",
+      "content://downloads/all_downloads/12"
+    ],
+    [
+      "2026-12-15 17:48:17.516",
+      "Add",
+      "1000",
+      "android",
+      "com.google.android.configupdater",
+      "0",
+      "One URI",
+      "content://com.google.android.configupdater.fileprovider/downloads/update4559629891280530120.tmp"
+    ],
+    [
+      "2026-12-15 17:48:17.548",
+      "Remove",
+      "10196",
+      "",
+      "",
+      "0",
+      "One URI",
+      "content://downloads/all_downloads/11"
+    ],
+    [
+      "2026-12-15 17:48:17.589",
+      "Remove",
+      "10196",
+      "",
+      "",
+      "0",
+      "One URI",
+      "content://downloads/all_downloads/12"
+    ],
+    [
+      "2026-12-15 17:50:46.112",
+      "Add",
+      "10213",
+      "com.android.chrome",
+      "com.android.externalstorage",
+      "0",
+      "One URI",
+      "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fa05-excalidraw%2Ftest.excalidraw"
+    ]
+  ]
+}
