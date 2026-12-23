@@ -357,11 +357,14 @@ def shared_storage_files(context, recorded):
         recorded_path = getattr(infos.get(path), 'source_path', None) or context.get_relative_path(path)
         return '/' + str(recorded_path).replace('\\', '/')
 
-    def in_app_folder(path):
-        return snapshot_key(path) is not None or any(pattern.search(path) for _storage, pattern in _VIEWS)
+    def is_shared(path):
+        end = next((end for end in ends if path.endswith(end)), None)
+        # Only what comes before the shared storage folder says whose file it is: a backup kept
+        # inside shared storage can hold folders named like an app's own.
+        above = path[:len(path) - len(end)] + '/' if end else ''
+        return end is not None and snapshot_key(above) is None and not any(view.search(above) for _, view in _VIEWS)
 
-    return sorted({str(path) for path in found if os.path.isfile(str(path)) and evidence_path(path).endswith(ends)
-                   and not in_app_folder(evidence_path(path))})
+    return sorted({str(path) for path in found if os.path.isfile(str(path)) and is_shared(evidence_path(path))})
 
 
 def app_folders(relative_path, package):

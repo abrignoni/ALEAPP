@@ -49,12 +49,14 @@ __artifacts_v2__ = {
 }
 
 import os
+import re
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, get_sqlite_db_records
 from scripts.artifacts.storagePathViews import android_user, canonical_path, shared_storage_files, unique_files
 
 DB_SUFFIX = 'databases/gallery.db'
 # The prefix full_path carries for a file moved to the recycle bin (RECYCLE_BIN in Constants.kt, below).
+BIN_FOLDER = re.compile(r'(?:org\.fossify\.gallery|com\.simplemobiletools\.gallery\.pro)/files/storage/')
 RECYCLE_BIN = 'recycle_bin/'
 
 # Constants.kt at FossifyOrg/Gallery b28299dc33821eee8d108a9880ce87876cf31443.
@@ -126,10 +128,11 @@ def fossify_gallery_media(context):
 
     # A file in the recycle bin folder that no record names still gets a row.
     for path in sorted(set(recycled.values()) - used):
-        name = os.path.basename(path)
-        below = path.replace('\\', '/').rsplit('/files/storage/', 1)[-1]
+        relative = str(context.get_relative_path(path)).replace('\\', '/')
+        name = relative.rsplit('/', 1)[-1]
+        below = BIN_FOLDER.split(relative, maxsplit=1)[-1]
         data_list.append(('', '', '', check_in_media(path, name) or '', name, f'{RECYCLE_BIN}storage/{below}', '', '', '',
-                          '', android_user(context.get_relative_path(path))))
+                          '', android_user(relative)))
         sources.append(path)
 
     data_headers = (
