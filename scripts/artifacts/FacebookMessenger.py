@@ -585,7 +585,7 @@ __artifacts_v2__ = {
         "name": "Facebook Messenger - Calls and Admin Messages (threads_db2)",
         "description": "Messages in threads_db2 that carry admin metadata, with the event name, "
                        "the message sender, the caller_id and callee_id the metadata holds and the "
-                       "duration as stored. On the images run every one was a call-ended record.",
+                       "duration as stored.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2021-03-03",
         "last_update_date": "2026-12-22",
