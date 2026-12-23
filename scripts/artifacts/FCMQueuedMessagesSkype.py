@@ -22,309 +22,341 @@ SOFTWARE.
 __artifacts_v2__ = {
     "get_fcm_skype": {
         "name": "FCM - Skype and Teams Messages",
-        "description": "Skype (com.skype.raider) and Teams (com.microsoft.teams) records from fcm_queued_messages.ldb whose eventType the module maps to a message (200, 201, 302, 305, 306), a call (107) or a missed call (110); the mapping is not sourced here",
-        "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
+        "description": "Messages, shared locations, group changes and calls in the queued Skype and Teams push records",
+        "author": "Alex Caithness (research [at] cclsolutionsgroup.com), @AlexisBrignoni, Claude",
         "creation_date": "2022-01-01",
-        "last_update_date": "2022-01-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "",
+        "notes": "Skype is com.skype.raider and Teams is com.microsoft.teams. Records with "
+                 "eventType 200, 201, 302, 305 or 306 are listed as messages, 107 as calls and 110 "
+                 "as call notices. No published source for these numbers is recorded here; of them "
+                 "the images listed in sample_data hold 200, 107 and 110. The other records, among "
+                 "them eventType 308, 405, 1304, 1306 and 1400 on those images, carry no message "
+                 "text and are left to FCM Dump. The 110 record on pixel3_a12 gives the reason "
+                 "AcceptedByOtherInstance, so a call notice is not always a missed call; it holds "
+                 "no conversation, which is taken from the call record with the same call ID. "
+                 "Content is the text of the message with its markup removed. A location shared in "
+                 "Skype is a location element, whose latitude and longitude are whole numbers a "
+                 "million times the value in the map link beside them. A location shared in Teams "
+                 "is not in the message text, which is blank, but in a card beside it; Latitude "
+                 "and Longitude come from that card's map link and Content from its text. The "
+                 "point is the one that was sent, which need not be where the sender was. "
+                 "isUserLocation is reported as stored. A group change (topic, picture, joining, "
+                 "members added or removed) gives the new value or the people, and the initiator. "
+                 "No image has a record of members added or removed, so that reading is not "
+                 "checked against one. The payload is cut short on two records of hickman_a13; "
+                 "what comes before the cut is read and Metadata says so. Original Timestamp is "
+                 "originalarrivaltime for a message. For a call it is pnhTime when the record has "
+                 "one: the two call records on pixel3_a12 have none, so the column is blank on "
+                 "them and that reading is not checked against a record. Records are read from the "
+                 "store's table and log files without resolving its current state, so a record a "
+                 "later deletion marker removed is still listed. A record found in more than one "
+                 "file of a store, or in more than one storage copy of it, is listed once. FCM "
+                 "Timestamp is the number in the queue record's key, read as microseconds since "
+                 "1970-01-01 and shown in UTC; what event it marks is not established. Android "
+                 "User is the user whose Google Play services data holds the store. A row is a "
+                 "record in the queued-messages store for the app. Whether the app received it or "
+                 "showed it is not established.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
-        "output_types": "standard",
+        "multiline_columns": ["Sender", "Content", "Metadata"],
+        "output_types": "all",
         "artifact_icon": "message",
         "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
-            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.google.android.gms vc 253830035 | 0 rows",
+            "hickman_a13": "Android 13 | com.google.android.gms | 6 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.google.android.gms vc 263933035 | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.gms vc 243233038 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.google.android.gms vc 262634035 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 262031035 | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 1 row",
-            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
-            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "pixel3_a12": "Android 12 | com.google.android.gms vc 214516044 | 5 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
+            "pixel3_a11": "Android 11 | com.google.android.gms | 1 row",
             "userb2_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "cookbook_a11": "Android 11 | com.google.android.gms | 0 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
+            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "sharon_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.google.android.gms | 0 rows",
+            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "s20fe_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
+            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
         },
     },
     "get_fcm_skype_notifications": {
         "name": "FCM - Skype and Teams Notifications",
-        "description": "Skype/Teams records with eventType 404 from fcm_queued_messages.ldb, which the module labels Missed chat reminder (not sourced; not exercised on the tested images)",
+        "description": "Skype and Teams push records with eventType 404, which carry a title and a message",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-01-01",
-        "last_update_date": "2022-01-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "",
+        "notes": "No image listed in sample_data has a record this artifact reads, so its payload "
+                 "fields come from the module as first written and are not checked against a "
+                 "record. Records are read from the store's table and log files without resolving "
+                 "its current state, so a record a later deletion marker removed is still listed. "
+                 "A record found in more than one file of a store, or in more than one storage "
+                 "copy of it, is listed once. FCM Timestamp is the number in the queue record's "
+                 "key, read as microseconds since 1970-01-01 and shown in UTC; what event it marks "
+                 "is not established. Android User is the user whose Google Play services data "
+                 "holds the store. A row is a record in the queued-messages store for the app. "
+                 "Whether the app received it or showed it is not established.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
         "output_types": "standard",
         "artifact_icon": "bell",
         "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
-            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.google.android.gms vc 253830035 | 0 rows",
+            "hickman_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.google.android.gms vc 263933035 | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.gms vc 243233038 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.google.android.gms vc 262634035 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 262031035 | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 0 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
-            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "pixel3_a12": "Android 12 | com.google.android.gms vc 214516044 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
+            "pixel3_a11": "Android 11 | com.google.android.gms | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.gms | 0 rows",
-        },
-    },
-    "get_fcm_skype_other_events": {
-        "name": "FCM - Skype and Teams Other Event Records",
-        "description": "Decoded Skype and Teams FCM records with eventType keys listed in OTHER_TYPES or USER_TYPES, retained without assigning those dictionaries' interpretations",
-        "author": "Alex Caithness (research [at] cclsolutionsgroup.com), @AlexisBrignoni, Codex",
-        "creation_date": "2026-10-05",
-        "last_update_date": "2026-10-05",
-        "requirements": "none",
-        "category": "Firebase Cloud Messaging",
-        "notes": "The existing event-type meanings remain unsourced. This output retains the decoded eventType and key/value strings without assigning a message, call, user-status or user-details meaning. FCM Timestamp is the iterator's timestamp, not proof of an app action time. Repeated observations are retained; no deleted or committed-state claim is made.",
-        "paths": ('*/fcm_queued_messages.ldb/*',),
-        "output_types": "standard",
-        "artifact_icon": "table",
-        "sample_data": {
-            "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 2 rows",
+            "cookbook_a11": "Android 11 | com.google.android.gms | 0 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
+            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "sharon_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.google.android.gms | 0 rows",
+            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "s20fe_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
+            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
         },
     }
-
 }
 
 import datetime
 import html
-import html.entities
 import json
-import pathlib
 import re
 import urllib.parse
 import xml.etree.ElementTree as etree
 from html.parser import HTMLParser
 
-from scripts.ccl.ccl_android_fcm_queued_messages import FcmIterator
+from scripts.artifacts.fcmQueuedRecords import fcm_records
 from scripts.ilapfuncs import artifact_processor, logfunc
-from scripts.artifacts.storagePathViews import unique_files
 
 _APP_IDS = {"com.skype.raider": "Skype", "com.microsoft.teams": "Teams"}
-
-
-class JustGetTextParser(HTMLParser):
-    def __init__(self, text_list: list):
-        super().__init__(convert_charrefs=True)
-        self._text_list = text_list
-
-    def handle_data(self, data: str) -> None:
-        self._text_list.append(data)
-
-    def handle_entityref(self, name: str) -> None:
-        self._text_list.append(chr(html.entities.name2codepoint[name]))
-
-    def handle_charref(self, name: str) -> None:
-        if name.startswith('x'):
-            c = chr(int(name[1:], 16))
-        else:
-            c = chr(int(name))
-        self._text_list.append(c)
-
-    def handle_starttag(self, tag: str, attrs: list) -> None:
-        if tag in ("div", "p"):
-            self._text_list.append("\n")
-        elif tag == "img":
-            for k, v in attrs:
-                if k == "alt":
-                    self._text_list.append(v)
-                    break
-
-
-MESSAGE_TYPES = {"200": "Message", "201": "Message", "302": "Message", "305": "Message", "306": "Message"}
-CALL_TYPES = {"107": "Call"}
-MISSED_CALL_TYPES = {"110": "MissedCall"}
-NOTIFICATION_TYPES = {"404": "Missed chat reminder"}
-OTHER_TYPES = {"6": "Unknown", "115": "Unknown", "116": "Unknown", "117": "Unknown",
-               "308": "User status change", "601": "Unknown - related to encryption key?",
-               "1304": "Unknown", "1306": "Unknown", "1400": "Unknown"}
-USER_TYPES = {"801": "User Details", "802": "User Details", "803": "User Details"}
-KNOWN_TYPES = MESSAGE_TYPES | CALL_TYPES | MISSED_CALL_TYPES | USER_TYPES | NOTIFICATION_TYPES | OTHER_TYPES
+MESSAGE_TYPES = ("200", "201", "302", "305", "306")
+CALL_TYPE = "107"
+CALL_NOTICE_TYPE = "110"
+NOTIFICATION_TYPE = "404"
 
 STARTS_WITH_NUMBER = re.compile(r"^\d{1,2}:")
-EPOCH = datetime.datetime(1970, 1, 1)
+ISO_TIME = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?Z")
+# The map link of a Teams location card: ...rtp=adr.~pos.<latitude>_<longitude>
+CARD_POSITION = re.compile(r"~pos\.(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)")
+JSON_KEY = re.compile(r'[\s,]*"([^"\\]*)"\s*:\s*')
+CARD_TEXT = re.compile(r'\\*"text\\*":\\*"(.*?)\\*"[,}]')
+GROUP_CHANGES = {"topicupdate": "Group topic", "pictureupdate": "Group picture",
+                 "joiningenabledupdate": "Joining enabled"}
 
 
-def unix_ms(ms):
-    return EPOCH + datetime.timedelta(milliseconds=int(ms))
+class _TextParser(HTMLParser):
+    """Collects the text of a message, with a line break for each block and the alt text of images."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("div", "p", "br"):
+            self.parts.append("\n")
+        elif tag == "img":
+            self.parts.append(dict(attrs).get("alt") or "")
 
 
-def _to_utc(value):
-    if isinstance(value, datetime.datetime):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=datetime.timezone.utc)
-        return value.astimezone(datetime.timezone.utc)
-    return value if value else ''
+def _iso(value):
+    """A UTC datetime from an ISO time, which some records wrap in quotes and give seven decimals."""
+    match = ISO_TIME.search(str(value or ""))
+    if not match:
+        return ""
+    micros = int((match.group(2) or "0")[:6].ljust(6, "0"))
+    try:
+        moment = datetime.datetime.strptime(match.group(1), "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return ""
+    return moment.replace(microsecond=micros, tzinfo=datetime.timezone.utc)
 
 
-def _clean(text):
-    '''Flatten the HTML-oriented content to plain text for LAVA/TSV.'''
-    return html.unescape(str(text).replace('<em>', '').replace('</em>', ''))
+def _unix_ms(value):
+    try:
+        moment = datetime.datetime(1970, 1, 1) + datetime.timedelta(milliseconds=int(value))
+    except (OverflowError, TypeError, ValueError):
+        return ""
+    return moment.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] + " UTC"
 
 
-def make_metadata_field(payload: dict, fields: dict, converters: dict):
-    result = []
-    for field_name, key in fields.items():
-        value = payload.get(key)
-        if not value:
-            continue
-        value = converters.get(field_name, lambda x: x)(value)
-        result.append(f"{field_name}: {value}")
-    return result
-
-
-def process_content(content: str):
-    if content.startswith("<URIObject"):
-        content_ele = etree.fromstring(content)
-        result = [
-            etree.tostring(content_ele, encoding="utf-8", method="text").decode("utf-8"), "",
-            f"URI: {content_ele.get('uri')}", f"Doc ID: {content_ele.get('doc_id')}",
-            f"Type: {content_ele.get('type')}"]
-        fs_ele = content_ele.find("FileSize")
-        og_name = content_ele.find("OriginalName")
-        if fs_ele is not None:
-            result.append(f"File Size: {fs_ele.get('v')}")
-        if og_name is not None:
-            result.append(f"Original Name: {og_name.get('v')}")
-        result.append("")
-        result.append(html.unescape(content))
-        return result
-    if content.startswith("<div"):
-        chunks = []
-        JustGetTextParser(chunks).feed(content)
-        text = "".join(chunks).strip()
-        return ["Text Content:", *text.splitlines(keepends=False), "", "Original Data:",
-                html.unescape(content)]
-    if content.startswith("<addmember"):
-        content_ele = etree.fromstring(content)
-        result = [f"Event Time: {unix_ms(content_ele.find('eventtime').text)}",
-                  f"Initiator: {content_ele.find('initiator').text}", ""]
-        result.extend(f"Target participant: {x.text}" for x in content_ele.findall('target'))
-        result.append("")
-        result.append(html.unescape(content))
-        return result
-    if content.startswith("<deletemember"):
-        content_ele = etree.fromstring(content)
-        result = [f"Event Time: {unix_ms(content_ele.find('eventtime').text)}",
-                  f"Initiator: {content_ele.find('initiator').text}"]
-        result.extend(f"Removed participant: {x.text}" for x in content_ele.findall('target'))
-        result.append("")
-        result.append(html.unescape(content))
-        return result
-    return html.unescape(content)
-
-
-_CACHE = {}
-
-
-def _load(files_found):
-    key = tuple(sorted(str(f) for f in files_found))
-    if key in _CACHE:
-        return _CACHE[key]
-    in_dirs = set(pathlib.Path(str(x)).parent for x in files_found)
-    source = " ".join(str(x) for x in in_dirs)
-    call_id_to_conversation = {}
-    messages, notifications = [], []
-    for in_db_path in in_dirs:
+def _payload(raw):
+    """(top-level values, text after them, whether it was cut short) of a JSON object."""
+    try:
+        return json.loads(raw), "", False
+    except json.JSONDecodeError:
+        pass
+    decoder = json.JSONDecoder()
+    values = {}
+    position = raw.find("{") + 1
+    while position and (key := JSON_KEY.match(raw, position)):
         try:
-            with FcmIterator(in_db_path) as record_iterator:
-                for rec in record_iterator:
-                    app_name = _APP_IDS.get(rec.package)
-                    if not app_name:
-                        continue
-                    try:
-                        event_type = rec.key_values.get("eventType")
-                        if event_type not in KNOWN_TYPES:
-                            continue
-                        recipient_id = rec.key_values.get("recipientId")
-                        ts = _to_utc(rec.timestamp)
-                        if event_type in CALL_TYPES:
-                            conversation_id = rec.key_values["convoId"]
-                            call_id_to_conversation[rec.key_values["callId"]] = conversation_id
-                            from_details = [rec.key_values["callerId"]]
-                            if display_name := rec.key_values.get("displayName"):
-                                from_details.insert(0, urllib.parse.unquote(display_name))
-                            metadata = make_metadata_field(
-                                rec.key_values,
-                                {"Is video call?": "videoCall", "Participant ID": "participantId"}, {})
-                            metadata.insert(0, f"FCM Key: {rec.key}")
-                            messages.append((ts, app_name, rec.key_values.get("pnhTime"), conversation_id,
-                                             recipient_id, "\n".join(from_details), "Call", "\n".join(metadata)))
-                        elif event_type in MISSED_CALL_TYPES:
-                            conversation_id = rec.key_values.get("conversationId") or \
-                                call_id_to_conversation.get(rec.key_values.get("callId"))
-                            messages.append((ts, app_name, rec.key_values.get("pnhTime"), conversation_id,
-                                             recipient_id, rec.key_values.get("callerMri", conversation_id),
-                                             "Missed Call Notification", f"Reason: {rec.key_values.get('reason')}"))
-                        elif event_type in MESSAGE_TYPES:
-                            conversation_id = STARTS_WITH_NUMBER.sub("", rec.key_values["conversationId"], 1)
-                            payload = json.loads(rec.key_values["rawPayload"])
-                            metadata = make_metadata_field(
-                                payload,
-                                {"ID": "id", "Client Message ID": "clientmessageid", "Thread Topic": "threadtopic",
-                                 "Conversation Link": "conversationLink", "Message type": "messagetype",
-                                 "Content type": "contenttype"}, {})
-                            metadata.insert(0, f"FCM Key: {rec.key}")
-                            from_details = [payload["from"]]
-                            if display_name := payload.get("imdisplayname"):
-                                from_details.insert(0, display_name)
-                            content = process_content(payload["content"])
-                            if isinstance(content, list):
-                                content = "\n".join(content)
-                            messages.append((ts, app_name, payload.get("originalarrivaltime"), conversation_id,
-                                             recipient_id, "\n".join(from_details), _clean(content),
-                                             "\n".join(metadata)))
-                        elif event_type in NOTIFICATION_TYPES:
-                            notifications.append((ts, app_name, rec.key_values.get("title"),
-                                                  rec.key_values.get("msg"), rec.key_values.get("recipientId"),
-                                                  rec.key_values.get("link")))
-                    except (KeyError, ValueError, TypeError, json.JSONDecodeError, etree.ParseError) as exc:
-                        logfunc(f"Skype/Teams FCM: could not parse {rec.package} record: {exc}")
-        except Exception as exc:  # pylint: disable=W0718
-            logfunc(f"Skype/Teams FCM: error reading {in_db_path}: {exc}")
-    _CACHE[key] = (messages, notifications, source)
-    return _CACHE[key]
+            values[key.group(1)], position = decoder.raw_decode(raw, key.end())
+        except json.JSONDecodeError:
+            return values, raw[key.start():], True
+    return values, "", True
+
+
+def _plain(text):
+    parser = _TextParser()
+    parser.feed(str(text or ""))
+    parser.close()
+    return re.sub(r"\n\s*\n+", "\n", "".join(parser.parts)).strip()
+
+
+def _location(element):
+    """(content, latitude, longitude, metadata) of a Skype location element."""
+    try:
+        latitude = int(element.get("latitude")) / 1000000
+        longitude = int(element.get("longitude")) / 1000000
+    except (TypeError, ValueError):
+        latitude = longitude = ""
+    place = (element.get("address") or element.get("shortAddress")
+             or "".join(element.itertext())).strip()
+    metadata = []
+    if element.get("isUserLocation"):
+        metadata.append(f"isUserLocation: {element.get('isUserLocation')}")
+    if stamp := _unix_ms(element.get("timeStamp")):
+        metadata.append(f"Location Time: {stamp}")
+    return f"Shared location: {place}", latitude, longitude, metadata
+
+
+def _content(text):
+    """(content, latitude, longitude, metadata) of a message's content."""
+    text = str(text or "")
+    if not text.startswith("<"):
+        return html.unescape(text.replace("<em>", "").replace("</em>", "")), "", "", []
+    try:
+        element = etree.fromstring(text)
+    except etree.ParseError:
+        return _plain(text), "", "", []
+    if element.tag == "location":
+        return _location(element)
+    if element.tag == "URIObject":
+        lines = ["".join(element.itertext()).strip(), f"URI: {element.get('uri')}",
+                 f"Doc ID: {element.get('doc_id')}", f"Type: {element.get('type')}"]
+        for name, label in (("FileSize", "File Size"), ("OriginalName", "Original Name")):
+            found = element.find(name)
+            if found is not None:
+                lines.append(f"{label}: {found.get('v')}")
+        return "\n".join(line for line in lines if line), "", "", []
+    if element.tag in GROUP_CHANGES or element.tag in ("addmember", "deletemember"):
+        if element.tag in GROUP_CHANGES:
+            lines = [f"{GROUP_CHANGES[element.tag]}: {element.findtext('value', '')}"]
+        else:
+            label = "Member added" if element.tag == "addmember" else "Member removed"
+            lines = [f"{label}: {target.text}" for target in element.findall("target")]
+        lines.append(f"Initiator: {element.findtext('initiator', '')}")
+        if stamp := _unix_ms(element.findtext("eventtime")):
+            lines.append(f"Event Time: {stamp}")
+        return "\n".join(lines), "", "", []
+    return _plain(text), "", "", []
+
+
+def _card(payload, rest):
+    """(text, latitude, longitude) of the card beside a Teams message, also when it was cut short."""
+    properties = payload.get("properties")
+    card = str(properties.get("cards") or "") if isinstance(properties, dict) else rest
+    lines = []
+    for line in CARD_TEXT.findall(card):
+        if line.strip() and line not in lines:
+            lines.append(line)
+    position = CARD_POSITION.search(card)
+    if not position:
+        return "\n".join(lines), "", ""
+    return "Shared location: " + ", ".join(lines), float(position.group(1)), float(position.group(2))
+
+
+def _message(rec, app_name):
+    values = rec.key_values
+    payload, rest, cut_short = _payload(values["rawPayload"])
+    content, latitude, longitude, extra = _content(payload.get("content"))
+    card, card_latitude, card_longitude = _card(payload, rest)
+    if card:
+        content = "\n".join(part for part in (content, card) if part)
+    if latitude == "":
+        latitude, longitude = card_latitude, card_longitude
+    metadata = [f"{label}: {payload[key]}" for label, key in (
+        ("ID", "id"), ("Client Message ID", "clientmessageid"), ("Thread Topic", "threadtopic"),
+        ("Message type", "messagetype")) if payload.get(key)]
+    metadata.extend(extra)
+    if cut_short:
+        metadata.append("The payload was cut short")
+    sender = str(payload.get("from") or values.get("senderId") or "").rsplit("/contacts/", maxsplit=1)[-1]
+    name = payload.get("imdisplayname") or values.get("displayName")
+    return (rec.timestamp, _iso(payload.get("originalarrivaltime")), app_name,
+            STARTS_WITH_NUMBER.sub("", values.get("conversationId") or "", count=1),
+            values.get("recipientId"), f"{name}\n{sender}" if name else sender, content,
+            latitude, longitude, "\n".join(metadata), rec.key, rec.user)
+
+
+def _call(rec, app_name, calls):
+    values = rec.key_values
+    if values.get("eventType") == CALL_TYPE:
+        name = urllib.parse.unquote(values.get("displayName") or "")
+        content = "Call"
+        metadata = [f"Is video call?: {values.get('videoCall')}"]
+        conversation, caller = values.get("convoId") or "", values.get("callerId") or ""
+    else:
+        conversation, caller, name = calls.get((rec.user, values.get("callId")), ("", "", ""))
+        conversation = values.get("conversationId") or conversation
+        caller = values.get("callerMri") or caller
+        content = "Call notice"
+        metadata = [f"Reason: {values.get('reason')}"]
+    if values.get("callId"):
+        metadata.append(f"Call ID: {values['callId']}")
+    return (rec.timestamp, _iso(values.get("pnhTime")), app_name,
+            STARTS_WITH_NUMBER.sub("", conversation, count=1), values.get("recipientId"),
+            f"{name}\n{caller}" if name else caller, content, "", "", "\n".join(metadata), rec.key, rec.user)
 
 
 @artifact_processor
 def get_fcm_skype(context):
-    files_found = unique_files(context)
-    messages, _notifications, source = _load(files_found)
-    data_headers = (('FCM Timestamp', 'datetime'), 'App', 'Original Timestamp', 'Conversation ID',
-                    'Recipient', 'Sender', 'Content', 'Metadata')
-    return data_headers, messages, source
+    records, source = fcm_records(context, _APP_IDS)
+    calls = {(rec.user, rec.key_values.get("callId")): (
+                 rec.key_values.get("convoId") or "", rec.key_values.get("callerId") or "",
+                 urllib.parse.unquote(rec.key_values.get("displayName") or ""))
+             for rec in records if rec.key_values.get("eventType") == CALL_TYPE}
+    data_list = []
+    for rec in records:
+        event_type = rec.key_values.get("eventType")
+        try:
+            if event_type in MESSAGE_TYPES:
+                data_list.append(_message(rec, _APP_IDS[rec.package]))
+            elif event_type in (CALL_TYPE, CALL_NOTICE_TYPE):
+                data_list.append(_call(rec, _APP_IDS[rec.package], calls))
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
+            logfunc(f"Skype/Teams FCM: could not parse a record with eventType {event_type}: "
+                    f"{type(exc).__name__}")
+    data_headers = (('FCM Timestamp', 'datetime'), ('Original Timestamp', 'datetime'), 'App',
+                    'Conversation ID', 'Recipient', 'Sender', 'Content', ('Latitude', 'latitude'),
+                    ('Longitude', 'longitude'), 'Metadata', 'FCM Key', 'Android User')
+    return data_headers, data_list, source
 
 
 @artifact_processor
 def get_fcm_skype_notifications(context):
-    files_found = unique_files(context)
-    _messages, notifications, source = _load(files_found)
-    data_headers = (('Timestamp', 'datetime'), 'App', 'Title', 'Message', 'Recipient', 'Link')
-    return data_headers, notifications, source
-
-
-@artifact_processor
-def get_fcm_skype_other_events(context):
-    headers = (('FCM Timestamp', 'datetime'), 'App Package', 'Event Type (as stored)',
-               'FCM Record Key', 'Key Values (JSON)', 'Source File')
-    directories = sorted({pathlib.Path(str(path)).parent for path in unique_files(context)})
-    rows = []
-    sources = []
-    for directory in directories:
-        sources.append(str(directory))
-        try:
-            with FcmIterator(directory) as iterator:
-                for record in iterator:
-                    event_type = record.key_values.get('eventType')
-                    if record.package not in _APP_IDS or event_type not in OTHER_TYPES | USER_TYPES:
-                        continue
-                    rows.append((_to_utc(record.timestamp), record.package, event_type, record.key,
-                                 json.dumps(record.key_values, ensure_ascii=False),
-                                 context.get_relative_path(str(record.originating_file))))
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            logfunc(f'Skype/Teams FCM other events: error reading '
-                    f'{context.get_relative_path(str(directory))}: {exc}')
-    return headers, rows, "\n".join(sources)
+    records, source = fcm_records(context, _APP_IDS)
+    data_list = [(rec.timestamp, _APP_IDS[rec.package], rec.key_values.get("title"),
+                  rec.key_values.get("msg"), rec.key_values.get("recipientId"),
+                  rec.key_values.get("link"), rec.key, rec.user)
+                 for rec in records if rec.key_values.get("eventType") == NOTIFICATION_TYPE]
+    data_headers = (('FCM Timestamp', 'datetime'), 'App', 'Title', 'Message', 'Recipient', 'Link',
+                    'FCM Key', 'Android User')
+    return data_headers, data_list, source
