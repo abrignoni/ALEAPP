@@ -24,7 +24,12 @@ __artifacts_v2__ = {
                  "both values. "
                  "'Time (device local, as printed)' is the text in the file, which carries no time zone "
                  "and is not converted. 'Receiving Package' is taken from the 'UID n holds' part of the same section when "
-                 "that UID appears there, and is blank otherwise. The history is kept in memory, so it holds what the "
+                 "grants listed for that UID all name one package, and is blank otherwise. It is the package holding grants "
+                 "when the capture was taken, not one recorded in the history line, and packages can share a UID. 'Source "
+                 "User' is the number in '[user n]' after the URI, the source user of the grant (sourceUserId in AOSP's "
+                 "GrantUri.java, android-15.0.0_r1), which can differ "
+                 "from the user of the receiving app; it was 0 on every line of the test case. When rows come from more "
+                 "than one capture, a Source File column names the file and, where one file holds several, the section. The history is kept in memory, so it holds what the "
                  "system recorded since it started and is not a complete record. Evidence tier: the format was read from "
                  "captures of three phones (Samsung A05, Android 15; Samsung A06, Android 16; Xiaomi Redmi A3x, Android "
                  "16, whose capture had no history section). On the A05 the entries from before a reboot were gone after "
@@ -47,7 +52,8 @@ __artifacts_v2__ = {
         "category": "Installed Apps",
         "notes": "Reads the same section as Android URI Permission History (dumpsys), under the same rules for finding it. "
                  "One row is one UriPermission listed under 'UID n holds', for any app. 'Receiving Package' is the "
-                 "targetPkg of that permission and 'Granting Package' its sourcePkg. 'Persistable (as stored)' and "
+                 "targetPkg of that permission and 'Granting Package' its sourcePkg. 'Source User' and Source File are as in "
+                 "that artifact. 'Persistable (as stored)' and "
                  "'Persisted (as stored)' are the values from the 'mode=... persistable=... persisted=...' line; "
                  "'Persisted State' reads 'Persisted' when the stored persisted value is not zero. A permission with "
                  "persisted 0x0 has no persisted time, and none of that kind appeared in urigrants.xml in the files "
@@ -128,8 +134,11 @@ def _sections(path):
 
 
 def _parse_section(lines):
-    """(history lines, live grants, uid->package) from the lines of one section."""
-    uid_package, live, history = {}, [], []
+    """(history lines, live grants, uid->package) from the lines of one section.
+
+    Packages can share a UID, so a UID whose grants name more than one package is left out.
+    """
+    uid_packages, live, history = {}, [], []
     uid, current = None, None
     in_history, unread = False, 0
     for line in lines:
@@ -139,8 +148,8 @@ def _parse_section(lines):
         if in_history:
             match = _HISTORY.match(line)
             if match:
-                stamp, sign, history_uid, uri, _, prefix, source = match.groups()
-                history.append((stamp, sign, history_uid, uri, bool(prefix), source or ''))
+                stamp, sign, history_uid, uri, user, prefix, source = match.groups()
+                history.append((stamp, sign, history_uid, uri, bool(prefix), source or '', user))
             elif _HISTORY_START.match(line):
                 unread += 1
             continue
@@ -150,8 +159,8 @@ def _parse_section(lines):
             continue
         match = _PERMISSION.match(line)
         if match:
-            current = {'uid': uid, 'uri': match.group(1), 'package': '', 'create': '', 'prefix': bool(match.group(3)),
-                       'source': '', 'mode': '', 'persistable': '', 'persisted': ''}
+            current = {'uid': uid, 'uri': match.group(1), 'user': match.group(2), 'package': '', 'create': '',
+                       'prefix': bool(match.group(3)), 'source': '', 'mode': '', 'persistable': '', 'persisted': ''}
             live.append(current)
             continue
         if current is not None:
@@ -159,7 +168,7 @@ def _parse_section(lines):
             if target:
                 current['package'] = target.group(1)
                 if uid is not None:
-                    uid_package.setdefault(uid, target.group(1))
+                    uid_packages.setdefault(uid, set()).add(target.group(1))
             source = _SOURCE.search(line)
             if source:
                 current['source'] = source.group(1)
@@ -171,11 +180,14 @@ def _parse_section(lines):
                 current['create'] = create.group(1)
     if unread:
         logfunc(f'URI permissions dumpsys: {unread} history line(s) in a form this module does not read were left out')
-    return history, live, uid_package
+    return history, live, {key: min(names) for key, names in uid_packages.items() if len(names) == 1}
 
 
 def _captures(context, label):
-    """[(path, history, live, uid->package)] for every section found in the matched files."""
+    """[(path, capture name, history, live, uid->package)] for every section in the matched files.
+
+    The capture name is the path in the extraction, with the section's number when the file holds several.
+    """
     found = []
     for file_found in unique_files(context):
         path = str(file_found)
@@ -186,9 +198,20 @@ def _captures(context, label):
         except OSError as error:
             logfunc(f'{label}: could not read {os.path.basename(path)}: {type(error).__name__}')
             continue
-        for section in sections:
-            found.append((path,) + _parse_section(section))
+        name = context.get_relative_path(path)
+        for number, section in enumerate(sections, 1):
+            capture = f'{name} (section {number})' if len(sections) > 1 else name
+            found.append((path, capture) + _parse_section(section))
     return found
+
+
+def _finish(headers, data_list, sources):
+    """Add Source File only when the rows come from more than one capture."""
+    if len({row[-1] for row in data_list}) > 1:
+        headers = headers + ('Source File',)
+    else:
+        data_list = [row[:-1] for row in data_list]
+    return headers, data_list, '\n'.join(sources)
 
 
 def _scope(prefix):
@@ -198,24 +221,24 @@ def _scope(prefix):
 @artifact_processor
 def uri_permission_history_dumpsys(context):
     data_headers = ('Time (device local, as printed)', 'Event', 'UID', 'Receiving Package', 'Granting Package',
-                    'Scope', 'URI')
+                    'Source User', 'Scope', 'URI')
     data_list, sources = [], []
-    for path, history, _, uid_package in _captures(context, 'Android URI Permission History'):
+    for path, capture, history, _, uid_package in _captures(context, 'Android URI Permission History'):
         if path not in sources:
             sources.append(path)
-        for stamp, sign, uid, uri, prefix, source in history:
+        for stamp, sign, uid, uri, prefix, source, user in history:
             data_list.append((stamp, 'Add' if sign == '+' else 'Remove', uid, uid_package.get(uid, ''), source,
-                              _scope(prefix), uri))
-    return data_headers, data_list, '\n'.join(sources)
+                              user, _scope(prefix), uri, capture))
+    return _finish(data_headers, data_list, sources)
 
 
 @artifact_processor
 def uri_permissions_live_dumpsys(context):
-    data_headers = ('UID', 'Receiving Package', 'Granting Package', ('Persisted Create (UTC)', 'datetime'), 'Scope',
-                    'URI Form', 'Provider', 'Document ID', 'URI', 'Access', 'Persisted State',
+    data_headers = ('UID', 'Receiving Package', 'Granting Package', 'Source User',
+                    ('Persisted Create (UTC)', 'datetime'), 'Scope', 'URI Form', 'Provider', 'Document ID', 'URI', 'Access', 'Persisted State',
                     'Persistable (as stored)', 'Persisted (as stored)')
     data_list, sources = [], []
-    for path, _, live, _ in _captures(context, 'Android Live URI Permissions'):
+    for path, capture, _, live, _ in _captures(context, 'Android Live URI Permissions'):
         if path not in sources:
             sources.append(path)
         for grant in live:
@@ -228,7 +251,8 @@ def uri_permissions_live_dumpsys(context):
             access = '' if mode_value is None else _access(mode_value)
             state = '' if persisted_value is None else ('Persisted' if persisted_value else 'Not persisted')
             created = _utc_ms(grant['create']) if grant['create'] else ''
-            data_list.append((grant['uid'], grant['package'], grant['source'], created,
+            data_list.append((grant['uid'], grant['package'], grant['source'], grant['user'], created,
                               _scope(grant['prefix']), form, provider,
-                              document_id, grant['uri'], access, state, grant['persistable'], grant['persisted']))
-    return data_headers, data_list, '\n'.join(sources)
+                              document_id, grant['uri'], access, state, grant['persistable'], grant['persisted'],
+                              capture))
+    return _finish(data_headers, data_list, sources)

@@ -124,9 +124,13 @@ def split_uri(uri):
     """(URI Form, Provider, Document ID) read from a content URI's path segments.
 
     The path forms are the ones the Storage Access Framework documents:
-    tree/<id>, tree/<id>/document/<id> and document/<id>. Any other path is 'Other'.
+    tree/<id>, tree/<id>/document/<id> and document/<id>. Any other path is 'Other',
+    and so is a URI that cannot be split, such as one with a stray '[' in its provider.
     """
-    parts = urlsplit(uri)
+    try:
+        parts = urlsplit(uri)
+    except ValueError:
+        return 'Other', '', ''
     segments = [segment for segment in parts.path.split('/') if segment]
     provider = parts.netloc
     if parts.scheme != 'content' or not segments:
