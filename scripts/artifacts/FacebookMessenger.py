@@ -45,15 +45,15 @@ __artifacts_v2__ = {
                  "too. An extraction holding both the Facebook app and Messenger can carry a copy "
                  "of msys_database in each sandbox; the join in this query can also emit the same "
                  "row more than once from a single copy. Merging is keyed on row content within "
-                 "the same evidence root, storage class and Android user, not on package name, so "
-                 "a record present in only one of the copies read is kept: on one tested image the "
-                 "two copies held 11 and 13 contacts and the merged result is 13. Sender is the "
-                 "contacts name whose id equals the message's sender_id and is blank when contacts "
-                 "holds no such row; the messages table declares no foreign key from sender_id to "
-                 "contacts. On cookbook_a11 the Messenger copy held 36 messages, 3 of them from "
-                 "senders with no contacts row. Direction is Outgoing when sender_id equals the "
-                 "facebook_user_id stored in the _user_info table of the same database and "
-                 "Incoming otherwise, and is blank when that table cannot be read. On the 16 "
+                 "the same evidence root, storage class, Android user and account, not on package "
+                 "name, so a record present in only one of the copies read is kept: on one tested "
+                 "image the two copies held 11 and 13 contacts and the merged result is 13. Sender "
+                 "is the contacts name whose id equals the message's sender_id and is blank when "
+                 "contacts holds no such row; the messages table declares no foreign key from "
+                 "sender_id to contacts. On cookbook_a11 the Messenger copy held 36 messages, 3 of "
+                 "them from senders with no contacts row. Direction is Outgoing when sender_id "
+                 "equals the facebook_user_id stored in the _user_info table of the same database "
+                 "and Incoming otherwise, and is blank when that table cannot be read. On the 16 "
                  "database copies read from anne_a15, cookbook_a11, hc_pixel8pro_a16, "
                  "hc_pixel8pro_a17, pixel3_a12, pixel7a_a14, samsungs20_a13, sharon_a13 and "
                  "sharon_a14, _user_info held one row and its facebook_user_id equalled the number "
@@ -208,29 +208,30 @@ __artifacts_v2__ = {
                  "is attachment_type with no sourced meaning; values 1, 2, 3 and 7 were seen, and "
                  "the 6 rows with 7 had no MIME type and no store key. A row read from both copies "
                  "with every compared value equal is reported once with both apps in App, within "
-                 "one evidence root, storage class and Android user. Account ID is not compared. A "
-                 "row merges only with a row from another file, one to one, so identical rows of "
-                 "one file are all kept, and Local Send Timestamp, Attachment and Attachment "
-                 "Persisted Path are left out of the comparison; Attachment and its path are taken "
-                 "together from one copy: the copy with more of the two filled, and on a tie the "
-                 "copy with a found file; if both are equal, the first file read is kept. Rows "
-                 "differing in any other value are reported once per copy: on sharon_a14 the "
-                 "Messenger copy holds one client_participants row fewer for one conversation and "
-                 "names it differently, so its 2 rows appear from each copy, and on "
-                 "hc_pixel8pro_a16 1 message carrying the same offline_threading_id in both copies "
-                 "has different text in each and appears from each copy. Two further pairs of "
-                 "rows, one per copy, have no recorded id linking them: on hc_pixel8pro_a16 the "
-                 "same sender, thread and text with times 526 ms apart, and on anne_a15 the same "
-                 "sender, thread and time with different text. Whether each pair is one message is "
-                 "not established. Not read: client_reactions_v2 (rows on pixel7a_a14 and "
-                 "sharon_a14), edit history, polls, the is_edited, is_forwarded, is_hidden and "
-                 "is_tombstoned flags (0 on every row), the bankAndEcho/echo folder and reverb_db. "
-                 "App names the app folder or folders whose database held the row. Account ID is "
-                 "the number in the database file name, msys_database_<number>. A row only an "
-                 "update rollback copy holds, or holds with any value different, is listed with "
-                 "Android User blank. No image run had one. Conversation Key is the Android user, "
-                 "the Account ID and the Thread Participant IDs joined by the parser, so two users "
-                 "or accounts holding the same thread keep separate conversations.",
+                 "one evidence root, storage class and Android user. A message two accounts hold "
+                 "is listed once for each. A row merges only with a row from another file, one to "
+                 "one, so identical rows of one file are all kept, and Local Send Timestamp, "
+                 "Attachment and Attachment Persisted Path are left out of the comparison; "
+                 "Attachment and its path are taken together from one copy: the copy with more of "
+                 "the two filled, and on a tie the copy with a found file; if both are equal, the "
+                 "first file read is kept. Rows differing in any other value are reported once per "
+                 "copy: on sharon_a14 the Messenger copy holds one client_participants row fewer "
+                 "for one conversation and names it differently, so its 2 rows appear from each "
+                 "copy, and on hc_pixel8pro_a16 1 message carrying the same offline_threading_id "
+                 "in both copies has different text in each and appears from each copy. Two "
+                 "further pairs of rows, one per copy, have no recorded id linking them: on "
+                 "hc_pixel8pro_a16 the same sender, thread and text with times 526 ms apart, and "
+                 "on anne_a15 the same sender, thread and time with different text. Whether each "
+                 "pair is one message is not established. Not read: client_reactions_v2 (rows on "
+                 "pixel7a_a14 and sharon_a14), edit history, polls, the is_edited, is_forwarded, "
+                 "is_hidden and is_tombstoned flags (0 on every row), the bankAndEcho/echo folder "
+                 "and reverb_db. App names the app folder or folders whose database held the row. "
+                 "Account ID is the number in the database file name, msys_database_<number>. A "
+                 "row only an update rollback copy holds, or holds with any value different, is "
+                 "listed with Android User blank. No image run had one. Conversation Key is the "
+                 "Android user, the Account ID and the Thread Participant IDs joined by the "
+                 "parser, so two users or accounts holding the same thread keep separate "
+                 "conversations.",
         "paths": (
             '*/com.facebook.orca/databases/msys_database_*',
             '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
@@ -379,18 +380,17 @@ __artifacts_v2__ = {
                  "too. An extraction holding both the Facebook app and Messenger can carry a copy "
                  "of msys_database in each sandbox; the join in this query can also emit the same "
                  "row more than once from a single copy. Merging is keyed on row content within "
-                 "the same evidence root, storage class and Android user, not on package name, so "
-                 "a record present in only one of the copies read is kept: on one tested image the "
-                 "two copies held 11 and 13 contacts and the merged result is 13. Every reported "
-                 "column except Account ID, App and Android User takes part in the merge key. A "
-                 "row merged from databases named for different accounts lists each number in "
-                 "Account ID. Rows come from the call_log table. Call Direction shows Outgoing for "
-                 "a stored call_direction of 1 and Incoming for 2. Video Call shows Yes for a "
-                 "stored call_media_type of 2. The Has Been Seen (as stored) column holds "
-                 "call_log.has_been_seen without a label; its meaning and any answered-call "
-                 "interpretation are not established. No source for the direction and media "
-                 "mappings was found and they were not tested against known calls, so what each "
-                 "stored value means is not established. On pixel7a_a14 (8 rows) and "
+                 "the same evidence root, storage class, Android user and account, not on package "
+                 "name, so a record present in only one of the copies read is kept: on one tested "
+                 "image the two copies held 11 and 13 contacts and the merged result is 13. Every "
+                 "reported column except App takes part in the merge key, so a call two accounts "
+                 "hold is listed once for each. Rows come from the call_log table. Call Direction "
+                 "shows Outgoing for a stored call_direction of 1 and Incoming for 2. Video Call "
+                 "shows Yes for a stored call_media_type of 2. The Has Been Seen (as stored) "
+                 "column holds call_log.has_been_seen without a label; its meaning and any "
+                 "answered-call interpretation are not established. No source for the direction "
+                 "and media mappings was found and they were not tested against known calls, so "
+                 "what each stored value means is not established. On pixel7a_a14 (8 rows) and "
                  "hc_pixel8pro_a16 (2 rows) the 3 rows with has_been_seen 0 all carried a Call "
                  "Duration above zero. Party Name is the contacts name whose id equals the call's "
                  "thread_key. It was filled on 4 of 8 rows on pixel7a_a14 and on 0 of 2 rows on "
@@ -504,14 +504,14 @@ __artifacts_v2__ = {
                  "storage copy of a file that reads differently from the preferred one is read "
                  "too. An extraction holding both the Facebook app and Messenger can carry a copy "
                  "of msys_database in each sandbox. Merging is keyed on row content within the "
-                 "same evidence root, storage class and Android user, not on package name, so a "
-                 "record present in only one of the copies read is kept: on one tested image the "
-                 "two copies held 11 and 13 contacts and the merged result is 13. Signed CDN links "
-                 "(the Profile Pic URL column) are excluded from the key, which means two "
-                 "genuinely different items would merge if they matched on every other reported "
-                 "column. Friendship Status (as stored) is the friendship_status integer as the "
-                 "database holds it. No source for the meaning of its values was found, so no "
-                 "label is applied. The stored values on the five images listed in sample_data "
+                 "same evidence root, storage class, Android user and account, not on package "
+                 "name, so a record present in only one of the copies read is kept: on one tested "
+                 "image the two copies held 11 and 13 contacts and the merged result is 13. Signed "
+                 "CDN links (the Profile Pic URL column) are excluded from the key, which means "
+                 "two genuinely different items would merge if they matched on every other "
+                 "reported column. Friendship Status (as stored) is the friendship_status integer "
+                 "as the database holds it. No source for the meaning of its values was found, so "
+                 "no label is applied. The stored values on the five images listed in sample_data "
                  "were 0, 1, 3, 4 and 5; 0 was held by 12 contact rows across the copies read, 9 "
                  "of them the row of the account the database is named for and 3 of them not. "
                  "Birthday Timestamp (as stored) is birthday_timestamp as the database holds it, "
@@ -758,6 +758,7 @@ def _merge_by_source(data_list, volatile=()):
     this the same message is reported once per copy.
 
     Rows are keyed on their content within a proven evidence-root/storage-user namespace
+    and the account the store is named for,
     rather than filtered by package name, so a record
     present in only one of the sandboxes is kept. The source path, which is last,
     is excluded from the key and the paths of every copy are joined, so the row still
@@ -774,7 +775,7 @@ def _merge_by_source(data_list, volatile=()):
     merged = {}
     order = []
     for row in without_snapshot_repeats(data_list):
-        key = (tuple(_namespace(row[-1])),
+        key = (tuple(_namespace(row[-1])), _accounts(row[-1]),
                tuple(value for index, value in enumerate(row[:-1]) if index not in skip))
         if key not in merged:
             merged[key] = list(row)
@@ -1168,7 +1169,7 @@ def _merge_across_copies(data_list, volatile=()):
     by_key = {}
     for row in without_snapshot_repeats(data_list):
         source = row[-1]
-        key = (tuple(_namespace(source)),
+        key = (tuple(_namespace(source)), _accounts(source),
                tuple(v for i, v in enumerate(row[:-1]) if i not in skip))
         target = None
         for candidate in by_key.get(key, []):

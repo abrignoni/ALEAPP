@@ -243,6 +243,17 @@ class TestMessengerEvidenceScope(unittest.TestCase):
                 self.assertGreater(len(users), 1)
                 self.assertTrue(all(len(found) == 1 for found in users.values()))
 
+    def test_a_message_two_accounts_hold_stays_in_each_conversation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            create_fixture(directory)
+            live = Path(directory)/'A/data/data/com.facebook.orca/databases/msys_database_42'
+            other = live.with_name('msys_database_77')
+            shutil.copy2(live, other)
+            for key in ('get_fb_msys_chats', 'get_fb_msys_client_chats'):
+                headers, rows = run(directory, [live, other], key)
+                self.assertEqual(sorted(r[headers.index('Account ID')] for r in rows), ['42', '77'])
+                self.assertEqual(len({r[headers.index('Conversation Key')] for r in rows}), 2)
+
     def test_a_database_opened_alone(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
