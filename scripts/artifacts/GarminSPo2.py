@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API modules. "
+                 "GarminJson, garmin and Garmin*API modules. "
                  "The pixel7a_a14 cache-database has no acclimation_pulse_ox_details table. Its "
                  "zero count comes from the missing table, not from an empty one. "
                  "Stored value and average remain distinct; no unit or additional meaning is inferred.",
