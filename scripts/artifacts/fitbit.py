@@ -9,27 +9,36 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                          'notes': 'One row per exercise, from ACTIVITY_LOG_ENTRY in activity_db and the '
                                   'exercise table in the newer activity_database. An exercise with the same '
                                   'ID in both is listed once. Start Time Source says where the start came '
-                                  'from. In the older table LOG_DATE is the start on some rows and the time '
-                                  'the phone saved the record (TIME_CREATED, shown as Record Created) on '
-                                  "others, so it is not used alone. 'Newer database' is exercise.startTime "
-                                  "for the same ID. 'GPS session' is EXERCISE_SESSION.START_TIME of the "
-                                  "linked session in exercise_db. 'Log date' is LOG_DATE, used when it shows "
-                                  'the same clock time as the start stored elsewhere on the row, or differs '
-                                  'from it by whole quarter hours, as it would for a phone in another time '
-                                  "zone. 'Stored local date and time' is worked out: the row's heart rate "
-                                  "link holds the start's local date and time, and the time zone of the "
-                                  "account's profile (PROFILE.TIME_ZONE in fitbit-db) turns it into UTC, so "
-                                  "it is off by the difference if the phone was in another zone. 'Not "
-                                  "established' rows have no start; use Record Created only as the time the "
-                                  'record was saved. Active Duration and Total Duration are ACTIVE_DURATION '
-                                  'and DURATION, in seconds: they equal duration and totalDuration of the '
-                                  'newer table on the exercises held in both. Calories is CALORIES, or '
-                                  'CALORIES_ON_SERVER when CALORIES is -1. Distance is in kilometers unless '
-                                  'a unit is shown. Steps on a row found only in the newer database come '
-                                  'from exercise_details. Heart Rate Zones lists the minutes in each zone. '
-                                  'Record Created, speed, pace and active minutes are only in the older '
-                                  'table. The databases of every Android user are read, and a row that '
-                                  'several copies of one database share is listed once.',
+                                  'from. In the older table LOG_DATE is the start on some rows and within '
+                                  "seconds of the record's creation time (TIME_CREATED, shown as Record "
+                                  "Created) on others, so it is not used alone. 'Newer database' is "
+                                  "exercise.startTime for the same ID. 'GPS session' is "
+                                  "EXERCISE_SESSION.START_TIME of the linked session in exercise_db. 'Log "
+                                  "date' is LOG_DATE, used when it shows the same clock time as the start "
+                                  'stored elsewhere on the row, or differs from it by whole quarter hours, '
+                                  'as it would for a phone in another time zone. A record created by chance '
+                                  'a whole number of quarter hours after the start, within 2 seconds, would '
+                                  "also be shown this way. 'Stored local date and time' is worked out: the "
+                                  "row's heart rate link holds the start's local date and time, and the time "
+                                  "zone of the account's profile (PROFILE.TIME_ZONE in fitbit-db) turns it "
+                                  'into UTC, so it is off by the difference if the phone was in another '
+                                  "zone. 'Log date, not checked' is LOG_DATE when none of these can be used "
+                                  "and it is earlier than Record Created by at least the exercise's length; "
+                                  "no image in sample_data has such a row. 'Not established' rows have no "
+                                  "start; Record Created is the record's creation time, not the start. "
+                                  'Active Duration and Total Duration are ACTIVE_DURATION and DURATION, in '
+                                  'seconds: DURATION equals the length of the linked GPS session where there '
+                                  'is one, and both equal duration and totalDuration of the newer table on '
+                                  'the exercises held in both. Calories is CALORIES, or CALORIES_ON_SERVER '
+                                  'when CALORIES is -1. Distance is in kilometers unless a unit is shown; '
+                                  'every row of the images in sample_data is in kilometers. Steps on a row '
+                                  'found only in the newer database come from exercise_details. Heart Rate '
+                                  'Zones lists the minutes in each zone. When an exercise is in both, a '
+                                  'value the older table leaves empty is taken from the newer one. Record '
+                                  'Created, speed, pace and active minutes are only in the older table. The '
+                                  'databases of every Android user are read, and a row that several copies '
+                                  'of one database share is listed once. Every image in sample_data holds '
+                                  'user 0 only.',
                          'paths': ('*/com.fitbit.FitbitMobile/databases/activity_db*',
                                    '*/com.fitbit.FitbitMobile/databases/activity_database*',
                                    '*/com.fitbit.FitbitMobile/databases/exercise_db*',
@@ -57,7 +66,8 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                        'notes': 'One row per row of core_device in device_database. Last Synced Timestamp is '
                                 'read as Unix milliseconds. Device Type is stored as text or as bytes '
                                 'holding text and is shown as text. The databases of every Android user are '
-                                'read, and a row that several copies of one database share is listed once.',
+                                'read, and a row that several copies of one database share is listed once. '
+                                'Every image in sample_data holds user 0 only.',
                        'paths': ('*/com.fitbit.FitbitMobile/databases/device_database*',),
                        'output_types': 'standard',
                        'artifact_icon': 'device-watch',
@@ -80,13 +90,15 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                   'in the newer activity_database. When the older session of an exercise has '
                                   'a point in the same second, the newer copy of that point is left out. '
                                   "Session ID is the older session's ID when the exercise has one, otherwise "
-                                  'the Log ID shown in Fitbit - Activity. Accuracy is stored in feet in the '
-                                  'older database and in kilometers in the newer one, and altitude in meters '
-                                  'and in kilometers; both are shown in meters. The units were worked out by '
-                                  'comparing points held in both databases on pixel7a_a14. Label is stored '
-                                  'only in the older database. Pace is stored and not shown, because Speed '
-                                  'gives the same information. The databases of every Android user are read, '
-                                  'and a row that several copies of one database share is listed once.',
+                                  'the Log ID shown in Fitbit - Activity. Accuracy and Altitude are shown in '
+                                  "meters. The app's databases do not name the units. On pixel7a_a14, on "
+                                  'points held in both, the older accuracy is about 3,281 times the newer '
+                                  'one and the older altitude 1,000 times, which fits feet and kilometers '
+                                  'for accuracy and meters and kilometers for altitude. Label is stored only '
+                                  'in the older database. Pace is stored and not shown, because Speed gives '
+                                  'the same information. The databases of every Android user are read, and a '
+                                  'row that several copies of one database share is listed once. Every image '
+                                  'in sample_data holds user 0 only.',
                          'paths': ('*/com.fitbit.FitbitMobile/databases/exercise_db*',
                                    '*/com.fitbit.FitbitMobile/databases/activity_db*',
                                    '*/com.fitbit.FitbitMobile/databases/activity_database*'),
@@ -114,7 +126,8 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                 "Longitude are those of the first point. Session ID is the older session's "
                                 'ID when the exercise has one, otherwise the Log ID shown in Fitbit - '
                                 'Activity. The databases of every Android user are read, and a row that '
-                                'several copies of one database share is listed once.',
+                                'several copies of one database share is listed once. Every image in '
+                                'sample_data holds user 0 only.',
                        'sample_data': {'hickman_a13': 'Android 13 | com.fitbit.FitbitMobile | 10 rows',
                                        'kevin_pocox7_a15': 'Android 15 | com.fitbit.FitbitMobile | 2 rows',
                                        'pixel3_a12': 'Android 12 | com.fitbit.FitbitMobile | 12 rows',
@@ -140,10 +153,12 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                'newer health-metrics-database. A day in both is listed once, with the newer '
                                'value. Days stored with a resting heart rate of 0 are left out. The older '
                                "table's average heart rate was 0 on every row of the images in sample_data "
-                               'and is not shown. Date is a calendar date. The older table stores it as a '
-                               "midnight, read in the account's time zone. The databases of every Android "
-                               'user are read, and a row that several copies of one database share is listed '
-                               'once.',
+                               'and is not shown. Date is a calendar date. The older table stores a time on '
+                               "that day (12:00 in the account's time zone on every row of the images in "
+                               'sample_data), which is read in that zone; without a zone the stored time is '
+                               'shown in UTC. The databases of every Android user are read, and a row that '
+                               'several copies of one database share is listed once. Every image in '
+                               'sample_data holds user 0 only.',
                       'paths': ('*/com.fitbit.FitbitMobile/databases/heart_rate_db*',
                                 '*/com.fitbit.FitbitMobile/databases/health-metrics-database*',
                                 '*/com.fitbit.FitbitMobile/databases/fitbit-db*'),
@@ -171,7 +186,8 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                       '(wake and STAGES_WAKE). Log ID is the sleep in Fitbit - Sleep '
                                       'Summary. The newer database stores times with their offset; both are '
                                       'shown in UTC. The databases of every Android user are read, and a row '
-                                      'that several copies of one database share is listed once.',
+                                      'that several copies of one database share is listed once. Every image '
+                                      'in sample_data holds user 0 only.',
                              'paths': ('*/com.fitbit.FitbitMobile/databases/sleep*',),
                              'output_types': 'standard',
                              'artifact_icon': 'moon',
@@ -200,7 +216,8 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                        'stores its durations in seconds; they are shown in minutes. Minutes '
                                        'to Fall Asleep was 0 on every row of the images in sample_data. The '
                                        'databases of every Android user are read, and a row that several '
-                                       'copies of one database share is listed once.',
+                                       'copies of one database share is listed once. Every image in '
+                                       'sample_data holds user 0 only.',
                               'paths': ('*/com.fitbit.FitbitMobile/databases/sleep*',
                                         '*/com.fitbit.FitbitMobile/databases/fitbit-db*'),
                               'output_types': 'standard',
@@ -260,7 +277,8 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                               'blank when that database does not store it. Country, State, City, Phone '
                               'Number and About Me were empty on every row of the images in sample_data. The '
                               'sign-in tokens in fitbit-db are not read. The databases of every Android user '
-                              'are read, and a row that several copies of one database share is listed once.',
+                              'are read, and a row that several copies of one database share is listed once. '
+                              'Every image in sample_data holds user 0 only.',
                      'paths': ('*/com.fitbit.FitbitMobile/databases/social_db*',
                                '*/com.fitbit.FitbitMobile/databases/fitbit-db*',
                                '*/com.fitbit.FitbitMobile/databases/user_profile_database*'),
@@ -300,14 +318,16 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                'requirements': 'none',
                                'category': 'Health & Fitness',
                                'notes': 'One row per row of heart_rate_metrics in health-metrics-database. '
-                                        'Local Time is shown as stored: the table holds a date and time with '
-                                        'no time zone. On kevin_pocox7_a15 the readings match the average '
-                                        'heart rate of six exercises only when read in the time zone stored '
-                                        'with those exercises, so they are not UTC. A phone that changed '
-                                        'zone can hold readings in more than one. Resolution is the stored '
-                                        'length of time a reading stands for. The databases of every Android '
-                                        'user are read, and a row that several copies of one database share '
-                                        'is listed once.',
+                                        'Local Time is the stored date and time, which has no time zone. On '
+                                        'kevin_pocox7_a15 the readings inside six exercises average within '
+                                        'about 4 beats of the average heart rate stored for them when read '
+                                        'at the UTC offset stored with those exercises; read as UTC, no '
+                                        'reading falls inside any of them. A phone that changed zone can '
+                                        'hold readings in more than one. Resolution is as stored: '
+                                        'ONE_SECOND, ONE_MINUTE or FIVE_MINUTE. The databases of every '
+                                        'Android user are read, and a row that several copies of one '
+                                        'database share is listed once. Every image in sample_data holds '
+                                        'user 0 only.',
                                'paths': ('*/com.fitbit.FitbitMobile/databases/health-metrics-database*',),
                                'output_types': ['html', 'tsv', 'lava'],
                                'artifact_icon': 'heart',
@@ -328,11 +348,13 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                               "both is listed once. In the app's own code (the APK on "
                                               'kevin_pocox7_a15) type 18 is HEART_RATE_INTRADAY. Timestamp '
                                               'is Unix milliseconds. On five of the images in sample_data '
-                                              'the readings during exercises average within about 2 beats of '
-                                              'the average heart rate stored for them. Other types in these '
-                                              'tables are not read. The databases of every Android user are '
-                                              'read, and a row that several copies of one database share is '
-                                              'listed once.',
+                                              'the readings during exercises average within about 4 beats of '
+                                              'the average heart rate stored for them. Readings at the same '
+                                              'time with different values are both listed. Other types in '
+                                              'these tables are not read. The databases of every Android '
+                                              'user are read, and a row that several copies of one database '
+                                              'share is listed once. Every image in sample_data holds user 0 '
+                                              'only.',
                                      'paths': ('*/com.fitbit.FitbitMobile/databases/fitbit-db*',
                                                '*/com.fitbit.FitbitMobile/databases/fibit-swap-db*'),
                                      'output_types': 'standard',
@@ -360,9 +382,12 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                              'category': 'Health & Fitness',
                              'notes': 'From HourlyActivitySteps in activity_database and daily_steps in '
                                       'hourly_activity.db. An hour in both is listed once, with the value '
-                                      'from activity_database. The hour is local time as stored, with no '
-                                      'time zone. The databases of every Android user are read, and a row '
-                                      'that several copies of one database share is listed once.',
+                                      'from activity_database. The hour is as stored, with no time zone. '
+                                      'HourlyActivitySteps names it localTime; that daily_steps also holds '
+                                      'local time is not established. No image in sample_data has an hour in '
+                                      'both. The databases of every Android user are read, and a row that '
+                                      'several copies of one database share is listed once. Every image in '
+                                      'sample_data holds user 0 only.',
                              'paths': ('*/com.fitbit.FitbitMobile/databases/activity_database*',
                                        '*/com.fitbit.FitbitMobile/databases/hourly_activity.db*'),
                              'output_types': ['html', 'tsv', 'lava'],
@@ -386,14 +411,16 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                              'category': 'Health & Fitness',
                              'notes': 'One row per day, from StepsPerDay, DistancePerDay, CaloriesPerDay and '
                                       'FloorsPerDay in activity_database, and from GOAL in fitbit-db. When '
-                                      'both hold a value for a day, the activity_database value is shown. A '
-                                      'value is the total when the app last updated it, so a day can be '
-                                      'incomplete. Active Minutes is the result of the very active minutes '
-                                      'goal. Step Goal is the step target of that day. A blank means that no '
-                                      'value, or a goal result of 0, was stored. Date is a calendar date. '
-                                      "GOAL stores it as a midnight, read in the account's time zone. The "
+                                      'both hold a value for a day, the activity_database value is shown. '
+                                      'Values are as stored; whether a day was complete when it was stored '
+                                      'is not established. Very Active Minutes is the result of the goal of '
+                                      'that name. Step Goal is the step target of that day. A blank means '
+                                      'that no value, or a goal result of 0, was stored. Date is a calendar '
+                                      "date. GOAL stores it as a time, midnight in the account's time zone "
+                                      'on all but one row checked, and it is read in that zone. The '
                                       'databases of every Android user are read, and a row that several '
-                                      'copies of one database share is listed once.',
+                                      'copies of one database share is listed once. Every image in '
+                                      'sample_data holds user 0 only.',
                              'paths': ('*/com.fitbit.FitbitMobile/databases/activity_database*',
                                        '*/com.fitbit.FitbitMobile/databases/fitbit-db*'),
                              'output_types': ['html', 'tsv', 'lava'],
@@ -409,9 +436,9 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                                                     '29 rows',
                                              'samsunga53_a14': 'Android 14 | com.fitbit.FitbitMobile | 1 row',
                                              'userb2_a13': 'Android 13 | com.fitbit.FitbitMobile | 3 rows'}},
- 'get_fitbit_watch_notifications': {'name': 'Fitbit - Notifications Sent to Watch',
-                                    'description': 'Phone notifications the Fitbit app passed to the watch, '
-                                                   'with app, title and text',
+ 'get_fitbit_watch_notifications': {'name': 'Fitbit - Notifications for Watch',
+                                    'description': 'Phone notifications the Fitbit app recorded for the '
+                                                   'watch, with app, title and text',
                                     'author': '@AlexisBrignoni, Claude',
                                     'creation_date': '2026-12-22',
                                     'last_update_date': '2026-12-22',
@@ -423,10 +450,11 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
                                              "sets from Android's StatusBarNotification.getPostTime(), the "
                                              'time the notification was posted on the phone. App Name, '
                                              'Title, Subtitle and Message are as stored. A row does not show '
-                                             'that the notification was read. A record that is not JSON is '
-                                             'shown whole in Message. The databases of every Android user '
-                                             'are read, and a row that several copies of one database share '
-                                             'is listed once.',
+                                             'that the watch received the notification or that anyone read '
+                                             'it. A record that is not JSON is shown whole in Message. The '
+                                             'databases of every Android user are read, and a row that '
+                                             'several copies of one database share is listed once. Every '
+                                             'image in sample_data holds user 0 only.',
                                     'paths': ('*/com.fitbit.FitbitMobile/databases/device_notification.db*',),
                                     'output_types': 'standard',
                                     'artifact_icon': 'bell',
@@ -645,6 +673,7 @@ __artifacts_v2__ = {'get_fitbit_activity': {'name': 'Fitbit - Activity',
 
 import datetime
 import json
+import os
 import re
 import sqlite3
 from collections import Counter
@@ -738,10 +767,17 @@ def _read(path, query):
             rows.append(tuple(row))
     except sqlite3.Error as error:
         # Rows read before the error are kept.
-        logfunc(f'Fitbit: {error}')
+        logfunc(f'Fitbit: {os.path.basename(path)}: {error}')
     finally:
         db.close()
     return rows
+
+
+def _path_user(context, path):
+    """The Android user a database belongs to, that of the app's folder for a rollback snapshot."""
+    relative = context.get_relative_path(path)
+    snapshot = snapshot_key(relative)
+    return snapshot.split('\x00')[1].split(':')[1] if snapshot else android_user(relative)
 
 
 def _user_rows(context, name, query, sources):
@@ -751,18 +787,21 @@ def _user_rows(context, name, query, sources):
         path = str(path)
         if path.replace('\\', '/').rsplit('/', 1)[-1] != name:
             continue
-        relative = context.get_relative_path(path)
-        snapshot = snapshot_key(relative)
-        user = snapshot.split('\x00')[1].split(':')[1] if snapshot else android_user(relative)
         if path not in sources:
             sources.append(path)
-        kept = users.setdefault(user, [])
+        kept = users.setdefault(_path_user(context, path), [])
         have, own = Counter(kept), Counter()
         for row in _read(path, query):
             own[row] += 1
             if own[row] > have[row]:
                 kept.append(row)
     return users
+
+
+def _source_of(context, sources, name, user):
+    """The path of a user's database among the ones read."""
+    return next(path for path in sources if path.replace('\\', '/').rsplit('/', 1)[-1] == name
+                and _path_user(context, path) == user)
 
 
 def _all_rows(context, name, query, sources):
@@ -814,7 +853,7 @@ def _heart_zones(stored):
     return '\n'.join(lines)
 
 
-def _activity_start(log_date, start_time, link, session_start, zone):
+def _activity_start(log_date, created, start_time, link, duration, session_start, zone):
     """(start, how it was found) of an ACTIVITY_LOG_ENTRY row.
 
     LOG_DATE is the start on some rows and the time the phone saved the record on others. The
@@ -825,16 +864,14 @@ def _activity_start(log_date, start_time, link, session_start, zone):
         return _ms_to_utc(session_start), 'GPS session'
     logged = _ms_to_utc(log_date)
     found = _LINK_START.search(link or '')
-    if not zone:
-        return '', 'Not established (no account time zone)'
     started = None
-    if found:
+    if found and zone:
         try:
             naive = datetime.datetime.strptime(' '.join(found.groups()), '%Y-%m-%d %H:%M:%S')
             started = zone.localize(naive).astimezone(datetime.timezone.utc)
         except (ValueError, OverflowError):
             pass
-    if logged:
+    if logged and zone:
         if started:
             off = (logged - started).total_seconds()
         else:
@@ -848,7 +885,17 @@ def _activity_start(log_date, start_time, link, session_start, zone):
             return logged, 'Log date'
     if started:
         return started, 'Stored local date and time'
+    # A record saved when the exercise ended is later than its start by at least its duration.
+    if logged and created and duration and created - log_date >= duration * 1000:
+        return logged, 'Log date, not checked'
     return '', 'Not established'
+
+
+def _newer_activity(r, user):
+    """The columns of Fitbit - Activity from a row of the newer database."""
+    return (_ms_to_utc(r[1]), '', 'Newer database', _shown(r[2]), _shown(r[3]), _shown(r[4]), _shown(r[5]),
+            _shown(r[6]), _shown(r[7]), _shown(r[8]), _shown(r[9]), '', '', _shown(r[10]), '', '',
+            _heart_zones([r[11]]), _yes_no(r[12]), _shown(r[13]), str(r[0]), '', user)
 
 
 @artifact_processor
@@ -860,7 +907,7 @@ def get_fitbit_activity(context):
     newer = {}
     for user, row in _all_rows(context, 'activity_database', '''SELECT id, startTime, activityName, type,
             duration, totalDuration, distance, steps, energyBurned, averageHeartRate, elevationGain,
-            heartRateZones, hasGps, source, timeZone FROM exercise
+            heartRateZones, hasGps, source FROM exercise
             LEFT JOIN exercise_details ON exercise_details.logId = exercise.id''', sources):
         newer.setdefault((user, str(row[0])), row)
     data_list = []
@@ -877,23 +924,22 @@ def get_fitbit_activity(context):
             used.add((user, log_id))
             start, basis = _ms_to_utc(new[1]), 'Newer database'
         else:
-            start, basis = _activity_start(r[0], r[2], r[3], sessions.get((user, r[4])), zones.get(user))
+            start, basis = _activity_start(r[0], r[1], r[2], r[3], r[9], sessions.get((user, r[4])),
+                                           zones.get(user))
         distance = _shown(r[10])
         if r[11] and r[11] != 'Kilometer':
             distance = f'{distance} {r[11]}'
         calories = r[13] if isinstance(r[13], (int, float)) and r[13] >= 0 else r[14]
-        data_list.append((start, _ms_to_utc(r[1]), basis, _shown(r[6]), _shown(r[7]), _shown(r[8]),
-                          _shown(r[9]), distance, _shown(r[12]), _shown(calories), _shown(r[15]),
-                          _rounded(r[16]), _rounded(r[17]), _shown(r[18]), _shown(r[19]), _shown(r[20]),
-                          _heart_zones(r[21:25]), _yes_no(r[25]), _shown(r[26]), log_id,
-                          _shown(r[4]), user))
-    for (user, log_id), r in newer.items():
-        if (user, log_id) in used:
-            continue
-        data_list.append((_ms_to_utc(r[1]), '', 'Newer database', _shown(r[2]), _shown(r[3]), _shown(r[4]),
-                          _shown(r[5]), _shown(r[6]), _shown(r[7]), _shown(r[8]), _shown(r[9]), '', '',
-                          _shown(r[10]), '', '', _heart_zones([r[11]]), _yes_no(r[12]), _shown(r[13]),
-                          log_id, '', user))
+        row = (start, _ms_to_utc(r[1]), basis, _shown(r[6]), _shown(r[7]), _shown(r[8]),
+               _shown(r[9]), distance, _shown(r[12]), _shown(calories), _shown(r[15]),
+               _rounded(r[16]), _rounded(r[17]), _shown(r[18]), _shown(r[19]), _shown(r[20]),
+               _heart_zones(r[21:25]), _yes_no(r[25]), _shown(r[26]), log_id,
+               _shown(r[4]), user)
+        if new:
+            # A value the older table does not hold is taken from the newer one.
+            row = tuple(theirs if ours == '' else ours for ours, theirs in zip(row, _newer_activity(new, user)))
+        data_list.append(row)
+    data_list.extend(_newer_activity(r, user) for (user, log_id), r in newer.items() if (user, log_id) not in used)
     data_headers = (('Start Time', 'datetime'), ('Record Created', 'datetime'), 'Start Time Source', 'Name',
                     'Log Type', 'Active Duration (seconds)', 'Total Duration (seconds)', 'Distance (km)',
                     'Steps', 'Calories', 'Avg Heart Rate', 'Speed (km/h)', 'Pace (seconds per km)',
@@ -917,7 +963,8 @@ def get_fitbit_device(context):
 def _gps_rows(context, sources):
     """GPS points of both databases, ordered by session and time.
 
-    (user, time, label, latitude, longitude, accuracy in metres, altitude in metres, speed, session).
+    (user, time, label, latitude, longitude, accuracy in metres, altitude in metres, speed, session,
+    database name).
     A newer point is left out when the older session of the same exercise has one for that second.
     """
     session_of = {(user, str(_shown(row[0]))): row[1] for user, row in _all_rows(
@@ -928,20 +975,20 @@ def _gps_rows(context, sources):
             ALTITUDE, SPEED, SESSION_ID FROM EXERCISE_EVENT''', sources):
         seen.add((user, r[7], (r[0] or 0) // 1000))
         points.append((user, r[0], r[1], r[2], r[3], _rounded(r[4], _FEET_TO_METERS), _rounded(r[5]),
-                       _rounded(r[6]), r[7]))
+                       _rounded(r[6]), r[7], 'exercise_db'))
     for user, r in _all_rows(context, 'activity_database', '''SELECT time, latitude, longitude, accuracy,
             elevation, speed, logId FROM exercise_track_point''', sources):
         session = session_of.get((user, str(r[6]))) or str(r[6])
         if (user, session, (r[0] or 0) // 1000) not in seen:
             points.append((user, r[0], '', r[1], r[2], _rounded(r[3], 1000), _rounded(r[4], 1000),
-                           _rounded(r[5]), session))
+                           _rounded(r[5]), session, 'activity_database'))
     return sorted(points, key=lambda p: (p[0], str(p[8]), p[1] or 0))
 
 
 @artifact_processor
 def get_fitbit_exercise(context):
     sources = []
-    data_list = [(_ms_to_utc(p[1]), *(_shown(value) for value in p[2:]), p[0])
+    data_list = [(_ms_to_utc(p[1]), *(_shown(value) for value in p[2:9]), p[0])
                  for p in _gps_rows(context, sources)]
     data_headers = (('Timestamp', 'datetime'), 'Label', 'Latitude', 'Longitude', 'Accuracy (meters)',
                     'Altitude (meters)', 'Speed (km/h)', 'Session ID', 'Android User')
@@ -954,7 +1001,7 @@ def get_fitbit_routes(context):
     sessions = {}
     for p in _gps_rows(context, sources):
         if p[3] and p[4]:
-            sessions.setdefault((p[0], p[8]), []).append((p[3], p[4], p[1]))
+            sessions.setdefault((p[0], p[8]), []).append((p[3], p[4], p[1], p[9]))
     data_list = []
     for (user, session_id), pts in sessions.items():
         coords = [(p[0], p[1]) for p in pts]
@@ -962,7 +1009,8 @@ def get_fitbit_routes(context):
         end = _ms_to_utc(pts[-1][2])
         title = f'Fitbit session {session_id}'
         subtitle = start.strftime('%Y-%m-%d %H:%M UTC') if start else ''
-        route_map, route_kml = _route_media(sources[0], coords, title, subtitle, f'{session_id}_route')
+        route_map, route_kml = _route_media(
+            _source_of(context, sources, pts[0][3], user), coords, title, subtitle, f'{session_id}_route')
         data_list.append((start, end, session_id, len(coords), coords[0][0], coords[0][1],
                           route_map, route_kml, user))
     data_headers = (('Start Time', 'datetime'), ('End Time', 'datetime'), 'Session ID', 'Points',
@@ -1123,7 +1171,7 @@ def get_fitbit_hourly_steps(context):
                              sources):
         hours.setdefault((user, f'{_shown(r[0])} {str(_shown(r[1]))[:5]}'), r[2])
     data_list = [(hour, _shown(steps), user) for (user, hour), steps in sorted(hours.items())]
-    data_headers = ('Local Date and Hour', 'Steps', 'Android User')
+    data_headers = ('Date and Hour (as stored)', 'Steps', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -1136,19 +1184,19 @@ def get_fitbit_daily_totals(context):
                                              ('CaloriesPerDay', 'energy'), ('FloorsPerDay', 'value'))):
         for user, r in _all_rows(context, 'activity_database', f'SELECT date, {column} FROM {table}', sources):
             days.setdefault((user, _day(r[0])), [None] * 6)[index] = _rounded(r[1])
-    for user, r in _all_rows(context, 'fitbit-db', '''SELECT START_DATE, GOAL_TYPE, RESULT, TARGET FROM GOAL
-            WHERE RESULT > 0''', sources):
+    for user, r in _all_rows(context, 'fitbit-db', '''SELECT START_DATE, GOAL_TYPE, RESULT, TARGET FROM GOAL''',
+                              sources):
         if r[1] not in _DAILY_GOALS:
             continue
         day = days.setdefault((user, _local_day(r[0], zones.get(user))), [None] * 6)
         index = _DAILY_GOALS[r[1]]
-        if day[index] is None:
+        if day[index] is None and (r[2] or 0) > 0:
             day[index] = _rounded(r[2])
         if index == 0:
             day[5] = _rounded(r[3])
     data_list = [(day, *(_shown(value) for value in values), user)
-                 for (user, day), values in sorted(days.items())]
-    data_headers = ('Date', 'Steps', 'Distance (km)', 'Calories Burned', 'Floors', 'Active Minutes',
+                 for (user, day), values in sorted(days.items()) if any(value is not None for value in values[:5])]
+    data_headers = ('Date', 'Steps', 'Distance (km)', 'Calories Burned', 'Floors', 'Very Active Minutes',
                     'Step Goal', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
@@ -1279,8 +1327,9 @@ def get_fitbit_wearos_gps_route(context):
         start = _ms_to_utc(rows[0][0])
         end = _ms_to_utc(rows[-1][0])
         subtitle = start.strftime('%Y-%m-%d %H:%M UTC') if start else ''
-        route_map, route_kml = _route_media(sources[0], coords, 'Fitbit Wear OS GPS route', subtitle,
-                                            f'wearos_gps_route_{user}')
+        route_map, route_kml = _route_media(
+            _source_of(context, sources, 'passive_stats.db', user), coords, 'Fitbit Wear OS GPS route', subtitle,
+            f'wearos_gps_route_{user}')
         data_list.append((start, end, len(coords), coords[0][0], coords[0][1], route_map, route_kml, user))
     data_headers = (('Start Time', 'datetime'), ('End Time', 'datetime'), 'Points', 'Latitude',
                     'Longitude', ('Route Map', 'media'), ('Route KML', 'media'), 'Android User')

@@ -46,7 +46,8 @@ def run(function, stores):
 
 PROFILE = table('PROFILE', 'TIME_ZONE', [('America/New_York',)])
 LOG = ('SERVER_ID INTEGER, LOG_DATE INTEGER, TIME_CREATED INTEGER, START_TIME INTEGER, HEART_RATE_LINK TEXT, '
-       'DETAILS_ID TEXT, CALORIES INTEGER, CALORIES_ON_SERVER INTEGER, DISTANCE REAL, DISTANCE_UNIT TEXT')
+       'DETAILS_ID TEXT, CALORIES INTEGER, CALORIES_ON_SERVER INTEGER, DISTANCE REAL, DISTANCE_UNIT TEXT, '
+       'DURATION INTEGER')
 
 
 def log(*rows):
@@ -54,8 +55,8 @@ def log(*rows):
 
 
 class ActivityStart(unittest.TestCase):
-    def start(self, log_date, clock=CLOCK, link=LINK, profile=True):
-        stores = {FOLDER + 'activity_db': log((1, log_date, 5, clock, link, None, -1, 120, 2.5, 'Kilometer'))}
+    def start(self, log_date, clock=CLOCK, link=LINK, profile=True, created=5):
+        stores = {FOLDER + 'activity_db': log((1, log_date, created, clock, link, None, -1, 120, 2.5, 'Kilometer', 1200))}
         if profile:
             stores[FOLDER + 'fitbit-db'] = PROFILE
         row, = run(fitbit.get_fitbit_activity, stores)
@@ -79,23 +80,28 @@ class ActivityStart(unittest.TestCase):
     def test_no_link_and_the_same_clock_time_keeps_the_log_date(self):
         self.assertEqual(self.start(START, link=None)[:2], (START, 'Log date'))
 
-    def test_no_zone_gives_no_start(self):
-        self.assertEqual(self.start(START, profile=False)[0], '')
+    def test_no_zone_keeps_a_log_date_earlier_than_the_record(self):
+        self.assertEqual(self.start(START, profile=False, created=START + 1300000)[:2], (START, 'Log date, not checked'))
+
+    def test_no_zone_and_a_log_date_at_the_save_time_gives_no_start(self):
+        self.assertEqual(self.start(START, profile=False, created=START + 1000)[:2], ('', 'Not established'))
 
 
 class BothGenerations(unittest.TestCase):
     def test_an_exercise_in_both_is_listed_once_with_the_newer_start(self):
-        newer = table('exercise', 'id INTEGER, startTime INTEGER, activityName TEXT', [(1, START, 'Run'), (2, START, 'Walk')]) \
+        newer = table('exercise', 'id INTEGER, startTime INTEGER, activityName TEXT, averageHeartRate INTEGER',
+                      [(1, START, 'Run', 101), (2, START, 'Walk', 90)]) \
             + table('exercise_details', 'logId INTEGER, steps INTEGER', [(2, 900)])
         rows = run(fitbit.get_fitbit_activity, {
-            FOLDER + 'activity_db': log((1, START + 99999, 5, CLOCK, LINK, None, 80, 120, 2.5, 'Kilometer')),
+            FOLDER + 'activity_db': log((1, START + 99999, 5, CLOCK, LINK, None, 80, 120, 2.5, 'Kilometer', 1200)),
             FOLDER + 'activity_database': newer, FOLDER + 'fitbit-db': PROFILE})
-        self.assertEqual([(r['Log ID'], r['Start Time Source'], r['Calories'], r['Steps']) for r in rows],
-                         [('1', 'Newer database', 80, ''), ('2', 'Newer database', '', 900)])
+        self.assertEqual([(r['Log ID'], r['Start Time Source'], r['Calories'], r['Steps'], r['Avg Heart Rate'])
+                          for r in rows],
+                         [('1', 'Newer database', 80, '', 101), ('2', 'Newer database', '', 900, 90)])
 
     def test_a_gps_point_in_both_is_listed_once_in_metres(self):
         rows = run(fitbit.get_fitbit_exercise, {
-            FOLDER + 'activity_db': log((1, START, 5, CLOCK, LINK, 'uuid', 80, 120, 2.5, 'Kilometer')),
+            FOLDER + 'activity_db': log((1, START, 5, CLOCK, LINK, 'uuid', 80, 120, 2.5, 'Kilometer', 1200)),
             FOLDER + 'exercise_db': table(
                 'EXERCISE_EVENT', 'TIME, LABEL, LATITUDE, LONGITUDE, ACCURACY, ALTITUDE, SPEED, SESSION_ID',
                 [(START + 500, 'location', 1.0, 2.0, 10.0, 100.0, 5.0, 'uuid')]),
@@ -122,6 +128,12 @@ class BothGenerations(unittest.TestCase):
             FOLDER.replace('data/data', 'data/user/10') + 'device_database': device})
         self.assertEqual([(r['Android User'], r['Device Type']) for r in rows], [('0', 'TRACKER'), ('10', 'TRACKER')])
 
+    def test_a_rollback_snapshot_belongs_to_its_user(self):
+        rows = run(fitbit.get_fitbit_device, {
+            'data/misc_ce/10/rollback/123/com.fitbit.FitbitMobile/databases/device_database':
+                table('core_device', 'lastSyncTime, deviceName', [(START, 'Watch')])})
+        self.assertEqual([r['Android User'] for r in rows], ['10'])
+
 
 class OtherLists(unittest.TestCase):
     def test_a_notification_that_is_not_json_is_kept(self):
@@ -136,7 +148,8 @@ class OtherLists(unittest.TestCase):
             FOLDER + 'activity_database': table('StepsPerDay', 'date, value', [(19783, 500)]),
             FOLDER + 'fitbit-db': PROFILE + table(
                 'GOAL', 'START_DATE, GOAL_TYPE, RESULT, TARGET',
-                [(midnight, 'STEPS_GOAL', 400.0, 10000.0), (midnight, 'FLOORS_GOAL', 3.0, 10.0)])})
+                [(midnight, 'STEPS_GOAL', 400.0, 10000.0), (midnight, 'FLOORS_GOAL', 3.0, 10.0),
+                 (midnight + 86400000, 'STEPS_GOAL', 0.0, 10000.0)])})
         self.assertEqual([(r['Date'], r['Steps'], r['Floors'], r['Step Goal']) for r in rows],
                          [('2024-03-01', 500, 3.0, 10000.0)])
 
