@@ -5,15 +5,16 @@ __artifacts_v2__ = {
                        "capture: when a grant was added or removed, for which UID and URI, and which package granted it.",
         "author": "Muhammad Umair Aslam, Claude",
         "creation_date": "2026-12-14",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Reads a text file that holds the output of 'adb shell dumpsys activity permissions', either saved on its "
-                 "own or as one section of a longer dumpsys file (any file whose path contains 'dumpsys'). The section "
+                 "own or as one section of a longer dumpsys file (any .txt file whose path contains 'dumpsys'). The section "
                  "starts at the line that begins with ACTIVITY MANAGER URI PERMISSIONS, wherever in the file that is, and "
                  "ends at the first later non-blank line that is not indented, because every line of the section except "
                  "the header is indented in the captures this was written from; a file with a different layout was not "
-                 "tested. UTF-8 and UTF-16 files are both read, because PowerShell redirection writes UTF-16. One row is "
+                 "tested. A file is read as UTF-16 when it starts with a byte order mark, as PowerShell redirection writes it, "
+                 "and as UTF-8 otherwise. One row is "
                  "one 'Uri Permission History' line: '+' (Add) or '-' (Remove), the UID, the URI, and for adds the "
                  "granting package. Remove lines carry a number after the UID in square brackets, "
                  "double quotes or braces; all three are shown as Remove, and the difference is not decoded because no "
@@ -26,11 +27,12 @@ __artifacts_v2__ = {
                  "that UID appears there, and is blank otherwise. The history is kept in memory, so it holds what the "
                  "system recorded since it started and is not a complete record. Evidence tier: the format was read from "
                  "captures of three phones (Samsung A05, Android 15; Samsung A06, Android 16; Xiaomi Redmi A3x, Android "
-                 "16, whose capture had no history section). On the A05 the history was empty after a reboot in one "
-                 "observation; this was not repeated. A whole-device dumpsys file with the section deep inside it was "
-                 "tested only with a synthetic file built around one of those captures. The format of other Android "
-                 "versions was not tested.",
-        "paths": ('*dumpsys*',),
+                 "16, whose capture had no history section). On the A05 the entries from before a reboot were gone after "
+                 "each of four reboots, and grants still held were listed again as Add lines with the time of the boot. A "
+                 "whole-device dumpsys file with the section deep inside it was tested here with a synthetic file built "
+                 "around one of those captures; the ALEX backups the project maintainer ran had no history section. The "
+                 "format of other Android versions was not tested.",
+        "paths": ('*dumpsys*.txt',),
         "output_types": "standard",
         "artifact_icon": "clock",
     },
@@ -40,7 +42,7 @@ __artifacts_v2__ = {
                        "holds them, with the persisted and persistable flags as stored.",
         "author": "Muhammad Umair Aslam, Claude",
         "creation_date": "2026-12-20",
-        "last_update_date": "2026-12-21",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Reads the same section as Android URI Permission History (dumpsys), under the same rules for finding it. "
@@ -50,20 +52,28 @@ __artifacts_v2__ = {
                  "'Persisted State' reads 'Persisted' when the stored persisted value is not zero. A permission with "
                  "persisted 0x0 has no persisted time, and none of that kind appeared in urigrants.xml in the files "
                  "tested. 'Persisted Create (UTC)' is persistedCreate in milliseconds since 1970-01-01 UTC and is blank "
-                 "when the permission is not persisted. 'Scope' is 'URI and everything below it' when the capture shows "
+                 "when the permission is not persisted; on the A05 it was later than the 'Created' time of the same grant "
+                 "in urigrants.xml in some captures. 'Scope' is 'URI and everything below it' when the capture shows "
                  "[prefix] after the URI, otherwise 'One URI'. 'URI Form', 'Provider' and 'Document ID' are read from the "
                  "URI as in URI Permission Grants. Evidence tier: the format was read from captures of a Samsung A05 "
                  "(Android 15), a Samsung A06 (Android 16) and a Xiaomi Redmi A3x (Android 16), taken as the shell "
-                 "user; a long whole-device file was tested only with a synthetic one. In the A05 capture used for the "
+                 "user, and the ALEX backups in sample_data hold the section inside a whole dumpsys file. In the A05 capture used for the "
                  "test case, 'Scope' was 'One URI' on all 7 rows, 'Persistable (as stored)' and 'Persisted (as stored)' "
                  "held the same value on every row, and 'Persisted Create (UTC)' was filled on 1 of the 7 rows, so those "
                  "columns show no contrast in that capture. On the A06 a grant whose file the "
                  "user had already deleted was still listed as persisted (2026-12-20, one run). A row shows that the "
                  "system held a permission when the capture was taken. It does not show that the receiving app opened "
                  "or changed the file.",
-        "paths": ('*dumpsys*',),
+        "paths": ('*dumpsys*.txt',),
         "output_types": "standard",
         "artifact_icon": "key",
+        "sample_data": {
+            "emu_a15_alex_prfs_empty_20261125": "Android 15 | ALEX PRFS | 5 rows",
+            "emu_a15_alex_prfs_sms_20261125": "Android 15 | ALEX PRFS | 5 rows",
+            "emu_a15_alex_prfs_fixed_20261125": "Android 15 | ALEX PRFS | 0 rows",
+            "emu_a15_alex_prfs_rowsplit_20261125": "Android 15 | ALEX PRFS | 0 rows",
+            "emu_a15_alex_prfs_nullcut_20261125": "Android 15 | ALEX PRFS | 0 rows",
+        },
     },
 }
 
@@ -88,11 +98,10 @@ _HISTORY_START = re.compile(r'^\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}: ')
 
 
 def _encoding(path):
-    """utf-16 when the file starts with a byte order mark or NUL bytes, otherwise utf-8."""
+    """utf-16 when the file starts with its byte order mark, otherwise utf-8."""
     with open(path, 'rb') as handle:
-        start = handle.read(200)
-    if start[:2] in (b'\xff\xfe', b'\xfe\xff') or b'\x00' in start:
-        return 'utf-16'
+        if handle.read(2) in (b'\xff\xfe', b'\xfe\xff'):
+            return 'utf-16'
     return 'utf-8-sig'
 
 

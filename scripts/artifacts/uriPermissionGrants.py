@@ -8,7 +8,7 @@ __artifacts_v2__ = {
                        " persisted access was last taken.",
         "author": "@AlexisBrignoni, Claude, Muhammad Umair Aslam",
         "creation_date": "2026-11-17",
-        "last_update_date": "2026-12-21",
+        "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Read from /data/system/urigrants.xml, in ABX or plain XML (every tested "
@@ -36,7 +36,8 @@ __artifacts_v2__ = {
                  "'Provider' is the URI authority and 'Document ID' the percent-decoded identifier, "
                  "which for 'tree and document' is the document's, not the tree's. These three columns "
                  "were checked on one saved urigrants.xml from a Samsung A05 (Android 15, Chrome 155) "
-                 "and not on the 12 images listed in sample_data. 'Access' decodes modeFlags with the two "
+                 "and on five of the images listed in sample_data (hickman_a13, pixel7a_a14, dragna_pixel9a_a16, "
+                 "kevin_pocox7_a15, samsunga53_a14), where 3 of the 28 rows have a Document ID. 'Access' decodes modeFlags with the two "
                  "bits takePersistableModes keeps, 1 Read and 2 Write "
                  "(Intent.FLAG_GRANT_READ_URI_PERMISSION and "
                  "FLAG_GRANT_WRITE_URI_PERMISSION); any other bit is shown as other bits, and"

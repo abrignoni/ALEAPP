@@ -17,7 +17,7 @@
     "artifacts": {
       "uri_permission_history_dumpsys": {
         "search_patterns": [
-          "*dumpsys*"
+          "*dumpsys*.txt"
         ],
         "file_count": 1,
         "expected_output": {
@@ -27,7 +27,7 @@
       },
       "uri_permissions_live_dumpsys": {
         "search_patterns": [
-          "*dumpsys*"
+          "*dumpsys*.txt"
         ],
         "file_count": 1,
         "expected_output": {
@@ -57,7 +57,7 @@
     "artifacts": {
       "uri_permission_history_dumpsys": {
         "search_patterns": [
-          "*dumpsys*"
+          "*dumpsys*.txt"
         ],
         "file_count": 1,
         "expected_output": {
@@ -67,7 +67,7 @@
       },
       "uri_permissions_live_dumpsys": {
         "search_patterns": [
-          "*dumpsys*"
+          "*dumpsys*.txt"
         ],
         "file_count": 1,
         "expected_output": {
