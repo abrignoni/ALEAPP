@@ -95,10 +95,10 @@ __artifacts_v2__ = {
                  "from the name column of this table: -4 Private Notes, -3 Private Recordings, -2 "
                  "Private Contacts, -1 Recycle Bin, 1 From Share, 2 From Download, 3 From Camera, 4 "
                  "From Restore, 5 New Added; the -4, -3, -2 and 5 labels were seen only on the "
-                 "hc_pixel8pro extraction. A folder whose type is 0 is none of the app's named "
-                 "default types and is labelled 'User created'; some type-0 folder names recur "
-                 "across unrelated images, so this label is not sourced and does not establish that "
-                 "the folder was created by the user. Profile ID is the folder's profile_id as stored; "
+                 "hc_pixel8pro extraction. A folder type the app does not name, type 0 among them, is "
+                 "reported as the stored integer; some type-0 folder names recur across unrelated "
+                 "images, so the type does not establish who created the folder. Profile ID is the "
+                 "folder's profile_id as stored; "
                  "GalleryVault records a profile_id per folder and what distinguishes its profiles "
                  "was not sourced. A column the store version does not have is reported empty; the "
                  "pixel3_a12 store has no child_folder_count column. Rows are read both from "
@@ -420,8 +420,8 @@ __artifacts_v2__ = {
             "ActiveTimeMS among them, are converted as Unix milliseconds; that unit was not "
             "sourced for each key. A LockPin of 72 "
             "hexadecimal characters is split into its first 40 characters and the remaining "
-            "32, which S-RM describes as a SHA1 followed by an MD5 of the PIN (source-verified, not "
-            "confirmed against the vendor page here). A Recovered PIN "
+            "32, which S-RM describes as a SHA1 followed by an MD5 of the PIN. A numeric PIN that "
+            "reproduces both halves was found on four images, which confirms the split. A Recovered PIN "
             "row is added when a numeric PIN of up to six digits, leading zeros included, matches both "
             "stored hashes. When none matches the value is empty and the row is dropped, so the report "
             "carries no Recovered PIN row rather than a blank one. The PIN recovered on hickman_a13, "
@@ -680,7 +680,6 @@ FOLDER_TYPES = {
     -3: 'Private Recordings',
     -2: 'Private Contacts',
     -1: 'Recycle Bin',
-    0: 'User created',
     1: 'From Share',
     2: 'From Download',
     3: 'From Camera',
@@ -922,13 +921,15 @@ def _merge_rows(items):
 
 
 def _cleanup_sources(sources):
-    """Remove the temporary backup databases decoded for this run."""
+    """Remove the temporary backup databases decoded for this run, and any WAL, SHM or
+    journal sidecar a read-only open of one created beside it."""
     for _display, read_path, _store, is_temp in sources:
         if is_temp:
-            try:
-                os.unlink(read_path)
-            except OSError:
-                pass
+            for suffix in ('', '-wal', '-shm', '-journal'):
+                try:
+                    os.unlink(read_path + suffix)
+                except OSError:
+                    pass
 
 
 def _merged_db_rows(context, sources, table, query, drift=False):
