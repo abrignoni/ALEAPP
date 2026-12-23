@@ -97,6 +97,20 @@ class UriPermissionsDumpsysTest(unittest.TestCase):
         section = _held(1000, ('example.one', 0), ('example.two', 0)) + _held(10001, ('example.app', 0), ('example.app', 0))
         self.assertEqual(module._parse_section(section)[2], {'10001': 'example.app'})
 
+    def test_a_uri_with_a_space_is_read(self):
+        spaced = 'content://example.documents/my file'
+        section = [line.replace(URI, spaced) for line in _held(10001, ('example.app', 0))]
+        self.assertEqual([grant['uri'] for grant in module._parse_section(section)[1]], [spaced])
+        self.assertEqual([row[3] for row in _history(f'+10001<1> {spaced} [user 0]<-example.source')], [spaced])
+
+    def test_an_unread_grant_does_not_change_the_one_before(self):
+        section = _held(10001, ('example.app', 0)) + _held(10002, ('example.b', 0))
+        section[6] = '    UriPermission{1a2b something else}'
+        with mock.patch.object(module, 'logfunc') as log:
+            live = module._parse_section(section)[1]
+        self.assertEqual([grant['package'] for grant in live], ['example.app'])
+        self.assertIn('1 UriPermission line(s)', log.call_args[0][0])
+
     def test_source_user_is_reported(self):
         section = _held(10001, ('example.app', 0), ('example.app', 10))
         section += ['  Uri Permission History:', f'{STAMP}+10001<1> {URI} [user 10]<-example.source']

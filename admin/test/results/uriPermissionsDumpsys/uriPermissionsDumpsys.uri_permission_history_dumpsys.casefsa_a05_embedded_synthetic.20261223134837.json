@@ -3,22 +3,22 @@
     "module_name": "uriPermissionsDumpsys",
     "artifact_name": "Android URI Permission History (dumpsys)",
     "function_name": "uri_permission_history_dumpsys",
-    "case_number": "casefsa_a05_excalidraw",
+    "case_number": "casefsa_a05_embedded_synthetic",
     "number_of_columns": 8,
     "number_of_rows": 19,
     "total_data_size_bytes": 3357,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
-    "input_zip_path": "admin/test/cases/data/uriPermissionsDumpsys/testdata.uriPermissionsDumpsys.uri_permission_history_dumpsys.casefsa_a05_excalidraw.zip",
-    "start_time": "2026-12-23T13:45:15.534004+00:00",
-    "end_time": "2026-12-23T13:45:15.572335+00:00",
-    "run_time_seconds": 0.0002789497375488281,
+    "input_zip_path": "admin/test/cases/data/uriPermissionsDumpsys/testdata.uriPermissionsDumpsys.uri_permission_history_dumpsys.casefsa_a05_embedded_synthetic.zip",
+    "start_time": "2026-12-23T13:48:37.297009+00:00",
+    "end_time": "2026-12-23T13:48:37.319277+00:00",
+    "run_time_seconds": 0.002807140350341797,
     "last_commit": {
-      "hash": "0cb09d90e4f240a73f7c3c432c620bf3e99ec39a",
-      "author_name": "PWA-Forensics",
-      "author_email": "371785427+PWA-Forensics@users.noreply.github.com",
-      "date": "2026-12-23T16:11:45+05:00",
-      "message": "URI permissions dumpsys: read text files only"
+      "hash": "01ff353e239255275ade7f28caa5e9f7ddfc5be7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-23T08:45:25-05:00",
+      "message": "URI permissions dumpsys: report the source user, shared UIDs and several captures"
     }
   },
   "headers": [
@@ -26,7 +26,7 @@
     "Event",
     "UID",
     "Receiving Package",
-    "Granting Package",
+    "Source Package",
     "Source User",
     "Scope",
     "URI"

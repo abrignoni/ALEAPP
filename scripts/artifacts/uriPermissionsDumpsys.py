@@ -2,41 +2,51 @@ __artifacts_v2__ = {
     "uri_permission_history_dumpsys": {
         "name": "Android URI Permission History (dumpsys)",
         "description": "The add and remove history of URI permissions from a saved 'dumpsys activity permissions' "
-                       "capture: when a grant was added or removed, for which UID and URI, and which package granted it.",
+                       "capture: the time printed on each add or remove line, the UID, the URI and, for adds, the "
+                       "source package.",
         "author": "Muhammad Umair Aslam, Claude",
         "creation_date": "2026-12-14",
         "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "Reads a text file that holds the output of 'adb shell dumpsys activity permissions', either saved on its "
-                 "own or as one section of a longer dumpsys file (any .txt file whose path contains 'dumpsys'). The section "
-                 "starts at the line that begins with ACTIVITY MANAGER URI PERMISSIONS, wherever in the file that is, and "
-                 "ends at the first later non-blank line that is not indented, because every line of the section except "
-                 "the header is indented in the captures this was written from; a file with a different layout was not "
-                 "tested. A file is read as UTF-16 when it starts with a byte order mark, as PowerShell redirection writes it, "
-                 "and as UTF-8 otherwise. One row is "
-                 "one 'Uri Permission History' line: '+' (Add) or '-' (Remove), the UID, the URI, and for adds the "
-                 "granting package. Remove lines carry a number after the UID in square brackets, "
-                 "double quotes or braces; all three are shown as Remove, and the difference is not decoded because no "
-                 "source for it was checked. A history line in any other form is left out and counted in the log. 'Scope' "
-                 "is 'URI and everything below it' when the line shows [prefix] after the URI, otherwise 'One URI'; in "
-                 "the Samsung A05 test case 'Scope' was 'One URI' on all 19 rows, and other captures from that phone hold "
-                 "both values. "
-                 "'Time (device local, as printed)' is the text in the file, which carries no time zone "
-                 "and is not converted. 'Receiving Package' is taken from the 'UID n holds' part of the same section when "
-                 "grants listed for that UID all name one package, and is blank otherwise. It is the package holding grants "
-                 "when the capture was taken, not one recorded in the history line, and packages can share a UID. 'Source "
-                 "User' is the number in '[user n]' after the URI, the source user of the grant (sourceUserId in AOSP's "
-                 "GrantUri.java, android-15.0.0_r1), which can differ "
-                 "from the user of the receiving app; it was 0 on every line of the test case. When rows come from more "
-                 "than one capture, a Source File column names the file and, where one file holds several, the section. The history is kept in memory, so it holds what the "
-                 "system recorded since it started and is not a complete record. Evidence tier: the format was read from "
-                 "captures of three phones (Samsung A05, Android 15; Samsung A06, Android 16; Xiaomi Redmi A3x, Android "
-                 "16, whose capture had no history section). On the A05 the entries from before a reboot were gone after "
-                 "each of four reboots, and grants still held were listed again as Add lines with the time of the boot. A "
-                 "whole-device dumpsys file with the section deep inside it was tested here with a synthetic file built "
-                 "around one of those captures; the ALEX backups the project maintainer ran had no history section. The "
-                 "format of other Android versions was not tested.",
+        "notes": "Reads a text file that holds the output of 'adb shell dumpsys activity permissions', either "
+                 "saved on its own or as one section of a longer dumpsys file (any .txt file whose path "
+                 "contains 'dumpsys'). The section starts at the line that begins with ACTIVITY MANAGER URI "
+                 "PERMISSIONS, wherever in the file that is, and ends at the first later non-blank line that "
+                 "is not indented, because every line of the section except the header is indented in the "
+                 "captures this was written from; a file with a different layout was not tested. A file is "
+                 "read as UTF-16 when it starts with a byte order mark, and as UTF-8 otherwise. One row is one "
+                 "'Uri Permission History' line: '+' (Add) or '-' (Remove), the UID, the URI, and for adds the "
+                 "package named after '<-', shown as 'Source Package'. In AOSP that is the package whose "
+                 "content provider serves the URI (sourcePkg, UriGrantsManagerService.java at "
+                 "android-15.0.0_r1, L886), not necessarily the app that made the grant; in the test case the "
+                 "name after '<-' was the sourcePkg on every Add line whose grant was still held. Remove lines "
+                 "carry a number after the UID in square brackets, double quotes or braces; all three are "
+                 "shown as Remove, and the difference is not decoded because no source for it was checked. A "
+                 "line after the history heading in any other form is left out and counted in the log. 'Scope' "
+                 "is 'URI and everything below it' when the line shows [prefix] after the URI, otherwise 'One "
+                 "URI'; in the Samsung A05 test case 'Scope' was 'One URI' on all 19 rows, and other captures "
+                 "from that phone hold both values. 'Time (device local, as printed)' is the text in the file, "
+                 "which carries no time zone and is not converted. In the test case the last Add line and "
+                 "createdTime of the same grant in urigrants.xml are 5 hours and 40 ms apart, so the printed "
+                 "time was local time and not UTC. 'Receiving Package' is taken from the 'UID n holds' part of "
+                 "the same section when grants listed for that UID all name one package, and is blank "
+                 "otherwise. It is the package holding grants when the capture was taken, not one recorded in "
+                 "the history line, and packages can share a UID. 'Source User' is the number in '[user n]' "
+                 "after the URI, the source user of the grant (sourceUserId in AOSP's GrantUri.java, "
+                 "android-15.0.0_r1), which can differ from the user of the receiving app; it was 0 on every "
+                 "line of the test case. When rows come from more than one capture, a Source File column names "
+                 "the file and, where one file holds several, the section. The history is not a complete "
+                 "record: AOSP's UriGrantsManagerService at android-15.0.0_r1 and android-16.0.0_r1 prints no "
+                 "such history, and no source for how long it is kept was checked. An Add time can be the time "
+                 "of a boot and not of the original grant (see the reboots below). Evidence tier: the format "
+                 "was read from captures of three phones (Samsung A05, Android 15; Samsung A06, Android 16; "
+                 "Xiaomi Redmi A3x, Android 16, whose capture had no history section). On the A05 the entries "
+                 "from before a reboot were gone after each of four reboots, and grants still held were listed "
+                 "again as Add lines with the time of the boot. A whole-device dumpsys file with the section "
+                 "deep inside it was tested here with a synthetic file built around one of those captures; the "
+                 "ALEX backups the project maintainer ran had no history section. The format of other Android "
+                 "versions was not tested.",
         "paths": ('*dumpsys*.txt',),
         "output_types": "standard",
         "artifact_icon": "clock",
@@ -50,26 +60,31 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-23",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "Reads the same section as Android URI Permission History (dumpsys), under the same rules for finding it. "
-                 "One row is one UriPermission listed under 'UID n holds', for any app. 'Receiving Package' is the "
-                 "targetPkg of that permission and 'Granting Package' its sourcePkg. 'Source User' and Source File are as in "
-                 "that artifact. 'Persistable (as stored)' and "
-                 "'Persisted (as stored)' are the values from the 'mode=... persistable=... persisted=...' line; "
-                 "'Persisted State' reads 'Persisted' when the stored persisted value is not zero. A permission with "
-                 "persisted 0x0 has no persisted time, and none of that kind appeared in urigrants.xml in the files "
-                 "tested. 'Persisted Create (UTC)' is persistedCreate in milliseconds since 1970-01-01 UTC and is blank "
-                 "when the permission is not persisted; on the A05 it was later than the 'Created' time of the same grant "
-                 "in urigrants.xml in some captures. 'Scope' is 'URI and everything below it' when the capture shows "
-                 "[prefix] after the URI, otherwise 'One URI'. 'URI Form', 'Provider' and 'Document ID' are read from the "
-                 "URI as in URI Permission Grants. Evidence tier: the format was read from captures of a Samsung A05 "
-                 "(Android 15), a Samsung A06 (Android 16) and a Xiaomi Redmi A3x (Android 16), taken as the shell "
-                 "user, and the ALEX backups in sample_data hold the section inside a whole dumpsys file. In the A05 capture used for the "
-                 "test case, 'Scope' was 'One URI' on all 7 rows, 'Persistable (as stored)' and 'Persisted (as stored)' "
-                 "held the same value on every row, and 'Persisted Create (UTC)' was filled on 1 of the 7 rows, so those "
-                 "columns show no contrast in that capture. On the A06 a grant whose file the "
-                 "user had already deleted was still listed as persisted (2026-12-20, one run). A row shows that the "
-                 "system held a permission when the capture was taken. It does not show that the receiving app opened "
-                 "or changed the file.",
+        "notes": "Reads the same section as Android URI Permission History (dumpsys), under the same rules for "
+                 "finding it. One row is one UriPermission listed under 'UID n holds', for any app. 'Receiving "
+                 "Package' is the targetPkg of that permission and 'Source Package' its sourcePkg, the package "
+                 "whose content provider serves the URI and not necessarily the app that made the grant. "
+                 "'Source User' and Source File are as in that artifact. 'Persistable (as stored)' and "
+                 "'Persisted (as stored)' are the values from the 'mode=... persistable=... persisted=...' "
+                 "line; 'Persisted State' reads 'Persisted' when the stored persisted value is not zero. A "
+                 "permission with persisted 0x0 has no persisted time and is not written to urigrants.xml "
+                 "(UriGrantsManagerService.java at android-15.0.0_r1, L1550). A UriPermission line that cannot "
+                 "be read is left out and counted in the log. 'Persisted Create (UTC)' is persistedCreate in "
+                 "milliseconds since 1970-01-01 UTC and is blank when the permission is not persisted; it is "
+                 "set again each time the persisted permission is taken (UriPermission.java at "
+                 "android-15.0.0_r1, L168-L170), and in the A05 test case it was 87 seconds later than "
+                 "'Created' in the saved urigrants.xml. 'Scope' is 'URI and everything below it' when the "
+                 "capture shows [prefix] after the URI, otherwise 'One URI'. 'URI Form', 'Provider' and "
+                 "'Document ID' are read from the URI as in URI Permission Grants. Evidence tier: the format "
+                 "was read from captures of a Samsung A05 (Android 15), a Samsung A06 (Android 16) and a "
+                 "Xiaomi Redmi A3x (Android 16), taken as the shell user, and the ALEX backups in sample_data "
+                 "hold the section inside a whole dumpsys file. In the A05 capture used for the test case, "
+                 "'Scope' was 'One URI' on all 7 rows, 'Persistable (as stored)' and 'Persisted (as stored)' "
+                 "were equal to each other on every row, 0x0 on 6 rows and 0x3 on 1, and 'Persisted Create "
+                 "(UTC)' was filled on that 1 row. On the A06 a grant whose file the user had already deleted "
+                 "was still listed as persisted (2026-12-20, one run). A row shows that the system held a "
+                 "permission when the capture was taken. It does not show that the receiving app opened or "
+                 "changed the file.",
         "paths": ('*dumpsys*.txt',),
         "output_types": "standard",
         "artifact_icon": "key",
@@ -92,15 +107,14 @@ from scripts.ilapfuncs import artifact_processor, logfunc
 
 _HEADER = 'ACTIVITY MANAGER URI PERMISSIONS'
 _UID_HOLDS = re.compile(r'^\s*\* UID (\d+) holds:')
-_PERMISSION = re.compile(r'^\s*UriPermission\{\w+ (\S+) \[user (\d+)\]( \[prefix\])?\}')
+_PERMISSION = re.compile(r'^\s*UriPermission\{\w+ (.+?) \[user (\d+)\]( \[prefix\])?\}')
 _SOURCE = re.compile(r'sourcePkg=(\S+)')
 _MODE_LINE = re.compile(r'mode=(0x[0-9a-fA-F]+) owned=(0x[0-9a-fA-F]+) global=(0x[0-9a-fA-F]+) '
                         r'persistable=(0x[0-9a-fA-F]+) persisted=(0x[0-9a-fA-F]+)')
 _TARGET = re.compile(r'targetPkg=(\S+)')
 _CREATE = re.compile(r'persistedCreate=(\d+)')
 _HISTORY = re.compile(r'^\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}): ([+-])(\d+)(?:<\d+>|\[\d+\]|"\d+"|\{\d+\})\s+'
-                      r'(\S+) \[user (\d+)\]( \[prefix\])?(?:<-(\S+))?\s*$')
-_HISTORY_START = re.compile(r'^\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}: ')
+                      r'(.+?) \[user (\d+)\]( \[prefix\])?(?:<-(\S+))?\s*$')
 
 
 def _encoding(path):
@@ -140,7 +154,7 @@ def _parse_section(lines):
     """
     uid_packages, live, history = {}, [], []
     uid, current = None, None
-    in_history, unread = False, 0
+    in_history, unread, unread_grants = False, 0, 0
     for line in lines:
         if 'Uri Permission History' in line:
             in_history = True
@@ -150,7 +164,7 @@ def _parse_section(lines):
             if match:
                 stamp, sign, history_uid, uri, user, prefix, source = match.groups()
                 history.append((stamp, sign, history_uid, uri, bool(prefix), source or '', user))
-            elif _HISTORY_START.match(line):
+            elif line.strip():
                 unread += 1
             continue
         match = _UID_HOLDS.match(line)
@@ -162,6 +176,10 @@ def _parse_section(lines):
             current = {'uid': uid, 'uri': match.group(1), 'user': match.group(2), 'package': '', 'create': '',
                        'prefix': bool(match.group(3)), 'source': '', 'mode': '', 'persistable': '', 'persisted': ''}
             live.append(current)
+            continue
+        if line.lstrip().startswith('UriPermission{'):
+            # Without this, the lines below it would be read into the grant before it.
+            unread_grants, current = unread_grants + 1, None
             continue
         if current is not None:
             target = _TARGET.search(line)
@@ -178,6 +196,9 @@ def _parse_section(lines):
             create = _CREATE.search(line)
             if create:
                 current['create'] = create.group(1)
+    if unread_grants:
+        logfunc(f'URI permissions dumpsys: {unread_grants} UriPermission line(s) in a form this module does not read '
+                'were left out')
     if unread:
         logfunc(f'URI permissions dumpsys: {unread} history line(s) in a form this module does not read were left out')
     return history, live, {key: min(names) for key, names in uid_packages.items() if len(names) == 1}
@@ -220,7 +241,7 @@ def _scope(prefix):
 
 @artifact_processor
 def uri_permission_history_dumpsys(context):
-    data_headers = ('Time (device local, as printed)', 'Event', 'UID', 'Receiving Package', 'Granting Package',
+    data_headers = ('Time (device local, as printed)', 'Event', 'UID', 'Receiving Package', 'Source Package',
                     'Source User', 'Scope', 'URI')
     data_list, sources = [], []
     for path, capture, history, _, uid_package in _captures(context, 'Android URI Permission History'):
@@ -234,7 +255,7 @@ def uri_permission_history_dumpsys(context):
 
 @artifact_processor
 def uri_permissions_live_dumpsys(context):
-    data_headers = ('UID', 'Receiving Package', 'Granting Package', 'Source User',
+    data_headers = ('UID', 'Receiving Package', 'Source Package', 'Source User',
                     ('Persisted Create (UTC)', 'datetime'), 'Scope', 'URI Form', 'Provider', 'Document ID', 'URI', 'Access', 'Persisted State',
                     'Persistable (as stored)', 'Persisted (as stored)')
     data_list, sources = [], []
