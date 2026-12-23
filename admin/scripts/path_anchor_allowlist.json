@@ -46,6 +46,7 @@
   "*/.bash_history": "pre-existing when the anchor check was added; matched nothing on the corpora measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12, breadth unestablished",
   "*/.galleryvault_*/BreakInReports/*": "pre-existing when the anchor check was added; matched nothing on the corpora measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12, breadth unestablished",
   "*/.galleryvault_*/backup/file_action_log.db*": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
+  "*/.galleryvault_*/backup/gv_db.dat*": "shared or system location: no app data container in the path; the .galleryvault_<id> directory is GalleryVault's own marker on shared storage; measured 2026-12-23 on hc_pixel8pro_a16, hc_pixel8pro_a17, hickman_a13, pixel3_a11, pixel3_a12, pixel7a_a14",
   "*/.galleryvault_*/files/*/*": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/.privacy_safe/db/privacy_safe.db*": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",
   "*/.privacy_safe/picture/*": "shared or system location: no app data container in the path; measured 2026-08-28 on pixel7a_a14, samsunga53_a14, pixel3_a12",

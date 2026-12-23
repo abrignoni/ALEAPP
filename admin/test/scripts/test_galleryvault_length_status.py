@@ -18,10 +18,24 @@ def wrap(data):
 
 def object_bytes(plain, size, key=b'abcd', check=0):
     block = min(4, len(plain))
-    head = bytes(x ^ key[i % len(key)] ^ i for i, x in enumerate(plain[:block])) if key else b''
+    if key and check:
+        # A check-byte object is XOR encrypted across the whole payload under one
+        # continuous keystream: the relocated block and the tail share the index.
+        stream = bytes(key[i % len(key)] ^ (i & 0xFF) for i in range(len(plain)))
+        encrypted = bytes(x ^ stream[i] for i, x in enumerate(plain))
+        head = encrypted[:block]
+        tail = encrypted[block:]
+    elif key:
+        # A check-byte-clear object encrypts only the relocated first block; the tail
+        # after the decoy is stored in clear.
+        head = bytes(x ^ key[i % len(key)] ^ (i & 0xFF) for i, x in enumerate(plain[:block]))
+        tail = plain[block:]
+    else:
+        head = b''
+        tail = plain[block:]
     wrapped = wrap(key)
     metadata = wrap(json.dumps({'name': 'sample.png', 'uuid': 'fixture'}).encode())
-    return (b'X' * block + plain[block:] + b'>>tyfs>>' + head
+    return (b'X' * block + tail + b'>>tyfs>>' + head
             + struct.pack('>QQB', block, size, check) + wrapped
             + struct.pack('>Q', len(wrapped)) + metadata
             + struct.pack('>Q', len(metadata)) + b'\x00\x01<<tyfs<<')
@@ -47,15 +61,17 @@ class TestGalleryVaultLengthStatus(unittest.TestCase):
                               side_effect=lambda source, data, name, **kw:
                               captured.append(data) or 'media'):
                 headers, rows, _ = galleryVault.galleryvault_vault_files.__wrapped__(context)
-            self.assertEqual(len(headers), 12)
-            self.assertEqual(headers[11], 'Check Byte (as stored)')
-            self.assertEqual([rows[0][11], rows[1][11]], [0, 255])
-            self.assertTrue(all(len(r) == 12 for r in rows))
+            self.assertEqual(len(headers), 13)
+            self.assertEqual(headers[12], 'Check Byte (as stored)')
+            self.assertEqual([rows[0][12], rows[1][12]], [0, 255])
+            self.assertTrue(all(len(r) == 13 for r in rows))
             self.assertEqual(len(rows), 7)
+            # The check-byte-clear object (row 0) and the check-byte-set object (row 1)
+            # both rebuild the same payload, each under its own layout.
             self.assertEqual(captured, [plain, plain, plain, plain[:-3], plain])
-            self.assertEqual(rows[0][3], rows[1][3])
-            self.assertIn('equals stored size', rows[0][3])
-            self.assertIn('capped to stored size; content not verified', rows[3][3])
-            self.assertIn('of ' + str(len(plain) + 9) + ' bytes', rows[2][3])
-            self.assertEqual([r[3] for r in rows[4:6]], ['No nonempty rebuilt bytes'] * 2)
+            self.assertEqual(rows[0][4], rows[1][4])
+            self.assertIn('equals stored size', rows[0][4])
+            self.assertIn('capped to stored size; content not verified', rows[3][4])
+            self.assertIn('of ' + str(len(plain) + 9) + ' bytes', rows[2][4])
+            self.assertEqual([r[4] for r in rows[4:6]], ['No nonempty rebuilt bytes'] * 2)
             self.assertEqual(rows[0], rows[-1])
