@@ -20,14 +20,14 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 704 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 509 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 264 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
-| 194 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
+| 510 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 259 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 195 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 157 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
 | 121 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 78 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
 | 66 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
-| 45 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
+| 46 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
 | 39 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
 | 38 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
@@ -93,10 +93,10 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 376 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 152 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 99 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 90 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 372 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 151 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 100 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 91 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 56 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 12 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
@@ -973,6 +973,7 @@ artifact modules importing any one name from it, or the module itself.
 | 11 | `scripts.blackboxprotobuf` | vendored or generated |
 | 10 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
 | 7 | `scripts.artifacts.settingsSecure` | artifact module |
+| 6 | `scripts.artifacts.firefox` | artifact module |
 | 4 | `scripts.artifacts.burner` | artifact module |
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
 | 3 | `scripts.artifacts.ChessComGames` | artifact module |

@@ -224,6 +224,7 @@ __artifacts_v2__ = {
         "paths": ('*/files/mozilla_components_session_storage_*.json',
                   '*/mozac_browser_thumbnails/thumbnails/*.0'),
         "output_types": "standard",
+        "multiline_columns": ["Tab Pages"],
         "artifact_icon": "layout",
         "sample_data": {
             "hickman_a13": "Android 13 | org.mozilla.firefox | 1 row",
@@ -245,8 +246,9 @@ import os
 import re
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, check_in_media, does_table_exist_in_db, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
-from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
+from scripts.ilapfuncs import artifact_processor, check_in_media, does_table_exist_in_db, logfunc, open_sqlite_db_readonly, \
+    is_sqlite_sidecar, null_absent_columns
+from scripts.artifacts.storagePathViews import android_user, canonical_path, union_view_rows, unique_files
 
 
 def _ms_to_utc(value):
@@ -283,6 +285,43 @@ def _browser(file_found):
 
 def _user(context, file_found):
     return android_user(context.get_relative_path(file_found))
+
+
+def read_rows(path, query):
+    db = open_sqlite_db_readonly(path)
+    if db is None:
+        return []
+    rows = []
+    try:
+        for row in db.execute(null_absent_columns(path, query)):
+            rows.append(tuple(row))
+    except sqlite3.Error as error:
+        # Rows read before the error are kept.
+        logfunc(f'Firefox: {os.path.basename(path)}: {error}')
+    finally:
+        db.close()
+    return rows
+
+
+def gecko_rows(context, name, query, extra=None):
+    """(rows, paths read) of a query on every database called name, for every browser built on Gecko.
+
+    Each row ends with the browser's package name and the Android user. A copy of a database under
+    another storage path is read only when it differs, and a row the copies share is given once.
+    query is the SQL, or a function that returns it for a path. extra(path, row) gives values to add
+    to a row from the files beside that copy, before the copies are compared.
+    """
+    file_rows = []
+    for path in unique_files(context, keep_differing_views=True):
+        path = str(path).replace('\\', '/')
+        if os.path.basename(path) != name:
+            continue
+        match = re.search(r'/([^/]+)/(?:files|databases)/', context.get_relative_path(path))
+        browser = match.group(1) if match else ''
+        sql = query(path) if callable(query) else query
+        file_rows.append((path, [(*row, *(extra(path, row) if extra else ()), browser, _user(context, path))
+                                 for row in read_rows(path, sql)]))
+    return union_view_rows(context, file_rows), [path for path, _rows in file_rows]
 
 
 def _run(source_path, sql):
@@ -456,7 +495,7 @@ def _session_store(context, path):
     return re.split(r'/(?:files/mozilla_components_session_storage_|[^/]+/mozac_browser_thumbnails/)', path)[0]
 
 
-def _tab_pages(engine_session):
+def tab_pages(engine_session):
     """The addresses in a tab's own back and forward list, in its order."""
     try:
         state = (engine_session or {}).get('GECKO_STATE')
@@ -502,7 +541,7 @@ def get_firefox_open_tabs(context):
                 (check_in_media(thumbnail, os.path.basename(thumbnail)) or '') if thumbnail else '',
                 'Yes' if (tab.get('uuid') == selected_id if selected_id
                           else index == state.get('selectedSessionIndex')) else 'No',
-                tab.get('searchTerm') or tab.get('historyMetadataSearchTerm') or '', '\n'.join(_tab_pages(entry.get('engineSession'))),
+                tab.get('searchTerm') or tab.get('historyMetadataSearchTerm') or '', '\n'.join(tab_pages(entry.get('engineSession'))),
                 tab.get('lastMediaUrl') or '', tab.get('externalPackageId') or '',
                 match.group(1) if match else '', _user(context, path)))
             if thumbnail:

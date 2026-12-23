@@ -73,6 +73,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | feeder |
 | fileCommander |
 | fileManagerPlus |
+| firefoxDownloads |
 | flipboard |
 | fossifyCalendar |
 | fossifyGallery |
@@ -329,11 +330,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | firefox |
 | firefoxAddons |
 | firefoxCookies |
-| firefoxDownloads |
-| firefoxFormHistory |
-| firefoxPermissions |
-| firefoxRecentlyClosedTabs |
-| firefoxTopSites |
 | fitbit |
 | galleryTrash |
 | garmin |
