@@ -139,8 +139,12 @@ class FileManagers(unittest.TestCase):
             db.commit()
             db.close()
             content = store.read_bytes()
-        rows = read(managers.filemanagerplus_opened_files, [
-            ('data/user/10/com.cxinventor.file.explorer/databases/com.alphainventor.filemanager', content)])
+        with patch.object(managers, 'logfunc') as log:
+            rows = read(managers.filemanagerplus_opened_files, [
+                ('data/user/0/com.alphainventor.filemanager/databases/com.alphainventor.filemanager',
+                 content[:4096] + b'\xff' * (len(content) - 4096)),
+                ('data/user/10/com.cxinventor.file.explorer/databases/com.alphainventor.filemanager', content)])
+        self.assertIn('could not read all of', log.call_args[0][0])
         self.assertEqual([(r['Kind of Record'], r['Item'], r['Path'], r['App'], r['Android User']) for r in rows], [
             ('History', 'File', '/sd/Books/a.txt', 'Cx File Explorer', '10'),
             ('Favorite', 'Folder', '/sd/DCIM', 'Cx File Explorer', '10'),

@@ -144,6 +144,7 @@ __artifacts_v2__ = {
 import json
 import os
 import re
+import sqlite3
 import urllib.parse
 import xml.etree.ElementTree as ET
 
@@ -302,11 +303,14 @@ def filemanagerplus_opened_files(context):
     for path in _files(context, lambda p: p.endswith('/databases/com.alphainventor.filemanager') and _app_of(p)):
         sources.append(path)
         user = android_user(context.get_relative_path(path))
-        for timestamp, kind, folder, name, item, location in get_sqlite_db_records(path, '''
-                SELECT timestamp, type, is_directory, display_name, path, location_name
-                FROM bookmarks ORDER BY timestamp DESC'''):
-            data_list.append((_ms(timestamp), _app_of(path), BOOKMARK_TYPES.get(kind, kind),
-                              'Folder' if folder else 'File', item, name, location, user))
+        try:
+            for timestamp, kind, folder, name, item, location in get_sqlite_db_records(path, '''
+                    SELECT timestamp, type, is_directory, display_name, path, location_name
+                    FROM bookmarks ORDER BY timestamp DESC'''):
+                data_list.append((_ms(timestamp), _app_of(path), BOOKMARK_TYPES.get(kind, kind),
+                                  'Folder' if folder else 'File', item, name, location, user))
+        except sqlite3.DatabaseError as error:
+            logfunc(f'File Manager: could not read all of {context.get_relative_path(path)}: {error}')
     data_headers = (('Time', 'datetime'), 'App', 'Kind of Record', 'Item', 'Path', 'Favorite Name',
                     'Location (as stored)', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

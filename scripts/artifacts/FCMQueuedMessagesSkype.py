@@ -49,7 +49,8 @@ __artifacts_v2__ = {
                  "what comes before the cut is read and Metadata says so. Original Timestamp is "
                  "originalarrivaltime for a message. For a call it is pnhTime when the record has "
                  "one: the two call records on pixel3_a12 have none, so the column is blank on "
-                 "them and that reading is not checked against a record. Records are read from the "
+                 "them and that reading is not checked against a record. A time in another form "
+                 "than an ISO time is given as stored in Metadata. Records are read from the "
                  "store's table and log files without resolving its current state, so a record a "
                  "later deletion marker removed is still listed. A record found in more than one "
                  "file of a store, or in more than one storage copy of it, is listed once. FCM "
@@ -153,7 +154,7 @@ ISO_TIME = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?Z")
 # The map link of a Teams location card: ...rtp=adr.~pos.<latitude>_<longitude>
 CARD_POSITION = re.compile(r"~pos\.(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)")
 JSON_KEY = re.compile(r'[\s,]*"([^"\\]*)"\s*:\s*')
-CARD_TEXT = re.compile(r'\\*"text\\*":\\*"(.*?)\\*"[,}]')
+CARD_TEXT = re.compile(r'\\*"text\\*"\s*:\s*\\*"(.*?)\\*"\s*[,}]')
 GROUP_CHANGES = {"topicupdate": "Group topic", "pictureupdate": "Group picture",
                  "joiningenabledupdate": "Joining enabled"}
 
@@ -188,11 +189,16 @@ def _iso(value):
     return moment.replace(microsecond=micros, tzinfo=datetime.timezone.utc)
 
 
+def _unread_time(value):
+    """The stored value of a time that is not the ISO time _iso reads, so that it is not lost."""
+    return [f"Original Timestamp (as stored): {value}"] if value and not _iso(value) else []
+
+
 def _unix_ms(value):
     try:
         moment = datetime.datetime(1970, 1, 1) + datetime.timedelta(milliseconds=int(value))
     except (OverflowError, TypeError, ValueError):
-        return ""
+        return str(value or "")
     return moment.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] + " UTC"
 
 
@@ -269,12 +275,39 @@ def _content(text):
     return _plain(text), "", "", []
 
 
+def _texts(item):
+    """Every value named text in a card, in its order."""
+    if isinstance(item, dict):
+        for key, value in item.items():
+            if key == "text" and isinstance(value, str):
+                yield value
+            else:
+                yield from _texts(value)
+    elif isinstance(item, list):
+        for value in item:
+            yield from _texts(value)
+
+
+def _unescaped(text):
+    """Text cut out of JSON that was itself stored as a JSON string, with both sets of escapes undone."""
+    for _ in range(2):
+        try:
+            text = json.loads(f'"{text}"')
+        except json.JSONDecodeError:
+            break
+    return text
+
+
 def _card(payload, rest):
     """(text, latitude, longitude) of the card beside a Teams message, also when it was cut short."""
     properties = payload.get("properties")
     card = str(properties.get("cards") or "") if isinstance(properties, dict) else rest
+    try:
+        texts = list(_texts(json.loads(card)))
+    except json.JSONDecodeError:
+        texts = [_unescaped(text) for text in CARD_TEXT.findall(card)]
     lines = []
-    for line in CARD_TEXT.findall(card):
+    for line in texts:
         if line.strip() and line not in lines:
             lines.append(line)
     position = CARD_POSITION.search(card)
@@ -296,6 +329,7 @@ def _message(rec, app_name):
         ("ID", "id"), ("Client Message ID", "clientmessageid"), ("Thread Topic", "threadtopic"),
         ("Message type", "messagetype")) if payload.get(key)]
     metadata.extend(extra)
+    metadata.extend(_unread_time(payload.get("originalarrivaltime")))
     if cut_short:
         metadata.append("The payload was cut short")
     sender = str(payload.get("from") or values.get("senderId") or "").rsplit("/contacts/", maxsplit=1)[-1]
@@ -321,6 +355,7 @@ def _call(rec, app_name, calls):
         metadata = [f"Reason: {values.get('reason')}"]
     if values.get("callId"):
         metadata.append(f"Call ID: {values['callId']}")
+    metadata.extend(_unread_time(values.get("pnhTime")))
     return (rec.timestamp, _iso(values.get("pnhTime")), app_name,
             STARTS_WITH_NUMBER.sub("", conversation, count=1), values.get("recipientId"),
             f"{name}\n{caller}" if name else caller, content, "", "", "\n".join(metadata), rec.key, rec.user)

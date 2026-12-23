@@ -121,6 +121,16 @@ class TestFcmSkypeAndTeams(unittest.TestCase):
         self.assertEqual((row['Content'], row['Latitude'], row['Longitude']),
                          ('Shared location: My current location, 1 Main St', 10.5, -20.25))
 
+    def test_card_text_with_other_spacing_and_escapes(self):
+        card = json.dumps(json.loads(CARD.replace('1 Main St', '1 Caf\u00e9 "St"'.replace('"', '\\"'))))
+        raw = json.dumps({'content': '', 'properties': {'cards': card + ' '}, 'to': 'someone'})
+        for text in (raw, raw[:raw.index(' "}')]):
+            self.assertEqual(self.message(text)['Content'], 'Shared location: My current location, 1 Caf\u00e9 "St"')
+
+    def test_a_time_in_another_form_is_kept_as_stored(self):
+        row = self.message(json.dumps({'content': 'text', 'originalarrivaltime': '1700000000000'}))
+        self.assertEqual((row['Original Timestamp'], row['Metadata']), ('', 'Original Timestamp (as stored): 1700000000000'))
+
     def test_a_payload_cut_short_keeps_what_comes_before_the_cut(self):
         raw = json.dumps({'content': '<div></div>', 'imdisplayname': 'Name', 'from': 'x/contacts/8:id',
                           'properties': {'cards': CARD + ' '}, 'to': 'someone'})
